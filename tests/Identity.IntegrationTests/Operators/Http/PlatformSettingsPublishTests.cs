@@ -105,7 +105,11 @@ public sealed class PlatformSettingsPublishTests(DatabaseFixture fixture)
             ("""{"fields":{"limit":31,"mode":"Bearer abcdefghijklmnop"}}""", HttpStatusCode.UnprocessableEntity, "request_invalid"),
             ("""{"fields":{"limit":7,"mode":"alpha"}}""", HttpStatusCode.UnprocessableEntity, "settings_check_failed"),
             ("""{"fields":{"limit":31,"mode":"alpha"},"secrets":{"unknown_slot":"value"}}""", HttpStatusCode.UnprocessableEntity, "request_invalid"),
-            ("""{"fields":{"limit":31,"mode":"alpha"},"secrets":{"api_key":""}}""", HttpStatusCode.UnprocessableEntity, "request_invalid"),
+            // Escapes no text column can carry: in a value, in a slot name and in a top-level name.
+            ("""{"fields":{"limit":31,"mode":"alpha"},"secrets":{"api_key":"\ud800"}}""", HttpStatusCode.BadRequest, "request_invalid"),
+            ("""{"fields":{"limit":31,"mode":"alpha"},"secrets":{"\ud800":"value"}}""", HttpStatusCode.BadRequest, "request_invalid"),
+            ("""{"\ud800":1}""", HttpStatusCode.BadRequest, "request_invalid"),
+            ("""{"fields":{"limit":31,"mode":"alpha"},"secrets":{"unknown_slot":""}}""", HttpStatusCode.UnprocessableEntity, "request_invalid"),
         };
         foreach (var attempt in attempts)
         {
@@ -118,6 +122,33 @@ public sealed class PlatformSettingsPublishTests(DatabaseFixture fixture)
         var ok = await SettingsApi.PublishAsync(actor, baseline.ETag, SettingsApi.PublishJson(31));
         ok.Status.ShouldBe(HttpStatusCode.OK);
         (await SettingsDb.StateAsync(world.Database)).Revisions.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_blank_secret_keeps_the_version_and_the_publish_answer_matches_the_next_read()
+    {
+        await using var world = await SettingsWorld.CreateAsync(fixture);
+        var host = world.NewHost();
+        var actor = await world.SignInOperatorAsync(host);
+        var baseline = await SettingsApi.ViewAsync(actor);
+        var secret = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [PlatformSettingsGroups.SecretSlot] = "marker-kept-secret",
+        };
+        var rotated = await SettingsApi.PublishAsync(actor, baseline.ETag, SettingsApi.PublishJson(30, secrets: secret));
+        rotated.Status.ShouldBe(HttpStatusCode.OK);
+        var readAfterRotation = await SettingsApi.ViewAsync(actor);
+        // jsonb reorders object keys, so the two answers are compared as JSON values.
+        System.Text.Json.JsonElement.DeepEquals(rotated.Json, readAfterRotation.Json).ShouldBeTrue(rotated.Body);
+        rotated.ETag.ShouldBe(readAfterRotation.ETag);
+
+        secret[PlatformSettingsGroups.SecretSlot] = "";
+        var kept = await SettingsApi.PublishAsync(actor, rotated.ETag, SettingsApi.PublishJson(31, secrets: secret));
+
+        kept.Status.ShouldBe(HttpStatusCode.OK);
+        System.Text.Json.JsonElement.DeepEquals(kept.Json.GetProperty("secrets"), rotated.Json.GetProperty("secrets")).ShouldBeTrue(kept.Body);
+        (await SettingsConsumer.ReadFreshSecretAsync(host)).ShouldBe("marker-kept-secret");
+        System.Text.Json.JsonElement.DeepEquals((await SettingsApi.ViewAsync(actor)).Json, kept.Json).ShouldBeTrue(kept.Body);
     }
 
     [Fact]

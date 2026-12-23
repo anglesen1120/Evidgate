@@ -4,7 +4,7 @@ namespace Evidgate.Modules.Identity.Operators.Settings;
 
 /// <summary>A publish request: every field of the group, and the secrets being written.</summary>
 /// <param name="Fields">The complete field object.</param>
-/// <param name="Secrets">New secret values by slot; a slot left out keeps what it has.</param>
+/// <param name="Secrets">New secret values by slot; a slot left out or sent blank keeps what it has.</param>
 internal sealed record SettingsPublishRequest(JsonElement Fields, IReadOnlyDictionary<string, string> Secrets)
 {
     /// <summary>The request in <paramref name="body"/>, or null when it is not exactly this shape.</summary>

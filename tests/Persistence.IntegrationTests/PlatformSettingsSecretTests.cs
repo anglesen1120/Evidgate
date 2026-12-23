@@ -116,7 +116,6 @@ public sealed class PlatformSettingsSecretTests
 
         var group = "marker.group";
         var slot = "api_key";
-        var marker = "EVIDGATE_SYNTHETIC_SECRET_MARKER_" + Guid.NewGuid().ToString("N");
         var ciphertext = RandomNumberGenerator.GetBytes(32);
         var cipherHex = Convert.ToHexStringLower(ciphertext);
         var operatorId = await AddOperatorAsync(owner);
@@ -145,16 +144,15 @@ public sealed class PlatformSettingsSecretTests
             ("hashes", hashes), ("g", group));
         foreach (var text in new[] { view }.Concat(await SurfacesAsync(owner, app, hashes, group)))
         {
-            text.ShouldNotContain(marker);
             text.ShouldNotContain(cipherHex);
         }
 
         view.ShouldContain(slot);
         view.ShouldContain(versionId.ToString());
 
-        // A whole-schema scan as the superuser: no text/json column holds the marker and no bytea
-        // column outside platform_secret_version.ciphertext holds the ciphertext bytes.
-        (await ScanTextAsync(superuser, marker)).ShouldBe(0, "the plaintext marker must not be stored anywhere");
+        // A whole-schema scan as the superuser: the ciphertext is in no text or json column, and in no bytea
+        // column outside platform_secret_version.ciphertext. The database never sees the plaintext.
+        (await ScanTextAsync(superuser, cipherHex)).ShouldBe(0);
         (await ScanByteaAsync(superuser, cipherHex, "platform_secret_version")).ShouldBe(0);
     }
 
@@ -168,7 +166,6 @@ public sealed class PlatformSettingsSecretTests
         await using var superuser = await _fixture.OpenSuperuserAsync(database);
 
         var group = "erase.group";
-        var marker = "EVIDGATE_ERASED_MARKER_" + Guid.NewGuid().ToString("N");
         var stagedCipher = RandomNumberGenerator.GetBytes(32);
         var operatorId = await AddOperatorAsync(owner);
         var hashes = new[] { await AddSessionAsync(owner, operatorId, TimeSpan.FromMinutes(1)) };
@@ -185,7 +182,7 @@ public sealed class PlatformSettingsSecretTests
                 owner, "select ciphertext::text from public.platform_secret_version where id = @id", null, ("id", stagedId)))
             .ShouldBeNull();
         (await ScanByteaAsync(superuser, Convert.ToHexStringLower(stagedCipher), allowedTable: null)).ShouldBe(0);
-        (await ScanTextAsync(superuser, marker)).ShouldBe(0);
+        (await ScanTextAsync(superuser, Convert.ToHexStringLower(stagedCipher))).ShouldBe(0);
     }
 
     [Fact]

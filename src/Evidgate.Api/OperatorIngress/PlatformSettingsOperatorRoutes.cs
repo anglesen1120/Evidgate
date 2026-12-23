@@ -3,6 +3,7 @@ using Evidgate.Api.Endpoints;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Identity.Endpoints;
 using Evidgate.Modules.Identity.Operators.Settings;
 using Microsoft.Net.Http.Headers;
@@ -34,7 +35,7 @@ internal static class PlatformSettingsOperatorRoutes
             .RequireOperatorAccess(OperatorAccess.Session)
             .AddEndpointFilter<ResultEndpointFilter>();
         reads.MapGet($"/{{{GroupParameter}}}", ViewAsync);
-        reads.MapGet($"/{{{GroupParameter}}}/revisions", HistoryAsync);
+        reads.MapGet($"/{{{GroupParameter}}}/history", HistoryAsync);
 
         var publish = app.MapGroup(Prefix)
             .ExcludeFromDescription()
@@ -73,11 +74,15 @@ internal static class PlatformSettingsOperatorRoutes
                 using var body = await JsonDocument
                     .ParseAsync(context.Request.Body, BodyOptions, context.RequestAborted)
                     .ConfigureAwait(false);
-                request = SettingsPublishRequest.Parse(body.RootElement.Clone());
+                if (!UnstorableJsonText.HasUnpairedSurrogate(body.RootElement))
+                {
+                    request = SettingsPublishRequest.Parse(body.RootElement.Clone());
+                }
             }
-            catch (JsonException)
+            catch (Exception exception) when (exception is JsonException or InvalidOperationException)
             {
-                // Answered below; the parser's message can quote the body, so it is not passed on.
+                // Answered below; the parser's message can quote the body, so it is not passed on. The second type is
+                // a member name it cannot transcode while looking for duplicates.
             }
         }
 

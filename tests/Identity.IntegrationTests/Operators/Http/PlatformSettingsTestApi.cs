@@ -50,7 +50,7 @@ internal static class SettingsApi
             query.Add("limit=" + limit.Value.ToString(CultureInfo.InvariantCulture));
         }
 
-        return ViewPath(group) + "/revisions" + (query.Count == 0 ? string.Empty : "?" + string.Join('&', query));
+        return ViewPath(group) + "/history" + (query.Count == 0 ? string.Empty : "?" + string.Join('&', query));
     }
 
     internal static string FieldsJson(int limit, string mode = PlatformSettingsGroups.DefaultMode) =>

@@ -71,7 +71,7 @@ internal static class OperatorHttpRoutes
                 new("POST", "/internal/operator/tasks/dead-letter/{id:guid}/replay", OperatorAccess.TenantScoped, false),
                 new("POST", "/internal/operator/healing/switch", OperatorAccess.PlatformCommand, false),
                 new("GET", "/internal/operator/settings/{group}", OperatorAccess.Session, false),
-                new("GET", "/internal/operator/settings/{group}/revisions", OperatorAccess.Session, false),
+                new("GET", "/internal/operator/settings/{group}/history", OperatorAccess.Session, false),
                 new("PUT", "/internal/operator/settings/{group}", OperatorAccess.PlatformCommand, false),
                 new("GET", "/internal/operator/gate-metrics", OperatorAccess.PlatformCommand, false),
                 new("GET", "/internal/operator/gate-metrics/{gate}/latest", OperatorAccess.PlatformCommand, false),

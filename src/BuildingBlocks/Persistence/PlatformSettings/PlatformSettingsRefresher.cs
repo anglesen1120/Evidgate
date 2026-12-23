@@ -49,6 +49,9 @@ internal sealed partial class PlatformSettingsRefresher(
                 {
                     LogInterrupted(logger, exception);
                     PlatformSettingsMetrics.RecordRefreshFailed();
+
+                    // Notices sent while disconnected are lost, so read the pointers before waiting to reconnect.
+                    await reader.RefreshAllAsync(stoppingToken).ConfigureAwait(false);
                     await Task.Delay(options.Value.PollInterval, stoppingToken).ConfigureAwait(false);
                 }
             }
@@ -66,6 +69,7 @@ internal sealed partial class PlatformSettingsRefresher(
         {
             await Task.Delay(interval, stoppingToken).ConfigureAwait(false);
             await reader.RefreshAllAsync(stoppingToken).ConfigureAwait(false);
+            await reader.ReportConfigurationDriftAsync(stoppingToken).ConfigureAwait(false);
             return;
         }
 
@@ -79,6 +83,7 @@ internal sealed partial class PlatformSettingsRefresher(
         {
             // Reconcile after subscribing too, so a publish made while nothing listened is picked up.
             await reader.RefreshAllAsync(stoppingToken).ConfigureAwait(false);
+            await reader.ReportConfigurationDriftAsync(stoppingToken).ConfigureAwait(false);
             await connection.WaitAsync(interval, stoppingToken).ConfigureAwait(false);
         }
     }

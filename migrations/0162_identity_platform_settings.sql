@@ -256,7 +256,7 @@ begin
     return 'unauthenticated';
   end if;
 
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('platform_setting:' || p_group, 0));
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('platform_setting'), pg_catalog.hashtext(p_group));
   if exists (select 1 from public.platform_setting_current c where c.group_name = p_group) then
     return 'exists';
   end if;
@@ -324,7 +324,7 @@ create or replace function evidgate.platform_setting_publish(
   p_values jsonb,
   p_hash text,
   p_request_id text)
-returns table (outcome text, revision_id uuid)
+returns table (outcome text, revision_id uuid, seq bigint, created_at timestamptz, actor_id uuid)
 language plpgsql
 volatile
 security definer
@@ -346,7 +346,7 @@ begin
 
   v_operator := evidgate.operator_session_holder(p_token_hashes);
   if v_operator is null then
-    return query select 'unauthenticated'::text, null::uuid;
+    return query select 'unauthenticated'::text, null::uuid, null::bigint, null::timestamptz, null::uuid;
     return;
   end if;
 
@@ -355,12 +355,12 @@ begin
    where c.group_name = p_group
      for update;
   if v_current is null then
-    return query select 'unknown_group'::text, null::uuid;
+    return query select 'unknown_group'::text, null::uuid, null::bigint, null::timestamptz, null::uuid;
     return;
   end if;
 
-  if v_current <> p_expected_revision then
-    return query select 'stale'::text, v_current;
+  if v_current is distinct from (p_expected_revision) then
+    return query select 'stale'::text, v_current, null::bigint, null::timestamptz, null::uuid;
     return;
   end if;
 
@@ -382,7 +382,7 @@ begin
     select 1 from public.platform_operator_session s
      where s.token_hash = any (p_token_hashes) and s.revoked_at is null
        and s.operator_id = v_operator and s.created_at >= now() - interval '15 minutes') then
-    return query select 'sign_in_required'::text, v_current;
+    return query select 'sign_in_required'::text, v_current, null::bigint, null::timestamptz, null::uuid;
     return;
   end if;
 
@@ -392,7 +392,7 @@ begin
      where v.id = v_version and v.group_name = p_group and v.slot = v_slot and v.state = 'staged'
        for update;
     if not found then
-      return query select 'secret_unavailable'::text, v_current;
+      return query select 'secret_unavailable'::text, v_current, null::bigint, null::timestamptz, null::uuid;
       return;
     end if;
   end loop;
@@ -420,7 +420,8 @@ begin
 
   insert into public.platform_setting_notice (group_name, revision_id) values (p_group, p_revision_id);
 
-  return query select 'published'::text, p_revision_id;
+  -- The committed revision, so the caller answers from it instead of reading a pointer that may have moved.
+  return query select 'published'::text, p_revision_id, v_previous.seq + 1, now(), v_operator;
 end
 $$;
 

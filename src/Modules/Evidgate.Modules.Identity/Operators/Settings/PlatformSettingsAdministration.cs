@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
@@ -122,6 +123,12 @@ internal sealed partial class PlatformSettingsAdministration(
         var secrets = SecretVersions(current.Value);
         foreach (var (slot, secret) in request.Secrets)
         {
+            // A blank field keeps the version the slot has.
+            if (string.IsNullOrWhiteSpace(secret))
+            {
+                continue;
+            }
+
             var versionId = Guid.CreateVersion7();
             var ciphertext = protector.Protect(group, slot, versionId, secret);
             var staged = await store.StageAsync(hashes, group, slot, versionId, ciphertext, cancellationToken)
@@ -141,6 +148,7 @@ internal sealed partial class PlatformSettingsAdministration(
                 hashes,
                 new SettingsPublication(
                     expected, Guid.CreateVersion7(), definition.SchemaVersion, values, CanonicalHash.Compute(values)),
+                current.Value,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -166,19 +174,21 @@ internal sealed partial class PlatformSettingsAdministration(
         PlatformSettingsGroup definition,
         byte[][] hashes,
         SettingsPublication publication,
+        StoredSettings previous,
         CancellationToken cancellationToken)
     {
-        var (outcome, revisionId) = await store
+        var answer = await store
             .PublishAsync(hashes, definition.Name, publication, cancellationToken)
             .ConfigureAwait(false);
 
-        switch (outcome)
+        switch (answer.Outcome)
         {
             case "published":
                 PlatformSettingsMetrics.RecordPublished();
-                return await ReadViewAsync(context, definition, hashes, cancellationToken).ConfigureAwait(false);
+                SetETag(context, publication.Id);
+                return Result.Success(View(definition, Committed(publication, previous, answer)));
             case "stale":
-                return Stale(context, revisionId!.Value);
+                return Stale(context, answer.RevisionId!.Value);
             case "sign_in_required":
                 return Refused(SignInRequired);
             case "secret_unavailable":
@@ -186,8 +196,35 @@ internal sealed partial class PlatformSettingsAdministration(
             case "unauthenticated":
                 return Refused(Unauthenticated);
             default:
-                throw new InvalidOperationException($"platform_setting_publish answered '{outcome}'");
+                throw new InvalidOperationException($"platform_setting_publish answered '{answer.Outcome}'");
         }
+    }
+
+    // What this publish committed, built without a second read: that read could fail, or show a later publish.
+    private static StoredSettings Committed(
+        SettingsPublication publication, StoredSettings previous, SettingsPublishOutcome answer)
+    {
+        var at = answer.CreatedAt!.Value;
+        using var document = JsonDocument.Parse(publication.Values);
+        var values = document.RootElement.Clone();
+        var before = SecretVersions(previous);
+        var rotated = new Dictionary<string, DateTimeOffset>(previous.Rotated, StringComparer.Ordinal);
+        foreach (var slot in values.GetProperty("secrets").EnumerateObject())
+        {
+            if (!before.TryGetValue(slot.Name, out var version) || version != slot.Value.GetGuid())
+            {
+                rotated[slot.Name] = at;
+            }
+        }
+
+        var head = new SettingsRevisionHead(
+            publication.Id,
+            answer.Seq!.Value,
+            "platform_operator",
+            answer.ActorId,
+            SupportRequestIds.RequestId,
+            at);
+        return new StoredSettings(head, publication.SchemaVersion, values, rotated);
     }
 
     // A group's first read stores the configured value as its first revision; from then on the revision applies.
@@ -231,7 +268,7 @@ internal sealed partial class PlatformSettingsAdministration(
             {
                 problems.Add(new ErrorDetail("/secrets", "unknown"));
             }
-            else if (secret.Length == 0 || secret.Length > slot.MaxLength)
+            else if (secret.Length > slot.MaxLength)
             {
                 problems.Add(new ErrorDetail($"/secrets/{slot.Name}", "out_of_range"));
             }

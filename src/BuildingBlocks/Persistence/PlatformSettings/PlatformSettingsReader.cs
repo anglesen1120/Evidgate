@@ -35,6 +35,10 @@ internal sealed partial class PlatformSettingsReader : IPlatformSettings
     private readonly TimeProvider _clock;
     private readonly ILogger<PlatformSettingsReader> _logger;
     private readonly ConcurrentDictionary<string, PlatformSettingsSnapshot> _applied = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, bool> _driftChecked = new(StringComparer.Ordinal);
+
+    // A caller may hold a tenant transaction while this takes a second pooled connection, so the wait is short.
+    private static readonly TimeSpan PointerReadTimeout = TimeSpan.FromSeconds(5);
 
     public PlatformSettingsReader(
         NpgsqlDataSource dataSource,
@@ -64,9 +68,11 @@ internal sealed partial class PlatformSettingsReader : IPlatformSettings
         string group, CancellationToken cancellationToken)
     {
         var definition = Require(group);
+        using var bounded = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        bounded.CancelAfter(PointerReadTimeout);
         try
         {
-            var read = await ReadPointerAsync(definition, cancellationToken).ConfigureAwait(false);
+            var read = await ReadPointerAsync(definition, bounded.Token).ConfigureAwait(false);
             if (read.Snapshot is null)
             {
                 LogUnusable(group);
@@ -76,7 +82,7 @@ internal sealed partial class PlatformSettingsReader : IPlatformSettings
 
             return Apply(read.Snapshot, read.CommittedAt);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {
             LogReadFailed(exception, group);
             PlatformSettingsMetrics.RecordRefreshFailed();
@@ -125,15 +131,22 @@ internal sealed partial class PlatformSettingsReader : IPlatformSettings
 
     /// <summary>
     /// Warns for each configuration key that was changed after its value became the group's first revision and now
-    /// differs from the stored value in force, so the change does nothing. Keys only: no value is logged.
+    /// differs from the stored value in force, so the change does nothing. Keys only: no value is logged. A group is
+    /// checked once; one that could not be read is tried again at the next call.
     /// </summary>
     internal async Task ReportConfigurationDriftAsync(CancellationToken cancellationToken)
     {
         foreach (var definition in _groups.Values)
         {
+            if (_driftChecked.ContainsKey(definition.Name))
+            {
+                continue;
+            }
+
             try
             {
                 var read = await ReadPointerAsync(definition, cancellationToken).ConfigureAwait(false);
+                _driftChecked[definition.Name] = true;
                 if (read.Snapshot is null || read.First is not { } first)
                 {
                     continue;

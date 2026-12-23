@@ -204,6 +204,12 @@ public sealed class PlatformSettingsPublishTests
         await using var auth = await OpenAsync(_fixture.OperatorAuthConnectionString(database));
 
         var group = "concurrent.group";
+        // The winner's transaction stays open while the test waits for the loser to block, which must not race
+        // the function's own two-second lock timeout on a loaded host.
+        await ExecuteAsync(
+            owner,
+            "alter function evidgate.platform_setting_publish(bytea[], text, uuid, uuid, integer, jsonb, text, text) "
+            + "set lock_timeout = '30s'");
         var operatorId = await AddOperatorAsync(owner);
         var hashes = new[] { await AddSessionAsync(owner, operatorId, TimeSpan.FromMinutes(1)) };
         (await BootstrapAsync(auth, hashes, group, Values())).ShouldBe("created");

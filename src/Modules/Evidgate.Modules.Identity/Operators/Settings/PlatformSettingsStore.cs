@@ -13,6 +13,10 @@ internal sealed record StoredSettings(
 internal sealed record SettingsPublication(
     Guid Expected, Guid Id, int SchemaVersion, string Values, string Hash);
 
+/// <summary>The database's answer to a publish; the last three are set only when it published.</summary>
+internal sealed record SettingsPublishOutcome(
+    string Outcome, Guid? RevisionId, long? Seq, DateTimeOffset? CreatedAt, Guid? ActorId);
+
 /// <summary>
 /// The staff-side statements. All run as the staff session credential, and the database derives the operator from
 /// the live session, never from an argument.
@@ -136,11 +140,11 @@ internal sealed class PlatformSettingsStore(OperatorSessionStore sessions)
     }
 
     /// <summary>Publishes; returns the database's outcome and the revision it names.</summary>
-    internal async Task<(string Outcome, Guid? RevisionId)> PublishAsync(
+    internal async Task<SettingsPublishOutcome> PublishAsync(
         byte[][] hashes, string group, SettingsPublication publication, CancellationToken cancellationToken)
     {
         await using var command = Command(
-            "select outcome, revision_id from evidgate.platform_setting_publish("
+            "select outcome, revision_id, seq, created_at, actor_id from evidgate.platform_setting_publish("
             + "@hashes, @group, @expected, @revision, @schema, @values, @hash, @request_id)",
             hashes,
             group);
@@ -159,10 +163,18 @@ internal sealed class PlatformSettingsStore(OperatorSessionStore sessions)
                 throw new InvalidOperationException("platform_setting_publish answered no row");
             }
 
-            var revision = await reader.IsDBNullAsync(1, cancellationToken).ConfigureAwait(false)
-                ? (Guid?)null
-                : reader.GetGuid(1);
-            return (reader.GetString(0), revision);
+            async Task<T?> Value<T>(int column)
+                where T : struct =>
+                await reader.IsDBNullAsync(column, cancellationToken).ConfigureAwait(false)
+                    ? null
+                    : await reader.GetFieldValueAsync<T>(column, cancellationToken).ConfigureAwait(false);
+
+            return new SettingsPublishOutcome(
+                reader.GetString(0),
+                await Value<Guid>(1).ConfigureAwait(false),
+                await Value<long>(2).ConfigureAwait(false),
+                await Value<DateTimeOffset>(3).ConfigureAwait(false),
+                await Value<Guid>(4).ConfigureAwait(false));
         }
         catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.LockNotAvailable)
         {
