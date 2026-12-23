@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
@@ -220,6 +221,7 @@ internal static class IdentityModule
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddPlatformSettingsGroup(ApiTokenSettings.Declare);
         services.TryAddEnumerable(
             ServiceDescriptor.Singleton<IValidator<CreateApiTokenCommand>, CreateApiTokenCommandValidator>());
 
