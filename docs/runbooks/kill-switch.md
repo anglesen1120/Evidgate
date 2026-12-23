@@ -178,6 +178,8 @@ The Apply write gate is Api-side, not in the definer: `HealingSystemSwitchWriter
 
 **Console path.** A signed-in operator on the operator origin reads `GET /internal/operator/ai`; `system_switch.etag` is the row version (`"0"` while there is no row). `POST /internal/operator/healing/switch` with that value as `If-Match`, the antiforgery token and `{"mode": "disabled", "reason": "…"}` writes the same row through the same definer. The operator is taken from the session, never from the body. No `If-Match` is `428`; a version that is no longer current, for example after a `psql` flip, is `412` and writes nothing: read again. The route needs the API and the `evidgate_operator_auth` connection to be up, so `psql` stays the path when they are not.
 
+The console asks for a recent sign-in: stop and restore from a session signed in more than 15 minutes ago answer `403 sign_in_required` and write nothing (`0169_healing_console_switch_recent_sign_in.sql`). Sign in again and repeat the command. In an emergency where signing in again is not possible (the identity provider is down, for example), use the `psql` flip above: it needs no console session and is unchanged.
+
 ### 5.3 The web UI
 
 Path: project navigation **Availability**, id/segment `availability`, permission `healing:triage` (`NAV_ENTRIES` in `nav-registry.ts`). `AREA_ROUTES.availability` loads `availability.routes.ts`, whose empty route mounts `HealingSwitchPage`.
@@ -262,7 +264,7 @@ This implements the switch half of carried row **"A-F2 healing_switch_set_system
 ## 9. Known gaps
 
 - **Durable system audit exists in the migration.** `0105_platform_operator_role.sql` implements A-F2's switch half (§8). ✅ Actual deployment remains drill-pending.
-- **System flip through operator HTTP** works for a signed-in operator (§5.2). No console screen offers it yet.
+- **System flip through operator HTTP** works for a signed-in operator (§5.2). The console's AI settings screen offers it: **Stop AI** and **Restore AI**, both behind the recent sign-in of §5.2.
 - **Not possible yet: the full API/UI enabled leg with shipped defaults.** Apply defaults false (`HealingOptions`, `infra/config-matrix.json`), so `HealingModeGate.Check` returns 422 `mode_not_available`. 08.6.1-T1.5 owns the flag-gated apply path, and 08.6.3-T3 owns its prerequisite drill (`plans/features/08-healing-learning/08.6.1-validation-pr-and-approval-binding.md`, Rollout). The definer accepts stored `enabled`, but `HealingApplyClamp` reports `shadow` while Apply is off; SQL storage alone does not verify enablement. Check the actual deployment flag in the pending drill. `[OPEN]`
 - **The gateway consumes resolution; in-flight control remains incomplete.** `HealingLlmGateway.AdmitAsync` refuses disabled/unavailable before admission, and a switch turned off since the first attempt stops the retry. No physical cancellation channel for an already-started provider call is implemented or specified by that task; do not claim one. `[OPEN]`
 - **Not possible yet: observe dependency-produced unavailable.** `GetHealingSwitchQueryHandler.Handle` returns null dependency fields until 08.6.3-T2.1 implements `IHealingDependencyHealth` (`plans/features/08-healing-learning/08.6.3-kill-switches-and-degradation.md`). This runbook can check non-settability, not observe that future degradation path. `[OPEN]`

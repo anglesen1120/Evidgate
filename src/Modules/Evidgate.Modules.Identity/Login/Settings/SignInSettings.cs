@@ -26,6 +26,7 @@ internal static class SignInSettings
             GoogleGroup,
             GoogleLoginOptions.SectionName + ":ClientId",
             options.ClientId,
+            () => LoginClient.FromDeployment(options.ClientId, options.ClientSecret) is not null,
             () => new SignInEndpoint(
                 GoogleLoginProvider.ProviderName,
                 GoogleLoginHttpClients.TokenClient,
@@ -43,6 +44,7 @@ internal static class SignInSettings
             EntraGroup,
             EntraLoginOptions.SectionName + ":ClientId",
             options.ClientId,
+            () => LoginClient.FromDeployment(options.ClientId, options.ClientSecret) is not null,
             () => new SignInEndpoint(
                 EntraLoginProvider.ProviderName,
                 EntraLoginHttpClients.TokenClient,
@@ -56,6 +58,7 @@ internal static class SignInSettings
         string group,
         string clientIdKey,
         string? configuredClientId,
+        Func<bool> deployed,
         Func<SignInEndpoint> endpoint,
         IServiceProvider services) =>
         new(
@@ -70,7 +73,10 @@ internal static class SignInSettings
             {
                 [ClientId] = configuredClientId ?? string.Empty,
             },
-            secretSlots: [new PlatformSecretSlot(ClientSecret, RefusesBlank: true)],
+            secretSlots:
+            [
+                new PlatformSecretSlot(ClientSecret, RefusesBlank: true, Deployed: _ => ValueTask.FromResult(deployed())),
+            ],
             // Resolved at publish time: the check reads settings, whose reader is built from these declarations.
             check: (candidate, cancellationToken) => services
                 .GetRequiredService<SignInSettingsCheck>()

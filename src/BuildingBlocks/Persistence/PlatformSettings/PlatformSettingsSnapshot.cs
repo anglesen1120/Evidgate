@@ -49,6 +49,10 @@ public sealed class PlatformSettingsSnapshot
     internal bool Matches(string field, JsonElement value) =>
         _fields.TryGetProperty(field, out var held) && JsonElement.DeepEquals(held, value);
 
+    // Whether the stored value hands the field back to the configuration.
+    internal bool Leaves(PlatformSettingField field) =>
+        field.Unset is { } unset && _fields.TryGetProperty(field.Name, out var held) && unset(held);
+
     /// <summary>The secret version the slot names, or null when the slot has never been written.</summary>
     public Guid? SecretVersion(string slot) => _secrets.TryGetValue(slot, out var version) ? version : null;
 }

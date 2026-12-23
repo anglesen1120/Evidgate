@@ -29,19 +29,33 @@ public enum PlatformSettingKind
 /// <param name="Minimum">Smallest accepted integer.</param>
 /// <param name="Maximum">Largest accepted integer.</param>
 /// <param name="MaxLength">Longest accepted string.</param>
+/// <param name="Unset">
+/// Whether a stored value means nothing was published for the field, so consumers use the configured value.
+/// </param>
 public sealed record PlatformSettingField(
     string Name,
     PlatformSettingKind Kind,
     string ConfigurationKey,
     long Minimum = 0,
     long Maximum = int.MaxValue,
-    int MaxLength = 256);
+    int MaxLength = 256,
+    Func<JsonElement, bool>? Unset = null);
 
 /// <summary>One write-only secret of a settings group.</summary>
 /// <param name="Name">The slot's name.</param>
 /// <param name="MaxLength">Longest accepted secret.</param>
 /// <param name="RefusesBlank">Whether a submitted blank value is an error; otherwise it keeps the version the slot has.</param>
-public sealed record PlatformSecretSlot(string Name, int MaxLength = 4096, bool RefusesBlank = false);
+/// <param name="Deployed">Whether the deployment supplies a secret that is used while none is published.</param>
+public sealed record PlatformSecretSlot(
+    string Name,
+    int MaxLength = 4096,
+    bool RefusesBlank = false,
+    Func<CancellationToken, ValueTask<bool>>? Deployed = null);
+
+/// <summary>One field's value as consumers use it now.</summary>
+/// <param name="Value">The value in force.</param>
+/// <param name="FromDeployment">Whether it is the deployment's configuration and not the stored revision.</param>
+public readonly record struct PlatformSettingApplied(JsonElement Value, bool FromDeployment);
 
 /// <summary>What a publish proposes, as a group's check sees it before anything is staged.</summary>
 /// <param name="current">The fields now in force.</param>
@@ -179,6 +193,31 @@ public sealed partial class PlatformSettingsGroup
                 fields.GetProperty(field.Name).WriteTo(writer);
             }
         }, secrets);
+    }
+
+    /// <summary>
+    /// What each field means to a consumer of a stored revision: the configured value while the group still awaits its
+    /// first secret or the stored value says nothing was published, else the stored one.
+    /// </summary>
+    /// <param name="stored">The stored field object.</param>
+    /// <param name="publishedSlots">The secret slots the stored revision names a version for.</param>
+    public IReadOnlyDictionary<string, PlatformSettingApplied> Applied(
+        JsonElement stored, IReadOnlyCollection<string> publishedSlots)
+    {
+        ArgumentNullException.ThrowIfNull(publishedSlots);
+
+        var configured = BaselineFields();
+        var inert = AwaitsSecret && !SecretSlots.Any(slot => publishedSlots.Contains(slot.Name));
+        return Fields.ToDictionary(
+            field => field.Name,
+            field =>
+            {
+                var value = stored.GetProperty(field.Name);
+                return inert || field.Unset?.Invoke(value) == true
+                    ? new PlatformSettingApplied(configured.GetProperty(field.Name), FromDeployment: true)
+                    : new PlatformSettingApplied(value, FromDeployment: false);
+            },
+            StringComparer.Ordinal);
     }
 
     /// <summary>The configured baseline as a field object.</summary>

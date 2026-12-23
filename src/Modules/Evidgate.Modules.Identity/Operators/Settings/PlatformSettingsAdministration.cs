@@ -115,6 +115,13 @@ internal sealed partial class PlatformSettingsAdministration(
             return Stale(context, current.Value.Head.Id);
         }
 
+        // Asked before the group's check, which may send the new secret outside; staging asks the database again.
+        if (request.Secrets.Values.Any(secret => !string.IsNullOrWhiteSpace(secret))
+            && !await store.SignedInRecentlyAsync(hashes, cancellationToken).ConfigureAwait(false))
+        {
+            return Refused(SignInRequired);
+        }
+
         if (await CheckAsync(definition, current.Value, request, cancellationToken).ConfigureAwait(false) is { } rejected)
         {
             return Refused(rejected);
@@ -166,7 +173,7 @@ internal sealed partial class PlatformSettingsAdministration(
         }
 
         SetETag(context, current.Value.Head.Id);
-        return Result.Success(View(definition, current.Value));
+        return Result.Success(await ViewOfAsync(definition, current.Value, cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<Result<SettingsView>> CommitAsync(
@@ -186,7 +193,9 @@ internal sealed partial class PlatformSettingsAdministration(
             case "published":
                 PlatformSettingsMetrics.RecordPublished();
                 SetETag(context, publication.Id);
-                return Result.Success(View(definition, Committed(publication, previous, answer)));
+                // Committed already: a caller that has gone away must not turn the answer into a failure.
+                return Result.Success(await ViewOfAsync(definition, Committed(publication, previous, answer), CancellationToken.None)
+                    .ConfigureAwait(false));
             case "stale":
                 return Stale(context, answer.RevisionId!.Value);
             case "sign_in_required":
@@ -315,17 +324,27 @@ internal sealed partial class PlatformSettingsAdministration(
             .EnumerateObject()
             .ToDictionary(slot => slot.Name, slot => slot.Value.GetGuid(), StringComparer.Ordinal);
 
-    private static SettingsView View(PlatformSettingsGroup definition, StoredSettings stored) => new(
-        definition.Name,
-        stored.SchemaVersion,
-        stored.Head,
-        stored.Values.GetProperty("fields"),
-        definition.SecretSlots.ToDictionary(
-            slot => slot.Name,
-            slot => stored.Rotated.TryGetValue(slot.Name, out var at)
+    private static async Task<SettingsView> ViewOfAsync(
+        PlatformSettingsGroup definition, StoredSettings stored, CancellationToken cancellationToken)
+    {
+        var fields = stored.Values.GetProperty("fields");
+        var secrets = new Dictionary<string, SettingsSecretStatus>(StringComparer.Ordinal);
+        foreach (var slot in definition.SecretSlots)
+        {
+            secrets[slot.Name] = stored.Rotated.TryGetValue(slot.Name, out var at)
                 ? new SettingsSecretStatus(true, at)
-                : new SettingsSecretStatus(false, null),
-            StringComparer.Ordinal));
+                : new SettingsSecretStatus(
+                    slot.Deployed is { } deployed && await deployed(cancellationToken).ConfigureAwait(false), null);
+        }
+
+        var applied = definition.Applied(fields, stored.Rotated.Keys.ToArray()).ToDictionary(
+            field => field.Key,
+            field => new SettingsAppliedValue(
+                field.Value.Value,
+                field.Value.FromDeployment ? SettingsAppliedValue.Deployment : SettingsAppliedValue.Revision),
+            StringComparer.Ordinal);
+        return new SettingsView(definition.Name, stored.SchemaVersion, stored.Head, fields, applied, secrets);
+    }
 
     private static Result<SettingsView> Refused(Error error)
     {
