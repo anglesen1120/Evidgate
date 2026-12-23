@@ -38,7 +38,7 @@ namespace Evidgate.Api.Middleware;
 /// </para>
 /// </remarks>
 /// <param name="next">The rest of the pipeline.</param>
-/// <param name="limiter">Counts refused cookies: this is the first lookup a mutating cookie request reaches.</param>
+/// <param name="limiter">Counts refused cookies: this is the first lookup a cookie request reaches here.</param>
 internal sealed class SessionXsrfMiddleware(RequestDelegate next, IngressLimiter limiter)
 {
     /// <inheritdoc cref="RequestDelegate" />
@@ -51,7 +51,8 @@ internal sealed class SessionXsrfMiddleware(RequestDelegate next, IngressLimiter
         ArgumentNullException.ThrowIfNull(authenticator);
         ArgumentNullException.ThrowIfNull(antiforgery);
 
-        if (!SessionXsrfPolicy.IsInScope(context))
+        var mutation = SessionXsrfPolicy.IsInScope(context);
+        if (!mutation && !SessionXsrfPolicy.IsCookieRead(context))
         {
             await next(context).ConfigureAwait(false);
             return;
@@ -68,11 +69,14 @@ internal sealed class SessionXsrfMiddleware(RequestDelegate next, IngressLimiter
         if (outcome.Refusal is { } refusal)
         {
             limiter.ChargeRefusedCredential(context, refusal);
-            await Result.Failure(refusal).ToHttpResult(context).ExecuteAsync(context).ConfigureAwait(false);
-            return;
+            if (mutation)
+            {
+                await Result.Failure(refusal).ToHttpResult(context).ExecuteAsync(context).ConfigureAwait(false);
+                return;
+            }
         }
-
-        if (!await SessionXsrfPolicy.ValidatesAsync(context, antiforgery, context.RequestAborted).ConfigureAwait(false))
+        else if (mutation
+            && !await SessionXsrfPolicy.ValidatesAsync(context, antiforgery, context.RequestAborted).ConfigureAwait(false))
         {
             EvidgateTelemetry.RecordSessionAuthOutcome(ApiErrorCode.CsrfFailed);
             await Result.Failure(SessionErrors.CsrfFailed).ToHttpResult(context).ExecuteAsync(context).ConfigureAwait(false);

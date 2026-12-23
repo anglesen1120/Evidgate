@@ -99,6 +99,7 @@ internal static partial class SessionEndpoints
         // success status is not 200 (the 204 of a revocation), so the C8 wrapper never reaches the served
         // OpenAPI document (the same shape as the link routes).
         group.MapGet("/sessions", ListAsync)
+            .WithMetadata(SessionLookupMetadata.Instance)
             .Produces<SessionListResponse>(StatusCodes.Status200OK)
             .WithSummary("List the live sessions of the signed-in account, the current one marked (02.3.2-T2)");
 
