@@ -30,8 +30,7 @@ plans
 tests
 node_modules
 **/node_modules
-apps/web/dist
-package-lock.json
+**/dist
 **/bin
 **/obj
 **/*.user

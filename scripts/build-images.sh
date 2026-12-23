@@ -193,6 +193,9 @@ done
 
 builder_pin() { sed -n 's/^FROM --platform=\$BUILDPLATFORM \([^ ]*\) AS build$/\1/p' "$(dockerfile_for "$1")"; }
 runtime_pin() { sed -n 's/^FROM \([^ ]*\) AS runtime$/\1/p' "$(dockerfile_for "$1")"; }
+# The Api image also builds the operator console, on the node pin the review web image uses.
+console_pin() { sed -n 's/^FROM --platform=\$BUILDPLATFORM \([^ ]*\) AS console$/\1/p' "$(dockerfile_for api)"; }
+web_node_pin() { sed -n 's/^FROM --platform=\$BUILDPLATFORM \(node:[^ ]*\) AS build$/\1/p' infra/review/Dockerfile.web; }
 declared_sdk_version() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sdk"]["version"])' global.json; }
 
 # One builder and one context ignore list across all three Dockerfiles: drift here
@@ -266,7 +269,11 @@ check_pin_sources() {
     echo "check-pins: builder tag '$builder_tag' is not global.json sdk.version '$sdk'" >&2
     fail=1
   fi
-  for ref in "$builder" "$runtime" "$worker_runtime" "$migrator_runtime"; do
+  if [[ -z "$(console_pin)" || "$(console_pin)" != "$(web_node_pin)" ]]; then
+    echo "check-pins: the console build FROM of $(dockerfile_for api) '$(console_pin)' is not the node pin of infra/review/Dockerfile.web '$(web_node_pin)'" >&2
+    fail=1
+  fi
+  for ref in "$builder" "$runtime" "$worker_runtime" "$migrator_runtime" "$(console_pin)"; do
     case "$ref" in
       *@sha256:*) ;;
       *) echo "check-pins: '$ref' is not digest-pinned (@sha256:<64 hex>): a mutable tag must not reach a build or a deploy file" >&2; fail=1 ;;

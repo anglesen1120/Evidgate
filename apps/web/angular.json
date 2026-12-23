@@ -83,7 +83,8 @@
               "outputHashing": "all",
               "sourceMap": false,
               "extractLicenses": true,
-              "localize": ["en", "vi"]
+              "localize": ["en", "vi"],
+              "statsJson": true
             },
             "review": {
               "budgets": [
@@ -298,7 +299,8 @@
               "outputHashing": "all",
               "sourceMap": false,
               "extractLicenses": true,
-              "localize": ["en", "vi"]
+              "localize": ["en", "vi"],
+              "statsJson": true
             },
             "development": {
               "optimization": false,
@@ -333,7 +335,7 @@
             "runner": "vitest",
             "tsConfig": "projects/console/tsconfig.spec.json",
             "setupFiles": ["src/test-setup.testing.ts"],
-            "include": ["src/**/*.spec.ts"],
+            "include": ["projects/console/src/**/*.spec.ts"],
             "reporters": [
               ["default", {}],
               [
