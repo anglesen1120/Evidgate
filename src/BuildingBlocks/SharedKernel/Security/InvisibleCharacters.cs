@@ -1,9 +1,11 @@
+using System.Buffers;
 using System.Globalization;
+using System.Text;
 
-namespace Evidgate.Modules.Healing.Application;
+namespace Evidgate.BuildingBlocks.SharedKernel.Security;
 
 /// <summary>How a code point that draws nothing reads to a person: dropped, or as the gap between two words.</summary>
-internal enum InvisibleKind
+public enum InvisibleKind
 {
     /// <summary>A visible code point (or tab, line feed, carriage return).</summary>
     None,
@@ -16,15 +18,15 @@ internal enum InvisibleKind
 }
 
 /// <summary>
-/// The one definition of an invisible code point, used by <see cref="PromptTextEscaper"/> (which drops them from a
-/// prompt) and by <see cref="RedactionPipeline"/> (which reads text without them). The set is category Cc (except tab,
+/// The one definition of an invisible code point: a prompt drops them, redaction reads text without them, and the
+/// translation check compares what the prompt carried. The set is category Cc (except tab,
 /// line feed, carriage return), Cf, Zl, Zp and Cn, plus the default-ignorable code points outside those categories.
 /// The category data is compiled into the runtime, so it holds under invariant globalization too.
 /// </summary>
-internal static class InvisibleCharacters
+public static class InvisibleCharacters
 {
     /// <summary>Classifies <paramref name="scalar"/> (a code point, or a lone surrogate, which is visible).</summary>
-    internal static InvisibleKind Classify(int scalar)
+    public static InvisibleKind Classify(int scalar)
     {
         if (scalar < 0x80)
         {
@@ -44,6 +46,45 @@ internal static class InvisibleCharacters
             UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.OtherNotAssigned => InvisibleKind.Remove,
             _ => IsDefaultIgnorable(scalar) ? InvisibleKind.Remove : InvisibleKind.None,
         };
+    }
+
+    /// <summary>
+    /// What a prompt does with <paramref name="scalar"/>: keeps it, writes a space, or drops it. Line and paragraph
+    /// separators are dropped, not spaced, so they cannot forge prompt lines.
+    /// </summary>
+    public static InvisibleKind ReadInPrompt(int scalar)
+    {
+        var kind = Classify(scalar);
+        return kind == InvisibleKind.Space && scalar is 0x2028 or 0x2029 ? InvisibleKind.Remove : kind;
+    }
+
+    /// <summary><paramref name="text"/> as a prompt carries it; the same instance when nothing is invisible.</summary>
+    public static string AsPromptReads(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        StringBuilder? read = null;
+        var copied = 0;
+        var at = 0;
+        while (at < text.Length)
+        {
+            var status = Rune.DecodeFromUtf16(text.AsSpan(at), out var rune, out var width);
+            var kind = status == OperationStatus.Done ? ReadInPrompt(rune.Value) : InvisibleKind.None;
+            if (kind != InvisibleKind.None)
+            {
+                read ??= new StringBuilder(text.Length);
+                read.Append(text, copied, at - copied);
+                if (kind == InvisibleKind.Space)
+                {
+                    read.Append(' ');
+                }
+
+                copied = at + width;
+            }
+
+            at += width;
+        }
+
+        return read is null ? text : read.Append(text, copied, text.Length - copied).ToString();
     }
 
     // The default-ignorable code points outside the categories above: combining grapheme joiner, Arabic letter mark,
