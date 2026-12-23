@@ -1936,9 +1936,9 @@ export type SecurityEventItem = {
      */
     project_id?: string | null;
     /**
-     * The five V1 types; `injection_attempt` arrives in V2 (11.4.1-T2).
+     * The five V1 types and `injection_attempt` (11.4.1-T2).
      */
-    type: 'auth_failure' | 'cross_tenant_probe' | 'secret_scanner_alert' | 'kill_switch_used' | 'support_access';
+    type: 'auth_failure' | 'cross_tenant_probe' | 'secret_scanner_alert' | 'kill_switch_used' | 'support_access' | 'injection_attempt';
     severity: 'info' | 'warning' | 'critical';
     /**
      * Who caused the event (`{kind, id}`, no secrets).
@@ -5418,9 +5418,9 @@ export type UsageSummaryProject = string;
 export type SecurityEventProjectFilter = string;
 
 /**
- * Exact `type` from the closed V1 set (`injection_attempt` arrives in V2, 11.4.1-T2); any other value is 422 `request_invalid` with `details[].path` = `type`.
+ * Exact `type` from the closed set (the five V1 types and `injection_attempt`); any other value is 422 `request_invalid` with `details[].path` = `type`.
  */
-export type SecurityEventType = 'auth_failure' | 'cross_tenant_probe' | 'secret_scanner_alert' | 'kill_switch_used' | 'support_access';
+export type SecurityEventType = 'auth_failure' | 'cross_tenant_probe' | 'secret_scanner_alert' | 'kill_switch_used' | 'support_access' | 'injection_attempt';
 
 /**
  * Exact `severity` from the closed set; any other value is 422 `request_invalid` with `details[].path` = `severity`.
@@ -11805,9 +11805,9 @@ export type ListSecurityEventsData = {
          */
         project_id?: string;
         /**
-         * Exact `type` from the closed V1 set (`injection_attempt` arrives in V2, 11.4.1-T2); any other value is 422 `request_invalid` with `details[].path` = `type`.
+         * Exact `type` from the closed set (the five V1 types and `injection_attempt`); any other value is 422 `request_invalid` with `details[].path` = `type`.
          */
-        type?: 'auth_failure' | 'cross_tenant_probe' | 'secret_scanner_alert' | 'kill_switch_used' | 'support_access';
+        type?: 'auth_failure' | 'cross_tenant_probe' | 'secret_scanner_alert' | 'kill_switch_used' | 'support_access' | 'injection_attempt';
         /**
          * Exact `severity` from the closed set; any other value is 422 `request_invalid` with `details[].path` = `severity`.
          */

@@ -17,10 +17,11 @@ namespace Evidgate.Modules.Identity.Endpoints;
 /// </summary>
 public static class SecurityEventEndpoints
 {
-    /// <summary>The closed V1 <c>type</c> set (11.5.1 §4; V2 adds <c>injection_attempt</c> in 11.4.1-T2).</summary>
+    /// <summary>The closed <c>type</c> set (11.5.1 §4): the five V1 types and <c>injection_attempt</c>, which generation writes.</summary>
     private static readonly string[] Types =
     [
         "auth_failure", "cross_tenant_probe", "secret_scanner_alert", "kill_switch_used", "support_access",
+        "injection_attempt",
     ];
 
     /// <summary>The closed <c>severity</c> set (11.5.1 §4/§6).</summary>
