@@ -11,6 +11,7 @@ namespace Tenancy.IntegrationTests;
 /// Generation from pinned requirements and regression cases from a tracker bug, up to accept: which versions the
 /// published items link to, what an unknown label or a failed accept leaves behind, and what the detail read shows.
 /// </summary>
+[Trait("Category", "Docker")]
 public sealed partial class AuthoringGenerationSourcesAcceptTests(PostgresTenancyFixture database)
     : AuthoringGenerationTestBase(database)
 {
