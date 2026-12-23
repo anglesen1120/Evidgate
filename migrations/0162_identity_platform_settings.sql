@@ -408,10 +408,10 @@ begin
 
   insert into public.platform_setting_revision
     (id, group_name, seq, predecessor_id, schema_version, previous_values, new_values, previous_hash, new_hash,
-     changed_secrets, actor_type, actor_id, request_id)
+     changed_secrets, actor_type, actor_id, request_id, created_at)
   values
     (p_revision_id, p_group, v_previous.seq + 1, v_previous.id, p_schema_version, v_previous.new_values, p_values,
-     v_previous.new_hash, p_hash, v_changed, 'platform_operator', v_operator, p_request_id);
+     v_previous.new_hash, p_hash, v_changed, 'platform_operator', v_operator, p_request_id, now());
 
   insert into public.platform_operator_audit (actor, action, operator_id, setting_group, setting_revision_id)
   values (v_operator, 'platform_setting.publish', v_operator, p_group, p_revision_id);

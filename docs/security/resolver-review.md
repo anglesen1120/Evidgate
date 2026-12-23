@@ -446,4 +446,4 @@ All are owner-owned `SECURITY DEFINER` with `search_path = ''` and every relatio
 | `evidgate.platform_setting_history(bytea[], text, uuid, integer)` | `evidgate_operator_auth` | One group's revisions newest first, limit clamped 1..201. | Read only. |
 | `evidgate.platform_setting_effective(text)` | `evidgate_app` | A consumer's read: current and first revision values with secret version ids; no actor, history or ciphertext. | Read only. |
 | `evidgate.platform_secret_read(text, text, uuid)` | `evidgate_app` | Ciphertext of one activated version; a staged or retired one is not served. | Read only. |
-| `evidgate.platform_secret_retire_unused(integer)` | `evidgate_worker_sched` | Erases staged or superseded versions older than an hour that the current revision does not name. | No audit row: the erasure removes only unreachable ciphertext. |
+| `evidgate.platform_secret_retire_unused(integer)` | `evidgate_worker_sched` | Erases staged or superseded versions older than an hour that the current revision does not name. | A `platform_sweep_audit` row (`platform_secret.retire`, with the count) in the same transaction when at least one version was erased. |
