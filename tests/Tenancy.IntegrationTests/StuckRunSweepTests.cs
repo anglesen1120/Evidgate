@@ -45,7 +45,7 @@ public sealed partial class StuckRunSweepTests
         (await RetryOutboxOrgAsync(world, runId))
             .ShouldBe(world.Org, "the outbox row lands in the run's own tenant");
         (await world.ScalarAsync<string>(
-                $"select task_type || '|' || payload ->> 'run_id' from public.outbox where idempotency_key = '{StuckRunSweeps.RetryIdempotencyKey(runId)}'"))
+                $"select task_type || '|' || (payload ->> 'run_id') from public.outbox where idempotency_key = '{StuckRunSweeps.RetryIdempotencyKey(runId)}'"))
             .ShouldBe($"{RunReconcileContract.OutboxTaskType}|{runId:D}");
         (await AlertAuditRowsAsync(world, runId)).ShouldBe(0, "a retry is not yet an alert");
 

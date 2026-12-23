@@ -602,6 +602,22 @@ export type RunCreated = {
     unverified_ref: boolean;
 };
 
+export type RerunRunRequest = {
+    rerun_scope: 'full' | 'failed_subset';
+};
+
+export type RunRerunCreated = {
+    run_id: string;
+    parent_run_id: string;
+    rerun_scope: 'full' | 'failed_subset';
+    state: 'queued';
+    unverified_ref: boolean;
+    /**
+     * The parent's stored capture configuration with only `run_id` rewritten; absent only when the parent stored none.
+     */
+    config?: ConfigV1;
+};
+
 /**
  * Optional producer-declared run identity. Every value stored from this block marks the run `unverified_ref = true`. An unknown member is 422 `request_invalid` (`details[].path` `/ref/<member>`, reason `additional_properties`), like every other shape failure of this body.
  */
@@ -7795,9 +7811,7 @@ export type GetRunDecisionResponses = {
 export type GetRunDecisionResponse = GetRunDecisionResponses[keyof GetRunDecisionResponses];
 
 export type RerunRunData = {
-    body: {
-        rerun_scope: 'full' | 'failed_subset';
-    };
+    body: RerunRunRequest;
     headers: {
         /**
          * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
@@ -7852,19 +7866,7 @@ export type RerunRunResponses = {
     /**
      * Rerun created (`parent_run_id` and `rerun_scope` stored)
      */
-    201: {
-        run_id: string;
-        parent_run_id: string;
-        rerun_scope: 'full' | 'failed_subset';
-        state: 'queued';
-        unverified_ref: boolean;
-        /**
-         * The parent's stored capture configuration with only `run_id` rewritten; absent only when the parent stored none.
-         */
-        config?: {
-            [key: string]: unknown;
-        };
-    };
+    201: RunRerunCreated;
 };
 
 export type RerunRunResponse = RerunRunResponses[keyof RerunRunResponses];

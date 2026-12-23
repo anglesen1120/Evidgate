@@ -92,12 +92,17 @@ public sealed class RerunDecisionTests : IClassFixture<TenancyHostPool>
             ("org", world.Org),
             ("run", rerun.RerunRunId))).SqlState.ShouldBe("23514");
 
+        // A refused statement aborts its transaction, so each refusal gets its own.
         await using (var app = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), world.Org))
         {
             (await app.CaptureErrorAsync(
                 "update public.run set rerun_scope = 'full' where org_id = @org and id = @run",
                 ("org", world.Org),
                 ("run", rerun.RerunRunId))).SqlState.ShouldBe("42501");
+        }
+
+        await using (var app = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), world.Org))
+        {
             (await app.CaptureErrorAsync(
                 "update public.run set source_evidence_revision_id = @revision where org_id = @org and id = @run",
                 ("revision", Guid.CreateVersion7()),

@@ -2411,13 +2411,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              additionalProperties: false
-              required: [rerun_scope]
-              properties:
-                rerun_scope:
-                  type: string
-                  enum: [full, failed_subset]
+              $ref: '#/components/schemas/RerunRunRequest'
       responses:
         '201':
           description: Rerun created (`parent_run_id` and `rerun_scope` stored)
@@ -2427,28 +2421,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                required: [run_id, parent_run_id, rerun_scope, state, unverified_ref]
-                properties:
-                  run_id:
-                    type: string
-                    format: uuid
-                  parent_run_id:
-                    type: string
-                    format: uuid
-                  rerun_scope:
-                    type: string
-                    enum: [full, failed_subset]
-                  state:
-                    type: string
-                    enum: [queued]
-                  unverified_ref:
-                    type: boolean
-                  config:
-                    type: object
-                    description: >-
-                      The parent's stored capture configuration with only `run_id` rewritten; absent
-                      only when the parent stored none.
+                $ref: '#/components/schemas/RunRerunCreated'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -15374,6 +15347,37 @@ components:
           type: boolean
           description: >-
             True when the run stores producer-declared identity.
+    RerunRunRequest:
+      type: object
+      additionalProperties: false
+      required: [rerun_scope]
+      properties:
+        rerun_scope:
+          type: string
+          enum: [full, failed_subset]
+    RunRerunCreated:
+      type: object
+      required: [run_id, parent_run_id, rerun_scope, state, unverified_ref]
+      properties:
+        run_id:
+          type: string
+          format: uuid
+        parent_run_id:
+          type: string
+          format: uuid
+        rerun_scope:
+          type: string
+          enum: [full, failed_subset]
+        state:
+          type: string
+          enum: [queued]
+        unverified_ref:
+          type: boolean
+        config:
+          description: >-
+            The parent's stored capture configuration with only `run_id` rewritten; absent
+            only when the parent stored none.
+          $ref: './adapter/config.v1.json'
     RunRefRequest:
       type: object
       additionalProperties: false
