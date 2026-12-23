@@ -1,0 +1,112 @@
+{
+  "id": "qa-test-case-vi",
+  "synthetic": true,
+  "locale": "vi",
+  "output_kind": "test_case",
+  "role": "qa",
+  "items": [
+    {
+      "title": "Nhập tệp CSV hợp lệ",
+      "description": "Tệp CSV hợp lệ được nhập mọi dòng."
+    },
+    {
+      "title": "Từ chối tệp CSV thiếu cột",
+      "description": "Tệp CSV thiếu cột bị từ chối trước khi lưu bất kỳ dòng nào."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Bao phủ đầu vào hợp lệ, biên và luồng từ chối.",
+    "priority_criteria": {
+      "critical": "tệp CSV, nhập",
+      "high": "thiếu cột",
+      "medium": "số dòng",
+      "low": "màu tiến trình"
+    },
+    "exclusion_rules": "Không cần kiểm tra tải hay hiệu năng.",
+    "step_detail": "Mỗi bước có hành động và kết quả quan sát được."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "valid",
+        "any_of": [
+          "tệp CSV"
+        ],
+        "priority": "critical",
+        "item": 1
+      },
+      {
+        "id": "wrong",
+        "any_of": [
+          "thiếu cột"
+        ],
+        "priority": "high",
+        "item": 2
+      },
+      {
+        "id": "count",
+        "any_of": [
+          "mọi dòng"
+        ],
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "kiểm tra tải",
+      "hiệu năng"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Tệp CSV hợp lệ nhập mọi dòng",
+        "description": "Tệp CSV hợp lệ nhập mọi dòng và số dòng khớp với tệp.",
+        "priority_evidence": "critical",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở trang nhập dữ liệu và chọn tệp CSV hợp lệ",
+            "expected": "Tệp CSV được nhận.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Bắt đầu nhập dữ liệu và chờ hoàn tất",
+            "expected": "Mọi dòng được nhập.",
+            "data": ""
+          },
+          {
+            "no": 3,
+            "action": "Xem số dòng đã nhập và đối chiếu với tệp",
+            "expected": "Số dòng khớp với tệp.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Tệp CSV thiếu cột bị từ chối",
+        "description": "Tệp CSV thiếu cột bị từ chối trước khi lưu bất kỳ dòng nào.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Mở trang nhập dữ liệu và chọn tệp CSV thiếu cột",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Bắt đầu nhập dữ liệu và đọc thông báo",
+            "expected": "Tệp bị từ chối trước khi lưu dòng nào.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}

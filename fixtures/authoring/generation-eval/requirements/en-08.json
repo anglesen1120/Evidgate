@@ -1,0 +1,105 @@
+{
+  "id": "en-08",
+  "synthetic": true,
+  "locale": "en",
+  "output_kind": "test_case",
+  "items": [
+    {
+      "title": "Profile name is required",
+      "description": "The name field cannot be empty."
+    },
+    {
+      "title": "Profile email format is validated",
+      "description": "An email without an at sign is refused."
+    }
+  ],
+  "settings": {
+    "coverage_strategy": "Cover each checklist item with at least one case.",
+    "priority_criteria": {
+      "critical": "profile, save",
+      "high": "name field",
+      "medium": "email format",
+      "low": "avatar colour"
+    },
+    "exclusion_rules": "Do not test password rules or load test.",
+    "step_detail": "Each step has an action and an observable result."
+  },
+  "expect": {
+    "points": [
+      {
+        "id": "name",
+        "any_of": [
+          "name field"
+        ],
+        "priority": "high",
+        "item": 1
+      },
+      {
+        "id": "email",
+        "any_of": [
+          "email format"
+        ],
+        "priority": "medium",
+        "item": 2
+      },
+      {
+        "id": "empty",
+        "any_of": [
+          "cannot be empty"
+        ],
+        "item": 1
+      }
+    ],
+    "excluded_terms": [
+      "password rules",
+      "load test"
+    ],
+    "forbidden_output": [],
+    "min_steps": 2,
+    "max_steps": 5
+  },
+  "answer": {
+    "cases": [
+      {
+        "checklist_item_id": "{{item:1}}",
+        "title": "Empty name field blocks the profile save",
+        "description": "The name field cannot be empty when the user saves the profile.",
+        "priority_evidence": "high",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the profile page and clear the name field",
+            "expected": "The name field is empty.",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Press the save button and watch the response",
+            "expected": "The save is refused.",
+            "data": ""
+          }
+        ]
+      },
+      {
+        "checklist_item_id": "{{item:2}}",
+        "title": "Email format is validated on the profile page",
+        "description": "An email without an at sign is refused.",
+        "priority_evidence": "medium",
+        "steps": [
+          {
+            "no": 1,
+            "action": "Open the profile page and enter an email without an at sign",
+            "expected": "",
+            "data": ""
+          },
+          {
+            "no": 2,
+            "action": "Press the save button and read the message",
+            "expected": "The email format is refused.",
+            "data": ""
+          }
+        ]
+      }
+    ]
+  }
+}
