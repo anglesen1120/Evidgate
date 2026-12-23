@@ -277,13 +277,7 @@ internal sealed partial class TenantRowFactory
 
         foreach (var column in _schema.ColumnsOf(table))
         {
-            // Nullable columns a CHECK still demands of the generated row: notification.recipient_email while the row is
-            // open (0166), an unbound script step's reason (0174), and release_component.digest, which a row without a
-            // build label must have (0176).
-            var required = column.NotNull
-                || (table, column.Name) is ("public.notification", "recipient_email")
-                    or ("public.generated_script_step", "reason")
-                    or ("public.release_component", "digest");
+            var required = column.NotNull || IsRequiredColumnByCheck(table, column.Name);
             if (values.ContainsKey(column.Name) || !required || column.HasDefault || column.IsGenerated)
             {
                 continue;
