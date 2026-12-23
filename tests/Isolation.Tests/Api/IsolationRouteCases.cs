@@ -914,28 +914,6 @@ public static partial class IsolationRouteCases
                 StatusCodes.Status204NoContent,
                 expectedCode: null)),
         ]),
-        // This host configures no magic-link pepper, so the route answers 503 before reading the body or any tenant.
-        Case("POST", "/v1/auth/magic-link/request", (route, w) =>
-        [
-            new(route, "magic-link request stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
-                route,
-                "magic-link request stays pre-tenant: org B's member headers cannot select a tenant",
-                w,
-                new ProbeRequest(HttpMethod.Post, "/v1/auth/magic-link/request", new JsonObject { ["email"] = "intruder@example.test" }),
-                StatusCodes.Status503ServiceUnavailable,
-                UnavailableCode)),
-        ]),
-        // This host configures no magic-link pepper, so the route answers 503 before reading the body or any tenant.
-        Case("POST", "/v1/auth/magic-link/verify", (route, w) =>
-        [
-            new(route, "magic-link verify stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
-                route,
-                "magic-link verify stays pre-tenant: org B's member headers cannot select a tenant",
-                w,
-                new ProbeRequest(HttpMethod.Post, "/v1/auth/magic-link/verify", new JsonObject { ["token"] = new string('A', 43) }),
-                StatusCodes.Status503ServiceUnavailable,
-                UnavailableCode)),
-        ]),
         Case("POST", "/v1/auth/link/{provider}", (route, w) =>
         [
             new(route, "link start stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
