@@ -21,18 +21,22 @@ namespace Tenancy.IntegrationTests;
 /// </summary>
 internal static class RunRowSeeder
 {
-    /// <summary>One committed run row for <paramref name="org"/>; the parents are seeded idempotently.</summary>
+    /// <summary>
+    /// One committed run row for <paramref name="org"/>; the parents are seeded idempotently. The run belongs to
+    /// <paramref name="projectId"/> when given, else to the org's first project.
+    /// </summary>
     public static async Task<Guid> SeedRunAsync(
         PostgresTenancyFixture fixture,
         string database,
         Guid org,
-        Guid? runId = null)
+        Guid? runId = null,
+        Guid? projectId = null)
     {
         var id = runId ?? Guid.CreateVersion7();
 
         await using var scope = await TenantScope.BeginAsync(fixture.OwnerConnectionString(database));
 
-        var project = await scope.ScalarAsync<Guid>(
+        var project = projectId ?? await scope.ScalarAsync<Guid>(
             "select id from public.project where org_id = @org_id order by created_at, id limit 1",
             ("org_id", org));
 

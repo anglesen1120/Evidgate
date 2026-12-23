@@ -14,8 +14,9 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
 {
     // Endpoint filters and builder conventions run before the delegate, so none may sit on an authoring route tree.
     private static readonly string[] FilterCalls = ["AddEndpointFilter", "AddEndpointFilterFactory"];
+    // DenyApiToken only attaches metadata, and the metadata can only close a route.
     private static readonly string[] AllowedChainCalls =
-        ["Produces", "ProducesProblem", "ProducesValidationProblem", "Accepts", "WithSummary", "WithDescription", "WithName", "WithTags", "WithBodyLimit", "WithJsonBodyLimit", "WithoutRequestBody"];
+        ["Produces", "ProducesProblem", "ProducesValidationProblem", "Accepts", "WithSummary", "WithDescription", "WithName", "WithTags", "WithBodyLimit", "WithJsonBodyLimit", "WithoutRequestBody", "DenyApiToken"];
     private static readonly string[] AllowedParameterTypes = ["Guid", "HttpContext", "IMediator", "CancellationToken"];
 
     private static readonly string[] PathMaps =

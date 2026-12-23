@@ -89,12 +89,12 @@ test.describe('AC7: an audit:read session reads the log and exports it', () => {
       await expect(actor).toHaveRole('combobox');
       await actor.click();
       const actorOptions = page.getByRole('listbox').getByRole('option');
-      await expect(actorOptions).toHaveCount(6);
+      await expect(actorOptions).toHaveCount(7);
       expect(
         await actorOptions.evaluateAll((options) =>
           options.map((option) => option.getAttribute('data-value')),
         ),
-      ).toEqual(['', 'user', 'ci_producer', 'agent', 'platform_operator', 'system']);
+      ).toEqual(['', 'user', 'ci_producer', 'agent', 'platform_operator', 'system', 'api_token']);
       await expect(page.getByRole('listbox')).toHaveAccessibleName(
         await page.locator('label[for="audit-actor"]').innerText(),
       );

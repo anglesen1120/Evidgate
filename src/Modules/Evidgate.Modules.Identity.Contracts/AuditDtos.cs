@@ -3,7 +3,7 @@ namespace Evidgate.Modules.Identity.Contracts;
 /// <summary>One audit event of <c>GET /v1/orgs/{o}/audit</c> (02.7.1 §5). Hashes are lowercase hex.</summary>
 /// <param name="Id">Row id.</param>
 /// <param name="Seq">Position in the org's chain (dense from 1).</param>
-/// <param name="ActorType">user | ci_producer | agent | platform_operator | system.</param>
+/// <param name="ActorType">user | ci_producer | agent | platform_operator | system | api_token.</param>
 /// <param name="ActorId">The actor's id.</param>
 /// <param name="Action">Action string, e.g. <c>membership.invite</c>.</param>
 /// <param name="ObjectType">Kind of the affected object, if recorded.</param>

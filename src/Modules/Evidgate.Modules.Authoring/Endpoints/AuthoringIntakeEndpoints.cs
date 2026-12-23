@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.Contracts.Validation;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application.Intake;
@@ -35,6 +36,7 @@ internal static class AuthoringIntakeEndpoints
             .WithSummary("Create a requirement intake from text, a document or an image");
 
         authoring.MapGet("/intakes/{i}", GetAsync)
+            .DenyApiToken()
             .Produces<IntakeStatusResponse>(StatusCodes.Status200OK)
             .WithSummary("Read the state of one requirement intake");
 

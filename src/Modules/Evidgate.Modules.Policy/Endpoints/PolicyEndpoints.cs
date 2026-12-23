@@ -2,6 +2,7 @@ using Evidgate.BuildingBlocks.Contracts.Validation;
 using System.Globalization;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -74,12 +75,14 @@ public static class PolicyEndpoints
         // The run's decision is a read of this module's evaluation row; the run itself is resolved through the
         // Orchestrator contract, so the route addresses it by id alone like GET /v1/runs/{r}.
         group.MapGet("/runs/{r}/decision", GetRunDecisionAsync)
+            .AllowApiToken()
             .Produces<Decision>(StatusCodes.Status200OK)
             .WithSummary("The run's newest live evaluation, or a pending body while it has none (07.5.2)");
 
         // The release's stored aggregate: the release is resolved through the Orchestrator contract, the row is this
         // module's. A pure read; the aggregation itself runs off the outbox, never from this route.
         group.MapGet("/releases/{id}/decision", GetReleaseDecisionAsync)
+            .AllowApiToken()
             .Produces<ReleaseDecision>(StatusCodes.Status200OK)
             .WithSummary("The release's newest aggregated decision, or a pending body while it has none (07.5.3)");
 

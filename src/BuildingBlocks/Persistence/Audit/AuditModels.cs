@@ -17,6 +17,9 @@ public static class AuditActorTypes
 
     /// <summary>The system itself: scheduled tasks and resolvers.</summary>
     public const string System = "system";
+
+    /// <summary>A project API token, identified by its token id.</summary>
+    public const string ApiToken = "api_token";
 }
 
 /// <summary>Who performed an audited action.</summary>

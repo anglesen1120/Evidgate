@@ -56,6 +56,9 @@ public sealed record PermissionDecision
             ApiErrorCode.ProjectScopeMismatch => Error.Denied(
                 ApiErrorCode.ProjectScopeMismatch,
                 "the request addresses a project outside the principal's project scope"),
+            ApiErrorCode.TokenScopeMismatch => Error.Denied(
+                ApiErrorCode.TokenScopeMismatch,
+                "the token is bound to another project"),
             ApiErrorCode.NoMembership => Error.Denied(
                 ApiErrorCode.NoMembership,
                 "the principal is not an active member of this organization"),

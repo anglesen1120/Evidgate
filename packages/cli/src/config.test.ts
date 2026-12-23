@@ -127,6 +127,7 @@ describe('resolveConfig', () => {
         undefined,
       ],
       [{ ...baseEnv, EVIDGATE_OIDC_TOKEN: 'o' }, undefined],
+      [{ ...baseEnv, EVIDGATE_API_TOKEN: 'evg_p_apisecret' }, undefined],
     ];
     for (const [env, expected] of cases) {
       expect(resolveTokenSource(resolveConfig({ env }))).toBe(expected);
@@ -141,15 +142,42 @@ describe('resolveConfig', () => {
     expect(resolveTokenSource(config)).toBeUndefined();
   });
 
+  it('reads EVIDGATE_API_TOKEN but never treats it as a token source', () => {
+    const config = resolveConfig({
+      env: { ...baseEnv, EVIDGATE_API_TOKEN: 'evg_p_apisecret' },
+    });
+    expect(config.apiToken).toBe('evg_p_apisecret');
+    expect(resolveTokenSource(config)).toBeUndefined();
+    const error = captureCliError(() =>
+      resolveConfig({
+        env: { ...baseEnv, EVIDGATE_API_TOKEN: 'evg_p_apisecret' },
+        requireToken: true,
+      }),
+    );
+    expect(error.code).toBe('missing_config');
+    expect(error.message).toContain(tokenSourceNames);
+  });
+
+  it('shows the API token as unset or redacted in the verbose dump', () => {
+    const unset = formatConfigForVerbose(resolveConfig({ env: baseEnv }));
+    expect(unset).toContain('api_token=unset');
+    const set = formatConfigForVerbose(
+      resolveConfig({ env: { ...baseEnv, EVIDGATE_API_TOKEN: 'evg_p_apisecret' } }),
+    );
+    expect(set).toContain('api_token=[REDACTED]');
+    expect(set).not.toContain('evg_p_apisecret');
+  });
+
   it('registers every secret for redaction (T78)', () => {
     resolveConfig({
       env: {
         ...baseEnv,
         EVIDGATE_INGEST_TOKEN: 'ingest-secret',
         EVIDGATE_DEV_TOKEN: 'dev-secret',
+        EVIDGATE_API_TOKEN: 'evg_p_apisecret',
       },
     });
-    for (const secret of ['ingest-secret', 'dev-secret']) {
+    for (const secret of ['ingest-secret', 'dev-secret', 'evg_p_apisecret']) {
       expect(redact(`value=${secret}`)).toBe(`value=${redacted}`);
     }
   });
@@ -236,8 +264,9 @@ describe('registerEnvSecrets', () => {
     registerEnvSecrets({
       EVIDGATE_INGEST_TOKEN: 'ingest-secret',
       EVIDGATE_DEV_TOKEN: 'dev-secret',
+      EVIDGATE_API_TOKEN: 'evg_p_apisecret',
     });
-    for (const secret of ['ingest-secret', 'dev-secret']) {
+    for (const secret of ['ingest-secret', 'dev-secret', 'evg_p_apisecret']) {
       expect(redact(`value=${secret}`)).toBe(`value=${redacted}`);
     }
   });
