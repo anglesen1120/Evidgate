@@ -28,18 +28,14 @@ internal enum RunClaimKind
 /// <param name="Row">The locked generation row.</param>
 /// <param name="Spec">The row's action.</param>
 /// <param name="Source">What the run reads from the project.</param>
-/// <param name="SettingsText">The pinned settings document as prompt text.</param>
-/// <param name="ProfileText">The pinned role profile document as prompt text, or null without a profile.</param>
-/// <param name="RunNote">The redacted note recorded for the run, or null.</param>
+/// <param name="Envelope">The data inputs of the call, within the gateway's bounds.</param>
 /// <param name="CachedContent">The stored answer that serves the run instead of a call, or null.</param>
 /// <param name="Criteria">The priority criteria of the pinned settings, which the answer is judged with.</param>
 internal sealed record RunWork(
     AuthoringGenerationSql.RunRow Row,
     GenerationActionSpec Spec,
     GenerationSource Source,
-    string SettingsText,
-    string? ProfileText,
-    string? RunNote,
+    GenerationEnvelope Envelope,
     string? CachedContent,
     AiSettingsPriorityCriteria Criteria);
 
@@ -47,7 +43,11 @@ internal sealed record RunWork(
 /// <param name="Reply">The gateway reply, or null when no call returned.</param>
 /// <param name="FailureToken">The short failure token when the call threw or the envelope was refused.</param>
 /// <param name="CachedContent">The stored answer, when no call is placed.</param>
-internal sealed record RunAnswer(AuthoringLlmReply? Reply, string? FailureToken, string? CachedContent);
+internal sealed record RunAnswer(AuthoringLlmReply? Reply, string? FailureToken, string? CachedContent)
+{
+    /// <summary>The signal of a refused answer that claimed a decision, or null.</summary>
+    public InjectionSignal? Claim { get; init; }
+}
 
 /// <summary>The claim result.</summary>
 /// <param name="Kind">Whether there is work, nothing, or a deferral.</param>
