@@ -51,7 +51,7 @@ public sealed class RouteBindingTests(PostgresTenancyFixture fixture, TenancyHos
     }
 
     [Fact]
-    public async Task Only_routes_that_bind_a_body_or_a_typed_query_value_stay_on_the_runtime_factory()
+    public async Task Only_routes_the_generator_must_not_take_stay_on_the_runtime_factory()
     {
         var database = await fixture.SharedDatabaseAsync();
         await using var api = hosts.RealResolver(database);
@@ -69,11 +69,12 @@ public sealed class RouteBindingTests(PostgresTenancyFixture fixture, TenancyHos
             var generated = route.Metadata.GetOrderedMetadata<System.CodeDom.Compiler.GeneratedCodeAttribute>()
                 .Any(code => code.Tool?.StartsWith("Microsoft.AspNetCore.Http.RequestDelegateGenerator", StringComparison.Ordinal) is true);
             var sensitive = route.Metadata.GetOrderedMetadata<IParameterBindingMetadata>()
-                .Any(parameter => BindsBodyOrTypedQuery(route, parameter.ParameterInfo, parameter.Name, isService));
+                .Any(parameter => BindsBodyOrTypedQuery(route, parameter.ParameterInfo, parameter.Name, isService))
+                || TakesTheTenantSetter(route);
             bound += sensitive ? 1 : 0;
             if (generated == sensitive)
             {
-                wrong.Add($"{route.DisplayName}: generated={generated}, binds a body or typed query={sensitive}");
+                wrong.Add($"{route.DisplayName}: generated={generated}, needs the runtime factory={sensitive}");
             }
         }
 
@@ -82,6 +83,11 @@ public sealed class RouteBindingTests(PostgresTenancyFixture fixture, TenancyHos
         bound.ShouldBeGreaterThanOrEqualTo(20);
         wrong.ShouldBeEmpty();
     }
+
+    // Generated code would take the setter itself, outside the publisher allowlist.
+    private static bool TakesTheTenantSetter(RouteEndpoint route) =>
+        route.Metadata.GetMetadata<MethodInfo>()?.GetParameters()
+            .Any(parameter => parameter.ParameterType == typeof(IRequestTenantContextSetter)) is true;
 
     private static bool BindsBodyOrTypedQuery(
         RouteEndpoint route, ParameterInfo parameter, string name, IServiceProviderIsService isService)
