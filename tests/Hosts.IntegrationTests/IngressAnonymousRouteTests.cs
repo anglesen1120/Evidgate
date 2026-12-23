@@ -33,6 +33,10 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
 
     private const string PostgresReportShare = "postgres:report_share";
 
+    private const string PostgresMagicLinkRequest = "postgres:magic_link_request";
+
+    private const string PostgresMagicLinkVerify = "postgres:magic_link_verify";
+
     private const string PreAuthInputRefusal =
         "pre-auth input refusal (body/header/idempotency validation before authentication; a valid request answers 401)";
 
@@ -43,6 +47,8 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
         new("GET", "/v1/auth/oidc/{provider}/start", PostgresLogin),
         new("GET", "/v1/auth/oidc/{provider}/callback", PostgresLogin),
         new("POST", "/v1/auth/invite-token", PostgresInvite),
+        new("POST", "/v1/auth/magic-link/request", PostgresMagicLinkRequest),
+        new("POST", "/v1/auth/magic-link/verify", PostgresMagicLinkVerify),
         new("POST", "/v1/auth/link/{provider}", PostgresLink),
         new("POST", "/v1/ci/token", PostgresCiExchange),
         new("GET", "/v1/shared-report", PostgresReportShare),
@@ -246,6 +252,14 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
             ("EVIDGATE:Identity:RateLimits:ReportShareLimit", "1"),
             ("EVIDGATE:Identity:RateLimits:ReportShareWindowSeconds", "3600"),
             ("EVIDGATE:Identity:RateLimits:ReportShareMaxKeys", "50000")),
+        PostgresMagicLinkRequest => Settings(
+            ("EVIDGATE:Identity:RateLimits:MagicLinkRequestLimit", "1"),
+            ("EVIDGATE:Identity:RateLimits:MagicLinkRequestWindowSeconds", "3600"),
+            ("EVIDGATE:Identity:RateLimits:MagicLinkRequestMaxKeys", "50000")),
+        PostgresMagicLinkVerify => Settings(
+            ("EVIDGATE:Identity:RateLimits:MagicLinkVerifyLimit", "1"),
+            ("EVIDGATE:Identity:RateLimits:MagicLinkVerifyWindowSeconds", "3600"),
+            ("EVIDGATE:Identity:RateLimits:MagicLinkVerifyMaxKeys", "50000")),
         _ => throw new ArgumentOutOfRangeException(nameof(limiter), limiter, "unknown limiter group"),
     };
 

@@ -139,6 +139,9 @@ public static partial class LoginEndpoints
 
         InviteTokenEndpoints.Map(group);
 
+        // The e-mail one-time link sign-in: same group, same pre-tenant composition.
+        MagicLinkEndpoints.Map(group);
+
         // The explicit second-provider link (Q4). The same group, so the four linking routes carry
         // exactly the pre-tenant composition of the protocol routes (envelope filter only, no tenant filter).
         LinkEndpoints.Map(group);

@@ -22,6 +22,7 @@ namespace Evidgate.Modules.Tenancy.Contracts;
 /// <param name="Version">Optimistic concurrency token (ETag source, 00 §9.1).</param>
 /// <param name="MaxProjects">Projects the org may hold that are not <c>deleted</c>; null = no limit (02.1.1-T3).</param>
 /// <param name="MaxSeats">Active memberships the org may hold; null = no limit (02.1.1-T3, enforced by plan 12).</param>
+/// <param name="MagicLinkEnabled">Whether members may sign in with an e-mailed one-time link; true unless an admin switched it off.</param>
 public sealed record OrganizationDto(
     Guid Id,
     string Name,
@@ -34,4 +35,5 @@ public sealed record OrganizationDto(
     DateTimeOffset UpdatedAt,
     int Version,
     int? MaxProjects,
-    int? MaxSeats);
+    int? MaxSeats,
+    bool MagicLinkEnabled);

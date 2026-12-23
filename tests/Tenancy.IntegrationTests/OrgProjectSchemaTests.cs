@@ -43,6 +43,8 @@ public sealed class OrgProjectSchemaTests
             // last (PG appends attnum). NOT NULL with a database default.
             "invite_autobind_verified_domain:boolean:bool:NO:false",
             "allowed_entra_tenant_ids:ARRAY:_uuid:YES:-",
+            // E-mailed magic-link sign-in switch (0167): NOT NULL, defaults on.
+            "magic_link_enabled:boolean:bool:NO:true",
         ]);
 
         var constraints = await _fixture.ConstraintsAsync(database, "organization");

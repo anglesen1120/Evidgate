@@ -1000,6 +1000,10 @@ export type OrganizationDto = {
      * Active memberships the org may hold; null = no limit (enforced by plan 12).
      */
     max_seats: number | null;
+    /**
+     * Whether members of this organization may sign in with an e-mailed one-time link (an organization with the switch off refuses the method for its active members).
+     */
+    magic_link_enabled: boolean;
 };
 
 /**
@@ -1998,6 +2002,10 @@ export type UpdateOrganizationRequest = {
      * New Entra tenant allow list: at most 16 D-format GUIDs, de-duplicated; the all-zero id and Microsoft's personal-accounts tenant are refused. An empty array clears the list (admits nobody); omitted or null leaves it unchanged.
      */
     allowed_entra_tenant_ids?: Array<string> | null;
+    /**
+     * Whether members may sign in with an e-mailed one-time link: true enables, false refuses the method for every active member of this organization, omitted or null leaves it unchanged.
+     */
+    magic_link_enabled?: boolean | null;
 };
 
 /**
@@ -3618,6 +3626,20 @@ export type LinkManualCaseRequest = {
 export type LinkManualCaseResponse = {
     link_id: string | null;
     changed: boolean;
+};
+
+/**
+ * Body of `POST /v1/auth/magic-link/request`: the address to send a sign-in link to. An absent, non-string or over-long value is 422 `request_invalid`.
+ */
+export type MagicLinkRequest = {
+    email: string;
+};
+
+/**
+ * Body of `POST /v1/auth/magic-link/verify`: the token from the link fragment. An absent, non-string or malformed value is 422 `request_invalid`; an unknown, expired, replayed, killed or wrong-browser token is the same 401 `token_invalid`.
+ */
+export type MagicLinkVerifyRequest = {
+    token: string;
 };
 
 /**
@@ -6153,6 +6175,82 @@ export type StageInviteTokenResponses = {
 };
 
 export type StageInviteTokenResponse = StageInviteTokenResponses[keyof StageInviteTokenResponses];
+
+export type RequestMagicLinkData = {
+    body: MagicLinkRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/magic-link/request';
+};
+
+export type RequestMagicLinkErrors = {
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RequestMagicLinkError = RequestMagicLinkErrors[keyof RequestMagicLinkErrors];
+
+export type RequestMagicLinkResponses = {
+    /**
+     * Accepted, with a fresh magic-link cookie and an empty JSON body. The same answer for every address, known or unknown.
+     */
+    202: {
+        [key: string]: unknown;
+    };
+};
+
+export type RequestMagicLinkResponse = RequestMagicLinkResponses[keyof RequestMagicLinkResponses];
+
+export type VerifyMagicLinkData = {
+    body: MagicLinkVerifyRequest;
+    path?: never;
+    query?: never;
+    url: '/auth/magic-link/verify';
+};
+
+export type VerifyMagicLinkErrors = {
+    /**
+     * 401 `token_invalid` — the token is unknown, expired, replayed, killed or presented from another browser; the answer is identical in every case. No session is issued.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 `account_disabled` (the account is disabled) or `no_membership` (the account holds no active membership in an organization). No session is issued.
+     */
+    403: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type VerifyMagicLinkError = VerifyMagicLinkErrors[keyof VerifyMagicLinkErrors];
+
+export type VerifyMagicLinkResponses = {
+    /**
+     * Signed in: no body, and the browser now holds the session cookie pair; the magic-link cookie is deleted on every outcome.
+     */
+    204: void;
+};
+
+export type VerifyMagicLinkResponse = VerifyMagicLinkResponses[keyof VerifyMagicLinkResponses];
 
 export type CreateDevSessionData = {
     body: DevSessionRequest;

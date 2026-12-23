@@ -86,7 +86,12 @@ Every operation declares:
   `__Host-evidgate_session` cookie, hold no catalogue permission and reach no
   tenant, so they are `none` with `x-auth: user_session` and
   `security: - sessionCookie: []` — which is also why the viewer and
-  `ci_producer` deny matrices derive them as unpermissioned. The literal
+  `ci_producer` deny matrices derive them as unpermissioned. 02.3.4 extends the
+  same pre-tenant browser surface with the email magic-link pair
+  (`POST /v1/auth/magic-link/request`, `POST /v1/auth/magic-link/verify`):
+  anonymous with `x-auth: anonymous` and `security: []`, the first staging a
+  short-lived `__Host-evidgate_magic` cookie and the second consuming the link
+  token and issuing the ordinary session cookie pair. The literal
   `authenticated` is for signed-in members acting without a catalogue permission
   (`x-auth: user_session`). `GET` and `POST /v1/orgs` list the caller's organizations or
   create one before a tenant is selected. `GET /v1/me/permissions` is tenant-scoped:
@@ -108,9 +113,11 @@ agent job routes) must not (T38). The server enforces that header host-wide
 (02.3.2-T1: middleware in `ApiHost`, so a new mutating route is covered the
 moment it is served): a cookie-authenticated `POST`/`PUT`/`PATCH`/`DELETE`
 without a validating pair answers 403 `csrf_failed`, the `POST`/`DELETE
-/v1/auth/link/*` routes included. `POST /v1/auth/invite-token` is the one
-exemption, because it _sets_ a cookie rather than authenticating with one (its
-mandatory `application/json` body is the defence). All
+  `/v1/auth/link/*` routes included. `POST /v1/auth/invite-token` and the
+anonymous magic-link pair (`POST /v1/auth/magic-link/request`,
+`/verify`) are the exemptions, because they _set_ or consume the magic cookie
+rather than authenticating with a session cookie (their mandatory
+`application/json` body is the defence). All
 error responses reference
 `components/schemas/ErrorEnvelope`; a 429 and a 503 always carry `Retry-After` — the route's own
 value where it has one (`EVIDGATE__LOGIN__RETRYAFTERSECONDS` on the pre-tenant auth routes),
@@ -306,6 +313,12 @@ is `503 unavailable`. The catalogue never serves the prompt body.
   and the provider's authorization URL (02.3.1-T2). A repeat rewrites the
   browser's own cookie and nothing else, so there is no body to replay and no
   key that could change the answer.
+- `POST /v1/auth/magic-link/request`, `POST /v1/auth/magic-link/verify` — the
+  request creates no resource in the response: it answers the same `202` and
+  stages a short-lived `__Host-evidgate_magic` cookie, so a repeat rewrites only
+  the browser's own cookie; the verify consumes the magic cookie and the token
+  once, and a replay answers the same `401 token_invalid` without a second
+  session (02.3.4).
 - `DELETE /v1/auth/link/pending` — `DELETE` of the browser's own staging is
   idempotent by contract: `204` whether or not a staged link existed
   (02.3.1-T2 Q4).

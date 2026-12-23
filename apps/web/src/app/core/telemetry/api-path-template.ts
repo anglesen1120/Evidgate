@@ -90,6 +90,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'link',
   'links',
   'logout',
+  'magic-link',
   'manifests',
   'me',
   'manual-cases',

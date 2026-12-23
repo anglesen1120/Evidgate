@@ -63,3 +63,17 @@ fx_assert_not_contains "$first_out" "$invite_value" "the invite pepper never rea
 [ "$invite_value" != "$(grep '^EVIDGATE__CI__PEPPER=' "$env_file" | cut -d= -f2-)" ] \
   || fx_fail "the invite pepper repeats the CI pepper"
 fx_ok "the invite pepper is its own secret"
+
+# The magic-link routes answer 503 without their pepper, a fresh env carries a
+# distinct 32-byte pepper and version 1, and neither value reaches deploy output.
+fx_assert_contains "$content" 'EVIDGATE__MAGICLINK__PEPPERVERSION=1' "the magic-link pepper version starts at 1"
+magic_link_value="$(sed -n 's/^EVIDGATE__MAGICLINK__PEPPER[=]//p' "$env_file")"
+grep -Eq '^[A-Za-z0-9+/]{43}=$' <<<"$magic_link_value" || fx_fail "the magic-link pepper is not 32 base64 bytes"
+fx_ok "the magic-link pepper has the shape its consumer validates"
+fx_assert_not_contains "$out" "$magic_link_value" "the magic-link pepper never reaches a later deploy's output"
+fx_assert_not_contains "$first_out" "$magic_link_value" "the magic-link pepper never reaches the first deploy's output"
+[ "$magic_link_value" != "$(grep '^EVIDGATE__CI__PEPPER=' "$env_file" | cut -d= -f2-)" ] \
+  || fx_fail "the magic-link pepper repeats the CI pepper"
+[ "$magic_link_value" != "$invite_value" ] \
+  || fx_fail "the magic-link pepper repeats the invite pepper"
+fx_ok "the magic-link pepper is its own secret"

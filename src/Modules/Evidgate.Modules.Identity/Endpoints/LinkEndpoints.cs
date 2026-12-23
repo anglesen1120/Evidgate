@@ -160,7 +160,7 @@ internal static class LinkEndpoints
 
         var login = options.Value;
 
-        if (OriginRefused(context, login) is { } foreign)
+        if (OriginCheck.Refused(context, login) is { } foreign)
         {
             return Result.Failure(foreign);
         }
@@ -225,7 +225,7 @@ internal static class LinkEndpoints
             return Result.Failure(throttled);
         }
 
-        if (OriginRefused(context, options.Value) is { } foreign)
+        if (OriginCheck.Refused(context, options.Value) is { } foreign)
         {
             return Result.Failure(foreign);
         }
@@ -278,7 +278,7 @@ internal static class LinkEndpoints
             return Result.Failure(throttled);
         }
 
-        if (OriginRefused(context, options.Value) is { } foreign)
+        if (OriginCheck.Refused(context, options.Value) is { } foreign)
         {
             return Result.Failure(foreign);
         }
@@ -338,7 +338,7 @@ internal static class LinkEndpoints
 
         var login = options.Value;
 
-        if (OriginRefused(context, login) is { } foreign)
+        if (OriginCheck.Refused(context, login) is { } foreign)
         {
             return Result.Failure(foreign);
         }
@@ -488,45 +488,6 @@ internal static class LinkEndpoints
             LinkConfirmCookie.Delete(context);
         }
     }
-
-    /// <summary>
-    /// Refuses a request that named an <c>Origin</c> other than this deployment's public origin, and any
-    /// <c>Origin</c> at all when the deployment has no public base URL to compare with (fail closed).
-    /// </summary>
-    /// <param name="context">The request.</param>
-    /// <param name="options">The bound login options (the browser-facing base URL).</param>
-    /// <returns>The 403 to answer, or null when the request may continue.</returns>
-    private static Error? OriginRefused(HttpContext context, LoginOptions options)
-    {
-        if (!context.Request.Headers.TryGetValue(HeaderNames.Origin, out var values) || values.Count == 0)
-        {
-            // A same-origin navigation and every non-browser client send no Origin; SameSite=Lax already
-            // keeps the cookie off a cross-site request.
-            return null;
-        }
-
-        var presented = values[0];
-        if (string.IsNullOrEmpty(presented)
-            || string.Equals(presented, "null", StringComparison.Ordinal)
-            || !Uri.TryCreate(presented, UriKind.Absolute, out var origin)
-            || PublicBaseUri(options) is not { } expected
-            || !SameOrigin(origin, expected))
-        {
-            return LinkErrors.ForeignOrigin;
-        }
-
-        return null;
-    }
-
-    /// <summary>The deployment's browser-facing base URL, or null when it is absent or unusable.</summary>
-    private static Uri? PublicBaseUri(LoginOptions options) =>
-        Uri.TryCreate(options.PublicBaseUrl, UriKind.Absolute, out var uri) && uri.IsAbsoluteUri ? uri : null;
-
-    /// <summary>Scheme, host and port equality (the three parts an origin is; the path never belongs to it).</summary>
-    private static bool SameOrigin(Uri left, Uri right) =>
-        string.Equals(left.Scheme, right.Scheme, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(left.Host, right.Host, StringComparison.OrdinalIgnoreCase)
-        && left.Port == right.Port;
 
     /// <summary>
     /// Reads the optional <c>{"return_url": "/path"}</c> body under <see cref="MaxBodyBytes"/> and returns the
