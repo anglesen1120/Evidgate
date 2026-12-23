@@ -278,9 +278,12 @@ internal sealed partial class TenantRowFactory
         foreach (var column in _schema.ColumnsOf(table))
         {
             // Nullable columns a CHECK still demands of the generated row: notification.recipient_email while the row is
-            // open (0166), and release_component.digest, which a row without a build label must have (0176).
+            // open (0166), an unbound script step's reason (0174), and release_component.digest, which a row without a
+            // build label must have (0176).
             var required = column.NotNull
-                || (table, column.Name) is ("public.notification", "recipient_email") or ("public.release_component", "digest");
+                || (table, column.Name) is ("public.notification", "recipient_email")
+                    or ("public.generated_script_step", "reason")
+                    or ("public.release_component", "digest");
             if (values.ContainsKey(column.Name) || !required || column.HasDefault || column.IsGenerated)
             {
                 continue;
@@ -302,7 +305,7 @@ internal sealed partial class TenantRowFactory
                 values["input_text"] = "probe";
             }
         }
-
+        await KeepStepKeyDistinctAsync(table, org, corruptedForeignKey, values, cancellationToken);
         // The suite addresses every tenant row by `id`: set one where it has a database default or is not the key.
         if (table is "public.support_grant" or "public.platform_operator" or "public.invite_mail_secret"
             or "public.notification_preference" or "public.invite_mail_admission"

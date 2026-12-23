@@ -334,6 +334,15 @@ internal sealed partial class TenantRowFactory
                 "probe" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..8] + "@example.test",
             // notification_preference (0170) closes category to the one optional category.
             ("public.notification_preference", "category") => "quota_warning",
+            // generated_script (0174) closes the hashes to the content-address grammar and lint_state to its
+            // three tokens; the counts and the case version are inside their CHECKs at the generic 1.
+            ("public.generated_script", "environment_url_hash" or "content_hash") => "sha256:" + new string('a', 64),
+            ("public.generated_script", "lint_state") => "unavailable",
+            // generated_script_step's unbound shape carries a closed reason and no locator; the reason is set
+            // as a required nullable column in the resolver.
+            ("public.generated_script_step", "binding_state") => "unbound",
+            ("public.generated_script_step", "binding_source") => "none",
+            ("public.generated_script_step", "reason") => "no_candidate",
             // invite_mail_secret's sealed_token is any text not starting with the token prefix; the generic text
             // candidate satisfies both bounds, and invite_version's generic 1 satisfies its floor.
             // manual_result (0172) closes its status in a CHECK the generic text cannot satisfy.
@@ -438,5 +447,22 @@ internal sealed partial class TenantRowFactory
         }
 
         return await CreateAsync(table, org, forcedId, cancellationToken);
+    }
+
+    /// <summary>
+    /// The corrupt generated_script_step reuses the valid row's script and step number, so its unique key would
+    /// answer 23505 before the composite foreign key under test: a sibling script of its own org keeps that key
+    /// distinct unless the script foreign key is the corruption itself.
+    /// </summary>
+    private async Task KeepStepKeyDistinctAsync(
+        string table, Guid org, string? corruptedForeignKey, Dictionary<string, object> values, CancellationToken cancellationToken)
+    {
+        if (string.Equals(table, "public.generated_script_step", StringComparison.Ordinal)
+            && corruptedForeignKey is not null
+            && !string.Equals(corruptedForeignKey, "generated_script_step_script_fk", StringComparison.Ordinal))
+        {
+            var sibling = await CreateBesideCacheAsync("public.generated_script", org, cancellationToken);
+            values["script_id"] = sibling.Values[TenantFkScan.TenantKeyColumn];
+        }
     }
 }

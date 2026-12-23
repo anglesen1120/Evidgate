@@ -1,0 +1,11 @@
+{
+  "no": 2,
+  "binding_state": "unbound",
+  "reason": "ambiguous_match",
+  "source": "none",
+  "locator": {
+    "strategy": "role",
+    "value": "button",
+    "name": "Save"
+  }
+}

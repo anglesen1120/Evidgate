@@ -279,6 +279,12 @@ public sealed class CompositeFkTests : HarnessTest
                 [corrupted, "ai_settings_use_project_fk", "ai_settings_use_saved_fk"],
             ("public.ai_settings_use", "ai_settings_use_saved_fk") =>
                 [corrupted, "ai_settings_use_project_fk", "ai_settings_use_run_fk"],
+            // generated_script and its step carry project_id in the project key and a second key (manual case,
+            // script); moving any one parent moves project_id and breaks the other reference too.
+            ("public.generated_script", "generated_script_project_fk") =>
+                [corrupted, "generated_script_manual_case_fk"],
+            ("public.generated_script_step", "generated_script_step_project_fk") =>
+                [corrupted, "generated_script_step_script_fk"],
             _ => [corrupted],
         };
 

@@ -1,0 +1,12 @@
+{
+  "schema": "script-step-binding.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/reason",
+      "reason": "enum"
+    }
+  ],
+  "comment": "each state has its own closed reason list"
+}

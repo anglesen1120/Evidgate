@@ -456,6 +456,11 @@ public sealed class EvaluatorTests : CatalogueTestBase
         (await evaluator.EvaluateAsync(Permissions.ApiToken.Read, token, context, Token))
             .DenyCode.ShouldBe(ApiErrorCode.PermissionDenied);
         (await evaluator.ResolveAsync(org, token, Token)).Codes.ShouldBe([Permissions.Run.Read]);
+
+        var scriptGenerate = await evaluator.EvaluateAsync(Permissions.Script.Generate, token, context, Token);
+        scriptGenerate.IsGranted.ShouldBeFalse("a token without script:generate cannot generate scripts even on a write-open route");
+        scriptGenerate.DenyCode.ShouldBe(ApiErrorCode.PermissionDenied);
+        scriptGenerate.ToError().Status.ShouldBe(403);
     }
 
     private static ValueTask<PermissionDecision> EvaluateAsync(

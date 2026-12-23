@@ -1,3 +1,4 @@
+using Evidgate.Modules.Authoring.Application.GeneratedScripts;
 using Evidgate.Modules.Authoring.Application.Intake;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -18,5 +19,6 @@ internal static class AuthoringOptionsValidation
         ArgumentNullException.ThrowIfNull(services);
 
         _ = services.GetRequiredService<IOptions<IntakeCapsOptions>>().Value;
+        _ = services.GetRequiredService<IOptions<ScriptGenerationCapsOptions>>().Value;
     }
 }

@@ -8,7 +8,13 @@ namespace Evidgate.Modules.Identity.Tokens;
 /// <param name="Mark">The route's explicit answer to API tokens, or null for the default of its shape.</param>
 /// <param name="OrgSegment">The route's <c>{o}</c>, when it has one.</param>
 /// <param name="ProjectSegment">The route's <c>{p}</c>, when it has one.</param>
-internal sealed record ApiTokenRoute(bool IsRead, bool? Mark, string? OrgSegment, string? ProjectSegment);
+/// <param name="WriteMarked">True when the route carries the explicit write opening.</param>
+internal sealed record ApiTokenRoute(
+    bool IsRead,
+    bool? Mark,
+    string? OrgSegment,
+    string? ProjectSegment,
+    bool WriteMarked = false);
 
 /// <summary>Which routes a verified API token may call; everything not named here is refused.</summary>
 internal static class ApiTokenRouteRules
@@ -40,6 +46,17 @@ internal static class ApiTokenRouteRules
             return routeProjectVisible ? OtherProject : NotFound;
         }
 
-        return route.IsRead && (route.Mark ?? route.ProjectSegment is not null) ? null : Closed;
+        // A deny wins over every opening, and a write opens only by its own mark on a route that names the project.
+        if (route.Mark == false)
+        {
+            return Closed;
+        }
+
+        if (!route.IsRead)
+        {
+            return route.WriteMarked && route.ProjectSegment is not null ? null : Closed;
+        }
+
+        return route.Mark ?? route.ProjectSegment is not null ? null : Closed;
     }
 }

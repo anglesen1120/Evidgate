@@ -1,0 +1,12 @@
+{
+  "schema": "script-step-binding.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/pre_action_check/visible",
+      "reason": "const"
+    }
+  ],
+  "comment": "a bound step is one whose check passed in every member"
+}

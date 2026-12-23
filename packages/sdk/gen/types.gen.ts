@@ -5,6 +5,142 @@ export type ClientOptions = {
 };
 
 /**
+ * The body of `POST /v1/projects/{p}/generated-scripts/context`.
+ */
+export type ScriptGenerationContextRequest = {
+    manual_test_case_id: string;
+    environment_key: string;
+};
+
+export type ScriptGenerationContextResponse = {
+    /**
+     * The organization of the caller; the script id derivation includes it.
+     */
+    org_id: string;
+    manual_case: ScriptGenerationCaseDto;
+    environment: ScriptGenerationEnvironmentDto;
+    caps: ScriptGenerationCapsDto;
+};
+
+export type ScriptGenerationCaseDto = {
+    id: string;
+    code: string;
+    title: string;
+    version_no: number;
+    /**
+     * The linked catalog case when exactly one live link exists.
+     */
+    test_case_id?: string | null;
+    steps: Array<ScriptGenerationStepDto>;
+};
+
+/**
+ * One step of the approved case version. Step text is returned by the context route and nowhere else; it carries exactly `no`, `action` and `expected`.
+ */
+export type ScriptGenerationStepDto = {
+    no: number;
+    action: string;
+    expected: string;
+};
+
+export type ScriptGenerationEnvironmentDto = {
+    key: string;
+    base_url: string;
+    revision_hash: string;
+    allowed_origins: Array<string>;
+};
+
+export type ScriptGenerationCapsDto = {
+    pages: number;
+    steps: number;
+    seconds: number;
+    dom_bytes: number;
+};
+
+export type ScriptLocatorDto = {
+    strategy: 'role' | 'label' | 'testid' | 'text' | 'css';
+    value: string;
+    name?: string;
+};
+
+export type ScriptPreActionCheckDto = {
+    exists: boolean;
+    unique: boolean;
+    visible: boolean;
+    enabled: boolean;
+};
+
+/**
+ * One step of `schemas/generated-script.v1.json`.
+ */
+export type ScriptStepBindingDto = {
+    no: number;
+    binding_state: 'bound' | 'unbound' | 'not_applicable';
+    reason?: 'navigation_only' | 'data_setup' | 'assertion_on_absence' | 'ambiguous_match' | 'no_candidate' | 'element_not_reached' | 'origin_refused' | 'model_unmapped' | 'pre_check_failed' | 'capture_unavailable';
+    source: 'rules' | 'none';
+    locator?: ScriptLocatorDto;
+    pre_action_check?: ScriptPreActionCheckDto;
+};
+
+/**
+ * The body of `POST /v1/projects/{p}/generated-scripts`, validated against `schemas/generated-script.v1.json`.
+ */
+export type RegisterGeneratedScriptRequest = {
+    manual_test_case_id: string;
+    manual_test_case_version_no: number;
+    environment_key: string;
+    environment_revision_hash: string;
+    content: string;
+    content_hash: string;
+    lint_state?: 'passed' | 'failed' | 'unavailable';
+    steps: Array<ScriptStepBindingDto>;
+};
+
+export type RegisterGeneratedScriptResponse = {
+    script_id: string;
+    state: 'draft' | 'active' | 'flaky' | 'retired';
+    lint_state: 'passed' | 'failed' | 'unavailable';
+    content_hash: string;
+    version: number;
+};
+
+export type GeneratedScriptCaseRefDto = {
+    id: string;
+    code: string;
+    version_no: number;
+};
+
+export type GeneratedScriptListItemDto = {
+    script_id: string;
+    manual_case: GeneratedScriptCaseRefDto;
+    environment_key: string;
+    state: 'draft' | 'active' | 'flaky' | 'retired';
+    bound_count: number;
+    unbound_count: number;
+    not_applicable_count: number;
+    lint_state: 'passed' | 'failed' | 'unavailable';
+    created_at: string;
+};
+
+export type GeneratedScriptListResponse = {
+    items: Array<GeneratedScriptListItemDto>;
+    next_cursor?: string | null;
+};
+
+export type GeneratedScriptDetailDto = {
+    script_id: string;
+    manual_case: GeneratedScriptCaseRefDto;
+    test_case_id?: string | null;
+    environment_key: string;
+    state: 'draft' | 'active' | 'flaky' | 'retired';
+    version: number;
+    content_hash: string;
+    lint_state: 'passed' | 'failed' | 'unavailable';
+    steps: Array<ScriptStepBindingDto>;
+    created_at: string;
+};
+
+/**
  * 00 §9.2 error envelope; `details` never contains secrets.
  */
 export type ErrorEnvelope = {
@@ -5719,6 +5855,17 @@ export type SecurityEventFrom = string;
  * Exclusive upper bound on `created_at` (ISO 8601); a malformed value is 422 `request_invalid` with `details[].path` = `to`.
  */
 export type SecurityEventTo = string;
+
+export type GeneratedScriptId = string;
+
+export type GeneratedScriptStateFilter = 'draft' | 'active' | 'flaky' | 'retired';
+
+/**
+ * The manual test case the scripts were generated from.
+ */
+export type GeneratedScriptCaseFilter = string;
+
+export type GeneratedScriptLimit = number;
 
 /**
  * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
@@ -21083,3 +21230,239 @@ export type ReceiveEmailProviderWebhookResponses = {
 };
 
 export type ReceiveEmailProviderWebhookResponse = ReceiveEmailProviderWebhookResponses[keyof ReceiveEmailProviderWebhookResponses];
+
+export type GetScriptGenerationContextData = {
+    body: ScriptGenerationContextRequest;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/context';
+};
+
+export type GetScriptGenerationContextErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetScriptGenerationContextError = GetScriptGenerationContextErrors[keyof GetScriptGenerationContextErrors];
+
+export type GetScriptGenerationContextResponses = {
+    /**
+     * The case, the environment and the caps
+     */
+    200: ScriptGenerationContextResponse;
+};
+
+export type GetScriptGenerationContextResponse = GetScriptGenerationContextResponses[keyof GetScriptGenerationContextResponses];
+
+export type ListGeneratedScriptsData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        state?: 'draft' | 'active' | 'flaky' | 'retired';
+        /**
+         * The manual test case the scripts were generated from.
+         */
+        case?: string;
+        /**
+         * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/generated-scripts';
+};
+
+export type ListGeneratedScriptsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListGeneratedScriptsError = ListGeneratedScriptsErrors[keyof ListGeneratedScriptsErrors];
+
+export type ListGeneratedScriptsResponses = {
+    /**
+     * Page of generated scripts
+     */
+    200: GeneratedScriptListResponse;
+};
+
+export type ListGeneratedScriptsResponse = ListGeneratedScriptsResponses[keyof ListGeneratedScriptsResponses];
+
+export type RegisterGeneratedScriptData = {
+    body: RegisterGeneratedScriptRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts';
+};
+
+export type RegisterGeneratedScriptErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RegisterGeneratedScriptError = RegisterGeneratedScriptErrors[keyof RegisterGeneratedScriptErrors];
+
+export type RegisterGeneratedScriptResponses = {
+    /**
+     * The script stored by an earlier call, unchanged
+     */
+    200: RegisterGeneratedScriptResponse;
+    /**
+     * The stored draft
+     */
+    201: RegisterGeneratedScriptResponse;
+};
+
+export type RegisterGeneratedScriptResponse2 = RegisterGeneratedScriptResponses[keyof RegisterGeneratedScriptResponses];
+
+export type GetGeneratedScriptData = {
+    body?: never;
+    path: {
+        p: string;
+        s: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/{s}';
+};
+
+export type GetGeneratedScriptErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetGeneratedScriptError = GetGeneratedScriptErrors[keyof GetGeneratedScriptErrors];
+
+export type GetGeneratedScriptResponses = {
+    /**
+     * The script and its steps
+     */
+    200: GeneratedScriptDetailDto;
+};
+
+export type GetGeneratedScriptResponse = GetGeneratedScriptResponses[keyof GetGeneratedScriptResponses];
