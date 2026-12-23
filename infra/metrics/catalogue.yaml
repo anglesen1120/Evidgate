@@ -551,6 +551,43 @@ entries:
     labels: []
     source: src/BuildingBlocks/Persistence/PlatformSettings/PlatformSettingsMetrics.cs
 
+  # --- e-mail magic-link sign-in -------------------------------------------------------------
+  - id: magic_link_requests_total
+    instrument: evidgate_magic_link_requests_total
+    meter: evidgate
+    kind: counter
+    unit: '{request}'
+    description: E-mail sign-in link requests by outcome (accepted for every 202 whatever the address, throttled_ip for a 429 from the client-address budget, invalid for a refused body or address); never an address, token, cookie or client address.
+    labels: [outcome]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.MagicLink.cs
+
+  - id: magic_link_verifications_total
+    instrument: evidgate_magic_link_verifications_total
+    meter: evidgate
+    kind: counter
+    unit: '{request}'
+    description: E-mail sign-in link verifications by outcome (ok, wrong_browser, gone, no_membership, disabled); never a token, cookie, address or id.
+    labels: [outcome]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.MagicLink.cs
+
+  - id: magic_link_ambiguous_total
+    instrument: evidgate_magic_link_ambiguous_total
+    meter: evidgate
+    kind: counter
+    unit: '{request}'
+    description: E-mail sign-in link requests whose address belongs to more than one account; no link is issued or sent for them. No labels.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.MagicLink.cs
+
+  - id: magic_link_mail_failures_total
+    instrument: evidgate_magic_link_mail_failures_total
+    meter: evidgate
+    kind: counter
+    unit: '{failure}'
+    description: Magic-link mail hand-offs that threw after the challenge was stored; the request still answers 202. No labels.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.MagicLink.cs
+
   # --- request budgets at the API edge ------------------------------------------------------
   - id: ingress_rejected_total
     instrument: evidgate_ingress_rejected_total

@@ -193,6 +193,12 @@ Project API tokens (`evg_<prefix>_<secret>`) are HMACed with the same `EVIDGATE_
 
 No request path verifies these HMACs today: the domain exposes `MatchesHash` (`ApiToken`), but only `tests/Tenancy.IntegrationTests/ApiTokenFormatTests.cs` calls it, and the ingest-token exchange uses `HashWithVersion`; the bearer handler is 02.4.4-T2, not shipped. A pepper rotation therefore does not currently reject an API request, but a token minted under a version dropped from configuration becomes unverifiable once 02.4.4-T2 lands; its AC8 requires the stored `pepper_version` to keep verifying until the last such token expires (`plans/features/02-identity-tenancy/02.4.4-api-tokens-for-automation.md`). [OPEN O-D] Include project API tokens in the completeness count before retiring a previous CI pepper and keep the version until those tokens are revoked or expired. Receivers: 02.4.4-T2 (verifier; AC8) and 02.4.4-T3.2 (retired-version tests). No pepper-rotation audit event exists for this class either [OPEN O-G].
 
+### 3.5 Magic-link pepper
+
+`EVIDGATE__MAGICLINK__PEPPER` and `EVIDGATE__MAGICLINK__PEPPERVERSION` (`infra/config-matrix.json`) are resolved through `ISecretProvider` (`SecretNames.MagicLinkPepper`, `MagicLinkOptionsSecretPostConfigure`). There is no previous-pepper overlap: one current pepper and one version are configured. Rotating the pepper invalidates every outstanding magic link (its 15-minute lifetime ends immediately) and resets the per-address throttle windows, because the throttled address HMAC is keyed by the pepper. An absent or invalid pepper is legal at boot and makes both magic-link routes answer 503 `unavailable` + `Retry-After`; dev reads it from `.env.dev`, staging and prod from the provider secret store.
+
+The environment owner performs the change (see [environments](environments.md#changing-a-value)): generate a fresh base64 pepper of at least 32 bytes, set it and bump `EVIDGATE__MAGICLINK__PEPPERVERSION` in the environment's secret delivery, and restart the Api (and any Worker that composes the module). Members whose link was issued under the old pepper must request a new one; the throttle windows for addresses start over. Verify with an authorized request and verify flow without logging the link or pepper. Rollback: restore the prior pepper only when it is not compromised; links minted under the current pepper die with it, and links under a retired pepper fail closed regardless (`401 token_invalid`).
+
 ## 4. Open items and receivers
 
 | ID | Gap and receiver |

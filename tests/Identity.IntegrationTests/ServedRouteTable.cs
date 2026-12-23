@@ -731,6 +731,10 @@ internal static class RouteRequests
         // the bodiless answers of the staged-link cookie (none of these hosts mints a session).
         Add("POST", "/v1/auth/invite-token", _ => new(HttpMethod.Post, "/v1/auth/invite-token",
             new JsonObject { ["invite_token"] = InviteTokenProbe }));
+        Add("POST", "/v1/auth/magic-link/request", _ => new(HttpMethod.Post, "/v1/auth/magic-link/request",
+            new JsonObject { ["email"] = "member@example.test" }));
+        Add("POST", "/v1/auth/magic-link/verify", _ => new(HttpMethod.Post, "/v1/auth/magic-link/verify",
+            new JsonObject { ["token"] = new string('A', 43) }));
         Add("POST", "/v1/auth/link/{provider}", _ => new(HttpMethod.Post, "/v1/auth/link/google"));
         Add("GET", "/v1/auth/link/pending", _ => new(HttpMethod.Get, "/v1/auth/link/pending"));
         Add("DELETE", "/v1/auth/link/pending", _ => new(HttpMethod.Delete, "/v1/auth/link/pending"));

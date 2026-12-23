@@ -36,10 +36,11 @@ internal sealed record SessionListItem(
     string? Ip,
     string? UserAgent);
 
-/// <summary>What one <c>session-cleanup</c> call did (02.3.2 §7).</summary>
+/// <summary>What one <c>session-cleanup</c> call did (02.3.2 §7) and the magic-link rows the same call swept.</summary>
 /// <param name="Stamped">Rows that became <c>expired</c> in this call.</param>
 /// <param name="Deleted">Rows hard-deleted in this call.</param>
-internal sealed record SessionCleanupResult(int Stamped, int Deleted);
+/// <param name="MagicLinkDeleted">Magic-link challenges and throttle windows past 24 hours, deleted in this call.</param>
+internal sealed record SessionCleanupResult(int Stamped, int Deleted, int MagicLinkDeleted = 0);
 
 /// <summary>
 /// The persistence seam of the session routes and the cleanup sweep (02.3.2-T2.1):
@@ -412,7 +413,20 @@ internal sealed partial class SessionRoutesStore(
                 "evidgate.session_cleanup returned no row; migration 0048 and this build disagree");
         }
 
-        return new SessionCleanupResult(reader.GetInt32(0), reader.GetInt32(1));
+        var stamped = reader.GetInt32(0);
+        var deleted = reader.GetInt32(1);
+        await reader.DisposeAsync().ConfigureAwait(false);
+
+        // The same sweep fire also ages out the magic-link tables (0167), on the same sweep-role
+        // connection: `evidgate.magic_link_cleanup` is granted to evidgate_worker_sched alone.
+        await using var magic = connection.CreateCommand();
+        magic.CommandText = "select evidgate.magic_link_cleanup(@limit)";
+        magic.Parameters.AddWithValue("limit", bounded);
+        var magicDeleted = Convert.ToInt32(
+            await magic.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+            System.Globalization.CultureInfo.InvariantCulture);
+
+        return new SessionCleanupResult(stamped, deleted, magicDeleted);
     }
 
     /// <summary>The <c>cookie_hmacs</c> array of one proof — one element, the authenticator's hash.</summary>

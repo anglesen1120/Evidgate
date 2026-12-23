@@ -75,6 +75,12 @@ public static class SecretNames
     public const string InvitePepper = "EVIDGATE__INVITE__PEPPER";
 
     /// <summary>
+    /// Base64 pepper behind the HMACs of the e-mail sign-in link: the link token, the browser secret and the
+    /// throttled address each get their own derived key. Absent means the magic-link routes answer 503.
+    /// </summary>
+    public const string MagicLinkPepper = "EVIDGATE__MAGICLINK__PEPPER";
+
+    /// <summary>
     /// Name of the one stdout line <c>seed-dev --with-token</c> prints the dev ingest token on, and of the variable a
     /// developer exports it as for the CLI. Spelled here so no source repeats it, but deliberately not in
     /// <see cref="All"/>: no host resolves it through <see cref="ISecretProvider"/>; it is only ever printed.
@@ -119,6 +125,7 @@ public static class SecretNames
         SessionPepper,
         SessionPreviousPepper,
         InvitePepper,
+        MagicLinkPepper,
         DevLoginSecret,
         OperatorClientSecret,
         OperatorConnectionString,

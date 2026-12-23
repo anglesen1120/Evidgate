@@ -70,6 +70,24 @@ internal sealed class RateLimitOptions
     /// <summary>Public report share keys kept before the surface evicts its oldest windows.</summary>
     public int ReportShareMaxKeys { get; init; } = 50_000;
 
+    /// <summary>Magic-link requests admitted per client address within the window.</summary>
+    public int MagicLinkRequestLimit { get; init; } = 10;
+
+    /// <summary>Magic-link request window length in seconds.</summary>
+    public int MagicLinkRequestWindowSeconds { get; init; } = 900;
+
+    /// <summary>Magic-link request keys kept before the surface evicts its oldest windows.</summary>
+    public int MagicLinkRequestMaxKeys { get; init; } = 50_000;
+
+    /// <summary>Magic-link verifications admitted per client address within the window.</summary>
+    public int MagicLinkVerifyLimit { get; init; } = 20;
+
+    /// <summary>Magic-link verification window length in seconds.</summary>
+    public int MagicLinkVerifyWindowSeconds { get; init; } = 900;
+
+    /// <summary>Magic-link verification keys kept before the surface evicts its oldest windows.</summary>
+    public int MagicLinkVerifyMaxKeys { get; init; } = 50_000;
+
     /// <summary>The budget <paramref name="surface"/> spends, as one value the limiter passes to the store.</summary>
     /// <param name="surface">The surface the calling route belongs to.</param>
     internal SurfaceRateLimit For(RateSurface surface) => surface switch
@@ -79,6 +97,8 @@ internal sealed class RateLimitOptions
         RateSurface.Invite => new SurfaceRateLimit(InviteLimit, InviteWindowSeconds, InviteMaxKeys),
         RateSurface.CiExchange => new SurfaceRateLimit(CiExchangeLimit, CiExchangeWindowSeconds, CiExchangeMaxKeys),
         RateSurface.ReportShare => new SurfaceRateLimit(ReportShareLimit, ReportShareWindowSeconds, ReportShareMaxKeys),
+        RateSurface.MagicLinkRequest => new SurfaceRateLimit(MagicLinkRequestLimit, MagicLinkRequestWindowSeconds, MagicLinkRequestMaxKeys),
+        RateSurface.MagicLinkVerify => new SurfaceRateLimit(MagicLinkVerifyLimit, MagicLinkVerifyWindowSeconds, MagicLinkVerifyMaxKeys),
         _ => throw new ArgumentOutOfRangeException(nameof(surface)),
     };
 }
@@ -120,6 +140,12 @@ internal sealed class RateLimitOptionsValidator : IValidateOptions<RateLimitOpti
         CheckLimit(failures, nameof(RateLimitOptions.ReportShareLimit), options.ReportShareLimit);
         CheckWindow(failures, nameof(RateLimitOptions.ReportShareWindowSeconds), options.ReportShareWindowSeconds);
         CheckMaxKeys(failures, nameof(RateLimitOptions.ReportShareMaxKeys), options.ReportShareMaxKeys);
+        CheckLimit(failures, nameof(RateLimitOptions.MagicLinkRequestLimit), options.MagicLinkRequestLimit);
+        CheckWindow(failures, nameof(RateLimitOptions.MagicLinkRequestWindowSeconds), options.MagicLinkRequestWindowSeconds);
+        CheckMaxKeys(failures, nameof(RateLimitOptions.MagicLinkRequestMaxKeys), options.MagicLinkRequestMaxKeys);
+        CheckLimit(failures, nameof(RateLimitOptions.MagicLinkVerifyLimit), options.MagicLinkVerifyLimit);
+        CheckWindow(failures, nameof(RateLimitOptions.MagicLinkVerifyWindowSeconds), options.MagicLinkVerifyWindowSeconds);
+        CheckMaxKeys(failures, nameof(RateLimitOptions.MagicLinkVerifyMaxKeys), options.MagicLinkVerifyMaxKeys);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }

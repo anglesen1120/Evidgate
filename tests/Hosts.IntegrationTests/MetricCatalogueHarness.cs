@@ -224,6 +224,10 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordGateMetricSnapshotWritten("g1", "g1_exports", "written");
             EvidgateTelemetry.RecordGateMetricRead("g1");
             EvidgateTelemetry.RecordIngressRejected("org_read", 429);
+            EvidgateTelemetry.RecordMagicLinkRequest("accepted");
+            EvidgateTelemetry.RecordMagicLinkVerify("ok");
+            EvidgateTelemetry.RecordMagicLinkAmbiguousAddress();
+            EvidgateTelemetry.RecordMagicLinkMailFailure();
             PlatformSettingsMetrics.RecordPublished();
             PlatformSettingsMetrics.RecordApplied(TimeSpan.FromMilliseconds(1));
             SecretShapeMetrics.RecordTimeout(SecretPattern.Jwt);

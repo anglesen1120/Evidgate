@@ -58,6 +58,10 @@ public sealed class ViewerDenyMatrixTests(DatabaseFixture fixture) : CatalogueTe
                 "x-permission is 'none' (updating only the caller's own session-derived profile; no catalogue permission exists for it)",
             [("POST", "/v1/auth/invite-token")] =
                 "x-permission is 'none' (pre-tenant invite staging, 02.3.1-T2: the browser holds no session yet)",
+            [("POST", "/v1/auth/magic-link/request")] =
+                "x-permission is 'none' (pre-tenant e-mail link request: no session, no principal, no tenant yet)",
+            [("POST", "/v1/auth/magic-link/verify")] =
+                "x-permission is 'none' (pre-tenant e-mail link verification: the browser holds only the magic cookie)",
             [("POST", "/v1/auth/link/confirm")] =
                 "x-permission is 'none' (confirming the caller's own staged link, 02.3.1-T2)",
             [("POST", "/v1/auth/link/{provider}")] =
