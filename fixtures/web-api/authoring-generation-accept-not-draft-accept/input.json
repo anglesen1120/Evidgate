@@ -1,0 +1,23 @@
+{
+  "operation_id": "acceptAuthoringGeneration",
+  "variant": "not-a-draft",
+  "status": 409,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420046"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "invalid_transition",
+      "message": "A named draft cannot be published because it is no longer a draft.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420046",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/refs/0/entity_id",
+          "reason": "not_a_draft"
+        }
+      ]
+    }
+  }
+}

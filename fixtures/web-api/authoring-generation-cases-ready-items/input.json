@@ -1,0 +1,58 @@
+{
+  "operation_id": "listChecklistItems",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420048"
+  },
+  "latency_ms": 0,
+  "body": {
+    "items": [
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424021",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "Order total updates when the quantity changes",
+        "description": "The total and tax lines follow the quantity.",
+        "priority": "high",
+        "state": "active",
+        "source": "ai",
+        "position": 0,
+        "version": 2
+      },
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424022",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "Shipping address refuses an empty postcode",
+        "description": null,
+        "priority": "medium",
+        "state": "active",
+        "source": "ai",
+        "position": 1,
+        "version": 2
+      },
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424023",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "Từ chối mã giảm giá hết hạn",
+        "description": "Mã hết hạn hiển thị lý do rõ ràng.",
+        "priority": "medium",
+        "state": "active",
+        "source": "manual",
+        "position": 2,
+        "version": 3
+      },
+      {
+        "item_id": "018f0000-0000-7000-8000-0000b7424024",
+        "node_id": "018f0000-0000-7000-8000-000000000102",
+        "title": "Payment retry keeps the cart",
+        "description": "A declined card keeps every cart line.",
+        "priority": "critical",
+        "state": "active",
+        "source": "import",
+        "position": 3,
+        "version": 1
+      }
+    ],
+    "next_cursor": null
+  }
+}

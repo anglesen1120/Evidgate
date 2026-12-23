@@ -1,0 +1,110 @@
+{
+  "operation_id": "listRolePromptTemplates",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420003"
+  },
+  "latency_ms": 0,
+  "body": {
+    "items": [
+      {
+        "id": "018f0000-0000-7000-8000-0000b7423005",
+        "seed_code": "general",
+        "seed_version": 1,
+        "output_kind": "checklist",
+        "locale": "en",
+        "profile_defaults": {
+          "name": "General checklist (fixture)",
+          "description": "Synthetic platform seed for review fixtures.",
+          "language": "en",
+          "style_instructions": "Write short observable items.",
+          "allowed_output_kinds": ["checklist"]
+        },
+        "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "provenance": "Synthetic seed template for web review fixtures."
+      },
+      {
+        "id": "018f0000-0000-7000-8000-0000b7423006",
+        "seed_code": "general",
+        "seed_version": 1,
+        "output_kind": "checklist",
+        "locale": "vi",
+        "profile_defaults": {
+          "name": "Checklist chung (fixture)",
+          "description": "Synthetic platform seed for review fixtures.",
+          "language": "vi",
+          "style_instructions": "Viết mục ngắn, quan sát được.",
+          "allowed_output_kinds": ["checklist"]
+        },
+        "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "provenance": "Synthetic seed template for web review fixtures."
+      },
+      {
+        "id": "018f0000-0000-7000-8000-0000b7423001",
+        "seed_code": "qa",
+        "seed_version": 1,
+        "output_kind": "checklist",
+        "locale": "en",
+        "profile_defaults": {
+          "name": "QA checklist (fixture)",
+          "description": "Synthetic platform seed for review fixtures.",
+          "language": "en",
+          "style_instructions": "Cover the main path, refusals and boundaries.",
+          "allowed_output_kinds": ["checklist"]
+        },
+        "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "provenance": "Synthetic seed template for web review fixtures."
+      },
+      {
+        "id": "018f0000-0000-7000-8000-0000b7423002",
+        "seed_code": "qa",
+        "seed_version": 1,
+        "output_kind": "checklist",
+        "locale": "vi",
+        "profile_defaults": {
+          "name": "Checklist QA (fixture)",
+          "description": "Synthetic platform seed for review fixtures.",
+          "language": "vi",
+          "style_instructions": "Bao phủ luồng chính, từ chối và biên.",
+          "allowed_output_kinds": ["checklist"]
+        },
+        "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "provenance": "Synthetic seed template for web review fixtures."
+      },
+      {
+        "id": "018f0000-0000-7000-8000-0000b7423003",
+        "seed_code": "qa",
+        "seed_version": 1,
+        "output_kind": "test_case",
+        "locale": "en",
+        "profile_defaults": {
+          "name": "QA test cases (fixture)",
+          "description": "Synthetic platform seed for review fixtures.",
+          "language": "en",
+          "style_instructions": "One observable act per step.",
+          "allowed_output_kinds": ["test_case"]
+        },
+        "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "provenance": "Synthetic seed template for web review fixtures."
+      },
+      {
+        "id": "018f0000-0000-7000-8000-0000b7423004",
+        "seed_code": "qa",
+        "seed_version": 1,
+        "output_kind": "test_case",
+        "locale": "vi",
+        "profile_defaults": {
+          "name": "Ca kiểm thử QA (fixture)",
+          "description": "Synthetic platform seed for review fixtures.",
+          "language": "vi",
+          "style_instructions": "Mỗi bước một thao tác quan sát được.",
+          "allowed_output_kinds": ["test_case"]
+        },
+        "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "provenance": "Synthetic seed template for web review fixtures."
+      }
+    ],
+    "next_cursor": null
+  }
+}

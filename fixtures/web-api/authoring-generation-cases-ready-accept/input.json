@@ -1,0 +1,26 @@
+{
+  "operation_id": "acceptAuthoringGeneration",
+  "variant": "cases-ready",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420044"
+  },
+  "latency_ms": 0,
+  "body": {
+    "accepted": [
+      {
+        "entity_kind": "manual_test_case",
+        "entity_id": "018f0000-0000-7000-8000-0000b7426001",
+        "version_id": "018f0000-0000-7000-8000-0000b7427101",
+        "version_no": 2
+      },
+      {
+        "entity_kind": "manual_test_case",
+        "entity_id": "018f0000-0000-7000-8000-0000b7426002",
+        "version_id": "018f0000-0000-7000-8000-0000b7427102",
+        "version_no": 2
+      }
+    ],
+    "changed": true
+  }
+}

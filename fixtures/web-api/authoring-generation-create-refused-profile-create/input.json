@@ -1,0 +1,23 @@
+{
+  "operation_id": "createAuthoringGeneration",
+  "variant": "create-refused-profile",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420024"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "request_invalid",
+      "message": "The role profile is retired.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420024",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/role_profile_ref",
+          "reason": "profile_retired"
+        }
+      ]
+    }
+  }
+}

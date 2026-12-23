@@ -1,0 +1,18 @@
+{
+  "operation_id": "cancelAuthoringGeneration",
+  "variant": "forbidden-generate",
+  "status": 403,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420042"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "permission_denied",
+      "message": "This account cannot cancel generations in this project.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420042",
+      "retryable": false,
+      "details": []
+    }
+  }
+}

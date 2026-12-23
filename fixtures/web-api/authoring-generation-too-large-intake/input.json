@@ -1,0 +1,25 @@
+{
+  "operation_id": "createAuthoringIntake",
+  "variant": "too-large",
+  "status": 422,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000a7420009"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "request_invalid",
+      "message": "The intake text is over the size limit.",
+      "request_id": "018f0000-0000-7000-8000-0000a7420009",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/text",
+          "reason": "size_limit_exceeded",
+          "limit": 200000,
+          "actual": 200001
+        }
+      ]
+    }
+  }
+}

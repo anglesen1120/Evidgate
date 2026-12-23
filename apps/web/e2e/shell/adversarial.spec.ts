@@ -30,7 +30,9 @@ const SETTINGS_TAB_CODES = ['membership:read', 'usage:read', 'audit:read'] as co
 /** Every G1 entry of the registry: URL below `/orgs/:orgId` and the code its route requires. */
 const G1_ENTRIES = [
   { segment: 'authoring', scope: 'project', permission: 'authoring:read' },
-  { segment: 'generation', scope: 'project', permission: 'authoring:generate' },
+  // A reader follows a generation address and sees why AI actions are unavailable, so the route
+  // needs only the read code; the sidebar entry still needs `authoring:generate`.
+  { segment: 'generation', scope: 'project', permission: 'authoring:read' },
   { segment: 'pending-changes', scope: 'project', permission: 'authoring:write' },
   { segment: 'trackers', scope: 'project', permission: 'project:read' },
   { segment: 'overview', scope: 'project', permission: 'project:read' },

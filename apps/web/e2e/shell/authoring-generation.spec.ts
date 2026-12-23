@@ -1,0 +1,208 @@
+// The generation screen in a real browser, over the fixtures build: both AI actions end to end,
+// the keyboard path, stored hostile text, and the two ways a user could spend credits twice.
+import { expect, test, type Page } from '@playwright/test';
+import { expectNoA11yViolations } from '../a11y/axe-scan';
+import { FIXTURE_REQUEST_LOG } from '../../src/app/core/dev-fixtures/fixture-request-log';
+import {
+  localePath,
+  ORG_ACME,
+  PROJECT_STOREFRONT,
+  seedStoredTheme,
+  withVariant,
+  withVariants,
+  type ShellLocale,
+} from './support';
+
+const BASE = `/orgs/${ORG_ACME}/projects/${PROJECT_STOREFRONT}/generation`;
+const RUN_PREFIX = '018f0000-0000-7000-8000-0000b742';
+const RUNNING = `${RUN_PREFIX}1002`;
+const REVIEW = `${RUN_PREFIX}1007`;
+const CASES = `${RUN_PREFIX}1009`;
+const HOSTILE = `${RUN_PREFIX}100a`;
+const HOSTILE_CASES = `${RUN_PREFIX}1011`;
+
+const CHECKLIST_FLOW = [
+  '?fixture.variant.createAuthoringGeneration=checklist-review',
+  '?fixture.variant.listChecklistItems=checklist-review',
+];
+const CASE_FLOW = [
+  '?fixture.variant.estimateAuthoringGeneration=cases-ready',
+  '?fixture.variant.createAuthoringGeneration=cases-ready',
+  '?fixture.variant.getManualCase=cases-ready',
+  '?fixture.variant.acceptAuthoringGeneration=cases-ready',
+];
+
+function open(page: Page, locale: ShellLocale, variants: readonly string[] = []) {
+  return page.goto(withVariants(localePath(locale, BASE), variants));
+}
+
+async function fillRequirement(page: Page): Promise<void> {
+  await page.locator('textarea[name=requirement]').fill('Customers can pay an order by card.');
+  await page.locator('app-generation-input-stage [role=combobox]').click();
+  await page.getByRole('option').first().click();
+}
+
+/** From a filled input to the open confirmation dialog. */
+async function reachConfirmation(page: Page): Promise<void> {
+  await page.locator('[data-generation-analyse]').click();
+  await page.locator('[data-generation-generate]').click();
+  await expect(page.locator('[data-preflight-dialog]')).toBeVisible();
+}
+
+async function acceptAll(page: Page): Promise<void> {
+  await page.locator('[data-select-all]').click();
+  await page.locator('[data-accept]').click();
+  await expect(page.locator('[data-accepted]')).toBeVisible();
+}
+
+async function createCalls(page: Page): Promise<number> {
+  return page.evaluate(
+    (key) =>
+      (window[key] ?? []).filter(
+        (record) =>
+          record.method === 'POST' &&
+          new URL(record.url, location.origin).pathname.endsWith('/authoring/generations'),
+      ).length,
+    FIXTURE_REQUEST_LOG,
+  );
+}
+
+/** Tabs forward until the focused element matches, so the path is one a keyboard user has. */
+async function tabTo(page: Page, selector: string): Promise<void> {
+  for (let step = 0; step < 80; step += 1) {
+    await page.keyboard.press('Tab');
+    if (await page.evaluate((s) => document.activeElement?.matches(s) === true, selector)) return;
+  }
+  throw new Error(`Tab never reached ${selector}`);
+}
+
+for (const locale of ['vi', 'en'] as const) {
+  test(`${locale}: checklist from requirement to accepted drafts`, async ({ page }) => {
+    await open(page, locale, CHECKLIST_FLOW);
+    await expect(page.locator('textarea[name=requirement]')).toBeVisible();
+    await expectNoA11yViolations(page, `${locale} generation input`);
+    await fillRequirement(page);
+    await reachConfirmation(page);
+    await expect(page.locator('[data-preflight-dialog] [data-estimate-cost]')).toHaveText(/\d/);
+    await expectNoA11yViolations(page, `${locale} generation confirmation`);
+    await page.locator('[data-preflight-confirm]').click();
+
+    // The fixture run is already finished when first read; the progress stage is covered below.
+    await expect(page.locator('[data-draft]')).toHaveCount(3);
+    await expect(page).toHaveURL(new RegExp(`run=${REVIEW}`));
+    await expect(page.locator('[data-review-boundary]')).toBeVisible();
+    await expectNoA11yViolations(page, `${locale} generation review`);
+    await acceptAll(page);
+    await expectNoA11yViolations(page, `${locale} generation accepted`);
+  });
+}
+
+test('vi: test cases from applied items to accepted drafts', async ({ page }) => {
+  await open(page, 'vi', CASE_FLOW);
+  await page.locator('[data-stage-tab]').last().click();
+  await expect(page.locator('[data-request-estimate]')).toBeDisabled();
+  await page.locator('[data-item] [role=checkbox]').first().click();
+  await page.locator('[data-request-estimate]').click();
+  await page.locator('[data-generation-generate]').click();
+  await page.locator('[data-preflight-confirm]').click();
+
+  await expect(page.locator('[data-draft]')).toHaveCount(2);
+  await expect(page).toHaveURL(new RegExp(`run=${CASES}`));
+  await expectNoA11yViolations(page, 'vi generated cases');
+  await acceptAll(page);
+});
+
+test('the light theme passes axe on the review stage', async ({ page }) => {
+  await seedStoredTheme(page, 'light');
+  await open(page, 'vi', [`?run=${REVIEW}`, CHECKLIST_FLOW[1]!]);
+  await expect(page.locator('[data-draft]')).toHaveCount(3);
+  await expectNoA11yViolations(page, 'vi light generation review');
+});
+
+test('the checklist flow works with the keyboard alone', async ({ page }) => {
+  await open(page, 'vi', CHECKLIST_FLOW);
+  await expect(page.locator('textarea[name=requirement]')).toBeVisible();
+  await tabTo(page, 'textarea[name=requirement]');
+  await page.keyboard.type('Customers can pay an order by card.');
+  await tabTo(page, 'app-generation-input-stage [role=combobox]');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option').first()).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(page.locator('app-generation-input-stage [role=combobox]')).toBeFocused();
+  await tabTo(page, '[data-generation-analyse]');
+  await page.keyboard.press('Enter');
+
+  const generate = page.locator('[data-generation-generate]');
+  await expect(generate).toBeEnabled();
+  await tabTo(page, '[data-generation-generate]');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-preflight-cancel]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(generate).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-preflight-dialog]')).toBeVisible();
+  await tabTo(page, '[data-preflight-confirm]');
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('[data-draft]')).toHaveCount(3);
+  await tabTo(page, '[data-select-all]');
+  await page.keyboard.press('Enter');
+  await tabTo(page, '[data-accept]');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-accepted]')).toBeVisible();
+});
+
+test('stored hostile text stays text and never widens a 390px page', async ({ page }) => {
+  const dialogs: string[] = [];
+  page.on('dialog', (dialog) => {
+    dialogs.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cases = [
+    [`?run=${HOSTILE}`, '?fixture.variant.listChecklistItems=hostile-text'],
+    [`?run=${HOSTILE_CASES}`, '?fixture.variant.getManualCase=hostile-text'],
+  ];
+  for (const variants of cases) {
+    await open(page, 'vi', variants);
+    await expect(page.locator('[data-draft]').first()).toBeVisible();
+    await expect(
+      page.locator('#main-content').locator('img, script, iframe, a[href^="javascript:" i]'),
+    ).toHaveCount(0);
+    // The shell swaps layouts after a resize, so the width settles a moment later.
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+  }
+  expect(dialogs).toEqual([]);
+});
+
+test('reloading during a run keeps the run and starts no second one', async ({ page }) => {
+  await page.goto(
+    withVariant(localePath('vi', BASE), '?fixture.variant.createAuthoringGeneration=running'),
+  );
+  await fillRequirement(page);
+  await reachConfirmation(page);
+  await page.locator('[data-preflight-confirm]').click();
+  await expect(page).toHaveURL(new RegExp(`run=${RUNNING}`));
+  await expect(page.locator('[data-run-state]')).toBeVisible();
+  await expect(page.locator('[data-step]')).toHaveCount(4);
+  await expectNoA11yViolations(page, 'vi generation progress');
+
+  await page.reload();
+  await expect(page).toHaveURL(new RegExp(`run=${RUNNING}`));
+  await expect(page.locator('[data-run-state]')).toBeVisible();
+  await expect(page.locator('[data-generation-cancel]')).toBeVisible();
+  expect(await createCalls(page)).toBe(0);
+});
+
+test('a double click on confirm creates one run', async ({ page }) => {
+  await open(page, 'vi', CHECKLIST_FLOW);
+  await fillRequirement(page);
+  await reachConfirmation(page);
+  await page.locator('[data-preflight-confirm]').dblclick();
+  await expect(page.locator('[data-draft]')).toHaveCount(3);
+  expect(await createCalls(page)).toBe(1);
+});

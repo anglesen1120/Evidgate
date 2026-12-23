@@ -1,4 +1,5 @@
 import type { NodeDto, RequirementListItemDto } from '@evidgate/sdk';
+import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 import type { AuthoringDataService } from '../authoring-data.service';
 import { REQUIREMENT_KIND_LABELS } from './requirements.copy';
 import { REQUIREMENTS_EDITOR_COPY as copy } from './requirements-editor.copy';
@@ -12,7 +13,8 @@ export interface ReferenceChoice {
 const TREE_READ_LIMIT = 10;
 
 function choiceLabel(kind: string, title: string, id: string): string {
-  return `${kind} · ${title} · …${id.slice(-6)}`;
+  // The title is untrusted: a bidi control in it must not reorder the ID that follows.
+  return `${kind} · ${escapeFormatChars(title)} · …${id.slice(-6)}`;
 }
 
 /** Loaded requirements that can become the parent without closing a loop. */
