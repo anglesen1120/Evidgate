@@ -2644,6 +2644,14 @@ export type GenerationRoleProfileRef = {
 export type CreateGenerationRequest = {
     action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
     intake_id?: string;
+    /**
+     * Requirement versions a checklist run pins, beside or instead of an intake.
+     */
+    requirement_ids?: Array<string>;
+    /**
+     * The tracker bug a test_case run writes regression cases for; needs one parent item.
+     */
+    bug_id?: string;
     checklist_item_ids?: Array<string>;
     manual_case_ids?: Array<string>;
     feature_node_id?: string;
@@ -2753,6 +2761,14 @@ export type GenerationDetailDto = {
     output_refs: Array<GenerationOutputRef>;
     accepted_refs: Array<GenerationAcceptedRef>;
     error?: GenerationErrorDto | null;
+    /**
+     * The requirement versions a checklist run pinned, in label order; absent when none.
+     */
+    requirements?: Array<GenerationRequirementPinDto>;
+    /**
+     * The tracker bug a regression run read; absent when none.
+     */
+    bug_id?: string;
 };
 
 /**
@@ -2773,6 +2789,24 @@ export type GenerationOutputRef = {
      * The row a translation was made from.
      */
     source_entity_id?: string;
+    /**
+     * The requirement labels the answer named, kept only when they name an input of the run.
+     */
+    requirement_refs?: Array<string>;
+    /**
+     * How many named labels named no input of the run.
+     */
+    dropped_requirement_refs?: number;
+};
+
+/**
+ * One requirement version a generation pinned, in the label the answer names.
+ */
+export type GenerationRequirementPinDto = {
+    label: string;
+    requirement_id: string;
+    version_id: string;
+    version_no: number;
 };
 
 /**
@@ -2816,6 +2850,14 @@ export type GenerationAcceptedRef = {
 export type AcceptGenerationResponse = {
     accepted: Array<GenerationAcceptedRef>;
     changed: boolean;
+    /**
+     * Requirement and bug links this call wrote; absent when the run has no such source or nothing was published.
+     */
+    links_written?: number;
+    /**
+     * Links the run named that this call did not write, because the source is gone or the link already existed.
+     */
+    links_skipped?: number;
 };
 
 /**

@@ -8601,11 +8601,23 @@ paths:
       tags: [authoring]
       summary: Queue a generation
       description: >-
-        `authoring:generate`. `action = checklist` reads a ready intake (`intake_id`);
+        `authoring:generate`. `action = checklist` reads a ready intake (`intake_id`)
+        and/or 1 to 20 requirement versions of the same project (`requirement_ids`, else `required`,
+        `too_many_items` or `duplicate` at `/requirement_ids`; an unknown, deleted or foreign
+        requirement is `requirement_not_found` at `/requirement_ids/{i}` and needs `authoring:read`);
+        with neither `intake_id` nor `requirement_ids` it is `required` at `/intake_id`, and
+        requirements without a feature node are `required` at `/feature_node_id`.
         `action = test_case` drafts manual test cases under 1 to 10 live checklist items of the
         project (`checklist_item_ids`, else `required`, `too_many_items` or `duplicate`; an unknown,
         deleted or foreign item is `checklist_item_not_found` and a retired one
-        `checklist_item_retired` at `/checklist_item_ids/{i}`). `action = rebuild` and
+        `checklist_item_retired` at `/checklist_item_ids/{i}`); it also accepts `bug_id` (one live
+        tracker bug of the project, else `bug_not_found`) with exactly one live approved parent item
+        (`checklist_item_ids`, else `one_item_required` or `checklist_item_not_approved` at
+        `/checklist_item_ids/0`), writing 1 to 3 regression cases linked to the bug on accept.
+        `bug_id` together with `requirement_ids` is `mixed_sources` at `/bug_id`; either on an
+        action that does not read it is `not_supported` at its own path. The accepted items link
+        each published checklist item to the requirement versions the answer named.
+        `action = rebuild` and
         `action = translate` name 1 to 10 live items (`checklist_item_ids`) or cases
         (`manual_case_ids`) of one kind (`mixed_kinds` at `/manual_case_ids`); a case that is unknown,
         deleted or foreign is `manual_case_not_found`. A row whose own fields hold a value that is
@@ -8908,8 +8920,12 @@ paths:
         body is 409 `idempotency_conflict`; a missing key is 400 `request_invalid`; a body over
         64 KiB is 413 `payload_too_large`. Only a `succeeded` generation accepts, and only
         `draft` refs of this project; anything else is 422 `request_invalid` with that member's
-        path. The first acceptance keeps its time and member, and a later acceptance may only grow
-        `accepted_refs`. Unknown, another tenant's or another project's id is 404 `not_found`; a
+        path. A run over requirements or a bug also writes, in the same transaction, the links from
+        each published item to the pinned requirement versions it named and from each published case
+        to the bug; a source deleted since the run gets no link. A regression case whose parent item
+        is no longer active is 409 `invalid_transition` with reason `checklist_item_not_approved` at
+        `/refs/{i}/entity_id`, and nothing is published. The first acceptance keeps its time and
+        member, and a later acceptance may only grow `accepted_refs`. Unknown, another tenant's or another project's id is 404 `not_found`; a
         credential scoped to a sibling project is 403 `project_scope_mismatch`.
       x-permission: authoring:write
       x-version: v1
@@ -18275,6 +18291,17 @@ components:
       properties:
         action: { type: string, enum: [checklist, test_case, rebuild, translate] }
         intake_id: { type: string, format: uuid }
+        requirement_ids:
+          type: array
+          items: { type: string, format: uuid }
+          minItems: 1
+          maxItems: 20
+          uniqueItems: true
+          description: Requirement versions a checklist run pins, beside or instead of an intake.
+        bug_id:
+          type: string
+          format: uuid
+          description: The tracker bug a test_case run writes regression cases for; needs one parent item.
         checklist_item_ids:
           type: array
           items: { type: string, format: uuid }
@@ -18461,6 +18488,15 @@ components:
           oneOf:
             - $ref: '#/components/schemas/GenerationErrorDto'
             - type: 'null'
+        requirements:
+          type: array
+          description: The requirement versions a checklist run pinned, in label order; absent when none.
+          items:
+            $ref: '#/components/schemas/GenerationRequirementPinDto'
+        bug_id:
+          type: string
+          format: uuid
+          description: The tracker bug a regression run read; absent when none.
     GenerationOutputRef:
       type: object
       description: One draft the run produced; identity only, the draft is read through its own route.
@@ -18481,6 +18517,24 @@ components:
           type: string
           format: uuid
           description: The row a translation was made from.
+        requirement_refs:
+          type: array
+          items: { type: string }
+          description: The requirement labels the answer named, kept only when they name an input of the run.
+        dropped_requirement_refs:
+          type: integer
+          minimum: 0
+          description: How many named labels named no input of the run.
+    GenerationRequirementPinDto:
+      type: object
+      description: One requirement version a generation pinned, in the label the answer names.
+      additionalProperties: false
+      required: [label, requirement_id, version_id, version_no]
+      properties:
+        label: { type: string }
+        requirement_id: { type: string, format: uuid }
+        version_id: { type: string, format: uuid }
+        version_no: { type: integer, minimum: 1 }
     CancelGenerationResponse:
       type: object
       description: The 200 body of `POST /v1/projects/{p}/authoring/generations/{g}/cancel`.
@@ -18532,6 +18586,18 @@ components:
           items:
             $ref: '#/components/schemas/GenerationAcceptedRef'
         changed: { type: boolean }
+        links_written:
+          type: integer
+          minimum: 0
+          description: >-
+            Requirement and bug links this call wrote; absent when the run has no such source or
+            nothing was published.
+        links_skipped:
+          type: integer
+          minimum: 0
+          description: >-
+            Links the run named that this call did not write, because the source is gone or the link
+            already existed.
     AuthoringTreeResponse:
       type: object
       description: >-

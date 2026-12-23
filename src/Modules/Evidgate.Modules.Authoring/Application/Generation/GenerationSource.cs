@@ -1,3 +1,4 @@
+using System.Globalization;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Healing.Contracts;
 
@@ -26,6 +27,40 @@ internal sealed record GenerationSource(
 {
     /// <summary>The rows a rebuild or translate starts from, in record order; empty for the other actions.</summary>
     internal IReadOnlyList<GenerationTarget> Targets { get; init; } = [];
+
+    /// <summary>
+    /// The pinned requirement versions of a checklist run, in label order (<see cref="GenerationRequirementLabels"/>);
+    /// empty when the run reads none.
+    /// </summary>
+    internal IReadOnlyList<Guid> RequirementVersionIds { get; init; } = [];
+
+    /// <summary>The tracker bug a regression run reads, or null.</summary>
+    internal Guid? BugId { get; init; }
+}
+
+/// <summary>
+/// The short names the model is given for the requirements of one run: the first pinned version is <c>R1</c>. Stored
+/// answers and output references name these, never ids.
+/// </summary>
+internal static class GenerationRequirementLabels
+{
+    /// <summary>The label of the pin at <paramref name="index"/>, from 0.</summary>
+    internal static string Label(int index) => string.Create(CultureInfo.InvariantCulture, $"R{index + 1}");
+
+    /// <summary>The pin index of a label of a run with <paramref name="count"/> pins; false for any other text.</summary>
+    internal static bool TryIndex(string? label, int count, out int index)
+    {
+        for (index = 0; index < count; index++)
+        {
+            if (string.Equals(label, Label(index), StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        index = -1;
+        return false;
+    }
 }
 
 /// <summary>One checklist item or case a rebuild or translate run starts from.</summary>

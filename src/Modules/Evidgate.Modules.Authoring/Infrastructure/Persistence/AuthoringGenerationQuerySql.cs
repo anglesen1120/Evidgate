@@ -32,11 +32,23 @@ internal static class AuthoringGenerationQuerySql
                g.role_profile_ref::text as RoleProfileRef, g.prompt_version as PromptVersion,
                g.output_schema_version as OutputSchemaVersion, g.model, g.model_tier as ModelTier,
                g.input_hash as InputHash, g.output_refs::text as OutputRefs,
-               g.accepted_refs::text as AcceptedRefs, g.error::text as Error
+               g.accepted_refs::text as AcceptedRefs, g.error::text as Error,
+               g.input_refs::text as InputRefs
           from public.authoring_generation g
          where g.org_id = @org_id
            and g.project_id = @project_id
            and g.id = @id
+        """;
+
+    /// <summary>The requirement versions a generation pinned, read by id in the organization and project.</summary>
+    internal const string RequirementPins = """
+        select v.requirement_id as "RequirementId",
+               v.id as "VersionId",
+               v.version_no as "VersionNo"
+          from public.requirement_version v
+         where v.org_id = @org_id
+           and v.project_id = @project_id
+           and v.id = any(@ids)
         """;
 
     /// <summary>Live rows of the organization created before one row, capped at the point where the wait is already long.</summary>
@@ -106,11 +118,27 @@ internal static class AuthoringGenerationQuerySql
         public DateTime CreatedAt { get; init; }
     }
 
+    /// <summary>One pinned requirement version resolved by id.</summary>
+    internal sealed class PinRow
+    {
+        /// <summary>The requirement.</summary>
+        public Guid RequirementId { get; init; }
+
+        /// <summary>The version.</summary>
+        public Guid VersionId { get; init; }
+
+        /// <summary>The version number.</summary>
+        public int VersionNo { get; init; }
+    }
+
     /// <summary>One row of the generation detail, as the select names it.</summary>
     internal sealed class DetailRow
     {
         /// <summary>The generation id.</summary>
         public Guid Id { get; init; }
+
+        /// <summary>The run's input references, as stored JSON.</summary>
+        public string InputRefs { get; init; } = "{}";
 
         /// <summary>The row version, the ETag of the route.</summary>
         public int Version { get; init; }

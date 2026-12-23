@@ -78,5 +78,8 @@ public static partial class AuditMetadata
         "input_hash",
         "ai_settings_hash",
         "role_profile_hash",
+        // An accept of generated drafts records how many links it wrote per kind; counts, never titles.
+        "requirement_link_count",
+        "bug_link_count",
     };
 }

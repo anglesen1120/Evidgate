@@ -4,6 +4,7 @@ using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
+using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
@@ -11,6 +12,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application.Commands;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Domain;
+using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Mediator;
 using Npgsql;
@@ -90,7 +92,7 @@ internal sealed class AcceptGenerationCommandHandler(
 
         return pending.Count == 0
             ? Unchanged(request.Refs, accepted)
-            : await PublishAsync(orgId, command, request, row.Version, pending, accepted, cancellationToken)
+            : await PublishAsync(orgId, command, request, row.Version, pending, accepted, row.InputRefs, cancellationToken)
                 .ConfigureAwait(false);
     }
 
@@ -101,6 +103,7 @@ internal sealed class AcceptGenerationCommandHandler(
         int generationVersion,
         List<PendingRef> pending,
         IReadOnlyList<GenerationAcceptedRef> accepted,
+        string inputRefs,
         CancellationToken cancellationToken)
     {
         var (locked, lockDraftsError) = await LockDraftsAsync(orgId, command.ProjectId, pending, cancellationToken)
@@ -115,6 +118,14 @@ internal sealed class AcceptGenerationCommandHandler(
             return Result.Failure<AcceptGenerationResponse>(draftError);
         }
 
+        var pins = GenerationRunStore.ParseInputRefs(inputRefs);
+        if (pins.BugId is not null
+            && await CheckParentsAsync(orgId, command.ProjectId, pending, cancellationToken).ConfigureAwait(false)
+                is { } parentError)
+        {
+            return Result.Failure<AcceptGenerationResponse>(parentError);
+        }
+
         var actor = await AuthoringRequestScope.ActorMembershipAsync(db, orgId, principals, cancellationToken)
             .ConfigureAwait(false);
 
@@ -123,6 +134,13 @@ internal sealed class AcceptGenerationCommandHandler(
         if (writeError is not null || published is null)
         {
             return Result.Failure<AcceptGenerationResponse>(writeError!);
+        }
+
+        var (tally, linkError) = await WriteLinksAsync(orgId, command.ProjectId, pins, pending, actor, cancellationToken)
+            .ConfigureAwait(false);
+        if (linkError is not null)
+        {
+            return Result.Failure<AcceptGenerationResponse>(linkError);
         }
 
         var merged = new List<GenerationAcceptedRef>(accepted.Count + published.Count);
@@ -134,18 +152,67 @@ internal sealed class AcceptGenerationCommandHandler(
             return Result.Failure<AcceptGenerationResponse>(recordError);
         }
 
+        return Answer(command, request.Refs, accepted, published, pins, tally);
+    }
+
+    // One audit row per accept: how many drafts it published and, for a sourced run, how many links it wrote.
+    private Result<AcceptGenerationResponse> Answer(
+        AcceptGenerationCommand command,
+        IReadOnlyList<AcceptGenerationRef> refs,
+        IReadOnlyList<GenerationAcceptedRef> accepted,
+        List<GenerationAcceptedRef> published,
+        GenerationRunStore.InputRefs pins,
+        AcceptGenerationLinks.LinkTally tally)
+    {
+        var linked = pins.RequirementVersionIds.Count > 0 || pins.BugId is not null;
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["count"] = published.Count.ToString(CultureInfo.InvariantCulture),
+        };
+        if (linked)
+        {
+            metadata["requirement_link_count"] = tally.Requirement.ToString(CultureInfo.InvariantCulture);
+            metadata["bug_link_count"] = tally.Bug.ToString(CultureInfo.InvariantCulture);
+        }
+
         audit.Describe(new AuditObject(
             "authoring_generation",
             command.GenerationId.ToString("D"),
-            Metadata: new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["count"] = published.Count.ToString(CultureInfo.InvariantCulture),
-            },
+            Metadata: metadata,
             ProjectId: command.ProjectId));
 
         return Result.Success(new AcceptGenerationResponse(
-            ResponseRefs(request.Refs, accepted, published),
-            Changed: true));
+            ResponseRefs(refs, accepted, published),
+            Changed: true,
+            LinksWritten: linked ? tally.Requirement + tally.Bug : null,
+            LinksSkipped: linked ? tally.Skipped : null));
+    }
+
+    // A concurrent hand-made link for the same pair can hold the insert past the lock timeout.
+    private async Task<(AcceptGenerationLinks.LinkTally Tally, Error? Error)> WriteLinksAsync(
+        Guid orgId,
+        Guid projectId,
+        GenerationRunStore.InputRefs pins,
+        List<PendingRef> pending,
+        Guid? actor,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await AcceptGenerationLinks.WriteAsync(
+                db,
+                orgId,
+                projectId,
+                pins.RequirementVersionIds,
+                pins.BugId,
+                [.. pending.Select(entry => (entry.Ref.EntityId, entry.Produced.RequirementRefs))],
+                actor,
+                cancellationToken).ConfigureAwait(false), null);
+        }
+        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
+        {
+            return (default, AuthoringErrors.Unavailable());
+        }
     }
 
     private async ValueTask<(AuthoringGenerationAcceptSql.AcceptRow? Row, Error? Error)> LockGenerationAsync(
@@ -170,7 +237,33 @@ internal sealed class AcceptGenerationCommandHandler(
     }
 
     /// <summary>A reference the generation produced that has not been accepted yet.</summary>
-    private sealed record PendingRef(int Index, AcceptGenerationRef Ref);
+    private sealed record PendingRef(int Index, AcceptGenerationRef Ref, AcceptGenerationRefs.OutputRef Produced);
+
+    // A bug run publishes cases under an approved item; a parent gone since the run refuses the whole accept.
+    private async Task<Error?> CheckParentsAsync(
+        Guid orgId,
+        Guid projectId,
+        List<PendingRef> pending,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var inactive = await AcceptGenerationLinks.InactiveParentIndexAsync(
+                db, orgId, projectId, [.. pending.Select(entry => entry.Ref.EntityId)], cancellationToken)
+                .ConfigureAwait(false);
+            return inactive is { } index ? ParentNotApproved(pending[index].Index) : null;
+        }
+        catch (PostgresException exception) when (AuthoringLockGuard.IsContention(exception))
+        {
+            return AuthoringErrors.Unavailable();
+        }
+    }
+
+    // 409 invalid_transition: the parent item of a regression case is no longer approved.
+    private static Error ParentNotApproved(int index) => Error.Conflict(
+        ApiErrorCode.InvalidTransition,
+        "a regression case's parent item is no longer active",
+        [new ErrorDetail("/refs/" + index.ToString(CultureInfo.InvariantCulture) + "/entity_id", "checklist_item_not_approved")]);
 
     private static (List<PendingRef> Pending, Error? Error) Plan(
         IReadOnlyList<AcceptGenerationRef> refs,
@@ -196,7 +289,7 @@ internal sealed class AcceptGenerationCommandHandler(
                 continue;
             }
 
-            pending.Add(new PendingRef(index, reference));
+            pending.Add(new PendingRef(index, reference, produced));
         }
 
         return (pending, null);
