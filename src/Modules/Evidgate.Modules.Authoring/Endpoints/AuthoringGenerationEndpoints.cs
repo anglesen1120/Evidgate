@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
@@ -33,6 +34,7 @@ internal static class AuthoringGenerationEndpoints
 
         // The bodiless `.Produces(200)` keeps the `Result<T>` wrapper out of the served OpenAPI document.
         authoring.MapPost("/generations", CreateAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateGenerationRequest>("application/json")
             .Produces<GenerationCreateResponse>(StatusCodes.Status202Accepted)
             .Produces(StatusCodes.Status200OK)
@@ -46,6 +48,7 @@ internal static class AuthoringGenerationEndpoints
             .WithSummary("Queue a checklist or test case generation");
 
         authoring.MapPost("/generations/estimate", EstimateAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateGenerationRequest>("application/json")
             .Produces<GenerationEstimateResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status403Forbidden)
@@ -61,6 +64,7 @@ internal static class AuthoringGenerationEndpoints
             .WithSummary("One generation with its progress, provenance and draft references");
 
         authoring.MapPost("/generations/{g}/cancel", CancelAsync)
+            .WithJsonBodyLimit()
             .Produces<CancelGenerationResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound)
@@ -69,6 +73,7 @@ internal static class AuthoringGenerationEndpoints
             .WithSummary("Cancel a queued or running generation; a terminal one answers changed false");
 
         authoring.MapPost("/generations/{g}/accept", AcceptAsync)
+            .WithJsonBodyLimit()
             .Produces<AcceptGenerationResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound)

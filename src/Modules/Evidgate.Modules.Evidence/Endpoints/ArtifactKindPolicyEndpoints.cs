@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Evidence.Application.Artifacts;
@@ -34,6 +35,7 @@ public static class ArtifactKindPolicyEndpoints
             .WithSummary("Read a project's capture switch and redaction rules per artifact kind");
 
         group.MapPut("/projects/{p:guid}/artifact-kind-policy/{kind}", SetArtifactKindPolicyAsync)
+            .WithJsonBodyLimit()
             .Produces<ArtifactKindPolicyView>(StatusCodes.Status200OK)
             .WithSummary("Override one artifact kind's capture policy for a project");
 

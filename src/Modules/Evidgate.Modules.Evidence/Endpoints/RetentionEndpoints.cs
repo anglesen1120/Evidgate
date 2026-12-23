@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Evidence.Application.Retention;
@@ -34,6 +35,7 @@ public static class RetentionEndpoints
             .WithSummary("Read a project's evidence retention window (defaults when unset)");
 
         group.MapPut("/projects/{p}/retention", SetRetentionPolicyAsync)
+            .WithJsonBodyLimit()
             .Produces<RetentionPolicy>(StatusCodes.Status200OK)
             .WithSummary("Set a project's evidence retention window within the configured range");
 

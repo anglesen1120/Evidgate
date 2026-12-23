@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Catalog.Application.Commands;
@@ -40,12 +41,14 @@ internal static class CaseImportEndpoints
             .WithSummary("Cursor page of imported test identities by state (03)");
 
         group.MapPost("/projects/{p}/case-import-mappings", CreateAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateCaseImportMappingRequest>("application/json")
             .Produces<CaseImportMappingDto>(StatusCodes.Status201Created)
             .Produces<CaseImportMappingDto>(StatusCodes.Status200OK)
             .WithSummary("Register an imported identity and bind it to a case (03)");
 
         group.MapPost("/case-import-mappings/{m}/resolve", ResolveAsync)
+            .WithJsonBodyLimit()
             .Accepts<ResolveCaseImportMappingRequest>("application/json")
             .Produces<CaseImportMappingDto>(StatusCodes.Status200OK)
             .WithSummary("Bind a pending identity to a case, or dismiss it (03)");

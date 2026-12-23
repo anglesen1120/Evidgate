@@ -550,3 +550,22 @@ entries:
     description: Time from a setting revision's commit to a process applying it.
     labels: []
     source: src/BuildingBlocks/Persistence/PlatformSettings/PlatformSettingsMetrics.cs
+
+  # --- request budgets at the API edge ------------------------------------------------------
+  - id: ingress_rejected_total
+    instrument: evidgate_ingress_rejected_total
+    meter: evidgate
+    kind: counter
+    unit: '{request}'
+    description: Requests an in-process request budget turned away, by budget (org_read, org_presign, caller_presign, anonymous, auth_failure) and status (429, or 503 when the limiter itself failed); never an address, organization or caller.
+    labels: [kind, code]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Ingress.cs
+
+  - id: ingress_limit_keys
+    instrument: evidgate_ingress_limit_keys
+    meter: evidgate
+    kind: observable_gauge
+    unit: '{partition}'
+    description: Partitions the in-process request limiter holds in this process (organizations, callers and hashed address buckets).
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Ingress.cs

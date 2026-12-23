@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
@@ -37,10 +38,12 @@ public static class AuthoringInputEndpoints
             .WithSummary("Read the size and type limits of a project's requirement attachments");
 
         group.MapPost("/projects/{p:guid}/authoring/inputs/upload-url", RequestUploadUrlAsync)
+            .WithBodyLimit(UploadUrlLimits.MaxBodyBytes)
             .Produces<UploadUrlResponse>(StatusCodes.Status200OK)
             .WithSummary("Request a presigned upload URL for a requirement document or image");
 
         group.MapPost("/projects/{p:guid}/authoring/inputs/{a:guid}/complete", CompleteInputAsync)
+            .WithoutRequestBody()
             .Produces<CompleteResponse>(StatusCodes.Status200OK)
             .WithSummary("Verify one uploaded requirement attachment and complete its upload");
 

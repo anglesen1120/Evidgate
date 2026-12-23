@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application;
@@ -31,6 +32,7 @@ internal static class AuthoringReportShareEndpoints
         ArgumentNullException.ThrowIfNull(authoring);
 
         authoring.MapPost("/reports/{r}/shares", IssueAsync)
+            .WithJsonBodyLimit()
             .Accepts<CreateTestReportShareRequest>("application/json")
             .Produces<TestReportShareCreatedDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -46,6 +48,7 @@ internal static class AuthoringReportShareEndpoints
             .WithSummary("Cursor page of one report's share links, metadata only");
 
         authoring.MapDelete("/reports/{r}/shares/{s}", RevokeAsync)
+            .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound)

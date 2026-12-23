@@ -223,6 +223,7 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordStorageRollupFailure();
             EvidgateTelemetry.RecordGateMetricSnapshotWritten("g1", "g1_exports", "written");
             EvidgateTelemetry.RecordGateMetricRead("g1");
+            EvidgateTelemetry.RecordIngressRejected("org_read", 429);
             PlatformSettingsMetrics.RecordPublished();
             PlatformSettingsMetrics.RecordApplied(TimeSpan.FromMilliseconds(1));
             SecretShapeMetrics.RecordTimeout(SecretPattern.Jwt);

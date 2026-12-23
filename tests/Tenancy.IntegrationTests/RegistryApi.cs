@@ -79,13 +79,18 @@ internal static class RegistryApi
         HttpMethod method,
         string url,
         Action<HttpRequestHeaders> caller,
-        string json)
+        string json,
+        string? idempotencyKey = null)
     {
         using var request = new HttpRequestMessage(method, url)
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json"),
         };
         caller(request.Headers);
+        if (idempotencyKey is not null)
+        {
+            request.Headers.Add("Idempotency-Key", idempotencyKey);
+        }
 
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken).ConfigureAwait(false);
         var text = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);

@@ -59,6 +59,18 @@ internal static class SessionXsrfPolicy
             && !IsExempt(http);
     }
 
+    /// <summary>Whether <paramref name="http"/> is a marked read that will look its session cookie up.</summary>
+    /// <param name="http">The request.</param>
+    internal static bool IsCookieRead(HttpContext http)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+
+        // An Authorization header is refused before the cookie is looked up.
+        return http.GetEndpoint()?.Metadata.GetMetadata<SessionLookupMetadata>() is not null
+            && !http.Request.Headers.ContainsKey(HeaderNames.Authorization)
+            && !string.IsNullOrWhiteSpace(http.Request.Cookies[SessionCookieNames.Session]);
+    }
+
     /// <summary>
     /// Whether <paramref name="http"/>'s request token validates against the antiforgery pair bound to the session
     /// it authenticated as. A missing header, a mismatched token, a token minted for another session and an
