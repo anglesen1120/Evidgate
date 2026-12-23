@@ -1,5 +1,5 @@
 import { provideLayoutTestStubs } from '@web/shared/testing/layout.testing';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   ConsoleUnderTest,
@@ -9,6 +9,7 @@ import {
   revisionId,
   SESSION_URL,
   sessionBody,
+  settle,
 } from '../console.test-support';
 
 const AI_URL = '/internal/operator/ai';
@@ -121,7 +122,7 @@ async function screen(served: Served = {}): Promise<ConsoleUnderTest> {
   (await app.request('GET', AI_URL)).flush(overview(served));
   await serveGroup(app, MODELS_URL, modelsView(2, served));
   await serveGroup(app, SPEND_URL, capView(2, served.cap ?? 500));
-  await vi.waitFor(() => {
+  await settle(() => {
     keyInput();
     capInput();
   });
@@ -152,7 +153,7 @@ async function publishKey(app: ConsoleUnderTest): Promise<void> {
   type(keyInput(), MARKER);
   submit(keyInput());
   await answerSession(app);
-  (await vi.waitFor(() => page.button('Publish with the new secret'))).click();
+  (await settle(() => page.button('Publish with the new secret'))).click();
 }
 
 const dialog = () => document.querySelector('[role="alertdialog"]');
@@ -199,7 +200,7 @@ describe('the AI settings screen', () => {
 
     submit(keyInput());
 
-    await vi.waitFor(() => expect(page.text()).toContain('Choose a model from the catalog'));
+    await settle(() => expect(page.text()).toContain('Choose a model from the catalog'));
     await app.expectNoPublish();
   });
 
@@ -229,7 +230,7 @@ describe('the AI settings screen', () => {
       { path: '/secrets/provider_key', reason: 'not_verified' },
     ]);
 
-    await vi.waitFor(() =>
+    await settle(() =>
       expect(page.text()).toContain('did not accept this key, so it was not stored'),
     );
     expect(keyInput().value).toBe('');
@@ -244,7 +245,7 @@ describe('the AI settings screen', () => {
     app.fail(await app.request('PUT', MODELS_URL), 412, 'precondition_failed');
     await serveGroup(app, MODELS_URL, modelsView(3, {}));
 
-    await vi.waitFor(() => expect(page.text()).toContain('Someone else published'));
+    await settle(() => expect(page.text()).toContain('Someone else published'));
     expect(keyInput().value).toBe('');
     expect(page.text()).toContain('The secret you typed was discarded');
     await app.expectNoPublish();
@@ -260,7 +261,7 @@ describe('the AI settings screen', () => {
 
     app.fail(put, 403, 'billing_write_required');
 
-    await vi.waitFor(() => expect(page.text()).toContain('You may not change the spend cap'));
+    await settle(() => expect(page.text()).toContain('You may not change the spend cap'));
     expect(capInput().value).toBe('900');
     expect(page.button('Stop AI…').getAttribute('aria-disabled')).toBe('false');
     await publishKey(app);
@@ -275,7 +276,7 @@ describe('the AI settings screen', () => {
     (await app.request('PUT', CAP_URL)).flush(capView(3, 100), etag(3));
     (await app.request('GET', `${SPEND_URL}/history`)).flush({ items: [], next_cursor: null });
 
-    await vi.waitFor(() => expect(page.text()).toContain('Spend cap saved'));
+    await settle(() => expect(page.text()).toContain('Spend cap saved'));
     expect(page.text()).toContain("Today's spend is not reset");
   });
 
@@ -283,8 +284,8 @@ describe('the AI settings screen', () => {
     const app = await screen({ mode: 'enabled' });
     page.button('Stop AI…').click();
     await answerSession(app);
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain('Stop AI for the whole'));
-    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Cancel'));
+    await settle(() => expect(dialog()?.textContent).toContain('Stop AI for the whole'));
+    await settle(() => expect(document.activeElement?.textContent?.trim()).toBe('Cancel'));
     await app.expectNoPublish();
     app.http.expectNone(SWITCH_URL);
 
@@ -298,7 +299,7 @@ describe('the AI settings screen', () => {
       { mode: 'disabled', reason: 'drill', at: '2030-01-06T10:00:00Z', version: 5 },
       { headers: { ETag: '"5"' } },
     );
-    await vi.waitFor(() => expect(page.text()).toContain('AI is stopped platform-wide'));
+    await settle(() => expect(page.text()).toContain('AI is stopped platform-wide'));
     expect(page.button('Restore AI…')).toBeTruthy();
   });
 
@@ -308,7 +309,7 @@ describe('the AI settings screen', () => {
 
     await answerSession(app, false);
 
-    await vi.waitFor(() => expect(page.text()).toContain('Sign in again to continue'));
+    await settle(() => expect(page.text()).toContain('Sign in again to continue'));
     expect(dialog()).toBeNull();
     app.http.expectNone(SWITCH_URL);
   });
@@ -317,7 +318,7 @@ describe('the AI settings screen', () => {
     const app = await screen({ mode: 'disabled' });
     page.button('Restore AI…').click();
     await answerSession(app);
-    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    await settle(() => expect(dialog()).not.toBeNull());
     const radios = [...document.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
     expect(radios.map((radio) => [radio.value, radio.checked, radio.disabled])).toEqual([
       ['enabled', false, true],
@@ -326,12 +327,12 @@ describe('the AI settings screen', () => {
     expect(page.button('Restore AI').disabled).toBe(true);
 
     must(radios[1], 'shadow').click();
-    await vi.waitFor(() => expect(page.button('Restore AI').disabled).toBe(false));
+    await settle(() => expect(page.button('Restore AI').disabled).toBe(false));
     page.button('Restore AI').click();
     app.fail(await app.request('POST', SWITCH_URL), 412, 'precondition_failed');
     (await app.request('GET', AI_URL)).flush(overview({ mode: 'disabled' }));
 
-    await vi.waitFor(() => expect(page.text()).toContain('The switch changed before your command'));
+    await settle(() => expect(page.text()).toContain('The switch changed before your command'));
     expect(page.text()).toContain('AI is stopped platform-wide');
     await app.expectNoPublish();
     app.http.expectNone(SWITCH_URL);

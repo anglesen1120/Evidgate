@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SessionStore } from './session.store';
+import { settle } from '../console.test-support';
 
 const START = Date.parse('2030-01-01T09:00:00Z');
 const SESSION = {
@@ -32,7 +33,7 @@ describe('a session shared by two tabs', () => {
     vi.setSystemTime(START + 10 * 60_000);
     first.active();
 
-    await vi.waitFor(() => {
+    await settle(() => {
       const state = second.state();
       const idle = state.status === 'signed-in' ? Date.parse(state.session.idleExpiresAt) : 0;
       // Waiting advances the faked clock by a few milliseconds.

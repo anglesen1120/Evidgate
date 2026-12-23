@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ThemeService } from '@web/shared/theme/theme.service';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   ConsoleUnderTest,
@@ -10,6 +10,7 @@ import {
   revisionId,
   SESSION_URL,
   sessionBody,
+  settle,
 } from '../console.test-support';
 
 const GOOGLE_URL = '/internal/operator/settings/signin.google';
@@ -64,7 +65,7 @@ async function screen(google: Served = GOOGLE, entra: Served = ENTRA): Promise<C
   (await app.request('GET', SESSION_URL)).flush(sessionBody());
   await serve(app, GOOGLE_URL, 2, google);
   await serve(app, ENTRA_URL, 1, entra);
-  await vi.waitFor(() => secretInput('google'));
+  await settle(() => secretInput('google'));
   return app;
 }
 
@@ -91,7 +92,7 @@ function publish(anchor: string): void {
 /** Answers the sign-in check a typed secret waits for, and returns once consent is asked. */
 async function consent(app: ConsoleUnderTest): Promise<HTMLButtonElement> {
   (await app.request('GET', SESSION_URL)).flush(sessionBody());
-  return vi.waitFor(() => page.button('Publish with the new secret'));
+  return settle(() => page.button('Publish with the new secret'));
 }
 
 /** Everything the page keeps or shows, apart from the live value of an input. */
@@ -127,7 +128,7 @@ describe('the customer sign-in screen', () => {
     type(clientInput('google'), 'new-client');
     publish('google');
 
-    await vi.waitFor(() => expect(page.text()).toContain('The first save needs it'));
+    await settle(() => expect(page.text()).toContain('The first save needs it'));
     await app.expectNoPublish();
   });
 
@@ -152,7 +153,7 @@ describe('the customer sign-in screen', () => {
     });
     (await app.request('GET', `${GOOGLE_URL}/history`)).flush({ items: [], next_cursor: null });
 
-    await vi.waitFor(() => expect(page.text()).toContain('Google Workspace settings published'));
+    await settle(() => expect(page.text()).toContain('Google Workspace settings published'));
     expect(clientInput('entra').value).toBe('entra-draft');
     // The consent dialog emptied every secret field, the other card's too.
     expect(secretInput('entra').value).toBe('');
@@ -178,14 +179,14 @@ describe('the customer sign-in screen', () => {
     expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
       'Use a new Google client secret?',
     );
-    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Cancel'));
+    await settle(() => expect(document.activeElement?.textContent?.trim()).toBe('Cancel'));
     expect(secretInput('google').value).toBe('');
     expect(exposed(app)).not.toContain(MARKER);
     await app.expectNoPublish();
 
     page.button('Cancel').click();
 
-    await vi.waitFor(() =>
+    await settle(() =>
       expect(document.activeElement?.textContent?.trim()).toBe('Publish Google settings'),
     );
     expect(page.text()).toContain('The secret you typed was discarded');
@@ -199,7 +200,7 @@ describe('the customer sign-in screen', () => {
 
     (await app.request('GET', SESSION_URL)).flush({ ...sessionBody(), signed_in_recently: false });
 
-    await vi.waitFor(() => expect(page.text()).toContain('Sign in again to change a secret'));
+    await settle(() => expect(page.text()).toContain('Sign in again to change a secret'));
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(secretInput('google').value).toBe('');
     await app.expectNoPublish();
@@ -212,7 +213,7 @@ describe('the customer sign-in screen', () => {
 
     app.fail(await app.request('GET', SESSION_URL), 500, 'internal_error');
 
-    await vi.waitFor(() => expect(page.text()).toContain('could not be checked'));
+    await settle(() => expect(page.text()).toContain('could not be checked'));
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     await app.expectNoPublish();
   });
@@ -227,7 +228,7 @@ describe('the customer sign-in screen', () => {
     app.fail(await app.request('PUT', GOOGLE_URL), 412, 'precondition_failed');
     await serve(app, GOOGLE_URL, 3, { ...GOOGLE, clientId: 'google-theirs' });
 
-    await vi.waitFor(() => expect(page.text()).toContain('Someone else published'));
+    await settle(() => expect(page.text()).toContain('Someone else published'));
     expect(page.text()).toContain('The secret you typed was discarded');
     expect(secretInput('google').value).toBe('');
     expect(clientInput('google').value).toBe('google-next');
@@ -237,7 +238,7 @@ describe('the customer sign-in screen', () => {
 
     // The conflict rebuilt the form; the field still says why it is empty after a choice.
     page.button('Use the current values').click();
-    await vi.waitFor(() => expect(clientInput('google').value).toBe('google-theirs'));
+    await settle(() => expect(clientInput('google').value).toBe('google-theirs'));
     expect(
       document.querySelector('#settings-field-google-client_secret-dropped')?.textContent,
     ).toContain('discarded');
@@ -257,7 +258,7 @@ describe('the customer sign-in screen', () => {
       { path: '/secrets/client_secret', reason },
     ]);
 
-    await vi.waitFor(() => expect(page.text()).toContain(text));
+    await settle(() => expect(page.text()).toContain(text));
     expect(secretInput('google').value).toBe('');
     expect(secretInput('google').getAttribute('aria-invalid')).toBe('true');
     expect(clientInput('google').value).toBe('google-client');
@@ -273,15 +274,15 @@ describe('the customer sign-in screen', () => {
     (await consent(app)).click();
     app.fail(await app.request('PUT', GOOGLE_URL), 403, 'sign_in_required');
 
-    await vi.waitFor(() => expect(page.text()).toContain('Sign in again to change a secret'));
-    await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe('Cancel'));
+    await settle(() => expect(page.text()).toContain('Sign in again to change a secret'));
+    await settle(() => expect(document.activeElement?.textContent?.trim()).toBe('Cancel'));
     expect(secretInput('google').value).toBe('');
     expect(page.link('Sign in again')).toBe('/internal/operator/auth/start');
     expect(exposed(app)).not.toContain(MARKER);
 
     page.button('Cancel').click();
 
-    await vi.waitFor(() =>
+    await settle(() =>
       expect(document.activeElement?.textContent?.trim()).toBe('Publish Google settings'),
     );
     await app.expectNoPublish();
@@ -294,7 +295,7 @@ describe('the customer sign-in screen', () => {
 
     app.fail(await app.request('PUT', GOOGLE_URL), 403, 'forbidden');
 
-    await vi.waitFor(() => expect(page.text()).toContain('The server refused this request'));
+    await settle(() => expect(page.text()).toContain('The server refused this request'));
     expect(clientInput('entra').value).toBe('entra-client');
     expect(document.querySelector('#settings-field-google-client_secret')).toBeNull();
   });
@@ -304,7 +305,7 @@ describe('the customer sign-in screen', () => {
     type(secretInput('google'), MARKER);
 
     TestBed.inject(ThemeService).toggle();
-    await vi.waitFor(() => expect(secretInput('google').value).toBe(''));
+    await settle(() => expect(secretInput('google').value).toBe(''));
 
     type(secretInput('entra'), MARKER);
     window.dispatchEvent(new Event('pagehide'));

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   ConsoleUnderTest,
@@ -11,6 +11,7 @@ import {
   SESSION_URL,
   SETTINGS_URL,
   sessionBody,
+  settle,
 } from '../console.test-support';
 
 const etag = (seq: number) => `"${revisionId(seq)}"`;
@@ -25,14 +26,12 @@ describe('publishing over a newer revision', () => {
     expect(put.request.headers.get('If-Match')).toBe(etag(3));
     app.fail(put, 412, 'precondition_failed');
     await app.serveSettings(4, 120, NEWER);
-    await vi.waitFor(() =>
-      expect(page.text()).toContain('Someone else published a newer revision'),
-    );
+    await settle(() => expect(page.text()).toContain('Someone else published a newer revision'));
     return app;
   }
 
   async function publishesOverNewer(app: ConsoleUnderTest): Promise<void> {
-    await vi.waitFor(() => expect(page.button('Publish new revision').disabled).toBe(false));
+    await settle(() => expect(page.button('Publish new revision').disabled).toBe(false));
     page.submit();
     const again = await app.request('PUT', SETTINGS_URL);
     expect(again.request.headers.get('If-Match')).toBe(etag(4));
@@ -63,7 +62,7 @@ describe('publishing over a newer revision', () => {
 
     page.button('Use the current values').click();
 
-    await vi.waitFor(() => expect(page.input().value).toBe('120'));
+    await settle(() => expect(page.input().value).toBe('120'));
     page.submit();
     await app.expectNoPublish();
   });
@@ -76,7 +75,7 @@ describe('publishing over a newer revision', () => {
 
     app.fail(await app.request('GET', SETTINGS_URL), 503, 'unavailable');
 
-    await vi.waitFor(() => expect(page.text()).toContain('This screen could not be loaded'));
+    await settle(() => expect(page.text()).toContain('This screen could not be loaded'));
     expect(document.querySelector('form')).toBeNull();
     await app.expectNoPublish();
 
@@ -84,7 +83,7 @@ describe('publishing over a newer revision', () => {
     (await app.request('GET', HISTORY_URL)).flush({ items: NEWER, next_cursor: null });
     page.button('Try again').click();
     await app.serveSettings(4, 120, NEWER);
-    await vi.waitFor(() => expect(page.input().value).toBe('180'));
+    await settle(() => expect(page.input().value).toBe('180'));
     await app.expectNoPublish();
   });
 });
@@ -103,7 +102,7 @@ describe('a refused publish', () => {
 
     app.fail(await app.request('PUT', SETTINGS_URL), status, code);
 
-    await vi.waitFor(() => expect(page.text()).toContain(message));
+    await settle(() => expect(page.text()).toContain(message));
     await app.expectNoPublish();
   });
 
@@ -116,7 +115,7 @@ describe('a refused publish', () => {
       { path: '/fields/max_lifetime_days', reason: 'out_of_range' },
     ]);
 
-    await vi.waitFor(() => expect(page.input().getAttribute('aria-invalid')).toBe('true'));
+    await settle(() => expect(page.input().getAttribute('aria-invalid')).toBe('true'));
     expect(page.text()).toContain('Enter a whole number from 1 to 3650. Nothing was saved.');
     expect(page.input().value).toBe('180');
   });
@@ -127,7 +126,7 @@ describe('a refused publish', () => {
     page.submit();
 
     (await app.request('PUT', SETTINGS_URL)).error(new ProgressEvent('error'));
-    await vi.waitFor(() => page.button('Read the current values'));
+    await settle(() => page.button('Read the current values'));
     await app.expectNoPublish();
     page.button('Read the current values').click();
 
@@ -141,7 +140,7 @@ describe('a refused publish', () => {
     page.type('5000');
     page.submit();
 
-    await vi.waitFor(() => expect(page.input().getAttribute('aria-invalid')).toBe('true'));
+    await settle(() => expect(page.input().getAttribute('aria-invalid')).toBe('true'));
     await app.expectNoPublish();
   });
 });
@@ -153,14 +152,14 @@ describe('an unanswered publish followed by a failed read', () => {
     if (typed !== null) page.type(typed);
     page.submit();
     (await app.request('PUT', SETTINGS_URL)).error(new ProgressEvent('error'));
-    await vi.waitFor(() => page.button('Read the current values'));
+    await settle(() => page.button('Read the current values'));
     page.button('Read the current values').click();
     app.fail(await app.request('GET', SETTINGS_URL), 503, 'unavailable');
     (await app.request('GET', HISTORY_URL)).flush({ items: HISTORY, next_cursor: null });
-    await vi.waitFor(() => page.button('Try again'));
+    await settle(() => page.button('Try again'));
     page.button('Try again').click();
     await app.serveSettings(4, 120, NEWER);
-    await vi.waitFor(() => page.input());
+    await settle(() => page.input());
     return app;
   }
 
@@ -174,7 +173,7 @@ describe('an unanswered publish followed by a failed read', () => {
   it('takes the newer value into a form nothing was typed in', async () => {
     await retriedAfter(null);
 
-    await vi.waitFor(() => expect(page.input().value).toBe('120'));
+    await settle(() => expect(page.input().value).toBe('120'));
   });
 });
 
@@ -183,12 +182,12 @@ describe('the re-read after an unanswered publish', () => {
     const app = await ConsoleUnderTest.settings();
     page.submit();
     (await app.request('PUT', SETTINGS_URL)).error(new ProgressEvent('error'));
-    await vi.waitFor(() => page.button('Read the current values'));
+    await settle(() => page.button('Read the current values'));
 
     page.button('Read the current values').click();
     await app.serveSettings(4, 120, NEWER);
 
-    await vi.waitFor(() => expect(page.input().value).toBe('120'));
+    await settle(() => expect(page.input().value).toBe('120'));
   });
 });
 
@@ -199,7 +198,7 @@ describe('while a publish is awaited', () => {
     page.submit();
     await app.request('PUT', SETTINGS_URL);
 
-    await vi.waitFor(() => expect(page.input().readOnly).toBe(true));
+    await settle(() => expect(page.input().readOnly).toBe(true));
   });
 
   it('keeps a value copied from the history', async () => {
@@ -209,12 +208,12 @@ describe('while a publish is awaited', () => {
     const put = await app.request('PUT', SETTINGS_URL);
 
     page.labelled('View revision 2').click();
-    await vi.waitFor(() => page.button('Copy these values into the form'));
+    await settle(() => page.button('Copy these values into the form'));
     page.button('Copy these values into the form').click();
     app.answerSettings(put, 4, 180);
     (await app.request('GET', HISTORY_URL)).flush({ items: NEWER, next_cursor: null });
 
-    await vi.waitFor(() => expect(page.input().readOnly).toBe(false));
+    await settle(() => expect(page.input().readOnly).toBe(false));
     expect(page.input().value).toBe('365');
   });
 });
@@ -227,7 +226,7 @@ describe('a refused request token', () => {
 
     app.fail(await app.request('PUT', SETTINGS_URL), 403, 'csrf_failed');
 
-    await vi.waitFor(() =>
+    await settle(() =>
       expect(page.link('Sign in again')).toMatch(/^\/internal\/operator\/auth\/start/),
     );
     expect(page.text()).toContain('Publishing again will not help');
@@ -245,7 +244,7 @@ describe('revision history', () => {
     expect(older.request.params.get('cursor')).toBe('cursor-1');
     older.flush({ items: [historyItem(1, 730, null, null)], next_cursor: null });
 
-    await vi.waitFor(() => expect(page.rows()).toBe(3));
+    await settle(() => expect(page.rows()).toBe(3));
     // Not `disabled`: the button that was just pressed keeps the focus.
     expect(page.button('Load older').getAttribute('aria-disabled')).toBe('true');
     expect(page.button('Load older').disabled).toBe(false);
@@ -258,19 +257,17 @@ describe('revision history', () => {
 
     await app.serveSettings(1, 730, [historyItem(1, 730, null, null)]);
 
-    await vi.waitFor(() =>
-      expect(page.text()).toContain('No operator has changed this group yet.'),
-    );
+    await settle(() => expect(page.text()).toContain('No operator has changed this group yet.'));
   });
 
   it('copies an old value into the form and publishes it over the current revision', async () => {
     const app = await ConsoleUnderTest.settings();
 
     page.labelled('View revision 2').click();
-    await vi.waitFor(() => page.button('Copy these values into the form'));
+    await settle(() => page.button('Copy these values into the form'));
     page.button('Copy these values into the form').click();
 
-    await vi.waitFor(() => expect(page.input().value).toBe('365'));
+    await settle(() => expect(page.input().value).toBe('365'));
     await app.expectNoPublish();
     page.submit();
     const put = await app.request('PUT', SETTINGS_URL);
