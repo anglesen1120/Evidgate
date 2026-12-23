@@ -244,12 +244,16 @@ internal static class SettingsScan
 /// <summary>Database triggers injected by the admin connection: one refusal path per publish stage.</summary>
 internal static class SettingsFaults
 {
-    internal static Task InjectAuditFailureAsync(OperatorHttpTestHost host) => host.ExecuteSuperuserSqlAsync(
+    internal static Task InjectAuditFailureAsync(OperatorHttpTestHost host) =>
+        InjectAuditFailureAsync(host, PlatformSettingsGroups.Default);
+
+    /// <summary>Fails the audit row of every publish of <paramref name="group"/> (a declared group name, never user input).</summary>
+    internal static Task InjectAuditFailureAsync(OperatorHttpTestHost host, string group) => host.ExecuteSuperuserSqlAsync(
         """
         create or replace function public.settings_fail_audit() returns trigger
         language plpgsql set search_path = '' as $$
         begin
-          if new.action = 'platform_setting.publish' and new.setting_group = 'test.settings' then
+          if new.action = 'platform_setting.publish' and new.setting_group = '__GROUP__' then
             raise exception 'injected audit failure' using errcode = '23514';
           end if;
           return new;
@@ -258,7 +262,7 @@ internal static class SettingsFaults
         drop trigger if exists settings_fail_audit on public.platform_operator_audit;
         create trigger settings_fail_audit before insert on public.platform_operator_audit
           for each row execute function public.settings_fail_audit();
-        """);
+        """.Replace("__GROUP__", group, StringComparison.Ordinal));
 
     internal static Task InjectNoticeFailureAsync(OperatorHttpTestHost host) => host.ExecuteSuperuserSqlAsync(
         """

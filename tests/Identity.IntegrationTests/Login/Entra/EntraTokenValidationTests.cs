@@ -32,7 +32,7 @@ public sealed partial class EntraTokenValidationTests
     {
         var idp = new FakeEntraIdp();
 
-        var result = await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken);
+        var result = await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken);
 
         result.Failure.ShouldBeNull();
         var identity = result.Identity.ShouldNotBeNull();
@@ -50,7 +50,7 @@ public sealed partial class EntraTokenValidationTests
     {
         var idp = new FakeEntraIdp();
 
-        var result = await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken);
+        var result = await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken);
 
         var identity = result.Identity.ShouldNotBeNull();
         identity.Subject.ShouldBe($"{FakeEntraIdp.TenantId:D}:{FakeEntraIdp.ObjectId:D}");
@@ -70,7 +70,7 @@ public sealed partial class EntraTokenValidationTests
             bag["oid"] = FakeEntraIdp.ObjectId.ToString("D").ToUpperInvariant();
         });
 
-        var result = await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken);
+        var result = await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken);
 
         result.Identity.ShouldNotBeNull().Subject.ShouldBe(FakeEntraIdp.SubjectOf(FakeEntraIdp.TenantId, FakeEntraIdp.ObjectId));
     }
@@ -96,7 +96,7 @@ public sealed partial class EntraTokenValidationTests
             }
         });
 
-        var result = await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken);
+        var result = await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken);
 
         var identity = result.Identity.ShouldNotBeNull("an unverified address is not a reason to refuse the sign-in");
         identity.Email.ShouldBeNull();
@@ -110,7 +110,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(claims: bag => bag.Remove("email"));
 
-        var result = await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken);
+        var result = await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken);
 
         var identity = result.Identity.ShouldNotBeNull();
         identity.Email.ShouldBeNull();
@@ -123,7 +123,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(spec => spec.Audience = "another-client-id");
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -134,7 +134,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(spec => spec.Issuer = EntraEndpoints.IssuerOf(FakeEntraIdp.OtherTenantId));
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -145,7 +145,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         idp.Key.Issuer = $"https://login.microsoftonline.com/{FakeEntraIdp.OtherTenantId:D}/v2.0";
 
-        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -155,7 +155,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         idp.Key.Issuer = null;
 
-        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -165,11 +165,11 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         idp.Key.Issuer = EntraEndpoints.IssuerOf(FakeEntraIdp.TenantId);
 
-        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Identity
+        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Identity
             .ShouldNotBeNull();
 
         var other = idp.Mint(spec => spec.TenantId = FakeEntraIdp.OtherTenantId);
-        (await idp.Validator.ValidateAsync(other, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(other, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid, "a fixed-tenant key issuer is never substituted for another tenant");
     }
 
@@ -179,7 +179,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(spec => spec.TenantId = FakeEntraIdp.OtherTenantId);
 
-        var identity = (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken))
+        var identity = (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken))
             .Identity.ShouldNotBeNull();
         identity.EntraTenantId.ShouldBe(FakeEntraIdp.OtherTenantId);
     }
@@ -192,7 +192,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(claims: bag => bag.Remove(claim));
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -204,7 +204,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(claims: bag => bag[claim] = Guid.Empty.ToString("D"));
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -216,7 +216,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(claims: bag => bag[claim] = "not-a-guid");
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -226,7 +226,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(spec => spec.TenantId = PersonalTenant);
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -236,7 +236,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(spec => spec.ExpiresOffset = TimeSpan.FromMinutes(-5));
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -246,7 +246,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(spec => spec.ExpiresOffset = TimeSpan.FromSeconds(-30));
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Identity
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Identity
             .ShouldNotBeNull();
     }
 
@@ -256,7 +256,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(spec => spec.NotBeforeOffset = TimeSpan.FromSeconds(61));
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -266,7 +266,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(claims: bag => bag["nonce"] = "another-nonce");
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -276,7 +276,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(claims: bag => bag.Remove("nonce"));
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -286,7 +286,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         var token = idp.Mint(spec => spec.Unsigned = true);
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -298,7 +298,7 @@ public sealed partial class EntraTokenValidationTests
         var token = idp.Mint(spec => spec.SigningCredentials =
             new SigningCredentials(new SymmetricSecurityKey(publicKeyBytes), SecurityAlgorithms.HmacSha256));
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -307,7 +307,7 @@ public sealed partial class EntraTokenValidationTests
     {
         var idp = new FakeEntraIdp();
         var missing = idp.Mint(spec => spec.OmitKeyId = true);
-        (await idp.Validator.ValidateAsync(missing, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(missing, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
 
         var stranger = new FakeEntraKey("unknown-kid");
@@ -316,7 +316,7 @@ public sealed partial class EntraTokenValidationTests
             spec.SigningKey = stranger;
             spec.SigningCredentials = stranger.Credentials();
         });
-        (await idp.Validator.ValidateAsync(unknown, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(unknown, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -327,7 +327,7 @@ public sealed partial class EntraTokenValidationTests
         var impostor = new FakeEntraKey(idp.Key.KeyId);
         var token = idp.Mint(spec => spec.SigningCredentials = impostor.Credentials());
 
-        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(token, FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.TokenInvalid);
     }
 
@@ -337,7 +337,7 @@ public sealed partial class EntraTokenValidationTests
         var idp = new FakeEntraIdp();
         idp.JwksHandler.Respond = (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
 
-        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, TestContext.Current.CancellationToken)).Failure
+        (await idp.Validator.ValidateAsync(idp.Mint(), FakeEntraIdp.DefaultNonce, FakeEntraIdp.ClientId, TestContext.Current.CancellationToken)).Failure
             .ShouldBe(LoginFailure.ProviderUnavailable);
     }
 }

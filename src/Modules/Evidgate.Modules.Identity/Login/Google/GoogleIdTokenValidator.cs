@@ -37,13 +37,15 @@ internal sealed class GoogleIdTokenValidator(IGoogleJwksProvider keys, IOptions<
     /// <summary>Verifies <paramref name="idToken"/> against <paramref name="expectedNonce"/>.</summary>
     /// <param name="idToken">The compact ID token the token endpoint returned.</param>
     /// <param name="expectedNonce">The nonce the start route stored; the token must echo it.</param>
+    /// <param name="audience">The client id the attempt signed in with.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    public async ValueTask<LoginProviderResult> ValidateAsync(string idToken, string expectedNonce, CancellationToken cancellationToken)
+    public async ValueTask<LoginProviderResult> ValidateAsync(
+        string idToken, string expectedNonce, string audience, CancellationToken cancellationToken)
     {
         // The configured issuer and the other spelling of the same host: the option decides which form is
         // canonical, and the boot validator keeps it inside GoogleEndpoints.IssuerAliases.
         var rules = new OidcTokenRules(
-            _options.ClientId ?? string.Empty,
+            audience,
             TimeSpan.FromSeconds(_options.ClockSkewSeconds),
             (jwt, _) => Array.Exists(_issuerSpellings, spelling => string.Equals(spelling, jwt.Issuer, StringComparison.Ordinal)));
 

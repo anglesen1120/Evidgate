@@ -122,7 +122,7 @@ public sealed class GoogleTimeoutTests
         "test-authorization-code",
         "test-code-verifier-0123456789abcdef",
         GoogleTestHarness.Nonce,
-        GoogleTestHarness.RedirectUri);
+        GoogleTestHarness.RedirectUri, GoogleTestHarness.Client);
 
     /// <summary>A response body that arrives as a stream which only ends when the reader gives up.</summary>
     private sealed class StalledContent : HttpContent

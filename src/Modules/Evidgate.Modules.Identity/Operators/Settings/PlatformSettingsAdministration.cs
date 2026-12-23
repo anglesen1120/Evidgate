@@ -272,6 +272,10 @@ internal sealed partial class PlatformSettingsAdministration(
             {
                 problems.Add(new ErrorDetail($"/secrets/{slot.Name}", "out_of_range"));
             }
+            else if (slot.RefusesBlank && string.IsNullOrWhiteSpace(secret))
+            {
+                problems.Add(new ErrorDetail($"/secrets/{slot.Name}", "required"));
+            }
         }
 
         return problems.Count == 0 ? null : Error.Invalid("the values are not valid for this group", problems);

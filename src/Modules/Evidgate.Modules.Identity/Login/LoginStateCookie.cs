@@ -24,6 +24,8 @@ namespace Evidgate.Modules.Identity.Login;
 /// link; any other value is refused with the rest of an unknown payload.</param>
 /// <param name="LinkUserId">The account a link was started for; set exactly when <paramref name="Purpose"/> is
 /// <see cref="PurposeLink"/>.</param>
+/// <param name="ClientId">The client a customer attempt started with; staff sign-in carries none.</param>
+/// <param name="SecretVersion">The published secret version of that client, or null for the deployment's own.</param>
 internal sealed record LoginStatePayload(
     int Version,
     string Provider,
@@ -33,7 +35,9 @@ internal sealed record LoginStatePayload(
     string ReturnUrl,
     DateTimeOffset IssuedAt,
     string Purpose,
-    Guid? LinkUserId)
+    Guid? LinkUserId,
+    string? ClientId = null,
+    Guid? SecretVersion = null)
 {
     /// <summary>Purpose of a state cookie <c>start</c> wrote: the browser is signing in.</summary>
     public const string PurposeLogin = "login";
@@ -89,11 +93,11 @@ internal sealed class LoginStateCookie
 
     /// <summary>
     /// Payload schema version this build writes and reads. Version 2 added <see cref="LoginStatePayload.Purpose"/>
-    /// and <see cref="LoginStatePayload.LinkUserId"/>: a version-1 cookie written by an earlier build is refused
-    /// (the browser starts the login again), never upgraded, because a payload of unknown shape must not be
-    /// interpreted as a sign-in.
+    /// and <see cref="LoginStatePayload.LinkUserId"/>, version 3 the client the attempt started with: a cookie
+    /// written by an earlier build is refused (the browser starts the login again), never upgraded, because a
+    /// payload of unknown shape must not be interpreted as a sign-in.
     /// </summary>
-    internal const int PayloadVersion = 2;
+    internal const int PayloadVersion = 3;
 
     /// <summary>Tolerated clock difference for a payload stamped in the future.</summary>
     private static readonly TimeSpan FutureSkew = TimeSpan.FromSeconds(60);

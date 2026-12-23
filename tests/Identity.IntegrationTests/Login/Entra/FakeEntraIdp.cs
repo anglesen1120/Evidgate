@@ -5,6 +5,7 @@ using System.Text.Json;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Identity.Login;
 using Evidgate.Modules.Identity.Login.Entra;
+using Evidgate.Modules.Identity.Login.Settings;
 using Identity.IntegrationTests.Login.Google;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -115,7 +116,8 @@ internal sealed class FakeEntraIdp
         Code: code,
         CodeVerifier: "test-code-verifier-0123456789abcdef",
         Nonce: ExpectedNonce,
-        RedirectUri: RedirectUri);
+        RedirectUri: RedirectUri,
+        Client: new LoginClient(ClientId, ClientSecret, SecretVersion: null));
 
     /// <summary>
     /// A complete Entra ID token signed by <see cref="Key"/>: <paramref name="spec"/> sets the tenant, object,
@@ -224,9 +226,13 @@ internal sealed class FakeEntraIdp
     {
         public string Name => inner.Name;
 
-        public bool IsConfigured => inner.IsConfigured;
+        public bool HiddenWithoutClient => inner.HiddenWithoutClient;
 
-        public bool IsOffered => inner.IsOffered;
+        public bool HasEndpoints => ((ILoginProvider)inner).HasEndpoints;
+
+        public string? SettingsGroup => inner.SettingsGroup;
+
+        public LoginClient? DeploymentClient => inner.DeploymentClient;
 
         public Uri BuildAuthorizationUrl(LoginAuthorizationRequest request)
         {
