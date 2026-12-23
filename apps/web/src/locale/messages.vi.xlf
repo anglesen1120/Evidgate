@@ -2380,6 +2380,7 @@
 <trans-unit id="settings.audit.actor-agent" datatype="html"><source>Agent</source><target>Tác nhân</target></trans-unit>
 <trans-unit id="settings.audit.actor-operator" datatype="html"><source>Platform staff</source><target>Nhân viên vận hành nền tảng</target></trans-unit>
 <trans-unit id="settings.audit.actor-system" datatype="html"><source>System</source><target>Hệ thống</target></trans-unit>
+<trans-unit id="settings.audit.actor-api-token" datatype="html"><source>API token</source><target>Mã truy cập API</target></trans-unit>
 <trans-unit id="settings.audit.filter-action" datatype="html"><source>Action</source><target>Hành động</target></trans-unit>
 <trans-unit id="settings.audit.object-type" datatype="html"><source>Object type</source><target>Loại đối tượng</target></trans-unit>
 <trans-unit id="settings.audit.from" datatype="html"><source>From (inclusive)</source><target>Từ (bao gồm)</target></trans-unit>

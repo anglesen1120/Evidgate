@@ -33,6 +33,10 @@ internal static partial class ApiTokenFormat
         return new Generated(prefix, secret, $"{Scheme}_{prefix}_{secret}");
     }
 
+    /// <summary>True for a value that claims this scheme, well formed or not: no other handler may judge it.</summary>
+    /// <param name="token">The presented string.</param>
+    public static bool IsApiToken(string token) => token.StartsWith(Scheme + "_", StringComparison.Ordinal);
+
     /// <summary>Splits a presented token; false when it is not shaped like one (no lookup is made then).</summary>
     /// <param name="token">The presented string.</param>
     /// <param name="prefix">The public prefix.</param>

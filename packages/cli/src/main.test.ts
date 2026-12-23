@@ -139,6 +139,70 @@ describe('main', () => {
     expect(stderr.join('')).not.toContain(exchange.token);
   });
 
+  it('never sends EVIDGATE_API_TOKEN to the CI token exchange', async () => {
+    const apiToken = 'evg_p_apisecretvalue';
+    const { io, stdout, stderr } = capture();
+    const exchange = exchangeFetch();
+    await expect(
+      main(['config', 'check'], { ...devEnv, EVIDGATE_API_TOKEN: apiToken }, io, {
+        fetch: exchange.fetchImpl,
+      }),
+    ).resolves.toBe(0);
+    expect(requestLines(exchange.requests)).toStrictEqual(['POST /v1/ci/token']);
+    const sent = exchange.requests[0];
+    expect(sent?.headers.get('authorization')).toBeNull();
+    expect(await sent?.clone().text()).toBe(JSON.stringify({ ingest_token: 'dev-token-value' }));
+    expect(JSON.stringify(sent?.headers)).not.toContain(apiToken);
+    expect(stdout.join('')).not.toContain(apiToken);
+    expect(stderr.join('')).not.toContain(apiToken);
+  });
+
+  it('does not treat EVIDGATE_API_TOKEN as a token source', async () => {
+    const apiToken = 'evg_p_apisecretvalue';
+    const { io, stderr } = capture();
+    const exchange = exchangeFetch();
+    await expect(
+      main(
+        ['config', 'check'],
+        {
+          EVIDGATE_API_URL: 'http://127.0.0.1:8080',
+          EVIDGATE_PROJECT: 'proj-1',
+          EVIDGATE_CACHE_DIR: cacheDir,
+          EVIDGATE_API_TOKEN: apiToken,
+        },
+        io,
+        { fetch: exchange.fetchImpl },
+      ),
+    ).resolves.toBe(3);
+    expect(exchange.requests).toHaveLength(0);
+    expect(stderr.join('')).toContain('missing_config');
+    expect(stderr.join('')).toContain(
+      'a token source: EVIDGATE_INGEST_TOKEN or EVIDGATE_DEV_TOKEN',
+    );
+    expect(stderr.join('')).not.toContain(apiToken);
+  });
+
+  it.each([['--api-token'], ['--api-token=']])(
+    'no flag accepts EVIDGATE_API_TOKEN (%s)',
+    async (flag) => {
+      const apiToken = 'evg_p_apisecretvalue';
+      const { io, stderr } = capture();
+      const exchange = exchangeFetch();
+      const argv =
+        flag === '--api-token'
+          ? ['config', 'check', flag, apiToken]
+          : ['config', 'check', `${flag}${apiToken}`];
+      await expect(
+        main(argv, { ...devEnv, EVIDGATE_API_TOKEN: apiToken }, io, {
+          fetch: exchange.fetchImpl,
+        }),
+      ).resolves.toBe(3);
+      expect(exchange.requests).toHaveLength(0);
+      expect(stderr.join('')).toContain('usage');
+      expect(stderr.join('')).not.toContain(apiToken);
+    },
+  );
+
   it('emits the --json shape without a token', async () => {
     const { io, stdout } = capture();
     const exchange = exchangeFetch();
@@ -263,6 +327,13 @@ describe('main', () => {
       {
         argv: [token],
         env: { ...devEnv, EVIDGATE_DEV_TOKEN: token },
+        secret: token,
+        code: ExitCode.Error,
+      },
+      // the project API token is registered before argument parsing too
+      {
+        argv: [token],
+        env: { ...devEnv, EVIDGATE_API_TOKEN: token },
         secret: token,
         code: ExitCode.Error,
       },

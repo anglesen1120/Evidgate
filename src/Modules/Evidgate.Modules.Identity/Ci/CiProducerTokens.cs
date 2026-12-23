@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.Modules.Identity.Options;
+using Evidgate.Modules.Identity.Tokens;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -179,7 +180,9 @@ internal sealed class CiProducerAuthenticator(CiProducerTokens tokens) : ICaller
             return null;
         }
 
-        return await tokens.ValidateAsync(header[Scheme.Length..].Trim()).ConfigureAwait(false);
+        var token = header[Scheme.Length..].Trim();
+
+        return ApiTokenFormat.IsApiToken(token) ? null : await tokens.ValidateAsync(token).ConfigureAwait(false);
     }
 }
 

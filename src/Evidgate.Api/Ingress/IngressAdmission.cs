@@ -66,12 +66,15 @@ internal static class IngressAdmission
     }
 
     /// <summary>
-    /// The same for a refusal that names its reason. Only a 401 judges the credential: charging the 503 of a session
-    /// store outage would keep valid users out after it recovered.
+    /// The same for a refusal that names its reason. A 401 judges the credential: charging the 503 of a session
+    /// store outage would keep valid users out after it recovered. A 403 or 404 of a bearer credential is charged
+    /// too: only an API token answers it, after proving its secret and writing an audit row.
     /// </summary>
     public static void ChargeRefusedCredential(this IngressLimiter limiter, HttpContext context, Error refusal)
     {
-        if (refusal.Status == StatusCodes.Status401Unauthorized)
+        if (refusal.Status == StatusCodes.Status401Unauthorized
+            || (refusal.Status is StatusCodes.Status403Forbidden or StatusCodes.Status404NotFound
+                && context.Request.Headers.ContainsKey(HeaderNames.Authorization)))
         {
             limiter.ChargeRefusedCredential(context);
         }

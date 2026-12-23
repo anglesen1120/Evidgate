@@ -56,17 +56,41 @@ internal sealed class RevokeApiTokenCommandHandler(
 
         token.Revoke(now);
 
-        try
+        if (!await TrySaveAsync(context, cancellationToken).ConfigureAwait(false))
         {
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Result.Failure(Error.PreconditionFailed("the token changed; retry"));
+            // A last_used_at stamp bumps the row version, and a token in use must still be revocable: read the
+            // row again and write once more.
+            await context.Entry(token).ReloadAsync(cancellationToken).ConfigureAwait(false);
+            if (token.RevokedAt is not null)
+            {
+                audit.Suppress();
+
+                return Result.Success(StatusCodes.Status204NoContent);
+            }
+
+            token.Revoke(now);
+            if (!await TrySaveAsync(context, cancellationToken).ConfigureAwait(false))
+            {
+                return Result.Failure(Error.PreconditionFailed("the token changed; retry"));
+            }
         }
 
         audit.Describe(new AuditObject("api_token", token.Id.ToString("D"), ProjectId: token.ProjectId));
 
         return Result.Success(StatusCodes.Status204NoContent);
+    }
+
+    private static async ValueTask<bool> TrySaveAsync(IdentityDbContext context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
     }
 }

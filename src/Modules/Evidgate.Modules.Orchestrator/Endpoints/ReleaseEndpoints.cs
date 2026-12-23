@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Orchestrator.Application.Releases;
@@ -42,6 +43,7 @@ internal static class ReleaseEndpoints
             .WithSummary("Declare a release from the exact build digest of each component");
 
         group.MapGet("/releases/{id}", GetReleaseAsync)
+            .AllowApiToken()
             .Produces<ReleaseDetail>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)

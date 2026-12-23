@@ -95,6 +95,7 @@ records them here. Until then no command emits 10–19.
 | env              | `EVIDGATE_ENV`             | —                      | no       | trimmed, lower-cased; see the rules below                                   |
 | ingestToken      | `EVIDGATE_INGEST_TOKEN`    | —                      | no       |                                                                             |
 | devToken         | `EVIDGATE_DEV_TOKEN`       | —                      | no       |                                                                             |
+| apiToken         | `EVIDGATE_API_TOKEN`       | —                      | no       | an `evg_` project API token; env only, see the bullet below and §4          |
 | cacheDir         | `EVIDGATE_CACHE_DIR`       | —                      | no       | absolute path; see the rules below                                          |
 | verbose / json   | —                          | `--verbose` / `--json` | no       |                                                                             |
 | spoolDir         | `EVIDGATE_SPOOL_DIR`       | —                      | §11 only | trimmed, absolute-resolved; a control character is `invalid_config`         |
@@ -104,6 +105,11 @@ records them here. Until then no command emits 10–19.
 
 - An empty-string env value counts as unset.
 - Token values are never accepted from flags: argv is visible in `ps`.
+- `EVIDGATE_API_TOKEN` (an `evg_<prefix>_<secret>` project API token) is read
+  from the environment only. It is not a token source: it never counts toward
+  the `missing_config` token-source entry, it is used only by a command that
+  says so (none does yet), and `resolveConfig` never reads it into
+  `resolveTokenSource`. It is registered for redaction like the other tokens.
 - `EVIDGATE_ENV`, after trim and lower-casing, must match
   `^[a-z0-9][a-z0-9._-]{0,31}$`. Otherwise exit 3 `invalid_config` with the
   message `invalid configuration: EVIDGATE_ENV: has an invalid value`; the
@@ -172,8 +178,11 @@ finalize` only (`resolveSpoolSettings`, memoised on first use): a malformed
 ## 4. Token sources and order
 
 `getToken()` resolves the bearer in this order: `EVIDGATE_INGEST_TOKEN` →
-`EVIDGATE_DEV_TOKEN`.
+`EVIDGATE_DEV_TOKEN`. `EVIDGATE_API_TOKEN` is not in this order.
 
+- `EVIDGATE_API_TOKEN` is never sent to `POST /v1/ci/token` and never sent as
+  an ingest bearer, even when it is the only variable set (that is
+  `missing_config`, §3). The cache key (§7) never includes it.
 - The dev path is used only when no ingest source is set (AC8). After
   the guard below it is exchanged at `POST /v1/ci/token` exactly like an ingest
   token (one code path, the token cache included); the returned `ci_producer`
@@ -410,7 +419,8 @@ the declared size, and aborted past it.
 - T78: the CLI never prints a bearer token. Token material exists only in the
   process environment, process memory, the `0600` cache file (04.2.1-T1) or
   `$GITHUB_ENV` behind `::add-mask::`.
-- Every secret value read from env (`EVIDGATE_INGEST_TOKEN`, `EVIDGATE_DEV_TOKEN`)
+- Every secret value read from env (`EVIDGATE_INGEST_TOKEN`, `EVIDGATE_DEV_TOKEN`,
+  `EVIDGATE_API_TOKEN`)
   is registered with the redactor; every stderr and stdout write goes through a
   writer that replaces a registered value with `[REDACTED]`. `resolveConfig`
   registers them, and `main()` calls `resetSecrets()` then
@@ -472,6 +482,10 @@ Commands:
   `--json --github-env` the `::add-mask::` line is always the first stdout line,
   before the JSON line, so a consumer that parses the last line still reads the
   JSON.
+- `EVIDGATE_API_TOKEN` is not an exchange credential: `auth login`,
+  `auth logout` and the cache never read it, nothing is cached for it, and a
+  `--github-env` write never carries it. Its value is redacted from every
+  writer, error message, spool file and report like the other tokens (§6).
 - `evidgate auth logout` deletes every cached entry for the resolved api_url +
   project, whatever credential minted it, so it still works once the exchange
   credential is unset. An absent cache is not an error.
