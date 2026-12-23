@@ -51,7 +51,8 @@ public static class ErrorEnvelopeWriter
         int statusCode,
         string code,
         string message,
-        IReadOnlyList<ErrorDetail>? details = null)
+        IReadOnlyList<ErrorDetail>? details = null,
+        bool retryable = false)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -64,7 +65,7 @@ public static class ErrorEnvelopeWriter
             Code: code,
             Message: message,
             RequestId: context.RequestId(),
-            Retryable: false,
+            Retryable: retryable,
             Details: details ?? []));
 
         return response.WriteAsJsonAsync(

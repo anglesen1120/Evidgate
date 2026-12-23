@@ -1,4 +1,5 @@
 using Evidgate.Api.Endpoints;
+using Evidgate.Api.Ingress;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -37,7 +38,8 @@ namespace Evidgate.Api.Middleware;
 /// </para>
 /// </remarks>
 /// <param name="next">The rest of the pipeline.</param>
-internal sealed class SessionXsrfMiddleware(RequestDelegate next)
+/// <param name="limiter">Counts refused cookies: this is the first lookup a mutating cookie request reaches.</param>
+internal sealed class SessionXsrfMiddleware(RequestDelegate next, IngressLimiter limiter)
 {
     /// <inheritdoc cref="RequestDelegate" />
     public async Task InvokeAsync(
@@ -55,10 +57,17 @@ internal sealed class SessionXsrfMiddleware(RequestDelegate next)
             return;
         }
 
+        if (limiter.RefuseGuessing(context) is { } guessing)
+        {
+            await guessing.ExecuteAsync(context).ConfigureAwait(false);
+            return;
+        }
+
         var outcome = await authenticator.AuthenticateAsync(context, context.RequestAborted).ConfigureAwait(false);
 
         if (outcome.Refusal is { } refusal)
         {
+            limiter.ChargeRefusedCredential(context, refusal);
             await Result.Failure(refusal).ToHttpResult(context).ExecuteAsync(context).ConfigureAwait(false);
             return;
         }

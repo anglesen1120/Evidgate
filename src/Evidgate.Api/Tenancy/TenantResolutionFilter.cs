@@ -56,7 +56,7 @@ public sealed class TenantResolutionFilter(
         // only say "no caller" and lose the reason. A tracker callback browser gets the one generic page.
         if (await RefusalAsync(http).ConfigureAwait(false) is { } refusal)
         {
-            limiter.ChargeRefusedCredential(http);
+            limiter.ChargeRefusedCredential(http, refusal);
             return browserCallback
                 ? AuthoringTrackerEndpoints.RedirectToIncompletePage(http)
                 : Result.Failure(refusal).ToHttpResult(http);
@@ -91,9 +91,11 @@ public sealed class TenantResolutionFilter(
 
         if (!resolved.IsSuccess)
         {
+            // A refused organization costs the caller's own read budget, never the named one's.
+            var overBudget = limiter.RefuseAuthenticated(http, caller, tenant: null);
             return browserCallback
                 ? AuthoringTrackerEndpoints.RedirectToIncompletePage(http)
-                : resolved.ToHttpResult(http);
+                : overBudget ?? resolved.ToHttpResult(http);
         }
 
         var tenant = (ResolvedTenant)resolved.SuccessValue!;

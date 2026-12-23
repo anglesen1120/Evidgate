@@ -65,6 +65,18 @@ internal static class IngressAdmission
         }
     }
 
+    /// <summary>
+    /// The same for a refusal that names its reason. Only a 401 judges the credential: charging the 503 of a session
+    /// store outage would keep valid users out after it recovered.
+    /// </summary>
+    public static void ChargeRefusedCredential(this IngressLimiter limiter, HttpContext context, Error refusal)
+    {
+        if (refusal.Status == StatusCodes.Status401Unauthorized)
+        {
+            limiter.ChargeRefusedCredential(context);
+        }
+    }
+
     public static string AddressOf(IngressLimiter limiter, HttpContext context) =>
         limiter.AddressPartition(ClientIp.LimiterKey(context));
 
@@ -76,7 +88,8 @@ internal static class IngressAdmission
             context,
             refusal.Status,
             ErrorEnvelopeWriter.CodeForStatus(refusal.Status),
-            ErrorEnvelopeWriter.MessageForStatus(refusal.Status));
+            ErrorEnvelopeWriter.MessageForStatus(refusal.Status),
+            retryable: true);
     }
 
     /// <summary>A route that hands out an upload URL: a POST whose template ends in <c>/upload-url</c>.</summary>
@@ -97,7 +110,9 @@ internal static class IngressAdmission
         var error = new Error(
             ErrorEnvelopeWriter.CodeForStatus(refused.Status),
             ErrorEnvelopeWriter.MessageForStatus(refused.Status),
-            refused.Status);
+            refused.Status,
+            // Clients give up on a 429 or 503 that says it cannot be retried, whatever Retry-After says.
+            Retryable: true);
 
         return Result.Failure(error).ToHttpResult(context);
     }

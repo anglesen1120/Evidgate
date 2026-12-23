@@ -48,6 +48,10 @@ public sealed class IngressReadBudgetTests(PostgresTenancyFixture fixture)
             IngressAbuseScene.Member(memberA, orgHeader: orgB.Id));
         byHeader.Status.ShouldBe(HttpStatusCode.Forbidden);
 
+        // Each refusal cost the member's own read budget: the third spends the last permit, the fourth is over it.
+        (await scene.ListProjectsAsync(orgB.Id, memberA)).Status.ShouldBe(HttpStatusCode.Forbidden);
+        scene.ShouldBeRateLimited(await scene.ListProjectsAsync(orgB.Id, memberA), scene.Forbidden(orgB.Id));
+
         // A service token of A naming B in the route is refused; its org header is ignored and leaves it bound to A.
         var byTokenRoute = await tokenA.SendAsync(HttpMethod.Get, $"/v1/orgs/{orgB.Id}/projects", _ => { });
         byTokenRoute.Status.ShouldBe(HttpStatusCode.NotFound);

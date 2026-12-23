@@ -60,7 +60,8 @@ internal static class IngressAssertions
         Assert.Equal(code, error.GetProperty("code").GetString());
         Assert.False(string.IsNullOrWhiteSpace(error.GetProperty("message").GetString()));
         Assert.Equal(header, error.GetProperty("request_id").GetString());
-        Assert.True(error.GetProperty("retryable").ValueKind is JsonValueKind.True or JsonValueKind.False);
+        // A budget refusal must say it can be retried, or clients drop the request despite Retry-After.
+        Assert.Equal(code is RateLimited or "unavailable", error.GetProperty("retryable").GetBoolean());
         Assert.Equal(JsonValueKind.Array, error.GetProperty("details").ValueKind);
 
         foreach (var text in forbiddenText.Where(value => !string.IsNullOrEmpty(value)))

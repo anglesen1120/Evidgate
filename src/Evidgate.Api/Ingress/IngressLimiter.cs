@@ -66,7 +66,7 @@ public sealed partial class IngressLimiter : IAsyncDisposable, IDisposable
         var budget = _budgets[(int)policy];
         try
         {
-            using var lease = budget.Limiter.AttemptAcquire(partition, permits);
+            using var lease = Acquire(budget, partition, permits);
             if (lease.IsAcquired)
             {
                 return null;
@@ -100,7 +100,7 @@ public sealed partial class IngressLimiter : IAsyncDisposable, IDisposable
         var budget = _budgets[(int)policy];
         try
         {
-            using var lease = budget.Limiter.AttemptAcquire(partition);
+            using var lease = Acquire(budget, partition, permits: 1);
         }
         catch (Exception exception)
         {
@@ -121,6 +121,19 @@ public sealed partial class IngressLimiter : IAsyncDisposable, IDisposable
         foreach (var budget in _budgets)
         {
             await budget.Limiter.DisposeAsync().ConfigureAwait(false);
+        }
+    }
+
+    private static RateLimitLease Acquire(Budget budget, string partition, int permits)
+    {
+        try
+        {
+            return budget.Limiter.AttemptAcquire(partition, permits);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Idle eviction can drop the partition between its lookup and its use; the next lookup makes a new one.
+            return budget.Limiter.AttemptAcquire(partition, permits);
         }
     }
 

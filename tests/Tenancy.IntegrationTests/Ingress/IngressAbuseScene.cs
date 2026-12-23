@@ -223,6 +223,7 @@ internal sealed class IngressAbuseScene : IAsyncDisposable
 
         answer.Status.ShouldBe(HttpStatusCode.TooManyRequests, answer.Body.GetRawText());
         answer.ErrorCode.ShouldBe("rate_limited");
+        answer.Body.GetProperty("error").GetProperty("retryable").GetBoolean().ShouldBeTrue();
 
         var retryAfter = answer.Headers.GetValues("Retry-After").Single();
         int.TryParse(retryAfter, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)

@@ -84,6 +84,28 @@ public sealed class IngressAddressBudgetTests
     }
 
     [Fact]
+    public async Task A_Session_Store_Outage_Charges_No_Address()
+    {
+        await using var host = await StartAsync(new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["EVIDGATE:ForwardedHeaders:KnownProxies"] = "127.0.0.1,::1",
+            ["EVIDGATE:Api:Ingress:AuthFailurePermits"] = "1",
+            ["EVIDGATE:Api:Ingress:AddressWindowSeconds"] = "60",
+        });
+        using var client = host.CreateClient();
+
+        // A cookie of the minted shape reaches the store, which cannot answer: 503 every time, never 429.
+        for (var i = 0; i < 3; i++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/v1/me");
+            request.Headers.TryAddWithoutValidation("X-Forwarded-For", AddressA);
+            request.Headers.TryAddWithoutValidation("Cookie", $"__Host-evidgate_session={new string('A', 43)}");
+            using var answer = await client.SendAsync(request, TestContext.Current.CancellationToken);
+            Assert.Equal(503, (int)answer.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task OpenApi_Document_Spends_The_Anonymous_Budget_Per_Address()
     {
         await using var host = await StartAsync(new Dictionary<string, string?>(StringComparer.Ordinal)
