@@ -28,7 +28,7 @@ public sealed class EvidgateApiFactory : WebApplicationFactory<Program>
     /// <param name="configureServices">Extra registrations, applied after the app's own.</param>
     /// <param name="managementPort">The port the management listener reports.</param>
     /// <param name="extraConfiguration">
-    /// Configuration a test suite needs on the booting host (e.g. a GitHub App's id and key); applied last, so it wins
+    /// Configuration a test suite needs on the booting host (e.g. a provider's client id and secret); applied last, so it wins
     /// over the settings this factory writes for every host.
     /// </param>
     internal EvidgateApiFactory(

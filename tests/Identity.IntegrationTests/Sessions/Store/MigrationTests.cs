@@ -426,7 +426,7 @@ public sealed partial class MigrationTests : SessionHardeningTestBase
         // 1. The chain the APPLICATION wrote before the upgrade, through the real writer.
         var writer = CreateWriter();
         await writer.WriteAsync(new IdentityAuditEvent(IdentityAuditActions.Login, member, "google"), [org], Token);
-        await writer.WriteAsync(new IdentityAuditEvent(IdentityAuditActions.Link, member, "github"), [org], Token);
+        await writer.WriteAsync(new IdentityAuditEvent(IdentityAuditActions.Link, member, "google"), [org], Token);
 
         (await VerifyAsync(org)).ShouldBeNull("the application chain is whole before the upgrade");
 

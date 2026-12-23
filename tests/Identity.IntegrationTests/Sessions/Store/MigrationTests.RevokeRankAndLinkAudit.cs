@@ -107,7 +107,7 @@ public sealed partial class MigrationTests
             refusal.MessageText.ShouldContain("metadata");
         }
 
-        await OwnerExecuteAsync(AppendSql("""{"provider": "github"}"""), ("org", org), ("actor", actor));
+        await OwnerExecuteAsync(AppendSql("""{"provider": "google"}"""), ("org", org), ("actor", actor));
 
         (await OwnerScalarAsync<long>(
             "select count(*) from public.audit_log where org_id = @org and action = 'auth.test'",

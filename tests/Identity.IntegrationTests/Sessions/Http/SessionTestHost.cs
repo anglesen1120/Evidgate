@@ -73,9 +73,6 @@ internal sealed class SessionTestHost : WebApplicationFactory<Program>
     /// <summary>The provider route value of the first sign-in cases.</summary>
     internal const string Google = "google";
 
-    /// <summary>The provider route value of the second-provider cases.</summary>
-    internal const string GitHub = "github";
-
     /// <summary>The user agent every request sends; a canary for the "never logged" rule (D9).</summary>
     internal const string UserAgent = "evidgate-session-tests/1.0";
 
@@ -171,7 +168,7 @@ internal sealed class SessionTestHost : WebApplicationFactory<Program>
             idleSeconds ?? DefaultIdleSeconds,
             absoluteSeconds ?? DefaultAbsoluteSeconds,
             logProvider,
-            [new FakeLoginProvider(Google), new FakeLoginProvider(GitHub)])
+            [new FakeLoginProvider(Google)])
         {
             Fixture = fixture,
         };

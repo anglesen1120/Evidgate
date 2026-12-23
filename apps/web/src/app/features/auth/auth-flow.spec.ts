@@ -101,8 +101,15 @@ function callbackTarget(navigation: string): string {
 }
 
 describe('AuthFlow (09.1.1-T5.1)', () => {
-  it('offers exactly the two providers the API serves', () => {
-    expect(LOGIN_PROVIDERS).toEqual(['google', 'github']);
+  it('offers exactly the providers the API serves, each with its own start route', () => {
+    expect(LOGIN_PROVIDERS).toEqual(['google', 'entra']);
+    for (const provider of LOGIN_PROVIDERS) {
+      const { flow, navigations } = setUp();
+      flow.start(provider);
+      expect(navigations[0]?.startsWith(`${OIDC_START_PATH}/${provider}/start?returnUrl=`)).toBe(
+        true,
+      );
+    }
   });
 
   it('navigates the browser to the API start route with the callback and the target encoded', () => {
@@ -121,19 +128,19 @@ describe('AuthFlow (09.1.1-T5.1)', () => {
     expect(callbackTarget(navigations[0] ?? '')).toBe('/orgs/o-1/projects/p-1/overview');
   });
 
-  it('navigates for either provider and never reads one from the URL', () => {
-    const { flow, navigations } = setUp({ returnUrl: '/runs', provider: 'github' });
+  it('takes the provider from the call and never from the URL', () => {
+    const { flow, navigations } = setUp({ returnUrl: '/runs', provider: 'attacker-idp' });
 
     flow.start('google');
 
     expect(navigations[0]).toContain(`${OIDC_START_PATH}/google/start`);
-    expect(navigations[0]).not.toContain('github');
+    expect(navigations[0]).not.toContain('attacker-idp');
   });
 
   it('answers a tampered returnUrl with the workspace root', () => {
     const { flow, navigations } = setUp({ returnUrl: '//evil.example/steal' });
 
-    flow.start('github');
+    flow.start('google');
 
     expect(callbackTarget(navigations[0] ?? '')).toBe('/');
     expect(navigations[0]).not.toContain('evil.example');
@@ -145,7 +152,7 @@ describe('AuthFlow (09.1.1-T5.1)', () => {
     expect(flow.redirecting()).toBe(false);
     flow.start('google');
     expect(flow.redirecting()).toBe(true);
-    flow.start('github');
+    flow.start('google');
 
     expect(navigations).toHaveLength(1);
   });

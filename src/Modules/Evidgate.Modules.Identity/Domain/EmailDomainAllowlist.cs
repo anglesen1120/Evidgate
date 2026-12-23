@@ -26,7 +26,7 @@ namespace Evidgate.Modules.Identity.Domain;
 /// </para>
 /// <para>
 /// <b>Google only.</b> The caller decides that (the binder gates <c>provider == "google"</c>
-/// only); this type is the pure comparison, so a GitHub identity is never restricted by it.
+/// only); this type is the pure comparison, so another provider's identity is never restricted by it.
 /// </para>
 /// </remarks>
 internal static class EmailDomainAllowlist

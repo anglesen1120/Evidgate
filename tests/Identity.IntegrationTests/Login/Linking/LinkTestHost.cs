@@ -41,11 +41,8 @@ internal sealed partial class LinkTestHost : WebApplicationFactory<Program>
     /// <summary>The <c>EVIDGATE:Login:PublicBaseUrl</c> the redirect URIs and the origin check are built from.</summary>
     internal const string PublicBaseUrl = "https://app.evidgate.test";
 
-    /// <summary>The provider name the first sign-in cases use.</summary>
+    /// <summary>The provider name the sign-in and second-account cases use.</summary>
     internal const string Google = "google";
-
-    /// <summary>The provider name the second-provider cases use.</summary>
-    internal const string GitHub = "github";
 
     /// <summary>A user agent the session row carries, so a case can prove it was stored.</summary>
     internal const string UserAgent = "evidgate-link-tests/1.0";

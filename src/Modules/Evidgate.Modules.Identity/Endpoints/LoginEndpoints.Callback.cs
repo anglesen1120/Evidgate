@@ -61,7 +61,7 @@ public static partial class LoginEndpoints
         }
 
         var login = options.Value;
-        var selected = Find(providers, provider);
+        var selected = LoginProviderCatalog.Find(providers, provider);
         if (selected is null)
         {
             EvidgateTelemetry.RecordLoginAttempt(UnknownProviderTag, ApiErrorCode.NotFound);

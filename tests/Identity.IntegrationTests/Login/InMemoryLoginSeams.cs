@@ -82,7 +82,7 @@ internal static class InMemoryLoginSeams
     {
         // The text a real dead store produces, so a case's "no database text on the wire" check has something
         // to catch instead of passing vacuously.
-        public ValueTask<LoginUser> UpsertAsync(VerifiedIdentity identity, CancellationToken cancellationToken) =>
+        public ValueTask<LoginUser?> UpsertAsync(VerifiedIdentity identity, CancellationToken cancellationToken) =>
             throw new NpgsqlException("Failed to connect to 127.0.0.1:1 for evidgate_app: the identity store is unreachable");
     }
 

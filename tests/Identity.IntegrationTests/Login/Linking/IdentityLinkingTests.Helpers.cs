@@ -15,12 +15,11 @@ public sealed partial class IdentityLinkingTests : TenantTest
 
     // ------------------------------------------------------------------ helpers
 
-    /// <summary>A host with both providers and no case-specific substitution.</summary>
+    /// <summary>A host with the Google fake and no case-specific substitution.</summary>
     private LinkTestHost MinimalHost() =>
         LinkTestHost.Start(
             Fixture,
-            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email),
-            LinkTestHost.Provider(LinkTestHost.GitHub, GitHubSubject, Email));
+            LinkTestHost.Provider(LinkTestHost.Google, GoogleSubject, Email));
 
     /// <summary>
     /// Signs <paramref name="provider"/> in once (creating the account and its identity row without a session),
@@ -35,8 +34,11 @@ public sealed partial class IdentityLinkingTests : TenantTest
         LinkTestHost host,
         HttpClient client,
         string provider,
-        string subject)
+        string subject,
+        string email = Email)
     {
+        host.Use(provider, LinkTestHost.Identity(provider, subject, email));
+
         using (var first = await host.SignInAsync(client, provider))
         {
             first.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
@@ -82,8 +84,15 @@ public sealed partial class IdentityLinkingTests : TenantTest
         LinkTestHost host,
         HttpClient client,
         string provider,
-        LinkTestHost.LinkSession session)
+        LinkTestHost.LinkSession session,
+        string? subject = null,
+        string? email = null)
     {
+        if (subject is not null)
+        {
+            host.Use(provider, LinkTestHost.Identity(provider, subject, email ?? Email));
+        }
+
         var start = await StartLinkAsync(host, client, provider, session);
         using var startResponse = start.Response;
 
@@ -129,7 +138,7 @@ public sealed partial class IdentityLinkingTests : TenantTest
             byte[]? sessionProof,
             string provider,
             string subject,
-            string email,
+            string? email,
             string? requestId,
             string? traceId,
             CancellationToken cancellationToken) =>
