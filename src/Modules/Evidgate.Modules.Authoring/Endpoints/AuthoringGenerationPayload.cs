@@ -17,7 +17,7 @@ internal static class AuthoringGenerationPayload
     private static readonly string[] Members =
     [
         "action", "intake_id", "checklist_item_ids", "manual_case_ids", "feature_node_id",
-        "target_language", "role_profile_ref", "run_note",
+        "target_language", "confirm_edited", "role_profile_ref", "run_note",
     ];
 
     private static readonly string[] ProfileRefMembers = ["profile_id", "version_no", "source"];
@@ -49,6 +49,7 @@ internal static class AuthoringGenerationPayload
         string? runNote = null;
         IReadOnlyList<Guid>? checklistItemIds = null;
         IReadOnlyList<Guid>? manualCaseIds = null;
+        bool? confirmEdited = null;
         Guid? profileId = null;
         int? profileVersionNo = null;
         string? profileSource = null;
@@ -59,24 +60,15 @@ internal static class AuthoringGenerationPayload
             ?? ReadString(body, "run_note", out runNote)
             ?? ReadGuidArray(body, "checklist_item_ids", out checklistItemIds)
             ?? ReadGuidArray(body, "manual_case_ids", out manualCaseIds)
-            ?? ReadProfileRef(body, out profileId, out profileVersionNo, out profileSource);
+            ?? ReadBool(body, "confirm_edited", out confirmEdited)
+            ?? ReadProfileRef(body, out profileId, out profileVersionNo, out profileSource)
+            ?? RunNoteRefusal(runNote);
         if (error is not null)
         {
             return Shape(projectId, idempotencyKey, error);
         }
 
-        if (runNote is not null && !AuthoringText.Fits(runNote, MaxRunNoteCodePoints))
-        {
-            return Shape(projectId, idempotencyKey,
-                GenerationErrors.Invalid("/run_note", "too_long", "the run note exceeds its length limit"));
-        }
-
-        if (OtherActionMember(action, intakeId, checklistItemIds, manualCaseIds, targetLanguage) is { } unsupported)
-        {
-            return Shape(projectId, idempotencyKey, unsupported);
-        }
-
-        return new StartGenerationCommand(
+        var command = new StartGenerationCommand(
             projectId,
             action,
             intakeId,
@@ -86,43 +78,49 @@ internal static class AuthoringGenerationPayload
             runNote,
             idempotencyKey,
             profileSource,
-            ChecklistItemIds: checklistItemIds);
+            ChecklistItemIds: checklistItemIds,
+            ManualCaseIds: manualCaseIds,
+            TargetLanguage: targetLanguage,
+            ConfirmEdited: confirmEdited);
+
+        return OtherActionMember(command) is { } unsupported
+            ? Shape(projectId, idempotencyKey, unsupported)
+            : command;
     }
 
-    // A served action refuses the members it does not read; any other action answers action_not_available in the handler.
-    private static Error? OtherActionMember(
-        string? action,
-        Guid? intakeId,
-        IReadOnlyList<Guid>? checklistItemIds,
-        IReadOnlyList<Guid>? manualCaseIds,
-        string? targetLanguage)
+    private static Error? RunNoteRefusal(string? runNote) =>
+        runNote is null || AuthoringText.Fits(runNote, MaxRunNoteCodePoints)
+            ? null
+            : GenerationErrors.Invalid("/run_note", "too_long", "the run note exceeds its length limit");
+
+    // A served action refuses the members it does not read; an unknown action is answered by the handler.
+    private static Error? OtherActionMember(StartGenerationCommand command)
     {
-        if (GenerationActionSpec.For(action) is not { } spec)
+        var action = command.Action;
+        if (!GenerationActionSpec.IsServed(action))
         {
             return null;
         }
 
-        var isTestCase = string.Equals(spec.Action, GenerationActionSpec.TestCaseAction, StringComparison.Ordinal);
-        if (isTestCase && intakeId is not null)
+        var targeted = action is GenerationActionSpec.RebuildAction or GenerationActionSpec.TranslateAction;
+        (string Path, bool Sent, bool Read)[] members =
+        [
+            ("/intake_id", command.IntakeId is not null, action is GenerationActionSpec.ChecklistAction),
+            ("/checklist_item_ids", command.ChecklistItemIds is not null, action is not GenerationActionSpec.ChecklistAction),
+            ("/manual_case_ids", command.ManualCaseIds is not null, targeted),
+            ("/target_language", command.TargetLanguage is not null, action is GenerationActionSpec.TranslateAction),
+            ("/confirm_edited", command.ConfirmEdited is not null, action is GenerationActionSpec.RebuildAction),
+        ];
+        foreach (var (path, sent, read) in members)
         {
-            return NotAnInput("/intake_id", "an intake", spec);
+            if (sent && !read)
+            {
+                return GenerationErrors.Invalid(path, "not_supported", $"{path[1..]} is not an input of the {action} action");
+            }
         }
 
-        if (!isTestCase && checklistItemIds is not null)
-        {
-            return NotAnInput("/checklist_item_ids", "a checklist item list", spec);
-        }
-
-        if (manualCaseIds is not null)
-        {
-            return NotAnInput("/manual_case_ids", "a manual case list", spec);
-        }
-
-        return targetLanguage is null ? null : NotAnInput("/target_language", "a target language", spec);
+        return null;
     }
-
-    private static Error NotAnInput(string path, string what, GenerationActionSpec spec) =>
-        GenerationErrors.Invalid(path, "not_supported", $"{what} is not an input of the {spec.Action} action");
 
     private static StartGenerationCommand Shape(Guid projectId, string key, Error error) =>
         new(projectId, null, null, null, null, null, null, key, RequestError: error);
@@ -141,6 +139,23 @@ internal static class AuthoringGenerationPayload
         }
 
         value = element.GetString();
+        return null;
+    }
+
+    private static Error? ReadBool(JsonElement root, string name, out bool? value)
+    {
+        value = null;
+        if (!root.TryGetProperty(name, out var element) || element.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (element.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            return GenerationErrors.Invalid("/" + name, "invalid_type", $"\"{name}\" must be a boolean");
+        }
+
+        value = element.GetBoolean();
         return null;
     }
 

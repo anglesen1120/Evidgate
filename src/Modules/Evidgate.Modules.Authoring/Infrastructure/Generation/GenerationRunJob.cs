@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Authoring.Application.Generation;
@@ -13,7 +14,8 @@ namespace Evidgate.Modules.Authoring.Infrastructure.Generation;
 /// </summary>
 internal sealed class GenerationRunJob(
     GenerationRunStore store,
-    IAuthoringLlmGateway gateway)
+    IAuthoringLlmGateway gateway,
+    Lazy<ContractSchemaSet> schemas)
 {
     private const int SettleAttempts = 3;
 
@@ -123,6 +125,14 @@ internal sealed class GenerationRunJob(
             work.Spec.Schema)
         {
             CallId = generationId,
+            // Judged before settlement, so an answer this run would refuse is not charged to the organization.
+            Accepts = content => GenerationOutput.Parse(
+                work.Spec,
+                schemas.Value,
+                content,
+                work.Source.ChecklistItemIds,
+                work.Source.Targets,
+                work.Criteria) is not null,
         };
 
         try

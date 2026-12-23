@@ -62,8 +62,14 @@ internal sealed partial class HealingLlmGateway
         /// <summary>The whole reserve taken in the first transaction. Every settlement is capped at it.</summary>
         internal long ReservedMicro { get; set; }
 
+        /// <summary>
+        /// Whether the charge table put the call on the platform: an answer the gateway could not use, or one the
+        /// switch turned off while the provider answered. Set at settlement, so it reads the attempt being recorded.
+        /// </summary>
+        internal bool WaiveTenantCharge { get; set; }
+
         /// <summary>Billable micro-credit accumulated over the attempts so far, saturated at <see cref="ReservedMicro"/>.</summary>
-        internal long ConsumedMicro => Math.Min(_consumed, ReservedMicro);
+        internal long ConsumedMicro => WaiveTenantCharge ? 0 : Math.Min(_consumed, ReservedMicro);
 
         /// <summary>What the provider may have charged over the attempts so far, not capped at the hold.</summary>
         internal long PlatformMicro => _platform;

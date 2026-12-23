@@ -219,6 +219,8 @@ internal sealed partial class HealingLlmGateway
             // Lock order in every gateway transaction is budget, credit account, then the org's audit chain. A refund
             // needs no call row, so it goes before a record that can append an audit entry (a blocked leak).
             await SettleBudgetAsync(request.ProjectId, reservation, result.Tokens, result.Cost, ct).ConfigureAwait(false);
+            await ApplyChargeRuleAsync(request, status, credit, ct).ConfigureAwait(false);
+
             if (planRetry)
             {
                 // The hold is settled first, so a refused retry is measured against real usage and makes this row final.
@@ -258,6 +260,39 @@ internal sealed partial class HealingLlmGateway
             state.RolledBack = true;
             throw;
         }
+    }
+
+    /// <summary>
+    /// Who pays for an authoring-generation answer, by <see cref="AuthoringChargeRule"/>. The switch is read live at
+    /// settlement time, so a switch turned off while the provider answered puts the cost on the platform and the
+    /// tenant's credit is not consumed (the platform's day keeps the provider's cost, as for any sent attempt).
+    /// </summary>
+    private async Task ApplyChargeRuleAsync(
+        HealingLlmRequest request,
+        string status,
+        CallCredit credit,
+        CancellationToken cancellationToken)
+    {
+        if (request.Purpose != HealingLlmPurposes.AuthoringGeneration)
+        {
+            return;
+        }
+
+        if (status == HealingLlmStatuses.SchemaViolation)
+        {
+            credit.WaiveTenantCharge =
+                AuthoringChargeRule.PayerFor(AuthoringOutcome.Unusable) == AuthoringPayer.Platform;
+            return;
+        }
+
+        if (status != HealingLlmStatuses.Ok)
+        {
+            return;
+        }
+
+        var mode = await availability.ResolveAsync(request.ProjectId, cancellationToken).ConfigureAwait(false);
+        var outcome = Acts(mode) ? AuthoringOutcome.Written : AuthoringOutcome.SwitchedOff;
+        credit.WaiveTenantCharge = AuthoringChargeRule.PayerFor(outcome) == AuthoringPayer.Platform;
     }
 
     /// <summary>Replaces the budget hold with the attempt's usage, when a hold was taken.</summary>

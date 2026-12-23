@@ -160,20 +160,12 @@ internal sealed partial class GenerationRunStore
                 "llm_call_missing", GenerationRunMapping.ValidateStage));
         }
 
-        var criteria = await ReadCriteriaAsync(orgId, projectId, row.AiSettingsRef, cancellationToken).ConfigureAwait(false);
-        if (criteria is null)
-        {
-            return Plain(GenerationRunMapping.FromValidationFailure(
-                "input_unavailable", GenerationRunMapping.ValidateStage));
-        }
-
         var content = cached ?? answer.Reply!.Content;
-        var output = GenerationOutput.Parse(
-            row.Action, schemas.Value, content, ParseInputRefs(row.InputRefs).ItemIds, criteria);
+        var (output, targets, refusal) = await ReadAnswerAsync(orgId, projectId, row, content, cancellationToken)
+            .ConfigureAwait(false);
         if (output is null)
         {
-            return Plain(new GenerationTerminal(
-                "failed", "llm_schema_violation", GenerationRunMapping.ValidateStage, "llm_schema_violation", false, null, null));
+            return Plain(refusal!);
         }
 
         // The writer accepts drafts without a call only for a row already marked as served from the cache.
@@ -185,24 +177,28 @@ internal sealed partial class GenerationRunStore
                 cancellationToken).ConfigureAwait(false);
         }
 
-        var written = await WriteDraftsAsync(orgId, projectId, row, output, cached is not null, cancellationToken)
+        var written = await WriteDraftsAsync(orgId, projectId, row, output, targets, cached is not null, cancellationToken)
             .ConfigureAwait(false);
         if (!written.Ok)
         {
-            return new SettlePlan(
-                new GenerationTerminal(
-                    "failed", "error", GenerationRunMapping.ValidateStage, written.FailureCode, written.Retryable, null, null),
-                "[]",
-                0,
-                Rollback: true,
-                written.FailureCode,
-                written.Retryable);
+            return RolledBack(written);
         }
 
         await RememberAsync(orgId, row, content!, cached is not null, cancellationToken).ConfigureAwait(false);
         var terminal = cached is null ? GenerationRunMapping.Succeeded() : GenerationRunMapping.ServedFromCache();
         return new SettlePlan(terminal, written.OutputRefsJson, output.Count, Rollback: false, string.Empty, false);
     }
+
+    // The writer refused: nothing it did may stay, and the run records why on a fresh transaction.
+    private static SettlePlan RolledBack(DraftWriteResult written) =>
+        new(
+            new GenerationTerminal(
+                "failed", "error", GenerationRunMapping.ValidateStage, written.FailureCode, written.Retryable, null, null),
+            "[]",
+            0,
+            Rollback: true,
+            written.FailureCode,
+            written.Retryable);
 
     // Inside the draft transaction: an answer is stored only when its drafts are, and a hit counts only when it wrote.
     private async Task RememberAsync(
@@ -219,7 +215,7 @@ internal sealed partial class GenerationRunStore
         }
 
         // A row queued under an older prompt or schema was answered by today's instructions: not worth keeping.
-        var spec = GenerationActionSpec.For(row.Action);
+        var spec = GenerationActionSpec.For(row.Action, row.OutputKind);
         if (spec is null
             || !string.Equals(spec.PromptVersion, row.PromptVersion, StringComparison.Ordinal)
             || !string.Equals(spec.OutputSchemaVersion, row.OutputSchemaVersion, StringComparison.Ordinal)

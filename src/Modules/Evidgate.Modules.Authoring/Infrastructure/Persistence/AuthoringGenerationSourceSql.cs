@@ -1,7 +1,7 @@
 namespace Evidgate.Modules.Authoring.Infrastructure.Persistence;
 
 /// <summary>The reads a generation builds its inputs from, at request time and again when the run starts.</summary>
-internal static class AuthoringGenerationSourceSql
+internal static partial class AuthoringGenerationSourceSql
 {
     /// <summary>The live checklist items of one project among the named ids, each with its live node.</summary>
     internal const string Items = """

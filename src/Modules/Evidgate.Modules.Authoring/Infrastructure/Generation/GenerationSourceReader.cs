@@ -16,7 +16,7 @@ namespace Evidgate.Modules.Authoring.Infrastructure.Generation;
 /// Reads what a generation run sends and the identity of it. The request, the estimate and the run all read through
 /// here, so a run sends what was quoted or fails as <c>input_unavailable</c>.
 /// </summary>
-internal sealed class GenerationSourceReader(ITenantDb db)
+internal sealed partial class GenerationSourceReader(ITenantDb db)
 {
     private const string ImageKind = "image";
     private const string ReadyState = "ready";

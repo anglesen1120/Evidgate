@@ -151,6 +151,10 @@ internal sealed partial class HealingLlmGateway(
     /// The id the call's credit is held under and its reporting row takes, or null to let the gateway choose. It names
     /// one invocation: an id whose credit was already held is refused rather than sent again.
     /// </param>
+    /// <param name="accepts">
+    /// A pure check of the raw answer the caller runs its own structure rules in; false means it cannot use the
+    /// answer. Runs after the schema check and before settlement, so a refused answer retries once and pays nothing.
+    /// </param>
     /// <returns>
     /// The outcome, with the id of the row that reports it, or the failure of a guard that refused the call.
     /// </returns>
@@ -163,7 +167,8 @@ internal sealed partial class HealingLlmGateway(
         Guid orgId,
         HealingLlmRequest request,
         CancellationToken cancellationToken,
-        Guid? callId = null)
+        Guid? callId = null,
+        Func<string, bool>? accepts = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -181,7 +186,8 @@ internal sealed partial class HealingLlmGateway(
         // Compiled before the first attempt: a declaration that does not compile is a caller bug, and refusing it here
         // keeps the provider, the budget and the table out of a failure that has nothing to do with them.
         var schema = HealingLlmResponseSchema.Compile(request.ResponseSchema);
-        return await InvokeAttemptsAsync(orgId, request, schema, callId ?? Guid.CreateVersion7(), cancellationToken)
+        var check = new AnswerCheck(schema, accepts);
+        return await InvokeAttemptsAsync(orgId, request, check, callId ?? Guid.CreateVersion7(), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -189,7 +195,7 @@ internal sealed partial class HealingLlmGateway(
     private async Task<Result<HealingLlmInvocation>> InvokeAttemptsAsync(
         Guid orgId,
         HealingLlmRequest request,
-        Corvus.Json.Validator.JsonSchema? schema,
+        AnswerCheck check,
         Guid callId,
         CancellationToken cancellationToken)
     {
@@ -214,7 +220,7 @@ internal sealed partial class HealingLlmGateway(
                 reservation = reserved;
             }
 
-            var attemptResult = await RunAttemptAsync(orgId, request, attempt, schema, reservation, credit, redacted, cancellationToken)
+            var attemptResult = await RunAttemptAsync(orgId, request, attempt, check, reservation, credit, redacted, cancellationToken)
                 .ConfigureAwait(false);
 
             // A revoke caught before the first send refuses the call; on a retry the recorded status answers.
@@ -264,7 +270,7 @@ internal sealed partial class HealingLlmGateway(
         Guid orgId,
         HealingLlmRequest request,
         int attempt,
-        Corvus.Json.Validator.JsonSchema? schema,
+        AnswerCheck check,
         HealingLlmReservation? reservation,
         CallCredit credit,
         RedactedPayload redacted,
@@ -277,8 +283,9 @@ internal sealed partial class HealingLlmGateway(
         var status = result.Status;
         var content = result.Content;
 
-        // Fail closed: an empty answer, a body that is not JSON, or one the declared schema refuses is not content.
-        if (status == HealingLlmStatuses.Ok && !HealingLlmResponseSchema.Accepts(schema, content))
+        // Fail closed: an empty answer, a body that is not JSON, one the declared schema refuses, or one the
+        // caller's own structure check refuses is not content.
+        if (status == HealingLlmStatuses.Ok && !check.Accepts(content))
         {
             status = HealingLlmStatuses.SchemaViolation;
             content = null;

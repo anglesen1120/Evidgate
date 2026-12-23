@@ -23,12 +23,13 @@ using Microsoft.AspNetCore.Http;
 namespace Evidgate.Modules.Authoring.Application.Generation;
 
 /// <summary>
-/// Asks for one generation: a checklist from a ready intake, or test cases for checklist items. The request is
+/// Asks for one generation: a checklist from a ready intake, test cases for checklist items, or a rebuild or
+/// translation of drafts. The request is
 /// validated, replayed by its idempotency key, checked read-only in the preflight order, then the row is queued and its
 /// run task enqueued in one transaction.
 /// </summary>
 /// <param name="ProjectId">The project from the route.</param>
-/// <param name="Action">The requested generation action: <c>checklist</c> or <c>test_case</c>.</param>
+/// <param name="Action">The requested generation action.</param>
 /// <param name="IntakeId">The ready intake the checklist is generated from.</param>
 /// <param name="FeatureNodeId">An optional target node that must equal the intake's own.</param>
 /// <param name="RoleProfileId">The custom role profile or seed template id.</param>
@@ -37,7 +38,10 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="IdempotencyKey">The client's idempotency key.</param>
 /// <param name="RoleProfileSource">The source the caller named for the profile (<c>custom</c> or <c>seed</c>); it must match what the id resolves to.</param>
 /// <param name="RequestError">A shape error the route found in the body, answered after the project checks and before the preflight.</param>
-/// <param name="ChecklistItemIds">The items test cases are asked for.</param>
+/// <param name="ChecklistItemIds">The items test cases are asked for, or the item targets of a rebuild or translate.</param>
+/// <param name="ManualCaseIds">The case targets of a rebuild or translate.</param>
+/// <param name="TargetLanguage">The language a translate writes in.</param>
+/// <param name="ConfirmEdited">A rebuild may replace a draft a person edited.</param>
 internal sealed record StartGenerationCommand(
     Guid ProjectId,
     string? Action,
@@ -49,12 +53,15 @@ internal sealed record StartGenerationCommand(
     string? IdempotencyKey,
     string? RoleProfileSource = null,
     Error? RequestError = null,
-    IReadOnlyList<Guid>? ChecklistItemIds = null) : ICommand<Result<GenerationCreateResponse>>
+    IReadOnlyList<Guid>? ChecklistItemIds = null,
+    IReadOnlyList<Guid>? ManualCaseIds = null,
+    string? TargetLanguage = null,
+    bool? ConfirmEdited = null) : ICommand<Result<GenerationCreateResponse>>
 {
     /// <summary>The members the create route shares with the estimate route.</summary>
     internal GenerationAsk Ask => new(
         ProjectId, Action, IntakeId, FeatureNodeId, RoleProfileId, RoleProfileVersionNo, RunNote, RoleProfileSource,
-        ChecklistItemIds);
+        ChecklistItemIds, ManualCaseIds, TargetLanguage, ConfirmEdited);
 }
 
 /// <summary>The queued generation the start answers with.</summary>
@@ -179,12 +186,29 @@ internal sealed class StartGenerationCommandHandler(
         // Added only when sent, so the digest of a stored checklist request stays what it was.
         if (command.ChecklistItemIds is { } itemIds)
         {
-            canonical["checklist_item_ids"] = new JsonArray(
-                [.. itemIds.Order().Select(id => (JsonNode?)id.ToString("D", CultureInfo.InvariantCulture))]);
+            canonical["checklist_item_ids"] = Ids(itemIds);
+        }
+
+        if (command.ManualCaseIds is { } caseIds)
+        {
+            canonical["manual_case_ids"] = Ids(caseIds);
+        }
+
+        if (command.TargetLanguage is { } language)
+        {
+            canonical["target_language"] = language;
+        }
+
+        if (command.ConfirmEdited is { } confirm)
+        {
+            canonical["confirm_edited"] = confirm;
         }
 
         return CanonicalHash.Compute(canonical.ToJsonString());
     }
+
+    private static JsonArray Ids(IReadOnlyList<Guid> ids) =>
+        new([.. ids.Order().Select(id => (JsonNode?)id.ToString("D", CultureInfo.InvariantCulture))]);
 
     private async Task<Result<GenerationCreateResponse>?> ReplayAsync(
         Guid orgId,
