@@ -13,6 +13,13 @@ internal sealed class NotificationOptions
 
     /// <summary>The sender, <c>address</c> or <c>Name &lt;address&gt;</c>. Required when mail is on.</summary>
     public string? From { get; init; }
+
+    /// <summary>
+    /// The provider key, named once in <c>SecretNames.ResendApiKey</c>. Never bound: the sender resolves the secret
+    /// through <c>ISecretProvider</c> at each send, so the member has no public setter and the value stays out of
+    /// configuration, logs and options snapshots. The member also is what the config matrix derives the key from.
+    /// </summary>
+    public string? ResendApiKey { get; internal set; }
 }
 
 /// <summary>Reads the switch for the features that must know it before they ask for a mail.</summary>
