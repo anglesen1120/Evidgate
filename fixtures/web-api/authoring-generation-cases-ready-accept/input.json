@@ -11,14 +11,14 @@
       {
         "entity_kind": "manual_test_case",
         "entity_id": "018f0000-0000-7000-8000-0000b7426001",
-        "version_id": "018f0000-0000-7000-8000-0000b7427001",
-        "version_no": 1
+        "version_id": "018f0000-0000-7000-8000-0000b7427101",
+        "version_no": 2
       },
       {
         "entity_kind": "manual_test_case",
         "entity_id": "018f0000-0000-7000-8000-0000b7426002",
-        "version_id": "018f0000-0000-7000-8000-0000b7427002",
-        "version_no": 1
+        "version_id": "018f0000-0000-7000-8000-0000b7427102",
+        "version_no": 2
       }
     ],
     "changed": true
