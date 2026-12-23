@@ -1,0 +1,280 @@
+using System.Net;
+using System.Text.Json;
+using Shouldly;
+using Xunit;
+using static Tenancy.IntegrationTests.RegistryApi;
+
+namespace Tenancy.IntegrationTests;
+
+/// <summary>
+/// The read side of the manual runs: the detail's pinned content and latest result, cursor pages of the detail's cases
+/// and of the project list, refusal of a bad cursor and limit, a closed run still read, a foreign tenant's run hidden,
+/// and the fixed statement count of both routes whatever the run's size.
+/// </summary>
+[Trait("Category", "Docker")]
+public sealed class ManualRunReadTests : IClassFixture<TenancyHostPool>
+{
+    private readonly PostgresTenancyFixture _fixture;
+    private readonly TenancyHostPool _hosts;
+
+    public ManualRunReadTests(PostgresTenancyFixture fixture, TenancyHostPool hosts) =>
+        (_fixture, _hosts) = (fixture, hosts);
+
+    /// <summary>AC3: a case without a result reads latest_result null; one with results reads the highest seq with its fields.</summary>
+    [Fact]
+    public async Task Detail_LatestResult_IsNullWithoutResults_AndHighestSeqWithResults()
+    {
+        await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
+        var withResult = await world.CreateCaseAsync(world.Item, "Case with results");
+        var noResult = await world.CreateCaseAsync(world.Item, "Case without result");
+        var created = await world.CreateRunAsync(new
+        {
+            name = "Result detail",
+            build_label = "v1",
+            selection = new { case_ids = new[] { withResult, noResult } },
+        });
+        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+        var runId = created.Id("run_id");
+        var resultCase = created.Body.GetProperty("cases").EnumerateArray()
+            .First(c => c.GetProperty("manual_test_case_id").GetGuid() == withResult);
+        var resultRunCaseId = resultCase.GetProperty("run_case_id").GetGuid();
+
+        // The later sequence carries the earlier clock time: the sequence decides what is latest, not the timestamp.
+        await world.ExecuteAsync($"""
+            insert into public.manual_result
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, note, executed_by, executed_at)
+            select gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{runId:D}', '{resultRunCaseId:D}', 1,
+                   'failed', 'first note', m.id, now()
+              from public.membership m
+             where m.org_id = '{world.Org:D}' and m.user_id = '{world.Admin:D}';
+            insert into public.manual_result
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, note, executed_by, executed_at)
+            select gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', '{runId:D}', '{resultRunCaseId:D}', 2,
+                   'passed', 'latest note', m.id, now() - interval '1 hour'
+              from public.membership m
+             where m.org_id = '{world.Org:D}' and m.user_id = '{world.Admin:D}';
+            """);
+
+        var detail = await world.GetRunAsync(runId);
+        detail.Status.ShouldBe(HttpStatusCode.OK, detail.ErrorMessage);
+        detail.Body.GetProperty("case_count").GetInt32().ShouldBe(2);
+        var cases = detail.Body.GetProperty("cases").EnumerateArray().ToArray();
+        cases.Length.ShouldBe(2);
+
+        var withResultCase = cases.First(c => c.GetProperty("manual_test_case_id").GetGuid() == withResult);
+        withResultCase.GetProperty("version_no").GetInt32().ShouldBe(2, "create and approve are two versions");
+        withResultCase.GetProperty("content").GetProperty("title").GetString().ShouldBe("Case with results");
+        var latest = withResultCase.GetProperty("latest_result");
+        latest.ValueKind.ShouldBe(JsonValueKind.Object, "a result exists");
+        latest.GetProperty("status").GetString().ShouldBe("passed", "seq 2 is the latest");
+        latest.GetProperty("note").GetString().ShouldBe("latest note");
+        latest.GetProperty("sequence").GetInt32().ShouldBe(2);
+        latest.GetProperty("executed_by").GetGuid().ShouldNotBe(Guid.Empty);
+        latest.GetProperty("executed_at").GetDateTimeOffset().ShouldBeGreaterThan(DateTimeOffset.MinValue);
+        latest.GetProperty("result_id").GetGuid().ShouldNotBe(Guid.Empty);
+
+        var without = cases.First(c => c.GetProperty("manual_test_case_id").GetGuid() == noResult);
+        without.GetProperty("latest_result").ValueKind.ShouldBe(JsonValueKind.Null, "AC3: no result reads null");
+        without.GetProperty("content").GetProperty("title").GetString().ShouldBe("Case without result");
+
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"AC3: case without result latest_result={without.GetProperty("latest_result").ValueKind}; " +
+            $"case with two results reads seq={latest.GetProperty("sequence").GetInt32()} status={latest.GetProperty("status").GetString()} note={latest.GetProperty("note").GetString()}");
+    }
+
+    /// <summary>The detail pages its cases by position, refuses a bad cursor or limit, reads a closed run, and hides a foreign run.</summary>
+    [Fact]
+    public async Task Detail_PagingBadCursorClosedStateAndForeignTenant()
+    {
+        await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
+        var caseIds = new List<Guid>();
+        for (var i = 1; i <= 3; i++)
+        {
+            caseIds.Add(await world.CreateCaseAsync(world.Item, "Paged case " + i));
+        }
+
+        var created = await world.CreateRunAsync(new
+        {
+            name = "Paged run",
+            build_label = "v1",
+            selection = new { case_ids = caseIds.ToArray() },
+        });
+        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+        var runId = created.Id("run_id");
+
+        var first = await world.GetRunAsync(runId, "?limit=2");
+        first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
+        first.Body.GetProperty("cases").EnumerateArray().Select(c => c.GetProperty("position").GetInt32()).ShouldBe([1, 2]);
+        var cursor = first.Body.GetProperty("next_cursor").GetString();
+        cursor.ShouldNotBeNullOrEmpty();
+
+        var second = await world.GetRunAsync(runId, "?limit=2&cursor=" + Uri.EscapeDataString(cursor!));
+        second.Status.ShouldBe(HttpStatusCode.OK, second.ErrorMessage);
+        var page2 = second.Body.GetProperty("cases").EnumerateArray().ToArray();
+        page2.Length.ShouldBe(1);
+        page2[0].GetProperty("position").GetInt32().ShouldBe(3);
+        second.Body.GetProperty("next_cursor").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        Refused(await world.GetRunAsync(runId, "?cursor=not-a-cursor"), "/cursor", "invalid");
+        Refused(await world.GetRunAsync(runId, "?limit=201"), "/limit", "out_of_range");
+        Refused(await world.GetRunAsync(runId, "?limit=0"), "/limit", "out_of_range");
+
+        await world.ExecuteAsync($"update public.manual_run set state = 'closed', closed_at = now() where id = '{runId:D}'");
+        var closed = await world.GetRunAsync(runId);
+        closed.Status.ShouldBe(HttpStatusCode.OK, closed.ErrorMessage);
+        closed.Body.GetProperty("state").GetString().ShouldBe("closed");
+
+        var foreignRun = Guid.CreateVersion7();
+        await world.ExecuteAsync($"""
+            insert into public.manual_run (id, org_id, project_id, name, build_label)
+            values ('{foreignRun:D}', '{world.ForeignOrg:D}', '{world.ForeignProject:D}', 'Foreign run', 'v9');
+            """);
+        var foreign = await world.GetRunAsync(foreignRun);
+        foreign.Status.ShouldBe(HttpStatusCode.NotFound);
+        foreign.ErrorCode.ShouldBe("not_found");
+
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"detail paging: limit=2 -> positions 1,2 + cursor; next page position 3 next_cursor=null; bad cursor=422 /cursor invalid; limit 201/0=422 /limit out_of_range; closed run reads state=closed; foreign run=404 not_found");
+    }
+
+    /// <summary>The project list pages newest first, counts cases, excludes a sibling project's runs, and refuses a bad cursor or limit.</summary>
+    [Fact]
+    public async Task List_PagingNewestFirst_CountsCasesExcludesSibling_AndRefusesBadCursor()
+    {
+        await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
+        var approved = await world.CreateCaseAsync(world.Item, "List case");
+        var names = new[] { "Run 1", "Run 2", "Run 3", "Run 4", "Run 5" };
+        var runIds = new List<Guid>();
+        foreach (var name in names)
+        {
+            var created = await world.CreateRunAsync(new
+            {
+                name,
+                build_label = "v1",
+                selection = new { case_ids = new[] { approved } },
+            });
+            created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+            runIds.Add(created.Id("run_id"));
+        }
+
+        var siblingRun = await world.Client.SendAsync(
+            HttpMethod.Post,
+            $"/v1/projects/{world.SiblingProject:D}/manual-runs",
+            world.As(world.Admin),
+            new { name = "Sibling run", build_label = "v1", selection = new { case_ids = new[] { world.SiblingCase } } },
+            NewKey());
+        siblingRun.Status.ShouldBe(HttpStatusCode.Created, siblingRun.ErrorMessage);
+        var siblingRunId = siblingRun.Id("run_id");
+
+        var seen = new List<Guid>();
+        var seenNames = new List<string>();
+        string? cursor = null;
+        var pages = 0;
+        do
+        {
+            var query = cursor is null ? "?limit=2" : "?limit=2&cursor=" + Uri.EscapeDataString(cursor);
+            var page = await world.ListRunsAsync(query);
+            page.Status.ShouldBe(HttpStatusCode.OK, page.ErrorMessage);
+            var items = page.Body.GetProperty("items").EnumerateArray().ToArray();
+            pages++;
+            items.Length.ShouldBeLessThanOrEqualTo(2);
+            foreach (var item in items)
+            {
+                seen.Add(item.GetProperty("run_id").GetGuid());
+                seenNames.Add(item.GetProperty("name").GetString()!);
+                item.GetProperty("case_count").GetInt32().ShouldBe(1);
+                item.GetProperty("build_label").GetString().ShouldBe("v1");
+                item.GetProperty("state").GetString().ShouldBe("open");
+            }
+
+            var next = page.Body.GetProperty("next_cursor");
+            cursor = next.ValueKind == JsonValueKind.Null ? null : next.GetString();
+        }
+        while (cursor is not null);
+
+        pages.ShouldBe(3, "5 runs in pages of 2");
+        seen.Distinct().Count().ShouldBe(5);
+        seen.ToArray().ShouldBe(runIds.AsEnumerable().Reverse().ToArray(), "newest first");
+        seenNames.ShouldBe(names.Reverse().ToArray());
+        seen.Contains(siblingRunId).ShouldBeFalse("another project of the same tenant is not on this list");
+
+        var siblingList = await world.Client.SendAsync(
+            HttpMethod.Get,
+            $"/v1/projects/{world.SiblingProject:D}/manual-runs",
+            world.As(world.Admin));
+        siblingList.Status.ShouldBe(HttpStatusCode.OK, siblingList.ErrorMessage);
+        var siblingItems = siblingList.Body.GetProperty("items").EnumerateArray().ToArray();
+        siblingItems.Length.ShouldBe(1);
+        siblingItems[0].GetProperty("run_id").GetGuid().ShouldBe(siblingRunId);
+
+        Refused(await world.ListRunsAsync("?cursor=garbage"), "/cursor", "invalid");
+        Refused(await world.ListRunsAsync("?limit=201"), "/limit", "out_of_range");
+
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"list paging: {pages} pages of limit=2, order names=[{string.Join(", ", seenNames)}], case_count=1, sibling run excluded, sibling list=1; bad cursor=422 /cursor invalid; limit=201=422 /limit out_of_range");
+    }
+
+    /// <summary>AC8: the list and the detail each issue a fixed number of statements for a run of 1 case and of 100 cases, and the counts are equal.</summary>
+    [Fact]
+    public async Task Read_StatementCount_EqualForOneCaseAndHundredCases()
+    {
+        await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
+        var oneCase = await world.CreateCaseAsync(world.Item, "Single case");
+        var oneRun = await world.CreateRunAsync(new
+        {
+            name = "One case",
+            build_label = "v1",
+            selection = new { case_ids = new[] { oneCase } },
+        });
+        oneRun.Status.ShouldBe(HttpStatusCode.Created, oneRun.ErrorMessage);
+        var oneRunId = oneRun.Id("run_id");
+
+        var hundredCases = await world.SeedBulkCasesAsync(world.Item, "PAGE", 100);
+        var hundredRun = await world.CreateRunAsync(new
+        {
+            name = "Hundred cases",
+            build_label = "v1",
+            selection = new { case_ids = hundredCases },
+        });
+        hundredRun.Status.ShouldBe(HttpStatusCode.Created, hundredRun.ErrorMessage);
+        hundredRun.Body.GetProperty("cases").GetArrayLength().ShouldBe(100);
+        var hundredRunId = hundredRun.Id("run_id");
+
+        async Task<(int List, int Detail)> MeasureAsync(Guid runId, int expectedCases)
+        {
+            world.Api.Statements.Clear();
+            var list = await world.ListRunsAsync("?limit=200");
+            list.Status.ShouldBe(HttpStatusCode.OK, list.ErrorMessage);
+            list.Body.GetProperty("items").GetArrayLength().ShouldBe(2);
+            var listCount = world.Api.Statements.Snapshot()
+                .Count(statement => statement.Contains("public.manual_run", StringComparison.Ordinal));
+
+            world.Api.Statements.Clear();
+            var detail = await world.GetRunAsync(runId, "?limit=200");
+            detail.Status.ShouldBe(HttpStatusCode.OK, detail.ErrorMessage);
+            detail.Body.GetProperty("cases").GetArrayLength().ShouldBe(expectedCases);
+            var detailCount = world.Api.Statements.Snapshot()
+                .Count(statement => statement.Contains("public.manual_run", StringComparison.Ordinal));
+            return (listCount, detailCount);
+        }
+
+        var one = await MeasureAsync(oneRunId, 1);
+        var hundred = await MeasureAsync(hundredRunId, 100);
+
+        one.Detail.ShouldBe(hundred.Detail, "the detail statement count does not grow with the run's cases");
+        one.List.ShouldBe(hundred.List, "the list statement count does not grow with runs or cases");
+        one.Detail.ShouldBe(2, "one header statement and one cases statement");
+        one.List.ShouldBe(1, "one list statement counting cases in a subquery");
+
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"AC8: list statements 1-case={one.List}, 100-case={hundred.List}; detail statements 1-case={one.Detail}, 100-case={hundred.Detail}; equality asserted");
+    }
+
+    private static void Refused(ApiAnswer answer, string path, string reason)
+    {
+        answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, answer.ErrorMessage);
+        answer.ErrorCode.ShouldBe("request_invalid");
+        answer.Body.GetProperty("error").GetProperty("details").EnumerateArray().ShouldContain(detail =>
+            detail.GetProperty("path").GetString() == path && detail.GetProperty("reason").GetString() == reason);
+    }
+}

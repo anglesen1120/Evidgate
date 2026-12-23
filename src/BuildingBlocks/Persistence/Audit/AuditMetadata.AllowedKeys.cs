@@ -81,6 +81,11 @@ public static partial class AuditMetadata
         // An accept of generated drafts records how many links it wrote per kind; counts, never titles.
         "requirement_link_count",
         "bug_link_count",
+        // A manual result names the run case it was recorded for and its own row id; a release bind names the release.
+        // Ids only, never the tester's note.
+        "run_case_id",
+        "result_id",
+        "release_id",
         // A script generation context read records the case and environment it answered for and how many steps it
         // returned: ids, key and count only, never step text.
         "manual_test_case_id",

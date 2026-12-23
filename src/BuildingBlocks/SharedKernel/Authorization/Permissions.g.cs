@@ -184,6 +184,13 @@ public static class Permissions
         public const string Execute = "job:execute";
     }
 
+    /// <summary>The <c>manual_run</c> resource.</summary>
+    public static class ManualRun
+    {
+        /// manual_run:write — Start a manual test run, record its results and bind it to a release.
+        public const string Write = "manual_run:write";
+    }
+
     /// <summary>The <c>membership</c> resource.</summary>
     public static class Membership
     {
@@ -376,6 +383,7 @@ public static class Permissions
         "job:claim",
         "job:cleanup",
         "job:execute",
+        "manual_run:write",
         "membership:read",
         "membership:write",
         "organization:read",
@@ -483,6 +491,7 @@ public static class Permissions
         "job:claim",
         "job:cleanup",
         "job:execute",
+        "manual_run:write",
         "membership:read",
         "membership:write",
         "organization:read",

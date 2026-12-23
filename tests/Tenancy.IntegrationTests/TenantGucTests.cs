@@ -876,18 +876,55 @@ public sealed partial class TenantGucTests
             ("to_item_id", checklistItemId),
             ("change_id", authoringChangeId),
             ("batch_id", Guid.CreateVersion7()));
+        var manualCaseVersionId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.authoring_version
                 (id, org_id, project_id, entity_kind, entity_id, version_no, batch_id, change_kind, content, content_hash, source)
             values (@id, @org_id, @project_id, 'manual_test_case', @entity_id, 1, @batch_id, 'create', '{}'::jsonb, @hash, 'manual')
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", manualCaseVersionId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("entity_id", manualTestCaseId),
             ("batch_id", Guid.CreateVersion7()),
             ("hash", "sha256:" + new string('f', 64)));
+        // The manual run, its pinned case and one appended result (migration 0172): owner-seeded like the rest.
+        var manualRunId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.manual_run (id, org_id, project_id, name, build_label, created_by)
+            values (@id, @org_id, @project_id, 'Probe run', 'probe-1', @created_by)
+            """,
+            ("id", manualRunId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("created_by", aiMembership));
+        var manualRunCaseId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.manual_run_case
+                (id, org_id, project_id, manual_run_id, manual_test_case_id, authoring_version_id, position)
+            values (@id, @org_id, @project_id, @manual_run_id, @manual_test_case_id, @authoring_version_id, 1)
+            """,
+            ("id", manualRunCaseId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("manual_run_id", manualRunId),
+            ("manual_test_case_id", manualTestCaseId),
+            ("authoring_version_id", manualCaseVersionId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.manual_result
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, executed_by)
+            values (@id, @org_id, @project_id, @manual_run_id, @manual_run_case_id, 1, 'passed', @executed_by)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("manual_run_id", manualRunId),
+            ("manual_run_case_id", manualRunCaseId),
+            ("executed_by", aiMembership));
         // The requirement head and its first version: the head number names the version inserted with it.
         var requirementId = Guid.CreateVersion7();
         await scope.ExecuteAsync(

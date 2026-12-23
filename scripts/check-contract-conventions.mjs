@@ -338,6 +338,13 @@ const EXPECTED = [
   ['/projects/{p}/tracker-item-links', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/tracker-item-links', 'post', 'authoring:write', 'v1'],
   ['/projects/{p}/tracker-item-links/{l}', 'delete', 'authoring:write', 'v1'],
+  // Manual runs: creating one, appending a result and binding a release are `manual_run:write`, the two reads
+  // `authoring:read`.
+  ['/projects/{p}/manual-runs', 'post', 'manual_run:write', 'v1'],
+  ['/projects/{p}/manual-runs', 'get', 'authoring:read', 'v1'],
+  ['/manual-runs/{r}', 'get', 'authoring:read', 'v1'],
+  ['/manual-runs/{r}/results', 'post', 'manual_run:write', 'v1'],
+  ['/manual-runs/{r}/release', 'post', 'manual_run:write', 'v1'],
   // Generated scripts: the context read and the register are `script:generate`, the reads `authoring:read`.
   ['/projects/{p}/generated-scripts/context', 'post', 'script:generate', 'v1'],
   ['/projects/{p}/generated-scripts', 'post', 'script:generate', 'v1'],

@@ -3440,6 +3440,148 @@ export type RequirementCoverageResponse = {
 };
 
 /**
+ * Body of `createManualRun`.
+ */
+export type CreateManualRunRequest = {
+    name: string;
+    build_label: string;
+    selection: ManualRunSelectionRequest;
+    environment_revision_id?: string | null;
+    release_id?: string | null;
+};
+
+/**
+ * Exactly one of the three members.
+ */
+export type ManualRunSelectionRequest = {
+    feature_node_id?: string | null;
+    requirement_ids?: Array<string> | null;
+    case_ids?: Array<string> | null;
+};
+
+/**
+ * One case pinned by a run.
+ */
+export type ManualRunPinnedCaseDto = {
+    run_case_id: string;
+    manual_test_case_id: string;
+    authoring_version_id: string;
+    position: number;
+};
+
+/**
+ * Selected cases that were not taken, per reason.
+ */
+export type ManualRunExcludedDto = {
+    retired: number;
+    not_approved: number;
+};
+
+/**
+ * The 201 body of `createManualRun`.
+ */
+export type ManualRunCreatedDto = {
+    run_id: string;
+    state: 'open' | 'closed';
+    cases: Array<ManualRunPinnedCaseDto>;
+    excluded: ManualRunExcludedDto;
+};
+
+/**
+ * One row of the run list.
+ */
+export type ManualRunSummaryDto = {
+    run_id: string;
+    name: string;
+    build_label: string;
+    state: 'open' | 'closed';
+    environment_revision_id: string | null;
+    release_id: string | null;
+    case_count: number;
+    created_at: string;
+};
+
+/**
+ * 00 §9.1 keyset page of runs, newest first.
+ */
+export type ManualRunListResponse = {
+    items: Array<ManualRunSummaryDto>;
+    next_cursor: string | null;
+};
+
+/**
+ * One stored result.
+ */
+export type ManualResultDto = {
+    result_id: string;
+    run_case_id: string;
+    status: 'passed' | 'failed' | 'blocked' | 'skipped';
+    note: string | null;
+    executed_by: string;
+    executed_at: string;
+    sequence: number;
+};
+
+/**
+ * One pinned case with its pinned text and latest result.
+ */
+export type ManualRunCaseDto = {
+    run_case_id: string;
+    manual_test_case_id: string;
+    authoring_version_id: string;
+    version_no: number;
+    position: number;
+    /**
+     * The case exactly as the pinned version stored it.
+     */
+    content: {
+        [key: string]: unknown;
+    };
+    latest_result: ManualResultDto | null;
+};
+
+/**
+ * The 200 body of `getManualRun`.
+ */
+export type ManualRunDetailDto = {
+    run_id: string;
+    project_id: string;
+    name: string;
+    build_label: string;
+    state: 'open' | 'closed';
+    environment_revision_id: string | null;
+    release_id: string | null;
+    case_count: number;
+    created_at: string;
+    cases: Array<ManualRunCaseDto>;
+    next_cursor: string | null;
+};
+
+/**
+ * Body of `recordManualResult`.
+ */
+export type RecordManualResultRequest = {
+    run_case_id: string;
+    status: 'passed' | 'failed' | 'blocked' | 'skipped';
+    note?: string | null;
+};
+
+/**
+ * Body of `bindManualRunRelease`.
+ */
+export type BindManualRunReleaseRequest = {
+    release_id: string;
+};
+
+/**
+ * The 200 body of `bindManualRunRelease`.
+ */
+export type ManualRunReleaseDto = {
+    run_id: string;
+    release_id: string;
+};
+
+/**
  * Body of `createTestReport`. `selected_ids` name feature nodes or requirements of the project according to `scope_kind`; `strategy` and `environment` are free text that is copied into the report. The whole task payload must fit 64 KiB.
  */
 export type CreateTestReportRequest = {
@@ -5949,6 +6091,11 @@ export type AuthoringRequirementId = string;
  * Requirement link id.
  */
 export type AuthoringRequirementLinkId = string;
+
+/**
+ * Manual run id.
+ */
+export type ManualRunId = string;
 
 /**
  * Published test report id.
@@ -16375,6 +16522,328 @@ export type AcceptAuthoringGenerationResponses = {
 };
 
 export type AcceptAuthoringGenerationResponse = AcceptAuthoringGenerationResponses[keyof AcceptAuthoringGenerationResponses];
+
+export type ListManualRunsData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; the order is the one the route declares (`(position, id)` for tree and checklist pages, `(code, id)` for manual cases, 00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/manual-runs';
+};
+
+export type ListManualRunsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListManualRunsError = ListManualRunsErrors[keyof ListManualRunsErrors];
+
+export type ListManualRunsResponses = {
+    /**
+     * Page of runs
+     */
+    200: ManualRunListResponse;
+};
+
+export type ListManualRunsResponse = ListManualRunsResponses[keyof ListManualRunsResponses];
+
+export type CreateManualRunData = {
+    body: CreateManualRunRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/manual-runs';
+};
+
+export type CreateManualRunErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateManualRunError = CreateManualRunErrors[keyof CreateManualRunErrors];
+
+export type CreateManualRunResponses = {
+    /**
+     * The run and its pinned cases
+     */
+    201: ManualRunCreatedDto;
+};
+
+export type CreateManualRunResponse = CreateManualRunResponses[keyof CreateManualRunResponses];
+
+export type GetManualRunData = {
+    body?: never;
+    path: {
+        /**
+         * Manual run id.
+         */
+        r: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; the order is the one the route declares (`(position, id)` for tree and checklist pages, `(code, id)` for manual cases, 00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/manual-runs/{r}';
+};
+
+export type GetManualRunErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetManualRunError = GetManualRunErrors[keyof GetManualRunErrors];
+
+export type GetManualRunResponses = {
+    /**
+     * The run
+     */
+    200: ManualRunDetailDto;
+};
+
+export type GetManualRunResponse = GetManualRunResponses[keyof GetManualRunResponses];
+
+export type RecordManualResultData = {
+    body: RecordManualResultRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        /**
+         * Manual run id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/manual-runs/{r}/results';
+};
+
+export type RecordManualResultErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RecordManualResultError = RecordManualResultErrors[keyof RecordManualResultErrors];
+
+export type RecordManualResultResponses = {
+    /**
+     * The stored result
+     */
+    201: ManualResultDto;
+};
+
+export type RecordManualResultResponse = RecordManualResultResponses[keyof RecordManualResultResponses];
+
+export type BindManualRunReleaseData = {
+    body: BindManualRunReleaseRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        /**
+         * Manual run id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/manual-runs/{r}/release';
+};
+
+export type BindManualRunReleaseErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type BindManualRunReleaseError = BindManualRunReleaseErrors[keyof BindManualRunReleaseErrors];
+
+export type BindManualRunReleaseResponses = {
+    /**
+     * The binding
+     */
+    200: ManualRunReleaseDto;
+};
+
+export type BindManualRunReleaseResponse = BindManualRunReleaseResponses[keyof BindManualRunReleaseResponses];
 
 export type ListAuthoringTreeData = {
     body?: never;

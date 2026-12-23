@@ -1278,6 +1278,35 @@ internal static class RouteRequests
                 new JsonObject { ["refs"] = new JsonArray { new JsonObject { ["entity_kind"] = "checklist_item", ["entity_id"] = Guid.CreateVersion7().ToString("D"), ["version_no"] = 1 } } },
                 IfMatch: "\"1\"", IdempotencyKey: Key()));
 
+        // 13.10.2: the manual run routes. The probes carry well-formed bodies and keys so a denied caller is refused by
+        // the permission stage; run, run-case and release ids are fresh, so a granted caller answers 404/422 and
+        // nothing is created. The list route answers an empty page and the detail a 404, both without a secret.
+        Add("POST", "/v1/projects/{p}/manual-runs", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/manual-runs",
+                new JsonObject
+                {
+                    ["name"] = "Probe manual run",
+                    ["build_label"] = "probe-build",
+                    ["selection"] = new JsonObject { ["case_ids"] = new JsonArray { ctx.ManualCaseId.ToString("D") } },
+                },
+                IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/manual-runs", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/manual-runs"));
+        Add("GET", "/v1/manual-runs/{r}", _ =>
+            new(HttpMethod.Get, $"/v1/manual-runs/{Guid.CreateVersion7()}"));
+        Add("POST", "/v1/manual-runs/{r}/results", _ =>
+            new(HttpMethod.Post, $"/v1/manual-runs/{Guid.CreateVersion7()}/results",
+                new JsonObject
+                {
+                    ["run_case_id"] = Guid.CreateVersion7().ToString(),
+                    ["status"] = "passed",
+                },
+                IdempotencyKey: Key()));
+        Add("POST", "/v1/manual-runs/{r}/release", _ =>
+            new(HttpMethod.Post, $"/v1/manual-runs/{Guid.CreateVersion7()}/release",
+                new JsonObject { ["release_id"] = Guid.CreateVersion7().ToString() },
+                IdempotencyKey: Key()));
+
         // The tracker connection routes.
         Add("POST", "/v1/projects/{p}/tracker-connections/{provider}/authorize", ctx =>
             new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-connections/linear/authorize"));
