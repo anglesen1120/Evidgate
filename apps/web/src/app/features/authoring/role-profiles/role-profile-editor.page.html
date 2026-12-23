@@ -66,6 +66,10 @@
           </button>
         </div>
       }
+      <!-- The form, which holds it on a wide screen, is removed on a narrow one. -->
+      @if (narrow()) {
+        <app-role-profile-scope-notice class="empty:hidden" />
+      }
       @if (isNew()) {
         @if (narrow()) {
           <h2 #readOnlyHeading tabindex="-1" class="m-0 text-base font-semibold">
@@ -155,10 +159,18 @@
                         [attr.data-role-retire]="base.retired ? 'reactivate' : 'retire'"
                         [disabled]="store.contentDirty()"
                         [attr.aria-disabled]="
-                          store.saving() || store.outdated() || !store.retryWait.ready() || null
+                          !store.here() ||
+                          store.saving() ||
+                          store.outdated() ||
+                          !store.retryWait.ready() ||
+                          null
                         "
                         [attr.aria-describedby]="
-                          store.contentDirty() ? 'role-retire-blocked' : null
+                          store.contentDirty()
+                            ? 'role-retire-blocked'
+                            : store.unrestored()
+                              ? 'role-scope-lost'
+                              : null
                         "
                         (click)="askRetirement(!base.retired)"
                       >

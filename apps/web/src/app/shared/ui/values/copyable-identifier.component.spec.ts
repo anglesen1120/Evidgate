@@ -351,7 +351,7 @@ describe('CopyableIdentifierComponent', () => {
         expect(getComputedStyle(preview).textOverflow).toBe('clip');
         expect(getComputedStyle(parts).display).toBe('grid');
         expect(getComputedStyle(parts).gridTemplateColumns).toBe(
-          'minmax(0, 1fr) auto minmax(0, 1fr)',
+          'minmax(0, auto) auto minmax(0, auto)',
         );
         expect(getComputedStyle(tail).justifyContent).toBe('flex-end');
         expect(getComputedStyle(tail.firstElementChild!).flexShrink).toBe('0');
