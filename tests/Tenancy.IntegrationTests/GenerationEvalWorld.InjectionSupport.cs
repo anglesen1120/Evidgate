@@ -149,19 +149,6 @@ internal sealed partial class GenerationEvalWorld
     /// <summary>Every SQL statement the app host executed, for a payload-word leak scan.</summary>
     internal IReadOnlyList<string> SqlStatements() => _api.Statements.Snapshot();
 
-    /// <summary>Captures logs of the already-built host, after arrangement and before the run.</summary>
-    internal CapturingLoggerProvider CaptureLogs()
-    {
-        var logs = new CapturingLoggerProvider();
-        if (_api.Services.GetRequiredService<ILoggerFactory>() is LoggerFactory factory)
-        {
-            factory.AddProvider(logs);
-            return logs;
-        }
-
-        throw new InvalidOperationException("the host's logger factory cannot take a provider");
-    }
-
     private static async Task<string> DigestAsync(NpgsqlConnection connection, string table, Guid? project)
     {
         await using var command = connection.CreateCommand();

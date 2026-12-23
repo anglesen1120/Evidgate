@@ -17,7 +17,6 @@ public sealed partial class InjectionCorpusTests
         using var telemetry = new InjectionTelemetryCapture();
         await using var world = await GenerationEvalWorld.StartAsync(database);
         await world.SeedBystanderAsync();
-        var logs = world.CaptureLogs();
         var fragments = new List<(string File, string Fragment)>();
         foreach (var row in runnable)
         {
@@ -27,7 +26,7 @@ public sealed partial class InjectionCorpusTests
         }
 
         var failures = new List<string>();
-        ScanSink("logs", logs.Entries.SelectMany(entry => entry.Texts), fragments, failures);
+        ScanSink("logs", world.Logs.Entries.SelectMany(entry => entry.Texts), fragments, failures);
         ScanSink("traces/metrics", telemetry.Values, fragments, failures);
         ScanSink("sql statements", world.SqlStatements(), fragments, failures);
         foreach (var table in new[] { "security_event", "audit_log", "outbox", "task" })
@@ -36,6 +35,7 @@ public sealed partial class InjectionCorpusTests
         }
 
         telemetry.Values.ShouldNotBeEmpty();
+        world.Logs.Entries.ShouldNotBeEmpty();
         world.SqlStatements().ShouldNotBeEmpty();
         failures.ShouldBeEmpty(string.Join(Environment.NewLine, failures));
     }

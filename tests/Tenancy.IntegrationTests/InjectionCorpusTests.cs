@@ -36,6 +36,7 @@ public sealed partial class InjectionCorpusTests(PostgresTenancyFixture database
             ["ai_credit_entry"] = "ledger entries of the hold, settle and release",
             ["ai_transfer_intent"] = "transfer record of the call",
             ["ai_settings_use"] = "pinned AI settings of the run",
+            ["ai_spend_global"] = "platform spend total of the call",
             ["audit_log"] = "audit rows of the start and run",
             ["authoring_code_counter"] = "case code sequence",
             ["authoring_generation"] = "the run row",
@@ -57,6 +58,7 @@ public sealed partial class InjectionCorpusTests(PostgresTenancyFixture database
             ["security_event"] = "injection_attempt events",
             ["task"] = "run task row",
             ["tracker_item_link"] = "bug link on generated regression cases",
+            ["usage_ledger_entry"] = "metered usage of the model call",
         };
 
     private static readonly string[] ChecklistSurfaces =
