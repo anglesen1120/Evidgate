@@ -20,6 +20,13 @@ internal static class ApiTokenErrors
         StatusCodes.Status503ServiceUnavailable,
         Retryable: true);
 
+    /// <summary>503: the lifetime limit in force cannot be read, so no token is minted against a guess.</summary>
+    public static Error SettingsUnavailable { get; } = new(
+        ApiErrorCode.Unavailable,
+        "the token lifetime limit cannot be read; retry",
+        StatusCodes.Status503ServiceUnavailable,
+        Retryable: true);
+
     /// <summary>503: the platform-wide prefix index rejected the draw; nothing was written.</summary>
     public static Error MintingUnavailable { get; } = new(
         ApiErrorCode.Unavailable,

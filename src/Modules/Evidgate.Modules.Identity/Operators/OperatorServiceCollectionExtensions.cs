@@ -1,4 +1,6 @@
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.Modules.Identity.Login.Google;
+using Evidgate.Modules.Identity.Operators.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -35,6 +37,9 @@ internal static class OperatorServiceCollectionExtensions
         services.TryAddSingleton<OperatorSignIn>();
         services.TryAddSingleton<SupportGrantRequests>();
         services.TryAddSingleton<SupportGrantAccess>();
+        services.TryAddSingleton<IPlatformSecretProtector, PlatformSecretProtector>();
+        services.TryAddSingleton<PlatformSettingsStore>();
+        services.TryAddSingleton<PlatformSettingsAdministration>();
 
         return services;
     }

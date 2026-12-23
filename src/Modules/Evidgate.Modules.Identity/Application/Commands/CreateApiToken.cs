@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
@@ -12,12 +13,10 @@ using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Identity.Domain;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
-using Evidgate.Modules.Identity.Options;
 using Evidgate.Modules.Identity.Tokens;
 using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Identity.Application.Commands;
 
@@ -66,7 +65,7 @@ internal sealed class CreateApiTokenCommandValidator : AbstractValidator<CreateA
 
 /// <summary>
 /// Handler of <see cref="CreateApiTokenCommand"/>. Every refusal happens before the row exists, in this
-/// order: key material configured, expiry bounds, permission set known, deny set, then the creator's own
+/// order: key material configured, lifetime limit readable, expiry bounds, permission set known, deny set, then the creator's own
 /// effective set. The escalation check asks <see cref="ICallerPermissionSet"/> — the same join the C2 gate
 /// evaluates — so a token can never hold what the next request would refuse its creator. That one answer also
 /// carries the caller's active membership, which is what the row records: <c>created_by</c> is
@@ -82,7 +81,7 @@ internal sealed class CreateApiTokenCommandHandler(
     IRequestPrincipalAccessor principals,
     ICallerPermissionSet callerPermissions,
     CiSecrets secrets,
-    IOptions<ApiTokenOptions> options,
+    IPlatformSettings settings,
     TimeProvider clock,
     IAuditTrail audit)
     : ICommandHandler<CreateApiTokenCommand, Result<ApiTokenCreatedResponse>>
@@ -94,7 +93,7 @@ internal sealed class CreateApiTokenCommandHandler(
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Identity, nameof(CreateApiTokenCommand));
 
-        if (Validate(command) is { } invalid)
+        if (await ValidateAsync(command, cancellationToken).ConfigureAwait(false) is { } invalid)
         {
             return Result.Failure<ApiTokenCreatedResponse>(invalid);
         }
@@ -135,7 +134,7 @@ internal sealed class CreateApiTokenCommandHandler(
     }
 
     /// <summary>The first refusal among key material, expiry bounds and the permission set, or null.</summary>
-    private Error? Validate(CreateApiTokenCommand command)
+    private async ValueTask<Error?> ValidateAsync(CreateApiTokenCommand command, CancellationToken cancellationToken)
     {
         if (!secrets.CanHash)
         {
@@ -147,7 +146,14 @@ internal sealed class CreateApiTokenCommandHandler(
             return ApiTokenErrors.Expiry("required", "expires_at is required: a token always expires");
         }
 
-        return ExpiryError(expiresAt, clock.GetUtcNow(), options.Value.MaxLifetimeDays)
+        // The limit in force now: a lowered maximum must bind the very next token, so an unreadable one refuses.
+        var limits = await settings.RequireFreshAsync(ApiTokenSettings.Group, cancellationToken).ConfigureAwait(false);
+        if (limits is null)
+        {
+            return ApiTokenErrors.SettingsUnavailable;
+        }
+
+        return ExpiryError(expiresAt, clock.GetUtcNow(), limits.GetInt32(ApiTokenSettings.MaxLifetimeDays))
             ?? PermissionError(command.Permissions ?? []);
     }
 
