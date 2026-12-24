@@ -105,6 +105,33 @@ public sealed class TenantDirectoryPagingTests(DatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task Directory_DeletedOrganizationsInsideAndAtTheEdgeOfAPage_NeverShortenAPage()
+    {
+        await using var dedicated = await fixture.CreateDedicatedAsync(Token);
+        using var host = CreateHost(dedicated);
+        await SeedOrganizationsAsync(
+            host, (1, "deleted"), (2, "active"), (3, "deleted"), (4, "suspended"), (5, "deleted"), (6, "active"),
+            (7, "deleted"));
+        var subject = "op-dir-gaps-" + Guid.CreateVersion7().ToString("N");
+        var (client, signed) = await OperatorHttpSupportHelpers.SignInOperatorAsync(host, subject);
+
+        var first = await GetOrgsAsync(client, signed, "?limit=2");
+        AssertDirectoryPageShape(first);
+        first.ItemIds.ShouldBe([Id(2).ToString("D"), Id(4).ToString("D")]);
+        first.NextCursor.ShouldNotBeNull();
+
+        var second = await GetOrgsAsync(client, signed, "?limit=2&cursor=" + Uri.EscapeDataString(first.NextCursor!));
+        AssertDirectoryPageShape(second);
+        second.ItemIds.ShouldBe([Id(6).ToString("D")]);
+        second.NextCursor.ShouldBeNull();
+
+        // A page that the listed organizations fill exactly carries no cursor, although deleted rows follow it.
+        var exact = await GetOrgsAsync(client, signed, "?limit=3");
+        exact.ItemIds.ShouldBe([Id(2).ToString("D"), Id(4).ToString("D"), Id(6).ToString("D")]);
+        exact.NextCursor.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Directory_PageSizeOne_WalksEveryActiveOrganization()
     {
         await using var dedicated = await fixture.CreateDedicatedAsync(Token);
