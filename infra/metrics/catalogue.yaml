@@ -70,6 +70,24 @@ entries:
     labels: []
     source: src/BuildingBlocks/Persistence/Tasks/TaskClaimer.Metrics.cs
 
+  - id: parse_queue_wait
+    instrument: evidgate_parse_queue_wait_seconds
+    meter: evidgate
+    kind: histogram
+    unit: s
+    description: Seconds a parse-queue task waited from its available_at to the claim that started it, recorded once per claimed row of the parse queue (database time, never below zero). The p95 is the parse-queue wait alerted on. It carries no label, so no org, file or tier is a series; a tenant_tier label does not exist because no tier exists.
+    labels: []
+    source: src/BuildingBlocks/Persistence/Tasks/TaskClaimer.Metrics.cs
+
+  - id: parse_slots_in_use
+    instrument: evidgate_parse_slots_in_use
+    meter: evidgate
+    kind: observable_gauge
+    unit: '{slot}'
+    description: Parse-queue task attempts running in this process right now. Each Worker reports its own value, and the series sum across Workers is the slots in use; a value pinned at the Slots setting while the wait histogram rises means the queue needs more slots or Workers.
+    labels: []
+    source: src/BuildingBlocks/Persistence/Tasks/TaskConsumer.ParseQueue.cs
+
   - id: outbox_undispatched
     instrument: outbox_undispatched
     meter: evidgate

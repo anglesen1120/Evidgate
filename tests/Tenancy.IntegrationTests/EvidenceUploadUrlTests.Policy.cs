@@ -139,6 +139,22 @@ public sealed partial class EvidenceUploadUrlTests
         accepted.Status.ShouldBe(HttpStatusCode.OK, accepted.ErrorMessage);
     }
 
+    /// <summary>PDF and WebP have sniff signatures for requirement uploads; a report never admits them.</summary>
+    [Theory]
+    [InlineData("application/pdf")]
+    [InlineData("image/webp")]
+    public async Task UploadUrl_RawReport_DocumentOrImageType_422(string mediaType)
+    {
+        await using var world = await StartAsync(Writer());
+        var runId = await SeedRunAsync(world, ExecutionKey);
+
+        var refused = await UploadUrlAsync(world, Body(runId, kind: "raw_report", mediaType: mediaType), NewKey());
+
+        refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, refused.ErrorMessage);
+        refused.ErrorCode.ShouldBe("media_type_not_allowed");
+        (await ArtifactRowsAsync(world)).ShouldBe(0);
+    }
+
     [Fact]
     public async Task UploadUrl_TooLarge_413()
     {

@@ -62,6 +62,8 @@ public sealed class TaskQueueSchemaTests
             "task_idem_uq",
             "task_open_org_idx",
             "task_parse_artifact_idx",
+            "task_parse_served_idx",
+            "task_parse_waiting_idx",
             "task_pkey",
             "task_terminal_idx",
         ]);

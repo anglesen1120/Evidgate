@@ -87,7 +87,7 @@ public interface IObjectStorage
     /// peak is about one copy of the artifact.
     /// <para>
     /// The read fails closed on a longer object: an object above <paramref name="maxBytes"/> throws
-    /// <see cref="InvalidOperationException"/> instead of answering a truncated array, because a truncated report is
+    /// <see cref="ObjectTooLargeException"/> instead of answering a truncated array, because a truncated report is
     /// a different document and must never be parsed as if it were the stored one.
     /// </para>
     /// <para>
@@ -104,7 +104,7 @@ public interface IObjectStorage
     /// <param name="cancellationToken">Cancels the call.</param>
     /// <returns>The whole object, or <see langword="null"/> when it is absent.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxBytes"/> is below 1 or above the cap.</exception>
-    /// <exception cref="InvalidOperationException">The stored object is larger than <paramref name="maxBytes"/>.</exception>
+    /// <exception cref="ObjectTooLargeException">The stored object is larger than <paramref name="maxBytes"/>.</exception>
     /// <exception cref="ObjectStorageException">The store refused the read.</exception>
     Task<byte[]?> GetAsync(string objectKey, long maxBytes, CancellationToken cancellationToken);
 

@@ -15,6 +15,11 @@ public sealed partial class TaskClaimer
         unit: TaskQueueMetrics.LeaseLostUnit,
         description: TaskQueueMetrics.LeaseLostDescription);
 
+    private static readonly Histogram<double> ParseWait = Meter.CreateHistogram<double>(
+        TaskQueueMetrics.ParseWaitHistogramName,
+        unit: TaskQueueMetrics.ParseWaitUnit,
+        description: TaskQueueMetrics.ParseWaitDescription);
+
     /// <summary>
     /// Counts the leases a committed reclaim found expired: requeued rows plus the rows that had used
     /// every attempt and went to <c>dead_letter</c>. Nothing is counted for a rolled-back reclaim.
@@ -27,6 +32,25 @@ public sealed partial class TaskClaimer
         if (lost > 0)
         {
             LeaseLosses.Add(lost);
+        }
+    }
+
+    /// <summary>
+    /// Records the wait of every row a committed fair claim of the parse queue took. The wait is read from the
+    /// row's own database stamps: the lease deadline the claim stamped less the lease length is the claim instant,
+    /// less <c>available_at</c>, both database time, so no host clock enters it. A negative wait (clock skew between
+    /// statements cannot make it large) is clamped to zero. No label is attached: an org id would cardinality-explode
+    /// the metric and name a tenant in it.
+    /// </summary>
+    /// <param name="rows">Rows the fair claim returned.</param>
+    private void RecordParseWait(IReadOnlyList<TaskClaim> rows)
+    {
+        var lease = TimeSpan.FromSeconds(_visibilityTimeoutSeconds);
+
+        foreach (var row in rows)
+        {
+            var wait = row.LockedUntil - lease - row.AvailableAt;
+            ParseWait.Record(wait > TimeSpan.Zero ? wait.TotalSeconds : 0);
         }
     }
 }

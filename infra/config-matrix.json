@@ -3337,6 +3337,52 @@
       "note": "the directory each run's private 0700 temp directory is created under, removed recursively on every path (06.3.6-T1.3); option default empty, which means the OS temp directory. No environment sets it: the worker's chiseled image has one writable temp directory (env TMPDIR), and a per-environment root would only be a second place to forget to clean."
     },
     {
+      "key": "EVIDGATE__PARSE__PERORGCONCURRENCY",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {
+        "min": 1,
+        "max": 64
+      },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "the most parse-queue rows one org may hold with a live lease across all workers; option default 2, [Range(1, 64)] and a value outside it refuses the Worker's start. It is the fairness cap: one org's backlog never takes more than its cap of the slots, and an org alone still gets only its cap. With slots below the cap, the cap is reached only when several workers claim at once. No environment sets it."
+    },
+    {
+      "key": "EVIDGATE__PARSE__SLOTS",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {
+        "min": 1,
+        "max": 64
+      },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "how many parse-queue tasks one worker runs at once, the queue's own concurrency; option default 1 (the per-queue concurrency before the fair claim), [Range(1, 64)] and a value outside it refuses the Worker's start. Total slots are this value summed over the Workers running the parse queue; a worker runs at most this many parse attempts, so raising it is the tuning knob when the p95 wait alert fires. No environment sets it."
+    },
+    {
       "key": "EVIDGATE_APP_PASSWORD",
       "scope": "dev-stack",
       "consumers": ["dev-stack"],

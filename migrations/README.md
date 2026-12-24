@@ -1697,3 +1697,8 @@ environment revisions, memberships and project they reference.
 
 - `0184` adds `evidgate.support_grant_relinquish(bytea[], uuid, text, text)` (EXECUTE: `evidgate_operator_auth` only): the session's own grant ends under a row lock, writing one `support_grant.revoke` audit row and one `support_access` `revoked` event, no mail and no outbox row; an ended or expired grant returns its state and writes nothing. `evidgate.support_read_record` is re-created from `0158` with the same signature, owner and grantee, adding `period` to the audit metadata of a `usage_summary` read.
 - Locks: `create or replace` takes no table lock; the grant row is locked `FOR NO KEY UPDATE` before the audit chain's advisory lock, because `FOR UPDATE` conflicts with the key lock a plan assignment's foreign key takes while it holds that advisory lock, with `lock_timeout` 2 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0184`. Deploy: the migrator before the API of this change. Rollback: roll the applications back first, then as the file header lists.
+
+## Notes on the parse claim indexes (`0188`)
+
+- `0188` adds two partial indexes on `public.task` for `queue = 'parse'` rows only: `task_parse_waiting_idx` and `task_parse_served_idx`. No column, grant or policy changes, so the running version is unaffected (expand only).
+- Locks: `create index` (not `CONCURRENTLY`, DbUp runs it in a transaction) takes SHARE on `public.task` and blocks writes while each index scans the table once; `lock_timeout` 5 s.

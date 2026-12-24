@@ -88,9 +88,9 @@
   },
   {
     "file": "media_pdf.pdf",
-    "guard": "complete-media-sniff — a real PDF signature is still outside the table, so the object is refused fail-closed",
+    "guard": "complete-media-sniff — PDF bytes declared as a zip contradict the declared type's signature and are refused",
     "driven_through": "ArtifactCompletionVerifier (complete path)",
-    "declared_media_type": "application/pdf",
+    "declared_media_type": "application/zip",
     "expected_failure_code": "media_type_mismatch"
   },
   {
@@ -102,9 +102,9 @@
   },
   {
     "file": "media_webp.webp",
-    "guard": "complete-media-sniff — a real WebP signature is outside the table and refused",
+    "guard": "complete-media-sniff — WebP bytes declared as a PNG contradict the declared type's signature and are refused",
     "driven_through": "ArtifactCompletionVerifier (complete path)",
-    "declared_media_type": "image/webp",
+    "declared_media_type": "image/png",
     "expected_failure_code": "media_type_mismatch"
   },
   {
