@@ -67,6 +67,21 @@ public sealed class RequestBodyLimitTests
         Assert.NotEqual(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public async Task Case_Registration_Body_Is_Refused_413_Only_Over_16_MiB(int over, bool refused)
+    {
+        await using var factory = new EvidgateApiFactory(DeadConnectionString);
+        using var client = factory.CreateClient();
+
+        using var content = new StringContent(new string(' ', (16 * 1024 * 1024) + over), Encoding.UTF8, "application/json");
+        using var response = await client.PostAsync(
+            $"/v1/projects/{Guid.NewGuid()}/case-registrations", content, TestContext.Current.CancellationToken);
+
+        Assert.Equal(refused, response.StatusCode == HttpStatusCode.RequestEntityTooLarge);
+    }
+
     [Fact]
     public async Task Environment_Revision_Over_The_Contract_Limit_Is_Refused_413()
     {

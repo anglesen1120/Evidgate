@@ -234,8 +234,14 @@ public sealed class IsolationProject
     /// <summary>The inputs the project's generated scripts were registered from, over <see cref="ManualRunApprovedCaseId"/>.</summary>
     public required ScriptRegistration ScriptRegistration { get; init; }
 
-    /// <summary>Two registered generated scripts (<c>{s}</c>).</summary>
+    /// <summary>Two registered generated scripts with an unbound step (<c>{s}</c>).</summary>
     public required IReadOnlyList<Guid> GeneratedScriptIds { get; init; }
+
+    /// <summary>A third generated script whose one step is bound, so approval succeeds (<c>{s}</c> of the approve probe).</summary>
+    public required Guid ApprovableScriptId { get; init; }
+
+    /// <summary>The stored content hash of <see cref="ApprovableScriptId"/>, sent as the approve body.</summary>
+    public required string ApprovableContentHash { get; init; }
 
     /// <summary>The project's custom role profile (<c>{id}</c> of <c>…/role-profiles/{id}</c>), inserted by the owner connection.</summary>
     public required Guid RoleProfileId { get; init; }
@@ -1064,7 +1070,7 @@ public sealed class IsolationWorld
 
             // Seeded after the version read above: the restore control replays that newest version and drafts a case.
             var (manualRuns, manualRunCases, manualRunCase) = await SeedManualRunsAsync(project, org, admin, authoringItem).ConfigureAwait(false);
-            var (scriptRegistration, generatedScripts) = await GeneratedScriptSeed.SeedAsync(
+            var (scriptRegistration, generatedScripts, approvableScript, approvableHash) = await GeneratedScriptSeed.SeedAsync(
                 (url, body, expected) => SendAsync(HttpMethod.Post, url, admin, org, body, expected),
                 org,
                 project,
@@ -1197,6 +1203,8 @@ public sealed class IsolationWorld
                 ManualEvidenceArtifactId = manualEvidenceArtifact,
                 ScriptRegistration = scriptRegistration,
                 GeneratedScriptIds = generatedScripts,
+                ApprovableScriptId = approvableScript,
+                ApprovableContentHash = approvableHash,
                 ReportId = reportId,
                 ReportJobId = reportJobId,
                 ReportShareId = reportShareId,

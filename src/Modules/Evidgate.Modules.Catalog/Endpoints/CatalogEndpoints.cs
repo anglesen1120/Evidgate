@@ -100,6 +100,7 @@ public static class CatalogEndpoints
 
         group.MapFixtureEndpoints();
         group.MapCaseImportEndpoints();
+        group.MapCaseRegistrationEndpoints();
 
         group.MapDraftEndpoints();
 

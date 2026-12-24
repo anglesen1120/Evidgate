@@ -151,6 +151,32 @@ internal static class SuiteReadSql
          where id = @revision_id
         """;
 
+    /// <summary>The suite a manifest names, inside one project.</summary>
+    internal const string SuiteBySlug = """
+        select id, name, head_revision_id
+          from public.suite
+         where org_id = @org_id
+           and project_id = @project_id
+           and slug = @slug
+        """;
+
+    /// <summary>The authored documents of a revision a manifest does not declare, carried to the next one.</summary>
+    internal const string RevisionDocuments = """
+        select shard_strategy::text as shard_strategy, retry_policy::text as retry_policy,
+               environment_requirements::text as environment_requirements
+          from public.suite_revision
+         where org_id = @org_id
+           and id = @revision_id
+        """;
+
+    /// <summary>The revision row of each (case, content hash) pair a registration resolved.</summary>
+    internal const string CaseRevisionIds = """
+        select r.case_id, r.id
+          from jsonb_to_recordset(@rows::jsonb) as t(case_id uuid, revision_hash text)
+          join public.test_revision r
+            on r.org_id = @org_id and r.case_id = t.case_id and r.revision_hash = t.revision_hash
+        """;
+
     internal const string InsertSuite = """
         insert into public.suite (id, org_id, project_id, name, slug, platform, level, purpose)
         values (@id, @org_id, @project_id, @name, @slug, @platform, @level, @purpose)

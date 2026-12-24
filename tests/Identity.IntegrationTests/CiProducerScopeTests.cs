@@ -373,7 +373,7 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
     /// The same rule through a REAL minted token: an ingest token created on the admin
     /// route, exchanged at <c>POST /v1/ci/token</c>, presented as a bearer. The minted
     /// <c>ci_producer</c> calling <c>POST /v1/orgs/{o}/memberships</c> is 403
-    /// <c>forbidden</c>; its <c>perm</c> claim is exactly the <c>ci_producer</c> set; and
+    /// <c>forbidden</c>; its <c>perm</c> claim is the <c>ci_producer</c> set without the opt-in catalog-write codes; and
     /// the same token on the route its set covers (<c>POST /v1/projects/{p}/manifests</c>)
     /// is neither 401 nor 403.
     /// </summary>
@@ -396,10 +396,10 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
 
         var jwt = await MintAsync(client, project);
 
-        // S1: the exchange minted exactly the ci_producer set, no more and no less.
+        // S1: a default token carries the ci_producer set minus case:write and suite:write, which are opt-in.
         CiProducerJwtFactory.PermissionClaim(jwt)
             .OrderBy(code => code, StringComparer.Ordinal)
-            .ShouldBe(matrix.PermissionsOf("ci_producer"));
+            .ShouldBe(matrix.PermissionsOf("ci_producer").Except(["case:write", "suite:write"]));
 
         // The minted token calling membership:write is 403 forbidden.
         using var denied = await RouteProbe.SendAsync(

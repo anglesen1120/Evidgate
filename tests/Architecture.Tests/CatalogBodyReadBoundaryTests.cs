@@ -33,6 +33,7 @@ public sealed class CatalogBodyReadBoundaryTests
         [EndpointsDirectory + "/FixtureEndpoints.cs"] = ["CreateFixtureAsync", "CreateFixtureRevisionAsync"],
         [EndpointsDirectory + "/DraftEndpoints.cs"] = ["CreateDraftAsync", "UpdateDraftAsync"],
         [EndpointsDirectory + "/CaseImportEndpoints.cs"] = ["CreateAsync", "ResolveAsync"],
+        [EndpointsDirectory + "/CaseRegistrationEndpoints.cs"] = ["RegisterAsync"],
     };
 
     /// <summary>
@@ -57,8 +58,12 @@ public sealed class CatalogBodyReadBoundaryTests
             (["JsonSerializer.Deserialize<JsonElement>( x3"], "builds default shard, retry and environment JSON from literals"),
         [ModuleDirectory + "/Application/Queries/SuiteQueries.cs"] =
             (["JsonSerializer.Deserialize<JsonElement>( x3"], "decodes stored suite revision JSON columns for the read model"),
-        [ModuleDirectory + "/Application/Commands/SuiteCommands.cs"] =
+        [ModuleDirectory + "/Application/SuiteWriter.cs"] =
             (["JsonSerializer.Deserialize<JsonElement>( x1"], "decodes the stored variant params JSON"),
+        [ModuleDirectory + "/Application/SuiteRegistrar.cs"] =
+            (["JsonSerializer.Deserialize<JsonElement>( x1"], "decodes the head revision's stored JSON columns to carry them over"),
+        [ModuleDirectory + "/Application/SuiteManifestReader.cs"] =
+            (["JsonDocument.Parse x1"], "parses the suite manifest, a text field of an already guarded body, after converting it from YAML"),
         [ModuleDirectory + "/Domain/SidecarManifestReader.cs"] =
             (["JsonDocument.Parse x1"], "parses a repository sidecar manifest after converting it from YAML"),
         [ModuleDirectory + "/Domain/TemplateConformance.cs"] =

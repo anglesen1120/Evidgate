@@ -1,3 +1,4 @@
+using System.Globalization;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
@@ -44,6 +45,51 @@ internal static class AuthoringRequestScope
             "select id from membership where org_id = @org_id and user_id = @user_id and status = 'active' limit 1",
             new { org_id = orgId, user_id = userId },
             cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Reads the <c>If-Match</c> entity precondition from the raw header value: absent → 422 <c>/If-Match</c>
+    /// <c>required</c>, anything but a positive integer version (optionally weak and quoted) → 422 <c>/If-Match</c>
+    /// <c>invalid</c>.
+    /// </summary>
+    /// <param name="rawHeader">The raw <c>If-Match</c> header value.</param>
+    /// <param name="version">The version the caller read, on success.</param>
+    internal static Error? IfMatchVersion(string? rawHeader, out int version)
+    {
+        version = 0;
+        var raw = Unquote(rawHeader);
+
+        if (raw.Length == 0)
+        {
+            return Error.Invalid(
+                "If-Match is required: send the ETag of the entity you read (00 §9.1)",
+                [new ErrorDetail("/If-Match", "required")]);
+        }
+
+        return int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out version) && version >= 1
+            ? null
+            : Error.Invalid(
+                "If-Match must be the ETag this endpoint issued: the entity's version (00 §9.1)",
+                [new ErrorDetail("/If-Match", "invalid")]);
+    }
+
+    /// <summary>Strips a weak prefix and the surrounding quotes from an <c>If-Match</c> value.</summary>
+    /// <param name="raw">The raw header value.</param>
+    internal static string Unquote(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return string.Empty;
+        }
+
+        var value = raw.Trim();
+
+        if (value.StartsWith("W/", StringComparison.OrdinalIgnoreCase))
+        {
+            value = value[2..].TrimStart();
+        }
+
+        return value.Trim('"');
     }
 
     /// <summary>

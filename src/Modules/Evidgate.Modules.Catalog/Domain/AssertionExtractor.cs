@@ -32,6 +32,7 @@ internal static partial class AssertionExtractor
     private const int MaxArgChars = 512;
     private const int MaxSourceChars = 2 * 1024 * 1024;
     private const int MaxDepth = 64;
+    private const int MaxSubjectDepth = 4;
 
     private static readonly HashSet<string> ScriptFrameworks = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -100,6 +101,16 @@ internal static partial class AssertionExtractor
         public bool Truncated { get; init; }
 
         public bool Degraded { get; set; }
+
+        public bool Abandoned { get; private set; }
+
+        // A call that cannot be closed is scanned to the end of the file; going on would repeat that for every later
+        // call, which is quadratic in a file a customer controls.
+        public void Abandon()
+        {
+            Degraded = true;
+            Abandoned = true;
+        }
     }
 
     // ------------------------------------------------------------------ shared scanning
@@ -151,8 +162,6 @@ internal static partial class AssertionExtractor
 
                 return true;
             }
-
-            state.Degraded = true;
         }
 
         arguments = string.Empty;
@@ -160,7 +169,7 @@ internal static partial class AssertionExtractor
         return false;
     }
 
-    /// <summary>With <c>s[pos] == '('</c>, returns the text between the parentheses and moves <paramref name="pos"/> past the closing one; null when unbalanced or too deep.</summary>
+    /// <summary>With <c>s[pos] == '('</c>, returns the text between the parentheses and moves <paramref name="pos"/> past the closing one; null, with the scan abandoned, when unbalanced or too deep.</summary>
     private static string? SkipBalanced(string s, ref int pos, ScanState state)
     {
         var start = pos + 1;
@@ -197,6 +206,8 @@ internal static partial class AssertionExtractor
             {
                 if (++depth > MaxDepth)
                 {
+                    state.Abandon();
+
                     return null;
                 }
             }
@@ -213,6 +224,8 @@ internal static partial class AssertionExtractor
 
             i++;
         }
+
+        state.Abandon();
 
         return null;
     }

@@ -125,6 +125,15 @@ entries:
     labels: [outcome]
     source: src/Modules/Evidgate.Modules.Authoring/Application/Changes/ApplyAuthoringChangesCommand.cs
 
+  - id: script_revisions
+    instrument: evidgate_script_revisions_total
+    meter: evidgate
+    kind: counter
+    unit: '{revision}'
+    description: Generated script revisions stored by an approval, counted after the transaction commits. revision_state is approved; a replay or a lost race stores nothing and counts nothing. Never a script id, a case id, a hash or any script text.
+    labels: [revision_state]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Scripts.cs
+
   - id: api_token_auth_outcomes
     instrument: api_token_auth_total
     meter: evidgate
@@ -507,6 +516,33 @@ entries:
     description: Orphan objects one sweep found and could not remove. A dry run records nothing.
     labels: []
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Retention.cs
+
+  - id: catalog_registrations_total
+    instrument: evidgate_catalog_registrations_total
+    meter: evidgate
+    kind: counter
+    unit: '{request}'
+    description: CI case registration requests, by result (registered, unchanged, conflicts, refused, busy). Counted after the request's transaction ended.
+    labels: [result]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.CatalogRegistration.cs
+
+  - id: catalog_push_files
+    instrument: evidgate_catalog_push_files
+    meter: evidgate
+    kind: histogram
+    unit: '{file}'
+    description: Files of one accepted CI case registration.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.CatalogRegistration.cs
+
+  - id: catalog_push_bytes
+    instrument: evidgate_catalog_push_bytes
+    meter: evidgate
+    kind: histogram
+    unit: 'By'
+    description: Source bytes of one accepted CI case registration.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.CatalogRegistration.cs
 
   - id: storage_bytes_stored
     instrument: evidgate_storage_bytes_stored

@@ -324,6 +324,8 @@ internal sealed class RegisterGeneratedScriptCommandHandler(
             },
             cancellationToken).ConfigureAwait(false);
 
+        await TestabilityStore.MeasureAsync(db, orgId, projectId, cancellationToken).ConfigureAwait(false);
+
         Describe(projectId, request, identity.ScriptId, counts);
 
         return Result.Success(

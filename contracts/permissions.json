@@ -179,13 +179,15 @@
       "code": "ci_producer",
       "name": "CI producer",
       "kind": "service",
-      "description": "Service identity minted per CI job for exactly one project: {run:create, event:write, artifact:write, decision:read, suite:plan_read} (FR-02-7, AC4). It reads the decision of its own project's runs, so a CI gate can wait for one, and the execution plan of a suite revision of its project, so a manifest can be generated; it cannot approve, read another project or change policy, and it never holds suite:read.",
+      "description": "Service identity minted per CI job for exactly one project: {run:create, event:write, artifact:write, decision:read, suite:plan_read} (FR-02-7, AC4), plus {case:write, suite:write} only when its ingest token was created with those scopes. It reads the decision of its own project's runs, so a CI gate can wait for one, and the execution plan of a suite revision of its project, so a manifest can be generated; it cannot approve, read another project or change policy, and it never holds suite:read.",
       "permissions": [
         "artifact:write",
+        "case:write",
         "decision:read",
         "event:write",
         "run:create",
-        "suite:plan_read"
+        "suite:plan_read",
+        "suite:write"
       ]
     },
     {

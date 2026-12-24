@@ -13,7 +13,8 @@ namespace Isolation.Tests.Api;
 public sealed record ScriptRegistration(Guid Org, Guid Project, int VersionNo, string RevisionHash)
 {
     /// <summary>The register body for <paramref name="caseId"/> with <paramref name="source"/> under the marker line.</summary>
-    public JsonObject Body(Guid caseId, string source = "// isolation first\n")
+    /// <param name="bound">When true the one step is bound with a locator and a passing pre-action check, so approval is allowed.</param>
+    public JsonObject Body(Guid caseId, string source = "// isolation first\n", bool bound = false)
     {
         var marker = GeneratedScriptIdentityRules.MarkerPrefix;
         var scriptId = Derive(caseId, marker + "x\n" + source).ScriptId;
@@ -27,15 +28,32 @@ public sealed record ScriptRegistration(Guid Org, Guid Project, int VersionNo, s
             ["environment_revision_hash"] = RevisionHash,
             ["content"] = content,
             ["content_hash"] = Derive(caseId, content).ContentHash,
-            ["steps"] = new JsonArray
-            {
-                new JsonObject
-                {
-                    ["no"] = 1, ["binding_state"] = "unbound", ["reason"] = "ambiguous_match", ["source"] = "none",
-                },
-            },
+            ["steps"] = new JsonArray { bound ? BoundStep() : UnboundStep() },
         };
     }
+
+    private static JsonObject UnboundStep() => new()
+    {
+        ["no"] = 1,
+        ["binding_state"] = "unbound",
+        ["reason"] = "ambiguous_match",
+        ["source"] = "none",
+    };
+
+    private static JsonObject BoundStep() => new()
+    {
+        ["no"] = 1,
+        ["binding_state"] = "bound",
+        ["source"] = "rules",
+        ["locator"] = new JsonObject { ["strategy"] = "role", ["value"] = "button", ["name"] = "Save" },
+        ["pre_action_check"] = new JsonObject
+        {
+            ["exists"] = true,
+            ["unique"] = true,
+            ["visible"] = true,
+            ["enabled"] = true,
+        },
+    };
 
     private GeneratedScriptIdentity Derive(Guid caseId, string content) =>
         GeneratedScriptIdentityRules.Derive(
@@ -43,12 +61,13 @@ public sealed record ScriptRegistration(Guid Org, Guid Project, int VersionNo, s
 }
 
 /// <summary>
-/// Two generated scripts of the project's approved case through the context and register routes, so the list pages at
-/// limit 1 and the detail probes name a real row.
+/// Three generated scripts of the project's approved case through the context and register routes, so the list pages at
+/// limit 1 and the detail, content and approve probes name a real row. Two carry an unbound step; the third has one
+/// bound step, so the approve control has a script the server accepts (approval refuses unbound steps).
 /// </summary>
 internal static class GeneratedScriptSeed
 {
-    internal static async Task<(ScriptRegistration Registration, IReadOnlyList<Guid> ScriptIds)> SeedAsync(
+    internal static async Task<(ScriptRegistration Registration, IReadOnlyList<Guid> ScriptIds, Guid ApprovableScriptId, string ApprovableContentHash)> SeedAsync(
         Func<string, JsonObject, HttpStatusCode, Task<JsonElement>> post,
         Guid org,
         Guid project,
@@ -70,7 +89,11 @@ internal static class GeneratedScriptSeed
             ids.Add(created.GetProperty("script_id").GetGuid());
         }
 
-        return (registration, ids);
+        var approvableBody = registration.Body(caseId, "// isolation bound\n", bound: true);
+        var approvable = await post(route, approvableBody, HttpStatusCode.Created).ConfigureAwait(false);
+        var approvableHash = approvableBody["content_hash"]!.GetValue<string>();
+
+        return (registration, ids, approvable.GetProperty("script_id").GetGuid(), approvableHash);
     }
 
     internal static JsonObject ContextBody(Guid caseId) => new()

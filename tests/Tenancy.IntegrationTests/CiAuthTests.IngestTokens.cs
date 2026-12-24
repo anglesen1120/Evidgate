@@ -194,6 +194,77 @@ public sealed partial class CiAuthTests
     }
 
     [Fact]
+    public async Task IngestToken_Exchange_DefaultAndLegacyRows_NeverGainCatalogWriteScopes()
+    {
+        var (api, client, user, org, project) = await StartAsync();
+        await using var _ = api;
+        string[] defaultScopes = ["artifact:write", "decision:read", "event:write", "run:create", "suite:plan_read"];
+
+        // A token created without scopes stores and exchanges the five defaults only.
+        var created = await CreateTokenAsync(client, user, org, project);
+        created.Status.ShouldBe(HttpStatusCode.Created);
+        var id = created.Body.GetProperty("token").GetProperty("id").GetGuid();
+        (await _fixture.ScalarAsync<string>(
+            _database!,
+            $"select string_agg(scope, ',' order by scope) from public.ingest_token t, unnest(t.scopes) as scope where t.id = '{id}'"))
+            .ShouldBe("artifact:write,decision:read,event:write,run:create,suite:plan_read");
+        var exchanged = await ExchangeIngestAsync(client, created.Text("secret")!);
+        exchanged.Status.ShouldBe(HttpStatusCode.OK);
+        exchanged.Body.GetProperty("permission_set").EnumerateArray().Select(e => e.GetString()).Order(StringComparer.Ordinal)
+            .ShouldBe(defaultScopes);
+        new JsonWebToken(exchanged.Text("token")!).GetPayloadValue<string[]>("perm")
+            .Order(StringComparer.Ordinal).ShouldBe(defaultScopes);
+
+        // A row stored with the legacy five (before the catalog-write scopes existed) mints only those five.
+        var legacyCreated = await client.SendAsync(
+            HttpMethod.Post, $"/v1/projects/{project}/ingest-tokens", Admin(user, org),
+            new { name = "legacy", scopes = new List<string> { "case:write", "suite:write" } });
+        legacyCreated.Status.ShouldBe(HttpStatusCode.Created);
+        var legacyId = legacyCreated.Body.GetProperty("token").GetProperty("id").GetGuid();
+        await _fixture.ExecuteAsync(
+            _database!,
+            $"update public.ingest_token set scopes = array['artifact:write','decision:read','event:write','run:create','suite:plan_read'] where id = '{legacyId}'");
+        var legacy = await ExchangeIngestAsync(client, legacyCreated.Text("secret")!);
+        legacy.Status.ShouldBe(HttpStatusCode.OK);
+        legacy.Body.GetProperty("permission_set").EnumerateArray().Select(e => e.GetString()).Order(StringComparer.Ordinal)
+            .ShouldBe(defaultScopes);
+    }
+
+    [Fact]
+    public async Task IngestToken_OptInCatalogWriteScopes_ExchangeAndRotateCarryTheStoredPair()
+    {
+        var (api, client, user, org, project) = await StartAsync();
+        await using var _ = api;
+        string[] scopes = ["case:write", "suite:write"];
+
+        var created = await client.SendAsync(
+            HttpMethod.Post, $"/v1/projects/{project}/ingest-tokens", Admin(user, org),
+            new { name = "catalog-ci", scopes });
+        created.Status.ShouldBe(HttpStatusCode.Created);
+        var id = created.Body.GetProperty("token").GetProperty("id").GetGuid();
+        created.Body.GetProperty("token").GetProperty("scopes").EnumerateArray().Select(e => e.GetString())
+            .Order(StringComparer.Ordinal).ShouldBe(scopes);
+
+        var exchanged = await ExchangeIngestAsync(client, created.Text("secret")!);
+        exchanged.Status.ShouldBe(HttpStatusCode.OK);
+        exchanged.Body.GetProperty("permission_set").EnumerateArray().Select(e => e.GetString()).Order(StringComparer.Ordinal)
+            .ShouldBe(scopes);
+        var caller = (await api.Services.GetRequiredService<CiProducerTokens>().ValidateAsync(exchanged.Text("token")!))
+            .ShouldNotBeNull();
+        caller.Principal.ClaimedPermissions.Order(StringComparer.Ordinal).ShouldBe(scopes);
+
+        // Rotation copies the stored scopes onto the successor.
+        var rotated = await client.SendAsync(HttpMethod.Post, $"/v1/ingest-tokens/{id}/rotate", Admin(user, org));
+        rotated.Status.ShouldBe(HttpStatusCode.OK);
+        rotated.Body.GetProperty("token").GetProperty("scopes").EnumerateArray().Select(e => e.GetString())
+            .Order(StringComparer.Ordinal).ShouldBe(scopes);
+        var successor = await ExchangeIngestAsync(client, rotated.Text("secret")!);
+        successor.Status.ShouldBe(HttpStatusCode.OK);
+        successor.Body.GetProperty("permission_set").EnumerateArray().Select(e => e.GetString()).Order(StringComparer.Ordinal)
+            .ShouldBe(scopes);
+    }
+
+    [Fact]
     public async Task IngestToken_Create_ValidatesInput_AndNeedsThePermission()
     {
         var (api, client, user, org, project) = await StartAsync();

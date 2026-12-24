@@ -31,6 +31,9 @@ holds only the process-level contract.
   `exploration_failed` and `locator_policy_violation` to §5.
 - `manifests build` adds §14: build a manifest from a suite revision's execution
   plan and a Playwright list report, before `manifests upload` sends it.
+- 03.4.3-T1 adds §17: `catalog push` registers customer-owned tests and suites
+  from CI and adds the local refusal codes `catalog_tree_refused` and
+  `catalog_conflict`.
 
 Command registry: a command is one `CommandDefinition` entry — `name`
 (space-separated words, e.g. `config check`), `summary`, `requireToken`, an
@@ -320,7 +323,9 @@ position (`#n`) rather than by value, is the server contract (05.1.1, openapi
 | `playwright_unavailable`                | 3    | `generate` cannot resolve `@playwright/test` (>= 1.63) from the current working directory; the CLI never downloads a browser                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `origin_not_allowed`                    | 3    | `generate` refused a navigation, redirect, request, seed start or emitted URL outside the approved environment origin(s); nothing is written or registered                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `exploration_failed`                    | 3    | the exploration session exceeded a cap, the seed threw at runtime, or the binder returned an unusable step set; nothing is written or registered                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `locator_policy_violation`              | 3    | `generate` bound or received a locator outside the policy (XPath, `nth`, positional CSS, selector-engine prefix) or a malformed binding; nothing is written                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `locator_policy_violation`              | 3    | `generate` bound or received a locator outside the policy (XPath, `nth`, positional CSS, selector-engine prefix) or a malformed binding, or the emitted script failed the lint; nothing is written or registered                                                                                                                                                                                                                                                                                                                                                                                  |
+| `catalog_tree_refused`                  | 3    | `catalog push` refused the local tree before any token or request: a selected file is unreadable, not valid UTF-8, holds a NUL or is over a cap; a sidecar or suite manifest is not valid YAML or lacks its `cases`/`suites` list; or the body would exceed 16 MiB (§17). The message names the escaped relative path, never an absolute path, file body or token                                                                                                                                                                                                                                 |
+| `catalog_conflict`                      | 3    | `catalog push` received a 200 report with one or more case conflicts; the complete report is printed first, then the command exits 3 with this code. Other cases and suites in that request were still processed (§17)                                                                                                                                                                                                                                                                                                                                                                            |
 | `internal_error`                        | 3    | an unexpected exception; the message is redacted, and the stack is printed only under `--verbose` (also redacted)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 An uncaught exception, an unhandled rejection or a stdout/stderr `'error'`
@@ -395,6 +400,7 @@ already refused past its 1 MiB cap stays a fatal `response_too_large` there.
 | Token exchange, manifest accepted, finalize, upload-url, errors                   | small objects, well under 64 KiB | 1 MiB                              |
 | Run create (201; with `--capture-config-out` carries the `config.v1` document)    | up to 128 KiB                    | 1 MiB                              |
 | Run decision (`gate`)                                                             | under 256 KiB                    | 256 KiB (`gate` keeps its own cap) |
+| Case registration report (`catalog push`: up to 5000 entries, 100 suites)         | around 1 MiB                     | 8 MiB (`catalog push`)             |
 | `gate` non-2xx body                                                               | an error envelope                | 64 KiB, cut (`gate` keeps its own) |
 
 `gate` keeps its own readers: a decision body over 256 KiB, or a non-2xx body
@@ -414,8 +420,12 @@ network call: the length of the wire body (the gzip bytes of an event batch that
 travels compressed, the raw bytes otherwise; a buffer or typed array is counted
 by its own length without a copy, a string by its UTF-8 length) must not exceed
 the cap of its route, a value at or under the limit the server enforces for that
-route: events 1 MiB, manifests 32 MiB, run create 64 KiB, finalize 8 KiB, token
-exchange 4096 bytes, artifact upload-url 8 KiB. Only a request with no body is
+route: events 1 MiB, manifests 32 MiB, case registrations 16 MiB, run create
+64 KiB, finalize 8 KiB, token exchange 4096 bytes, artifact upload-url 8 KiB.
+`catalog push` also checks its serialized 16 MiB case-registration body against
+the same cap during local discovery and reports the local refusal
+`catalog_tree_refused` before reading a token; the generic `request_too_large`
+guard stays as the backstop. Only a request with no body is
 exempt: a present body of any length is measured, so an empty one is fine on a
 capped route and refused on a route with no cap. A body over its cap, a body of
 unmeasurable length, or a body on a route with no cap ends the command with exit
@@ -1947,7 +1957,107 @@ none`) → resolve `@playwright/test` from the current working directory
   prefix (`text=`, `role=`, `xpath=`, …) or is positional (`:nth-*`,
   `:first*`, `:last*`, `:eq(`…); a step URL that is neither empty nor a
   single-slash relative path is refused `origin_not_allowed`.
+- **Lint before write.** The emitted text is linted by
+  `@evidgate/healing-validator` before anything is written or registered. A
+  finding, or a lint that cannot run, exits 3 `locator_policy_violation`: no
+  file, no registration request, and one `detail:` line per finding (up to 20)
+  as `rule=<id> reason=<code> line=<n> column=<n> [step=<n>]`, never script text.
+  The rule ids are in
+  [`healing/validation-reasons.json`](healing/validation-reasons.json); a
+  registered script carries `lint_state: passed` as the client's claim, which the
+  server does not verify. The `Idempotency-Key` does not cover that member, so
+  registering the same script again within the key's life with a CLI that did
+  not send it gets `409 idempotency_conflict`.
 - The guide in
   [`docs/security/generate-playwright-script.md`](../docs/security/generate-playwright-script.md)
   lists the destructive-word rule, what the origin guard cannot prove and the
   emitted-code policy.
+
+## 17. Catalog push
+
+`evidgate catalog push [--root <dir>] [--commit <sha>] [--dry-run] [--json]`
+registers customer-owned tests and suites from their own CI as one content-
+idempotent `POST /v1/projects/{p}/case-registrations` request. The working tree
+never leaves CI except through the selected text files below; Evidgate has no
+access to the repository.
+
+- **Flags and commit.** `--root` defaults to the current directory; `--commit`
+  is a single 7–64 lowercase hex SHA, else `GITHUB_SHA`, else `CI_COMMIT_SHA`
+  (an empty or invalid non-empty value is refused `usage`). `--commit` is not
+  required with `--dry-run`; a real push without a resolvable commit is a
+  `usage` error before any token or request. Push commits in order (oldest
+  first): the server does not today reject an older commit applied after a
+  newer one. Repeated `--root`/`--commit` or unknown flags are `usage`.
+- **Credential and scopes.** `requireToken` is false so `--dry-run` can run
+  without any token source; a real push calls `getToken()` after local
+  discovery and sends its bearer. The token needs `case:write`, plus
+  `suite:write` when a root suite manifest is sent. A token that opted in to
+  these scopes also reaches the other case and suite write routes of its own
+  project (edit a case, its requirement reference, import mappings, create a
+  suite or a suite revision); each of them checks the token's project.
+  A 401 purges the cached token best-effort before the server error is printed; the server's closed
+  `error.code` (403 `forbidden`, 404 `not_found`, 409 `invalid_transition`,
+  413 `payload_too_large`, 422 `request_invalid` / `empty_tree` /
+  `incomplete_tree` / `cross_project_member`, 503 `unavailable`) passes through.
+  The request carries no `Idempotency-Key`; the route is content-idempotent and
+  follows the shared `replay-safe` call policy.
+- **Selected files.** Only these leave CI, in deterministic ordinal path order
+  with `/` separators: every file in the tree whose extension is one of `.ts`,
+  `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts` or `.py` and whose text
+  contains `evidgate.id`; every file named `evidgate.cases.yaml` at any depth;
+  every file a sidecar's `cases[].file` names (relative to that sidecar's
+  directory, any extension, and it must exist in the tree); and the root
+  `evidgate.suites.yaml` text, sent as the request's `suites_manifest` rather
+  than a `files[]` entry (if a sidecar explicitly lists it, the sidecar rule
+  also includes it). Other source kinds are sent only through a sidecar, as
+  whole hashed files.
+- **Walk and ignore rules.** The walk starts at `--root` and follows no
+  symlink, wherever it points; a sidecar that names a linked file is refused.
+  It skips `.git` and `node_modules` entries. A `.gitignore` in each walked directory adds rules
+  scoped to that directory and overrides its parents: comments and blank lines,
+  `!` negation, trailing `/` for directory-only rules, leading `/` anchoring,
+  `*`, `?`, `**`, backslash escapes and simple `[...]` classes are supported;
+  a POSIX class (`[[:digit:]]`), an escape inside a class, a class opening with
+  `]` or a trailing lone backslash refuses the tree. An ignored directory is
+  not entered, so a negation inside it is never read. `.gitignore` files
+  themselves are not selected unless a sidecar lists them.
+- **Local caps and refusals.** Before any token is read, a selected file is
+  refused with exit 3 `catalog_tree_refused` if it is unreadable, not valid
+  UTF-8, contains NUL, or exceeds its cap: content 2,097,152 characters; a
+  sidecar 1,048,576 characters; the suite manifest 1,048,576 characters;
+  paths 1–1024 characters with no empty, `.` or `..` segment, backslash,
+  leading/trailing slash or control/format character. A push may carry at most
+  5000 files; the suite manifest may declare at most 100 suites, 5000 members
+  per suite and 20,000 edges per suite. The serialized body must be at most
+  16,777,216 bytes. A sidecar or suite manifest that is not valid YAML or
+  lacks its `cases`/`suites` list, a sidecar naming a missing/outside file, or
+  an over-cap tree is refused locally; every refusal
+  names only the relative path (control characters escaped), never an absolute
+  path, file body or token. `.gitignore` rules are not a confidentiality
+  boundary; CI should also scope the checkout.
+- **`--dry-run`.** Selects the same tree locally, needs no token, opens no
+  connection, and exits 0. Human output is
+  `dry_run files=<n> bytes=<b> suites=<s>`, then one `file <path> bytes=<n>`
+  line per selected body file, then `suites_manifest evidgate.suites.yaml
+bytes=<n>` when present and `suite <slug>` per declared suite. `bytes` is
+  the UTF-8 byte total of the selected files plus the suite manifest. `--json`
+  prints one object:
+  `{"dry_run":true,"files":[{"path":…,"bytes":…}],"bytes":…,"suites":[…]}`
+  with `"suites_manifest":{"path":"evidgate.suites.yaml","bytes":…}` when
+  present. No file content is printed.
+- **Report and exit.** A real push prints human counts
+  (`registered=… renamed=… unchanged=… conflicts=… warnings=… missing=…
+reactivated=… revisions=… suites=…`), where `unchanged` means the case
+  identity is unchanged and `revisions` counts new content, so a changed test
+  adds to both; one `warning`/`conflict <path>
+result=<result> code=<code> message=<message>` line for each notable entry,
+  and one `suite <slug> <result> revision_no=<n> suite_id=<id>
+suite_revision_id=<id>` line plus `suite_warning <slug> <warning>` lines;
+  server text is redacted, capped and control-escaped. `--json` prints the
+  validated server report exactly once. A 200 report with `cases.conflicts > 0`
+  prints the report first, then exits 3 with `catalog_conflict`; a warning
+  still exits 0. An unusable 200 report is exit 3 `request_failed`; a response
+  over 8 MiB is `response_too_large` (§5.1). Every failure exits 3, never 1 or
+  2, with `evidgate: error <closed code>:` on stderr. Help (`--help`) names
+  commit order and the `case:write` / `suite:write` scopes in the command
+  summary.
