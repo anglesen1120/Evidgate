@@ -22,16 +22,16 @@ public sealed class PlanUsageSeedingTests(DatabaseFixture fixture)
             """
             set session_replication_role = replica;
             insert into public.usage_ledger_entry
-              (id, org_id, project_id, metric, quantity, unit, period, original_period, adjustment_of, billing_key,
-               occurred_at)
+              (id, org_id, project_id, metric, quantity, unit, period, original_period, adjustment_of, reason,
+               billing_key, occurred_at)
             values
               (@entry, @org, @project, 'results', 70, 'count', to_char(now() at time zone 'UTC', 'YYYY-MM'),
-               null, null, 'now:' || @org::text, now()),
+               null, null, null, 'now:' || @org::text, now()),
               (uuidv7(), @org, @project, 'results', 500, 'count', to_char(now() at time zone 'UTC', 'YYYY-MM'),
-               to_char((now() at time zone 'UTC') - interval '1 month', 'YYYY-MM'), null, 'late:' || @org::text,
+               to_char((now() at time zone 'UTC') - interval '1 month', 'YYYY-MM'), null, null, 'late:' || @org::text,
                now() - interval '40 days'),
               (uuidv7(), @org, @project, 'results', -5, 'count', to_char(now() at time zone 'UTC', 'YYYY-MM'),
-               null, @entry, 'fix:' || @org::text, now());
+               null, @entry, 'a correction', 'fix:' || @org::text, now());
             set session_replication_role = origin;
             """,
             ("entry", Guid.CreateVersion7()), ("org", world.Org), ("project", world.Project));
@@ -75,10 +75,11 @@ public sealed class PlanUsageSeedingTests(DatabaseFixture fixture)
             """,
             ("org", world.Org));
         var etag = await world.AssignedAsync(await world.PlanAsync(1));
+        var month = await world.ScalarAsync<string>("select to_char(now() at time zone 'UTC', 'YYYY-MM')");
         await using (var services = world.Host.Services.CreateAsyncScope())
         {
             await services.ServiceProvider.GetRequiredService<IQuotaBlockStamp>()
-                .StampAsync(world.Org, PlanTestWorld.Question(2, world.Project, null), Token);
+                .StampAsync(world.Org, PlanTestWorld.Question(2, world.Project, month), Token);
         }
 
         (await StampedAsync(world)).ShouldBe(1L, "a plan refusal is stamped");
