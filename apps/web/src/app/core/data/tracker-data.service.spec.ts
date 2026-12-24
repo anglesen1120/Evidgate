@@ -295,4 +295,39 @@ describe('TrackerDataService', () => {
   it('does not classify a value that is not an API refusal', () => {
     expect(trackerRefusalOf(new Error('bug'))).toBeNull();
   });
+
+  it('authorizes a write consent under the connection path and allowlists the URL per provider', async () => {
+    const allowed = 'https://linear.app/oauth/authorize?state=abc';
+    const read = service.authorizeWrite('p1', connectionId, 'linear');
+    const request = await takeRequest(http, at(connectionUrl + '/write-consent'));
+    expect(request.request.method).toBe('POST');
+    request.flush(
+      JSON.stringify({ authorization_url: allowed, expires_at: '2026-12-24T10:00:00Z' }),
+      { headers: JSON_HEADERS },
+    );
+    expect(await read).toEqual({
+      authorizationUrl: allowed,
+      expiresAt: '2026-12-24T10:00:00Z',
+    });
+
+    const foreign = service.authorizeWrite('p1', connectionId, 'linear');
+    const second = await takeRequest(http, at(connectionUrl + '/write-consent'));
+    second.flush(
+      JSON.stringify({
+        authorization_url: 'https://auth.atlassian.com/authorize?state=abc',
+        expires_at: '2026-12-24T10:00:00Z',
+      }),
+      { headers: JSON_HEADERS },
+    );
+    expect((await foreign).authorizationUrl).toBeNull();
+  });
+
+  it('withdraws the write consent under the Idempotency-Key and resolves on 204', async () => {
+    const done = service.withdrawWrite('p1', connectionId, 'intent-w1');
+    const request = await takeRequest(http, at(connectionUrl + '/write-consent'));
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.headers.get('Idempotency-Key')).toBe('intent-w1');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await expect(done).resolves.toBeUndefined();
+  });
 });

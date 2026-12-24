@@ -59,7 +59,9 @@ interface LinkedRow {
     CopyableIdentifierComponent,
   ],
   template: `
-    <h3 id="manual-run-latest-title" class="m-0 text-base font-semibold">{{ copy.latest }}</h3>
+    <h3 id="manual-run-latest-title" tabindex="-1" class="m-0 text-base font-semibold outline-ring">
+      {{ copy.latest }}
+    </h3>
     @if (result(); as current) {
       <app-status-pill [tone]="tones[current.status]" [label]="labels[current.status]" />
       <dl class="m-0 grid min-w-0 gap-(--eg-space-2) sm:grid-cols-2">
@@ -159,6 +161,7 @@ interface LinkedRow {
     } @else {
       <app-status-pill [tone]="tones.not_executed" [label]="labels.not_executed" />
     }
+    <ng-content />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

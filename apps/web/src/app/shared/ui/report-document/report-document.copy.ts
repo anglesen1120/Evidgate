@@ -15,6 +15,7 @@ export const REPORT_SCOPE_KINDS: Readonly<
 > = {
   feature_nodes: $localize`:@@shared.report-document.scope-feature-nodes:Feature nodes`,
   requirements: $localize`:@@shared.report-document.scope-requirements:Requirements`,
+  manual_run: $localize`:@@shared.report-document.scope-manual-run:Manual run`,
   release: $localize`:@@shared.report-document.scope-release:Release`,
 };
 

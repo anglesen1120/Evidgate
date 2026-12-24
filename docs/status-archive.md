@@ -2485,4 +2485,19 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | A console assignment resent across a grant end can read "not assigned" (13.12.4-T3.2, S773) | The outcome after a grant end comes from the last answer only: an unanswered first assignment that was applied, resent and refused `no_support_grant`, reads "not assigned"; with nothing in flight the unconfirmed banner is dropped with the grant. The catalog and the tenant's audit still hold the truth. | receiver: 13.12.5-T3 |
 | "Read the assignment" loses keyboard focus (13.12.4-T3.2, S773) | Both buttons of that name are removed by the read they start, so focus falls to the page body. | receiver: 13.12.5-T3 |
 | The usage read audit row names no period (13.12.5-T1, S776) | `GET /internal/operator/orgs/{o}/usage` writes `support.read` with the grant id, organization and time; the task file asks for grant id, target and period. The route serves the current month only, so the time gives it. A named field needs a change to `support_read_record`. | receiver: 13.12.5-T3 |
+
+## Carried rows closed by S783 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+|Report screen focus and error placement (S717)|Delta review P3, not fixed: (a) if Refresh on the report history itself answers 403, the focused button is removed and focus falls to the page body; (b) if the scope is switched while a create is pending, the `unknown_selection` message shows under the scope on screen, not the submitted one (no wrong data is sent).|receiver: 13.10.3-T5 (next change to these screens)|
+|Tracker onboarding step headings (S726)|Step 2 renders the CI panel heading and its child cards all as `h3` (design review P3). No visual effect.|receiver: 13.10.4-T9|
+| The public shared report shows a manual run scope as the raw kind (13.10.2-T6, S777) | `apps/web/src/app/features/shared-report/shared-report.page.html` has no `manual_run` label and prints the code. The signed-in builder, history and view have one. | receiver: the next report sharing task |
+| A manual case re-read can race a save (13.10.2-T6, S777) | `manual-run-records.ts`: `reread()` after an idempotency conflict clears the retry of a press made while it was reading, and saving another case drops a pending re-read or refresh without saying so. Pressing again recovers. Found in the delta review (P3). | receiver: the next manual run screen change |
+| After a mouse press the manual run Retry can sit under the result bar (13.10.2-T6, S777) | `manual-run-bar-clearance.directive.ts` scrolls only `:focus-visible` targets, so focus moved by script after a click may stay covered. Read from code, not run (delta review, P3). | receiver: the next manual run screen change |
+
+## Carried rows closed by S785 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
 | Hostile corpus memory shapes (06.3.2, from S42) | Add memory assertions/streaming or incremental validation for large hostile JSON/archive shapes; the timed mutation corpus alone does not prove a memory bound. | receiver: 06.3.6-T3.1; hand-over Notes: `plans/features/06-evidence-artifacts/06.3.6-parsers-run-in-a-resource-limited-child.md:128` |

@@ -24,8 +24,11 @@ describe('TrackerConnectionIncompletePage', () => {
       PageHarness,
     );
 
-    expect(await (await harness.heading()).text()).toBe('The connection was not completed');
-    expect(await (await harness.main()).text()).toContain('Nothing was connected.');
+    // The same page answers an expired read or write consent, so it claims neither was undone.
+    expect(await (await harness.heading()).text()).toBe('The authorisation was not completed');
+    expect(await (await harness.main()).text()).toContain(
+      'Nothing was changed; an existing connection keeps working.',
+    );
     expect(await (await harness.home()).getAttribute('href')).toBe('/');
   });
 });

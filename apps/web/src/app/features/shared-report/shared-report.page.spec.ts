@@ -106,6 +106,16 @@ describe('SharedReportPage', () => {
     expect(page.querySelector('[id^="report-download-"]')).toBeNull();
   });
 
+  it('Open_ManualRunReport_NamesTheScopeInsteadOfTheRawKind', async () => {
+    readShared.mockResolvedValue(sharedReport({ scope_kind: 'manual_run' }));
+
+    await open('/shared/report#abc_123');
+
+    const scope = page.querySelectorAll('dl > div')[1]?.textContent ?? '';
+    expect(scope).toContain('Manual run');
+    expect(main()).not.toContain('manual_run');
+  });
+
   it('Open_ReleaseReport_NamesTheScopeAndShowsItsResultsAndTheirLimit', async () => {
     const built = buildPublishedReport({
       reportId: reportId(3),

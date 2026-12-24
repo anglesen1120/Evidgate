@@ -5176,6 +5176,26 @@ export type TrackerIssueOperationDto = {
 };
 
 /**
+ * One filing of a failed result, and whether it existed before this request reserved one.
+ */
+export type TrackerIssueCreateResponse = {
+    id: string;
+    connection_id: string;
+    state: 'reserved' | 'created' | 'linked' | 'link_failed' | 'unknown' | 'refused';
+    /**
+     * Why a refused filing created nothing.
+     */
+    refusal_reason: string | null;
+    issue_key: string | null;
+    tracker_item_id: string | null;
+    reserved_at: string;
+    /**
+     * True when the filing for this connection and source already existed before this request: this call only continued it. False for the request that reserved it; a replay under the same Idempotency-Key of a filing the provider refused repeats that first answer.
+     */
+    already_filed: boolean;
+};
+
+/**
  * A Jira site or Linear team the connection's token may read.
  */
 export type TrackerResourceDto = {
@@ -11798,7 +11818,7 @@ export type CreateTrackerIssueResponses = {
     /**
      * The filing as it stands
      */
-    200: TrackerIssueOperationDto;
+    200: TrackerIssueCreateResponse;
 };
 
 export type CreateTrackerIssueResponse = CreateTrackerIssueResponses[keyof CreateTrackerIssueResponses];

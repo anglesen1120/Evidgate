@@ -50,7 +50,7 @@ internal static class AuthoringTrackerIssueEndpoints
         v1.MapPost("/projects/{p}/tracker/issues", CreateAsync)
             .WithJsonBodyLimit()
             .Accepts<TrackerIssueCreateRequest>("application/json")
-            .Produces<TrackerIssueOperationDto>(StatusCodes.Status200OK)
+            .Produces<TrackerIssueCreateResponse>(StatusCodes.Status200OK)
             .WithSummary("File one bug from a failed result, or continue the filing that already holds it");
 
         v1.MapGet("/projects/{p}/tracker/issues/{operationId}", ReadAsync)
@@ -106,7 +106,7 @@ internal static class AuthoringTrackerIssueEndpoints
     }
 
     // Provider calls sit between units of work, so this is not one mediator message (see TrackerFilingService).
-    private static async Task<Result<TrackerIssueOperationDto>> CreateAsync(
+    private static async Task<Result<TrackerIssueCreateResponse>> CreateAsync(
         Guid p, HttpContext context, CancellationToken cancellationToken)
     {
         RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
@@ -115,7 +115,7 @@ internal static class AuthoringTrackerIssueEndpoints
         var key = AuthoringEndpointSupport.IdempotencyKey(context);
         if (string.IsNullOrWhiteSpace(key) || key.Length > MaxIdempotencyKey)
         {
-            return Result.Failure<TrackerIssueOperationDto>(Error.BadRequest(
+            return Result.Failure<TrackerIssueCreateResponse>(Error.BadRequest(
                 "Idempotency-Key must be 1..128 characters",
                 [new ErrorDetail("/Idempotency-Key", string.IsNullOrWhiteSpace(key) ? "required" : "too_long")]));
         }
@@ -124,7 +124,7 @@ internal static class AuthoringTrackerIssueEndpoints
             .ConfigureAwait(false);
         if (!input.IsSuccess)
         {
-            return Result.Failure<TrackerIssueOperationDto>(input.Error!);
+            return Result.Failure<TrackerIssueCreateResponse>(input.Error!);
         }
 
         var services = context.RequestServices;
@@ -141,8 +141,8 @@ internal static class AuthoringTrackerIssueEndpoints
         }
 
         return outcome.Result.IsSuccess
-            ? Result.Success(ToDto(outcome.Result.Value, context))
-            : Result.Failure<TrackerIssueOperationDto>(outcome.Result.Error!);
+            ? Result.Success(ToCreateResponse(outcome.Result.Value, outcome.AlreadyFiled, context))
+            : Result.Failure<TrackerIssueCreateResponse>(outcome.Result.Error!);
     }
 
     private static async Task<Result<TrackerIssueOperationDto>> ReadAsync(
@@ -176,4 +176,12 @@ internal static class AuthoringTrackerIssueEndpoints
         operation.IssueKey,
         operation.TrackerItemId,
         operation.ReservedAt);
+
+    private static TrackerIssueCreateResponse ToCreateResponse(
+        TrackerIssueOperation operation, bool alreadyFiled, HttpContext context)
+    {
+        var dto = ToDto(operation, context);
+        return new(
+            dto.Id, dto.ConnectionId, dto.State, dto.RefusalReason, dto.IssueKey, dto.TrackerItemId, dto.ReservedAt, alreadyFiled);
+    }
 }

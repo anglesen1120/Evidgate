@@ -60,6 +60,13 @@ import type { ApiError } from '../../../core/http/api-error';
                 [textContent]="heading()"
               ></h4>
             }
+            @case (5) {
+              <h5
+                hlmAlertTitle
+                class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+                [textContent]="heading()"
+              ></h5>
+            }
             @default {
               <h2
                 hlmAlertTitle
@@ -84,6 +91,13 @@ import type { ApiError } from '../../../core/http/api-error';
               class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
               [textContent]="heading()"
             ></h4>
+          }
+          @case (5) {
+            <h5
+              hlmCardTitle
+              class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
+              [textContent]="heading()"
+            ></h5>
           }
           @default {
             <h2
@@ -138,7 +152,7 @@ export class ErrorPatternComponent {
    * Document heading level for the state title, so a panel embedded inside a page
    * section keeps a valid outline. Defaults to 2, the standalone render.
    */
-  readonly headingLevel = input<2 | 3 | 4>(2);
+  readonly headingLevel = input<2 | 3 | 4 | 5>(2);
   readonly retry = output<void>();
 
   // Key only the announcement to the immutable typed error, not retry state or change detection.

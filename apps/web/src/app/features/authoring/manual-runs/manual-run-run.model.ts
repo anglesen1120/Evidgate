@@ -87,6 +87,8 @@ export interface RunIo {
   readonly casePage: Map<number, number>;
   waitingForAll: boolean;
   loadSeq: number;
+  /** Counts saved results; a page read started before a save re-reads the state after it. */
+  saveSeq: number;
   /** The project of the URL the run was opened under; a run of another one is never shown. */
   projectId: string | null;
 }
@@ -134,6 +136,7 @@ export function createRunIo(): RunIo {
     casePage: new Map(),
     waitingForAll: false,
     loadSeq: 0,
+    saveSeq: 0,
     projectId: null,
   };
 }

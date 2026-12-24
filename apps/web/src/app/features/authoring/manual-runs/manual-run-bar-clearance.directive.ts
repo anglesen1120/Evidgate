@@ -10,11 +10,29 @@ const GAP = 8;
  */
 @Directive({
   selector: '[appClearOfResultBar]',
-  host: { '(focusin)': 'reveal($event.target)' },
+  host: {
+    '(focusin)': 'reveal($event.target)',
+    '(pointerdown)': 'press()',
+    '(document:pointerup)': 'release()',
+    '(document:pointercancel)': 'release()',
+  },
 })
 export class ClearOfResultBarDirective {
   private readonly column = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
+  private pressed = false;
+
+  /** A pressed button must not move under the pointer before its click lands. */
+  protected press(): void {
+    this.pressed = true;
+  }
+
+  /** The release may land outside the column. A script-moved focus then gets its clearance. */
+  protected release(): void {
+    if (!this.pressed) return;
+    this.pressed = false;
+    this.reveal(this.document.activeElement);
+  }
 
   protected reveal(target: EventTarget | null): void {
     const view = this.document.defaultView;
@@ -23,11 +41,10 @@ export class ClearOfResultBarDirective {
       const bar = this.column.querySelector<HTMLElement>('[data-bar]');
       if (!bar || !(target instanceof view.HTMLElement) || bar.contains(target)) return;
       if (target !== this.document.activeElement) return;
-      if (view.getComputedStyle(bar).position !== 'sticky') return;
+      if (this.pressed || view.getComputedStyle(bar).position !== 'sticky') return;
       const box = target.getBoundingClientRect();
       const hidden = box.bottom - bar.getBoundingClientRect().top;
-      // A pressed button must not move under the pointer before its click lands.
-      if (hidden <= 0 || !target.matches(':focus-visible')) return;
+      if (hidden <= 0) return;
       // The control's top stays below the shell's sticky topbar.
       const room =
         box.top - (Number.parseFloat(view.getComputedStyle(target).scrollMarginTop) || 0);
