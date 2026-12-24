@@ -253,7 +253,7 @@ test('the main page in vi uses the vi units', async ({ page }) => {
   await expect(nav).toHaveText('Tích hợp');
   const jira = card(page, 'jira_cloud');
   await expect(jira.locator('[data-tracker-state]')).toContainText('Đã kết nối');
-  await expect(jira.locator('[data-tracker-summary]')).toContainText('Chỉ đọc:');
+  await expect(jira.locator('[data-tracker-summary]')).toHaveText('Đã kết nối vào 01/12/2026.');
   await expect(jira.locator('[data-open-import]')).toContainText('Nhập từ Jira Cloud');
   await expect(jira.locator('[data-sync-line]')).toContainText('Đã đồng bộ');
   const linear = card(page, 'linear');

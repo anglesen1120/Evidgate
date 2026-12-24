@@ -98,7 +98,8 @@ const BUTTON_CLASS = 'max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50
     '(keydown.escape)': 'escape($event)',
   },
   template: `
-    <header hlmDialogHeader>
+    <!-- The dialog recipe only bleeds direct children; these two sit inside this component. -->
+    <header hlmDialogHeader class="-mx-(--eg-space-5)">
       <h2 hlmDialogTitle>{{ copy.title }}</h2>
     </header>
     @if (kind() === 'choose') {
@@ -192,7 +193,7 @@ const BUTTON_CLASS = 'max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50
     @if (needsWide()) {
       <p class="m-0 text-sm text-muted-foreground" data-filing-narrow>{{ copy.widerToSend }}</p>
     }
-    <footer hlmDialogFooter>
+    <footer hlmDialogFooter class="-mx-(--eg-space-5)">
       <button
         #dismiss
         hlmBtn

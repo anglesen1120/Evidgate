@@ -44,18 +44,20 @@ const DEFAULT_LIMIT = 50;
 const EXTRA_LIST_ROWS = 32;
 const EXTRA_LIST_BASE = Date.UTC(2026, 10, 1, 8, 0, 0);
 
-/** The three review sessions of the manual-run screens, each a slice of the permission catalog. */
+/** The review sessions of the manual-run screens, each a slice of the permission catalog. */
 export function manualRunPermissions(variant: string): FixtureEntry | undefined {
   const read = ['authoring:read', 'artifact:read', 'project:read', 'organization:read', 'run:read'];
   const write = [...read, 'authoring:write', 'manual_run:write', 'artifact:write'];
   const codes =
     variant === 'manual-run-write'
       ? write
-      : variant === 'manual-run-read'
-        ? read
-        : variant === 'manual-run-no-read'
-          ? ['project:read', 'organization:read']
-          : null;
+      : variant === 'manual-run-file'
+        ? [...write, 'tracker:create_issue']
+        : variant === 'manual-run-read'
+          ? read
+          : variant === 'manual-run-no-read'
+            ? ['project:read', 'organization:read']
+            : null;
   if (codes === null) return undefined;
   return {
     name: variant,
