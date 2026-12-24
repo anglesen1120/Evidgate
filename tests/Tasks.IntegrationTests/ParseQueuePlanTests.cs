@@ -16,14 +16,20 @@ public sealed partial class ParseQueueClaimTests
     /// <summary>Shared buffer accesses the fair claim may spend on the seeded shape; a scan of the backlog is far above.</summary>
     private const long BufferCeiling = 1500;
 
-    [Fact]
-    public async Task Claim_Plan_OnHundredThousandWaitingRows_UsesTheParseIndexesWithinTheBufferCeiling()
+    // A claim may run before autovacuum has looked at a burst of rows, so the plan must not depend on statistics
+    // or on the visibility map. Autovacuum is off so that each case is the state it names on every run.
+    [Theory]
+    [InlineData("")]
+    [InlineData("analyze public.task")]
+    [InlineData("vacuum (analyze) public.task")]
+    public async Task Claim_Plan_OnHundredThousandWaitingRows_UsesTheParseIndexesWithinTheBufferCeiling(string upkeep)
     {
         var database = await _fixture.CreateDatabaseAsync();
         var bigOrg = Guid.CreateVersion7();
 
         await using var ownerConnection = new NpgsqlConnection(_fixture.OwnerConnectionString(database));
         await ownerConnection.OpenAsync(Token);
+        await TaskSql.ExecuteAsync(ownerConnection, "alter table public.task set (autovacuum_enabled = false)");
 
         var big = await TaskSql.ExecuteAsync(
             ownerConnection,
@@ -64,7 +70,10 @@ public sealed partial class ParseQueueClaimTests
             ("task_type", ParseType));
         otherQueue.ShouldBe(100_000);
 
-        await TaskSql.ExecuteAsync(ownerConnection, "analyze public.task");
+        if (upkeep.Length > 0)
+        {
+            await TaskSql.ExecuteAsync(ownerConnection, upkeep);
+        }
 
         await using var workerConnection = new NpgsqlConnection(_fixture.WorkerConnectionString(database));
         await workerConnection.OpenAsync(Token);
