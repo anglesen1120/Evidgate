@@ -46,6 +46,8 @@ public sealed partial class AgentPoolTests
     [InlineData("""{"pool_key":"a_b","concurrency_cap":1}""", "/pool_key", "invalid_value")]
     [InlineData("""{"pool_key":"","concurrency_cap":1}""", "/pool_key", "invalid_value")]
     [InlineData("""{"pool_key":"a\n","concurrency_cap":1}""", "/pool_key", "invalid_value")]
+    [InlineData("""{"pool_key":"\ud800","concurrency_cap":1}""", "/pool_key", "invalid_value")]
+    [InlineData("""{"pool_key":"a\u0000","concurrency_cap":1}""", "/pool_key", "invalid_value")]
     [InlineData("""{"pool_key":"a"}""", "/concurrency_cap", "required")]
     [InlineData("""{"pool_key":"a","concurrency_cap":0}""", "/concurrency_cap", "invalid_value")]
     [InlineData("""{"pool_key":"a","concurrency_cap":101}""", "/concurrency_cap", "invalid_value")]
@@ -67,6 +69,7 @@ public sealed partial class AgentPoolTests
     [InlineData("""{}""")]
     [InlineData("""{"pool_key":"other"}""")]
     [InlineData("""{"state":"deleted"}""")]
+    [InlineData("""{"state":"\ud800"}""")]
     [InlineData("""{"project_id":"0195e0a0-0000-7000-8000-000000000000"}""")]
     [InlineData("""{"concurrency_cap":null}""")]
     [InlineData("""[]""")]
@@ -118,6 +121,39 @@ public sealed partial class AgentPoolTests
         read.Body.GetProperty("concurrency_cap").GetInt32().ShouldBe(4);
         read.ETag.ShouldBe("\"2\"");
         (await AuditCountAsync(world, "agent_pool.update")).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("0e-100000")]
+    [InlineData("0E-16383")]
+    public async Task ACapabilityNumberWithAnExponent_IsRefused_NotStored(string minor)
+    {
+        await using var world = await StartAsync();
+        var body = CreateBody("refused").Replace("\"minor\":0", $"\"minor\":{minor}", StringComparison.Ordinal);
+        body.ShouldContain(minor);
+
+        var answer = await CreateAsync(world, body);
+
+        answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, answer.ErrorMessage);
+        answer.ErrorCode.ShouldBe("capability_invalid");
+        (await PoolCountAsync(world)).ShouldBe(0);
+    }
+
+    [Theory]
+    [InlineData("\"1")]
+    [InlineData("1\"")]
+    [InlineData("\"\"1\"\"")]
+    [InlineData("\"")]
+    public async Task AnUnbalancedIfMatch_IsRefused_NotApplied(string ifMatch)
+    {
+        await using var world = await StartAsync();
+        var existing = await CreateAsync(world, CreateBody("kept"));
+        var url = world.Pool(existing.Id());
+
+        var answer = await PatchAsync(world, url, """{"concurrency_cap":4}""", ifMatch);
+
+        RoleProfileCalls.ShouldRefuse(answer, "/If-Match", "invalid");
+        (await GetAsync(world, url)).ETag.ShouldBe("\"1\"");
     }
 
     [Theory]

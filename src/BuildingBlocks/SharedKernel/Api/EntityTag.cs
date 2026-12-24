@@ -3,7 +3,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 
 namespace Evidgate.BuildingBlocks.SharedKernel.Api;
 
-/// <summary>The <c>ETag</c> of a versioned row and the <c>If-Match</c> that answers it (00 §9.1).</summary>
+/// <summary>The <c>ETag</c> of a versioned row and the <c>If-Match</c> that answers it.</summary>
 public static class EntityTag
 {
     /// <summary>The tag of <paramref name="version"/>: the number, quoted.</summary>
@@ -21,7 +21,7 @@ public static class EntityTag
         if (string.IsNullOrWhiteSpace(ifMatch))
         {
             return Error.Invalid(
-                "If-Match is required: send the ETag of the entity you read (00 §9.1)",
+                "If-Match is required: send the ETag of the entity you read",
                 [new ErrorDetail("/If-Match", "required")]);
         }
 
@@ -31,10 +31,15 @@ public static class EntityTag
             value = value[2..];
         }
 
-        return int.TryParse(value.Trim('"'), NumberStyles.None, CultureInfo.InvariantCulture, out version) && version >= 1
+        if (value is ['"', .., '"'])
+        {
+            value = value[1..^1];
+        }
+
+        return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out version) && version >= 1
             ? null
             : Error.Invalid(
-                "If-Match must be the ETag this endpoint issued: the entity's version (00 §9.1)",
+                "If-Match must be the ETag this endpoint issued: the entity's version",
                 [new ErrorDetail("/If-Match", "invalid")]);
     }
 }

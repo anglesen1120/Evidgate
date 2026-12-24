@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Releases;
 using Evidgate.Modules.Orchestrator.Domain;
@@ -70,7 +71,7 @@ internal static class AgentPoolBody
         string? poolKey = null;
         if (root.TryGetProperty("pool_key", out var keyElement))
         {
-            poolKey = keyElement.ValueKind == JsonValueKind.String ? keyElement.GetString() : null;
+            poolKey = Text(keyElement);
             if (!AgentPoolRules.IsPoolKey(poolKey))
             {
                 return (null, Invalid("/pool_key", "invalid_value"));
@@ -101,7 +102,7 @@ internal static class AgentPoolBody
         string? state = null;
         if (root.TryGetProperty("state", out var stateElement))
         {
-            state = stateElement.ValueKind == JsonValueKind.String ? stateElement.GetString() : null;
+            state = Text(stateElement);
             if (!AgentPoolRules.IsState(state))
             {
                 return (null, Invalid("/state", "invalid_value"));
@@ -137,13 +138,39 @@ internal static class AgentPoolBody
             return read.Error;
         }
 
-        return read.Value.Mode == AdapterMode.Full
-            ? null
-            : Error.Unprocessable(
+        if (read.Value.Mode != AdapterMode.Full)
+        {
+            return Error.Unprocessable(
                 ApiErrorCode.CapabilityInvalid,
                 "an ingest_only adapter executes no job, so it cannot describe a pool",
                 [new ErrorDetail(CapabilityPath + "/mode", "invalid_value")]);
+        }
+
+        return HasExponent(element)
+            ? Error.Unprocessable(
+                ApiErrorCode.CapabilityInvalid,
+                "write the capability's numbers without an exponent",
+                [new ErrorDetail(CapabilityPath, "invalid_value")])
+            : null;
     }
+
+    /// <summary>
+    /// The document is stored as sent, and jsonb writes a number out in full: a short exponent form can overflow its
+    /// numeric type or grow past the column's size check. Every occurrence of a repeated member is walked.
+    /// </summary>
+    private static bool HasExponent(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Number => element.GetRawText().AsSpan().ContainsAny('e', 'E'),
+        JsonValueKind.Object => element.EnumerateObject().Any(member => HasExponent(member.Value)),
+        JsonValueKind.Array => element.EnumerateArray().Any(HasExponent),
+        _ => false,
+    };
+
+    /// <summary>A member's text; null for a non-string and for an escape that cannot be read or stored.</summary>
+    private static string? Text(JsonElement element) =>
+        element.ValueKind == JsonValueKind.String && !UnstorableJsonText.HasUnstorableText(element)
+            ? element.GetString()
+            : null;
 
     private static Error Invalid(string path, string reason) =>
         Error.Invalid("the agent pool body is not valid", [new ErrorDetail(path, reason)]);

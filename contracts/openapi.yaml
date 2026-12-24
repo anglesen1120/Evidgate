@@ -7761,7 +7761,7 @@ paths:
       summary: The organization's agent pools, oldest first
       description: >-
         Requires `agent_pool:read`. A user session only: an API, CI or ingest token is refused. Disabled pools are
-        listed with their `state`. Another organization's id is 404.
+        listed with their `state`. Naming an organization you are not a member of is 403.
       x-permission: agent_pool:read
       x-version: v1
       parameters:
@@ -7811,8 +7811,8 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AgentPoolCreateRequest'
+              schema:
+                $ref: '#/components/schemas/AgentPoolCreateRequest'
       responses:
         '201':
           description: Pool created
@@ -7825,6 +7825,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AgentPoolDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -7912,6 +7914,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AgentPoolDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

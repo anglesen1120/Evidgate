@@ -2399,7 +2399,7 @@ export const getUsageLedger = <ThrowOnError extends boolean = false>(options: Op
 /**
  * The organization's agent pools, oldest first
  *
- * Requires `agent_pool:read`. A user session only: an API, CI or ingest token is refused. Disabled pools are listed with their `state`. Another organization's id is 404.
+ * Requires `agent_pool:read`. A user session only: an API, CI or ingest token is refused. Disabled pools are listed with their `state`. Naming an organization you are not a member of is 403.
  */
 export const listAgentPools = <ThrowOnError extends boolean = false>(options: Options<ListAgentPoolsData, ThrowOnError>): RequestResult<ListAgentPoolsResponses, ListAgentPoolsErrors, ThrowOnError> => (options.client ?? client).get<ListAgentPoolsResponses, ListAgentPoolsErrors, ThrowOnError>({
     security: [{
