@@ -118,6 +118,9 @@ public sealed class ObjectStorageBoundedReadTests
     {
         private readonly Queue<byte[]> _chunks;
 
+        // What a short caller buffer did not take stays for the next read, as a real body would.
+        private byte[] _rest = [];
+
         public ScriptedReadStream(IEnumerable<byte[]> chunks) => _chunks = new Queue<byte[]>(chunks);
 
         public bool Disposed { get; private set; }
@@ -141,9 +144,10 @@ public sealed class ObjectStorageBoundedReadTests
 
         public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
         {
-            var chunk = _chunks.Count > 0 ? _chunks.Dequeue() : [];
+            var chunk = _rest.Length > 0 ? _rest : _chunks.Count > 0 ? _chunks.Dequeue() : [];
             var take = Math.Min(buffer.Length, chunk.Length);
             chunk.AsSpan(0, take).CopyTo(buffer.Span);
+            _rest = chunk[take..];
 
             return ValueTask.FromResult(take);
         }

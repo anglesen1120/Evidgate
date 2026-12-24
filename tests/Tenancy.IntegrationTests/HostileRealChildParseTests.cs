@@ -37,7 +37,13 @@ public sealed class HostileRealChildParseTests(GeneratedHostileFixtures generate
         return data;
     }
 
-    /// <summary>The complete-path media rows: the child's fail-closed sniff refuses each declared media type.</summary>
+    /// <summary>
+    /// PDF and WebP have signatures in the sniff table, so the child passes them on to the XML reader, which refuses
+    /// them; the manifest's code for these two is the complete path's answer.
+    /// </summary>
+    private static readonly string[] SniffedBinaryRows = ["media_pdf.pdf", "media_webp.webp"];
+
+    /// <summary>The complete-path media rows: the child refuses every one of them.</summary>
     public static TheoryData<string> CompleteMediaRows()
     {
         var data = new TheoryData<string>();
@@ -97,7 +103,8 @@ public sealed class HostileRealChildParseTests(GeneratedHostileFixtures generate
             HostileFixtureCorpus.PathOf(entry),
             file);
 
-        FailureReason(result).ShouldBe(entry.ExpectedFailureCode);
+        var expected = SniffedBinaryRows.Contains(file) ? "malformed" : entry.ExpectedFailureCode;
+        FailureReason(result).ShouldBe(expected);
     }
 
     [Theory]

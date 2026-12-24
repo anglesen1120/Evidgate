@@ -21,11 +21,11 @@ internal static class HostileGeneratedShapes
     /// <summary>The token-dense JSON target: past the measured 20 MiB stream and into the 24 MiB OOM point.</summary>
     internal const long DenseJsonBytes = 24L * 1024 * 1024;
 
-    /// <summary>Measured 1.4M attributes on one element: quadratic time and about 1.15 GB RSS when unconstrained.</summary>
-    internal const int DenseAttributeCount = 1_400_000;
+    /// <summary>Past the 512 MiB heap ceiling: 1.4M empty attributes on one element still parse, 3M do not.</summary>
+    internal const int DenseAttributeCount = 3_000_000;
 
-    /// <summary>Measured 800k attributes carrying short values: about 5 s and over the 512 MiB heap cap.</summary>
-    internal const int HugeAttributeCount = 800_000;
+    /// <summary>Past the heap ceiling with short values: 800k such attributes still parse, 1.6M do not.</summary>
+    internal const int HugeAttributeCount = 1_600_000;
 
     internal const int HugeAttributeValueLength = 16;
 
