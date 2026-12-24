@@ -27,9 +27,7 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
         [("GET", "/v1/auth/oidc/{provider}/start")] = "pre-tenant federated login start",
         [("GET", "/v1/auth/providers")] = "pre-tenant provider list",
         [("GET", "/v1/auth/sessions")] = "pre-tenant session read",
-        [("GET", "/v1/me")] = "the caller's own profile: needs a caller, no tenant",
         [("GET", "/v1/shared-report")] = "anonymous report share: the share token is the credential",
-        [("PATCH", "/v1/me")] = "the caller's own profile: needs a caller, no tenant",
         [("POST", "/v1/agents/token")] = "the pre-tenant agent exchange itself",
         [("POST", "/v1/auth/invite-token")] = "pre-tenant invite token",
         [("POST", "/v1/auth/link/confirm")] = "pre-tenant link confirm",
@@ -114,7 +112,7 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
             ("run event ingest", Single(served, route => route.Method == "POST" && route.Template == "/v1/runs/{r}/events")),
             ("artifact upload", Single(served, route => route.Method == "POST" && route.Template == "/v1/artifacts/upload-url")),
             ("run decision", Single(served, route => route.Method == "GET" && route.Template == "/v1/runs/{r}/decision")),
-            ("policy write", Single(served, route => route.Permission == "policy:write" && route.Method != "GET")),
+            ("policy write", Single(served, route => route.Method == "POST" && route.Template == "/v1/projects/{p}/policies")),
             ("healing approve", Single(served, route =>
                 route.Method == "POST" && route.Template == "/v1/orgs/{o}/healing/optin-requests/{id}/approve")),
             ("project write", Single(served, route => route.Method == "PATCH" && route.Template == "/v1/projects/{p}")),

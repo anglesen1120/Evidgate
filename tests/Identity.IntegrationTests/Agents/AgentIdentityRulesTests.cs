@@ -34,7 +34,7 @@ public sealed class AgentIdentityRulesTests(DatabaseFixture fixture) : Catalogue
 
         await ShouldRefuseAsync(
             "update public.service_identity set public_key = @value where id = @id",
-            [("value", new byte[91]), ("id", active)], "service_identity_immutable");
+            [("value", Enumerable.Repeat((byte)1, 91).ToArray()), ("id", active)], "service_identity_immutable");
         await ShouldRefuseAsync(
             "update public.service_identity set pool_id = @value where id = @id",
             [("value", otherPool), ("id", active)], "service_identity_immutable");
@@ -82,8 +82,8 @@ public sealed class AgentIdentityRulesTests(DatabaseFixture fixture) : Catalogue
 
         var active = await AgentTestHarness.ScalarAsync<long>(
             Fixture,
-            "select count(*) from public.service_identity where org_id = @org and revoked_at is null and expires_at > now()",
-            Token, ("org", org));
+            "select count(*) from public.service_identity where org_id = @org and revoked_at is null and expires_at > @now",
+            Token, ("org", org), ("now", AgentTestHarness.FixedNow));
         active.ShouldBe(200);
 
         using var over = await AgentTestHarness.SendAsync(
@@ -105,16 +105,17 @@ public sealed class AgentIdentityRulesTests(DatabaseFixture fixture) : Catalogue
             """
             insert into public.service_identity
                 (id, org_id, pool_id, name, public_key, expires_at, revoked_at, created_by, created_at)
-            select gen_random_uuid(), @org, @pool, 'expired-' || i, @key, now() - interval '1 hour',
-                   null, @created_by, now() - interval '2 days'
+            select gen_random_uuid(), @org, @pool, 'expired-' || i, @key, @now - interval '1 hour',
+                   null, @created_by, @now - interval '2 days'
               from generate_series(1, 3) i
             union all
-            select gen_random_uuid(), @org, @pool, 'revoked-' || i, @key, now() + interval '30 days',
-                   now() - interval '1 hour', @created_by, now() - interval '2 days'
+            select gen_random_uuid(), @org, @pool, 'revoked-' || i, @key, @now + interval '30 days',
+                   @now - interval '1 hour', @created_by, @now - interval '2 days'
               from generate_series(1, 3) i
             """,
             Token,
-            ("org", org), ("pool", pool), ("key", new byte[91]), ("created_by", membership));
+            ("org", org), ("pool", pool), ("key", new byte[91]), ("created_by", membership),
+            ("now", AgentTestHarness.FixedNow));
         var clock = AgentTestHarness.Clock();
         await using var host = AgentTestHarness.Host(Fixture, Keys, org, project, admin, clock);
         using var client = host.CreateClient();

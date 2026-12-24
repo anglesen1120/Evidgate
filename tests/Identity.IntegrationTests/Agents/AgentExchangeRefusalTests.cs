@@ -34,6 +34,8 @@ public sealed class AgentExchangeRefusalTests(DatabaseFixture fixture) : Catalog
         "wrong-subject",
         "unknown-identity",
         "body-over-limit",
+        "assertion-over-limit",
+        "encrypted-shape",
         "not-json",
         "missing-assertion",
     ];
@@ -170,6 +172,12 @@ public sealed class AgentExchangeRefusalTests(DatabaseFixture fixture) : Catalog
             "expired" => Signed(key, ExpiredClaims(created.Id, now)),
             "wrong-subject" => Signed(key, WithClaim(created.Id, now, "sub", Guid.CreateVersion7().ToString("D"))),
             "unknown-identity" => AgentTestHarness.SignAssertion(key, Guid.CreateVersion7(), now),
+            // Correctly signed and inside the body limit: only the assertion length refuses it.
+            "assertion-over-limit" => Signed(key, WithClaim(created.Id, now, "pad", new string('a', 2048))),
+            // Five segments with an ES256 header: it parses as an encrypted token, which carries no claims.
+            "encrypted-shape" => AgentTestHarness.RawJwt(
+                new Dictionary<string, object?>(StringComparer.Ordinal) { ["alg"] = "ES256", ["enc"] = "A256GCM" },
+                AgentTestHarness.Claims(created.Id, now)).Split('.')[0] + ".AAAA.AAAA.AAAA.AAAA",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "unknown refusal case"),
         };
 

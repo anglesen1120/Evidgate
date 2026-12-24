@@ -120,7 +120,9 @@ internal static class AgentAssertion
 
         try
         {
-            return new JsonWebToken(assertion);
+            // A five-part (encrypted) token has no readable claims, so it is not an assertion.
+            var jwt = new JsonWebToken(assertion);
+            return jwt.IsEncrypted ? null : jwt;
         }
         catch (Exception exception) when (exception is ArgumentException or SecurityTokenException or JsonException)
         {

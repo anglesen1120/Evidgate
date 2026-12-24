@@ -39,7 +39,7 @@ public sealed class AgentEnrolmentTests(DatabaseFixture fixture) : CatalogueTest
             cancellationToken: Token);
         var body = await response.Content.ReadAsStringAsync(Token);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, body);
-        response.Headers.CacheControl?.NoStore.ShouldBeTrue("the answer holds a private key and is never cached");
+        response.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue("the answer holds a private key and is never cached");
 
         var created = JsonSerializer.Deserialize<ServiceIdentityCreatedResponse>(body, AgentTestHarness.Json)!;
         created.Name.ShouldBe("worker one");

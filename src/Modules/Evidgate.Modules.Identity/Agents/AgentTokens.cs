@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using Evidgate.Modules.Identity.Authorization;
 using Evidgate.Modules.Identity.Ci;
@@ -75,16 +76,18 @@ internal sealed class AgentTokens(IOptions<CiAuthOptions> options, CiSecrets sec
     /// <summary>The claims of a presented agent token, or null for anything else. The identity's status is not read here.</summary>
     public async ValueTask<AgentClaims?> ValidateAsync(string token)
     {
-        if (!Enabled || string.IsNullOrEmpty(token) || token.Length > MaxChars)
+        // Other bearer credentials come this way too: the unverified use claim spares them a validation that must fail.
+        if (!Enabled || string.IsNullOrEmpty(token) || token.Length > MaxChars
+            || !Handler.CanReadToken(token)
+            || !TryRead(token, out var jwt)
+            || !jwt.TryGetPayloadValue<string>("token_use", out var use) || use != TokenUse)
         {
             return null;
         }
 
-        var result = await Handler.ValidateTokenAsync(token, Validation()).ConfigureAwait(false);
+        var result = await Handler.ValidateTokenAsync(jwt, Validation()).ConfigureAwait(false);
 
         if (!result.IsValid
-            || result.SecurityToken is not JsonWebToken jwt
-            || !jwt.TryGetPayloadValue<string>("token_use", out var use) || use != TokenUse
             || !TryGetGuid(jwt, "org_id", out var org)
             || !TryGetGuid(jwt, "pool_id", out var pool)
             || !TryGetGuid(jwt, "service_identity_id", out var identity)
@@ -109,6 +112,20 @@ internal sealed class AgentTokens(IOptions<CiAuthOptions> options, CiSecrets sec
         LifetimeValidator = (notBefore, expires, _, parameters) =>
             LifetimeCheck.IsWithin(clock.GetUtcNow(), notBefore, expires, parameters.ClockSkew),
     };
+
+    private static bool TryRead(string token, [NotNullWhen(true)] out JsonWebToken? jwt)
+    {
+        try
+        {
+            jwt = new JsonWebToken(token);
+        }
+        catch (ArgumentException)
+        {
+            jwt = null;
+        }
+
+        return jwt is not null;
+    }
 
     private static bool TryGetGuid(JsonWebToken jwt, string name, out Guid value)
     {

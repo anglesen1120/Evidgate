@@ -108,10 +108,7 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
                 var key = (method, template);
                 discovered.Add(key);
                 using var response = await SendAsync(client, method, ProbePath(template));
-                // A route listed below as anonymous by design may answer its own credential refusal before the
-                // limiter admits it (the agent exchange answers 401 unauthenticated to an empty body); it is still
-                // observed, so the table row is checked rather than dropped as a caller-gated route.
-                if (await NeedsCallerAsync(response) && !anonymousKeys.Contains(key) && !preAuthKeys.Contains(key))
+                if (await NeedsCallerAsync(response) && key != AgentExchange)
                 {
                     continue;
                 }
@@ -173,6 +170,9 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
                 for (var attempt = 1; attempt <= 5 && !refused; attempt++)
                 {
                     using var response = await SendAsync(client, row.Method, path);
+                    Assert.False(
+                        await NeedsCallerAsync(response) && (row.Method, row.Template) != AgentExchange,
+                        $"{row.Method} {row.Template} asks for a caller");
                     if ((int)response.StatusCode != 429)
                     {
                         continue;
@@ -188,6 +188,9 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
             }
         }
     }
+
+    // The agent exchange refuses every bad credential, an empty one too, as 401 unauthenticated.
+    private static readonly (string Method, string Template) AgentExchange = ("POST", "/v1/agents/token");
 
     // A credential exchange also answers 401 to an empty request, with its own code.
     private static async Task<bool> NeedsCallerAsync(HttpResponseMessage response) =>

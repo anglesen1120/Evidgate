@@ -29,7 +29,10 @@ internal static class AgentTestHarness
 
     internal const string AgentAudience = "urn:evidgate:agents:token";
 
-    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+    };
 
     /// <summary>A fresh fixed clock at <see cref="FixedNow"/>.</summary>
     internal static FakeTimeProvider Clock() => new(FixedNow);
@@ -88,12 +91,13 @@ internal static class AgentTestHarness
         Guid createdBy,
         int count,
         CancellationToken cancellationToken = default) =>
+        // The host clock is fixed, so seeded rows are dated from it and not from the database clock.
         ExecuteAsync(
             fixture,
             """
             insert into public.service_identity
                 (id, org_id, pool_id, name, public_key, expires_at, created_by, created_at)
-            select gen_random_uuid(), @org, @pool, 'bulk-' || i, @key, now() + interval '30 days', @created_by, now()
+            select gen_random_uuid(), @org, @pool, 'bulk-' || i, @key, @now + interval '30 days', @created_by, @now
               from generate_series(1, @count) i
             """,
             cancellationToken,
@@ -101,7 +105,8 @@ internal static class AgentTestHarness
             ("pool", pool),
             ("key", new byte[91]),
             ("created_by", createdBy),
-            ("count", count));
+            ("count", count),
+            ("now", FixedNow));
 
     /// <summary>Inserts one identity row as the owner, for the revoked or expired cases.</summary>
     internal static async Task<Guid> SeedIdentityAsync(

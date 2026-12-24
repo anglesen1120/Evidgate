@@ -61,7 +61,8 @@ public static class AgentTokenEndpoints
         }
 
         var address = ClientIp.LimiterKey(context);
-        if (await ThrottleAsync(context, limiter, "ip:" + address, cancellationToken).ConfigureAwait(false) is { } busy)
+        // Its own prefix: agents and CI jobs behind one address must not spend each other's window.
+        if (await ThrottleAsync(context, limiter, "agent-ip:" + address, cancellationToken).ConfigureAwait(false) is { } busy)
         {
             return Result.Failure<AgentTokenResponse>(busy);
         }
