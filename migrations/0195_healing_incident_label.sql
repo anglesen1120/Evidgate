@@ -31,6 +31,9 @@ create table if not exists public.incident_label (
   -- Deferred: a new current row is inserted after the old one points at it, inside one transaction.
   constraint incident_label_superseded_by_fk foreign key (org_id, superseded_by)
     references public.incident_label (org_id, id) deferrable initially deferred,
+  -- Rule and model rows have no author, and MATCH SIMPLE then leaves the key unenforced.
+  constraint incident_label_created_by_fk foreign key (org_id, created_by)
+    references public.membership (org_id, id),
   constraint incident_label_label_check
     check (label in ('product_defect', 'test_drift', 'environment', 'data_issue', 'unknown')),
   constraint incident_label_source_check check (label_source in ('rule', 'model', 'human')),
@@ -41,15 +44,18 @@ create table if not exists public.incident_label (
   constraint incident_label_author_check check ((label_source = 'human') = (created_by is not null)),
   constraint incident_label_reason_check
     check (char_length(reason) <= 500 and (label_source <> 'rule' or reason is null)),
-  -- Typed pointers only: at most 8 objects of exactly a known type and a short id, so no error or locator text fits.
+  -- Typed pointers only: at most 8 objects of exactly a known type, whose id is a row uuid or a versioned rule id,
+  -- so no error or locator text fits.
   constraint incident_label_evidence_check check (
     case when jsonb_typeof(evidence_refs) = 'array' then
       jsonb_array_length(evidence_refs) <= 8
       -- Strict paths: lax mode would unwrap a nested array and accept it.
       and jsonb_array_length(jsonb_path_query_array(evidence_refs,
-            'strict $[*] ? (@.type() == "object"'
-            ' && (@.type == "incident_context" || @.type == "attempt" || @.type == "artifact" || @.type == "rule")'
-            ' && @.id like_regex "^[0-9a-z_/-]{1,64}$")')) = jsonb_array_length(evidence_refs)
+            'strict $[*] ? (@.type() == "object" && ('
+            '((@.type == "incident_context" || @.type == "attempt" || @.type == "artifact")'
+            ' && @.id like_regex "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")'
+            ' || (@.type == "rule" && @.id like_regex "^tr[0-9]{1,4}/[a-z0-9_]{1,64}$")))'))
+          = jsonb_array_length(evidence_refs)
       and not jsonb_path_exists(evidence_refs,
             'strict $[*] ? (@.type() == "object").keyvalue() ? (@.key != "type" && @.key != "id")')
     else false end),
@@ -59,6 +65,8 @@ create table if not exists public.incident_label (
 create unique index if not exists incident_label_current
   on public.incident_label (org_id, incident_id) where superseded_by is null;
 create index if not exists incident_label_org_created on public.incident_label (org_id, created_at);
+create index if not exists incident_label_created_by on public.incident_label (org_id, created_by)
+  where created_by is not null;
 
 create or replace function public.incident_label_guard() returns trigger
   language plpgsql

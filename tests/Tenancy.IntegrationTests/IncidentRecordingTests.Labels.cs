@@ -103,14 +103,14 @@ public sealed partial class IncidentRecordingTests
     {
         var logs = new ContextLogSink();
         await using var world = await StartWithLogsAsync(1, logs);
-        var value = "#locator-sentinel-7b2d";
+        var value = "locatorsentinelzq"; // a role lookup: the only strategy that carries an accessible name
         var name = "Name sentinel 4c8e";
         var detail = "ErrorDetail sentinel 91af";
         var attempt = await AttemptAsync(world, 0, 1, "failed");
         await SeedProducerSlotAsync(world);
         await InsertFinishedEventAsync(
             world, 0, attempt, $"{ClickFailure}\n{detail}",
-            JsonSerializer.Serialize(new { strategy = "css", value, name, action = "click", match = "none" }), 1);
+            JsonSerializer.Serialize(new { strategy = "role", value, name, action = "click", match = "none" }), 1);
         await FreezeAsync(world, 1);
         (await RecordAsync(world, 1)).ShouldBe(1);
         var incident = await IncidentIdOfAttemptAsync(world, attempt);
@@ -120,6 +120,7 @@ public sealed partial class IncidentRecordingTests
 
         var incidentJson = await IncidentJsonAsync(world, incident);
         incidentJson.ShouldContain(value, Case.Sensitive);
+        incidentJson.ShouldContain(name, Case.Sensitive);
         var labelJson = await fixture.ScalarAsync<string>(
             world.Database,
             $"select to_jsonb(l)::text from public.incident_label l where org_id = '{world.Org:D}' and incident_id = '{incident:D}'");
@@ -142,6 +143,11 @@ public sealed partial class IncidentRecordingTests
             activityText.ShouldNotContain(sentinel, Case.Sensitive, "no activity carries failure text");
             metricText.ShouldNotContain(sentinel, Case.Sensitive, "no metric tag carries failure text");
         }
+
+        // A repeat writes nothing, so it counts nothing either.
+        var counted = telemetry.Metrics.Count(line => line.Contains(EvidgateTelemetry.IncidentLabeledMetricName));
+        (await EvaluateAsync(world, incident)).ShouldBe(0);
+        telemetry.Metrics.Count(line => line.Contains(EvidgateTelemetry.IncidentLabeledMetricName)).ShouldBe(counted);
     }
 
     private async Task TwoRuleSessionsAsync(World world, Guid incident)
@@ -176,6 +182,8 @@ public sealed partial class IncidentRecordingTests
         (await CountAsync(world, "incident_label", $"incident_id='{incident}' and superseded_by is null")).ShouldBe(1);
         (await CountAsync(world, "incident_label", $"incident_id='{incident}' and label='test_drift' and label_source='rule'")).ShouldBe(1);
         (await CountAsync(world, "audit_log", $"action='incident.labeled' and object_id='{incident}'")).ShouldBe(1);
+        (await fixture.ScalarAsync<string>(world.Database, $"select state from public.incident where id = '{incident:D}'"))
+            .ShouldBe("triaged");
     }
 
     private async Task UncommittedHumanRowAsync(World world, Guid incident)
@@ -311,6 +319,20 @@ public sealed partial class IncidentRecordingTests
         crossIncident.ConstraintName.ShouldBe("incident_label_supersede_guard");
         await scope.ExecuteAsync("rollback to savepoint before_cross_incident");
 
+        // A row never replaces itself, and never an earlier row of its own incident.
+        await AssertRefusedAsync(
+            scope,
+            "update public.incident_label set superseded_by = id where org_id = @org_id and id = @id",
+            PostgresErrorCodes.CheckViolation, "incident_label_append_only",
+            ("org_id", world.Org), ("id", ids.Current));
+        await scope.ExecuteAsync("savepoint before_backwards");
+        (await scope.ExecuteAsync(
+            "update public.incident_label set superseded_by = @other where org_id = @org_id and id = @id",
+            ("other", ids.Superseded), ("org_id", world.Org), ("id", ids.Current))).ShouldBe(1);
+        var backwards = await scope.CaptureErrorAsync("set constraints incident_label_supersede_guard immediate");
+        backwards.ConstraintName.ShouldBe("incident_label_supersede_guard");
+        await scope.ExecuteAsync("rollback to savepoint before_backwards");
+
         // Replacing it by another org's row fails the composite foreign key.
         await scope.ExecuteAsync("savepoint before_cross_org");
         (await scope.ExecuteAsync(
@@ -346,7 +368,10 @@ public sealed partial class IncidentRecordingTests
         (string Evidence, string Source, string? Reason, bool ByHuman, string Constraint)[] cases =
         [
             ("""[{"type":"error_text","id":"abc"}]""", "model", null, false, "incident_label_evidence_check"),
-            ("""[{"type":"attempt","id":"abc","text":"secret"}]""", "model", null, false, "incident_label_evidence_check"),
+            ("""[{"type":"attempt","id":"019f0000-0000-7000-8000-000000000001","text":"secret"}]""", "model", null, false,
+                "incident_label_evidence_check"),
+            ("""[{"type":"artifact","id":"checkout-submit-button"}]""", "model", null, false, "incident_label_evidence_check"),
+            ("""[{"type":"rule","id":"checkout-submit"}]""", "model", null, false, "incident_label_evidence_check"),
             ("""[[{"type":"attempt","id":"abc"}]]""", "model", null, false, "incident_label_evidence_check"),
             ("""[{"type":"attempt","id":"an error text"}]""", "model", null, false, "incident_label_evidence_check"),
             ("[]", "human", new string('x', 501), true, "incident_label_reason_check"),
@@ -431,15 +456,20 @@ public sealed partial class IncidentRecordingTests
         return new CapturedWorld(world, incident, attempt, traceId);
     }
 
-    private static Task<int> InsertHumanLabelAsync(
-        TenantScope scope, Guid org, Guid incident, Guid id, string label) =>
-        scope.ExecuteAsync(
+    private static async Task<int> InsertHumanLabelAsync(
+        TenantScope scope, Guid org, Guid incident, Guid id, string label)
+    {
+        var author = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            "insert into public.membership (id, org_id, invited_email) values (@id, @org_id, @email)",
+            ("id", author), ("org_id", org), ("email", $"labeller-{author:N}@example.test"));
+        return await scope.ExecuteAsync(
             """
             insert into public.incident_label (id, org_id, incident_id, label, label_source, evidence_refs, created_by)
             values (@id, @org_id, @incident_id, @label, 'human', '[]'::jsonb, @created_by)
             """,
-            ("id", id), ("org_id", org), ("incident_id", incident), ("label", label),
-            ("created_by", Guid.CreateVersion7()));
+            ("id", id), ("org_id", org), ("incident_id", incident), ("label", label), ("created_by", author));
+    }
 
     private static Task<int> InsertRuleLabelAsync(
         TenantScope scope, Guid org, Guid incident, Guid id, string ruleId) =>

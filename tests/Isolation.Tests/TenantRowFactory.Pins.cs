@@ -10,6 +10,7 @@ internal sealed partial class TenantRowFactory
         (table, foreignKey) is ("public.role_profile_use", "role_profile_use_version_fk")
             or ("public.ai_settings_use", "ai_settings_use_saved_fk")
             or ("public.release_component", "release_component_environment_revision_fk")
+            or ("public.incident_label", "incident_label_created_by_fk")
         || (table, foreignKey, corruptedForeignKey) is
             ("public.tracker_issue_operation", "tracker_issue_operation_attempt_fk", "tracker_issue_operation_test_case_fk")
         || (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal)

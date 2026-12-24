@@ -38,7 +38,8 @@ A missing element under an assertion can be the product failing to show it, so i
 - `label_source = rule`, `rule_id` from the table, `rule_version = tr1`.
 - `evidence_refs`: an array of `{ "type", "id" }` pointers: `incident_context` (the incident id), `attempt`,
   one `artifact` for each linked trace, DOM or accessibility file, and `rule` (`tr1/<rule_id>`). Never error
-  text, locator text or an accessible name. `reason` stays null.
+  text, locator text or an accessible name: the database accepts only a uuid as a row id and a versioned rule id
+  as a rule. `reason` stays null.
 
 ## When it runs
 

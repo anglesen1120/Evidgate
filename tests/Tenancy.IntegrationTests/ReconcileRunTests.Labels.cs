@@ -113,7 +113,7 @@ public sealed partial class ReconcileRunTests
                 TaskType = EvaluateRules,
                 PayloadJson = IncidentTasks.ToJson(
                     new EvaluateIncidentRulesPayload(world.Org, world.Project, world.RunId, incident)),
-                IdempotencyKey = IncidentTasks.RulesKey(world.Org, incident) + ":race",
+                IdempotencyKey = IncidentTasks.RulesKey(world.Org, incident) + ":again",
                 OrgId = world.Org,
             },
             Token)).ShouldNotBeNull();
@@ -124,6 +124,7 @@ public sealed partial class ReconcileRunTests
         var processed = await Task.WhenAll(
             consumer.PollOnceAsync(EvaluateRules, Token), consumer.PollOnceAsync(EvaluateRules, Token));
         processed.Sum().ShouldBe(2);
+        (await TasksAsync(world, EvaluateRules, $"payload->>'incident_id' = '{incident:D}' and state = 'done'")).ShouldBe(2);
         await AssertRuleLabelAsync(world, incident, IncidentLabels.TestDrift, "locator_missing_on_action");
         (await world.ScalarAsync<int>(version)).ShouldBe(labelled);
     }
@@ -179,6 +180,16 @@ public sealed partial class ReconcileRunTests
         (await TasksAsync(world, EvaluateRules, "state = 'done' and attempts = 1")).ShouldBe(1);
         await AssertNothingWrittenAsync(world, incident);
 
+        // The right incident under another run of the same organization is not this task's incident either.
+        await _fixture.ExecuteAsync(
+            world.Database,
+            "update public.task set state = 'queued', attempts = 0, available_at = now(), "
+            + $"payload = jsonb_set(jsonb_set(payload, '{{incident_id}}', to_jsonb('{incident:D}'::uuid)), "
+            + $"'{{run_id}}', to_jsonb('{Guid.CreateVersion7():D}'::uuid)) where {task}");
+        await PollAsync(world, EvaluateRules);
+        (await TasksAsync(world, EvaluateRules, "state = 'done' and attempts = 1")).ShouldBe(1);
+        await AssertNothingWrittenAsync(world, incident);
+
         var (otherOrg, _) = await world.CreateOtherOrgAsync(Unique.Slug("label-other"));
         await _fixture.ExecuteAsync(
             world.Database,
@@ -216,7 +227,7 @@ public sealed partial class ReconcileRunTests
         await SeedRuleFailureAsync(world, 0, 10, ClickError, ClickLocator);
         await SeedRuleFailureAsync(
             world, 1, 11, "Error: expect(locator).toBeVisible() failed",
-            """{"strategy":"css","value":"#continue","name":"Save draft","action":"toBeVisible","match":"none"}""");
+            """{"strategy":"role","value":"button","name":"Save draft","action":"toBeVisible","match":"none"}""");
         await SeedRuleFailureAsync(
             world, 2, 12, "Error: expect(locator).toHaveText() failed",
             """{"strategy":"css","value":"#total","action":"toHaveText","match":"one"}""");
