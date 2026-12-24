@@ -75,7 +75,8 @@ public sealed class RunDecisionCiTokenTests
 
     /// <summary>
     /// The permission, not the credential: an ingest token minted without <c>decision:read</c> is refused 403 before
-    /// the run is read, and an agent-role service token is refused the same way.
+    /// the run is read. A producer token carrying agent-role permissions is over the producer ceiling, so it is not a
+    /// valid credential at all: 401.
     /// </summary>
     [Fact]
     public async Task TokenWithoutDecisionRead_IsForbiddenBeforeTheRunIsRead()
@@ -90,8 +91,7 @@ public sealed class RunDecisionCiTokenTests
 
         var agent = AgentToken(world);
         var agentAnswer = await GetAsync(world.Client, runId, Bearer(agent));
-        agentAnswer.Status.ShouldBe(HttpStatusCode.Forbidden);
-        agentAnswer.ErrorCode.ShouldBe("forbidden");
+        agentAnswer.Status.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
