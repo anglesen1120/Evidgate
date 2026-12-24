@@ -1370,13 +1370,16 @@ export type CaseSyncReport = {
     registered: number;
     renamed: number;
     /**
-     * Cases already registered at the same path; new content is counted in `revisions`.
+     * Cases whose identity is unchanged (same id, same path); new content is counted in `revisions`.
      */
     unchanged: number;
     conflicts: number;
     warnings: number;
     missing: number;
     reactivated: number;
+    /**
+     * New case content; a changed case is also counted in `unchanged` when its identity is unchanged.
+     */
     revisions: number;
 };
 

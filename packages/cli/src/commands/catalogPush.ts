@@ -378,6 +378,7 @@ export const catalogPushCommand: CommandDefinition = {
   name: 'catalog push',
   summary:
     'register CI tests/suites (--dry-run lists files; commits must be pushed in order; ' +
+    'unchanged=identity unchanged, revisions=new content; ' +
     'token scopes: case:write, plus suite:write with suites)',
   // `--dry-run` never needs a token; a real push calls `getToken` after local discovery.
   requireToken: false,

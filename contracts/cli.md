@@ -2033,7 +2033,9 @@ bytes=<n>` when present and `suite <slug>` per declared suite. `bytes` is
   present. No file content is printed.
 - **Report and exit.** A real push prints human counts
   (`registered=… renamed=… unchanged=… conflicts=… warnings=… missing=…
-reactivated=… revisions=… suites=…`), one `warning`/`conflict <path>
+reactivated=… revisions=… suites=…`), where `unchanged` means the case
+  identity is unchanged and `revisions` counts new content, so a changed test
+  adds to both; one `warning`/`conflict <path>
 result=<result> code=<code> message=<message>` line for each notable entry,
   and one `suite <slug> <result> revision_no=<n> suite_id=<id>
 suite_revision_id=<id>` line plus `suite_warning <slug> <warning>` lines;
