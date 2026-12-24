@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Evidgate.Modules.Healing.Application;
+using Evidgate.Modules.Healing.Domain;
 using Shouldly;
 using Xunit;
 
@@ -162,6 +163,41 @@ public sealed class IncidentFingerprintTests
         }
 
         clock.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(30));
+    }
+
+    [Fact]
+    public void DynamicParts_HexRun_IsReplacedOnlyAtEightCharacters()
+    {
+        IncidentDynamicParts.Replace("abcdef1").ShouldBe("abcdef{n}");
+        IncidentDynamicParts.Replace("abcdef12").ShouldBe("{n}");
+        IncidentDynamicParts.Replace("abcdefab").ShouldBe("abcdefab");
+    }
+
+    [Fact]
+    public void DynamicParts_GeneratedId_AcceptsASixteenCharacterSuffixOnly()
+    {
+        IncidentDynamicParts.Replace(":r" + new string('g', 15) + "1:").ShouldBe("{n}");
+        IncidentDynamicParts.Replace(":r" + new string('g', 16) + "1:")
+            .ShouldBe(":r" + new string('g', 16) + "{n}:");
+    }
+
+    [Fact]
+    public void SelectorText_HostileHexEscapes_NormaliseWithoutThrowing()
+    {
+        (string Input, string Expected)[] cases =
+        [
+            ("#\\31", "#{n}"),
+            ("#\\", "#\\"),
+            (".\\110000 ", ".\\{n} "),
+            ("#\\0 ", "#\\{n} "),
+            ("#a\\31", "#a{n}"),
+            ("[a=\\", "[a=\\"),
+        ];
+        foreach (var (input, expected) in cases)
+        {
+            IncidentSelectorText.Css(input).ShouldBe(expected, input);
+            Value(Css(input)).ShouldNotBeNull(input);
+        }
     }
 
     private static string Repeat(Func<string> next, int length)
