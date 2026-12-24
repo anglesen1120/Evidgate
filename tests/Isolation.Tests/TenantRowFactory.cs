@@ -120,6 +120,10 @@ internal sealed partial class TenantRowFactory
     // under test is reached.
     private static int _attemptNo;
 
+    // A fresh revision number per generated script-run evidence row: its unique key is
+    // (org_id, script_id, run_id, revision_no), and the corrupt row reuses the valid row's script and run.
+    private static int _scriptRunRevisionNo;
+
     // A fresh sibling position and a fresh case code per generated authoring row (migration 0039): the live
     // sibling index is unique over (org_id, project_id, parent_id, position) with NULL parents equal, and
     // manual_test_case's code is unique per project, so a constant would collide with the valid row the

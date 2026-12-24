@@ -63,7 +63,7 @@ internal sealed class ListIncidentsQueryHandler(
             .ConfigureAwait(false);
 
         var hasMore = rows.Count > query.Limit;
-        IReadOnlyList<Incident> page = hasMore ? [.. rows.Take(query.Limit)] : rows;
+        IReadOnlyList<IncidentListItem> page = hasMore ? [.. rows.Take(query.Limit)] : rows;
         return Result.Success(new IncidentPage(
             page,
             hasMore ? KeysetCursor.EncodeDescending(page[^1].CreatedAt, page[^1].Id) : null));

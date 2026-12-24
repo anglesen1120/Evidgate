@@ -6,6 +6,7 @@ using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
+using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
@@ -16,6 +17,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 using Evidgate.Modules.Policy.Contracts;
 using Mediator;
@@ -109,6 +111,129 @@ internal sealed partial class CreateRunCommandHandler
         return !long.TryParse(raw.AsSpan(marker + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var exponent)
                || exponent < -MaxComponentNumberExponent
                || exponent > MaxComponentNumberExponent;
+    }
+
+    /// <summary>The optional <c>origin</c>: absent is <c>unknown</c>, and only <c>ci</c> or <c>local</c> may be declared.</summary>
+    private static (string Origin, Error? Refusal) ParseOrigin(JsonElement body)
+    {
+        if (!body.TryGetProperty("origin", out var element))
+        {
+            return ("unknown", null);
+        }
+
+        if (element.ValueKind == JsonValueKind.String && element.GetString() is "ci" or "local")
+        {
+            return (element.GetString()!, null);
+        }
+
+        return ("unknown", Error.Invalid("origin must be \"ci\" or \"local\"", [new ErrorDetail("/origin", InvalidValue)]));
+    }
+
+    /// <summary>
+    /// The optional <c>script_revisions</c>: at most <see cref="MaxScriptPins"/> entries, each one script with a
+    /// <c>sha256:</c> content hash, and no script twice. Shape only; approval is a database answer.
+    /// </summary>
+    private static (IReadOnlyList<ScriptRevisionPin> Pins, Error? Refusal) ParseScriptRevisions(JsonElement body)
+    {
+        if (!body.TryGetProperty("script_revisions", out var element))
+        {
+            return ([], null);
+        }
+
+        if (element.ValueKind != JsonValueKind.Array)
+        {
+            return ([], Error.Invalid("script_revisions must be an array", [new ErrorDetail("/script_revisions", InvalidValue)]));
+        }
+
+        if (element.GetArrayLength() > MaxScriptPins)
+        {
+            return ([], Error.Invalid(
+                $"script_revisions holds at most {MaxScriptPins} entries",
+                [new ErrorDetail("/script_revisions", InvalidValue)]));
+        }
+
+        var pins = new List<ScriptRevisionPin>(element.GetArrayLength());
+        var seen = new HashSet<Guid>();
+        var errors = new List<ErrorDetail>();
+        var index = 0;
+        foreach (var entry in element.EnumerateArray())
+        {
+            if (ParsePinEntry(entry, $"/script_revisions/{index}", errors) is { } pin)
+            {
+                if (!seen.Add(pin.ScriptId))
+                {
+                    AddPinDetail(errors, new ErrorDetail($"/script_revisions/{index}/script_id", InvalidValue));
+                }
+                else
+                {
+                    pins.Add(pin);
+                }
+            }
+
+            index++;
+        }
+
+        return errors.Count > 0 ? ([], Error.Invalid("script_revisions carries an invalid entry", errors)) : (pins, null);
+    }
+
+    /// <summary>One <c>script_revisions</c> entry, or null when any member is missing, unknown or out of shape.</summary>
+    private static ScriptRevisionPin? ParsePinEntry(JsonElement entry, string path, List<ErrorDetail> errors)
+    {
+        if (entry.ValueKind != JsonValueKind.Object)
+        {
+            AddPinDetail(errors, new ErrorDetail(path, InvalidValue));
+            return null;
+        }
+
+        Guid? scriptId = null;
+        string? contentHash = null;
+        var hadMemberError = false;
+        foreach (var member in entry.EnumerateObject())
+        {
+            switch (member.Name)
+            {
+                case "script_id" when member.Value.ValueKind == JsonValueKind.String && member.Value.TryGetGuid(out var id) && id != Guid.Empty:
+                    scriptId = id;
+                    break;
+                case "content_hash" when member.Value.ValueKind == JsonValueKind.String && DigestShape.IsSha256(member.Value.GetString()):
+                    contentHash = member.Value.GetString()!;
+                    break;
+                case "script_id" or "content_hash":
+                    AddPinDetail(errors, new ErrorDetail($"{path}/{member.Name}", InvalidValue));
+                    hadMemberError = true;
+                    break;
+                default:
+                    AddPinDetail(errors, new ErrorDetail(RequestMemberPath.ForUnknown(member.Name, path), "additional_properties"));
+                    hadMemberError = true;
+                    break;
+            }
+        }
+
+        if (scriptId is null && !hadMemberError)
+        {
+            AddPinDetail(errors, new ErrorDetail($"{path}/script_id", "required"));
+            hadMemberError = true;
+        }
+
+        if (contentHash is null && !hadMemberError)
+        {
+            AddPinDetail(errors, new ErrorDetail($"{path}/content_hash", "required"));
+            hadMemberError = true;
+        }
+
+        return hadMemberError || errors.Count > 0 ? null : new ScriptRevisionPin(scriptId!.Value, contentHash!);
+    }
+
+    private static void AddPinDetail(List<ErrorDetail> errors, ErrorDetail detail)
+    {
+        if (errors.Count < ContractValidationResult.MaxDetails)
+        {
+            errors.Add(detail);
+        }
+        else if (errors.Count == ContractValidationResult.MaxDetails)
+        {
+            errors.Add(new ErrorDetail(string.Empty, "truncated"));
+        }
     }
 
     private static Result<RunCreateOutcome> BodyInvalid(string message, IReadOnlyList<ErrorDetail> details) =>

@@ -49,6 +49,8 @@ internal static class HealingModule
         services.AddEvidgateDbContext<HealingDbContext>(typeof(HealingDbContext).Assembly);
         services.TryAddScoped<IIncidentRecorder, IncidentRecorder>();
         services.TryAddScoped<RecordIncidentsForEvidenceRevisionHandler>();
+        services.TryAddScoped<CaptureIncidentContextHandler>();
+        services.TryAddScoped<IIncidentContextStore, IncidentContextStore>();
         services.TryAddScoped<HealingSwitchStore>();
         services.TryAddScoped<IncidentReadStore>();
         services.TryAddScoped<HealingOptInStore>();
@@ -75,6 +77,8 @@ internal static class HealingModule
         services.AddOutboxSubscription(EvidenceRevisionFrozenContract.OutboxTaskType, IncidentTasks.EvidenceRevisionFrozen);
         services.AddTaskHandler<EvidenceRevisionFrozenPayload, IncidentFreezeTaskHandler>();
         services.AddTaskHandler<RecordIncidentsPayload, RecordIncidentsTaskHandler>();
+        // Each new incident's context capture follows its outbox event on a task of its own, so the recorder stays idempotent.
+        services.AddTaskHandler<IncidentCreatedPayload, IncidentCreatedTaskHandler>();
 
         services.AddEvidgateSecrets(configuration);
         services.TryAddScoped<IAuthoringLlmGateway, AuthoringLlmGateway>();

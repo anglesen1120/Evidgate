@@ -328,6 +328,11 @@ one series is the rate of immutable revisions written by people; a replay of an 
 The testability score itself is a stored measurement read by `GET /v1/projects/{p}/testability`, not a gauge any
 request computes, so it has no metric here.
 
+`evidgate_script_stability_total` carries `signal` (`stable`, `unstable`, `insufficient`, `no_evidence`) and counts a
+stability refresh that wrote run evidence or moved the script state, after its transaction commits. Its one series is
+how often stability work changes something and which way the evidence leans; a refresh with no pending run and no
+state move adds nothing, and no script id, run id or hash is a label.
+
 Apart from the refusal counters (the billing-key conflict counter and the `stale` and `conflict` outcomes of the apply
 counter), counters of business work describe committed work. Every such counter's success sample is recorded after the transaction that causes it commits, so a rolled-back attempt contributes nothing, and
 the `incomplete` counter counts only a reconcile that settles the run: an append of late or reprocessed evidence

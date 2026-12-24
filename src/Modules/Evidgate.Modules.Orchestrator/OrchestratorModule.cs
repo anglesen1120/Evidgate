@@ -39,8 +39,10 @@ internal static class OrchestratorModule
         services.TryAddScoped<IReleaseAggregationReader, ReleaseAggregationReader>();
         services.TryAddScoped<IReleaseTargetReader, ReleaseTargetReader>();
         services.TryAddScoped<IFailureFactsReader, FailureFactsReader>();
+        services.TryAddScoped<IIncidentAttemptFacts, IncidentAttemptFactsReader>();
         services.TryAddScoped<IReleaseComponentSetReader, ReleaseComponentSetReader>();
         services.TryAddScoped<IReleaseRunResultReader, ReleaseRunResultReader>();
+        services.TryAddScoped<IScriptRunFactsReader, ScriptRunFactsReader>();
 
         // The release read's binding section: insertion order over the binding key, so no query here can become a
         // "latest run" join.

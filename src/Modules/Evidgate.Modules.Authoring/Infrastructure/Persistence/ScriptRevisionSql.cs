@@ -12,7 +12,11 @@ internal static class ScriptRevisionSql
            and g.id = @script_id
         """;
 
-    /// <summary>One script as the approval judges it: the stored text, its identity, its counts and its version.</summary>
+    /// <summary>
+    /// One script as the approval judges it: the stored text, its identity, its counts and its version, share-locked
+    /// so a concurrent retire (which locks the row <c>FOR NO KEY UPDATE</c>) cannot slip between the decision and
+    /// the stored revision.
+    /// </summary>
     internal const string ScriptForApproval = """
         select g.id as script_id, g.manual_test_case_id, g.manual_case_version_no, g.test_case_id, g.state,
                g.content, g.content_hash, g.lint_state, g.bound_count, g.unbound_count, g.not_applicable_count,
@@ -21,6 +25,7 @@ internal static class ScriptRevisionSql
          where g.org_id = @org_id
            and g.project_id = @project_id
            and g.id = @script_id
+           for share
         """;
 
     /// <summary>
@@ -37,8 +42,9 @@ internal static class ScriptRevisionSql
         """;
 
     /// <summary>
-    /// Inserts the revision unless the script already has one; <c>script_revision_script_key</c> is the arbiter, so two
-    /// concurrent approvals collapse to one row and the loser gets no id back.
+    /// Inserts the revision unless the script already has one, so two concurrent approvals collapse to one row and the
+    /// loser gets no id back. No conflict target: the script's key and the pin's <c>(script, hash)</c> key both refuse a
+    /// second row, and a named target would let the loser raise a unique violation on the other one.
     /// </summary>
     internal const string InsertRevision = """
         insert into public.script_revision
@@ -47,7 +53,7 @@ internal static class ScriptRevisionSql
         values
           (@id, @org_id, @project_id, @script_id, @manual_test_case_id, @manual_case_version_no, @test_case_id,
            @content, @content_hash, @lint_state, @approved_by)
-        on conflict (org_id, script_id) do nothing
+        on conflict do nothing
         returning id, approved_at
         """;
 

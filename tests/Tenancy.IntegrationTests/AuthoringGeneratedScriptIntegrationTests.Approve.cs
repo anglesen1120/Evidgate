@@ -204,11 +204,11 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
             row.GetProperty("approved_at").GetDateTimeOffset());
     }
 
-    private Task<string> ScriptStateAsync(World world, Guid scriptId) =>
+    internal Task<string> ScriptStateAsync(World world, Guid scriptId) =>
         _fixture.ScalarAsync<string>(
             world.Database, $"select state from public.generated_script where id = '{scriptId:D}'");
 
-    private Task<int> ScriptVersionAsync(World world, Guid scriptId) =>
+    internal Task<int> ScriptVersionAsync(World world, Guid scriptId) =>
         _fixture.ScalarAsync<int>(
             world.Database, $"select version from public.generated_script where id = '{scriptId:D}'");
 

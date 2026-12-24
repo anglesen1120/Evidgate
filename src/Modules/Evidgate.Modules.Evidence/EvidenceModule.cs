@@ -9,6 +9,7 @@ using Evidgate.Modules.Evidence.Infrastructure.Parsing;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Junit;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
 using Evidgate.Modules.Evidence.Application;
+using Evidgate.Modules.Evidence.Application.Artifacts;
 using Evidgate.Modules.Evidence.Application.Inputs;
 using Evidgate.Modules.Evidence.Application.ManualEvidence;
 using Evidgate.Modules.Evidence.Application.MemberUploads;
@@ -169,6 +170,10 @@ internal static class EvidenceModule
         // extraction handler (itself a singleton that opens its own scopes) holds it; it keeps no state, takes the
         // ambient scope through ITenantDb for the read, and the fetch needs none.
         services.TryAddSingleton<IIntakeArtifactReader, IntakeArtifactReader>();
+
+        // The execution's context-artifact metadata read for the incident capture: scoped like the other reads over
+        // the ambient tenant scope.
+        services.TryAddScoped<IAttemptArtifactReader, AttemptArtifactReader>();
 
         // The out-of-process parse runner is deliberately NOT registered here: it spawns processes, so only the
         // Worker composes it (ParseRunnerServiceCollectionExtensions.AddParseRunner). This registration is shared by

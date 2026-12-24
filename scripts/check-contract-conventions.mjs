@@ -365,6 +365,9 @@ const EXPECTED = [
   ['/projects/{p}/generated-scripts/{s}', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/generated-scripts/{s}/content', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/generated-scripts/{s}/approve', 'post', 'script:generate', 'v1'],
+  ['/projects/{p}/generated-scripts/{s}/stability-check', 'post', 'script:generate', 'v1'],
+  ['/projects/{p}/generated-scripts/{s}/activate', 'post', 'script:generate', 'v1'],
+  ['/projects/{p}/generated-scripts/{s}/retire', 'post', 'script:generate', 'v1'],
   ['/projects/{p}/testability', 'get', 'authoring:read', 'v1'],
   ['/manual-runs/{r}/close', 'post', 'manual_run:write', 'v1'],
 ];
