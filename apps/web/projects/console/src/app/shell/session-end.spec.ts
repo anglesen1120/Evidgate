@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   ConsoleUnderTest,
@@ -30,6 +30,8 @@ async function expectSignedOut(app: ConsoleUnderTest, heading: string): Promise<
 }
 
 describe('the end of a session', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('removes data and typed input when the server refuses the session', async () => {
     const app = await ConsoleUnderTest.settings();
     page.type('180');
@@ -116,6 +118,16 @@ describe('the end of a session', () => {
   it('ends at the idle deadline without waiting for the server', async () => {
     const app = await signedIn(400);
     await app.serveSettings(3, 90, HISTORY);
+
+    await expectSignedOut(app, 'Your session ended');
+  });
+
+  it('still ends when its timer fires before the wall clock reaches the deadline', async () => {
+    const app = await signedIn(400);
+    await app.serveSettings(3, 90, HISTORY);
+    await settle(() => expect(page.text()).toContain(OPERATOR));
+    const clock = Date.now.bind(Date);
+    vi.spyOn(Date, 'now').mockImplementation(() => clock() - 1_000);
 
     await expectSignedOut(app, 'Your session ended');
   });

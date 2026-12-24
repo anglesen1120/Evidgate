@@ -6,6 +6,7 @@ import {
   createArtifactUploadUrl,
   exchangeCiToken,
   finalizeRun,
+  registerCases,
 } from '@evidgate/sdk';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -15,6 +16,7 @@ import { CliError } from './errors.js';
 import { resolveConfig } from './config.js';
 import { resetSecrets } from './redact.js';
 import {
+  maxCaseRegistrationBytes,
   maxFinalizeBytes,
   maxManifestBytes,
   maxRunCreateBytes,
@@ -117,6 +119,13 @@ const sends: Record<string, Send> = {
       },
       bodySerializer: () => body,
     }),
+  'POST /projects/{p}/case-registrations': (client, body) =>
+    registerCases({
+      client,
+      path: { p: 'p' },
+      body: { commit_sha: 'abcdef0', files: [] },
+      bodySerializer: () => body,
+    }),
 };
 
 // The server limit each cap must stay at or under (route, limit): kept as data so the
@@ -130,6 +139,7 @@ const serverLimits: Record<string, number> = {
   'POST /runs/{r}/events': 1_048_576,
   'POST /projects/{p}/generated-scripts/context': 4096,
   'POST /projects/{p}/generated-scripts': 1024 * 1024,
+  'POST /projects/{p}/case-registrations': 16 * 1024 * 1024,
 };
 
 describe('request body caps', () => {
@@ -140,13 +150,14 @@ describe('request body caps', () => {
     }
     expect([
       maxGenerationContextBytes,
+      maxCaseRegistrationBytes,
       maxManifestBytes,
       maxRegisterScriptBytes,
       maxRunCreateBytes,
       maxFinalizeBytes,
       maxTokenExchangeBytes,
       maxUploadUrlBytes,
-    ]).toEqual([4096, 32 * 1024 * 1024, 1024 * 1024, 65536, 8192, 4096, 8192]);
+    ]).toEqual([4096, 16 * 1024 * 1024, 32 * 1024 * 1024, 1024 * 1024, 65536, 8192, 4096, 8192]);
   });
 
   describe.each(Object.keys(sends))('%s', (route) => {

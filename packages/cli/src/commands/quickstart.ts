@@ -208,6 +208,10 @@ jobs:
       - env:
           EVIDGATE_INGEST_TOKEN: \${{ secrets.EVIDGATE_INGEST_TOKEN }}
         run: ${npx(version, 'auth login')}
+      # Optional: register this checkout's tests and suites. The ingest token needs the
+      # opt-in case:write scope, plus suite:write when the repository has an
+      # evidgate.suites.yaml. Push commits in order; add --dry-run to list what is sent.
+      # - run: ${npx(version, 'catalog push')}
       # Upload the manifest and keep its ids for the run step. Each id is registered
       # with ::add-mask:: before the $GITHUB_OUTPUT write: R4 in
       # docs/security/customer-ci-recipe.md requires a masked payload there (the
@@ -298,6 +302,11 @@ export EVIDGATE_PROJECT='${project}'
 # Exchange the credential for a short-lived Evidgate CI token. The token is written
 # only to the 0600 cache, never printed.
 ${npx(version, 'auth login')}
+
+# Optional: register this checkout's tests and suites. The ingest token needs the opt-in
+# case:write scope, plus suite:write when the repository has an evidgate.suites.yaml. Push
+# commits in order; set CI_COMMIT_SHA or pass --commit, and add --dry-run to list what is sent.
+# ${npx(version, 'catalog push')}
 
 # Generate evidgate-manifest.json beforehand with 'evidgate manifests build' (token needs
 # suite:plan_read; see contracts/cli.md section 14). Then upload it and keep its ids in

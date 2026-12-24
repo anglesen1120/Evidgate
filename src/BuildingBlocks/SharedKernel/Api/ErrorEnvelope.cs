@@ -209,6 +209,8 @@ public static class ApiErrorCode
 
     /// <summary>422: a suite member's case revision belongs to another project or does not exist (03.2.1 AC2).</summary>
     public const string CrossProjectMember = "cross_project_member";
+    public const string EmptyTree = "empty_tree";
+    public const string IncompleteTree = "incomplete_tree";
 
     /// <summary>422: the suite's dependency edges form a cycle; the path is in <c>details</c> (03.2.1 AC3).</summary>
     public const string DependencyCycle = "dependency_cycle";

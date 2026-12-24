@@ -6390,6 +6390,77 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/case-registrations:
+    post:
+      operationId: registerCases
+      tags: [catalog]
+      security:
+        - bearerToken: []
+      summary: Register the test cases and suites of a project's tree from CI
+      description: >-
+        CI only: the caller is a `ci_producer` token exchanged from an ingest token that was created with the
+        `case:write` scope. The project is the token's; a different `{p}` is 403 `project_scope_mismatch`, and a
+        session user or a project API token is refused. A body that declares `suites_manifest` also needs the
+        `suite:write` scope, checked before the first write.
+
+
+        `files` is the COMPLETE set of the project's annotated test files and `evidgate.cases.yaml` sidecars at
+        `commit_sha`: a registered case whose id is absent from it becomes `missing`. There is no partial mode. The
+        caller must send commits in order; nothing here stops an older tree from overwriting a newer one. A tree
+        with no test case is 422 `empty_tree`, and one that would mark most active cases missing is 422
+        `incomplete_tree`; neither writes anything. The server parses the text itself and keeps only what a case
+        revision keeps; a file body is never stored, logged or echoed.
+
+
+        A file whose identity conflicts (a duplicate `evidgate.id`, or an annotation and a sidecar that disagree) is
+        reported in `cases.entries` and writes nothing, while the other files are written. A suite that names a
+        conflicted, unknown or other-project case refuses the whole request with 422 `cross_project_member`.
+        Cases, revisions, suites and suite revisions commit together or not at all. Sending the same tree again
+        writes nothing and answers the same ids, so a retry is safe and the route takes no `Idempotency-Key`.
+
+
+        `suites_manifest` is the text of `evidgate.suites.yaml` (`contracts/catalog/suites.v1.json`; YAML without
+        anchors, aliases, tags or duplicate keys). Each suite is found by project and `slug`, or created. Its
+        revision is appended only when the content differs; shard strategy, retry policy and environment
+        requirements are carried over from the suite's current revision.
+      x-permission: case:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterCasesRequest'
+      responses:
+        '200':
+          description: What was registered, per file and per suite
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseRegistrationReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/case-import-mappings:
     get:
       operationId: listCaseImportMappings
@@ -17783,6 +17854,108 @@ components:
         next_cursor:
           type: [string, 'null']
           description: Opaque cursor of the next page, or null on the last page.
+    RegisterCasesRequest:
+      type: object
+      additionalProperties: false
+      required: [commit_sha, files]
+      x-max-bytes: 16777216
+      properties:
+        commit_sha: { type: string, pattern: '^[0-9a-f]{7,64}$' }
+        files:
+          type: array
+          maxItems: 5000
+          items: { $ref: '#/components/schemas/RegisterCasesFile' }
+          description: Every annotated test file and sidecar of the tree; each path once.
+        suites_manifest:
+          type: [string, 'null']
+          maxLength: 1048576
+          description: Text of `evidgate.suites.yaml`; needs `suite:write` when present.
+    RegisterCasesFile:
+      type: object
+      additionalProperties: false
+      required: [path, content]
+      properties:
+        path:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: Repository-relative, forward slashes, no `.` or `..` segment, no control character.
+        content:
+          type: string
+          maxLength: 2097152
+          description: The file text; a sidecar is at most 1 MiB.
+    CaseRegistrationReport:
+      type: object
+      required: [cases, suites]
+      properties:
+        cases: { $ref: '#/components/schemas/CaseSyncReport' }
+        suites:
+          type: array
+          items: { $ref: '#/components/schemas/RegisteredSuite' }
+          description: One row per suite of the manifest, in manifest order.
+    CaseSyncReport:
+      type: object
+      required:
+        [
+          entries,
+          registered,
+          renamed,
+          unchanged,
+          conflicts,
+          warnings,
+          missing,
+          reactivated,
+          revisions,
+        ]
+      properties:
+        entries:
+          type: array
+          items: { $ref: '#/components/schemas/CaseSyncEntry' }
+          description: One row per file with something to say; an unchanged case has none.
+        registered: { type: integer }
+        renamed: { type: integer }
+        unchanged:
+          type: integer
+          description: Cases whose identity is unchanged (same id, same path); new content is counted in `revisions`.
+        conflicts: { type: integer }
+        warnings: { type: integer }
+        missing: { type: integer }
+        reactivated: { type: integer }
+        revisions:
+          type: integer
+          description: New case content; a changed case is also counted in `unchanged` when its identity is unchanged.
+    CaseSyncEntry:
+      type: object
+      required: [path, result]
+      properties:
+        path: { type: string }
+        result:
+          type: string
+          enum:
+            [
+              registered,
+              renamed,
+              reactivated,
+              unchanged,
+              duplicate_case_id,
+              id_source_conflict,
+              warning,
+            ]
+        case_id: { type: [string, 'null'], format: uuid }
+        code: { type: [string, 'null'] }
+        message: { type: [string, 'null'] }
+    RegisteredSuite:
+      type: object
+      required: [slug, suite_id, suite_revision_id, revision_no, result, warnings]
+      properties:
+        slug: { type: string }
+        suite_id: { type: string, format: uuid }
+        suite_revision_id: { type: string, format: uuid }
+        revision_no: { type: integer }
+        result: { type: string, enum: [created, updated, unchanged] }
+        warnings:
+          type: array
+          items: { type: string }
     CaseDto:
       type: object
       description: A test case (03.1.1). Its identity (`annotation_id`, `first_seen_commit`) never changes.
@@ -18771,10 +18944,13 @@ components:
         scopes:
           type: [array, 'null']
           minItems: 1
-          maxItems: 5
+          maxItems: 7
           items:
             type: string
-          description: Subset of the permission codes `event:write`, `artifact:write`, `run:create`, `decision:read` and `suite:plan_read`; default all five.
+          description: >-
+            Subset of the permission codes `event:write`, `artifact:write`, `run:create`, `decision:read`,
+            `suite:plan_read`, `case:write` and `suite:write`; default the first five. `case:write` and `suite:write`
+            are never granted by default, and the caller must hold them to give them.
         expires_at:
           type: [string, 'null']
           format: date-time

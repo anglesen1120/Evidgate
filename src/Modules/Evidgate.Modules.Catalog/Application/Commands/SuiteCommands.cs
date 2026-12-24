@@ -68,12 +68,7 @@ internal sealed class CreateSuiteCommandValidator : AbstractValidator<CreateSuit
 /// <summary>Handler of <see cref="CreateSuiteCommand"/>: 404 for a project the tenant cannot see, 409 <c>suite_slug_taken</c>.</summary>
 [AuditedAction("suite.create")]
 [Permission(Permissions.Suite.Write)]
-internal sealed class CreateSuiteCommandHandler(
-    ITenantDb db,
-    ITenantScopeAccessor scopes,
-    IRequestPrincipalAccessor principals,
-    IRequestTenantContextAccessor tenant,
-    IAuditTrail audit)
+internal sealed class CreateSuiteCommandHandler(SuiteWriter writer, IAuditTrail audit)
     : ICommandHandler<CreateSuiteCommand, Result<SuiteDto>>
 {
     /// <inheritdoc />
@@ -81,77 +76,15 @@ internal sealed class CreateSuiteCommandHandler(
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Catalog, nameof(CreateSuiteCommand));
 
-        if (CatalogScope.Project(command.ProjectId, principals, tenant) is { } mismatch)
+        var created = await writer.CreateAsync(
+            command.ProjectId, command.Name, command.Slug, command.Platform, command.Level, command.Purpose, cancellationToken).ConfigureAwait(false);
+        if (!created.IsSuccess)
         {
-            return Result.Failure<SuiteDto>(mismatch);
+            return created;
         }
 
-        var exists = await db.ScalarAsync<int?>(CatalogReadSql.ProjectExists, new { project_id = command.ProjectId }, cancellationToken).ConfigureAwait(false);
-        if (exists is null)
-        {
-            return Result.Failure<SuiteDto>(CatalogErrors.ProjectNotFound);
-        }
-
-        var id = Guid.CreateVersion7();
-        var platform = command.Platform is null ? Taxonomy.Default.Platform : Taxonomy.Canonical(command.Platform, Taxonomy.Platforms);
-        if (platform is null)
-        {
-            return Result.Failure<SuiteDto>(SuiteErrors.Invalid(
-                "platform must be one of web, api, unit or mobile", [new ErrorDetail("/platform", "invalid_value")]));
-        }
-
-        // A new suite has no members, so it carries no variant that could name a native mobile platform: `mobile` here
-        // would be a promise no runner can keep. The rule is the revision rule (AC4), decided on evidence this request
-        // does not have, so the answer and the reason are the same.
-        if (platform == "mobile")
-        {
-            return Result.Failure<SuiteDto>(SuiteErrors.Invalid(
-                "a mobile suite needs a member whose variant names a native mobile platform (android, ios); a browser variant is device emulation and belongs to a web suite",
-                [new ErrorDetail("/platform", "mobile_capability_required")]));
-        }
-
-        var level = command.Level is null ? Taxonomy.DefaultLevelFor(platform) : Taxonomy.Canonical(command.Level, Taxonomy.Levels);
-        if (level is null)
-        {
-            return Result.Failure<SuiteDto>(SuiteErrors.Invalid(
-                "level must be one of unit, integration, e2e or smoke", [new ErrorDetail("/level", "invalid_value")]));
-        }
-
-        var purpose = command.Purpose is null ? Taxonomy.Default.Purpose : Taxonomy.Canonical(command.Purpose, Taxonomy.Purposes);
-        if (purpose is null)
-        {
-            return Result.Failure<SuiteDto>(SuiteErrors.Invalid(
-                "purpose must be one of regression, smoke, release_gate or exploratory", [new ErrorDetail("/purpose", "invalid_value")]));
-        }
-
-        try
-        {
-            await db.ExecuteAsync(
-                SuiteReadSql.InsertSuite,
-                new
-                {
-                    id,
-                    org_id = scopes.Require().OrgId,
-                    project_id = command.ProjectId,
-                    name = command.Name.Trim(),
-                    slug = command.Slug,
-                    platform,
-                    level,
-                    purpose,
-                },
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation && exception.ConstraintName == "suite_project_slug_key")
-        {
-            return Result.Failure<SuiteDto>(SuiteErrors.SlugTaken);
-        }
-
-        audit.Describe(new AuditObject("suite", id.ToString("D")));
-
-        var created = await db.QuerySingleOrDefaultAsync<SuiteDto>(SuiteReadSql.SuiteById, new { suite_id = id }, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException("the suite was inserted in this transaction yet cannot be read back");
-
-        return Result.Success(created, 201);
+        audit.Describe(new AuditObject("suite", created.Value!.Id.ToString("D")));
+        return created;
     }
 }
 
@@ -170,224 +103,21 @@ internal sealed record CreateSuiteRevisionCommand(Guid SuiteId, CreateSuiteRevis
 /// </summary>
 [AuditedAction("suite_revision.create")]
 [Permission(Permissions.Suite.Write)]
-internal sealed class CreateSuiteRevisionCommandHandler(
-    ITenantDb db,
-    ITenantScopeAccessor scopes,
-    IRequestPrincipalAccessor principals,
-    IRequestTenantContextAccessor tenant,
-    SuiteRevisionPlanner planner,
-    IFixtureRegistry fixtures,
-    IAuditTrail audit)
+internal sealed class CreateSuiteRevisionCommandHandler(SuiteWriter writer, IAuditTrail audit)
     : ICommandHandler<CreateSuiteRevisionCommand, Result<SuiteRevisionHead>>
 {
-    private static readonly System.Text.Json.JsonSerializerOptions Snake = new(JsonSerializerDefaults.Web)
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-    };
-
     /// <inheritdoc />
     public async ValueTask<Result<SuiteRevisionHead>> Handle(CreateSuiteRevisionCommand command, CancellationToken cancellationToken)
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Catalog, nameof(CreateSuiteRevisionCommand));
 
-        var orgId = scopes.Require().OrgId;
-
-        // Everything that only reads — validation, the membership check, normalisation, the hash and the serialised
-        // payloads — happens before the suite row is locked: a project, a case revision and a test revision never change,
-        // so the answer stays true, and the lock is held for statements only. The suite is re-read under the lock below.
-        var peek = await db.QuerySingleOrDefaultAsync<SuiteRow>(SuiteReadSql.SuiteForRead, new { suite_id = command.SuiteId }, cancellationToken).ConfigureAwait(false);
-        if (peek is null || CatalogScope.Project(peek.ProjectId, principals, tenant) is not null)
+        var head = await writer.CreateRevisionAsync(command.SuiteId, command.Body, cancellationToken).ConfigureAwait(false);
+        if (!head.IsSuccess)
         {
-            return Result.Failure<SuiteRevisionHead>(SuiteErrors.SuiteNotFound);
+            return head;
         }
 
-        // The taxonomy the suite held at the peek. A request that omits a member inherits it, so it must inherit from
-        // the row the write commits against, not from a row a concurrent revision may have replaced (see the re-plan).
-        var peekedTaxonomy = peek.AsTaxonomy();
-        var planned = await planner.PlanAsync(db, fixtures, peek.ProjectId, command.Body, peekedTaxonomy, cancellationToken).ConfigureAwait(false);
-        if (!planned.IsSuccess)
-        {
-            return Result.Failure<SuiteRevisionHead>(planned.Error!);
-        }
-
-        var plan = planned.Value;
-        var payloads = BuildPayloads(plan);
-
-        // ---- under the lock: numbering, dedupe, the inserts, the head.
-        // A bounded wait: a stuck holder surfaces as 503 and a retry, not as a pile of waiting requests.
-        await db.ExecuteAsync("select set_config('lock_timeout', '5000', true)", null, cancellationToken).ConfigureAwait(false);
-        SuiteRow? suite;
-        try
-        {
-            suite = await db.QuerySingleOrDefaultAsync<SuiteRow>(SuiteReadSql.SuiteForUpdate, new { suite_id = command.SuiteId }, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Npgsql.PostgresException exception) when (exception.SqlState == "55P03")
-        {
-            return Result.Failure<SuiteRevisionHead>(new Error(ApiErrorCode.Unavailable, "the suite is being changed by another request; retry shortly", 503));
-        }
-
-        if (suite is null)
-        {
-            return Result.Failure<SuiteRevisionHead>(SuiteErrors.SuiteNotFound);
-        }
-
-        if (suite.Status != "active")
-        {
-            return Result.Failure<SuiteRevisionHead>(SuiteErrors.Archived);
-        }
-
-        // A concurrent revision may have moved the head (and the taxonomy with it) between the peek and this lock, so
-        // the inherited values planned above can be stale: re-plan against the row that is now locked, or an omitted
-        // `purpose` would silently revert the newer value and the hash would pin the reverted taxonomy.
-        if (suite.AsTaxonomy() != peekedTaxonomy)
-        {
-            var replanned = await planner.PlanAsync(db, fixtures, suite.ProjectId, command.Body, suite.AsTaxonomy(), cancellationToken).ConfigureAwait(false);
-            if (!replanned.IsSuccess)
-            {
-                return Result.Failure<SuiteRevisionHead>(replanned.Error!);
-            }
-
-            plan = replanned.Value;
-            payloads = BuildPayloads(plan);
-        }
-
-        var existing = await db.QuerySingleOrDefaultAsync<ExistingRevision>(
-            SuiteReadSql.ExistingByHash,
-            new { org_id = orgId, suite_id = command.SuiteId, revision_hash = plan.RevisionHash },
-            cancellationToken).ConfigureAwait(false);
-        if (existing is not null)
-        {
-            // Re-submitting the content of an older revision makes it the current definition again: the head follows the
-            // content, so a revert is visible as a head move and not silently ignored. The suite's taxonomy follows the
-            // head in the same statement, because the hash pins the taxonomy the revision was written under.
-            var moved = suite.HeadRevisionId != existing.Id || suite.AsTaxonomy() != plan.Taxonomy;
-            if (moved)
-            {
-                await db.ExecuteAsync(
-                    SuiteReadSql.SetHeadAndTaxonomy,
-                    new { suite_id = command.SuiteId, revision_id = existing.Id, platform = plan.Taxonomy.Platform, level = plan.Taxonomy.Level, purpose = plan.Taxonomy.Purpose },
-                    cancellationToken).ConfigureAwait(false);
-            }
-
-            audit.Describe(new AuditObject("suite_revision", existing.Id.ToString("D")));
-
-            return Result.Success(new SuiteRevisionHead(
-                existing.Id, existing.RevisionNo, plan.RevisionHash, existing.Status, false, plan.Warnings, moved,
-                plan.Taxonomy.Platform, plan.Taxonomy.Level, plan.Taxonomy.Purpose));
-        }
-
-        var revisionNo = await db.ScalarAsync<int>(SuiteReadSql.NextRevisionNo, new { org_id = orgId, suite_id = command.SuiteId }, cancellationToken).ConfigureAwait(false);
-        var revisionId = Guid.CreateVersion7();
-
-        if (payloads.Variants is not null)
-        {
-            await db.ExecuteAsync(SuiteReadSql.InsertVariants, new { org_id = orgId, project_id = suite.ProjectId, rows = payloads.Variants }, cancellationToken).ConfigureAwait(false);
-        }
-
-        await db.ExecuteAsync(
-            SuiteReadSql.InsertRevision,
-            new
-            {
-                id = revisionId,
-                org_id = orgId,
-                suite_id = command.SuiteId,
-                revision_no = revisionNo,
-                revision_hash = plan.RevisionHash,
-                platform = plan.Taxonomy.Platform,
-                level = plan.Taxonomy.Level,
-                purpose = plan.Taxonomy.Purpose,
-                shard = plan.ShardJson,
-                retry = plan.RetryJson,
-                environment = plan.EnvironmentJson,
-                created_by = principals.Current?.UserId,
-            },
-            cancellationToken).ConfigureAwait(false);
-
-        if (payloads.Members is not null)
-        {
-            var inserted = await db.ExecuteAsync(
-                SuiteReadSql.InsertMembers,
-                new { org_id = orgId, revision_id = revisionId, project_id = suite.ProjectId, rows = payloads.Members },
-                cancellationToken).ConfigureAwait(false);
-            if (inserted != plan.Members.Count)
-            {
-                throw new InvalidOperationException("suite members were not all inserted; the transaction is rolled back");
-            }
-        }
-
-        if (payloads.Edges is not null)
-        {
-            await db.ExecuteAsync(SuiteReadSql.InsertEdges, new { org_id = orgId, revision_id = revisionId, rows = payloads.Edges }, cancellationToken).ConfigureAwait(false);
-        }
-
-        await db.ExecuteAsync(
-            SuiteReadSql.SetHeadAndTaxonomy,
-            new { suite_id = command.SuiteId, revision_id = revisionId, platform = plan.Taxonomy.Platform, level = plan.Taxonomy.Level, purpose = plan.Taxonomy.Purpose },
-            cancellationToken).ConfigureAwait(false);
-
-        audit.Describe(new AuditObject("suite_revision", revisionId.ToString("D")));
-
-        return Result.Success(new SuiteRevisionHead(
-            revisionId, revisionNo, plan.RevisionHash, "draft", true, plan.Warnings, true,
-            plan.Taxonomy.Platform, plan.Taxonomy.Level, plan.Taxonomy.Purpose), 201);
-    }
-
-    private static string Json<T>(IEnumerable<T> rows) => JsonSerializer.Serialize(rows, Snake);
-
-    /// <summary>The set-based payloads of one plan; rebuilt when the plan is re-made under the lock.</summary>
-    /// <param name="plan">The plan whose members and edges are written.</param>
-    private static Payloads BuildPayloads(SuiteRevisionPlan plan)
-    {
-        var variants = plan.Members.Count == 0
-            ? null
-            : Json(plan.Members.Select(member => member.Variant).DistinctBy(variant => variant.Hash)
-                .OrderBy(variant => variant.Hash, StringComparer.Ordinal) // one global order, or two suites inserting shared variants could deadlock
-                .Select(variant => new VariantRow(Guid.CreateVersion7(), variant.Hash, JsonSerializer.Deserialize<JsonElement>(variant.ParamsJson))));
-        var memberIds = plan.Members.Select(_ => Guid.CreateVersion7()).ToArray();
-        var members = plan.Members.Count == 0
-            ? null
-            : Json(plan.Members.Select((member, ordinal) => new MemberRow(memberIds[ordinal], member.CaseRevisionId, member.Variant.Hash, ordinal, member.Required)));
-        var edges = plan.Edges.Count == 0
-            ? null
-            : Json(plan.Edges.Select(edge => new EdgeRow(Guid.CreateVersion7(), memberIds[edge.Parent], memberIds[edge.Child])));
-
-        return new Payloads(variants, members, edges);
-    }
-
-    private sealed record Payloads(string? Variants, string? Members, string? Edges);
-
-    private sealed record VariantRow(Guid Id, string VariantHash, JsonElement Params);
-
-    private sealed record MemberRow(Guid Id, Guid CaseRevisionId, string VariantHash, int Ordinal, bool Required);
-
-    private sealed record EdgeRow(Guid Id, Guid Parent, Guid Child);
-
-    private sealed class SuiteRow
-    {
-        public Guid Id { get; set; }
-
-        public Guid ProjectId { get; set; }
-
-        public string Status { get; set; } = string.Empty;
-
-        public Guid? HeadRevisionId { get; set; }
-
-        public string Platform { get; set; } = "web";
-
-        public string Level { get; set; } = "e2e";
-
-        public string Purpose { get; set; } = "regression";
-
-        /// <summary>The three columns as one value; named as a method so it never shadows the <see cref="Domain.Taxonomy"/> catalogue.</summary>
-        public SuiteTaxonomy AsTaxonomy() => new(Platform, Level, Purpose);
-    }
-
-    private sealed class ExistingRevision
-    {
-        public Guid Id { get; set; }
-
-        public int RevisionNo { get; set; }
-
-        public string Status { get; set; } = string.Empty;
+        audit.Describe(new AuditObject("suite_revision", head.Value!.SuiteRevisionId!.Value.ToString("D")));
+        return head;
     }
 }

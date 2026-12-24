@@ -1056,6 +1056,12 @@ internal static class RouteRequests
         Add("GET", "/v1/projects/{p}/case-import-mappings", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/case-import-mappings"));
         Add("POST", "/v1/projects/{p}/case-import-mappings", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/case-import-mappings",
             new JsonObject { ["producer_id"] = "junit", ["suite_key"] = "", ["name"] = "probe", ["case_id"] = ctx.CaseId.ToString() }, IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/case-registrations", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/case-registrations",
+            new JsonObject
+            {
+                ["commit_sha"] = "aaaaaaa1111111",
+                ["files"] = new JsonArray(new JsonObject { ["path"] = "tests/probe.spec.ts", ["content"] = "// evidgate.id: 018f2f0e-8a52-7c4b-9d3e-5a1b2c3d4e5f\ntest('x', () => {});" }),
+            }));
         Add("POST", "/v1/case-import-mappings/{m}/resolve", _ => new(HttpMethod.Post, $"/v1/case-import-mappings/{Guid.CreateVersion7():D}/resolve",
             new JsonObject { ["action"] = "dismiss" }, IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/authoring/requirements", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/requirements"));

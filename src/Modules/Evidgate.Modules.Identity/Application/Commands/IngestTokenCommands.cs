@@ -8,6 +8,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Application;
+using Evidgate.Modules.Identity.Authorization;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Identity.Domain;
@@ -20,12 +21,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Evidgate.Modules.Identity.Application.Commands;
 
 /// <summary>
-/// The scopes an ingest token may carry; the default is all of them (02.4.2 §4). They are the <c>ci_producer</c> set, so
-/// an exchange from an ingest token can read the decision of its own project's runs and a suite revision's execution plan.
+/// The scope menu of a project ingest token: the <c>ci_producer</c> set, so an exchange can read the decision of its
+/// project's runs, a suite revision's execution plan, and — when the token was created with them — register cases
+/// and suites.
 /// </summary>
 internal static class IngestTokenScopes
 {
-    public static readonly IReadOnlyList<string> All =
+    /// <summary>The five scopes a token created without naming scopes carries.</summary>
+    public static readonly IReadOnlyList<string> Default =
     [
         Permissions.Artifact.Write,
         Permissions.Decision.Read,
@@ -33,6 +36,37 @@ internal static class IngestTokenScopes
         Permissions.Run.Create,
         Permissions.Suite.PlanRead,
     ];
+
+    /// <summary>The catalog-write scopes that are opt-in: named at create and only by a caller who holds them.</summary>
+    public static readonly IReadOnlyList<string> OptIn =
+    [
+        Permissions.Case.Write,
+        Permissions.Suite.Write,
+    ];
+
+    /// <summary>The whole menu a token may name; <c>ingest_token_scopes_check</c> pins the same seven codes.</summary>
+    public static readonly IReadOnlyList<string> Allowed = [.. Default, .. OptIn];
+
+    /// <summary>
+    /// The refusal when the caller does not hold every opt-in scope <paramref name="scopes"/> carries, or null when
+    /// it may carry them all.
+    /// </summary>
+    internal static async ValueTask<Error?> CatalogEscalationAsync(
+        ICallerPermissionSet permissions,
+        Guid orgId,
+        IRequestPrincipal? caller,
+        IEnumerable<string> scopes,
+        CancellationToken cancellationToken)
+    {
+        var missing = await SelfEscalation.MissingAsync(
+            permissions,
+            orgId,
+            caller,
+            scopes.Where(scope => OptIn.Contains(scope)),
+            cancellationToken).ConfigureAwait(false);
+
+        return missing.Count == 0 ? null : ApiTokenErrors.Escalation;
+    }
 }
 
 /// <summary>
@@ -56,8 +90,8 @@ internal sealed class CreateIngestTokenCommandValidator : AbstractValidator<Crea
             .WithErrorCode("invalid");
         When(command => command.Scopes is not null, () =>
             RuleFor(command => command.Scopes)
-                .Must(scopes => scopes is { Count: > 0 } && scopes.Count <= IngestTokenScopes.All.Count
-                    && scopes.All(scope => IngestTokenScopes.All.Contains(scope))
+                .Must(scopes => scopes is { Count: > 0 } && scopes.Count <= IngestTokenScopes.Allowed.Count
+                    && scopes.All(scope => IngestTokenScopes.Allowed.Contains(scope))
                     && scopes.Distinct().Count() == scopes.Count)
                 .WithErrorCode("invalid"));
     }
@@ -69,6 +103,7 @@ internal sealed class CreateIngestTokenCommandHandler(
     ITenantDbContextFactory<IdentityDbContext> contexts,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
+    ICallerPermissionSet callerPermissions,
     CiSecrets secrets,
     TimeProvider clock,
     IAuditTrail audit)
@@ -93,7 +128,18 @@ internal sealed class CreateIngestTokenCommandHandler(
         }
 
         var orgId = scopes.Require().OrgId;
-        var (generated, entity) = NewToken(command.ProjectId, orgId, command.Name, command.Scopes, command.ExpiresAt, principals.Current?.UserId);
+        var requestedScopes = command.Scopes ?? IngestTokenScopes.Default;
+        if (await IngestTokenScopes.CatalogEscalationAsync(
+                callerPermissions,
+                orgId,
+                principals.Current,
+                requestedScopes,
+                cancellationToken).ConfigureAwait(false) is { } escalation)
+        {
+            return Result.Failure<IngestTokenCreatedResponse>(escalation);
+        }
+
+        var (generated, entity) = NewToken(command.ProjectId, orgId, command.Name, requestedScopes, command.ExpiresAt, principals.Current?.UserId);
 
         await using var context = contexts.Create();
         await context.IngestTokens.AddAsync(entity, cancellationToken).ConfigureAwait(false);
@@ -116,7 +162,7 @@ internal sealed class CreateIngestTokenCommandHandler(
         Guid projectId,
         Guid orgId,
         string name,
-        IReadOnlyList<string>? requestedScopes,
+        IReadOnlyList<string> requestedScopes,
         DateTimeOffset? expiresAt,
         Guid? createdBy)
     {
@@ -132,7 +178,7 @@ internal sealed class CreateIngestTokenCommandHandler(
             Prefix = generated.Prefix,
             TokenHmac = hash,
             PepperVersion = version,
-            Scopes = [.. requestedScopes ?? IngestTokenScopes.All],
+            Scopes = [.. requestedScopes],
             ExpiresAt = expiresAt,
             CreatedBy = createdBy,
         });
@@ -151,6 +197,7 @@ internal sealed class RotateIngestTokenCommandHandler(
     ITenantDbContextFactory<IdentityDbContext> contexts,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
+    ICallerPermissionSet callerPermissions,
     CiSecrets secrets,
     TimeProvider clock,
     IAuditTrail audit)
@@ -191,6 +238,16 @@ internal sealed class RotateIngestTokenCommandHandler(
         }
 
         var orgId = scopes.Require().OrgId;
+        if (await IngestTokenScopes.CatalogEscalationAsync(
+                callerPermissions,
+                orgId,
+                principals.Current,
+                old.Scopes,
+                cancellationToken).ConfigureAwait(false) is { } escalation)
+        {
+            return Result.Failure<IngestTokenCreatedResponse>(escalation);
+        }
+
         var generated = IngestTokenFormat.Generate();
         var (version, hash) = secrets.HashCurrent(CiSecrets.Bytes(generated.Secret));
         var successor = new IngestToken

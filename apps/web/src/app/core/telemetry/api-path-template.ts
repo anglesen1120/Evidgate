@@ -42,6 +42,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'cancel-invite',
   'candidates',
   'case-import-mappings',
+  'case-registrations',
   'cases',
   'changes',
   'changes:apply',

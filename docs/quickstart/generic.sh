@@ -18,6 +18,11 @@ export EVIDGATE_PROJECT='my-project'
 # only to the 0600 cache, never printed.
 npx --yes --package @evidgate/cli@0.0.0 -- evidgate auth login
 
+# Optional: register this checkout's tests and suites. The ingest token needs the opt-in
+# case:write scope, plus suite:write when the repository has an evidgate.suites.yaml. Push
+# commits in order; set CI_COMMIT_SHA or pass --commit, and add --dry-run to list what is sent.
+# npx --yes --package @evidgate/cli@0.0.0 -- evidgate catalog push
+
 # Generate evidgate-manifest.json beforehand with 'evidgate manifests build' (token needs
 # suite:plan_read; see contracts/cli.md section 14). Then upload it and keep its ids in
 # shell variables for the run step.

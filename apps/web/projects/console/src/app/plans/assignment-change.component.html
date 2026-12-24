@@ -116,7 +116,7 @@
         type="button"
         hlmBtn
         [variant]="'outline'"
-        (click)="store.reread()"
+        (click)="readRequested.emit()"
         i18n="@@console.plans.read-assignment"
       >
         Read the assignment

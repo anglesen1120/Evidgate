@@ -10,7 +10,7 @@ internal static partial class AssertionExtractor
     {
         var i = 0;
         var lineStart = true;
-        while (i < s.Length && state.Found.Count < MaxDescriptors)
+        while (i < s.Length && state.Found.Count < MaxDescriptors && !state.Abandoned)
         {
             var c = s[i];
             if (c == '#')
