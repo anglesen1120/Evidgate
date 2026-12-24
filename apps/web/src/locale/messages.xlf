@@ -13314,410 +13314,438 @@
           <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="catalog.mappings.read-only" datatype="html">
+        <source>Read-only: case:write is required to resolve or dismiss a mapping.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalog.mappings.empty.clear" datatype="html">
+        <source>Clear filters</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="catalog.mappings.highlight-missing.title" datatype="html">
         <source>The linked mapping is not on this page</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.highlight-missing.description" datatype="html">
         <source>Only the rows of this page were checked. It may be on another page or in another state.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.highlight-missing.clear" datatype="html">
         <source>Remove the link</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.review-title" datatype="html">
         <source>Resolve imported identity</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.view-title" datatype="html">
         <source>Imported identity</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.close" datatype="html">
         <source>Close</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.pick-case" datatype="html">
         <source>Bind to a test case</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.bind" datatype="html">
         <source>Bind to case</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.dismiss" datatype="html">
         <source>Dismiss identity</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.keep" datatype="html">
         <source>Keep identity</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.dismiss-question" datatype="html">
         <source>Dismiss this identity?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.dismiss-effect" datatype="html">
         <source>It will stand for no test case. No result or evidence is removed. You can still bind it later from the decided list.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.submitting" datatype="html">
         <source>Sending the decision…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.nothing-selected" datatype="html">
         <source>No case selected</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.selected" datatype="html">
         <source>Selected case</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.no-write" datatype="html">
         <source>You can read mappings but not decide them. Deciding needs the case:write permission.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.stale" datatype="html">
         <source>This identity is no longer in this list, so it may already be decided. Close to see the current list.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.dialog.already-decided" datatype="html">
         <source>This identity is bound to a case. A decided binding cannot be changed here.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.title" datatype="html">
         <source>The decision was not taken</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.unconfirmed-title" datatype="html">
         <source>The decision is not confirmed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.request-id" datatype="html">
         <source>Request ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.notice.bound" datatype="html">
         <source>Identity bound to a case</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.notice.dismissed" datatype="html">
         <source>Identity dismissed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.filter" datatype="html">
         <source>Filter loaded cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.filter-hint" datatype="html">
         <source>Matches the name, stable ID or file path of the cases loaded so far.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.cases" datatype="html">
         <source>Test cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.loading" datatype="html">
         <source>Loading test cases…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.failed" datatype="html">
         <source>Test cases could not be loaded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.retry" datatype="html">
         <source>Retry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.load-more" datatype="html">
         <source>Load more cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.loading-more" datatype="html">
         <source>Loading more cases…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.none" datatype="html">
         <source>This project has no active or missing test case to bind to.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.no-match" datatype="html">
         <source>No loaded case matches.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.no-match-partial" datatype="html">
         <source>No match among the loaded cases. Load more to search further.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.suggested-tag" datatype="html">
         <source>Suggested</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.suggested-missing" datatype="html">
         <source>The suggested case could not be read, so nothing is selected.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.state.unmapped" datatype="html">
         <source>Unmapped</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.state.conflicted" datatype="html">
         <source>Conflicted</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.state.mapped" datatype="html">
         <source>Decided</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.empty.unmapped-title" datatype="html">
         <source>No unmapped identities</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.empty.unmapped" datatype="html">
         <source>No imported identity is waiting for a first decision. This says nothing about test results.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.empty.conflicted-title" datatype="html">
         <source>No conflicted identities</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">82</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.empty.conflicted" datatype="html">
         <source>No imported identity has competing cases. This says nothing about test results.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.empty.mapped-title" datatype="html">
         <source>No decisions yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">86</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.empty.mapped" datatype="html">
         <source>Identities appear here after someone binds or dismisses them.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalog.mappings.empty.page-title" datatype="html">
+        <source>No identities on this page</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="catalog.mappings.empty.page" datatype="html">
+        <source>Nothing is left on this page. Go to the previous page to see the others.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.conflict" datatype="html">
         <source>This identity was already decided, or that case already stands for another identity. The list was read again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.case-not-found" datatype="html">
         <source>That case is no longer a live case of this project. Choose another case. The list was read again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">93</context>
+          <context context-type="linenumber">101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.gone" datatype="html">
         <source>This imported identity no longer exists. The list was read again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.forbidden" datatype="html">
         <source>You are not allowed to decide this mapping. Ask an administrator for the case:write permission.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.busy" datatype="html">
         <source>The server is busy. Wait, then send the decision again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.unconfirmed" datatype="html">
-        <source>No answer arrived, so the decision may or may not be recorded. Send it again: the same request is reused and cannot apply twice.</source>
+        <source>The server did not confirm the decision, so it may or may not be recorded. Send it again: the same request is reused and cannot apply twice.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.refusal.other" datatype="html">
         <source>The server refused the change. Nothing was recorded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.row.review" datatype="html">
         <source>Resolve <x id="name" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">106</context>
+          <context context-type="linenumber">114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.row.view" datatype="html">
         <source>View <x id="name" equiv-text="name"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">110</context>
+          <context context-type="linenumber">118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.loaded-partial" datatype="html">
         <source>Searching <x id="count" equiv-text="count"/> loaded cases only; more are not loaded yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">115</context>
+          <context context-type="linenumber">123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.picker.loaded-all" datatype="html">
         <source>Searching all <x id="count" equiv-text="count"/> cases.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">116</context>
+          <context context-type="linenumber">124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.notice.bound-detail" datatype="html">
         <source><x id="identity" equiv-text="identity"/> now stands for <x id="caseName" equiv-text="caseName"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">120</context>
+          <context context-type="linenumber">128</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.notice.dismissed-detail" datatype="html">
         <source><x id="identity" equiv-text="identity"/> stands for no test case.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/mappings/case-mapping.copy.ts</context>
-          <context context-type="linenumber">124</context>
+          <context context-type="linenumber">132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.deploy-targets.as-of" datatype="html">
@@ -20564,18 +20592,39 @@
           <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="onboarding.sample.message-complete-pending" datatype="html">
+        <source>Evidgate finished collecting this run. That is not a test result. You can choose Next without a decision.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.sample.message-incomplete-pending" datatype="html">
+        <source>Collection ended with something missing. You can choose Next without a decision.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.sample.checked" datatype="html">
+        <source>Checked. <x id="status" equiv-text="status"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="onboarding.sample.frozen-revision" datatype="html">
         <source>Revision <x id="revision" equiv-text="revision.revision_no"/> · frozen at <x id="frozenAt" equiv-text="frozenAt"/> UTC</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.evidence.revision-label" datatype="html">
         <source>Evidence revision</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">44</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/evidence/evidence-revision-selector.component.ts</context>
@@ -20586,168 +20635,182 @@
         <source>Loading the sample run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.run-id" datatype="html">
         <source>Sample run ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.title-canceled" datatype="html">
         <source>Run canceled</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.message-canceled" datatype="html">
         <source>A canceled run does not complete this step. Run your tests again: this step follows the first run that was not canceled. You can also choose Skip for now to continue setup.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.open-run" datatype="html">
         <source>Open this run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.open-runs" datatype="html">
         <source>Open Runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.checking" datatype="html">
         <source>This page checks by itself while it is open.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.stopped" datatype="html">
         <source>This page stopped checking by itself.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.no-decision" datatype="html">
         <source>There is no decision yet and this page no longer checks by itself.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.check-now" datatype="html">
         <source>Check now</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.sample.checking-now" datatype="html">
+        <source>Checking…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.sample.checked-no-decision" datatype="html">
+        <source>Checked. There is still no decision.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.poll-failed" datatype="html">
         <source>The run could not be checked. The last answer is still shown.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.request-id" datatype="html">
         <source>Request ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.more-attempts" datatype="html">
         <source>Only the first attempts are shown here. Open the run to see all of them.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.commands-title" datatype="html">
         <source>Run your tests from your machine</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.commands-hint" datatype="html">
         <source>Replace the placeholders, then run these commands next to your Playwright config. They contain no credentials.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.commands-copy" datatype="html">
         <source>Copy run commands</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.commands-copied" datatype="html">
         <source>Run commands copied.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.commands-failed" datatype="html">
         <source>Copy was unavailable. Select the commands above and copy them manually.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-title" datatype="html">
         <source>Before you run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-runtime" datatype="html">
         <source>Node.js 22 or newer and @playwright/test 1.63.0 or newer next to your Playwright config.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-install" datatype="html">
         <source>The Evidgate CLI and reporter are not published to a package registry yet. Build an Evidgate checkout with npm ci &amp;&amp; npm run build, then link the reporter with npm link &lt;checkout&gt;/packages/adapter-playwright.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-case-ids" datatype="html">
         <source>Every selected test carries its catalog case ID in an evidgate.id annotation.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-token" datatype="html">
         <source>An ingest token of this project, created in step 2 under &quot;Send results from your CI&quot;.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-revisions" datatype="html">
         <source>The suite revision ID and environment revision ID you test: ask whoever set up the suite and test environment. A suite composition page address ends with the suite revision ID.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.record.resource-kind" datatype="html">
