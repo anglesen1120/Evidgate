@@ -47,7 +47,6 @@ export const REQUIREMENT_LINKS_COPY = {
   noCases: $localize`:@@authoring.requirements.links.no-cases:No reachable manual cases.`,
   noAutomated: $localize`:@@authoring.requirements.links.no-automated:No automated test linked`,
   moreAutomated: $localize`:@@authoring.requirements.links.more-automated:+{{count}} more`,
-  resultUnavailable: $localize`:@@authoring.requirements.links.result-unavailable:Results not available`,
   approvalDraft: $localize`:@@authoring.requirements.links.approval-draft:Draft`,
   approvalApproved: $localize`:@@authoring.requirements.links.approval-approved:Approved`,
   approvalRetired: $localize`:@@authoring.requirements.links.approval-retired:Retired`,

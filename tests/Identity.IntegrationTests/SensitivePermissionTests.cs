@@ -101,6 +101,8 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // 13.10.2's manual run detail answers only for a run row; this suite creates none (the tenancy tests own those
         // rows), so the scan would see the 404. The list is scanned; its isolation cases are in the isolation world.
         "/v1/manual-runs/{r}",
+        // The manual run summary has the same row requirement as the detail above.
+        "/v1/manual-runs/{r}/summary",
 
         // The generated script detail answers only for a registered script; this suite registers none (the tenancy
         // tests own those rows), so the scan would see the 404. The list is scanned; its isolation cases are in the

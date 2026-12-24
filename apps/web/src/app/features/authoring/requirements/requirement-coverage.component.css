@@ -76,9 +76,6 @@
 .coverage-results {
   display: grid;
   gap: var(--eg-space-2);
-  padding: var(--eg-space-3);
-  border: var(--eg-border-width) solid var(--eg-border);
-  border-radius: var(--eg-radius-sm);
 }
 
 .coverage-results-title {
@@ -86,11 +83,4 @@
   font-size: var(--eg-text-md);
   font-weight: 600;
   color: var(--eg-text);
-}
-
-.coverage-results p {
-  margin: 0;
-  font-size: var(--eg-text-sm);
-  line-height: var(--eg-leading-sm);
-  color: var(--eg-text-muted);
 }

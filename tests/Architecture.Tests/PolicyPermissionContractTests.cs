@@ -70,6 +70,9 @@ public sealed class PolicyPermissionContractTests
         ("Authoring", "recordManualResult", "RecordManualResultCommandHandler", "manual_run:write"),
         ("Authoring", "bindManualRunRelease", "BindManualRunReleaseCommandHandler", "manual_run:write"),
         ("Authoring", "closeManualRun", "CloseManualRunCommandHandler", "manual_run:write"),
+        ("Authoring", "getManualRunSummary", "GetManualRunSummaryQueryHandler", "authoring:read"),
+        ("Evidence", "createManualEvidenceUploadUrl", "RequestManualEvidenceUploadUrlHandler", "manual_run:write"),
+        ("Evidence", "completeManualEvidenceUpload", "CompleteManualEvidenceUploadHandler", "manual_run:write"),
 
         // 13.1.1-T3: the version timeline (routes 22, 23) on authoring:read and the four restore routes
         // (6, 11, 18, 24) on authoring:write — the split §5's permission column states.

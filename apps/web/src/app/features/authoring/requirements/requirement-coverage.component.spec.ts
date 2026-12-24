@@ -19,6 +19,8 @@ class CoverageHarness extends ComponentHarness {
   readonly unknown = this.locatorForOptional('[data-coverage-unknown]');
   readonly empty = this.locatorForOptional('[data-coverage-empty]');
   readonly itemNoCases = this.locatorForOptional('[data-coverage-item-no-cases]');
+  readonly results = this.locatorForOptional('[data-coverage-results]');
+  readonly noResults = this.locatorForOptional('[data-coverage-no-results]');
   readonly buttons = this.locatorForAll('button');
 
   async text(): Promise<string> {
@@ -62,7 +64,8 @@ const view: RequirementCoverageResponse = {
   link_count: 3,
   stale_link_count: 1,
   reviewed_stale_link_count: 0,
-  result_source_available: false,
+  result_source_available: true,
+  result_counts: { total: 5, passed: 2, failed: 1, blocked: 0, skipped: 0, not_executed: 2 },
   targets: [],
   targets_truncated: false,
   cases: [],
@@ -111,7 +114,7 @@ describe('RequirementCoverageComponent', () => {
 
     expect(await harness.value(copy.linkedCases)).toBe('5');
     expect(await harness.value(copy.approvedCases)).toBe('1');
-    expect(await harness.labels()).toHaveLength(5);
+    expect(await harness.labels()).toHaveLength(10);
     expect(await harness.value(copy.reviewedStaleLinks)).toBe('0');
     expect(await harness.value(copy.pinnedTargets)).toBe('3');
     expect(await harness.value(copy.staleLinks)).toBe('1');
@@ -181,11 +184,40 @@ describe('RequirementCoverageComponent', () => {
     expect(await harness.itemNoCases()).toBeNull();
   });
 
-  it('marks results unavailable without a verdict', async () => {
+  it('labels each closed-run count and says it is not a release decision', async () => {
     const harness = await mount(coverageStore({ view }));
 
-    expect(await harness.text()).toContain(copy.resultsTitle);
-    expect(await harness.text()).not.toMatch(/\bPASS(ED)?\b/);
+    expect(await harness.value(copy.passed)).toBe('2');
+    expect(await harness.value(copy.failed)).toBe('1');
+    expect(await harness.value(copy.blocked)).toBe('0');
+    expect(await harness.value(copy.skipped)).toBe('0');
+    expect(await harness.value(copy.notExecuted)).toBe('2');
+    expect(await harness.text()).toContain(copy.resultsNote);
+    expect(await harness.noResults()).toBeNull();
+  });
+
+  it('says there is no result to show when no case is linked, instead of five zeros', async () => {
+    const harness = await mount(
+      coverageStore({
+        view: {
+          ...view,
+          linked_case_count: 0,
+          result_counts: {
+            total: 0,
+            passed: 0,
+            failed: 0,
+            blocked: 0,
+            skipped: 0,
+            not_executed: 0,
+          },
+        },
+      }),
+    );
+
+    expect(await harness.noResults()).not.toBeNull();
+    expect(await harness.results()).toBeNull();
+    expect(await harness.value(copy.passed)).toBeNull();
+    expect(await harness.text()).not.toContain(copy.resultsNote);
   });
 
   it('stays read-only: no write controls, and only retry is offered on refresh failure', async () => {

@@ -28,6 +28,7 @@ import {
   type StatusTone,
 } from '../../../shared/ui/chips/status-pill.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
+import { REQUIREMENT_COVERAGE_COPY } from './requirement-coverage.copy';
 import { REQUIREMENT_LINKS_COPY } from './requirement-links.copy';
 import { RequirementCoverageStore } from './requirement-coverage.store';
 import { RequirementEditorStore } from './requirement-editor.store';
@@ -43,6 +44,18 @@ type TargetCell = TemplateRef<DataTableCellContext<RequirementCoverageTargetDto>
 type CaseCell = TemplateRef<DataTableCellContext<RequirementCoverageCaseDto>>;
 
 const COPY = REQUIREMENT_LINKS_COPY;
+
+type CaseResultKey =
+  NonNullable<RequirementCoverageCaseDto['latest_result']>['status'] | 'not_executed';
+
+/** The same words as the Coverage counts, so a row and a count name one result alike. */
+const CASE_RESULTS: Record<CaseResultKey, { readonly tone: StatusTone; readonly label: string }> = {
+  passed: { tone: 'success', label: REQUIREMENT_COVERAGE_COPY.passed },
+  failed: { tone: 'danger', label: REQUIREMENT_COVERAGE_COPY.failed },
+  blocked: { tone: 'warning', label: REQUIREMENT_COVERAGE_COPY.blocked },
+  skipped: { tone: 'neutral', label: REQUIREMENT_COVERAGE_COPY.skipped },
+  not_executed: { tone: 'neutral', label: REQUIREMENT_COVERAGE_COPY.notExecuted },
+};
 
 @Component({
   selector: 'app-requirement-links',
@@ -190,7 +203,7 @@ export class RequirementLinksComponent {
       id: 'result',
       header: COPY.colResult,
       role: 'status',
-      cell: () => COPY.resultUnavailable,
+      cell: (c) => caseResult(c).label,
       cellTemplate: this.caseResultCell(),
     },
     {
@@ -208,6 +221,7 @@ export class RequirementLinksComponent {
   protected readonly approvalText = approvalLabel;
   protected readonly pathText = pathLabel;
   protected readonly automatedText = automatedDisclosure;
+  protected readonly caseResult = caseResult;
 
   protected approvalTone(c: RequirementCoverageCaseDto): StatusTone {
     if (c.state === 'approved') return 'success';
@@ -328,6 +342,11 @@ export class RequirementLinksComponent {
 function approvalLabel(c: RequirementCoverageCaseDto): string {
   if (c.state === 'approved') return COPY.approvalApproved;
   return c.state === 'retired' ? COPY.approvalRetired : COPY.approvalDraft;
+}
+
+/** The store refuses a response whose status is unknown or contradicts its availability. */
+function caseResult(c: RequirementCoverageCaseDto): (typeof CASE_RESULTS)[CaseResultKey] {
+  return CASE_RESULTS[c.latest_result?.status ?? 'not_executed'];
 }
 
 function pathLabel(c: RequirementCoverageCaseDto): string {

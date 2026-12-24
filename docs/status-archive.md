@@ -2419,3 +2419,12 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S655 merge) represent 46 partial parents (the 10.7.1-T1/T2 row covers two); with 09.5.2-T3 (T3.2 open; T3.1 landed in #684), 10.7.1-T3 (drill open, #698), 10.7.1-T5 (T5.2 open; T5.1 landed in #696) and 10.7.1-T6 (T6.2 open; T6.1 landed in #696) they make 49 (S655: 03.1.4-T2, 02.4.3-T2 and 07.5.1-T2 left the table, 04.8.1-T2 joined). Rows 10.3.1-T2, 10.3.2-T1 and 11.2.1-T2 were withheld by S369; 03.4.1-T1 was counted partial at S372 and stays so (S599). They are excluded from done counts and dependency satisfaction; landed subrows and remainders are in the delivery table and §5.
 
 13.2.2-T1 (M, G1, #199) was credited from S189 to S655; its Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` does not exist (rg and graph find it only in plans), so the post-merge strict reading withdraws the credit (carried row 'Role-prompt memo check'); the roster is the table rows, not an audit of every credited task.
+
+## Carried rows closed by S769 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+|Report scopes manual_run and release (S710)|`POST /v1/projects/{p}/authoring/reports` accepts only `feature_nodes` and `requirements`; `manual_run` and `release` answer 422 `unsupported_scope` because their sources are not built. `ReportSource` carries nullable `ManualResults` and `ReleaseDecision`, and the execution section renders honest empty states. Receiver: 13.10.2 (manual runs) for `manual_run`, 13.10.3 follow-up task for `release` (decision binding).|
+|Requirement coverage shows results only as unavailable|There is no manual-result source yet, so "not executed" cannot be shown and the web coverage guard refuses any other result shape. Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.2-T4; web part 13.10.2-T6.4|
+|Requirement coverage latest manual result (S723)|Coverage still answers the latest manual result as explicitly unavailable; there is no manual-run store to read. Split from the S706 relink row when relink, dismiss and review landed.|13.10.2|
+| `0165` validates its `artifact` checks under ACCESS EXCLUSIVE (S748) | Rule D5 asks for `NOT VALID` plus a later `VALIDATE`; the migration adds them validated in one `ALTER TABLE`. Acceptable only while the table is small. | receiver: the next migration on `public.artifact` |
