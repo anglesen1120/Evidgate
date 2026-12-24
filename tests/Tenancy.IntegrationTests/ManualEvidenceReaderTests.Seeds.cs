@@ -119,6 +119,7 @@ public sealed partial class ManualEvidenceReaderTests
                 begin;
                 alter table public.manual_evidence_revision drop constraint if exists {VersionCheck};
                 {insert}
+                set constraints all immediate;
                 alter table public.manual_evidence_revision
                     add constraint {VersionCheck} check (canonical_version in (1, 2)) not valid;
                 commit;

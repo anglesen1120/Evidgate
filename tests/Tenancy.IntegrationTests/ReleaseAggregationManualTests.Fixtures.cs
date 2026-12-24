@@ -52,7 +52,8 @@ public sealed partial class ReleaseAggregationManualTests
         var (node, item, caseId, version) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
         await _fixture.ExecuteAsync(world.Database, $"""
             insert into public.feature_node (id, org_id, project_id, parent_id, kind, title, position)
-            values ('{node:D}', '{world.Org:D}', '{world.Project:D}', null, 'module', '{code}', 0);
+            select '{node:D}', '{world.Org:D}', '{world.Project:D}', null, 'module', '{code}', count(*)
+              from public.feature_node where org_id = '{world.Org:D}' and project_id = '{world.Project:D}';
             insert into public.checklist_item (id, org_id, project_id, feature_node_id, title, priority, state, source, position)
             values ('{item:D}', '{world.Org:D}', '{world.Project:D}', '{node:D}', '{code}', 'high', 'active', 'manual', 0);
             insert into public.manual_test_case (id, org_id, project_id, checklist_item_id, code, title, steps, priority, state, source)
@@ -181,7 +182,7 @@ public sealed partial class ReleaseAggregationManualTests
         _fixture.ScalarAsync<string>(
             world.Database,
             $"""
-            select coalesce(json_agg(d order by d.id)::text, '[]') from public.release_decision d
+            select coalesce(jsonb_agg(to_jsonb(d) order by d.id)::text, '[]') from public.release_decision d
              where d.org_id = '{world.Org:D}' and d.release_id = '{release:D}'
             """);
 
