@@ -3898,12 +3898,12 @@ export type ManualRunCloseDto = {
 };
 
 /**
- * Body of `createTestReport`. `selected_ids` name feature nodes or requirements of the project according to `scope_kind`; `strategy` and `environment` are free text that is copied into the report. The whole task payload must fit 64 KiB.
+ * Body of `createTestReport`. `selected_ids` name feature nodes, requirements, one manual run or one release of the project according to `scope_kind`; `strategy` and `environment` are free text that is copied into the report. The whole task payload must fit 64 KiB.
  */
 export type CreateTestReportRequest = {
     scope_kind: 'feature_nodes' | 'requirements' | 'manual_run' | 'release';
     selected_ids: Array<string>;
-    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution' | 'automated_results'>;
     language: 'vi' | 'en';
     strategy?: string | null;
     environment?: string | null;
@@ -3948,7 +3948,7 @@ export type TestReportDetailDto = {
     created_at: string;
     schema_version: number;
     selected_ids: Array<string>;
-    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution' | 'automated_results'>;
     payload: {
         [key: string]: unknown;
     };
@@ -3993,7 +3993,7 @@ export type SharedTestReportDto = {
     created_at: string;
     expires_at: string;
     schema_version: number;
-    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution' | 'automated_results'>;
     payload: {
         [key: string]: unknown;
     };
@@ -5001,7 +5001,7 @@ export type UsageSummaryProjectsStatusDto = {
  */
 export type TrackerAuthorizeResponse = {
     /**
-     * The consent page on the provider's fixed host, asking for read scopes only.
+     * The consent page on the provider's fixed host.
      */
     authorization_url: string;
     /**
@@ -5011,11 +5011,11 @@ export type TrackerAuthorizeResponse = {
 };
 
 /**
- * What a tracker connection can do. Every connection is read-only until a later consent adds write access.
+ * What a tracker connection can do. A connection is read-only until a write consent adds issue creation.
  */
 export type TrackerCapabilitiesDto = {
     /**
-     * Always `false` today; no connection holds write consent.
+     * Whether the connection holds write consent and may file issues.
      */
     create_issue: boolean;
 };
@@ -5035,7 +5035,7 @@ export type TrackerConnectionDto = {
     state: 'active' | 'needs_reauth' | 'disconnected';
     capabilities: TrackerCapabilitiesDto;
     /**
-     * The scopes the provider granted, exactly the read scopes that were requested.
+     * The scopes the provider granted.
      */
     granted_scopes: Array<string>;
     created_at: string;
@@ -5046,6 +5046,63 @@ export type TrackerConnectionDto = {
  */
 export type TrackerConnectionListResponse = {
     items: Array<TrackerConnectionDto>;
+};
+
+/**
+ * The failed result: `manual_result_id` alone, or `run_id`, `execution_key` and `attempt_no` together.
+ */
+export type TrackerIssueSourceDto = {
+    manual_result_id?: string | null;
+    run_id?: string | null;
+    execution_key?: string | null;
+    attempt_no?: number | null;
+};
+
+export type TrackerIssuePreviewRequest = {
+    connection_id: string;
+    source: TrackerIssueSourceDto;
+};
+
+export type TrackerIssueCreateRequest = {
+    connection_id: string;
+    source: TrackerIssueSourceDto;
+    /**
+     * The hash the preview answered.
+     */
+    content_hash: string;
+};
+
+/**
+ * Exactly what a filing would send.
+ */
+export type TrackerIssuePreviewDto = {
+    provider: 'jira_cloud' | 'linear';
+    title: string;
+    /**
+     * The description as the provider receives it (ADF JSON for Jira, Markdown for Linear).
+     */
+    description: string;
+    /**
+     * The Evidgate link attached to the issue.
+     */
+    evidence_url: string;
+    content_hash: string;
+};
+
+/**
+ * One filing of a failed result.
+ */
+export type TrackerIssueOperationDto = {
+    id: string;
+    connection_id: string;
+    state: 'reserved' | 'created' | 'linked' | 'link_failed' | 'unknown' | 'refused';
+    /**
+     * Why a refused filing created nothing.
+     */
+    refusal_reason: string | null;
+    issue_key: string | null;
+    tracker_item_id: string | null;
+    reserved_at: string;
 };
 
 /**
@@ -6702,6 +6759,11 @@ export type CaseImportMappingId = string;
  * Only identities in this state; defaults to `unmapped`. An unknown value is a 422.
  */
 export type CaseImportStateFilter = 'unmapped' | 'mapped' | 'conflicted';
+
+/**
+ * The filing id. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+ */
+export type TrackerFilingId = string;
 
 /**
  * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
@@ -11137,6 +11199,120 @@ export type DisconnectTrackerConnectionResponses = {
 
 export type DisconnectTrackerConnectionResponse = DisconnectTrackerConnectionResponses[keyof DisconnectTrackerConnectionResponses];
 
+export type WithdrawTrackerWriteData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+         */
+        c: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker-connections/{c}/write-consent';
+};
+
+export type WithdrawTrackerWriteErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+};
+
+export type WithdrawTrackerWriteError = WithdrawTrackerWriteErrors[keyof WithdrawTrackerWriteErrors];
+
+export type WithdrawTrackerWriteResponses = {
+    /**
+     * Issue creation withdrawn
+     */
+    204: void;
+};
+
+export type WithdrawTrackerWriteResponse = WithdrawTrackerWriteResponses[keyof WithdrawTrackerWriteResponses];
+
+export type AuthorizeTrackerWriteData = {
+    body?: never;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The connection id the list route returns as `id`. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+         */
+        c: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker-connections/{c}/write-consent';
+};
+
+export type AuthorizeTrackerWriteErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+};
+
+export type AuthorizeTrackerWriteError = AuthorizeTrackerWriteErrors[keyof AuthorizeTrackerWriteErrors];
+
+export type AuthorizeTrackerWriteResponses = {
+    /**
+     * The consent URL; the state it carries is never logged
+     */
+    200: TrackerAuthorizeResponse;
+};
+
+export type AuthorizeTrackerWriteResponse = AuthorizeTrackerWriteResponses[keyof AuthorizeTrackerWriteResponses];
+
 export type ListTrackerImportResourcesData = {
     body?: never;
     path: {
@@ -11425,6 +11601,175 @@ export type RequestTrackerSyncResponses = {
 };
 
 export type RequestTrackerSyncResponse = RequestTrackerSyncResponses[keyof RequestTrackerSyncResponses];
+
+export type PreviewTrackerIssueData = {
+    body: TrackerIssuePreviewRequest;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker/issues/preview';
+};
+
+export type PreviewTrackerIssueErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+};
+
+export type PreviewTrackerIssueError = PreviewTrackerIssueErrors[keyof PreviewTrackerIssueErrors];
+
+export type PreviewTrackerIssueResponses = {
+    /**
+     * The bytes and their hash
+     */
+    200: TrackerIssuePreviewDto;
+};
+
+export type PreviewTrackerIssueResponse = PreviewTrackerIssueResponses[keyof PreviewTrackerIssueResponses];
+
+export type CreateTrackerIssueData = {
+    body: TrackerIssueCreateRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker/issues';
+};
+
+export type CreateTrackerIssueErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateTrackerIssueError = CreateTrackerIssueErrors[keyof CreateTrackerIssueErrors];
+
+export type CreateTrackerIssueResponses = {
+    /**
+     * The filing as it stands
+     */
+    200: TrackerIssueOperationDto;
+};
+
+export type CreateTrackerIssueResponse = CreateTrackerIssueResponses[keyof CreateTrackerIssueResponses];
+
+export type GetTrackerIssueData = {
+    body?: never;
+    path: {
+        p: string;
+        /**
+         * The filing id. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+         */
+        operationId: string;
+    };
+    query?: never;
+    url: '/projects/{p}/tracker/issues/{operationId}';
+};
+
+export type GetTrackerIssueErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+};
+
+export type GetTrackerIssueError = GetTrackerIssueErrors[keyof GetTrackerIssueErrors];
+
+export type GetTrackerIssueResponses = {
+    /**
+     * The filing
+     */
+    200: TrackerIssueOperationDto;
+};
+
+export type GetTrackerIssueResponse = GetTrackerIssueResponses[keyof GetTrackerIssueResponses];
 
 export type ListTrackerBugsData = {
     body?: never;

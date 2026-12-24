@@ -8,6 +8,7 @@ import { vi } from 'vitest';
 import type { NodeDto, RequirementListItemDto, TestReportJobDto } from '@evidgate/sdk';
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
 import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
+import { ReleasesDataService } from '../../../core/data/releases-data.service';
 import { ReportsDataService } from '../../../core/data/reports-data.service';
 import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
@@ -109,7 +110,7 @@ export class BuilderHarness extends ComponentHarness {
     await field.setInputValue(value);
     await field.dispatchEvent('input');
   }
-  async chooseScope(value: 'feature_nodes' | 'requirements'): Promise<void> {
+  async chooseScope(value: 'feature_nodes' | 'requirements' | 'release'): Promise<void> {
     await this.click('#report-builder-scope');
     const items = this.documentRootLocatorFactory();
     await (await items.locatorFor(`hlm-select-item[value="${value}"]`)()).click();
@@ -122,6 +123,7 @@ export interface SetupOptions {
   readonly desktop?: boolean;
   readonly jobs?: readonly TestReportJobDto[];
   readonly manualRun?: ManualRunsDataService['get'];
+  readonly release?: ReleasesDataService['get'];
 }
 
 /** The page over fake data services; fake timers drive polling and every Retry-After wait. */
@@ -156,6 +158,11 @@ export async function setupBuilder(options: SetupOptions = {}) {
       options.manualRun ?? (() => Promise.reject(refused({ kind: 'not_found', status: 404 }))),
     ),
   };
+  const releases = {
+    get: vi.fn<ReleasesDataService['get']>(
+      options.release ?? (() => Promise.reject(refused({ kind: 'not_found', status: 404 }))),
+    ),
+  };
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
@@ -163,6 +170,7 @@ export async function setupBuilder(options: SetupOptions = {}) {
         { path: 'reports/new', component: ReportBuilderPage, data: { pageHeadingLevel: 1 } },
       ]),
       { provide: ManualRunsDataService, useValue: manualRuns },
+      { provide: ReleasesDataService, useValue: releases },
       { provide: ReportsDataService, useValue: reports },
       { provide: AuthoringDataService, useValue: tree },
       { provide: RequirementsDataService, useValue: requirements },
@@ -192,5 +200,5 @@ export async function setupBuilder(options: SetupOptions = {}) {
     await vi.advanceTimersByTimeAsync(ms);
     router.detectChanges();
   };
-  return { page, reports, manualRuns, tree, requirements, desktop, advance, answers };
+  return { page, reports, manualRuns, releases, tree, requirements, desktop, advance, answers };
 }

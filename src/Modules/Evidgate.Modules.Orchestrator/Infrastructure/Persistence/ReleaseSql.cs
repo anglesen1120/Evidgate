@@ -89,7 +89,7 @@ internal static class ReleaseSql
     /// tenant's or a sibling project's, which are the same null answer.
     /// </summary>
     internal const string ComponentSetByRelease = """
-        select r.state, c.component_key, c.label, c.digest, c.environment_revision_id
+        select r.state, r.name, c.component_key, c.label, c.digest, c.environment_revision_id
           from public.release r
           left join public.release_component c
             on c.org_id = r.org_id and c.release_id = r.id

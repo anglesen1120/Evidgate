@@ -791,6 +791,66 @@
       "note": "`EVIDGATE:Identity:RateLimits:MagicLinkVerifyMaxKeys` (02.3.4 magic-link sign-in, CR-13): approximate magic-link verification key bound before the surface evicts its oldest windows; a new key is never refused for lack of capacity, and no other surface's rows are touched. Concurrent acquisitions can exceed the bound temporarily. Default 50000; a value outside 1..1000000 fails the boot naming this key."
     },
     {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__TRACKERFILINGLIMIT",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:TrackerFilingLimit` (13.10.4): issues one user may file into connected trackers within `TrackerFilingWindowSeconds`, counted in the shared PostgreSQL window. Default 30; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__TRACKERFILINGWINDOWSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:TrackerFilingWindowSeconds` (13.10.4): length of the filing window in seconds, on the database clock. Default 3600; a value outside 1..86400 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__IDENTITY__RATELIMITS__TRACKERFILINGMAXKEYS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Identity:RateLimits:TrackerFilingMaxKeys` (13.10.4): approximate filing key bound before the surface evicts its oldest windows; a new key is never refused for lack of capacity. Default 50000; a value outside 1..1000000 fails the boot naming this key."
+    },
+    {
       "key": "EVIDGATE__HEALING__APPLY",
       "scope": "runtime",
       "consumers": ["api", "worker"],
@@ -1715,7 +1775,7 @@
         "staging": "environment",
         "prod": "environment"
       },
-      "note": "`EVIDGATE:TRACKERS:JiraCloud:ClientId` (13.10.4): client id of the platform's Atlassian OAuth 2.0 (3LO) app for the read-only Jira Cloud connection; plain configuration, never a secret. Absent — or present without the client secret and redirect URI — leaves Jira Cloud unavailable: the authorize route answers 409 `tracker_provider_unavailable`, and the host still starts. dev sets nothing (no https origin for a consent redirect); staging and prod inject their own app's id."
+      "note": "`EVIDGATE:TRACKERS:JiraCloud:ClientId` (13.10.4): client id of the platform's Atlassian OAuth 2.0 (3LO) app for the Jira Cloud connection; plain configuration, never a secret. The app's Jira API permissions need the classic scopes `read:jira-work` and, for filing bugs after a second consent, `write:jira-work`; a Jira project needs the Labels field on its create screen. Absent — or present without the client secret and redirect URI — leaves Jira Cloud unavailable: the authorize route answers 409 `tracker_provider_unavailable`, and the host still starts. dev sets nothing (no https origin for a consent redirect); staging and prod inject their own app's id."
     },
     {
       "key": "EVIDGATE__TRACKERS__JIRACLOUD__CLIENTSECRET",
@@ -1775,7 +1835,7 @@
         "staging": "environment",
         "prod": "environment"
       },
-      "note": "`EVIDGATE:TRACKERS:Linear:ClientId` (13.10.4): client id of the platform's Linear OAuth application for the read-only Linear connection; plain configuration, never a secret. Absent — or present without the client secret and redirect URI — leaves Linear unavailable: the authorize route answers 409 `tracker_provider_unavailable`, and the host still starts. dev sets nothing; staging and prod inject their own application's id."
+      "note": "`EVIDGATE:TRACKERS:Linear:ClientId` (13.10.4): client id of the platform's Linear OAuth application for the Linear connection (scope `read`; `issues:create` only after a second consent for filing bugs); plain configuration, never a secret. Absent — or present without the client secret and redirect URI — leaves Linear unavailable: the authorize route answers 409 `tracker_provider_unavailable`, and the host still starts. dev sets nothing; staging and prod inject their own application's id."
     },
     {
       "key": "EVIDGATE__TRACKERS__LINEAR__CLIENTSECRET",

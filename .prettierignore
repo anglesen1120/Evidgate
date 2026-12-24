@@ -80,3 +80,6 @@ fixtures/template-conformance/**
 
 # Recorded evaluation inputs: gate.lock.json holds their digests, so their bytes must not change.
 fixtures/authoring/generation-eval/**
+
+# Stored report payloads of the previous renderer, compared byte for byte by the .NET golden tests.
+tests/Tenancy.IntegrationTests/ReportGoldens/**

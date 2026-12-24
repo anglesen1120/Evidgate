@@ -10,7 +10,8 @@ import {
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmIcon } from '@evidgate/ui/icon';
 import { DataTablePagerComponent } from '../data-table/data-table-pager.component';
-import type { ReportBlock, ReportLanguage } from './report-document';
+import type { ReportBlock } from './report-blocks';
+import type { ReportLanguage } from './report-document';
 import { ReportDocumentBlocksComponent } from './report-document-blocks.component';
 import { caseGroups, caseSlice, REPORT_NONE } from './report-document-layout';
 import { ReportAnnouncer } from './report-announcer';

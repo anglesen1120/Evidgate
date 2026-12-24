@@ -130,7 +130,10 @@ export const MANUAL_RUN_REFERENCE_COPY = {
 };
 
 /** What a finished or running check says; empty while nothing was checked. */
-export function referenceSentence(check: RefCheck): string {
+export function referenceSentence(
+  check: RefCheck,
+  draftWords = MANUAL_RUN_REFERENCE_COPY.draft,
+): string {
   const copy = MANUAL_RUN_REFERENCE_COPY;
   const label = escapeFormatChars(check.label ?? '');
   switch (check.kind) {
@@ -141,7 +144,7 @@ export function referenceSentence(check: RefCheck): string {
     case 'active':
       return `${label} · ${copy.active}`;
     case 'draft':
-      return `${label} · ${copy.draft}`;
+      return `${label} · ${draftWords}`;
     case 'environment':
       return label;
     case 'not-found':

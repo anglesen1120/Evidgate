@@ -28,6 +28,10 @@ var IDEMPOTENCY_EXEMPT = {
     'the preview reads one provider page and stores nothing, so a replay can change nothing (13.10.4)',
   'post /projects/{p}/tracker-connections/{c}/import':
     'the import upserts on (connection, provider id) and appends a requirement version only for a changed normalized body hash, so a replay creates no second row or version (13.10.4)',
+  'post /projects/{p}/tracker-connections/{c}/write-consent':
+    'no connection changes: the route draws a one-time consent state and answers the tracker URL, so a retry mints a fresh state and only the callback that consumes one can enable writing (13.10.4)',
+  'post /projects/{p}/tracker/issues/preview':
+    'a read expressed as POST because it names the source: nothing is stored or sent to the tracker, so a replay can change nothing (13.10.4)',
   'post /runs/{r}/events':
     'per-event event_id dedupe is the arbiter; a batch-level key cannot cover per-event acks (00 §9.4)',
   'post /drafts/{d}/pull-request': 'idempotent by (branch, commit) per 00 §9.3',

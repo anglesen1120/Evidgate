@@ -16,6 +16,8 @@ import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-h
 import { ForbiddenPatternComponent } from '../../../shared/ui/states/forbidden-pattern.component';
 import { LiveStatusComponent } from '../../../shared/ui/states/live-status.component';
 import { NotFoundPatternComponent } from '../../../shared/ui/states/not-found-pattern.component';
+import { MANUAL_RUN_REFERENCE_COPY, referenceSentence } from '../manual-runs/manual-runs.copy';
+import { ReleaseReferenceStore } from '../manual-runs/release-reference.store';
 import { ReportBuilderFormComponent } from './report-builder-form.component';
 import { ReportBuilderRoute } from './report-builder-route';
 import { REPORT_BUILDER_COPY, REPORT_RUN_WORDS } from './report-builder.copy';
@@ -37,6 +39,7 @@ import { ReportPickerStore } from './report-picker.store';
     ReportBuilderRoute,
     ReportPickerStore,
     ReportManualRunStore,
+    ReleaseReferenceStore,
     ReportBuilderStore,
     ReportJobStore,
   ],
@@ -61,6 +64,7 @@ export class ReportBuilderPage {
   private readonly activated = inject(ActivatedRoute);
   private readonly picker = inject(ReportPickerStore);
   private readonly manualRun = inject(ReportManualRunStore);
+  private readonly release = inject(ReleaseReferenceStore);
   private readonly builder = inject(ReportBuilderStore);
   private readonly job = inject(ReportJobStore);
   protected readonly policy = inject(NarrowMutationPolicy);
@@ -75,14 +79,18 @@ export class ReportBuilderPage {
     if (this.route.jobId()) return 'job';
     return this.route.canWrite() ? 'form' : 'forbidden';
   });
-  /** One polite region: the job's state changes, or the size of the selection on the form. */
+  /** One polite region: the job's state changes, or what is selected on the form. */
   protected readonly announcement = computed(() => {
     if (this.view() === 'job') return this.job.headline();
     if (this.view() !== 'form') return '';
     const run = this.manualRun.status();
     if (run === 'ready') return `${this.copy.manualRun}: ${this.manualRun.name()}`;
     if (run !== 'none') return REPORT_RUN_WORDS[run];
-    return selectedCount(this.picker.selection(this.builder.draft().scopeKind).length);
+    const scopeKind = this.builder.draft().scopeKind;
+    if (scopeKind !== 'release') return selectedCount(this.picker.selection(scopeKind).length);
+    return this.release.malformed()
+      ? MANUAL_RUN_REFERENCE_COPY.invalid
+      : referenceSentence(this.release.check(), this.copy.releaseDraft);
   });
 
   constructor() {

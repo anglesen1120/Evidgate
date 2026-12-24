@@ -75,6 +75,8 @@ internal static class AuthoringTrackerEndpoints
         v1.MapGet("/projects/{p}/tracker-connections/{c}/sync", SyncStatusAsync)
             .Produces<TrackerSyncStatusDto>(StatusCodes.Status200OK)
             .WithSummary("The connection's sync state, times, outcome and counts; no selection text and no token");
+
+        AuthoringTrackerIssueEndpoints.MapAuthoringTrackerIssueEndpoints(v1);
     }
 
     /// <summary>

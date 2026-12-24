@@ -51,6 +51,7 @@ internal static class CatalogModule
         services.TryAddScoped<SuiteRegistrar>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<RegisterCasesCommand>, RegisterCasesCommandValidator>());
         services.TryAddScoped<ICatalogContracts, CatalogContracts>();
+        services.TryAddScoped<ICaseNameReader, CaseNameReader>();
         services.TryAddScoped<IIncidentRevisionFrameworks, IncidentRevisionFrameworks>();
 
         // The suite write path asks this for the fixture references a revision authors; it reads inside the caller's

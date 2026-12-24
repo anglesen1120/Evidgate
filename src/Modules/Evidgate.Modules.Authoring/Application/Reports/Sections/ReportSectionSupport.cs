@@ -10,6 +10,9 @@ internal static class ReportSectionIds
     internal const string TestCases = "test_cases";
     internal const string Traceability = "traceability";
     internal const string Execution = "execution";
+
+    /// <summary>Release scope only: what the counted run of each component found.</summary>
+    internal const string AutomatedResults = "automated_results";
 }
 
 /// <summary>Small JSON constructors shared by the builders; every id is written in its canonical <c>D</c> form.</summary>
@@ -43,6 +46,16 @@ internal static class ReportJson
 
     internal static JsonObject Counted(string key, string label, int count) =>
         new() { ["key"] = key, ["label"] = label, ["count"] = count };
+
+    // Only a release lists the requirements that have a linked case, so only a release says so in the section;
+    // every other scope keeps the payload it built before this member existed.
+    internal static void AddScopeNote(JsonObject section, ReportSource source, ReportLabels labels)
+    {
+        if (source.Request.ScopeKind == ReportScopeKinds.Release)
+        {
+            section["scope_note"] = labels.ScopeNote;
+        }
+    }
 
     /// <summary>The steps of a case's steps document as display rows; a document with no steps array gives none.</summary>
     /// <param name="document">The case's <c>steps</c> value.</param>

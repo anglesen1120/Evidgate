@@ -662,6 +662,20 @@ public static partial class IsolationRouteCases
             $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/sync")),
         ProjectCase("GET", "/v1/projects/{p}/tracker-connections/{c}/sync", p => new(HttpMethod.Get,
             $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/sync")),
+        ProjectCase("POST", "/v1/projects/{p}/tracker-connections/{c}/write-consent", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/write-consent")),
+        ProjectCase("DELETE", "/v1/projects/{p}/tracker-connections/{c}/write-consent", p => new(HttpMethod.Delete,
+            $"/v1/projects/{p}/tracker-connections/{Guid.CreateVersion7()}/write-consent")),
+        ProjectCase("POST", "/v1/projects/{p}/tracker/issues/preview", p => new(HttpMethod.Post,
+            $"/v1/projects/{p}/tracker/issues/preview", TrackerIssueBody())),
+        ProjectCase("POST", "/v1/projects/{p}/tracker/issues", p =>
+        {
+            var body = TrackerIssueBody();
+            body["content_hash"] = "sha256:" + new string('a', 64);
+            return new(HttpMethod.Post, $"/v1/projects/{p}/tracker/issues", body);
+        }),
+        ProjectCase("GET", "/v1/projects/{p}/tracker/issues/{operationId}", p => new(HttpMethod.Get,
+            $"/v1/projects/{p}/tracker/issues/{Guid.CreateVersion7()}")),
         Case("GET", "/v1/tracker-connections/{provider}/callback", (route, w) =>
         [
             Pair(route, "forged state", ProbeExpect.NotSuccess, OrgBAdmin(w),
@@ -1316,6 +1330,12 @@ public static partial class IsolationRouteCases
     };
 
     // ------------------------------------------------------------------------------------------------ case shapes
+
+    private static JsonObject TrackerIssueBody() => new()
+    {
+        ["connection_id"] = Guid.CreateVersion7().ToString("D"),
+        ["source"] = new JsonObject { ["manual_result_id"] = Guid.CreateVersion7().ToString("D") },
+    };
 
     private static RouteCase Case(
         string method,

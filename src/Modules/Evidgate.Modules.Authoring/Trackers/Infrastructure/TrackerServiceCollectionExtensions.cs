@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.Observability.Redaction;
 using Evidgate.Modules.Authoring.Trackers.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -46,6 +47,8 @@ internal static class TrackerServiceCollectionExtensions
         services.TryAddScoped<TrackerCallbackService>();
         services.TryAddSingleton<ITrackerTokenStore>(provider =>
             (ITrackerTokenStore)provider.GetRequiredService<ITrackerConnectionStore>());
+        services.TryAddSingleton<ITrackerWriteStore>(provider =>
+            (ITrackerWriteStore)provider.GetRequiredService<ITrackerConnectionStore>());
         services.TryAddScoped<ITrackerTokenSource, TrackerTokenSource>();
         services.TryAddScoped<TrackerImportRunner>();
         services.TryAddScoped<TrackerImportPageUnit>();
@@ -55,6 +58,16 @@ internal static class TrackerServiceCollectionExtensions
         services.AddLinearImportClient();
         services.AddTransient<ITrackerImportSource>(provider => provider.GetRequiredService<JiraImportSource>());
         services.AddTransient<ITrackerImportSource>(provider => provider.GetRequiredService<LinearImportSource>());
+        // Issue writes: the same guarded chain, and no default logger, which would record the request URL.
+        services.AddHttpClient<JiraIssueWriter>().AddGuardedTrackerHandlers().RemoveAllLoggers();
+        services.AddHttpClient<LinearIssueWriter>().AddGuardedTrackerHandlers().RemoveAllLoggers();
+        services.AddTransient<ITrackerIssueWriter>(provider => provider.GetRequiredService<JiraIssueWriter>());
+        services.AddTransient<ITrackerIssueWriter>(provider => provider.GetRequiredService<LinearIssueWriter>());
+        services.AddOptions<TrackerIssueLinkOptions>().BindConfiguration(TrackerIssueLinkOptions.SectionName);
+        services.TryAddSingleton<SecretRedactor>();
+        services.TryAddSingleton<TrackerIssueContent>();
+        services.TryAddScoped<TrackerFilingPlanner>();
+        services.TryAddScoped<TrackerFilingService>();
         services.TryAddScoped<TrackerImportPageWriter>();
         services.TryAddScoped<TrackerImportService>();
 

@@ -189,7 +189,36 @@ public sealed partial class ReportComparisonTests
             .Replace("@limit", "51", StringComparison.Ordinal);
         var plan = await scope.ScalarAsync<string>("explain (format json) " + statement);
         TestContext.Current.TestOutputHelper?.WriteLine(plan);
-        plan.ShouldContain("raw_report_run_idx");
+        ShouldReachReportsThroughTheRun(plan);
+    }
+
+    // Two paths are bounded by the run, and the artifact estimate decides which one the planner takes.
+    private static void ShouldReachReportsThroughTheRun(string plan)
+    {
+        var byRun = plan.Contains("raw_report_run_idx", StringComparison.Ordinal);
+        var byArtifact = plan.Contains("artifact_org_id_run_key", StringComparison.Ordinal)
+            && plan.Contains("raw_report_artifact_idx", StringComparison.Ordinal);
+        (byRun || byArtifact).ShouldBeTrue(plan);
+
+        using var document = JsonDocument.Parse(plan);
+        SequentialScans(document.RootElement[0].GetProperty("Plan"))
+            .ShouldNotContain(relation => relation == "raw_report" || relation == "artifact", plan);
+    }
+
+    private static IEnumerable<string?> SequentialScans(JsonElement node)
+    {
+        if (node.GetProperty("Node Type").GetString() is "Seq Scan")
+        {
+            yield return node.GetProperty("Relation Name").GetString();
+        }
+
+        if (node.TryGetProperty("Plans", out var children))
+        {
+            foreach (var relation in children.EnumerateArray().SelectMany(SequentialScans))
+            {
+                yield return relation;
+            }
+        }
     }
 
     private static string ListUrl(Guid runId, string query = "") =>

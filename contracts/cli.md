@@ -1980,8 +1980,11 @@ access to the repository.
 - **Credential and scopes.** `requireToken` is false so `--dry-run` can run
   without any token source; a real push calls `getToken()` after local
   discovery and sends its bearer. The token needs `case:write`, plus
-  `suite:write` when a root suite manifest is sent. A 401 purges the cached
-  token best-effort before the server error is printed; the server's closed
+  `suite:write` when a root suite manifest is sent. A token that opted in to
+  these scopes also reaches the other case and suite write routes of its own
+  project (edit a case, its requirement reference, import mappings, create a
+  suite or a suite revision); each of them checks the token's project.
+  A 401 purges the cached token best-effort before the server error is printed; the server's closed
   `error.code` (403 `forbidden`, 404 `not_found`, 409 `invalid_transition`,
   413 `payload_too_large`, 422 `request_invalid` / `empty_tree` /
   `incomplete_tree` / `cross_project_member`, 503 `unavailable`) passes through.
@@ -1997,9 +2000,9 @@ access to the repository.
   than a `files[]` entry (if a sidecar explicitly lists it, the sidecar rule
   also includes it). Other source kinds are sent only through a sidecar, as
   whole hashed files.
-- **Walk and ignore rules.** The walk starts at `--root` and never follows a
-  symlink whose target is outside the root; it skips `.git` and
-  `node_modules` entries. A `.gitignore` in each walked directory adds rules
+- **Walk and ignore rules.** The walk starts at `--root` and follows no
+  symlink, wherever it points; a sidecar that names a linked file is refused.
+  It skips `.git` and `node_modules` entries. A `.gitignore` in each walked directory adds rules
   scoped to that directory and overrides its parents: comments and blank lines,
   `!` negation, trailing `/` for directory-only rules, leading `/` anchoring,
   `*`, `?`, `**`, backslash escapes and simple `[...]` classes are supported;

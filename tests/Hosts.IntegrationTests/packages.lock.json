@@ -1135,6 +1135,7 @@
           "Evidgate.Modules.Evidence.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Healing.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Orchestrator.Contracts": "[1.0.0, )",
+          "Evidgate.Modules.Policy.Contracts": "[1.0.0, )",
           "Evidgate.Modules.Tenancy.Contracts": "[1.0.0, )",
           "FluentValidation": "[12.2.0, )",
           "Mediator.Abstractions": "[3.0.2, )",

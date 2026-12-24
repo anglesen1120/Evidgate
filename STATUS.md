@@ -420,6 +420,8 @@ The table rows above are the S655 partial parents still open (rows credited by t
 | 09.2.1 | 09.2.1-T4; recount at the wave gate | #1582 | `GET /v1/runs/{r}/reports` and a stored count per discrepancy code; wizard step 4 shows what Evidgate read from the sample run's raw reports beside what the producer declared and downloads the raw report; signed artifact URLs always download. No migration; open items are carried rows (S775) |
 | 13.12.5 | 13.12.5-T1 (T1.1–T1.4); recount at the wave gate | #1583 | Migration `0182`: operator organization directory and the grant-scoped usage read (new scope `usage:read`); no console screen |
 | 13.10.2 | 13.10.2-T6 (T6.1–T6.4), G2; recount at the wave gate | #1584 | Manual execution screens in vi and en: run list, create, keyboard recording, corrections, files, close receipt and summary; additive read members for run counts and the closed receipt. No migration; open items are carried rows (S777) |
+| 13.10.3 | 13.10.3-T7 (T7.1, T7.2), G2; recount at the wave gate | #1585 | Test report for one release: the stored release decision plus each component's case outcomes grouped by requirement, in web, shared page, XLSX, DOCX and PDF, vi + en; no migration |
+| 13.10.4 | 13.10.4-T9 (T9.1, T9.2, T9.3) and the rest of 13.10.4-T1 (T1.4); recount at the wave gate | #1587 | Migration `0183`: write consent on a tracker connection and filing one bug in Jira Cloud or Linear from a failed result (preview, create, read; one issue per connection and source; new permission `tracker:create_issue`). No screen; open items are carried rows (S778) |
 
 ## 3-4. Delivered waves
 

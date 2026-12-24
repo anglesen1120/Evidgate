@@ -1,17 +1,28 @@
 // The test-report payload shapes mirror the C# section builders and the reads of ReportDocumentMapper,
 // so the rendered report screens show the same structures the API snapshot carries.
 
+import {
+  automatedResults,
+  releaseDecision,
+  releaseScopeNote,
+  releaseTitle,
+} from './fixture-report-release-payload';
 import { requirementId, seedInstant } from './fixture-requirement-seed';
 
 export type ReportLanguage = 'vi' | 'en';
-export type ReportScopeKind = 'feature_nodes' | 'requirements';
-export type ReportSectionId = 'test_plan' | 'test_cases' | 'traceability' | 'execution';
+export type ReportScopeKind = 'feature_nodes' | 'requirements' | 'release';
+export type ReportSectionId =
+  'test_plan' | 'test_cases' | 'traceability' | 'execution' | 'automated_results';
 
 export const REPORT_SECTION_IDS: readonly ReportSectionId[] = [
   'test_plan',
   'test_cases',
   'traceability',
   'execution',
+];
+export const RELEASE_SECTION_IDS: readonly ReportSectionId[] = [
+  ...REPORT_SECTION_IDS,
+  'automated_results',
 ];
 
 export const REPORT_FEATURE_NODE_IDS: readonly string[] = Array.from(
@@ -63,6 +74,7 @@ const LABELS = {
     manualResults: 'Manual results',
     featureNodes: 'Feature nodes',
     requirementScope: 'Requirements',
+    release: 'Release',
   },
   vi: {
     planTitle: 'Kế hoạch kiểm thử',
@@ -96,6 +108,7 @@ const LABELS = {
     manualResults: 'Kết quả thủ công',
     featureNodes: 'Nút tính năng',
     requirementScope: 'Yêu cầu',
+    release: 'Bản phát hành',
   },
 } as const;
 
@@ -206,21 +219,34 @@ function scopeObjects(input: ReportPayloadInput): Record<string, unknown>[] {
   return input.selectedIds.map((id) => ({
     id,
     title:
-      NODE_TITLES[id] ?? REQUIREMENTS.find((requirement) => requirement.id === id)?.title ?? null,
+      input.scopeKind === 'release'
+        ? releaseTitle(id)
+        : (NODE_TITLES[id] ??
+          REQUIREMENTS.find((requirement) => requirement.id === id)?.title ??
+          null),
   }));
+}
+
+function scopeNote(input: ReportPayloadInput): Record<string, unknown> {
+  return input.scopeKind === 'release' ? { scope_note: releaseScopeNote(input.language) } : {};
 }
 
 function testPlan(input: ReportPayloadInput, labels: ReportLabels): Record<string, unknown> {
   const covered = COVERED;
   const uncovered = UNCOVERED;
   const requirementRows = [covered, uncovered];
+  const kindLabels: Readonly<Record<ReportScopeKind, string>> = {
+    feature_nodes: labels.featureNodes,
+    requirements: labels.requirementScope,
+    release: labels.release,
+  };
   return {
     title: labels.planTitle,
+    ...scopeNote(input),
     scope: {
       label: labels.scope,
       kind: input.scopeKind,
-      kind_label:
-        input.scopeKind === 'feature_nodes' ? labels.featureNodes : labels.requirementScope,
+      kind_label: kindLabels[input.scopeKind],
       selected: scopeObjects(input),
     },
     requirements: {
@@ -306,7 +332,7 @@ function testCases(input: ReportPayloadInput, labels: ReportLabels): Record<stri
   };
 }
 
-function traceability(labels: ReportLabels): Record<string, unknown> {
+function traceability(input: ReportPayloadInput, labels: ReportLabels): Record<string, unknown> {
   const covered = COVERED;
   const uncovered = UNCOVERED;
   const linked = LINKED_CASE;
@@ -348,6 +374,7 @@ function traceability(labels: ReportLabels): Record<string, unknown> {
     }));
   return {
     title: labels.traceabilityTitle,
+    ...scopeNote(input),
     counts: {
       requirements: 2,
       covered_requirements: 1,
@@ -385,14 +412,17 @@ function traceability(labels: ReportLabels): Record<string, unknown> {
   };
 }
 
-function execution(labels: ReportLabels): Record<string, unknown> {
+function execution(input: ReportPayloadInput, labels: ReportLabels): Record<string, unknown> {
   return {
     title: labels.executionTitle,
-    release_decision: {
-      label: labels.releaseDecision,
-      state: 'not_applicable',
-      note: labels.noReleaseDecision,
-    },
+    release_decision:
+      input.scopeKind === 'release'
+        ? releaseDecision(input.language)
+        : {
+            label: labels.releaseDecision,
+            state: 'not_applicable',
+            note: labels.noReleaseDecision,
+          },
     manual: {
       label: labels.manualResults,
       state: 'none',
@@ -408,8 +438,9 @@ function buildSection(
 ): Record<string, unknown> {
   if (id === 'test_plan') return testPlan(input, labels);
   if (id === 'test_cases') return testCases(input, labels);
-  if (id === 'traceability') return traceability(labels);
-  return execution(labels);
+  if (id === 'traceability') return traceability(input, labels);
+  if (id === 'automated_results') return automatedResults(input.language);
+  return execution(input, labels);
 }
 
 export function buildReportPayload(input: ReportPayloadInput): Record<string, unknown> {

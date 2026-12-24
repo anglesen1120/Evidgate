@@ -34,7 +34,7 @@ public sealed class TrackerTokenRefreshTests
         }));
         using var client = new HttpClient(handler);
 
-        var result = await Provider(client, clock).RefreshAsync(provider, "refresh-old", TestContext.Current.CancellationToken);
+        var result = await Provider(client, clock).RefreshAsync(provider, "refresh-old", false, TestContext.Current.CancellationToken);
 
         var refreshed = result.ShouldBeOfType<TrackerRefreshResult.Refreshed>();
         refreshed.Token.AccessToken.ShouldBe("access-new");
@@ -73,7 +73,7 @@ public sealed class TrackerTokenRefreshTests
         using var handler = new RefreshStubHandler(status, "{\"error\":\"invalid_grant\",\"error_description\":\"Unknown or invalid refresh token.\"}");
         using var client = new HttpClient(handler);
 
-        var result = await Provider(client).RefreshAsync(provider, "refresh-old", TestContext.Current.CancellationToken);
+        var result = await Provider(client).RefreshAsync(provider, "refresh-old", false, TestContext.Current.CancellationToken);
 
         result.ShouldBeOfType<TrackerRefreshResult.Revoked>();
         handler.Calls.ShouldBe(1);
@@ -91,7 +91,7 @@ public sealed class TrackerTokenRefreshTests
         using var handler = new RefreshStubHandler(status, body);
         using var client = new HttpClient(handler);
 
-        var result = await Provider(client).RefreshAsync(TrackerProvider.Linear, "refresh-old", TestContext.Current.CancellationToken);
+        var result = await Provider(client).RefreshAsync(TrackerProvider.Linear, "refresh-old", false, TestContext.Current.CancellationToken);
 
         result.ShouldBeOfType<TrackerRefreshResult.Unavailable>();
         handler.Calls.ShouldBe(1);
@@ -103,7 +103,7 @@ public sealed class TrackerTokenRefreshTests
         using var handler = new RefreshStubHandler(HttpStatusCode.OK, "{\"access_token\":\"access-new\",\"scope\":\"read\"}");
         using var client = new HttpClient(handler);
 
-        var result = await Provider(client).RefreshAsync(TrackerProvider.Linear, "refresh-old", TestContext.Current.CancellationToken);
+        var result = await Provider(client).RefreshAsync(TrackerProvider.Linear, "refresh-old", false, TestContext.Current.CancellationToken);
 
         result.ShouldBeOfType<TrackerRefreshResult.Refreshed>().Token.RefreshToken.ShouldBeNull();
     }
@@ -116,7 +116,7 @@ public sealed class TrackerTokenRefreshTests
         var sut = new TrackerProviderClient(
             client, Options.Create(new JiraCloudTrackerOptions()), Options.Create(new LinearTrackerOptions()), TimeProvider.System);
 
-        var result = await sut.RefreshAsync(TrackerProvider.Linear, "refresh-old", TestContext.Current.CancellationToken);
+        var result = await sut.RefreshAsync(TrackerProvider.Linear, "refresh-old", false, TestContext.Current.CancellationToken);
 
         result.ShouldBeOfType<TrackerRefreshResult.Unavailable>();
         handler.Calls.ShouldBe(0);
@@ -130,7 +130,7 @@ public sealed class TrackerTokenRefreshTests
         using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         using var caller = new CancellationTokenSource();
         var clock = new FakeTimeProvider();
-        var refresh = Provider(client, clock).RefreshAsync(TrackerProvider.Linear, "refresh-old", caller.Token);
+        var refresh = Provider(client, clock).RefreshAsync(TrackerProvider.Linear, "refresh-old", false, caller.Token);
         await stream.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         refresh.IsCompleted.ShouldBeFalse();
 
@@ -150,7 +150,7 @@ public sealed class TrackerTokenRefreshTests
         using var handler = new RefreshStubHandler(responseStream: stream);
         using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         using var caller = new CancellationTokenSource();
-        var refresh = Provider(client, new FakeTimeProvider()).RefreshAsync(TrackerProvider.Linear, "refresh-old", caller.Token);
+        var refresh = Provider(client, new FakeTimeProvider()).RefreshAsync(TrackerProvider.Linear, "refresh-old", false, caller.Token);
         await stream.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         await caller.CancelAsync();
@@ -167,7 +167,7 @@ public sealed class TrackerTokenRefreshTests
         using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         using var caller = new CancellationTokenSource();
 
-        var result = await Provider(client).RefreshAsync(TrackerProvider.Linear, "refresh-old", caller.Token);
+        var result = await Provider(client).RefreshAsync(TrackerProvider.Linear, "refresh-old", false, caller.Token);
 
         result.ShouldBeOfType<TrackerRefreshResult.Unavailable>();
         handler.Calls.ShouldBe(1);

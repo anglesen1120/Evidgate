@@ -1,5 +1,5 @@
-// The release id typed into the bind dialog and the read that checks it before anything is sent.
-// The bind itself belongs to the run store, which keeps its key and the header.
+// A typed release id and the read that checks it before anything is sent. The write that uses the id
+// belongs to the screen that asked: the bind dialog's run store, or the report builder.
 import { inject } from '@angular/core';
 import {
   patchState,
@@ -14,15 +14,15 @@ import { ReleasesDataService } from '../../../core/data/releases-data.service';
 import { isApiRequestError } from '../../../core/http/api-error';
 import { isUuid, REF_IDLE, releaseCheckOf, type RefCheck } from './manual-run.model';
 
-interface BindState {
+interface ReferenceState {
   readonly releaseId: string;
   readonly check: RefCheck;
   /** The typed id is not a UUID; nothing was read. */
   readonly malformed: boolean;
 }
 
-export const ManualRunBindStore = signalStore(
-  withState<BindState>({ releaseId: '', check: REF_IDLE, malformed: false }),
+export const ReleaseReferenceStore = signalStore(
+  withState<ReferenceState>({ releaseId: '', check: REF_IDLE, malformed: false }),
   withProps(() => ({
     releases: inject(ReleasesDataService),
     /** Every newer id or check supersedes the answer still on the way. */
@@ -34,7 +34,8 @@ export const ManualRunBindStore = signalStore(
       patchState(store, { releaseId, check: REF_IDLE, malformed: false });
     },
 
-    async verify(): Promise<void> {
+    /** `projectId`: a release read by id alone may belong to another project, which reads as unknown. */
+    async verify(projectId?: string): Promise<void> {
       const id = store.releaseId().trim();
       const read = ++store.reads.sequence;
       if (id === '' || !isUuid(id)) {
@@ -45,8 +46,11 @@ export const ManualRunBindStore = signalStore(
       try {
         const release = await store.releases.get(id);
         if (read !== store.reads.sequence) return;
+        const foreign = projectId !== undefined && release.project_id !== projectId;
         patchState(store, {
-          check: releaseCheckOf({ name: release.name, state: release.state }, null),
+          check: foreign
+            ? { kind: 'not-found' }
+            : releaseCheckOf({ name: release.name, state: release.state }, null),
         });
       } catch (error) {
         if (read !== store.reads.sequence) return;

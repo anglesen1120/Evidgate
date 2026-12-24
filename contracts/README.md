@@ -303,6 +303,10 @@ is `503 unavailable`. The catalogue never serves the prompt body.
   SHA-256 is stored, bound to the caller, org and project for ten minutes) and
   answers the tracker URL; a retry mints a fresh state and nothing is bound
   until the callback consumes one (13.10.4).
+- `POST /v1/projects/{p}/tracker-connections/{c}/write-consent`,
+  `POST /v1/projects/{p}/tracker/issues/preview` — the first draws a one-time
+  consent `state` like the connect route; the second is a read expressed as
+  `POST` that stores nothing and calls no tracker (13.10.4).
 - `POST /v1/projects/{p}/tracker-connections/{c}/import-preview`,
   `POST /v1/projects/{p}/tracker-connections/{c}/import` — the preview reads one
   provider page and stores nothing; the import upserts each issue on its

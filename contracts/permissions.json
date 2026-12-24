@@ -50,7 +50,8 @@
         "run:create",
         "run:read",
         "suite:plan_read",
-        "suite:read"
+        "suite:read",
+        "tracker:create_issue"
       ]
     },
     {
@@ -90,7 +91,8 @@
         "script:generate",
         "suite:plan_read",
         "suite:read",
-        "suite:write"
+        "suite:write",
+        "tracker:create_issue"
       ]
     },
     {
@@ -167,6 +169,7 @@
         "suite:write",
         "support:approve",
         "support:read",
+        "tracker:create_issue",
         "usage:read",
         "webhook:read",
         "webhook:write"
@@ -809,6 +812,16 @@
       "reserved": false,
       "tenant_assignable": true,
       "admin": true
+    },
+    {
+      "code": "tracker:create_issue",
+      "resource": "tracker",
+      "action": "create_issue",
+      "description": "File a bug in the connected tracker from a failed result: title, steps, expected, actual and an Evidgate link leave the platform (13.10.4).",
+      "sensitive": false,
+      "reserved": false,
+      "tenant_assignable": true,
+      "admin": false
     },
     {
       "code": "usage:read",

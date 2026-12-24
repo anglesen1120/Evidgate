@@ -11,6 +11,7 @@ internal static partial class ReportDocumentMapper
         var labels = Child(data, "labels");
         var counts = Child(data, "counts");
         var blocks = new List<ReportBlock>();
+        AddScopeNote(blocks, data);
         blocks.Add(KeyValues(
             (Text(labels, "requirements"), Cell(counts, "requirements")),
             (Text(labels, "covered"), Cell(counts, "covered_requirements")),
@@ -124,6 +125,7 @@ internal static partial class ReportDocumentMapper
         {
             case "recorded":
                 blocks.Add(new ReportParagraph(Text(decision, "decision")));
+                AddDecisionId(blocks, decision);
                 blocks.Add(Table(
                     [Text(decision, "reasons_label")],
                     Strings(decision, "reasons").Select(reason => new List<string> { reason })));
@@ -134,6 +136,15 @@ internal static partial class ReportDocumentMapper
                 break;
             default:
                 throw Malformed("release_decision.state");
+        }
+    }
+
+    // A stored decision carries its id only in newer snapshots; an older snapshot renders exactly as before.
+    private static void AddDecisionId(List<ReportBlock> blocks, JsonElement decision)
+    {
+        if (OptionalText(decision, "decision_id") is { } id)
+        {
+            blocks.Add(KeyValues((Text(decision, "decision_id_label"), id)));
         }
     }
 

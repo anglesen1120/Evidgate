@@ -200,6 +200,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // The bug-link list needs exactly one target case, and this suite seeds no authoring case; a documented call
         // without one is 422. Its refusals and open-bug filtering are asserted in TrackerItemLinkTests.
         "/v1/projects/{p}/tracker-item-links",
+
+        // One stored filing; this host seeds none, and filing one needs a tracker provider. The route refuses API
+        // tokens, and its bodies are asserted in Tenancy.IntegrationTests' TrackerFiling tests.
+        "/v1/projects/{p}/tracker/issues/{operationId}",
     ];
 
     /// <summary>The wire shape of the create bodies (snake_case, like the API).</summary>

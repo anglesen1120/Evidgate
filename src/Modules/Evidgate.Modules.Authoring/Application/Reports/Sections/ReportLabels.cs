@@ -54,6 +54,33 @@ internal sealed class ReportLabels
         RequirementScope = "Requirements",
         ManualRun = "Manual run",
         Release = "Release",
+        AutomatedResultsTitle = "Automated results",
+        Component = "Component",
+        Label = "Label",
+        Digest = "Digest",
+        Run = "Run",
+        Revision = "Evidence revision",
+        Decision = "Decision",
+        DecisionId = "Decision ID",
+        CaseColumn = "Case",
+        OutcomeColumn = "Outcome",
+        RequirementColumn = "Requirement",
+        TotalCases = "Total cases",
+        NotLinked = "Not linked to a current requirement",
+        NoRunDecision = "no run decision was used",
+        ScopeNote = "Only requirements that have a test case in this release are listed. Requirements without one are not listed, so this is not full requirement coverage.",
+        TimedOut = "Timed out",
+        Error = "Error",
+        Flaky = "Flaky",
+        Unknown = "Unknown",
+        NoResult = "No result",
+        ComponentDigestMismatch = "A component run does not match the release digest",
+        ComponentRunUnbound = "No counted run is bound to a component",
+        ComponentNotEvaluated = "A component's run was not evaluated",
+        ComponentFailed = "A component failed",
+        ComponentInconclusive = "A component's result is inconclusive",
+        MixedPolicyRevisions = "Components were judged under different policy revisions",
+        AggregationBoundExceeded = "The release has more bindings than one aggregation reads",
     };
 
     internal static readonly ReportLabels Vi = new()
@@ -104,6 +131,33 @@ internal sealed class ReportLabels
         RequirementScope = "Yêu cầu",
         ManualRun = "Lượt chạy thủ công",
         Release = "Bản phát hành",
+        AutomatedResultsTitle = "Kết quả tự động",
+        Component = "Thành phần",
+        Label = "Nhãn",
+        Digest = "Digest",
+        Run = "Lượt chạy",
+        Revision = "Phiên bản bằng chứng",
+        Decision = "Quyết định",
+        DecisionId = "Mã quyết định",
+        CaseColumn = "Ca kiểm thử",
+        OutcomeColumn = "Kết quả",
+        RequirementColumn = "Yêu cầu",
+        TotalCases = "Tổng số ca kiểm thử",
+        NotLinked = "Chưa liên kết với yêu cầu hiện hành nào",
+        NoRunDecision = "không dùng quyết định của lượt chạy nào",
+        ScopeNote = "Chỉ liệt kê các yêu cầu có ca kiểm thử trong bản phát hành này. Yêu cầu không có ca kiểm thử không được liệt kê, nên đây không phải là độ phủ yêu cầu đầy đủ.",
+        TimedOut = "Quá thời gian",
+        Error = "Lỗi",
+        Flaky = "Chập chờn",
+        Unknown = "Không rõ",
+        NoResult = "Chưa có kết quả",
+        ComponentDigestMismatch = "Lượt chạy của thành phần không khớp digest của bản phát hành",
+        ComponentRunUnbound = "Không có lượt chạy được tính nào gắn với thành phần",
+        ComponentNotEvaluated = "Lượt chạy của thành phần chưa được đánh giá",
+        ComponentFailed = "Thành phần không đạt",
+        ComponentInconclusive = "Kết quả của thành phần chưa kết luận",
+        MixedPolicyRevisions = "Các thành phần được đánh giá theo các phiên bản chính sách khác nhau",
+        AggregationBoundExceeded = "Bản phát hành có quá nhiều liên kết để tổng hợp trong một lần",
     };
 
     internal required string PlanTitle { get; init; }
@@ -152,6 +206,33 @@ internal sealed class ReportLabels
     internal required string RequirementScope { get; init; }
     internal required string ManualRun { get; init; }
     internal required string Release { get; init; }
+    internal required string AutomatedResultsTitle { get; init; }
+    internal required string Component { get; init; }
+    internal required string Label { get; init; }
+    internal required string Digest { get; init; }
+    internal required string Run { get; init; }
+    internal required string Revision { get; init; }
+    internal required string Decision { get; init; }
+    internal required string DecisionId { get; init; }
+    internal required string CaseColumn { get; init; }
+    internal required string OutcomeColumn { get; init; }
+    internal required string RequirementColumn { get; init; }
+    internal required string TotalCases { get; init; }
+    internal required string NotLinked { get; init; }
+    internal required string NoRunDecision { get; init; }
+    internal required string ScopeNote { get; init; }
+    internal required string TimedOut { get; init; }
+    internal required string Error { get; init; }
+    internal required string Flaky { get; init; }
+    internal required string Unknown { get; init; }
+    internal required string NoResult { get; init; }
+    internal required string ComponentDigestMismatch { get; init; }
+    internal required string ComponentRunUnbound { get; init; }
+    internal required string ComponentNotEvaluated { get; init; }
+    internal required string ComponentFailed { get; init; }
+    internal required string ComponentInconclusive { get; init; }
+    internal required string MixedPolicyRevisions { get; init; }
+    internal required string AggregationBoundExceeded { get; init; }
 
     /// <summary>The labels of <paramref name="language"/> (<c>vi</c> or <c>en</c>); the request validation already refused any other.</summary>
     /// <param name="language">The request language.</param>
@@ -173,15 +254,42 @@ internal sealed class ReportLabels
         _ => kind,
     };
 
-    /// <summary>The display text of a manual release-decision reason code, or null for any other code.</summary>
-    /// <param name="reason">A release decision reason code.</param>
-    internal string? ManualReason(string reason) => reason switch
+    /// <summary>The display text of a recorded release-decision reason code, or null for any code this table does not know.</summary>
+    /// <param name="reason">A manual, component or release-level reason code.</param>
+    internal string? Reason(string reason) => reason switch
     {
         "manual_evidence_missing" => ManualEvidenceMissing,
         "manual_case_not_passed" => ManualCaseNotPassed,
         "manual_case_not_executed" => ManualCaseNotExecuted,
         "manual_release_mismatch" => ManualReleaseMismatch,
+        "component_digest_mismatch" => ComponentDigestMismatch,
+        "component_run_unbound" => ComponentRunUnbound,
+        "component_not_evaluated" => ComponentNotEvaluated,
+        "component_failed" => ComponentFailed,
+        "component_inconclusive" => ComponentInconclusive,
+        "mixed_policy_revisions" => MixedPolicyRevisions,
+        "aggregation_bound_exceeded" => AggregationBoundExceeded,
         _ => null,
+    };
+
+    /// <summary>A reason as shown in a snapshot: its words with the code in parentheses, or the bare code when unknown.</summary>
+    /// <param name="reason">A reason code.</param>
+    internal string ReasonText(string reason) => Reason(reason) is { } text ? $"{text} ({reason})" : reason;
+
+    /// <summary>The display name of an automated case outcome; a code outside the closed set is shown unchanged.</summary>
+    /// <param name="outcome">One of <see cref="ReportOutcomes"/> or a newer code.</param>
+    internal string Outcome(string outcome) => outcome switch
+    {
+        ReportOutcomes.Passed => Passed,
+        ReportOutcomes.Failed => Failed,
+        ReportOutcomes.TimedOut => TimedOut,
+        ReportOutcomes.Error => Error,
+        ReportOutcomes.Blocked => Blocked,
+        ReportOutcomes.Skipped => Skipped,
+        ReportOutcomes.Flaky => Flaky,
+        ReportOutcomes.Unknown => Unknown,
+        ReportOutcomes.NoResult => NoResult,
+        _ => outcome,
     };
 
     /// <summary>The display name of a manual result status, or null for a status the contract does not name.</summary>

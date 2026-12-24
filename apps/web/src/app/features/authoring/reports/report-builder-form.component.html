@@ -1,4 +1,4 @@
-<app-form-error-summary [summaryId]="'report-builder-errors'" [feedback]="feedback" />
+<app-form-error-summary [summaryId]="'report-builder-errors'" [feedback]="summaryFeedback" />
 <form class="grid min-w-0 gap-(--eg-space-5)" novalidate (submit)="send($event)">
   <div
     class="grid min-w-0 items-start gap-(--eg-space-5) lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]"
@@ -58,6 +58,7 @@
             }
           </div>
         } @else {
+          @let scopeKind = store.draft().scopeKind;
           <div class="grid min-w-0 gap-(--eg-space-2)">
             <label hlmLabel [for]="ids.scope_kind">{{ copy.scope }}</label>
             <hlm-select
@@ -76,15 +77,36 @@
               <hlm-select-content *hlmSelectPortal [aria-label]="copy.scope">
                 <hlm-select-item value="feature_nodes">{{ copy.featureNodes }}</hlm-select-item>
                 <hlm-select-item value="requirements">{{ copy.requirements }}</hlm-select-item>
+                @if (route.canReportRelease()) {
+                  <hlm-select-item value="release">{{ copy.release }}</hlm-select-item>
+                }
               </hlm-select-content>
             </hlm-select>
             <app-field-feedback [field]="fields.scope_kind" />
           </div>
-          <app-report-picker
-            [scope]="store.draft().scopeKind"
-            [error]="fields.selected_ids.correction()"
-            (changed)="store.selectionChanged()"
-          />
+          @if (scopeKind === 'release') {
+            <app-manual-run-reference-field
+              [inputId]="ids.selected_ids"
+              [label]="releaseIdLabel"
+              [value]="store.releaseRef.releaseId()"
+              [check]="store.releaseRef.check()"
+              [error]="releaseError()"
+              [readOnly]="store.pending()"
+              [draftWords]="copy.releaseDraft"
+              [errorReplacesRefusal]="true"
+              (valueChange)="store.setReleaseId($event)"
+              (checkRequested)="store.checkRelease()"
+            />
+            <p class="m-0 text-sm text-muted-foreground" data-release-note>
+              {{ copy.releaseNote }}
+            </p>
+          } @else {
+            <app-report-picker
+              [scope]="scopeKind"
+              [error]="fields.selected_ids.correction()"
+              (changed)="store.selectionChanged()"
+            />
+          }
         }
       </div>
     </section>
@@ -104,7 +126,7 @@
           [attr.aria-describedby]="fields.sections.describedBy()"
         >
           <legend class="p-0 text-sm font-medium">{{ copy.sections }}</legend>
-          @for (section of sections; track section) {
+          @for (section of sections(); track section) {
             <label
               class="flex min-h-(--eg-control-touch) min-w-0 items-center gap-(--eg-space-3)"
               [for]="'report-section-' + section"

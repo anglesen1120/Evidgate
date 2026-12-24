@@ -13,13 +13,19 @@ internal static class TestReportLimits
     internal const int MaxSelectedIds = 1000;
 
     /// <summary>Sections a request may name.</summary>
-    internal const int MaxSections = 4;
+    internal const int MaxSections = 5;
 
     /// <summary>Code points of the strategy and of the environment text.</summary>
     internal const int MaxTextCodePoints = 2000;
 
     /// <summary>Rows of one source kind (nodes, items, cases, requirements); more is a size outcome, never a cut.</summary>
     internal const int MaxRows = 5000;
+
+    /// <summary>
+    /// Planned executions a release report may hold, over all of its components; more is the size outcome, never a cut
+    /// table.
+    /// </summary>
+    internal const int MaxAutomatedRows = 5000;
 
     /// <summary>Requirement links of one report.</summary>
     internal const int MaxLinks = 20000;
@@ -40,7 +46,7 @@ internal static class TestReportLimits
     internal const int SchemaVersion = 1;
 }
 
-/// <summary>The scope kinds a report can name and which of them have a source.</summary>
+/// <summary>The scope kinds a report can name.</summary>
 internal static class ReportScopeKinds
 {
     internal const string FeatureNodes = "feature_nodes";
@@ -48,11 +54,8 @@ internal static class ReportScopeKinds
     internal const string ManualRun = "manual_run";
     internal const string Release = "release";
 
-    /// <summary>True for every kind the contract names, built or not.</summary>
+    /// <summary>True for every kind the contract names; each has a source.</summary>
     internal static bool IsKnown(string kind) => kind is FeatureNodes or Requirements or ManualRun or Release;
-
-    /// <summary>True for a kind whose source tables exist, so a snapshot can be built from it.</summary>
-    internal static bool IsSupported(string kind) => kind is FeatureNodes or Requirements or ManualRun;
 }
 
 /// <summary>A validated create request.</summary>
@@ -173,7 +176,7 @@ internal static class TestReportBody
         if (array.GetArrayLength() is < 1 or > TestReportLimits.MaxSections)
         {
             return Result.Failure<IReadOnlyList<string>>(AuthoringErrors.Invalid(
-                "/sections", "out_of_range", "sections must hold between 1 and 4 section ids"));
+                "/sections", "out_of_range", "sections must hold between 1 and 5 section ids"));
         }
 
         var sections = new List<string>();

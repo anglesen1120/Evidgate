@@ -263,6 +263,12 @@ public sealed class RouteCoverageTests
         ("POST", "/v1/manual-runs/{r}/cases/{c}/files/upload-url", "manual_run:write"),
         ("POST", "/v1/manual-runs/{r}/cases/{c}/files/{a}/complete", "manual_run:write"),
         ("GET", "/v1/manual-runs/{r}/summary", "authoring:read"),
+        // Filing a bug: the write consent is the connection admin's, filing its own code.
+        ("POST", "/v1/projects/{p}/tracker-connections/{c}/write-consent", "project:write"),
+        ("DELETE", "/v1/projects/{p}/tracker-connections/{c}/write-consent", "project:write"),
+        ("POST", "/v1/projects/{p}/tracker/issues/preview", "tracker:create_issue"),
+        ("POST", "/v1/projects/{p}/tracker/issues", "tracker:create_issue"),
+        ("GET", "/v1/projects/{p}/tracker/issues/{operationId}", "tracker:create_issue"),
     ];
 
     /// <summary>

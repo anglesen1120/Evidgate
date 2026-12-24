@@ -2,7 +2,9 @@
 
 import type { ReportFormat, TestReportDetailDto } from '@evidgate/sdk';
 import { REPORT_MEDIA_TYPES } from '../data/reports-data.service';
+import { RELEASE_BINDINGS } from './fixture-catalog-release-rows';
 import {
+  RELEASE_SECTION_IDS,
   REPORT_SECTION_IDS,
   buildReportPayload,
   reportSeedInstant,
@@ -83,7 +85,18 @@ const SEEDS: readonly SeedReport[] = [
     environment: null,
     minutes: 10,
   },
-  ...Array.from({ length: 20 }, (_, index): SeedReport => {
+  {
+    n: 24,
+    job: 24,
+    scopeKind: 'release',
+    language: 'en',
+    selectedIds: [RELEASE_BINDINGS[0].release_id],
+    sections: RELEASE_SECTION_IDS,
+    strategy: 'Release smoke and regression',
+    environment: null,
+    minutes: 35,
+  },
+  ...Array.from({ length: 19 }, (_, index): SeedReport => {
     const n = index + 5;
     const requirements = n % 2 === 1;
     return {
