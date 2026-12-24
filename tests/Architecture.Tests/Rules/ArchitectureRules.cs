@@ -143,6 +143,10 @@ public static class ArchitectureRules
         // it resolved (pre-tenant resolution, TL T1).
         "Evidgate.Modules.Identity.Endpoints.CiTokenEndpoints",
 
+        // The agent exchange takes the org from the identity row the assertion names, then verifies the
+        // signature inside that scope.
+        "Evidgate.Modules.Identity.Endpoints.AgentTokenEndpoints",
+
         // The anonymous shared-report read resolves its tenant from the opaque share-token prefix,
         // then publishes the resolved org and project.
         "Evidgate.Api.Endpoints.SharedReportEndpoints",
@@ -256,12 +260,13 @@ public static class ArchitectureRules
     };
 
     /// <summary>
-    /// The only handler that may carry <c>[CredentialAuthenticated]</c> instead of a permission: the ingest-token
-    /// exchange, whose endpoint resolves the token before the pipeline runs and whose handler verifies the secret.
+    /// The handlers that may carry <c>[CredentialAuthenticated]</c> instead of a permission: each is reached with a
+    /// credential that its endpoint or the handler itself verifies.
     /// </summary>
     public static readonly IReadOnlySet<string> CredentialAuthenticatedAllowlist = new HashSet<string>(StringComparer.Ordinal)
     {
         "Evidgate.Modules.Identity.Application.Commands.ExchangeIngestTokenCommandHandler",
+        "Evidgate.Modules.Identity.Application.Commands.MintAgentTokenCommandHandler",
         "Evidgate.Modules.Authoring.Application.Reports.ReadSharedTestReportQueryHandler",
     };
 

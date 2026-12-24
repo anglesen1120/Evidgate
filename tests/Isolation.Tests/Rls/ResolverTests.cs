@@ -37,6 +37,7 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate_resolve.member_organizations"] = ["org_id", "slug", "name", "status"],
         ["evidgate_resolve.resolve_ingest_token"] = ["org_id", "project_id", "binding_id", "status"],
         ["evidgate_resolve.resolve_api_token"] = ["org_id", "project_id", "token_id", "status"],
+        ["evidgate_resolve.resolve_service_identity"] = ["org_id", "pool_id"],
         ["evidgate_resolve.resolve_report_share"] = ["org_id", "project_id", "share_id"],
         ["evidgate_resolve.login_upsert_identity"] = ["user_id", "status"],
         ["evidgate_resolve.session_create"] = ["session_id", "expires_at", "status"],

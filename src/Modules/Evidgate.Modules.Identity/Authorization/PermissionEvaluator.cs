@@ -13,7 +13,7 @@ namespace Evidgate.Modules.Identity.Authorization;
 /// <c>AddIdentityModule</c> in both entry points (so Api and Worker evaluate the
 /// same way).
 /// <para>
-/// Three paths, one per <see cref="PrincipalKind"/>:
+/// One path per <see cref="PrincipalKind"/>:
 /// </para>
 /// <list type="bullet">
 ///   <item>a <b>member</b> is resolved in the database — one statement under RLS
@@ -22,6 +22,7 @@ namespace Evidgate.Modules.Identity.Authorization;
 ///   <item>a <b>service identity</b> carries its permission set in the token, and
 ///   that set must be a subset of the catalogue: a claim the catalogue does not
 ///   declare denies the request instead of granting it (02 §5, FR-02-7);</item>
+///   <item>an <b>agent</b> is bounded the same way by its own, smaller set, never the union of the two;</item>
 ///   <item>an <b>operator</b> holds nothing of their own: only the one read permission of the
 ///   tenant-approved support grant published for this request, in that grant's org
 ///   (02 §5, 00 §5.5 C2 stage 4).</item>
@@ -62,6 +63,7 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
             PrincipalKind.Member => await MemberAsync(permission, principal, context, cancellationToken)
                 .ConfigureAwait(false),
             PrincipalKind.ServicePrincipal => Service(permission, principal, context),
+            PrincipalKind.Agent => Agent(permission, principal),
             PrincipalKind.Operator => Operator(permission, context),
             PrincipalKind.ApiToken => ApiToken(permission, principal, context),
             _ => PermissionDecision.Denied(ApiErrorCode.Forbidden),
@@ -132,9 +134,9 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
             return PermissionDecision.Denied(ApiErrorCode.ProjectScopeMismatch);
         }
 
-        // W7-SEC-06 / 02.6.2 AC6: a service token is bound to the service roles
-        // (ci_producer, agent), so a claim outside their permissions makes the token
-        // malformed — it holds nothing, not the rest of its claims.
+        // W7-SEC-06 / 02.6.2 AC6: a CI producer token is bound to the ci_producer role,
+        // so a claim outside its permissions makes the token malformed — it holds
+        // nothing, not the rest of its claims.
         var claimsAreCatalogueCodes = principal.ClaimedPermissions.All(IsServiceClaim);
 
         return claimsAreCatalogueCodes
@@ -145,9 +147,8 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
     }
 
     /// <summary>
-    /// The permissions of the <c>kind: service</c> roles (<c>ci_producer</c>, <c>agent</c>)
-    /// in <c>contracts/permissions.json</c>: the most a service token may ever claim.
-    /// <c>ServiceRoleCeiling_MatchesTheCatalogue</c> pins this set to the file.
+    /// The permissions of the <c>ci_producer</c> role in <c>contracts/permissions.json</c>: the most a CI producer
+    /// token may ever claim. <c>ServiceRoleCeiling_MatchesTheCatalogue</c> pins this set to the file.
     /// </summary>
     internal static readonly IReadOnlySet<string> ServiceRoleCeiling = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -158,9 +159,27 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
         Permissions.Run.Create,
         Permissions.Suite.PlanRead,
         Permissions.Suite.Write,
+    };
+
+    /// <summary>
+    /// What an agent token carries. The <c>agent</c> role also holds <c>event:write</c> and <c>artifact:write</c>,
+    /// but a token without a claimed job may not write either, so the token never carries them.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> AgentTokenPermissions = new HashSet<string>(StringComparer.Ordinal)
+    {
         Permissions.Job.Claim,
         Permissions.Job.Execute,
     };
+
+    private static bool IsAgentClaim(string code) =>
+        Permissions.IsKnown(code) && AgentTokenPermissions.Contains(code);
+
+    // An agent has no project: its bound is the pool, which the job routes compare. A claim outside the agent set
+    // makes the token malformed, so it holds nothing.
+    private static PermissionDecision Agent(string permission, IRequestPrincipal principal) =>
+        principal.ClaimedPermissions.All(IsAgentClaim) && principal.ClaimedPermissions.Contains(permission)
+            ? PermissionDecision.Granted
+            : PermissionDecision.Denied(ApiErrorCode.Forbidden);
 
     private static bool IsServiceClaim(string code) =>
         Permissions.IsKnown(code) && ServiceRoleCeiling.Contains(code);
@@ -231,6 +250,11 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
                 // Same bound as Service(): one claim outside the catalogue makes the
                 // token malformed, so it holds nothing rather than the rest of its claims.
                 return principal.ClaimedPermissions.All(IsServiceClaim)
+                    ? new CallerAccess(null, principal.ClaimedPermissions.ToHashSet(StringComparer.Ordinal))
+                    : NoAccess;
+
+            case PrincipalKind.Agent:
+                return principal.ClaimedPermissions.All(IsAgentClaim)
                     ? new CallerAccess(null, principal.ClaimedPermissions.ToHashSet(StringComparer.Ordinal))
                     : NoAccess;
 

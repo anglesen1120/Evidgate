@@ -68,7 +68,8 @@ internal static class IngressAdmission
     /// <summary>
     /// The same for a refusal that names its reason. A 401 judges the credential: charging the 503 of a session
     /// store outage would keep valid users out after it recovered. A 403 or 404 of a bearer credential is charged
-    /// too: only an API token answers it, after proving its secret and writing an audit row.
+    /// too: only a bearer credential that already proved itself answers it (an API token, which writes an audit row,
+    /// or a live agent token, which writes none).
     /// </summary>
     public static void ChargeRefusedCredential(this IngressLimiter limiter, HttpContext context, Error refusal)
     {

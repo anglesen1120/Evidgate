@@ -442,6 +442,12 @@ public static class ApiErrorCode
     /// </summary>
     public const string SessionRevoked = "session_revoked";
 
+    /// <summary>401: the agent proved it holds the key of a service identity that is revoked.</summary>
+    public const string IdentityRevoked = "identity_revoked";
+
+    /// <summary>401: the agent proved it holds the key of a service identity whose expiry has passed.</summary>
+    public const string IdentityExpired = "identity_expired";
+
     /// <summary>
     /// 403: a cookie-authenticated mutation carried no <c>X-XSRF-TOKEN</c> header or one that does not match the
     /// antiforgery pair, so it is refused before the handler (02.3.2 AC5, T38).
