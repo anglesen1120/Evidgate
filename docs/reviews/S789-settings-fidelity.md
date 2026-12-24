@@ -179,7 +179,7 @@ Not rendered: write dialogs at 390 (unreachable by design, #1418: actions are hi
 
 **Path prefixes** (under `.local/s789-fidelity/`): `P/` = `prototype/`, `A/` = `app/` (before), `B/` = `app-after/` (after the fixes). `{w}` = `-1440` and `-390` (`.png`). App paths under `W/` = `apps/web/src/app/features/`.
 
-`R/` (all screens) = `.local/s789-fidelity/review/` (`.png`): the final-build review renders at `1fe247994`, 1440, light, en. "Stubbed" means the answer was forced by the harness; "not rendered" means no browser render backs that cell.
+`R/` (all screens) = `.local/s789-fidelity/review/` (`.png`): the review renders at `1fe247994`, 1440, light, en (before the review fixes). "Stubbed" means the answer was forced by the harness; "not rendered" means no browser render backs that cell.
 
 **Surfaces.** 30 = `W/settings/policy/` (G4, dev route `/dev/settings-policy/orgs/:org`). 31 is split over two live surfaces: **U** = `/orgs/:org/usage` (`W/usage/`, getAiCredit) and **Q** = settings tab `quota-retention` (`W/settings/quota-retention/`, getUsageSummary, get/setRetentionPolicy).
 
@@ -198,13 +198,13 @@ Not rendered: write dialogs at 390 (unreachable by design, #1418: actions are hi
 | Publish while unavailable | loading, list error, no revision | natively disabled, **no reason** | **fixed here** | AC7; policy.page.html:36; F1; B/policy-list-error{w}, B/policy-no-revision{w} | n/a | A/policy-list-error{w}, A/policy-no-revision{w} |
 | Read-access note line, design controls | default | absent | deviation | #1334 (prototype review chrome, not product UI) | P/30-default{w} | A/policy-default{w} |
 | Context line "Project settings · … · As of" | default | org name only | deviation | the policy contract serves no as-of field (contracts/openapi.yaml:18230-18310) | P/30-default{w} | A/policy-default{w} |
-| KPI strip container (one attached bordered strip) | default | three separate cards, stacked at 390 | **fixed here** | #1334 re-skin cards; #1414 stacking; one attached strip, settings-page-counts; B/policy-default{w}; KPI identifiers at 390: see "UX pass" | P/30-default{w} | A/policy-default{w} |
+| KPI strip container (one attached bordered strip) | default | three separate cards, stacked at 390 | **fixed here** | #1334 re-skin cards; #1414 stacking; one attached strip, settings-page-counts; B/policy-default{w}; KPI identifiers legible at 390 (settings-policy.layout.spec.ts) | P/30-default{w} | A/policy-default{w} |
 | KPI Active revision | default | id + expand/copy | match |  | P/30-default{w} | A/policy-default{w} |
 | KPI Proposed revision | default | absent | tracked | T:S663; (proposed) | P/30-default{w} | A/policy-default{w} |
 | KPI Changed fields | default | absent | tracked | T:S663; (changed KPIs) | P/30-default{w} | A/policy-default{w} |
 | KPI Activation mode | default/enforcing | same card | match | enforcing driven | P/30-enforcing{w} | A/policy-default{w}, A/policy-enforcing{w} |
 | KPI Activation mode: pending | pending | not representable | deviation | activation `mode` is `advisory` or `enforcing` only (contracts/openapi.yaml:18264, 18285) | P/30-pending{w} | not rendered: no such value |
-| KPI Activation mode: unavailable | unavailable | activation read failed: the Active revision and Activation mode cards are dropped; the Activation tab says the details could not be read | tracked | T:S663 (to be added to the carried row); mockup keeps the card with "Unavailable" | P/30-unavailable{w} | R/policy-activation-503.png |
+| KPI Activation mode: unavailable | unavailable | activation read failed: the Active revision and Activation mode cards are dropped; the Activation tab says the details could not be read | fixed here | both cards stay and read "Unavailable" (policy.page.ts, policy.page.spec.ts); B/policy-activation-503-1440.png | P/30-unavailable{w} | R/policy-activation-503.png |
 | KPI Head revision | default | extra card | added | contract head_revision_id | n/a | A/policy-default{w} |
 | Revision ID open form, "Loaded · head" | default | present | added | 09.7.1 | n/a | A/policy-default{w} |
 | Desktop-required notice | 390 | present | added | #1418; policy.page.html:29 | n/a | A/policy-default-390.png |
@@ -250,7 +250,7 @@ Not rendered: write dialogs at 390 (unreachable by design, #1418: actions are hi
 | Mockup element | State | Live app | Class | Reference | Prototype shot | App shot |
 |---|---|---|---|---|---|---|
 | Shell, settings tabs list | default | grouped horizontal tabs | deviation | #1416 (shell owner); inner scroll of tab strip at 390 is that pattern | P/31-default{w} | A/quota-default{w} |
-| Title "Usage and AI credits" + icon tile | default | Q: icon + title. U: **no icon tile** | **fixed here** | usage-credits.page.html:1; Q match; U fixed here (F9; B/usage-default{w}, B/usage-default-vi{w}); the usage tile was still missing at 1fe247994, see "UX pass" | P/31-default{w} | A/quota-default{w}, A/usage-default{w} |
+| Title "Usage and AI credits" + icon tile | default | Q: icon + title. U: **no icon tile** | **fixed here** | usage-credits.page.html:1; Q match; U fixed here (F9; B/usage-default{w}, B/usage-default-vi{w}; usage-credits.page.spec.ts) | P/31-default{w} | A/quota-default{w}, A/usage-default{w} |
 | Same title on two tabs | default | Q tab is "Quota & retention" but heading and breadcrumb say "Usage and AI credits", equal to the U tab | match | quota-panel.component.ts:159; copy; F10 not taken per the assignment | P/31-default{w} | A/quota-default{w} |
 | Subtitle org · project · UTC | default | period · counter count (Q); description (U) | match | copy | P/31-default{w} | A/quota-default{w}, A/usage-default{w} |
 | "Refresh usage" button | default | U: present. Q: **absent** | **fixed here** | quota-panel.component.html:6-33; U match; Q fixed here (F11; B/quota-default{w}) | P/31-default{w} | A/usage-default{w}, A/quota-default{w} |
@@ -461,21 +461,20 @@ Errors 401/403/404/429/500/503, hanging loads and export failures are network st
 
 ## UX pass (ui-ux-pro-max, changed screens)
 
-Run at `1fe247994` on the renders above. Rule ids are from its quick reference.
+Run at `1fe247994` on the renders above; exceptions found there were fixed afterwards (specs named, after-shots in
+`B/`). Rule ids are from its quick reference.
 
-| Category | Rules checked | Exceptions |
-|---|---|---|
-| 1 Accessibility | color-contrast, focus-states, keyboard-nav, aria-labels, heading-hierarchy, color-not-only, escape-routes | Closing a record opened from an email link does not return focus (`record-view.ts`) |
-| 2 Touch | touch-target-size, loading-buttons, error-feedback | Target size not measured (no touch emulation) |
-| 3 Performance | content-jumping | none seen |
-| 4 Style, icons | consistency, icon-style-consistent, primary-action, state-clarity | Usage title has no icon tile |
-| 5 Layout, responsive | horizontal-scroll, content-priority, compact-label-overflow, visual-hierarchy | Policy KPI identifiers squeezed at 390; secrets status pill (vi, 768); security Request id column (1440, 900); members card order at 390; secrets desktop notice flush to the edge at 390 (also on base) |
-| 6 Typography, colour | truncation-strategy, long-token-wrapping, color-dark-mode | Audit identifiers at 1440; security type line cut at 900; `runner_minutes` breaks mid-word at 390 (also on base) |
-| 7 Motion | reduced-motion, layout-shift-avoid | No new motion; not measured |
-| 8 Forms, feedback | disabled-states, aria-live-errors, confirmation-dialogs, error-recovery, empty-states | Disabled publish and retention consent buttons give no reason text (AC7); secrets rotate request id sits outside `role="alert"` |
-| 9 Navigation | nav-state-active, breadcrumb-web, modal-escape, state-preservation | none beyond the email-link focus return |
-
-These exceptions were found at `1fe247994`. Fixes made after that head are not re-rendered by this document.
+| Category | Rules checked | Found, then fixed | Still open |
+|---|---|---|---|
+| 1 Accessibility | color-contrast, focus-states, keyboard-nav, aria-labels, heading-hierarchy, color-not-only, escape-routes | focus return to an email-link opener (member-list.component.spec.ts) | none |
+| 2 Touch | touch-target-size, loading-buttons, error-feedback | none | target size not measured (no touch emulation) |
+| 3 Performance | content-jumping | none | none |
+| 4 Style, icons | consistency, icon-style-consistent, primary-action, state-clarity | usage title icon tile (usage-credits.page.spec.ts) | none |
+| 5 Layout, responsive | horizontal-scroll, content-priority, compact-label-overflow, visual-hierarchy | policy KPI identifiers at 390, quota counters wrap four per row (settings-quota.strip.spec.ts), secrets status pill (vi, 768), security Request id column, members card order at 390 | secrets desktop notice flush to the edge at 390 (also on base) |
+| 6 Typography, colour | truncation-strategy, long-token-wrapping, color-dark-mode | audit identifiers and Action column, security type line (security stacks at 900; audit time wraps below 72rem) | `runner_minutes` breaks mid-word at 390 (also on base) |
+| 7 Motion | reduced-motion, layout-shift-avoid | none | not measured; no new motion |
+| 8 Forms, feedback | disabled-states, aria-live-errors, confirmation-dialogs, error-recovery, empty-states | consent reason text, rotate request id inside `role="alert"`, role-removal confirm not passable by Retry | none |
+| 9 Navigation | nav-state-active, breadcrumb-web, modal-escape, state-preservation | project link no longer loads the whole organization first | none |
 
 ## Replaced geometry assertions (`git diff 440ede36c -- apps/web/e2e`)
 
