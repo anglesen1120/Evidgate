@@ -114,9 +114,16 @@ public sealed class CaseRegistrationRefusalTests(PostgresTenancyFixture fixture)
             new { name = "probe", permissions = ProjectApiTokenPermissions, expires_at = DateTimeOffset.UtcNow.AddDays(2) });
         created.Status.ShouldBe(HttpStatusCode.OK, created.ErrorMessage);
         var token = created.Text("token")!;
+        var expected = await world.SnapshotAsync();
 
-        await RefusedAsync(world, world.Client, body, HttpStatusCode.Forbidden, "permission_denied",
-            CaseRegistrationWorld.WithBearer(token));
+        var answer = await world.PushAsync(world.Client, CaseRegistrationWorld.WithBearer(token), body);
+
+        answer.Status.ShouldBe(HttpStatusCode.Forbidden, answer.ErrorMessage);
+        answer.ErrorCode.ShouldBe("permission_denied");
+        // A refused API token leaves its own denial row and nothing else.
+        expected["audit_log"]++;
+        (await world.SnapshotAsync()).ShouldBe(expected);
+        (await world.AuditAsync())[^1].ShouldStartWith("api_token.use_denied|");
     }
 
     [Fact]
