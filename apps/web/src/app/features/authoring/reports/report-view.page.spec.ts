@@ -164,6 +164,15 @@ describe('ReportViewPage', () => {
     return { page, router };
   }
 
+  it('names the scope of a report made from a manual run', async () => {
+    getReport.mockResolvedValue({ ...report(), scope_kind: 'manual_run' });
+    const { router } = await open();
+
+    const scope = (router.routeNativeElement?.textContent ?? '').replace(/\s+/g, ' ');
+    expect(scope).toContain('Manual run');
+    expect(scope).not.toContain('manual_run');
+  });
+
   it('renders all four sections with anchors, meta and the report language to a reader', async () => {
     const { page } = await open();
 

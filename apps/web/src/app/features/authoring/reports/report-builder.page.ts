@@ -18,18 +18,28 @@ import { LiveStatusComponent } from '../../../shared/ui/states/live-status.compo
 import { NotFoundPatternComponent } from '../../../shared/ui/states/not-found-pattern.component';
 import { ReportBuilderFormComponent } from './report-builder-form.component';
 import { ReportBuilderRoute } from './report-builder-route';
-import { REPORT_BUILDER_COPY } from './report-builder.copy';
+import { REPORT_BUILDER_COPY, REPORT_RUN_WORDS } from './report-builder.copy';
 import { ReportBuilderStore } from './report-builder.store';
 import { ReportJobComponent } from './report-job.component';
 import { ReportJobStore } from './report-job.store';
+import { ReportManualRunStore } from './report-manual-run.store';
 import { selectedCount } from './report-picker.copy';
 import { ReportPickerStore } from './report-picker.store';
 
-/** `reports/new`: the create form, or the progress of the job named by `?job=`. */
+/**
+ * `reports/new`: the create form, or the progress of the job named by `?job=`. `?manual_run_id=`
+ * fixes the scope to that one closed manual run.
+ */
 @Component({
   selector: 'app-report-builder-page',
   templateUrl: './report-builder.page.html',
-  providers: [ReportBuilderRoute, ReportPickerStore, ReportBuilderStore, ReportJobStore],
+  providers: [
+    ReportBuilderRoute,
+    ReportPickerStore,
+    ReportManualRunStore,
+    ReportBuilderStore,
+    ReportJobStore,
+  ],
   imports: [
     RouterLink,
     ShellIconComponent,
@@ -50,6 +60,7 @@ export class ReportBuilderPage {
   private readonly router = inject(Router);
   private readonly activated = inject(ActivatedRoute);
   private readonly picker = inject(ReportPickerStore);
+  private readonly manualRun = inject(ReportManualRunStore);
   private readonly builder = inject(ReportBuilderStore);
   private readonly job = inject(ReportJobStore);
   protected readonly policy = inject(NarrowMutationPolicy);
@@ -68,6 +79,9 @@ export class ReportBuilderPage {
   protected readonly announcement = computed(() => {
     if (this.view() === 'job') return this.job.headline();
     if (this.view() !== 'form') return '';
+    const run = this.manualRun.status();
+    if (run === 'ready') return `${this.copy.manualRun}: ${this.manualRun.name()}`;
+    if (run !== 'none') return REPORT_RUN_WORDS[run];
     return selectedCount(this.picker.selection(this.builder.draft().scopeKind).length);
   });
 
@@ -83,6 +97,14 @@ export class ReportBuilderPage {
           this.picker.close();
           this.builder.close();
         }
+      });
+    });
+    effect(() => {
+      const scope = this.route.scope();
+      const runId = this.route.manualRunId();
+      untracked(() => {
+        if (scope && runId !== null) void this.manualRun.read(scope.projectId, runId);
+        else this.manualRun.clear();
       });
     });
     effect(() => {

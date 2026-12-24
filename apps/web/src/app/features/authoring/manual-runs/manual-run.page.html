@@ -1,0 +1,222 @@
+@if (!route.canRead()) {
+  <app-forbidden-pattern />
+} @else if (store.status() !== 'ready') {
+  <app-page-header [title]="words.manualRuns" />
+  <app-request-state
+    [status]="store.status() === 'error' ? 'error' : 'loading'"
+    [loadingLabel]="copy.loading"
+    [error]="store.loadError()"
+    [retryEligible]="true"
+    (retry)="reload()"
+  />
+} @else if (store.header(); as header) {
+  <app-manual-run-header
+    [run]="header"
+    [counts]="store.counts()"
+    [release]="store.release()"
+    [canWrite]="store.canWrite()"
+    [closeBlocked]="closeBlockedText()"
+    [compact]="caseOpen() && route.view() === 'cases'"
+    (closeRun)="dialog.set('close')"
+    (bind)="dialog.set('bind')"
+  />
+
+  @if (created(); as run) {
+    <div #createdBanner tabindex="-1" class="outline-ring" data-created>
+      <app-inline-feedback
+        [tone]="'success'"
+        [title]="copy.startedTitle"
+        [description]="startedLine()"
+      />
+    </div>
+  }
+  @switch (store.readOnlyReason()) {
+    @case ('role') {
+      <app-inline-feedback
+        data-read-only
+        [tone]="'info'"
+        [title]="words.readOnly"
+        [announcement]="'off'"
+      />
+    }
+    @case ('lost') {
+      <div #lostBanner tabindex="-1" class="grid min-w-0 gap-(--eg-space-3) outline-ring" data-lost>
+        <app-inline-feedback
+          [tone]="'destructive'"
+          [title]="copy.lostRight"
+          [description]="copy.copyNote"
+        />
+        @if (store.unsent().length) {
+          <app-manual-run-unsent [items]="store.unsent()" />
+        }
+      </div>
+    }
+    @case ('closed') {
+      @if (store.closedByOther()) {
+        <div
+          #closedBanner
+          tabindex="-1"
+          class="grid min-w-0 gap-(--eg-space-3) outline-ring"
+          data-closed-by-other
+        >
+          <app-inline-feedback [tone]="'destructive'" [title]="conflictText()" />
+          @if (store.unsent().length) {
+            <app-manual-run-unsent [items]="store.unsent()" />
+          }
+        </div>
+      }
+      <app-manual-run-receipt
+        [header]="header"
+        [release]="store.release()"
+        [reportCommands]="reportCommands()"
+      />
+    }
+  }
+
+  <hlm-tabs class="min-w-0" [tab]="route.view()" (tabActivated)="setView($event)">
+    <div
+      hlmTabsList
+      [variant]="'line'"
+      [attr.aria-label]="copy.tabs"
+      class="h-auto w-fit max-w-full p-(--eg-space-2) [&>button]:min-h-(--eg-control-touch)"
+    >
+      <button [hlmTabsTrigger]="'cases'" [attr.data-tab]="'cases'">{{ copy.casesTab }}</button>
+      <button [hlmTabsTrigger]="'summary'" [attr.data-tab]="'summary'">
+        {{ copy.summaryTab }}
+      </button>
+    </div>
+
+    <div class="min-w-0 pt-(--eg-space-4)" [hlmTabsContent]="'cases'">
+      @if (route.view() === 'cases') {
+        <div
+          class="grid min-w-0 gap-(--eg-space-5) md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)]"
+        >
+          <app-manual-run-case-list
+            class="md:self-start"
+            data-rail
+            [class.max-md:hidden]="caseOpen()"
+            [rows]="store.railRows()"
+            [activePosition]="store.activePosition()"
+            [page]="store.railPage()"
+            [total]="store.total()"
+            [loading]="!store.allLoaded() && !store.pagesError()"
+            [failed]="!!store.pagesError()"
+            [unsent]="draftIds()"
+            (pick)="openRow($event)"
+            (pageChange)="store.setRailPage($event)"
+            (retry)="store.retryPages()"
+          />
+          <div
+            class="grid min-w-0 content-start gap-(--eg-space-5) [&_*]:scroll-mb-48"
+            data-case-column
+            [class.max-md:hidden]="!caseOpen()"
+          >
+            <button
+              hlmBtn
+              type="button"
+              data-back
+              [variant]="'ghost'"
+              class="min-h-(--eg-control-touch) w-fit md:hidden"
+              (click)="backToList()"
+            >
+              {{ caseCopy.back }}
+            </button>
+            @if (positionMissing()) {
+              <app-inline-feedback data-no-case [tone]="'warning'" [title]="copy.notFoundCase" />
+            } @else {
+              <app-manual-run-case-view
+                [view]="store.activeCase()"
+                [position]="store.activePosition()"
+                [total]="store.total()"
+              />
+            }
+            @if (store.activeCase(); as current) {
+              <app-manual-run-latest-result
+                [result]="current.latestResult"
+                [canDownload]="route.canDownload()"
+                [downloading]="files.downloading()"
+                [downloadProblem]="files.downloadProblem()"
+                [downloadStarted]="files.downloadStarted()"
+                (download)="files.download($event)"
+                (refresh)="store.refreshCase()"
+              />
+              @if (store.canWrite()) {
+                @if (store.activeDraft(); as draft) {
+                  <app-manual-run-record-panel
+                    [note]="draft.note"
+                    [noteError]="noteError()"
+                    [hasLatest]="!!current.latestResult"
+                    [intent]="draft.intent"
+                    [readOnly]="frozen()"
+                    (noteChange)="store.setNote($event)"
+                    (retry)="store.retry()"
+                    (reread)="store.reread()"
+                    (escape)="focusCase()"
+                  >
+                    <app-manual-run-file-tray
+                      [files]="draft.files"
+                      [disabled]="frozen()"
+                      [limitNotice]="files.limitNotice()?.runCaseId === current.runCaseId"
+                      [showKeys]="preference.enabled()"
+                      (add)="files.add(current.runCaseId, $event)"
+                      (remove)="files.remove($event)"
+                      (retry)="files.retry($event)"
+                    />
+                    <app-manual-run-shortcut-help
+                      [enabled]="preference.enabled()"
+                      (enabledChange)="preference.set($event)"
+                    />
+                  </app-manual-run-record-panel>
+                }
+              }
+            }
+            <div
+              class="sticky bottom-0 z-[var(--eg-z-sticky)] border-t border-border bg-(--eg-surface) py-(--eg-space-3)"
+              data-bar
+            >
+              <app-manual-run-result-bar
+                [writable]="store.canWrite() && !!store.activeCase()"
+                [canRecord]="!store.recordBlocked()"
+                [blockedReason]="blockedReason()"
+                [showKeys]="preference.enabled()"
+                [hasPrevious]="store.activePosition() > 1"
+                [hasNext]="store.activePosition() < store.total()"
+                (record)="record($event)"
+                (previous)="step('previous', false)"
+                (next)="step('next', false)"
+                (nextOpen)="stepOpen(false)"
+              />
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="min-w-0 pt-(--eg-space-4)" [hlmTabsContent]="'summary'">
+      @if (route.view() === 'summary') {
+        <app-manual-run-summary
+          [summary]="summary.summary()"
+          [status]="summary.status()"
+          [error]="summary.error()"
+          [stale]="summary.stale()"
+          [base]="authoringBase()"
+          (refresh)="summary.refresh()"
+        />
+      }
+    </div>
+  </hlm-tabs>
+
+  <app-live-status [text]="spoken()" />
+
+  @if (dialog() === 'close') {
+    <app-manual-run-close-dialog
+      [releaseId]="header.releaseId"
+      [release]="store.release()"
+      [unsentCount]="draftCount()"
+      (closed)="closeEnded($event)"
+    />
+  }
+  @if (dialog() === 'bind') {
+    <app-manual-run-bind-dialog (closed)="bindEnded()" />
+  }
+}

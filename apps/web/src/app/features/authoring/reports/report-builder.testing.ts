@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
 import type { NodeDto, RequirementListItemDto, TestReportJobDto } from '@evidgate/sdk';
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
+import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
 import { ReportsDataService } from '../../../core/data/reports-data.service';
 import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
@@ -120,6 +121,7 @@ export interface SetupOptions {
   readonly permissions?: readonly string[];
   readonly desktop?: boolean;
   readonly jobs?: readonly TestReportJobDto[];
+  readonly manualRun?: ManualRunsDataService['get'];
 }
 
 /** The page over fake data services; fake timers drive polling and every Retry-After wait. */
@@ -149,12 +151,18 @@ export async function setupBuilder(options: SetupOptions = {}) {
       Promise.resolve({ items: [requirement('q1'), requirement('q2')], next_cursor: null }),
     ),
   };
+  const manualRuns = {
+    get: vi.fn<ManualRunsDataService['get']>(
+      options.manualRun ?? (() => Promise.reject(refused({ kind: 'not_found', status: 404 }))),
+    ),
+  };
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
       provideRouter([
         { path: 'reports/new', component: ReportBuilderPage, data: { pageHeadingLevel: 1 } },
       ]),
+      { provide: ManualRunsDataService, useValue: manualRuns },
       { provide: ReportsDataService, useValue: reports },
       { provide: AuthoringDataService, useValue: tree },
       { provide: RequirementsDataService, useValue: requirements },
@@ -184,5 +192,5 @@ export async function setupBuilder(options: SetupOptions = {}) {
     await vi.advanceTimersByTimeAsync(ms);
     router.detectChanges();
   };
-  return { page, reports, tree, requirements, desktop, advance, answers };
+  return { page, reports, manualRuns, tree, requirements, desktop, advance, answers };
 }

@@ -65,6 +65,29 @@
       >{{ copy.reports }}</a
     >
   }
+  @if (manualRunsRoute(); as route) {
+    <a
+      hlmBtn
+      data-authoring-manual-runs
+      class="eg-header-action"
+      [variant]="'outline'"
+      [routerLink]="route"
+      [relativeTo]="null"
+      >{{ copy.manualRuns }}</a
+    >
+  }
+  @if (startRun(); as start) {
+    <a
+      hlmBtn
+      data-authoring-start-run
+      class="eg-header-action"
+      [variant]="'outline'"
+      [routerLink]="start.route"
+      [queryParams]="start.query"
+      [relativeTo]="null"
+      >{{ copy.startManualRun }}</a
+    >
+  }
   @if (importRoute(); as route) {
     <a
       hlmBtn

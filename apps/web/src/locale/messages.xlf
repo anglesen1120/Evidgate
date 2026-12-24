@@ -2429,21 +2429,21 @@
         <source>Could not load selected scope <x id="nodeId" equiv-text="failed"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring.page.ts</context>
-          <context context-type="linenumber">204</context>
+          <context context-type="linenumber">219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.tree.announce-selected" datatype="html">
         <source>Selected scope <x id="title" equiv-text="selected.title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring.page.ts</context>
-          <context context-type="linenumber">208</context>
+          <context context-type="linenumber">223</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.tree.announce-roots" datatype="html">
         <source>Scope set to all project roots</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring.page.ts</context>
-          <context context-type="linenumber">212</context>
+          <context context-type="linenumber">227</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.narrow-draft" datatype="html">
@@ -6064,6 +6064,1877 @@
           <context context-type="linenumber">118</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.manual-runs.run.loading" datatype="html">
+        <source>Loading the manual run…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.run.tabs" datatype="html">
+        <source>Run views</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.tab" datatype="html">
+        <source>Cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.tab" datatype="html">
+        <source>Summary</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.change" datatype="html">
+        <source>Change release</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.action" datatype="html">
+        <source>Close run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">225</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.run.environment" datatype="html">
+        <source>Environment revision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.run.environment-id" datatype="html">
+        <source>Environment revision ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.run.not-set" datatype="html">
+        <source>Not set</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started-title" datatype="html">
+        <source>Run started</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.run.lost-right" datatype="html">
+        <source>Your role can no longer change this run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.run.copy-note" datatype="html">
+        <source>Copy your note before leaving.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.conflict.closed" datatype="html">
+        <source>Someone closed this run. Your result was not saved.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.conflict.closed-drafts" datatype="html">
+        <source>Someone closed this run. Your unsent work was not saved.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.conflict.closed-nothing" datatype="html">
+        <source>Someone closed this run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.run.pages-failed" datatype="html">
+        <source>Could not load all cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.not-in-run" datatype="html">
+        <source>This run has no case at that position.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.report.wider-screen" datatype="html">
+        <source>A report is created on a wider screen.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started-all-one" datatype="html">
+        <source>Run started with 1 case. No case was left out.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started-all" datatype="html">
+        <source>Run started with <x id="count" equiv-text="cases"/> cases. No case was left out.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started-one" datatype="html">
+        <source>Run started with 1 case. Left out: <x id="retired" equiv-text="retired"/> retired, <x id="notApproved" equiv-text="notApproved"/> not approved.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started" datatype="html">
+        <source>Run started with <x id="count" equiv-text="cases"/> cases. Left out: <x id="retired" equiv-text="retired"/> retired, <x id="notApproved" equiv-text="notApproved"/> not approved.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.view-checking" datatype="html">
+        <source>Checking the release…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.state-draft" datatype="html">
+        <source>Draft</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.state-active" datatype="html">
+        <source>Active</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.view-unreadable" datatype="html">
+        <source>A release your role cannot read</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.view-not-found" datatype="html">
+        <source>The bound release was not found</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.view-failed" datatype="html">
+        <source>Release details could not be read</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.label" datatype="html">
+        <source>Cases in this run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.untitled" datatype="html">
+        <source>Untitled case</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.unsent" datatype="html">
+        <source>Unsent</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.unconfirmed" datatype="html">
+        <source>Not confirmed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.loading" datatype="html">
+        <source>Loading cases…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.caption" datatype="html">
+        <source>loaded cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.preconditions" datatype="html">
+        <source>Preconditions</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.steps" datatype="html">
+        <source>Steps</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.action" datatype="html">
+        <source>Action</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.data" datatype="html">
+        <source>Test data</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.expected" datatype="html">
+        <source>Expected result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.no-preconditions" datatype="html">
+        <source>No preconditions.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.no-steps" datatype="html">
+        <source>No steps.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.unreadable" datatype="html">
+        <source>Part of this case cannot be shown.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.loading" datatype="html">
+        <source>Loading the case…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.back" datatype="html">
+        <source>Back to case list</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.previous" datatype="html">
+        <source>Previous</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.next" datatype="html">
+        <source>Next</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.next-open" datatype="html">
+        <source>Next without result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.case.position" datatype="html">
+        <source>Case <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/> · version <x id="version" equiv-text="version"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.latest" datatype="html">
+        <source>Latest result (earlier ones are kept)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.executed-by" datatype="html">
+        <source>Recorded by</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.executor-id" datatype="html">
+        <source>Executor ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.executed-at" datatype="html">
+        <source>Recorded at</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.note" datatype="html">
+        <source>Note</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">271</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.files" datatype="html">
+        <source>Files</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">272</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.record" datatype="html">
+        <source>Record result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.correct" datatype="html">
+        <source>Correct the result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.correct-hint" datatype="html">
+        <source>A correction adds a new result.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.note-optional" datatype="html">
+        <source>Note (optional)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.unknown" datatype="html">
+        <source>We don&apos;t know whether this result was saved.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.action.reread" datatype="html">
+        <source>Re-read the case</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">98</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.artifact-unavailable" datatype="html">
+        <source>A file can no longer be used. Nothing was saved.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.idempotency-conflict" datatype="html">
+        <source>This attempt cannot be repeated.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.refused" datatype="html">
+        <source>The result was not saved.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.still-saving" datatype="html">
+        <source>Still saving</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">102</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.confirm-first" datatype="html">
+        <source>Check the unconfirmed result first.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.bar.label" datatype="html">
+        <source>Record a result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.bar.nav" datatype="html">
+        <source>Move between cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.note-too-long" datatype="html">
+        <source>The note is longer than <x id="max" equiv-text="max"/> characters.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.saving" datatype="html">
+        <source>Saving <x id="status" equiv-text="status"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.result.saved-count" datatype="html">
+        <source>Saved: <x id="status" equiv-text="status"/>. <x id="count" equiv-text="notExecuted"/> not executed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.wait-one" datatype="html">
+        <source>Wait for or remove 1 file.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">122</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.wait" datatype="html">
+        <source>Wait for or remove <x id="count" equiv-text="count"/> files.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">123</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.tray" datatype="html">
+        <source>Files for the next result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.add" datatype="html">
+        <source>Add files</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.limit" datatype="html">
+        <source>You can attach at most 10 files to one result.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">129</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.preparing" datatype="html">
+        <source>Preparing</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.uploading" datatype="html">
+        <source>Uploading</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.checking" datatype="html">
+        <source>Checking the file</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">132</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.scan-pending" datatype="html">
+        <source>Ready. Security scan pending; you can record now.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.ready" datatype="html">
+        <source>Ready</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">134</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.refused" datatype="html">
+        <source>Refused</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.failed" datatype="html">
+        <source>Upload failed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">136</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.expired" datatype="html">
+        <source>The upload link expired</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">137</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.unavailable" datatype="html">
+        <source>No longer usable</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">138</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.cancel" datatype="html">
+        <source>Cancel</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.remove" datatype="html">
+        <source>Remove</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.kind-screenshot" datatype="html">
+        <source>Screenshot</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.kind-video" datatype="html">
+        <source>Video</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">142</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.kind-trace" datatype="html">
+        <source>Trace</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.unnamed" datatype="html">
+        <source>Unnamed file</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">144</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.available" datatype="html">
+        <source>Available</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">145</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.scanning" datatype="html">
+        <source>Security scan in progress</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">146</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.flagged" datatype="html">
+        <source>Blocked by the security scan</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">147</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.gone" datatype="html">
+        <source>Expired</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">148</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.unfinished" datatype="html">
+        <source>Not finished</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.download" datatype="html">
+        <source>Download</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">150</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.refresh-case" datatype="html">
+        <source>Refresh case</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.sensitive" datatype="html">
+        <source>Your role cannot download this sensitive file.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.not-yet" datatype="html">
+        <source>Not available yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">153</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.download-failed" datatype="html">
+        <source>The download could not be started. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">154</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.download-started" datatype="html">
+        <source>The download was started in a new tab. Check your browser downloads.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">155</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.empty" datatype="html">
+        <source>The file is empty.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.too-large" datatype="html">
+        <source>The file is too large.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">160</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.type" datatype="html">
+        <source>This file type is not allowed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.kind-off" datatype="html">
+        <source>This kind of file is turned off.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">162</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.checksum" datatype="html">
+        <source>The checksum did not match.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">163</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.size" datatype="html">
+        <source>The file size is not allowed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">164</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.quota" datatype="html">
+        <source>The storage quota is used up.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">165</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.rate-limited" datatype="html">
+        <source>Too many requests. Try again later.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">166</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.rejected" datatype="html">
+        <source>The file was rejected.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">167</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.expired-reason" datatype="html">
+        <source>Upload it again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">168</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.unavailable-reason" datatype="html">
+        <source>Remove it or upload it again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">169</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.forbidden" datatype="html">
+        <source>Your role cannot upload files.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.failed-reason" datatype="html">
+        <source>Check the connection and retry.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">171</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.remove-name" datatype="html">
+        <source>Remove <x id="name" equiv-text="name"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">179</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.cancel-name" datatype="html">
+        <source>Cancel upload of <x id="name" equiv-text="name"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">183</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.retry-name" datatype="html">
+        <source>Retry <x id="name" equiv-text="name"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">187</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.download-name" datatype="html">
+        <source>Download <x id="name" equiv-text="name"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">191</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.progress-name" datatype="html">
+        <source>Upload progress of <x id="name" equiv-text="name"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">195</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.announce-ready" datatype="html">
+        <source><x id="name" equiv-text="name"/>: ready</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">199</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.announce-refused" datatype="html">
+        <source><x id="name" equiv-text="name"/>: refused: <x id="reason" equiv-text="reason"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">203</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.files.announce-failed" datatype="html">
+        <source><x id="name" equiv-text="name"/>: upload failed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">207</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.label" datatype="html">
+        <source>Keyboard shortcuts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">211</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.toggle" datatype="html">
+        <source>Single-key shortcuts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">212</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.note" datatype="html">
+        <source>Note</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">213</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.attach" datatype="html">
+        <source>Add files</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">214</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.back" datatype="html">
+        <source>Esc in the note goes back to the case</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">215</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.title" datatype="html">
+        <source>Close this run?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">219</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.final" datatype="html">
+        <source>Closing is final. Results cannot be added or changed afterwards.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">220</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.no-results" datatype="html">
+        <source>No case has a result.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">221</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.bound-unnamed" datatype="html">
+        <source>Bound to a release.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">222</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.separate" datatype="html">
+        <source>The release decision is made separately.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">223</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.unbound" datatype="html">
+        <source>Not bound to a release: usable in reports, not release evidence.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">224</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.busy" datatype="html">
+        <source>Closing</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">226</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.cancel" datatype="html">
+        <source>Cancel</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">227</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">251</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.counts-loading" datatype="html">
+        <source>Loading counts…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">228</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.counts-failed" datatype="html">
+        <source>The counts could not be read.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">229</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.release-draft" datatype="html">
+        <source>The release is a draft. Nothing was closed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">230</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.release-missing" datatype="html">
+        <source>The release was not found. Nothing was closed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">231</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.refused" datatype="html">
+        <source>The run was not closed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">232</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.unknown" datatype="html">
+        <source>We don&apos;t know whether the run was closed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">233</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.done" datatype="html">
+        <source>Run closed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">234</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.bound" datatype="html">
+        <source>Bound to <x id="name" equiv-text="name"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">238</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.unsent-one" datatype="html">
+        <source>Unsent notes or files on 1 case will not be included.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">243</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.close.unsent" datatype="html">
+        <source>Unsent notes or files on <x id="count" equiv-text="count"/> cases will not be included.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">244</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bind-id" datatype="html">
+        <source>Release ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">248</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bind" datatype="html">
+        <source>Bind release</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">249</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.binding" datatype="html">
+        <source>Binding</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">250</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.not-active" datatype="html">
+        <source>This release is not active. Nothing changed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">252</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.missing" datatype="html">
+        <source>No release with this ID. Nothing changed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">253</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bind-refused" datatype="html">
+        <source>The release was not bound.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">254</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bind-unknown" datatype="html">
+        <source>We don&apos;t know whether the release was bound.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">255</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bound-done" datatype="html">
+        <source>Release bound.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">256</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.title" datatype="html">
+        <source>Closed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">260</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.cases" datatype="html">
+        <source>Cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">261</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.without-result" datatype="html">
+        <source>Without result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">262</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.revision" datatype="html">
+        <source>Evidence revision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">263</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.hash" datatype="html">
+        <source>Content hash</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">264</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.report.create" datatype="html">
+        <source>Create report</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">265</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.unsent.title" datatype="html">
+        <source>Not saved</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">269</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.unsent.status" datatype="html">
+        <source>Chosen result</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">270</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.unsent.case" datatype="html">
+        <source>Case <x id="position" equiv-text="position"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">276</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.loading" datatype="html">
+        <source>Loading the summary…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">280</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.provisional" datatype="html">
+        <source>Provisional: the run is open and is not part of coverage or reports.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">281</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.totals" datatype="html">
+        <source>Totals</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">282</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.by-node" datatype="html">
+        <source>By feature node</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">283</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.by-requirement" datatype="html">
+        <source>By requirement</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">284</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.node" datatype="html">
+        <source>Feature node</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">285</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.requirement" datatype="html">
+        <source>Requirement</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">286</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.double" datatype="html">
+        <source>A case linked to two requirements is counted in both rows and once in the totals.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">287</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.no-requirement" datatype="html">
+        <source>No requirement is linked to these cases.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">288</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.no-node" datatype="html">
+        <source>No feature node holds these cases.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">289</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.stale" datatype="html">
+        <source>Could not refresh</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">290</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.coverage" datatype="html">
+        <source>Coverage</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">291</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.coverage-name" datatype="html">
+        <source>Coverage of <x id="title" equiv-text="title"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">295</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.leave.title" datatype="html">
+        <source>Leave with unsent work?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">299</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.leave.description" datatype="html">
+        <source>Notes and files you have not sent exist only in this tab.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">300</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.leave.stay" datatype="html">
+        <source>Stay on this run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">301</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.leave.leave" datatype="html">
+        <source>Leave and discard</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">302</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.announce.case" datatype="html">
+        <source>Case <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/>: <x id="title" equiv-text="title"/>. <x id="status" equiv-text="status"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">311</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.announce.all-loaded" datatype="html">
+        <source>All <x id="total" equiv-text="total"/> cases loaded.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">315</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.announce.still-loading" datatype="html">
+        <source>Still loading cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">319</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.announce.no-open" datatype="html">
+        <source>Every case has a result.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-run.copy.ts</context>
+          <context context-type="linenumber">320</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.status.passed" datatype="html">
+        <source>Passed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.status.failed" datatype="html">
+        <source>Failed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.status.blocked" datatype="html">
+        <source>Blocked</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.status.skipped" datatype="html">
+        <source>Skipped</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.status.not-executed" datatype="html">
+        <source>Not executed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.state.open" datatype="html">
+        <source>Open</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.state.closed" datatype="html">
+        <source>Closed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.field.name" datatype="html">
+        <source>Name</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.field.build" datatype="html">
+        <source>Build label</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.field.state" datatype="html">
+        <source>State</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.field.results" datatype="html">
+        <source>Results</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.field.release" datatype="html">
+        <source>Release</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bound" datatype="html">
+        <source>Bound to a release</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.unbound" datatype="html">
+        <source>Not bound</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.field.opened" datatype="html">
+        <source>Opened</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.field.closed" datatype="html">
+        <source>Closed at</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.counts.total" datatype="html">
+        <source>Total</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.action.retry" datatype="html">
+        <source>Retry</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.read-only" datatype="html">
+        <source>Your role can view manual runs but cannot change them.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.action-entry" datatype="html">
+        <source>Start manual run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.title" datatype="html">
+        <source>Manual runs</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.description" datatype="html">
+        <source>Run test cases by hand against a named build.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.new" datatype="html">
+        <source>New manual run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.empty" datatype="html">
+        <source>No manual runs yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.refresh" datatype="html">
+        <source>Refresh</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.loading" datatype="html">
+        <source>Loading manual runs…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.not-closed" datatype="html">
+        <source>Not closed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.page-failed" datatype="html">
+        <source>Could not load the manual run page</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.stalled" datatype="html">
+        <source>The run list did not advance. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.list.unresolved" datatype="html">
+        <source>The request did not complete. Try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.title" datatype="html">
+        <source>New manual run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.submit" datatype="html">
+        <source>Start run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.starting" datatype="html">
+        <source>Starting run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.cancel" datatype="html">
+        <source>Cancel</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.refused" datatype="html">
+        <source>Your role cannot start a manual run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.section-run" datatype="html">
+        <source>Run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.section-cases" datatype="html">
+        <source>Cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.section-optional" datatype="html">
+        <source>Optional</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.mode" datatype="html">
+        <source>Take cases from</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.mode.node" datatype="html">
+        <source>Feature node</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.mode.requirements" datatype="html">
+        <source>Requirements</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.mode.cases" datatype="html">
+        <source>Chosen cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.node-hint" datatype="html">
+        <source>Choose one node. Its whole branch is taken.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.node-chosen" datatype="html">
+        <source>Chosen node</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.env-id" datatype="html">
+        <source>Environment revision ID (optional)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.release-id" datatype="html">
+        <source>Release ID (optional)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.empty-or-large" datatype="html">
+        <source>No approved case in this selection, or more than 500. Nothing was created.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.release-not-active" datatype="html">
+        <source>This release is not active. Choose an active release.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.not-found" datatype="html">
+        <source>Something you chose was not found. Nothing was created.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.failed" datatype="html">
+        <source>The run could not be started. Your choices are kept.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.unknown" datatype="html">
+        <source>The run may or may not have been created.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.check-list" datatype="html">
+        <source>Check the run list before starting again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.go-list" datatype="html">
+        <source>Open the run list</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-name" datatype="html">
+        <source>Enter a name.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-build" datatype="html">
+        <source>Enter a build label.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-node" datatype="html">
+        <source>Choose a feature node.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-requirements" datatype="html">
+        <source>Choose at least one requirement.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-cases" datatype="html">
+        <source>Choose at least one case.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.prefill-missing" datatype="html">
+        <source>The preselected item was not found or is not visible.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.prefill-failed" datatype="html">
+        <source>The preselected item could not be read. Choose it below.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.invalid" datatype="html">
+        <source>The server refused this value.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.too-long" datatype="html">
+        <source>Use at most <x id="max" equiv-text="max"/> characters.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.selected" datatype="html">
+        <source><x id="count" equiv-text="count"/> of <x id="max" equiv-text="max"/> selected</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.more-loaded" datatype="html">
+        <source><x id="count" equiv-text="count"/> more loaded</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.create.limit" datatype="html">
+        <source>You can choose at most <x id="max" equiv-text="max"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.label" datatype="html">
+        <source>Cases to run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">110</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.search" datatype="html">
+        <source>Search approved cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.select-shown" datatype="html">
+        <source>Select shown</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">112</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.clear" datatype="html">
+        <source>Clear</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.load-more" datatype="html">
+        <source>Load more</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.loading" datatype="html">
+        <source>Loading cases…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">115</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.empty" datatype="html">
+        <source>No approved case matches.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">116</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.failed" datatype="html">
+        <source>Cases could not be loaded.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.check" datatype="html">
+        <source>Check</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">121</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.checking" datatype="html">
+        <source>Checking…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">122</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.not-found" datatype="html">
+        <source>Nothing with this ID in this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">123</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.unreadable" datatype="html">
+        <source>Your role cannot read this. The server still checks it.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">124</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.failed" datatype="html">
+        <source>Could not check.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">125</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.invalid" datatype="html">
+        <source>Enter a valid ID.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">126</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.hint" datatype="html">
+        <source>Paste the ID, then check it.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.active" datatype="html">
+        <source>Active</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.manual-runs.release.draft" datatype="html">
+        <source>Draft. A draft release cannot be bound.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/manual-runs/manual-runs.copy.ts</context>
+          <context context-type="linenumber">129</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.review-context.parent-item" datatype="html">
         <source>Parent checklist item</source>
         <context-group purpose="location">
@@ -7383,242 +9254,291 @@
           <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.reports.builder.scope-manual-run" datatype="html">
+        <source>Manual run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.reports.builder.sections" datatype="html">
         <source>Sections</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">10</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.section-plan" datatype="html">
         <source>Test plan</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">11</context>
+          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.section-cases" datatype="html">
         <source>Test cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.section-traceability" datatype="html">
         <source>Traceability</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.section-execution" datatype="html">
         <source>Execution</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.language" datatype="html">
         <source>Report language</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.language-hint" datatype="html">
         <source>Language of the report, not of this screen</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.language-vi" datatype="html">
         <source>Vietnamese</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.language-en" datatype="html">
         <source>English</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.strategy" datatype="html">
         <source>Strategy</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.environment" datatype="html">
         <source>Environment</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.optional" datatype="html">
         <source>(optional)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.create" datatype="html">
         <source>Create report</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.creating" datatype="html">
         <source>Creating…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.cancel" datatype="html">
         <source>Cancel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.back" datatype="html">
         <source>Back to reports</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.failure-title" datatype="html">
         <source>The report was not created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.try-again" datatype="html">
         <source>Try again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.submit-again" datatype="html">
         <source>Submit again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.need-selection" datatype="html">
         <source>Select at least one item.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.too-many-selected" datatype="html">
         <source>Select at most 1000 items.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.need-section" datatype="html">
         <source>Select at least one section.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.too-long" datatype="html">
         <source>Use at most 2000 characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.unsupported-scope" datatype="html">
         <source>This scope cannot be reported.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.unsupported-section" datatype="html">
         <source>A selected section is not available. Clear it and try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.unknown-selection" datatype="html">
         <source>Some selected items no longer exist.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.refused-value" datatype="html">
         <source>This value was not accepted.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.request-too-large" datatype="html">
         <source>Request too large. Select fewer items or shorten the texts.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.key-conflict" datatype="html">
         <source>This request was already used with different content. Submit again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.csrf" datatype="html">
         <source>The security check expired. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.unreachable" datatype="html">
         <source>The server could not be reached. Your choices are kept.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.failed" datatype="html">
         <source>The request could not be completed. Your choices are kept.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.run-loading" datatype="html">
+        <source>Reading the manual run…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.run-open" datatype="html">
+        <source>This manual run is still open. Close it before creating a report.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.run-invalid" datatype="html">
+        <source>This address does not name a manual run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.run-not-found" datatype="html">
+        <source>No manual run with this ID in this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.run-unreadable" datatype="html">
+        <source>Your role cannot read this manual run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.run-failed" datatype="html">
+        <source>Could not read the manual run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.request-id" datatype="html">
         <source>Request id: <x id="requestId" equiv-text="id"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.text-count" datatype="html">
         <source><x id="count" equiv-text="count"/> / 2000</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.history.title" datatype="html">
@@ -7754,25 +9674,32 @@
           <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.reports.history.scope-manual-run" datatype="html">
+        <source>Manual run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.reports.history.language-vi" datatype="html">
         <source>Vietnamese</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.history.language-en" datatype="html">
         <source>English</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.history.view-name" datatype="html">
         <source>View report created <x id="created" equiv-text="createdUtc"/> UTC</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.job.heading" datatype="html">
@@ -8517,134 +10444,141 @@
           <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.reports.view.scope-manual-run" datatype="html">
+        <source>Manual run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.reports.download.button" datatype="html">
         <source>Download <x id="format" equiv-text="REPORT_FORMAT_NAMES[format]"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.preparing" datatype="html">
         <source>Preparing <x id="format" equiv-text="REPORT_FORMAT_NAMES[format]"/>…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.started" datatype="html">
         <source>Download started</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.format-too-large" datatype="html">
         <source>Too large for this format. Create a report with a smaller scope.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.unrenderable" datatype="html">
         <source>This report cannot be turned into a file. Create a new report.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.pdf-busy" datatype="html">
         <source>Another PDF is being prepared.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.forbidden" datatype="html">
         <source>You no longer have access</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.gone" datatype="html">
         <source>This report no longer exists</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.failed" datatype="html">
         <source>Download failed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.retry" datatype="html">
         <source>Try again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.pdf-limit" datatype="html">
         <source>This report is over the PDF <x id="limit" equiv-text="limit"/>. Download it in another format.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.limit-rows" datatype="html">
         <source>row limit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.limit-characters" datatype="html">
         <source>character limit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.limit-lines" datatype="html">
         <source>line limit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.limit-pages" datatype="html">
         <source>page limit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.download.limit-unknown" datatype="html">
         <source>size limit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.authoring" datatype="html">
         <source>Feature tree</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/reports-nav.component.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">15</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">224</context>
+          <context context-type="linenumber">226</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.page.title" datatype="html">
         <source>Requirements</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/reports-nav.component.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">19</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements.copy.ts</context>
@@ -8655,7 +10589,7 @@
         <source>Authoring workspace navigation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/reports-nav.component.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.title" datatype="html">
@@ -44190,326 +46124,347 @@
           <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="shell.screen.manual-runs" datatype="html">
+        <source>Manual runs</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shell/nav/manual-run-nav-details.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shell.screen.manual-run-new" datatype="html">
+        <source>New manual run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shell/nav/manual-run-nav-details.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shell.screen.manual-run-detail" datatype="html">
+        <source>Manual run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shell/nav/manual-run-nav-details.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="shell.nav.group.workspace" datatype="html">
         <source>Workspace</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">8</context>
+          <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.quality" datatype="html">
         <source>Quality</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">9</context>
+          <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.healing" datatype="html">
         <source>Healing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">10</context>
+          <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.authoring" datatype="html">
         <source>Authoring</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">11</context>
+          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.administration" datatype="html">
         <source>Administration</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.settings.group.workspace" datatype="html">
         <source>Workspace</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.settings.group.access" datatype="html">
         <source>Access &amp; Security</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.settings.group.automation" datatype="html">
         <source>CI &amp; Automation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.settings.group.billing" datatype="html">
         <source>Billing &amp; Audit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.org-overview" datatype="html">
         <source>Organization overview</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.overview" datatype="html">
         <source>Overview</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.onboarding" datatype="html">
         <source>Project onboarding</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.catalog" datatype="html">
         <source>Test catalog</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">81</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.mapping" datatype="html">
         <source>Mapping resolution</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.run-detail" datatype="html">
         <source>Run detail</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">100</context>
+          <context context-type="linenumber">101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.runs" datatype="html">
         <source>Test runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">109</context>
+          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.failures" datatype="html">
         <source>Failure inbox</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.releases" datatype="html">
         <source>Release gates</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">135</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.quality" datatype="html">
         <source>Quality overview</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">148</context>
+          <context context-type="linenumber">149</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.repairs" datatype="html">
         <source>Review queue</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.knowledge" datatype="html">
         <source>Knowledge lineage</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">174</context>
+          <context context-type="linenumber">175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.availability" datatype="html">
         <source>Healing availability</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">188</context>
+          <context context-type="linenumber">189</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.case-editor" datatype="html">
         <source>Test case editor</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">196</context>
+          <context context-type="linenumber">197</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.import-export" datatype="html">
         <source>Import and export</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">200</context>
+          <context context-type="linenumber">201</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.requirements" datatype="html">
         <source>Requirements</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">204</context>
+          <context context-type="linenumber">205</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.requirement-new" datatype="html">
         <source>New requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">208</context>
+          <context context-type="linenumber">209</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.requirement-detail" datatype="html">
         <source>Requirement</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">212</context>
+          <context context-type="linenumber">213</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.pending-changes" datatype="html">
         <source>Pending changes</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">237</context>
+          <context context-type="linenumber">239</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.scripts" datatype="html">
         <source>Generated scripts</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">250</context>
+          <context context-type="linenumber">252</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.generation" datatype="html">
         <source>Generate tests</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">264</context>
+          <context context-type="linenumber">266</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.studio" datatype="html">
         <source>Template gallery</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">278</context>
+          <context context-type="linenumber">280</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.suites" datatype="html">
         <source>Suite composition</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">292</context>
+          <context context-type="linenumber">294</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.members" datatype="html">
         <source>Members</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">308</context>
+          <context context-type="linenumber">310</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.settings" datatype="html">
         <source>Settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">321</context>
+          <context context-type="linenumber">323</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.secrets" datatype="html">
         <source>Secret references</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">337</context>
+          <context context-type="linenumber">339</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.policies" datatype="html">
         <source>Release policy</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">353</context>
+          <context context-type="linenumber">355</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.quota" datatype="html">
         <source>Usage and AI credits</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">370</context>
+          <context context-type="linenumber">372</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.quota-short" datatype="html">
         <source>AI credits</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">371</context>
+          <context context-type="linenumber">373</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.audit" datatype="html">
         <source>Audit log</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">387</context>
+          <context context-type="linenumber">389</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.security" datatype="html">
         <source>Security events</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">403</context>
+          <context context-type="linenumber">405</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.agents" datatype="html">
         <source>Agent pools</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">419</context>
+          <context context-type="linenumber">421</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.integrations" datatype="html">
         <source>Webhook integrations</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">435</context>
+          <context context-type="linenumber">437</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.support" datatype="html">
         <source>Support access</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">450</context>
+          <context context-type="linenumber">452</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.tokens" datatype="html">
         <source>API tokens</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">466</context>
+          <context context-type="linenumber">468</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.deploy" datatype="html">
         <source>Deploy targets</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">481</context>
+          <context context-type="linenumber">483</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.ai-settings" datatype="html">
         <source>Project AI settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/nav/nav-registry.ts</context>
-          <context context-type="linenumber">496</context>
+          <context context-type="linenumber">498</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.screen.test-reports" datatype="html">

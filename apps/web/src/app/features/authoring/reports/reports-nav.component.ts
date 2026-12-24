@@ -2,9 +2,10 @@
 
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { MANUAL_RUN_COPY } from '../manual-runs/manual-runs.copy';
 import { REPORT_HISTORY_COPY } from './report-history.copy';
 
-export type AuthoringSection = 'tree' | 'requirements' | 'reports';
+export type AuthoringSection = 'tree' | 'requirements' | 'reports' | 'manual-runs';
 
 const SECTIONS: readonly {
   readonly id: AuthoringSection;
@@ -18,6 +19,7 @@ const SECTIONS: readonly {
     label: $localize`:@@authoring.requirements.page.title:Requirements`,
   },
   { id: 'reports', path: ['reports'], label: REPORT_HISTORY_COPY.title },
+  { id: 'manual-runs', path: ['manual-runs'], label: MANUAL_RUN_COPY.manualRuns },
 ];
 
 @Component({

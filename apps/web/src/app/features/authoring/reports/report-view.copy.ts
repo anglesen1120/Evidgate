@@ -12,6 +12,11 @@ export const REPORT_VIEW_COPY = {
   unreadableHint: $localize`:@@authoring.reports.view.unreadable-hint:You can still download it.`,
 } as const;
 
+/** Scope kinds only the signed-in view names, beside the shared document's own. */
+export const REPORT_VIEW_SCOPE_KINDS = {
+  manual_run: $localize`:@@authoring.reports.view.scope-manual-run:Manual run`,
+};
+
 export const REPORT_FORMATS: readonly ReportFormat[] = ['xlsx', 'docx', 'pdf'];
 
 export const REPORT_FORMAT_NAMES: Readonly<Record<ReportFormat, string>> = {

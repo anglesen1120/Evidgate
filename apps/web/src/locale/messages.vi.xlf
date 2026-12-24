@@ -31199,6 +31199,283 @@
 <trans-unit id="onboarding.sample.checking-now" datatype="html"><source>Checking…</source><target>Đang kiểm tra…</target></trans-unit>
 <trans-unit id="onboarding.sample.checked-no-decision" datatype="html"><source>Checked. There is still no decision.</source><target>Đã kiểm tra. Vẫn chưa có quyết định.</target></trans-unit>
 <trans-unit id="onboarding.sample.checked" datatype="html"><source>Checked. <x id="status" equiv-text="status"/></source><target>Đã kiểm tra. <x id="status" equiv-text="status"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.run.loading" datatype="html"><source>Loading the manual run…</source><target>Đang tải lượt chạy thủ công…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.run.tabs" datatype="html"><source>Run views</source><target>Chế độ xem lượt chạy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.tab" datatype="html"><source>Cases</source><target>Ca kiểm thử</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.tab" datatype="html"><source>Summary</source><target>Tổng hợp</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.change" datatype="html"><source>Change release</source><target>Đổi bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.action" datatype="html"><source>Close run</source><target>Đóng lượt chạy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.run.environment" datatype="html"><source>Environment revision</source><target>Phiên bản môi trường</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.run.environment-id" datatype="html"><source>Environment revision ID</source><target>Mã phiên bản môi trường</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.run.not-set" datatype="html"><source>Not set</source><target>Chưa đặt</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started-title" datatype="html"><source>Run started</source><target>Đã tạo lượt chạy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.run.lost-right" datatype="html"><source>Your role can no longer change this run.</source><target>Vai trò của bạn không còn được thay đổi lượt chạy này.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.run.copy-note" datatype="html"><source>Copy your note before leaving.</source><target>Hãy sao chép ghi chú trước khi rời đi.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.conflict.closed" datatype="html"><source>Someone closed this run. Your result was not saved.</source><target>Lượt chạy đã bị người khác đóng. Kết quả của bạn chưa được lưu.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.conflict.closed-drafts" datatype="html"><source>Someone closed this run. Your unsent work was not saved.</source><target>Lượt chạy đã bị người khác đóng. Nội dung chưa gửi của bạn chưa được lưu.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.conflict.closed-nothing" datatype="html"><source>Someone closed this run.</source><target>Lượt chạy đã bị người khác đóng.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.run.pages-failed" datatype="html"><source>Could not load all cases</source><target>Không tải được hết các ca</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.not-in-run" datatype="html"><source>This run has no case at that position.</source><target>Lượt chạy này không có ca ở vị trí đó.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.report.wider-screen" datatype="html"><source>A report is created on a wider screen.</source><target>Hãy tạo báo cáo trên màn hình rộng hơn.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started-all-one" datatype="html"><source>Run started with 1 case. No case was left out.</source><target>Đã tạo lượt chạy với 1 ca. Không bỏ ra ca nào.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started-all" datatype="html"><source>Run started with <x id="count" equiv-text="cases"/> cases. No case was left out.</source><target>Đã tạo lượt chạy với <x id="count" equiv-text="cases"/> ca. Không bỏ ra ca nào.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started-one" datatype="html"><source>Run started with 1 case. Left out: <x id="retired" equiv-text="retired"/> retired, <x id="notApproved" equiv-text="notApproved"/> not approved.</source><target>Đã tạo lượt chạy với 1 ca. Bỏ ra: <x id="retired" equiv-text="retired"/> đã ngừng dùng, <x id="notApproved" equiv-text="notApproved"/> chưa duyệt.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.started" datatype="html"><source>Run started with <x id="count" equiv-text="cases"/> cases. Left out: <x id="retired" equiv-text="retired"/> retired, <x id="notApproved" equiv-text="notApproved"/> not approved.</source><target>Đã tạo lượt chạy với <x id="count" equiv-text="cases"/> ca. Bỏ ra: <x id="retired" equiv-text="retired"/> đã ngừng dùng, <x id="notApproved" equiv-text="notApproved"/> chưa duyệt.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.view-checking" datatype="html"><source>Checking the release…</source><target>Đang kiểm tra bản phát hành…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.state-draft" datatype="html"><source>Draft</source><target>Bản nháp</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.state-active" datatype="html"><source>Active</source><target>Đang hoạt động</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.view-unreadable" datatype="html"><source>A release your role cannot read</source><target>Một bản phát hành mà vai trò của bạn không đọc được</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.view-not-found" datatype="html"><source>The bound release was not found</source><target>Không tìm thấy bản phát hành đã gắn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.view-failed" datatype="html"><source>Release details could not be read</source><target>Không đọc được chi tiết bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.label" datatype="html"><source>Cases in this run</source><target>Các ca trong lượt chạy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.untitled" datatype="html"><source>Untitled case</source><target>Ca chưa đặt tên</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.unsent" datatype="html"><source>Unsent</source><target>Chưa gửi</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.unconfirmed" datatype="html"><source>Not confirmed</source><target>Chưa xác nhận</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.loading" datatype="html"><source>Loading cases…</source><target>Đang tải danh sách ca…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.rail.caption" datatype="html"><source>loaded cases</source><target>ca đã tải</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.preconditions" datatype="html"><source>Preconditions</source><target>Điều kiện tiên quyết</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.steps" datatype="html"><source>Steps</source><target>Các bước</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.action" datatype="html"><source>Action</source><target>Thao tác</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.data" datatype="html"><source>Test data</source><target>Dữ liệu kiểm thử</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.expected" datatype="html"><source>Expected result</source><target>Kết quả mong đợi</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.no-preconditions" datatype="html"><source>No preconditions.</source><target>Không có điều kiện tiên quyết.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.no-steps" datatype="html"><source>No steps.</source><target>Không có bước nào.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.unreadable" datatype="html"><source>Part of this case cannot be shown.</source><target>Không hiển thị được một phần của ca này.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.loading" datatype="html"><source>Loading the case…</source><target>Đang tải ca…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.back" datatype="html"><source>Back to case list</source><target>Về danh sách ca</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.previous" datatype="html"><source>Previous</source><target>Ca trước</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.next" datatype="html"><source>Next</source><target>Ca sau</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.next-open" datatype="html"><source>Next without result</source><target>Ca chưa có kết quả</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.case.position" datatype="html"><source>Case <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/> · version <x id="version" equiv-text="version"/></source><target>Ca <x id="position" equiv-text="position"/>/<x id="total" equiv-text="total"/> · phiên bản <x id="version" equiv-text="version"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.latest" datatype="html"><source>Latest result (earlier ones are kept)</source><target>Kết quả mới nhất (kết quả cũ vẫn được lưu)</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.executed-by" datatype="html"><source>Recorded by</source><target>Người ghi</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.executor-id" datatype="html"><source>Executor ID</source><target>Mã người thực hiện</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.executed-at" datatype="html"><source>Recorded at</source><target>Ghi lúc</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.note" datatype="html"><source>Note</source><target>Ghi chú</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.files" datatype="html"><source>Files</source><target>Tệp</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.record" datatype="html"><source>Record result</source><target>Ghi kết quả</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.correct" datatype="html"><source>Correct the result</source><target>Sửa kết quả</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.correct-hint" datatype="html"><source>A correction adds a new result.</source><target>Sửa sẽ thêm một kết quả mới.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.note-optional" datatype="html"><source>Note (optional)</source><target>Ghi chú (không bắt buộc)</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.unknown" datatype="html"><source>We don&apos;t know whether this result was saved.</source><target>Chưa rõ kết quả đã được lưu hay chưa.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.action.reread" datatype="html"><source>Re-read the case</source><target>Đọc lại ca</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.artifact-unavailable" datatype="html"><source>A file can no longer be used. Nothing was saved.</source><target>Có tệp không còn dùng được. Chưa lưu gì.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.idempotency-conflict" datatype="html"><source>This attempt cannot be repeated.</source><target>Không thể gửi lại lần thử này.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.refused" datatype="html"><source>The result was not saved.</source><target>Kết quả chưa được lưu.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.still-saving" datatype="html"><source>Still saving</source><target>Vẫn đang lưu</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.confirm-first" datatype="html"><source>Check the unconfirmed result first.</source><target>Hãy kiểm tra kết quả chưa xác nhận trước.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.bar.label" datatype="html"><source>Record a result</source><target>Ghi một kết quả</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.bar.nav" datatype="html"><source>Move between cases</source><target>Chuyển giữa các ca</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.note-too-long" datatype="html"><source>The note is longer than <x id="max" equiv-text="max"/> characters.</source><target>Ghi chú dài hơn <x id="max" equiv-text="max"/> ký tự.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.saving" datatype="html"><source>Saving <x id="status" equiv-text="status"/></source><target>Đang lưu <x id="status" equiv-text="status"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.result.saved-count" datatype="html"><source>Saved: <x id="status" equiv-text="status"/>. <x id="count" equiv-text="notExecuted"/> not executed.</source><target>Đã lưu: <x id="status" equiv-text="status"/>. Còn <x id="count" equiv-text="notExecuted"/> ca chưa thực hiện.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.wait-one" datatype="html"><source>Wait for or remove 1 file.</source><target>Hãy chờ hoặc gỡ 1 tệp.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.wait" datatype="html"><source>Wait for or remove <x id="count" equiv-text="count"/> files.</source><target>Hãy chờ hoặc gỡ <x id="count" equiv-text="count"/> tệp.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.tray" datatype="html"><source>Files for the next result</source><target>Tệp cho kết quả tiếp theo</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.add" datatype="html"><source>Add files</source><target>Thêm tệp</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.limit" datatype="html"><source>You can attach at most 10 files to one result.</source><target>Mỗi kết quả chỉ đính kèm tối đa 10 tệp.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.preparing" datatype="html"><source>Preparing</source><target>Đang chuẩn bị</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.uploading" datatype="html"><source>Uploading</source><target>Đang tải lên</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.checking" datatype="html"><source>Checking the file</source><target>Đang kiểm tra tệp</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.scan-pending" datatype="html"><source>Ready. Security scan pending; you can record now.</source><target>Sẵn sàng. Đang chờ quét bảo mật; bạn có thể ghi kết quả ngay.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.ready" datatype="html"><source>Ready</source><target>Sẵn sàng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.refused" datatype="html"><source>Refused</source><target>Bị từ chối</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.failed" datatype="html"><source>Upload failed</source><target>Tải lên thất bại</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.expired" datatype="html"><source>The upload link expired</source><target>Liên kết tải lên đã hết hạn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.unavailable" datatype="html"><source>No longer usable</source><target>Không còn dùng được</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.cancel" datatype="html"><source>Cancel</source><target>Hủy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.remove" datatype="html"><source>Remove</source><target>Gỡ</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.kind-screenshot" datatype="html"><source>Screenshot</source><target>Ảnh chụp màn hình</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.kind-video" datatype="html"><source>Video</source><target>Video</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.kind-trace" datatype="html"><source>Trace</source><target>Tệp trace</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.unnamed" datatype="html"><source>Unnamed file</source><target>Tệp chưa đặt tên</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.available" datatype="html"><source>Available</source><target>Sẵn dùng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.scanning" datatype="html"><source>Security scan in progress</source><target>Đang quét bảo mật</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.flagged" datatype="html"><source>Blocked by the security scan</source><target>Bị chặn bởi quét bảo mật</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.gone" datatype="html"><source>Expired</source><target>Đã hết hạn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.unfinished" datatype="html"><source>Not finished</source><target>Chưa hoàn tất</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.download" datatype="html"><source>Download</source><target>Tải xuống</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.refresh-case" datatype="html"><source>Refresh case</source><target>Làm mới ca</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.sensitive" datatype="html"><source>Your role cannot download this sensitive file.</source><target>Vai trò của bạn không được tải tệp nhạy cảm này.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.not-yet" datatype="html"><source>Not available yet</source><target>Chưa dùng được</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.download-failed" datatype="html"><source>The download could not be started. Try again.</source><target>Không bắt đầu tải xuống được. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.download-started" datatype="html"><source>The download was started in a new tab. Check your browser downloads.</source><target>Đã bắt đầu tải xuống trong thẻ mới. Kiểm tra mục tải xuống của trình duyệt.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.empty" datatype="html"><source>The file is empty.</source><target>Tệp rỗng.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.too-large" datatype="html"><source>The file is too large.</source><target>Tệp quá lớn.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.type" datatype="html"><source>This file type is not allowed.</source><target>Không cho phép loại tệp này.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.kind-off" datatype="html"><source>This kind of file is turned off.</source><target>Loại tệp này đang bị tắt.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.checksum" datatype="html"><source>The checksum did not match.</source><target>Mã kiểm tra không khớp.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.size" datatype="html"><source>The file size is not allowed.</source><target>Kích thước tệp không được chấp nhận.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.quota" datatype="html"><source>The storage quota is used up.</source><target>Đã hết dung lượng lưu trữ.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.rate-limited" datatype="html"><source>Too many requests. Try again later.</source><target>Quá nhiều yêu cầu. Hãy thử lại sau.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.rejected" datatype="html"><source>The file was rejected.</source><target>Tệp bị từ chối.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.expired-reason" datatype="html"><source>Upload it again.</source><target>Hãy tải lên lại.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.unavailable-reason" datatype="html"><source>Remove it or upload it again.</source><target>Hãy gỡ tệp hoặc tải lên lại.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.forbidden" datatype="html"><source>Your role cannot upload files.</source><target>Vai trò của bạn không được tải tệp lên.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.failed-reason" datatype="html"><source>Check the connection and retry.</source><target>Kiểm tra kết nối rồi thử lại.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.remove-name" datatype="html"><source>Remove <x id="name" equiv-text="name"/></source><target>Gỡ <x id="name" equiv-text="name"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.cancel-name" datatype="html"><source>Cancel upload of <x id="name" equiv-text="name"/></source><target>Hủy tải lên <x id="name" equiv-text="name"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.retry-name" datatype="html"><source>Retry <x id="name" equiv-text="name"/></source><target>Thử lại <x id="name" equiv-text="name"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.download-name" datatype="html"><source>Download <x id="name" equiv-text="name"/></source><target>Tải xuống <x id="name" equiv-text="name"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.progress-name" datatype="html"><source>Upload progress of <x id="name" equiv-text="name"/></source><target>Tiến độ tải lên <x id="name" equiv-text="name"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.announce-ready" datatype="html"><source><x id="name" equiv-text="name"/>: ready</source><target><x id="name" equiv-text="name"/>: sẵn sàng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.announce-refused" datatype="html"><source><x id="name" equiv-text="name"/>: refused: <x id="reason" equiv-text="reason"/></source><target><x id="name" equiv-text="name"/>: bị từ chối: <x id="reason" equiv-text="reason"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.announce-failed" datatype="html"><source><x id="name" equiv-text="name"/>: upload failed</source><target><x id="name" equiv-text="name"/>: tải lên thất bại</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.label" datatype="html"><source>Keyboard shortcuts</source><target>Phím tắt</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.toggle" datatype="html"><source>Single-key shortcuts</source><target>Phím tắt một phím</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.note" datatype="html"><source>Note</source><target>Ghi chú</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.attach" datatype="html"><source>Add files</source><target>Thêm tệp</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.keys.back" datatype="html"><source>Esc in the note goes back to the case</source><target>Esc trong ô ghi chú để quay lại ca</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.title" datatype="html"><source>Close this run?</source><target>Đóng lượt chạy này?</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.final" datatype="html"><source>Closing is final. Results cannot be added or changed afterwards.</source><target>Đóng là không thể hoàn tác. Sau đó không thể thêm hoặc sửa kết quả.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.no-results" datatype="html"><source>No case has a result.</source><target>Chưa ca nào có kết quả.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.bound-unnamed" datatype="html"><source>Bound to a release.</source><target>Đã gắn với một bản phát hành.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.separate" datatype="html"><source>The release decision is made separately.</source><target>Quyết định phát hành được đưa ra riêng.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.unbound" datatype="html"><source>Not bound to a release: usable in reports, not release evidence.</source><target>Không gắn bản phát hành: dùng được trong báo cáo, không là bằng chứng phát hành.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.busy" datatype="html"><source>Closing</source><target>Đang đóng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.cancel" datatype="html"><source>Cancel</source><target>Hủy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.counts-loading" datatype="html"><source>Loading counts…</source><target>Đang tải số đếm…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.counts-failed" datatype="html"><source>The counts could not be read.</source><target>Không đọc được số đếm.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.release-draft" datatype="html"><source>The release is a draft. Nothing was closed.</source><target>Bản phát hành đang là bản nháp. Chưa đóng gì.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.release-missing" datatype="html"><source>The release was not found. Nothing was closed.</source><target>Không tìm thấy bản phát hành. Chưa đóng gì.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.refused" datatype="html"><source>The run was not closed.</source><target>Lượt chạy chưa được đóng.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.unknown" datatype="html"><source>We don&apos;t know whether the run was closed.</source><target>Chưa rõ lượt chạy đã đóng hay chưa.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.done" datatype="html"><source>Run closed.</source><target>Đã đóng lượt chạy.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.bound" datatype="html"><source>Bound to <x id="name" equiv-text="name"/>.</source><target>Đã gắn với <x id="name" equiv-text="name"/>.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.unsent-one" datatype="html"><source>Unsent notes or files on 1 case will not be included.</source><target>Ghi chú hoặc tệp chưa gửi ở 1 ca sẽ không được đưa vào.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.close.unsent" datatype="html"><source>Unsent notes or files on <x id="count" equiv-text="count"/> cases will not be included.</source><target>Ghi chú hoặc tệp chưa gửi ở <x id="count" equiv-text="count"/> ca sẽ không được đưa vào.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bind-id" datatype="html"><source>Release ID</source><target>Mã bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bind" datatype="html"><source>Bind release</source><target>Gắn bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.binding" datatype="html"><source>Binding</source><target>Đang gắn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.not-active" datatype="html"><source>This release is not active. Nothing changed.</source><target>Bản phát hành này chưa hoạt động. Không có gì thay đổi.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.missing" datatype="html"><source>No release with this ID. Nothing changed.</source><target>Không có bản phát hành nào mang mã này. Không có gì thay đổi.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bind-refused" datatype="html"><source>The release was not bound.</source><target>Chưa gắn được bản phát hành.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bind-unknown" datatype="html"><source>We don&apos;t know whether the release was bound.</source><target>Chưa rõ bản phát hành đã được gắn hay chưa.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bound-done" datatype="html"><source>Release bound.</source><target>Đã gắn bản phát hành.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.title" datatype="html"><source>Closed</source><target>Đã đóng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.cases" datatype="html"><source>Cases</source><target>Số ca</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.without-result" datatype="html"><source>Without result</source><target>Chưa có kết quả</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.revision" datatype="html"><source>Evidence revision</source><target>Phiên bản bằng chứng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.receipt.hash" datatype="html"><source>Content hash</source><target>Mã băm nội dung</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.report.create" datatype="html"><source>Create report</source><target>Tạo báo cáo</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.unsent.title" datatype="html"><source>Not saved</source><target>Chưa được lưu</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.unsent.status" datatype="html"><source>Chosen result</source><target>Kết quả đã chọn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.unsent.case" datatype="html"><source>Case <x id="position" equiv-text="position"/></source><target>Ca <x id="position" equiv-text="position"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.loading" datatype="html"><source>Loading the summary…</source><target>Đang tải bản tổng hợp…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.provisional" datatype="html"><source>Provisional: the run is open and is not part of coverage or reports.</source><target>Tạm tính: lượt chạy còn mở, chưa vào độ phủ hay báo cáo.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.totals" datatype="html"><source>Totals</source><target>Tổng số</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.by-node" datatype="html"><source>By feature node</source><target>Theo nút tính năng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.by-requirement" datatype="html"><source>By requirement</source><target>Theo yêu cầu</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.node" datatype="html"><source>Feature node</source><target>Nút tính năng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.requirement" datatype="html"><source>Requirement</source><target>Yêu cầu</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.double" datatype="html"><source>A case linked to two requirements is counted in both rows and once in the totals.</source><target>Ca gắn hai yêu cầu được đếm ở cả hai hàng và một lần trong tổng.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.no-requirement" datatype="html"><source>No requirement is linked to these cases.</source><target>Các ca này chưa gắn yêu cầu nào.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.no-node" datatype="html"><source>No feature node holds these cases.</source><target>Không nút tính năng nào chứa các ca này.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.stale" datatype="html"><source>Could not refresh</source><target>Không làm mới được</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.coverage" datatype="html"><source>Coverage</source><target>Độ phủ</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.summary.coverage-name" datatype="html"><source>Coverage of <x id="title" equiv-text="title"/></source><target>Độ phủ của <x id="title" equiv-text="title"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.leave.title" datatype="html"><source>Leave with unsent work?</source><target>Rời đi khi còn nội dung chưa gửi?</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.leave.description" datatype="html"><source>Notes and files you have not sent exist only in this tab.</source><target>Ghi chú và tệp bạn chưa gửi chỉ có trong thẻ này.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.leave.stay" datatype="html"><source>Stay on this run</source><target>Ở lại lượt chạy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.leave.leave" datatype="html"><source>Leave and discard</source><target>Rời đi và bỏ nội dung</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.announce.case" datatype="html"><source>Case <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/>: <x id="title" equiv-text="title"/>. <x id="status" equiv-text="status"/>.</source><target>Ca <x id="position" equiv-text="position"/>/<x id="total" equiv-text="total"/>: <x id="title" equiv-text="title"/>. <x id="status" equiv-text="status"/>.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.announce.all-loaded" datatype="html"><source>All <x id="total" equiv-text="total"/> cases loaded.</source><target>Đã tải đủ <x id="total" equiv-text="total"/> ca.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.announce.still-loading" datatype="html"><source>Still loading cases</source><target>Vẫn đang tải các ca</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.announce.no-open" datatype="html"><source>Every case has a result.</source><target>Mọi ca đều đã có kết quả.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.status.passed" datatype="html"><source>Passed</source><target>Đạt</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.status.failed" datatype="html"><source>Failed</source><target>Không đạt</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.status.blocked" datatype="html"><source>Blocked</source><target>Bị chặn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.status.skipped" datatype="html"><source>Skipped</source><target>Bỏ qua</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.status.not-executed" datatype="html"><source>Not executed</source><target>Chưa thực hiện</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.state.open" datatype="html"><source>Open</source><target>Đang mở</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.state.closed" datatype="html"><source>Closed</source><target>Đã đóng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.field.name" datatype="html"><source>Name</source><target>Tên</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.field.build" datatype="html"><source>Build label</source><target>Nhãn bản dựng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.field.state" datatype="html"><source>State</source><target>Trạng thái</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.field.results" datatype="html"><source>Results</source><target>Kết quả</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.field.release" datatype="html"><source>Release</source><target>Bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.bound" datatype="html"><source>Bound to a release</source><target>Đã gắn bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.unbound" datatype="html"><source>Not bound</source><target>Chưa gắn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.field.opened" datatype="html"><source>Opened</source><target>Mở lúc</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.field.closed" datatype="html"><source>Closed at</source><target>Đóng lúc</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.counts.total" datatype="html"><source>Total</source><target>Tổng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.action.retry" datatype="html"><source>Retry</source><target>Thử lại</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.read-only" datatype="html"><source>Your role can view manual runs but cannot change them.</source><target>Vai trò của bạn chỉ được xem, không thể thay đổi lượt chạy thủ công.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.action-entry" datatype="html"><source>Start manual run</source><target>Bắt đầu chạy thủ công</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.title" datatype="html"><source>Manual runs</source><target>Lượt chạy thủ công</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.description" datatype="html"><source>Run test cases by hand against a named build.</source><target>Chạy tay các ca kiểm thử trên một bản dựng được đặt tên.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.new" datatype="html"><source>New manual run</source><target>Lượt chạy thủ công mới</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.empty" datatype="html"><source>No manual runs yet</source><target>Chưa có lượt chạy thủ công</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.refresh" datatype="html"><source>Refresh</source><target>Làm mới</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.loading" datatype="html"><source>Loading manual runs…</source><target>Đang tải lượt chạy thủ công…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.not-closed" datatype="html"><source>Not closed</source><target>Chưa đóng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.page-failed" datatype="html"><source>Could not load the manual run page</source><target>Không tải được trang lượt chạy thủ công</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.stalled" datatype="html"><source>The run list did not advance. Try again.</source><target>Danh sách lượt chạy không chuyển trang được. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.list.unresolved" datatype="html"><source>The request did not complete. Try again.</source><target>Yêu cầu chưa hoàn tất. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.title" datatype="html"><source>New manual run</source><target>Lượt chạy thủ công mới</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.submit" datatype="html"><source>Start run</source><target>Bắt đầu chạy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.starting" datatype="html"><source>Starting run</source><target>Đang bắt đầu</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.cancel" datatype="html"><source>Cancel</source><target>Hủy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.refused" datatype="html"><source>Your role cannot start a manual run.</source><target>Vai trò của bạn không được bắt đầu lượt chạy thủ công.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.section-run" datatype="html"><source>Run</source><target>Lượt chạy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.section-cases" datatype="html"><source>Cases</source><target>Ca kiểm thử</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.section-optional" datatype="html"><source>Optional</source><target>Không bắt buộc</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.mode" datatype="html"><source>Take cases from</source><target>Lấy ca kiểm thử từ</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.mode.node" datatype="html"><source>Feature node</source><target>Nút tính năng</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.mode.requirements" datatype="html"><source>Requirements</source><target>Yêu cầu</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.mode.cases" datatype="html"><source>Chosen cases</source><target>Ca kiểm thử đã chọn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.node-hint" datatype="html"><source>Choose one node. Its whole branch is taken.</source><target>Chọn một nút. Toàn bộ nhánh của nút được lấy.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.node-chosen" datatype="html"><source>Chosen node</source><target>Nút đã chọn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.env-id" datatype="html"><source>Environment revision ID (optional)</source><target>Mã phiên bản môi trường (không bắt buộc)</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.release-id" datatype="html"><source>Release ID (optional)</source><target>Mã bản phát hành (không bắt buộc)</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.empty-or-large" datatype="html"><source>No approved case in this selection, or more than 500. Nothing was created.</source><target>Lựa chọn không có ca đã duyệt, hoặc nhiều hơn 500 ca. Chưa tạo gì.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.release-not-active" datatype="html"><source>This release is not active. Choose an active release.</source><target>Bản phát hành này không còn hoạt động. Hãy chọn bản đang hoạt động.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.not-found" datatype="html"><source>Something you chose was not found. Nothing was created.</source><target>Không tìm thấy mục bạn đã chọn. Chưa tạo gì.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.failed" datatype="html"><source>The run could not be started. Your choices are kept.</source><target>Không bắt đầu được lượt chạy. Lựa chọn của bạn được giữ nguyên.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.unknown" datatype="html"><source>The run may or may not have been created.</source><target>Chưa rõ lượt chạy đã được tạo hay chưa.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.check-list" datatype="html"><source>Check the run list before starting again.</source><target>Hãy kiểm tra danh sách lượt chạy trước khi bắt đầu lại.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.go-list" datatype="html"><source>Open the run list</source><target>Mở danh sách lượt chạy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-name" datatype="html"><source>Enter a name.</source><target>Nhập tên.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-build" datatype="html"><source>Enter a build label.</source><target>Nhập nhãn bản dựng.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-node" datatype="html"><source>Choose a feature node.</source><target>Chọn một nút tính năng.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-requirements" datatype="html"><source>Choose at least one requirement.</source><target>Chọn ít nhất một yêu cầu.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.need-cases" datatype="html"><source>Choose at least one case.</source><target>Chọn ít nhất một ca kiểm thử.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.prefill-missing" datatype="html"><source>The preselected item was not found or is not visible.</source><target>Không tìm thấy mục được chọn sẵn, hoặc bạn không xem được.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.prefill-failed" datatype="html"><source>The preselected item could not be read. Choose it below.</source><target>Không đọc được mục được chọn sẵn. Hãy chọn ở bên dưới.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.invalid" datatype="html"><source>The server refused this value.</source><target>Máy chủ từ chối giá trị này.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.too-long" datatype="html"><source>Use at most <x id="max" equiv-text="max"/> characters.</source><target>Dùng tối đa <x id="max" equiv-text="max"/> ký tự.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.selected" datatype="html"><source><x id="count" equiv-text="count"/> of <x id="max" equiv-text="max"/> selected</source><target>Đã chọn <x id="count" equiv-text="count"/>/<x id="max" equiv-text="max"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.more-loaded" datatype="html"><source><x id="count" equiv-text="count"/> more loaded</source><target>Đã tải thêm <x id="count" equiv-text="count"/></target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.limit" datatype="html"><source>You can choose at most <x id="max" equiv-text="max"/>.</source><target>Bạn chỉ chọn được tối đa <x id="max" equiv-text="max"/>.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.label" datatype="html"><source>Cases to run</source><target>Ca kiểm thử sẽ chạy</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.search" datatype="html"><source>Search approved cases</source><target>Tìm ca kiểm thử đã duyệt</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.select-shown" datatype="html"><source>Select shown</source><target>Chọn các ca đang hiện</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.clear" datatype="html"><source>Clear</source><target>Bỏ chọn</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.load-more" datatype="html"><source>Load more</source><target>Tải thêm</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.loading" datatype="html"><source>Loading cases…</source><target>Đang tải ca kiểm thử…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.empty" datatype="html"><source>No approved case matches.</source><target>Không có ca đã duyệt nào khớp.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.cases.failed" datatype="html"><source>Cases could not be loaded.</source><target>Không tải được ca kiểm thử.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.check" datatype="html"><source>Check</source><target>Kiểm tra</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.checking" datatype="html"><source>Checking…</source><target>Đang kiểm tra…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.not-found" datatype="html"><source>Nothing with this ID in this project.</source><target>Không có mục nào mang mã này trong dự án.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.unreadable" datatype="html"><source>Your role cannot read this. The server still checks it.</source><target>Vai trò của bạn không đọc được mục này. Máy chủ vẫn kiểm tra.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.failed" datatype="html"><source>Could not check.</source><target>Không kiểm tra được.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.invalid" datatype="html"><source>Enter a valid ID.</source><target>Nhập mã hợp lệ.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.reference.hint" datatype="html"><source>Paste the ID, then check it.</source><target>Dán mã, rồi kiểm tra.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.active" datatype="html"><source>Active</source><target>Đang hoạt động</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release.draft" datatype="html"><source>Draft. A draft release cannot be bound.</source><target>Bản nháp. Không thể gắn bản phát hành nháp.</target></trans-unit>
+      <trans-unit id="authoring.reports.builder.scope-manual-run" datatype="html"><source>Manual run</source><target>Lượt chạy thủ công</target></trans-unit>
+      <trans-unit id="authoring.reports.builder.run-loading" datatype="html"><source>Reading the manual run…</source><target>Đang đọc lượt chạy thủ công…</target></trans-unit>
+      <trans-unit id="authoring.reports.builder.run-open" datatype="html"><source>This manual run is still open. Close it before creating a report.</source><target>Lượt chạy thủ công này đang mở. Hãy đóng lượt chạy trước khi tạo báo cáo.</target></trans-unit>
+      <trans-unit id="authoring.reports.builder.run-invalid" datatype="html"><source>This address does not name a manual run.</source><target>Địa chỉ này không chỉ đến lượt chạy thủ công nào.</target></trans-unit>
+      <trans-unit id="authoring.reports.builder.run-not-found" datatype="html"><source>No manual run with this ID in this project.</source><target>Không có lượt chạy thủ công nào mang mã này trong dự án.</target></trans-unit>
+      <trans-unit id="authoring.reports.builder.run-unreadable" datatype="html"><source>Your role cannot read this manual run.</source><target>Vai trò của bạn không đọc được lượt chạy thủ công này.</target></trans-unit>
+      <trans-unit id="authoring.reports.builder.run-failed" datatype="html"><source>Could not read the manual run.</source><target>Không đọc được lượt chạy thủ công.</target></trans-unit>
+      <trans-unit id="authoring.reports.history.scope-manual-run" datatype="html"><source>Manual run</source><target>Lượt chạy thủ công</target></trans-unit>
+      <trans-unit id="authoring.reports.view.scope-manual-run" datatype="html"><source>Manual run</source><target>Lượt chạy thủ công</target></trans-unit>
+      <trans-unit id="shell.screen.manual-runs" datatype="html"><source>Manual runs</source><target>Lượt chạy thủ công</target></trans-unit>
+      <trans-unit id="shell.screen.manual-run-new" datatype="html"><source>New manual run</source><target>Lượt chạy thủ công mới</target></trans-unit>
+      <trans-unit id="shell.screen.manual-run-detail" datatype="html"><source>Manual run</source><target>Lượt chạy thủ công</target></trans-unit>
 </body>
   </file>
 </xliff>

@@ -7,6 +7,7 @@ export const REPORT_BUILDER_COPY = {
   scope: $localize`:@@authoring.reports.builder.scope:Scope`,
   featureNodes: $localize`:@@authoring.reports.builder.scope-nodes:Feature nodes`,
   requirements: $localize`:@@authoring.reports.builder.scope-requirements:Requirements`,
+  manualRun: $localize`:@@authoring.reports.builder.scope-manual-run:Manual run`,
   sections: $localize`:@@authoring.reports.builder.sections:Sections`,
   testPlan: $localize`:@@authoring.reports.builder.section-plan:Test plan`,
   testCases: $localize`:@@authoring.reports.builder.section-cases:Test cases`,
@@ -40,6 +41,16 @@ export const REPORT_BUILDER_COPY = {
   unreachable: $localize`:@@authoring.reports.builder.unreachable:The server could not be reached. Your choices are kept.`,
   failed: $localize`:@@authoring.reports.builder.failed:The request could not be completed. Your choices are kept.`,
 };
+/** Why the fixed manual run cannot be sent; a ready run shows its name instead. */
+export const REPORT_RUN_WORDS = {
+  loading: $localize`:@@authoring.reports.builder.run-loading:Reading the manual run…`,
+  open: $localize`:@@authoring.reports.builder.run-open:This manual run is still open. Close it before creating a report.`,
+  invalid: $localize`:@@authoring.reports.builder.run-invalid:This address does not name a manual run.`,
+  not_found: $localize`:@@authoring.reports.builder.run-not-found:No manual run with this ID in this project.`,
+  unreadable: $localize`:@@authoring.reports.builder.run-unreadable:Your role cannot read this manual run.`,
+  failed: $localize`:@@authoring.reports.builder.run-failed:Could not read the manual run.`,
+} as const;
+
 export const requestIdLine = (id: string): string =>
   $localize`:@@authoring.reports.builder.request-id:Request id: ${id}:requestId:`;
 export const textCount = (count: number): string =>

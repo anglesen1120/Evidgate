@@ -1,3 +1,4 @@
+import { MANUAL_RUN_NAV_DETAILS } from './manual-run-nav-details';
 import type { NavEntry, NavGroupDef, SettingsGroupDef } from './nav.models';
 import { REPORT_NAV_DETAILS } from './report-nav-details';
 import { TRACKER_NAV_ENTRY } from './tracker-nav-entry';
@@ -212,6 +213,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
         label: $localize`:@@shell.screen.requirement-detail:Requirement`,
       },
       ...REPORT_NAV_DETAILS,
+      ...MANUAL_RUN_NAV_DETAILS,
     ],
     group: 'authoring',
     phase: 'G1',

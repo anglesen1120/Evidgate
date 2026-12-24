@@ -3,6 +3,7 @@
 import type { Routes } from '@angular/router';
 
 import { AuthoringPage } from './authoring.page';
+import { manualRunsRoutes } from './manual-runs/manual-runs.routes';
 import { reportsRoutes } from './reports/reports.routes';
 import { requirementsRoutes } from './requirements/requirements.routes';
 
@@ -16,4 +17,5 @@ export const routes: Routes = [
   },
   ...requirementsRoutes,
   ...reportsRoutes,
+  ...manualRunsRoutes,
 ];
