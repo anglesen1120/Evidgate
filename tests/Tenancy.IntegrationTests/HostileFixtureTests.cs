@@ -190,6 +190,21 @@ public sealed class HostileFixtureTests(GeneratedHostileFixtures generated) : IC
     }
 
     /// <summary>
+    /// The control for the rows above: the same PDF bytes declared as what they are get past the sniff, so a
+    /// refusal there comes from the bytes and not from a prefix that was never read.
+    /// </summary>
+    [Fact]
+    public async Task CompletePath_MatchingBodyAndType_GetsPastTheSniff()
+    {
+        var bytes = Bytes(HostileFixtureCorpus.Entry("media_pdf.pdf"));
+
+        var verdict = await VerifyAsync(bytes, "application/pdf");
+
+        verdict.FailureCode.ShouldBeNull();
+        verdict.Verified.ShouldBeTrue();
+    }
+
+    /// <summary>
     /// AC5: no second copy of an <c>xxe*.xml</c> or <c>billion_laughs*</c> document exists outside
     /// <c>fixtures/hostile/</c>, so no parser test keeps its own hostile input outside the manifest.
     /// </summary>
@@ -325,6 +340,11 @@ public sealed class HostileFixtureTests(GeneratedHostileFixtures generated) : IC
         storage
             .HeadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(new ObjectHead(bytes.LongLength, checksum, "\"etag-hostile-corpus\""));
+
+        // Without this the substitute hands the sniff an empty prefix, which every signature calls a mismatch.
+        storage
+            .ReadPrefixAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>(), Arg.Any<string?>())
+            .Returns(call => Task.FromResult<byte[]?>(bytes[..Math.Min(bytes.Length, call.ArgAt<int>(1))]));
 
         var verifier = new ArtifactCompletionVerifier(scopes, db, tenant, permissions, storage);
         var principal = RequestPrincipal.Service(
