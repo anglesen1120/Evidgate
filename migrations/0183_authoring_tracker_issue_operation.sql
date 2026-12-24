@@ -281,7 +281,7 @@ do $seed$
 declare
   permissions jsonb := '[
     {"code": "tracker:create_issue", "resource": "tracker", "action": "create_issue",
-     "description": "File a bug at the connected issue tracker from a failed result.",
+     "description": "File a bug in the connected tracker from a failed result: title, steps, expected, actual and an Evidgate link leave the platform (13.10.4).",
      "sensitive": false, "reserved": false, "tenant_assignable": true}
   ]'::jsonb;
 begin

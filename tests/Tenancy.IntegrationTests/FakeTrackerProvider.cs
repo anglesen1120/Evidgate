@@ -43,6 +43,11 @@ internal sealed class FakeTrackerProvider : HttpMessageHandler
 
     public string JiraReadAccess { get; } = "jira-read-token-" + Guid.NewGuid().ToString("N");
 
+    /// <summary>Jira cloud ids are UUIDs; the client skips a site with any other id.</summary>
+    public const string CloudId = "11111111-2222-4333-8444-555555555555";
+
+    public const string OtherCloudId = "99999999-2222-4333-8444-555555555555";
+
     public string JiraWriteAccess { get; set; } = "jira-write-token-" + Guid.NewGuid().ToString("N");
 
     public string LinearReadAccess { get; } = "linear-read-token-" + Guid.NewGuid().ToString("N");

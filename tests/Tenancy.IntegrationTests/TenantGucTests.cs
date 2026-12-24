@@ -1066,6 +1066,22 @@ public sealed partial class TenantGucTests
             ("project_id", projectId),
             ("tracker_item_id", trackerBugId),
             ("manual_test_case_id", manualTestCaseId));
+        // One reserved filing (migration 0183) from the manual result above, so the filing table has a row to hide.
+        await scope.ExecuteAsync(
+            """
+            insert into public.tracker_issue_operation
+                (id, org_id, project_id, connection_id, provider, requested_by_membership_id, manual_result_id,
+                 client_issue_id, target_resource_id, content_hash, evidence_url)
+            select @id, r.org_id, r.project_id, c.id, c.provider, r.executed_by, r.id, @id, 'probe', @content_hash,
+                   'https://app.example.test/e'
+              from public.manual_result r
+              join public.tracker_connection c on c.org_id = r.org_id and c.project_id = r.project_id
+             where r.org_id = @org_id
+             limit 1
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("content_hash", "sha256:" + new string('a', 64)));
         // The registered script and its one bound step (migration 0174): owner-written, so the fail-closed-zero
         // read has a row in each table to hide.
         var scriptId = Guid.CreateVersion7();

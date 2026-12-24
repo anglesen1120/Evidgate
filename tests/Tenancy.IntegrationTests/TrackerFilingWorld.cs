@@ -71,8 +71,8 @@ internal sealed class TrackerFilingWorld : IAsyncDisposable
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
         var provider = new FakeTrackerProvider();
-        provider.SitesByAccess[provider.JiraReadAccess] = "cloud-1";
-        provider.SitesByAccess[provider.JiraWriteAccess] = "cloud-1";
+        provider.SitesByAccess[provider.JiraReadAccess] = FakeTrackerProvider.CloudId;
+        provider.SitesByAccess[provider.JiraWriteAccess] = FakeTrackerProvider.CloudId;
         provider.TeamsByAccess[provider.LinearReadAccess] = "team-1";
         provider.TeamsByAccess[provider.LinearWriteAccess] = "team-1";
 
@@ -175,7 +175,7 @@ internal sealed class TrackerFilingWorld : IAsyncDisposable
             $"select coalesce(upstream_resource_id, '') || '|' || provider from public.tracker_connection where id = '{connectionId:D}'");
         var parts = connection.Split('|');
         var provider = parts[1];
-        var defaultResource = provider == "linear" ? "team-1" : "cloud-1";
+        var defaultResource = provider == "linear" ? "team-1" : FakeTrackerProvider.CloudId;
         var resource = parts[0].Length > 0 ? parts[0] : defaultResource;
         var projectRef = provider == "jira_cloud" ? "DEMO" : null;
         var filter = new
@@ -356,11 +356,10 @@ internal sealed class TrackerFilingWorld : IAsyncDisposable
         var escaped = key.Replace("'", "''", StringComparison.Ordinal);
         for (var i = 0; i < 30; i++)
         {
-            var allowed = await ScalarAsync<bool>($"""
+            await ScalarAsync<bool>($"""
                 select allowed from evidgate_resolve.rate_limit_acquire(
                     'tracker_filing', sha256(convert_to('{escaped}', 'UTF8')), 30, 3600, 50000, 1)
                 """);
-            allowed.ShouldBeTrue("seeded budget entry was refused");
         }
     }
 

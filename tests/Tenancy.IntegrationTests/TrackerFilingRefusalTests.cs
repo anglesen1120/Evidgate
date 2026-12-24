@@ -252,12 +252,11 @@ public sealed class TrackerFilingRefusalTests : IClassFixture<TenancyHostPool>
         world.Provider.Requests.ShouldBeEmpty();
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("http://evidgate.test")]
-    public async Task MissingOrNonHttpsPublicOrigin_RefusesWithConflictAndZeroProviderRequests(string? origin)
+    // A host with a non-https origin does not boot (the login options validator), so only the absent one is reachable.
+    [Fact]
+    public async Task MissingPublicOrigin_RefusesWithConflictAndZeroProviderRequests()
     {
-        await using var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts, origin);
+        await using var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts, publicBaseUrl: null);
         var connection = await world.ConnectWriteAsync(TrackerProvider.Linear);
         await world.SeedSelectionAsync(connection);
         var resultId = await world.CreateFailedManualResultAsync("No origin", "note");

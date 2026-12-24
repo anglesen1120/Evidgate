@@ -360,6 +360,8 @@ internal sealed partial class TenantRowFactory
             // candidate satisfies both bounds, and invite_version's generic 1 satisfies its floor.
             // manual_result (0172) closes its status in a CHECK the generic text cannot satisfy.
             ("public.manual_result", "status") => "passed",
+            // A second result of one run case needs its own seq (a filing sibling takes a result of its own).
+            ("public.manual_result", "seq") => Interlocked.Increment(ref _sequence),
             // manual_evidence_revision (0176) bounds results to a non-empty array and hashes content as sha256.
             ("public.manual_evidence_revision", "results") =>
                 "[{\"manual_test_case_id\":\"018f0000-0000-7000-8000-000000000001\","

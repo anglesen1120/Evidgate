@@ -109,7 +109,7 @@ public sealed class TrackerWriteConsentTests : IClassFixture<TenancyHostPool>
             else
             {
                 world.Provider.JiraWriteAccess = "jira-write-other-" + Guid.NewGuid().ToString("N");
-                world.Provider.SitesByAccess[world.Provider.JiraWriteAccess] = "cloud-2";
+                world.Provider.SitesByAccess[world.Provider.JiraWriteAccess] = FakeTrackerProvider.OtherCloudId;
             }
 
             var state = await world.StartWriteConsentAsync(connection);
