@@ -51,7 +51,13 @@ export type FilingPhase =
       readonly filing: FilingAnswer | null;
     }
   | { readonly kind: 'answer_lost' }
-  | { readonly kind: 'result'; readonly filing: FilingAnswer; readonly polling: boolean };
+  | {
+      readonly kind: 'result';
+      readonly filing: FilingAnswer;
+      readonly polling: boolean;
+      /** A status read refused while polling stopped; kept so its own words stay on the result. */
+      readonly refusal: FilingRefusal | null;
+    };
 
 interface FilingState {
   readonly epoch: number;
@@ -63,8 +69,6 @@ interface FilingState {
   readonly phase: FilingPhase;
   /** An attempt of this press went unanswered, or was repeated: an issue may already exist. */
   readonly unanswered: boolean;
-  /** Increments each time the server answers created|linked, so a host can refresh its list. */
-  readonly filedTick: number;
 }
 
 const EMPTY: FilingState = {
@@ -76,7 +80,6 @@ const EMPTY: FilingState = {
   preview: null,
   phase: { kind: 'idle' },
   unanswered: false,
-  filedTick: 0,
 };
 
 const SERVER_STATE: Readonly<Record<FilingOperation['state'], FilingAnswer['state']>> = {
@@ -121,11 +124,16 @@ export const FilingStore = signalStore(
     _policy: inject(NarrowMutationPolicy),
     _keyed: new KeyedIntent(),
     _wait: createRetryAfterWait(),
-    _abort: null as AbortController | null,
+    // Holders: a prop copied into a later block keeps the object, not a reassigned primitive.
+    _preview: { abort: null as AbortController | null },
     // What the first answered attempt of this press said, and the last preview the viewer saw.
     _press: { alreadyFiled: false, seenHash: null as string | null },
     // A holder object: a top-level undefined-valued prop is dropped from the store's public type.
-    _poll: { timer: undefined as ReturnType<typeof setTimeout> | undefined, count: 0 },
+    _poll: {
+      timer: undefined as ReturnType<typeof setTimeout> | undefined,
+      count: 0,
+      abort: null as AbortController | null,
+    },
   })),
   withComputed((store) => ({
     /** True while a request is in flight or the server is still reserving the issue. */
@@ -140,22 +148,28 @@ export const FilingStore = signalStore(
     retryReady: store._wait.ready,
   })),
   withMethods((store) => {
-    const stopPoll = (): void => {
+    const stopPoll = (refusal: FilingRefusal | null = null): void => {
       clearTimeout(store._poll.timer);
       store._poll.timer = undefined;
+      store._poll.abort?.abort();
+      store._poll.abort = null;
       store._poll.count = 0;
       const phase = store.phase();
-      if (phase.kind === 'result' && phase.polling) {
-        const next: FilingPhase = { kind: 'result', filing: phase.filing, polling: false };
-        patchState(store, { phase: next });
+      if (phase.kind === 'result' && (phase.polling || refusal !== null)) {
+        patchState(store, {
+          phase: {
+            kind: 'result',
+            filing: phase.filing,
+            polling: false,
+            refusal: refusal ?? phase.refusal,
+          },
+        });
       }
     };
     const dropAll = (refusal: FilingRefusal, unanswered = store.unanswered()): void => {
-      store._abort?.abort();
-      store._abort = null;
-      clearTimeout(store._poll.timer);
-      store._poll.timer = undefined;
-      store._poll.count = 0;
+      store._preview.abort?.abort();
+      store._preview.abort = null;
+      stopPoll();
       store._keyed.settle(null);
       const failed: FilingPhase = { kind: 'send_failed', refusal, filing: null };
       patchState(store, { preview: null, phase: failed, unanswered });
@@ -174,7 +188,12 @@ export const FilingStore = signalStore(
       const current = store.phase();
       if (current.kind !== 'result' || current.filing.operationId !== operationId) return;
       patchState(store, {
-        phase: { kind: 'result', polling: current.polling, filing: { ...current.filing, url } },
+        phase: {
+          kind: 'result',
+          polling: current.polling,
+          filing: { ...current.filing, url },
+          refusal: current.refusal,
+        },
       });
     };
     const outcomeOf = (operation: FilingOperation): FilingOutcome | null => {
@@ -200,7 +219,7 @@ export const FilingStore = signalStore(
       operationId: string,
     ): Promise<void> => {
       const controller = new AbortController();
-      store._abort = controller;
+      store._poll.abort = controller;
       try {
         const operation = await store._data.read(projectId, operationId, controller.signal);
         if (store.epoch() !== epoch || controller.signal.aborted || store.projectId() !== projectId)
@@ -215,10 +234,14 @@ export const FilingStore = signalStore(
         const refusal = filingRefusalOf(cause);
         if (!refusal) throw cause;
         // The filing was reserved, so the refusal must not read as "nothing was filed".
-        if (dropsFilingData(refusal)) dropAll(refusal, true);
-        else stopPoll();
+        if (dropsFilingData(refusal)) {
+          dropAll(refusal, true);
+          return;
+        }
+        if (refusal.kind === 'throttled') store._wait.start(refusal.retryAfterSeconds);
+        stopPoll(refusal);
       } finally {
-        if (store._abort === controller) store._abort = null;
+        if (store._poll.abort === controller) store._poll.abort = null;
       }
     };
     const accept = (epoch: number, operation: FilingOperation): void => {
@@ -228,21 +251,23 @@ export const FilingStore = signalStore(
         store._keyed.settle(null);
         patchState(store, { unanswered: false });
       }
-      const filed = isFiled(answer.state);
       const next: FilingPhase = {
         kind: 'result',
         filing: answer,
         polling: operation.state === 'reserved',
+        refusal: null,
       };
-      patchState(store, (current) => ({
-        phase: next,
-        filedTick: filed ? current.filedTick + 1 : current.filedTick,
-      }));
       if (operation.state === 'reserved') {
+        patchState(store, { phase: next });
         const epochNow = store.epoch();
         if (epochNow === epoch) schedulePoll(epoch, operation.id);
         return;
       }
+      // An answer ends this poll run: a later Check again starts its own bounded run.
+      clearTimeout(store._poll.timer);
+      store._poll.timer = undefined;
+      store._poll.count = 0;
+      patchState(store, { phase: next });
       if (issueExists(answer.state)) void lookupUrl(epoch, answer, operation.tracker_item_id);
     };
     const loadPreview = async (
@@ -251,11 +276,11 @@ export const FilingStore = signalStore(
       connectionId: string,
       forceChanged: boolean,
     ): Promise<void> => {
-      store._abort?.abort();
-      const controller = new AbortController();
-      store._abort = controller;
+      store._preview.abort?.abort();
       const source = store.source();
       if (!source) return;
+      const controller = new AbortController();
+      store._preview.abort = controller;
       patchState(store, { phase: { kind: 'previewing' }, preview: null });
       try {
         const dto = await store._data.preview(
@@ -280,7 +305,7 @@ export const FilingStore = signalStore(
         if (refusal.kind === 'throttled') store._wait.start(refusal.retryAfterSeconds);
         patchState(store, { phase: { kind: 'preview_failed', refusal }, preview: null });
       } finally {
-        if (store._abort === controller) store._abort = null;
+        if (store._preview.abort === controller) store._preview.abort = null;
       }
     };
     const sendFailed = async (
@@ -322,32 +347,22 @@ export const FilingStore = signalStore(
       if (!source) return;
       const body = { connectionId: preview.connectionId, source: sourceBody(source) };
       const key = store._keyed.keyFor({ ...body, content_hash: preview.contentHash });
-      const controller = new AbortController();
-      store._abort = controller;
       const before = store.phase();
       const filing =
         before.kind === 'result' || before.kind === 'send_failed' ? before.filing : null;
       patchState(store, { phase: { kind: 'sending' } });
       try {
-        const operation = await store._data.create(
-          projectId,
-          body,
-          preview.contentHash,
-          key,
-          controller.signal,
-        );
-        if (store.epoch() !== epoch || controller.signal.aborted || store.projectId() !== projectId)
-          return;
+        // A sent create is never aborted: the tracker may already hold the issue, and the
+        // key/body stay on the intent for a Check again after a lost answer.
+        const operation = await store._data.create(projectId, body, preview.contentHash, key);
+        if (store.epoch() !== epoch || store.projectId() !== projectId) return;
         if (!store.unanswered() && operation.already_filed) store._press.alreadyFiled = true;
         accept(epoch, operation);
       } catch (cause: unknown) {
-        if (store.epoch() !== epoch || controller.signal.aborted || store.projectId() !== projectId)
-          return;
+        if (store.epoch() !== epoch || store.projectId() !== projectId) return;
         const refusal = filingRefusalOf(cause);
         if (!refusal) throw cause;
         await sendFailed(epoch, projectId, preview, refusal, filing);
-      } finally {
-        if (store._abort === controller) store._abort = null;
       }
     };
     const sendPreview = async (): Promise<void> => {
@@ -356,7 +371,7 @@ export const FilingStore = signalStore(
       if (!projectId || !preview) return;
       await send(store.epoch(), projectId, preview);
     };
-    return { _sendPreview: sendPreview, _loadPreview: loadPreview };
+    return { _sendPreview: sendPreview, _loadPreview: loadPreview, _pollOnce: pollOnce };
   }),
   withMethods((store) => ({
     /** Picks one of the connections that may file and reads its preview. */
@@ -377,6 +392,7 @@ export const FilingStore = signalStore(
       const chosen = store.chosen();
       if (!projectId || !chosen || store.busy()) return;
       if (phase.kind === 'send_failed' && phase.refusal.kind === 'throttled') return;
+      if (phase.kind === 'result' && phase.refusal?.kind === 'throttled') return;
       if (phase.kind === 'preview_failed' && phase.refusal.kind === 'throttled') {
         if (!store.retryReady()) return;
       }
@@ -409,26 +425,36 @@ export const FilingStore = signalStore(
       patchState(store, { unanswered: true });
       await store._sendPreview();
     },
-    /** Retries a throttled send once the server's Retry-After wait is over, or reloads a preview. */
+    /** Retries a throttled send or status read once the Retry-After wait is over, or reloads a preview. */
     async retry(): Promise<void> {
       const phase = store.phase();
-      if (!store.retryReady() || store.busy() || !store._policy.allowsMutation()) return;
+      if (!store.retryReady() || store.busy()) return;
+      const projectId = store.projectId();
+      if (phase.kind === 'result' && phase.refusal?.kind === 'throttled' && projectId) {
+        patchState(store, {
+          phase: { kind: 'result', filing: phase.filing, polling: true, refusal: null },
+        });
+        await store._pollOnce(store.epoch(), projectId, phase.filing.operationId);
+        return;
+      }
+      if (!store._policy.allowsMutation()) return;
       if (phase.kind === 'send_failed' && phase.refusal.kind === 'throttled') {
         await store._sendPreview();
         return;
       }
       if (phase.kind === 'preview_failed') {
-        const projectId = store.projectId();
         const chosen = store.chosen();
         if (projectId && chosen) void store._loadPreview(store.epoch(), projectId, chosen, false);
       }
     },
-    /** Ends the interaction: an in-flight answer or a poll timer writes nothing afterwards. */
+    /** Ends the interaction: an in-flight preview, poll timer and status read write nothing after. */
     close(): void {
-      store._abort?.abort();
-      store._abort = null;
+      store._preview.abort?.abort();
+      store._preview.abort = null;
       clearTimeout(store._poll.timer);
       store._poll.timer = undefined;
+      store._poll.abort?.abort();
+      store._poll.abort = null;
       store._poll.count = 0;
       store._wait.clear();
       store._keyed.settle(null);

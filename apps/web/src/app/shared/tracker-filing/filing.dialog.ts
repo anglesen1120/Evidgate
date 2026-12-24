@@ -22,14 +22,14 @@ import {
   HlmDialogTitle,
 } from '@evidgate/ui/dialog';
 import { BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
-import { SessionStore } from '../../../core/session/session.store';
-import type { FilingConnection, FilingSource } from '../../tracker-filing/filing-model';
-import { FilingStore, type FilingPhase } from '../../tracker-filing/filing.store';
-import { RetryAfterComponent } from '../conflict';
-import { NarrowMutationPolicy } from '../narrow/narrow-mutation-policy';
-import { InlineFeedbackComponent } from '../states/inline-feedback.component';
-import { LiveStatusComponent } from '../states/live-status.component';
-import { LoadingPatternComponent } from '../states/loading-pattern.component';
+import { SessionStore } from '../../core/session/session.store';
+import type { FilingConnection, FilingSource } from './filing-model';
+import { FilingStore, type FilingPhase } from './filing.store';
+import { RetryAfterComponent } from '../ui/conflict';
+import { NarrowMutationPolicy } from '../ui/narrow/narrow-mutation-policy';
+import { InlineFeedbackComponent } from '../ui/states/inline-feedback.component';
+import { LiveStatusComponent } from '../ui/states/live-status.component';
+import { LoadingPatternComponent } from '../ui/states/loading-pattern.component';
 import { FilingPreviewComponent } from './filing-preview.component';
 import { filingView, SENDING_COMMANDS, type FilingCommand } from './filing-view';
 import * as copy from './filing.copy';
@@ -191,7 +191,9 @@ const BUTTON_CLASS = 'max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50
       </div>
     }
     @if (needsWide()) {
-      <p class="m-0 text-sm text-muted-foreground" data-filing-narrow>{{ copy.widerToSend }}</p>
+      <p id="filing-narrow-reason" class="m-0 text-sm text-muted-foreground" data-filing-narrow>
+        {{ copy.widerToSend }}
+      </p>
     }
     <footer hlmDialogFooter class="-mx-(--eg-space-5)">
       <button
@@ -215,6 +217,7 @@ const BUTTON_CLASS = 'max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50
           [class]="buttonClass"
           [attr.aria-disabled]="button.disabled"
           [attr.aria-busy]="kind() === 'sending'"
+          [attr.aria-describedby]="needsWide() ? 'filing-narrow-reason' : null"
           (click)="button.disabled || run(button.command)"
         >
           {{ button.label }}

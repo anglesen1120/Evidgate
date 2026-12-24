@@ -5,13 +5,13 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { HlmDialogService } from '@evidgate/ui/dialog';
 import { vi } from 'vitest';
-import { TrackerDataService } from '../../../core/data/tracker-data.service';
-import { TrackerFilingDataService } from '../../../core/data/tracker-filing-data.service';
-import { SessionStore } from '../../../core/session/session.store';
-import { NarrowMutationPolicy } from '../narrow/narrow-mutation-policy';
-import { ATTEMPT_ACTION } from '../run/attempts/attempt-action';
-import { AttemptInspectorHandle } from '../run/attempts/attempt-inspector.dialog';
-import { row } from '../run/attempts/attempts-table.test-support';
+import { TrackerDataService } from '../../core/data/tracker-data.service';
+import { TrackerFilingDataService } from '../../core/data/tracker-filing-data.service';
+import { SessionStore } from '../../core/session/session.store';
+import { NarrowMutationPolicy } from '../ui/narrow/narrow-mutation-policy';
+import { ATTEMPT_ACTION } from '../ui/run/attempts/attempt-action';
+import { AttemptInspectorHandle } from '../ui/run/attempts/attempt-inspector.dialog';
+import { row } from '../ui/run/attempts/attempts-table.test-support';
 import { ATTEMPT_FILING_PROVIDER } from './attempt-filing.component';
 
 async function settle(): Promise<void> {

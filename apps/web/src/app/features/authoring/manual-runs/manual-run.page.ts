@@ -67,7 +67,7 @@ import {
 import { ManualRunStore } from './manual-run.store';
 import { ManualRunsRoute } from './manual-runs-route';
 import { FilingAvailabilityStore } from '../../../shared/tracker-filing/filing-availability.store';
-import { ManualResultFilingComponent } from '../../../shared/ui/tracker-filing/manual-result-filing.component';
+import { ManualResultFilingComponent } from '../../../shared/tracker-filing/manual-result-filing.component';
 
 /** Where the last press stood, so focus can follow it when the answer changes what is shown. */
 interface Watched {

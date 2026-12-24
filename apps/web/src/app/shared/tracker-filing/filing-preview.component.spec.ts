@@ -2,7 +2,7 @@
 // as text, with invisible characters spelled out and nothing cut.
 import { TestBed } from '@angular/core/testing';
 import type { TrackerIssuePreviewDto } from '@evidgate/sdk';
-import { toFilingPreview } from '../../tracker-filing/filing-model';
+import { toFilingPreview } from './filing-model';
 import { FilingPreviewComponent } from './filing-preview.component';
 
 const LONG = 'x'.repeat(10_240);
@@ -61,6 +61,14 @@ describe('FilingPreviewComponent', () => {
     expect(root.querySelectorAll('[data-filing-description] h4')).toHaveLength(1);
     expect(root.querySelector('img, a')).toBeNull();
     expect(root.querySelector('[data-filing-escaped]')).toBeNull();
+  });
+
+  it('keeps double spaces in the title as written', async () => {
+    const root = await render({ title: 'Two  spaces' });
+
+    const title = root.querySelector('[data-filing-title]');
+    expect(title?.classList.contains('whitespace-pre-wrap')).toBe(true);
+    expect(title?.querySelector('bdi')?.textContent).toBe('Two  spaces');
   });
 
   it('spells out bidi, zero-width, control and line-separator characters everywhere', async () => {

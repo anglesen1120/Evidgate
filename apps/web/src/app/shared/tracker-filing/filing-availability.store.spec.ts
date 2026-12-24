@@ -1,6 +1,11 @@
 // Availability: only with tracker:create_issue, and only an active connection holding the
 // create-issue capability may file. A 429 wait gates the retry; a project switch drops a late list.
-import { provideZonelessChangeDetection, signal } from '@angular/core';
+import {
+  createEnvironmentInjector,
+  EnvironmentInjector,
+  provideZonelessChangeDetection,
+  signal,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import type { TrackerConnectionDto } from '../../core/data/tracker-data.service';
@@ -42,11 +47,11 @@ function setup(options: { permissions?: readonly string[]; project?: string } = 
   const granted = new Set(options.permissions ?? ['tracker:create_issue', 'project:read']);
   const project = signal<{ id: string } | null>({ id: options.project ?? 'p1' });
   const list = vi.fn<TrackerDataService['listConnections']>();
+  const unregister = vi.fn();
   let endSession: () => void = () => undefined;
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
-      FilingAvailabilityStore,
       { provide: TrackerDataService, useValue: { listConnections: list } },
       {
         provide: SessionStore,
@@ -56,16 +61,22 @@ function setup(options: { permissions?: readonly string[]; project?: string } = 
           currentOrg: signal({ id: 'o1' }),
           onSessionEnd: (callback: () => void) => {
             endSession = callback;
-            return () => undefined;
+            return unregister;
           },
         },
       },
     ],
   });
+  const child = createEnvironmentInjector(
+    [FilingAvailabilityStore],
+    TestBed.inject(EnvironmentInjector),
+  );
   return {
-    store: TestBed.inject(FilingAvailabilityStore),
+    store: child.get(FilingAvailabilityStore),
     list,
     project,
+    unregister,
+    destroy: () => child.destroy(),
     endSession: () => endSession(),
   };
 }
@@ -158,5 +169,59 @@ describe('FilingAvailabilityStore', () => {
     await vi.waitFor(() => expect(store.connections()).toHaveLength(1));
     endSession();
     expect(store.connections()).toEqual([]);
+  });
+
+  it('aborts a pending load and does not repopulate when the session ends', async () => {
+    const { store, list, endSession } = setup();
+    let resolveList: (value: { items: TrackerConnectionDto[] }) => void = () => undefined;
+    let signal: AbortSignal | undefined;
+    list.mockImplementationOnce((_project, given) => {
+      signal = given;
+      return new Promise((done) => {
+        resolveList = done;
+      });
+    });
+    store.reload();
+    expect(signal?.aborted).toBe(false);
+    endSession();
+    expect(signal?.aborted).toBe(true);
+    resolveList({ items: [connection('a', 'jira_cloud', 'active', true)] });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(store.connections()).toEqual([]);
+    expect(store.status()).toBe('loading');
+  });
+
+  it('aborts a pending load and unregisters on destroy', async () => {
+    const { store, list, destroy, unregister } = setup();
+    let resolveList: (value: { items: TrackerConnectionDto[] }) => void = () => undefined;
+    let signal: AbortSignal | undefined;
+    list.mockImplementationOnce((_project, given) => {
+      signal = given;
+      return new Promise((done) => {
+        resolveList = done;
+      });
+    });
+    store.reload();
+    expect(signal?.aborted).toBe(false);
+    destroy();
+    expect(signal?.aborted).toBe(true);
+    expect(unregister).toHaveBeenCalledTimes(1);
+    resolveList({ items: [connection('a', 'jira_cloud', 'active', true)] });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(store.connections()).toEqual([]);
+  });
+
+  it('keeps the read failure for the entry and clears it on load', async () => {
+    const { store, list } = setup();
+    const error = failure('rate_limited', 30);
+    list.mockRejectedValueOnce(error);
+    store.reload();
+    await vi.waitFor(() => expect(store.status()).toBe('error'));
+    expect(store.failure()).toBe(error.error);
+    list.mockResolvedValueOnce({ items: [] });
+    store.reload();
+    expect(store.failure()).toBeNull();
   });
 });

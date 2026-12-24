@@ -284,6 +284,10 @@ describe('tracker card: withdraw issue creation', () => {
 
     expect(withdrawWrite).toHaveBeenCalledTimes(1);
     expect(await confirm.getAttribute('aria-disabled')).toBe('true');
+    // Dimmed: aria-disabled alone leaves a button looking enabled.
+    expect(await confirm.hasClass('aria-disabled:opacity-50')).toBe(true);
+    const cancel = await harness.dialogCancel();
+    expect(await cancel.hasClass('aria-disabled:opacity-50')).toBe(true);
     expect(await (await harness.dialog())?.text()).toContain('Use a wider screen to withdraw.');
     expect(await (await harness.dialogError())?.text()).toContain('Could not confirm');
 
@@ -294,4 +298,28 @@ describe('tracker card: withdraw issue creation', () => {
     expect(withdrawWrite).toHaveBeenCalledTimes(2);
     expect(withdrawWrite.mock.calls[1]?.[2]).toBe(withdrawWrite.mock.calls[0]?.[2]);
   });
+
+  it.each([
+    { kind: 'not_found', status: 404, code: 'not_found' },
+    { kind: 'conflict', status: 409, code: 'tracker_reauth_required' },
+  ] as const)(
+    'keeps the changed connection on the card after a $kind withdraw',
+    async ({ kind, status, code }) => {
+      const { harness, card, text, withdrawWrite, announced } = await setup({ lists: withdrawn });
+      withdrawWrite.mockRejectedValueOnce(refused(kind, status, code));
+      await press(await card('[data-tracker-withdraw]'));
+      await (await harness.dialogConfirm()).click();
+
+      await vi.waitFor(async () => expect(await harness.dialog()).toBeNull());
+      const said = 'The Jira Cloud connection changed. Check the card.';
+      expect(await text('[data-tracker-changed]')).toContain(said);
+      expect(announced()).toContain(said);
+      // Only the page's live region announces it.
+      expect(
+        document.querySelector(
+          '[data-tracker-changed] :is([role=alert], [role=status], [aria-live])',
+        ),
+      ).toBeNull();
+    },
+  );
 });

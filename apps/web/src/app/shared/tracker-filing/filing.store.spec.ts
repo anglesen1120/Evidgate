@@ -170,7 +170,6 @@ describe('FilingStore', () => {
       alreadyFiled: false,
       operationId: 'op-1',
     });
-    expect(store.filedTick()).toBe(1);
   });
 
   it('keeps the same key and hash on Check again after a lost answer', async () => {
@@ -279,7 +278,6 @@ describe('FilingStore', () => {
     pending.resolve(created());
     await sending;
     expect(store.phase().kind).toBe('idle');
-    expect(store.filedTick()).toBe(0);
     expect(store.preview()).toBeNull();
   });
 
@@ -311,7 +309,6 @@ describe('FilingStore', () => {
         expect(phase.refusal.kind).toBe(over.kind === 'forbidden' ? 'forbidden' : 'unauthorized');
       }
       expect(store.preview()).toBeNull();
-      expect(store.filedTick()).toBe(0);
     }
   });
 

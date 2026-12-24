@@ -11,8 +11,8 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { HlmDialogService } from '@evidgate/ui/dialog';
 import type { BrnDialogRef } from '@spartan-ng/brain/dialog';
-import { SessionStore } from '../../../core/session/session.store';
-import { FilingAvailabilityStore } from '../../tracker-filing/filing-availability.store';
+import { SessionStore } from '../../core/session/session.store';
+import { FilingAvailabilityStore } from './filing-availability.store';
 import { FilingEntryComponent } from './filing-entry.component';
 import { openFilingDialog } from './filing.dialog';
 import { trackerPageCommands } from './tracker-page-commands';

@@ -461,8 +461,7 @@ export class FixtureHttpBackend implements HttpBackend {
         headers.get('Content-Disposition'),
       );
       const statusText = STATUS_TEXT[status] ?? '';
-      // Status 0 is the transport-failure shape a lost answer takes; it fails like an error.
-      if (status === 0 || status >= 400) {
+      if (status === 0 /* a lost answer */ || status >= 400) {
         const failure = new HttpErrorResponse({
           status,
           statusText,

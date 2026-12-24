@@ -53,6 +53,8 @@ export interface TrackerWriteStateView {
   readonly busy: boolean;
   readonly failure: TrackerWriteFailure | null;
   readonly retryReady: boolean;
+  /** A withdraw found the connection changed; the card says so until the next press on it. */
+  readonly changed: boolean;
 }
 
 export type WriteAnnouncement =
@@ -72,6 +74,8 @@ interface WithdrawTarget {
 
 interface WriteState {
   readonly actions: Readonly<Partial<Record<TrackerProviderId, TrackerWriteAction>>>;
+  /** The project in which each provider's connection was found changed. */
+  readonly changedIn: Readonly<Partial<Record<TrackerProviderId, string>>>;
   readonly target: WithdrawTarget | null;
   readonly withdrawing: boolean;
   readonly withdrawFailure: TrackerWithdrawFailure | null;
@@ -80,6 +84,7 @@ interface WriteState {
 
 const EMPTY: WriteState = {
   actions: {},
+  changedIn: {},
   target: null,
   withdrawing: false,
   withdrawFailure: null,
@@ -121,6 +126,7 @@ export const TrackerWriteStore = signalStore(
       /** Per-provider busy, failure and whether a throttled retry may start now. */
       states: computed((): Readonly<Record<TrackerProviderId, TrackerWriteStateView>> => {
         const actions = store.actions();
+        const changedIn = store.changedIn();
         const build = (provider: TrackerProviderId): TrackerWriteStateView => {
           const action = actions[provider];
           const current = action?.projectId === projectId() ? action : null;
@@ -128,6 +134,7 @@ export const TrackerWriteStore = signalStore(
             busy: current?.busy ?? false,
             failure: current?.failure ?? null,
             retryReady: store._allowWaits[provider].ready(),
+            changed: changedIn[provider] !== undefined && changedIn[provider] === projectId(),
           };
         };
         return { jira_cloud: build('jira_cloud'), linear: build('linear') };
@@ -156,7 +163,15 @@ export const TrackerWriteStore = signalStore(
     const resetBusy = (): void => {
       for (const provider of PROVIDERS) if (store.actions()[provider]?.busy) set(provider, null);
     };
-    return { _set: set, _resetBusy: resetBusy };
+    const setChanged = (provider: TrackerProviderId, projectId: string | null): void => {
+      patchState(store, (state) => {
+        const changedIn = { ...state.changedIn };
+        if (projectId === null) delete changedIn[provider];
+        else changedIn[provider] = projectId;
+        return { changedIn };
+      });
+    };
+    return { _set: set, _setChanged: setChanged, _resetBusy: resetBusy };
   }),
   withMethods((store) => ({
     /** Starts the write consent for the provider's active connection and follows its URL. */
@@ -181,6 +196,7 @@ export const TrackerWriteStore = signalStore(
       const { signal } = controller;
       store._allow[provider] = controller;
       store._set(provider, { projectId, busy: true, failure: null });
+      store._setChanged(provider, null);
       patchState(store, { spoken: null });
       try {
         const { authorizationUrl } = await store._data.authorizeWrite(
@@ -236,6 +252,7 @@ export const TrackerWriteStore = signalStore(
       if (!connection.capabilities.create_issue) return;
       if (!store.canWrite() || !store._policy.allowsMutation()) return;
       store._withdraw.intent = createIntent();
+      store._setChanged(provider, null);
       patchState(store, {
         target: { projectId, provider, connectionId: connection.id },
         withdrawFailure: null,
@@ -270,6 +287,7 @@ export const TrackerWriteStore = signalStore(
         if (cause.error.kind === 'not_found' || cause.error.kind === 'conflict') {
           store._withdraw.intent = null;
           store._connections.refresh();
+          store._setChanged(provider, projectId);
           patchState(store, {
             spoken: { projectId, value: { provider, kind: 'changed' } },
           });

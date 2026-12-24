@@ -7183,7 +7183,7 @@
         <source>The bug may or may not have been filed. Check again sends the same request, so a second issue is not created in <x id="provider" equiv-text="provider"/>.</source>
         <target>Lỗi có thể đã hoặc chưa được tạo. Kiểm tra lại sẽ gửi đúng yêu cầu đó, nên <x id="provider" equiv-text="provider"/> không có thêm issue thứ hai.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
@@ -7191,7 +7191,7 @@
         <source>No answer was received</source>
         <target>Không nhận được phản hồi</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
@@ -7199,7 +7199,7 @@
         <source>Ask someone who can change this project.</source>
         <target>Hãy nhờ người có quyền thay đổi dự án.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
@@ -7207,7 +7207,7 @@
         <source>Cancel</source>
         <target>Hủy</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
@@ -7215,7 +7215,7 @@
         <source>Check again</source>
         <target>Kiểm tra lại</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
@@ -7223,7 +7223,7 @@
         <source>Where should this bug be filed?</source>
         <target>Tạo lỗi này ở đâu?</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
@@ -7231,7 +7231,7 @@
         <source>Close</source>
         <target>Đóng</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
@@ -7239,7 +7239,7 @@
         <source>Close and refresh</source>
         <target>Đóng và tải lại</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
@@ -7247,7 +7247,7 @@
         <source>Create bug in <x id="provider" equiv-text="provider"/></source>
         <target>Tạo lỗi trong <x id="provider" equiv-text="provider"/></target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
@@ -7255,7 +7255,7 @@
         <source>Could not check tracker connections.</source>
         <target>Không kiểm tra được kết nối công cụ theo dõi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>
@@ -7263,7 +7263,7 @@
         <source>Checking tracker connections…</source>
         <target>Đang kiểm tra kết nối công cụ theo dõi…</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
@@ -7271,7 +7271,7 @@
         <source>Filing a bug needs a Jira Cloud or Linear connection that is allowed to create issues.</source>
         <target>Để tạo lỗi, cần một kết nối Jira Cloud hoặc Linear đã được phép tạo issue.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
@@ -7279,7 +7279,7 @@
         <source>Filing a bug needs a Jira Cloud or Linear connection that is allowed to create issues; ask someone who can change this project.</source>
         <target>Để tạo lỗi, cần một kết nối Jira Cloud hoặc Linear đã được phép tạo issue; hãy nhờ người có quyền thay đổi dự án.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
@@ -7287,7 +7287,7 @@
         <source>Use a wider screen to file this as a bug.</source>
         <target>Hãy dùng màn hình rộng hơn để tạo lỗi từ kết quả này.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
@@ -7295,7 +7295,7 @@
         <source>File in <x id="provider" equiv-text="provider"/></source>
         <target>Tạo trong <x id="provider" equiv-text="provider"/></target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
@@ -7303,7 +7303,7 @@
         <source>Finish the link</source>
         <target>Hoàn tất liên kết</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
@@ -7311,7 +7311,7 @@
         <source>Load preview again</source>
         <target>Tải lại bản xem trước</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
@@ -7319,7 +7319,7 @@
         <source>(key not available)</source>
         <target>(chưa có mã)</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
@@ -7327,7 +7327,7 @@
         <source>Nothing was filed.</source>
         <target>Chưa có lỗi nào được tạo.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
@@ -7335,7 +7335,7 @@
         <source>Open Integrations</source>
         <target>Mở trang Tích hợp</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
@@ -7343,7 +7343,7 @@
         <source>Open <x id="key" equiv-text="key"/> in <x id="provider" equiv-text="provider"/></source>
         <target>Mở <x id="key" equiv-text="key"/> trong <x id="provider" equiv-text="provider"/></target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
@@ -7351,7 +7351,7 @@
         <source>Building the preview…</source>
         <target>Đang tạo bản xem trước…</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
@@ -7359,7 +7359,7 @@
         <source>The text changed since you last saw it. Read it again, then confirm. Nothing was sent.</source>
         <target>Nội dung đã thay đổi so với lần bạn xem trước. Hãy đọc lại rồi xác nhận. Chưa có gì được gửi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
@@ -7367,7 +7367,7 @@
         <source>Description</source>
         <target>Mô tả</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
@@ -7375,7 +7375,7 @@
         <source>Invisible characters are shown as ⟨U+…⟩. The original characters are sent.</source>
         <target>Ký tự ẩn được hiển thị dạng ⟨U+…⟩. Ký tự gốc vẫn được gửi đi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
@@ -7383,7 +7383,7 @@
         <source><x id="provider" equiv-text="provider"/> receives exactly the text below. It cannot be edited here.</source>
         <target><x id="provider" equiv-text="provider"/> nhận đúng nội dung bên dưới. Không sửa được tại đây.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
@@ -7391,7 +7391,7 @@
         <source>Link to Evidgate</source>
         <target>Liên kết về Evidgate</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
@@ -7399,7 +7399,7 @@
         <source>Preview ready. Nothing has been sent.</source>
         <target>Bản xem trước đã sẵn sàng. Chưa có gì được gửi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
@@ -7407,7 +7407,7 @@
         <source>Title</source>
         <target>Tiêu đề</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
@@ -7415,7 +7415,7 @@
         <source>The Jira project needs an issue type named Bug and a Labels field.</source>
         <target>Dự án Jira cần có loại issue tên là Bug và trường Labels.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
@@ -7423,7 +7423,7 @@
         <source>The text changed before it was sent.</source>
         <target>Nội dung đã thay đổi trước khi gửi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
@@ -7431,7 +7431,7 @@
         <source><x id="provider" equiv-text="provider"/> refused the issue.</source>
         <target><x id="provider" equiv-text="provider"/> đã từ chối issue.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
@@ -7439,7 +7439,7 @@
         <source>Evidgate could not use its access to <x id="provider" equiv-text="provider"/>. Reconnect on Integrations, then try again.</source>
         <target>Evidgate không dùng được quyền truy cập <x id="provider" equiv-text="provider"/>. Hãy kết nối lại ở trang Tích hợp rồi thử lại.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
@@ -7447,7 +7447,7 @@
         <source>The tracker request was refused.</source>
         <target>Yêu cầu tới công cụ theo dõi đã bị từ chối.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
@@ -7455,7 +7455,7 @@
         <source>Issue creation is not allowed on this connection.</source>
         <target>Kết nối này chưa được phép tạo issue.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
@@ -7463,7 +7463,7 @@
         <source>Evidgate cannot send the text of this result to a tracker.</source>
         <target>Evidgate không thể gửi nội dung của kết quả này tới công cụ theo dõi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
@@ -7471,7 +7471,7 @@
         <source>You do not have permission to file bugs in this project.</source>
         <target>Bạn không có quyền tạo lỗi trong dự án này.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
@@ -7479,7 +7479,7 @@
         <source>This result is no longer a failure.</source>
         <target>Kết quả này không còn là không đạt.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
@@ -7487,7 +7487,7 @@
         <source>This result or connection was not found. It may be gone, or you may no longer have access.</source>
         <target>Không tìm thấy kết quả hoặc kết nối này. Có thể nó không còn, hoặc bạn không còn quyền truy cập.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
@@ -7495,7 +7495,7 @@
         <source>Something went wrong.</source>
         <target>Đã xảy ra lỗi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
@@ -7503,7 +7503,7 @@
         <source>Something went wrong. Request id: <x id="id" equiv-text="requestId"/></source>
         <target>Đã xảy ra lỗi. Mã yêu cầu: <x id="id" equiv-text="requestId"/></target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
@@ -7511,7 +7511,7 @@
         <source>The preview did not load.</source>
         <target>Không tải được bản xem trước.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
@@ -7519,7 +7519,7 @@
         <source><x id="provider" equiv-text="provider"/> is not available for filing on this Evidgate installation. Ask your administrator.</source>
         <target><x id="provider" equiv-text="provider"/> hiện không dùng để tạo lỗi được trên bản cài đặt Evidgate này. Hãy hỏi quản trị viên.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
@@ -7527,7 +7527,7 @@
         <source>The <x id="provider" equiv-text="provider"/> connection has to be authorised again.</source>
         <target>Cần cấp quyền lại cho kết nối <x id="provider" equiv-text="provider"/>.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
@@ -7535,7 +7535,7 @@
         <source>A newer result replaced this one. Look at the current result and file from it if it failed.</source>
         <target>Đã có kết quả mới thay thế kết quả này. Hãy xem kết quả hiện tại và tạo lỗi từ đó nếu không đạt.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
@@ -7543,7 +7543,7 @@
         <source>The import selection does not name one Jira project. Choose exactly one on Integrations.</source>
         <target>Phần chọn để nhập chưa chỉ ra một dự án Jira duy nhất. Hãy chọn đúng một dự án ở trang Tích hợp.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
@@ -7551,7 +7551,7 @@
         <source>The import selection does not name one Linear team. Choose exactly one on Integrations.</source>
         <target>Phần chọn để nhập chưa chỉ ra một nhóm Linear duy nhất. Hãy chọn đúng một nhóm ở trang Tích hợp.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
@@ -7559,7 +7559,7 @@
         <source>The text of this result is too large to send.</source>
         <target>Nội dung của kết quả này quá lớn để gửi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
@@ -7567,7 +7567,7 @@
         <source>Your session ended. Sign in again, then file the bug.</source>
         <target>Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại rồi tạo lỗi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
@@ -7575,7 +7575,7 @@
         <source>Issue creation is not allowed on this <x id="provider" equiv-text="provider"/> connection.</source>
         <target>Kết nối <x id="provider" equiv-text="provider"/> này chưa được phép tạo issue.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
@@ -7583,7 +7583,7 @@
         <source>Already filed as <x id="key" equiv-text="key"/>. No new issue was created.</source>
         <target>Đã được tạo trước đó: <x id="key" equiv-text="key"/>. Không tạo thêm issue mới.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
@@ -7591,7 +7591,7 @@
         <source>This window checks automatically.</source>
         <target>Cửa sổ này tự kiểm tra.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
@@ -7599,7 +7599,7 @@
         <source>Bug created: <x id="key" equiv-text="key"/></source>
         <target>Đã tạo lỗi: <x id="key" equiv-text="key"/></target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
@@ -7607,7 +7607,7 @@
         <source>The link back to Evidgate is not confirmed yet.</source>
         <target>Liên kết về Evidgate chưa được xác nhận.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
@@ -7615,7 +7615,7 @@
         <source>This result is filed as <x id="key" equiv-text="key"/>.</source>
         <target>Kết quả này đã được tạo thành lỗi <x id="key" equiv-text="key"/>.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
@@ -7623,7 +7623,7 @@
         <source>The issue exists, but the link back to Evidgate was not added.</source>
         <target>Issue đã có, nhưng chưa thêm được liên kết về Evidgate.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
@@ -7631,7 +7631,7 @@
         <source>The issue in <x id="provider" equiv-text="provider"/> links back to this result.</source>
         <target>Issue trên <x id="provider" equiv-text="provider"/> đã có liên kết về kết quả này.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
@@ -7639,7 +7639,7 @@
         <source>No result from <x id="provider" equiv-text="provider"/> yet.</source>
         <target>Chưa có kết quả từ <x id="provider" equiv-text="provider"/>.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
@@ -7647,7 +7647,7 @@
         <source>The bug was not filed.</source>
         <target>Lỗi chưa được tạo.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
@@ -7655,7 +7655,7 @@
         <source>Still no answer from <x id="provider" equiv-text="provider"/>.</source>
         <target>Vẫn chưa có phản hồi từ <x id="provider" equiv-text="provider"/>.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
@@ -7663,7 +7663,7 @@
         <source>Still sending to <x id="provider" equiv-text="provider"/>…</source>
         <target>Vẫn đang gửi tới <x id="provider" equiv-text="provider"/>…</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
@@ -7671,15 +7671,23 @@
         <source>Evidgate cannot tell whether the issue was created. Nothing will be sent twice. Check again looks for it in <x id="provider" equiv-text="provider"/>; if this stays, search <x id="providerSearch" equiv-text="provider"/> yourself.</source>
         <target>Evidgate không biết issue đã được tạo hay chưa. Không có gì bị gửi hai lần. Kiểm tra lại sẽ tìm issue đó trên <x id="provider" equiv-text="provider"/>; nếu vẫn vậy, hãy tự tìm trên <x id="providerSearch" equiv-text="provider"/>.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.read-lost" datatype="html">
+        <source>The filing status did not load.</source>
+        <target>Trạng thái tạo lỗi chưa tải được.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.filing.result.unknown-title" datatype="html">
         <source>The answer from <x id="provider" equiv-text="provider"/> was lost.</source>
         <target>Mất phản hồi từ <x id="provider" equiv-text="provider"/>.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
@@ -7687,7 +7695,7 @@
         <source>Sending to <x id="provider" equiv-text="provider"/>…</source>
         <target>Đang gửi tới <x id="provider" equiv-text="provider"/>…</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
@@ -7695,7 +7703,7 @@
         <source>File a bug</source>
         <target>Tạo lỗi</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
@@ -7703,7 +7711,7 @@
         <source>Try again</source>
         <target>Thử lại</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
@@ -7711,7 +7719,7 @@
         <source>Use a wider screen to send.</source>
         <target>Hãy dùng màn hình rộng hơn để gửi.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
           <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
@@ -28843,7 +28851,7 @@
 <trans-unit id="tracker.work.sync.waiting" datatype="html"><source>Waiting</source><target>Đang chờ</target></trans-unit>
 <trans-unit id="tracker.work.sync.waiting-sentence" datatype="html"><source><x id="provider" equiv-text="provider"/> asked us to wait.</source><target><x id="provider" equiv-text="provider"/> yêu cầu chúng tôi đợi.</target></trans-unit>
 <trans-unit id="tracker.write.allow" datatype="html"><source>Allow issue creation</source><target>Cho phép tạo issue</target></trans-unit>
-<trans-unit id="tracker.write.disclosure" datatype="html"><source>Each filing sends to <x id="provider" equiv-text="provider"/>: title, steps, expected result, actual result, environment, build label and a link to Evidgate. No files, user names or logs.</source><target>Mỗi lần tạo lỗi gửi tới <x id="provider" equiv-text="provider"/>: tiêu đề, các bước, kết quả mong đợi, kết quả thực tế, môi trường, nhãn bản build và một liên kết về Evidgate. Không gửi tệp, tên người dùng hay log.</target></trans-unit>
+<trans-unit id="tracker.write.disclosure" datatype="html"><source>Each filing sends to <x id="provider" equiv-text="provider"/>: title, steps, expected result, actual result, environment, build label and a link to Evidgate. No files, user names or logs.</source><target>Mỗi lần tạo lỗi gửi tới <x id="provider" equiv-text="provider"/>: tiêu đề, các bước, kết quả mong đợi, kết quả thực tế, môi trường, nhãn bản dựng và một liên kết về Evidgate. Không gửi tệp, tên người dùng hay log.</target></trans-unit>
 <trans-unit id="tracker.write.forbidden" datatype="html"><source>You do not have permission to change issue creation for this project.</source><target>Bạn không có quyền thay đổi việc tạo issue của dự án này.</target></trans-unit>
 <trans-unit id="tracker.write.heading" datatype="html"><source>Filing bugs</source><target>Tạo lỗi</target></trans-unit>
 <trans-unit id="tracker.write.off" datatype="html"><source>Evidgate does not create anything in <x id="provider" equiv-text="provider"/>.</source><target>Evidgate không tạo gì trên <x id="provider" equiv-text="provider"/>.</target></trans-unit>

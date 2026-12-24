@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
-import { SessionStore } from '../../../core/session/session.store';
-import { FilingAvailabilityStore } from '../../tracker-filing/filing-availability.store';
-import { NarrowMutationPolicy } from '../narrow/narrow-mutation-policy';
+import { SessionStore } from '../../core/session/session.store';
+import { FilingAvailabilityStore } from './filing-availability.store';
+import { RetryAfterComponent } from '../ui/conflict';
+import { NarrowMutationPolicy } from '../ui/narrow/narrow-mutation-policy';
+import { InlineFeedbackComponent } from '../ui/states/inline-feedback.component';
 import { FILING_COPY } from './filing.copy';
 import { trackerPageCommands } from './tracker-page-commands';
 
@@ -13,7 +15,7 @@ import { trackerPageCommands } from './tracker-page-commands';
  */
 @Component({
   selector: 'app-filing-entry',
-  imports: [HlmButton, RouterLink],
+  imports: [HlmButton, InlineFeedbackComponent, RetryAfterComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0 empty:hidden' },
   template: `
@@ -22,24 +24,32 @@ import { trackerPageCommands } from './tracker-page-commands';
         @case ('loading') {
           <p
             class="m-0 flex min-h-(--eg-control-touch) items-center text-sm text-muted-foreground"
+            role="status"
             data-filing-checking
           >
             {{ copy.checking }}
           </p>
         }
         @case ('error') {
-          <div class="flex flex-wrap items-center gap-(--eg-space-3)" data-filing-check-failed>
-            <p class="m-0 text-sm text-muted-foreground">{{ copy.checkFailed }}</p>
-            <button
-              hlmBtn
-              type="button"
-              [variant]="'ghost'"
-              class="max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50"
-              [attr.aria-disabled]="!availability.retryReady()"
-              (click)="availability.retry()"
-            >
-              {{ copy.tryAgain }}
-            </button>
+          <div class="grid min-w-0 gap-(--eg-space-3)" data-filing-check-failed>
+            @if (retryLater(); as failure) {
+              <app-retry-after
+                [kind]="failure.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
+                [retryAfterSeconds]="failure.retryAfterSeconds"
+                [retryEligible]="availability.retryReady()"
+                [requestId]="failure.requestId"
+                (retry)="availability.retry()"
+              />
+              <app-inline-feedback [tone]="'destructive'" [title]="copy.checkFailed" />
+            } @else {
+              <app-inline-feedback
+                [tone]="'destructive'"
+                [title]="copy.checkFailed"
+                [actionLabel]="copy.tryAgain"
+                [actionDisabled]="!availability.retryReady()"
+                (action)="availability.retry()"
+              />
+            }
           </div>
         }
         @default {
@@ -85,6 +95,14 @@ export class FilingEntryComponent {
   /** The button that was pressed, so the dialog can give focus back to it. */
   readonly file = output<HTMLElement>();
 
+  /** A 429, or a 503 that names its wait, speaks through `app-retry-after` instead of the button. */
+  protected readonly retryLater = computed(() => {
+    const failure = this.availability.failure();
+    return failure?.kind === 'rate_limited' ||
+      (failure?.kind === 'unavailable' && failure.retryAfterSeconds !== null)
+      ? failure
+      : null;
+  });
   protected readonly copy = FILING_COPY;
   protected readonly integrations = computed(() =>
     trackerPageCommands(this.availability, this.session),

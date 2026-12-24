@@ -11,7 +11,7 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import { isApiRequestError } from '../../core/http/api-error';
+import { isApiRequestError, type ApiError } from '../../core/http/api-error';
 import { createRetryAfterWait } from '../../core/http/retry';
 import { SessionStore } from '../../core/session/session.store';
 import {
@@ -27,9 +27,16 @@ interface AvailabilityState {
   readonly epoch: number;
   readonly status: 'loading' | 'ready' | 'error';
   readonly connections: readonly FilingConnection[];
+  /** The refusal that ended the last read; the entry words it and can offer its wait. */
+  readonly failure: ApiError | null;
 }
 
-const EMPTY: AvailabilityState = { epoch: 0, status: 'loading', connections: [] };
+const EMPTY: AvailabilityState = {
+  epoch: 0,
+  status: 'loading',
+  connections: [],
+  failure: null,
+};
 
 /** The connections that may file, in list order: active and holding the create-issue capability. */
 export function filingConnections(
@@ -46,8 +53,9 @@ export const FilingAvailabilityStore = signalStore(
     _data: inject(TrackerDataService),
     _session: inject(SessionStore),
     _wait: createRetryAfterWait(),
-    _abort: null as AbortController | null,
-    _attempt: 0,
+    // Holders: a prop copied into a later block keeps the object, not a reassigned primitive.
+    _run: { abort: null as AbortController | null, attempt: 0 },
+    _end: { stop: null as (() => void) | null },
   })),
   withComputed((store) => ({
     /** `tracker:create_issue` is the right to file; without it the action is absent from the DOM. */
@@ -60,29 +68,34 @@ export const FilingAvailabilityStore = signalStore(
   })),
   withMethods((store) => {
     const load = async (projectId: string): Promise<void> => {
-      const attempt = ++store._attempt;
-      store._abort?.abort();
+      const attempt = ++store._run.attempt;
+      store._run.abort?.abort();
       const controller = new AbortController();
-      store._abort = controller;
-      patchState(store, { status: 'loading', connections: [] });
+      store._run.abort = controller;
+      patchState(store, { status: 'loading', connections: [], failure: null });
       try {
         const { items } = await store._data.listConnections(projectId, controller.signal);
-        if (attempt !== store._attempt || controller.signal.aborted) return;
-        patchState(store, { status: 'ready', connections: filingConnections(items) });
+        if (attempt !== store._run.attempt || controller.signal.aborted) return;
+        patchState(store, {
+          status: 'ready',
+          connections: filingConnections(items),
+          failure: null,
+        });
       } catch (cause: unknown) {
-        if (attempt !== store._attempt || controller.signal.aborted) return;
-        if (isApiRequestError(cause)) store._wait.start(cause.error.retryAfterSeconds);
-        patchState(store, { status: 'error', connections: [] });
+        if (attempt !== store._run.attempt || controller.signal.aborted) return;
+        const error = isApiRequestError(cause) ? cause.error : null;
+        if (error) store._wait.start(error.retryAfterSeconds);
+        patchState(store, { status: 'error', connections: [], failure: error });
       } finally {
-        if (store._abort === controller) store._abort = null;
+        if (store._run.abort === controller) store._run.abort = null;
       }
     };
     const resetForProject = (): void => {
-      store._abort?.abort();
-      store._abort = null;
-      store._attempt += 1;
+      store._run.abort?.abort();
+      store._run.abort = null;
+      store._run.attempt += 1;
       store._wait.clear();
-      patchState(store, { status: 'loading', connections: [] });
+      patchState(store, { status: 'loading', connections: [], failure: null });
       const projectId = store.projectId();
       if (projectId && store.permitted()) void load(projectId);
     };
@@ -97,16 +110,21 @@ export const FilingAvailabilityStore = signalStore(
         seen = id;
         if (switched) untracked(() => store._resetForProject());
       });
-      store._session.onSessionEnd(() => {
-        store._abort?.abort();
-        store._abort = null;
-        store._attempt += 1;
-        patchState(store, { status: 'loading', connections: [] });
+      store._end.stop = store._session.onSessionEnd(() => {
+        store._run.abort?.abort();
+        store._run.abort = null;
+        store._run.attempt += 1;
+        store._wait.clear();
+        patchState(store, { status: 'loading', connections: [], failure: null });
       });
     },
     onDestroy: () => {
-      store._abort?.abort();
+      store._run.abort?.abort();
+      store._run.abort = null;
+      store._run.attempt += 1;
       store._wait.clear();
+      store._end.stop?.();
+      store._end.stop = null;
     },
   })),
   withMethods((store) => ({
@@ -120,7 +138,7 @@ export const FilingAvailabilityStore = signalStore(
     reload(): void {
       const projectId = store.projectId();
       if (!projectId || !store.permitted()) {
-        patchState(store, { status: 'ready', connections: [] });
+        patchState(store, { status: 'ready', connections: [], failure: null });
         return;
       }
       void store._load(projectId);

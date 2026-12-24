@@ -77,6 +77,7 @@ import { TrackerWriteStore } from './tracker-write.store';
                 [card]="card"
                 [projectId]="projectId"
                 [canWrite]="store.canWrite()"
+                [changed]="write.states()[card.provider].changed"
                 (connect)="store.connect(card.provider)"
                 (disconnect)="store.openDisconnect(card.provider)"
                 (stale)="store.refresh()"

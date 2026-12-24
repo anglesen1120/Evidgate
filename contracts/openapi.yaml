@@ -23224,7 +23224,8 @@ components:
           type: boolean
           description: >-
             True when the filing for this connection and source already existed before this request: this call only
-            continued it. False for the request that reserved it.
+            continued it. False for the request that reserved it; a replay under the same Idempotency-Key of a filing
+            the provider refused repeats that first answer.
     TrackerResourceDto:
       type: object
       description: A Jira site or Linear team the connection's token may read.

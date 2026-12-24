@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import type { FilingPreview } from '../../tracker-filing/filing-model';
-import { escapeInvisibleChars } from '../values/ref-name-display';
+import type { FilingPreview } from './filing-model';
+import { escapeInvisibleChars } from '../ui/values/ref-name-display';
 import { FILING_COPY, FILING_PROVIDER_NAMES, previewLead } from './filing.copy';
 
 /**
@@ -15,7 +15,7 @@ import { FILING_COPY, FILING_PROVIDER_NAMES, previewLead } from './filing.copy';
     <p class="m-0">{{ lead() }}</p>
     <section class="grid min-w-0 gap-(--eg-space-2)">
       <h3 class="m-0 text-sm text-muted-foreground">{{ copy.titleHeading }}</h3>
-      <p class="m-0 wrap-anywhere" data-filing-title>
+      <p class="m-0 whitespace-pre-wrap wrap-anywhere" data-filing-title>
         <bdi dir="auto">{{ shown().title }}</bdi>
       </p>
     </section>

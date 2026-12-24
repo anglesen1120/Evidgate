@@ -13,8 +13,8 @@ const GAP = 8;
   host: {
     '(focusin)': 'reveal($event.target)',
     '(pointerdown)': 'press()',
-    '(pointerup)': 'release()',
-    '(pointercancel)': 'release()',
+    '(document:pointerup)': 'release()',
+    '(document:pointercancel)': 'release()',
   },
 })
 export class ClearOfResultBarDirective {
@@ -27,8 +27,9 @@ export class ClearOfResultBarDirective {
     this.pressed = true;
   }
 
-  /** Once the press is over, a script-moved focus still gets its clearance. */
+  /** The release may land outside the column. A script-moved focus then gets its clearance. */
   protected release(): void {
+    if (!this.pressed) return;
     this.pressed = false;
     this.reveal(this.document.activeElement);
   }

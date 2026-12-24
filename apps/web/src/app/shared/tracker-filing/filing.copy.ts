@@ -1,7 +1,7 @@
 // Every string of filing a failed result: the entry under a result, the dialog, the preview, the
 // refusals and the server's answers. `FILING_COPY` holds fixed text; the functions name the tracker
 // or the issue key.
-import type { FilingConnection, FilingOutcome } from '../../tracker-filing/filing-model';
+import type { FilingConnection, FilingOutcome } from './filing-model';
 
 /** Product names: never translated. */
 export const FILING_PROVIDER_NAMES: Readonly<Record<FilingConnection['provider'], string>> = {
@@ -55,6 +55,7 @@ export const FILING_COPY = {
   forbidden: $localize`:@@shared.filing.refusal.forbidden:You do not have permission to file bugs in this project.`,
   unauthorized: $localize`:@@shared.filing.refusal.unauthorized:Your session ended. Sign in again, then file the bug.`,
   previewLost: $localize`:@@shared.filing.refusal.preview-lost:The preview did not load.`,
+  readLost: $localize`:@@shared.filing.result.read-lost:The filing status did not load.`,
   somethingWrong: $localize`:@@shared.filing.refusal.other:Something went wrong.`,
 } as const;
 

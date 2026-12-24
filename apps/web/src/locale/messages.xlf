@@ -42334,6 +42334,482 @@
           <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="shared.filing.title" datatype="html">
+        <source>File a bug</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.entry.checking" datatype="html">
+        <source>Checking tracker connections…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.entry.check-failed" datatype="html">
+        <source>Could not check tracker connections.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.try-again" datatype="html">
+        <source>Try again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.entry.no-connection" datatype="html">
+        <source>Filing a bug needs a Jira Cloud or Linear connection that is allowed to create issues.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.entry.no-connection-ask" datatype="html">
+        <source>Filing a bug needs a Jira Cloud or Linear connection that is allowed to create issues; ask someone who can change this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.entry.wider" datatype="html">
+        <source>Use a wider screen to file this as a bug.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.open-integrations" datatype="html">
+        <source>Open Integrations</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.cancel" datatype="html">
+        <source>Cancel</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.close" datatype="html">
+        <source>Close</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.choose" datatype="html">
+        <source>Where should this bug be filed?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.preview.building" datatype="html">
+        <source>Building the preview…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.preview.ready" datatype="html">
+        <source>Preview ready. Nothing has been sent.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.preview.changed" datatype="html">
+        <source>The text changed since you last saw it. Read it again, then confirm. Nothing was sent.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.wider-to-send" datatype="html">
+        <source>Use a wider screen to send.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.preview.title-heading" datatype="html">
+        <source>Title</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.preview.description-heading" datatype="html">
+        <source>Description</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.preview.link-heading" datatype="html">
+        <source>Link to Evidgate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.preview.invisible" datatype="html">
+        <source>Invisible characters are shown as ⟨U+…⟩. The original characters are sent.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.nothing-filed" datatype="html">
+        <source>Nothing was filed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.ask-someone" datatype="html">
+        <source>Ask someone who can change this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.check-again" datatype="html">
+        <source>Check again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.finish-link" datatype="html">
+        <source>Finish the link</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.load-preview" datatype="html">
+        <source>Load preview again</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.close-refresh" datatype="html">
+        <source>Close and refresh</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.answer-lost.title" datatype="html">
+        <source>No answer was received</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.no-key" datatype="html">
+        <source>(key not available)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.created-text" datatype="html">
+        <source>The link back to Evidgate is not confirmed yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.link-failed-text" datatype="html">
+        <source>The issue exists, but the link back to Evidgate was not added.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.auto-check" datatype="html">
+        <source>This window checks automatically.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.not-filed" datatype="html">
+        <source>The bug was not filed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.reason.jira-fields" datatype="html">
+        <source>The Jira project needs an issue type named Bug and a Labels field.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.reason.write-disabled" datatype="html">
+        <source>Issue creation is not allowed on this connection.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.reason.preview-changed" datatype="html">
+        <source>The text changed before it was sent.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.reason.unknown" datatype="html">
+        <source>The tracker request was refused.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.not-failed" datatype="html">
+        <source>This result is no longer a failure.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.superseded" datatype="html">
+        <source>A newer result replaced this one. Look at the current result and file from it if it failed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.content-refused" datatype="html">
+        <source>Evidgate cannot send the text of this result to a tracker.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.target-jira" datatype="html">
+        <source>The import selection does not name one Jira project. Choose exactly one on Integrations.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.target-linear" datatype="html">
+        <source>The import selection does not name one Linear team. Choose exactly one on Integrations.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.not-found" datatype="html">
+        <source>This result or connection was not found. It may be gone, or you may no longer have access.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.too-large" datatype="html">
+        <source>The text of this result is too large to send.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.forbidden" datatype="html">
+        <source>You do not have permission to file bugs in this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.unauthorized" datatype="html">
+        <source>Your session ended. Sign in again, then file the bug.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.preview-lost" datatype="html">
+        <source>The preview did not load.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.read-lost" datatype="html">
+        <source>The filing status did not load.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.other" datatype="html">
+        <source>Something went wrong.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.file-in" datatype="html">
+        <source>File in <x id="provider" equiv-text="provider"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.create-in" datatype="html">
+        <source>Create bug in <x id="provider" equiv-text="provider"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.sending-to" datatype="html">
+        <source>Sending to <x id="provider" equiv-text="provider"/>…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.preview.lead" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> receives exactly the text below. It cannot be edited here.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.answer-lost.text" datatype="html">
+        <source>The bug may or may not have been filed. Check again sends the same request, so a second issue is not created in <x id="provider" equiv-text="provider"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.reauth" datatype="html">
+        <source>The <x id="provider" equiv-text="provider"/> connection has to be authorised again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.write-disabled" datatype="html">
+        <source>Issue creation is not allowed on this <x id="provider" equiv-text="provider"/> connection.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.provider-unavailable" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> is not available for filing on this Evidgate installation. Ask your administrator.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.refusal.other-id" datatype="html">
+        <source>Something went wrong. Request id: <x id="id" equiv-text="requestId"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.still-sending" datatype="html">
+        <source>Still sending to <x id="provider" equiv-text="provider"/>…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.no-result" datatype="html">
+        <source>No result from <x id="provider" equiv-text="provider"/> yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.unknown-title" datatype="html">
+        <source>The answer from <x id="provider" equiv-text="provider"/> was lost.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.unknown-text" datatype="html">
+        <source>Evidgate cannot tell whether the issue was created. Nothing will be sent twice. Check again looks for it in <x id="provider" equiv-text="provider"/>; if this stays, search <x id="providerSearch" equiv-text="provider"/> yourself.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.still-no-answer" datatype="html">
+        <source>Still no answer from <x id="provider" equiv-text="provider"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.linked-text" datatype="html">
+        <source>The issue in <x id="provider" equiv-text="provider"/> links back to this result.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.reason.provider-refused" datatype="html">
+        <source><x id="provider" equiv-text="provider"/> refused the issue.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.reason.token-unavailable" datatype="html">
+        <source>Evidgate could not use its access to <x id="provider" equiv-text="provider"/>. Reconnect on Integrations, then try again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.open-issue" datatype="html">
+        <source>Open <x id="key" equiv-text="key"/> in <x id="provider" equiv-text="provider"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.created" datatype="html">
+        <source>Bug created: <x id="key" equiv-text="key"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.already-filed" datatype="html">
+        <source>Already filed as <x id="key" equiv-text="key"/>. No new issue was created.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.filing.result.filed-neutral" datatype="html">
+        <source>This result is filed as <x id="key" equiv-text="key"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/tracker-filing/filing.copy.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="shared.label-chip.flaky" datatype="html">
         <source>Flaky</source>
         <context-group purpose="location">
@@ -46181,475 +46657,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/states/request-state.component.ts</context>
           <context context-type="linenumber">121</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.title" datatype="html">
-        <source>File a bug</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">13</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.entry.checking" datatype="html">
-        <source>Checking tracker connections…</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">14</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.entry.check-failed" datatype="html">
-        <source>Could not check tracker connections.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.try-again" datatype="html">
-        <source>Try again</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">16</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.entry.no-connection" datatype="html">
-        <source>Filing a bug needs a Jira Cloud or Linear connection that is allowed to create issues.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">17</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.entry.no-connection-ask" datatype="html">
-        <source>Filing a bug needs a Jira Cloud or Linear connection that is allowed to create issues; ask someone who can change this project.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">18</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.entry.wider" datatype="html">
-        <source>Use a wider screen to file this as a bug.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.open-integrations" datatype="html">
-        <source>Open Integrations</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">20</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.cancel" datatype="html">
-        <source>Cancel</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">21</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.close" datatype="html">
-        <source>Close</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">22</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.choose" datatype="html">
-        <source>Where should this bug be filed?</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">23</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.preview.building" datatype="html">
-        <source>Building the preview…</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">24</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.preview.ready" datatype="html">
-        <source>Preview ready. Nothing has been sent.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">25</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.preview.changed" datatype="html">
-        <source>The text changed since you last saw it. Read it again, then confirm. Nothing was sent.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">26</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.wider-to-send" datatype="html">
-        <source>Use a wider screen to send.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">27</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.preview.title-heading" datatype="html">
-        <source>Title</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">28</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.preview.description-heading" datatype="html">
-        <source>Description</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">29</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.preview.link-heading" datatype="html">
-        <source>Link to Evidgate</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">30</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.preview.invisible" datatype="html">
-        <source>Invisible characters are shown as ⟨U+…⟩. The original characters are sent.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">31</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.nothing-filed" datatype="html">
-        <source>Nothing was filed.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">32</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.ask-someone" datatype="html">
-        <source>Ask someone who can change this project.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">33</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.check-again" datatype="html">
-        <source>Check again</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">34</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.finish-link" datatype="html">
-        <source>Finish the link</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">35</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.load-preview" datatype="html">
-        <source>Load preview again</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">36</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.close-refresh" datatype="html">
-        <source>Close and refresh</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">37</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.answer-lost.title" datatype="html">
-        <source>No answer was received</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">38</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.no-key" datatype="html">
-        <source>(key not available)</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">39</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.created-text" datatype="html">
-        <source>The link back to Evidgate is not confirmed yet.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">40</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.link-failed-text" datatype="html">
-        <source>The issue exists, but the link back to Evidgate was not added.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">41</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.auto-check" datatype="html">
-        <source>This window checks automatically.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">42</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.not-filed" datatype="html">
-        <source>The bug was not filed.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">43</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.reason.jira-fields" datatype="html">
-        <source>The Jira project needs an issue type named Bug and a Labels field.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">44</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.reason.write-disabled" datatype="html">
-        <source>Issue creation is not allowed on this connection.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">45</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.reason.preview-changed" datatype="html">
-        <source>The text changed before it was sent.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">46</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.reason.unknown" datatype="html">
-        <source>The tracker request was refused.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">47</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.not-failed" datatype="html">
-        <source>This result is no longer a failure.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">48</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.superseded" datatype="html">
-        <source>A newer result replaced this one. Look at the current result and file from it if it failed.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">49</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.content-refused" datatype="html">
-        <source>Evidgate cannot send the text of this result to a tracker.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">50</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.target-jira" datatype="html">
-        <source>The import selection does not name one Jira project. Choose exactly one on Integrations.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">51</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.target-linear" datatype="html">
-        <source>The import selection does not name one Linear team. Choose exactly one on Integrations.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">52</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.not-found" datatype="html">
-        <source>This result or connection was not found. It may be gone, or you may no longer have access.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">53</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.too-large" datatype="html">
-        <source>The text of this result is too large to send.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">54</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.forbidden" datatype="html">
-        <source>You do not have permission to file bugs in this project.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">55</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.unauthorized" datatype="html">
-        <source>Your session ended. Sign in again, then file the bug.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">56</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.preview-lost" datatype="html">
-        <source>The preview did not load.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">57</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.other" datatype="html">
-        <source>Something went wrong.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">58</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.file-in" datatype="html">
-        <source>File in <x id="provider" equiv-text="provider"/></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">62</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.create-in" datatype="html">
-        <source>Create bug in <x id="provider" equiv-text="provider"/></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">64</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.sending-to" datatype="html">
-        <source>Sending to <x id="provider" equiv-text="provider"/>…</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">66</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.preview.lead" datatype="html">
-        <source><x id="provider" equiv-text="provider"/> receives exactly the text below. It cannot be edited here.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">68</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.answer-lost.text" datatype="html">
-        <source>The bug may or may not have been filed. Check again sends the same request, so a second issue is not created in <x id="provider" equiv-text="provider"/>.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">70</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.reauth" datatype="html">
-        <source>The <x id="provider" equiv-text="provider"/> connection has to be authorised again.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">72</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.write-disabled" datatype="html">
-        <source>Issue creation is not allowed on this <x id="provider" equiv-text="provider"/> connection.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">74</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.provider-unavailable" datatype="html">
-        <source><x id="provider" equiv-text="provider"/> is not available for filing on this Evidgate installation. Ask your administrator.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">76</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.refusal.other-id" datatype="html">
-        <source>Something went wrong. Request id: <x id="id" equiv-text="requestId"/></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">78</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.still-sending" datatype="html">
-        <source>Still sending to <x id="provider" equiv-text="provider"/>…</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">80</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.no-result" datatype="html">
-        <source>No result from <x id="provider" equiv-text="provider"/> yet.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">82</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.unknown-title" datatype="html">
-        <source>The answer from <x id="provider" equiv-text="provider"/> was lost.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">84</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.unknown-text" datatype="html">
-        <source>Evidgate cannot tell whether the issue was created. Nothing will be sent twice. Check again looks for it in <x id="provider" equiv-text="provider"/>; if this stays, search <x id="providerSearch" equiv-text="provider"/> yourself.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">86</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.still-no-answer" datatype="html">
-        <source>Still no answer from <x id="provider" equiv-text="provider"/>.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">88</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.linked-text" datatype="html">
-        <source>The issue in <x id="provider" equiv-text="provider"/> links back to this result.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">90</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.reason.provider-refused" datatype="html">
-        <source><x id="provider" equiv-text="provider"/> refused the issue.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">92</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.reason.token-unavailable" datatype="html">
-        <source>Evidgate could not use its access to <x id="provider" equiv-text="provider"/>. Reconnect on Integrations, then try again.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">94</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.open-issue" datatype="html">
-        <source>Open <x id="key" equiv-text="key"/> in <x id="provider" equiv-text="provider"/></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">96</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.created" datatype="html">
-        <source>Bug created: <x id="key" equiv-text="key"/></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">102</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.already-filed" datatype="html">
-        <source>Already filed as <x id="key" equiv-text="key"/>. No new issue was created.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">104</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.filing.result.filed-neutral" datatype="html">
-        <source>This result is filed as <x id="key" equiv-text="key"/>.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/tracker-filing/filing.copy.ts</context>
-          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.values.copy-label" datatype="html">

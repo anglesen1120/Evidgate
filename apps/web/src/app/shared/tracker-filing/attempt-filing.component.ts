@@ -2,17 +2,14 @@
 // route provides `ATTEMPT_FILING_PROVIDER` to offer it; nothing else imports this file.
 import { ChangeDetectionStrategy, Component, inject, input, type Provider } from '@angular/core';
 import { BrnDialogRef } from '@spartan-ng/brain/dialog';
-import { SessionStore } from '../../../core/session/session.store';
-import type { AttemptRow } from '../../run/attempt-summary';
-import {
-  FilingAvailabilityStore,
-  TRACKER_CREATE_ISSUE,
-} from '../../tracker-filing/filing-availability.store';
+import { SessionStore } from '../../core/session/session.store';
+import type { AttemptRow } from '../run/attempt-summary';
+import { FilingAvailabilityStore, TRACKER_CREATE_ISSUE } from './filing-availability.store';
 import {
   ATTEMPT_ACTION,
   type AttemptAction,
   type AttemptFollowUp,
-} from '../run/attempts/attempt-action';
+} from '../ui/run/attempts/attempt-action';
 import { FilingEntryComponent } from './filing-entry.component';
 import { openFilingDialog } from './filing.dialog';
 import { trackerPageCommands } from './tracker-page-commands';

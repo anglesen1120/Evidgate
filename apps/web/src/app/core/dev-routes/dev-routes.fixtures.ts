@@ -47,7 +47,7 @@ import type { Routes } from '@angular/router';
 
 import { authGuard, orgScopeGuard, permissionGuard, projectScopeGuard } from '../guards';
 import { ShellComponent } from '../../shell/layout/shell.component';
-import { ATTEMPT_FILING_PROVIDER } from '../../shared/ui/tracker-filing/attempt-filing.component';
+import { ATTEMPT_FILING_PROVIDER } from '../../shared/tracker-filing/attempt-filing.component';
 import { setupScriptsReviewRoutes } from './dev-routes.setup-scripts.fixtures';
 
 /**

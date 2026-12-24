@@ -9,7 +9,7 @@ namespace Evidgate.Modules.Authoring.Trackers.Application;
 /// <summary>A filing as it stands after one request, or why the request was refused.</summary>
 /// <param name="Result">The stored filing, or the refusal.</param>
 /// <param name="RetryAfterSeconds">For a refusal the caller may repeat.</param>
-/// <param name="AlreadyFiled">True unless this request's own reservation created the filing.</param>
+/// <param name="AlreadyFiled">True unless the reservation made under this Idempotency-Key created the filing.</param>
 internal sealed record TrackerFilingOutcome(
     Result<TrackerIssueOperation> Result, int? RetryAfterSeconds = null, bool AlreadyFiled = false);
 

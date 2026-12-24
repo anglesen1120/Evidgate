@@ -6,35 +6,25 @@
 // Dev-only, like the rest of `core/dev-fixtures`: see the module comment of `fixture-toggles.ts`.
 
 import type { HttpRequest } from '@angular/common/http';
-import type {
-  TrackerIssueCreateResponse,
-  TrackerIssueOperationDto,
-  TrackerIssueSourceDto,
-} from '@evidgate/sdk';
 import type { FixtureEntry } from './fixture-catalog';
 import { objectBody } from './fixture-requirements';
 import { queryParameter } from './fixture-routes';
 import { contentVariantOf, filingContentHash, filingPreview } from './fixture-filing-content';
+import { resolveFilingSource, sourceKeyOf, type FilingSourceDeps } from './fixture-filing-facts';
+import { createAnswer, dtoOf, initialRecordState, refusalReasonOf } from './fixture-filing-records';
 import {
-  resolveFilingSource,
-  sourceKeyOf,
-  type FilingSourceDeps,
-  type SourceResolution,
-} from './fixture-filing-facts';
-import {
-  COMMON_ERRORS,
-  CREATE_MODES,
-  FilingStore,
-  REFUSAL_REASONS,
-  type ErrorShape,
-  type FilingRecord,
-  type FilingState,
-} from './fixture-filing-state';
+  badBody,
+  forcedError,
+  normalize,
+  parseSource,
+  sourceFailure,
+  stringOf,
+} from './fixture-filing-requests';
+import { CREATE_MODES, FilingStore, type FilingRecord } from './fixture-filing-state';
 import {
   failureEntry,
   slotOfConnection,
   successEntry,
-  tokenRefusal,
   type ProjectTrackers,
   type TrackerProviderKey,
 } from './fixture-tracker-state';
@@ -51,197 +41,6 @@ const PREVIEW = /^\/projects\/([^/]+)\/tracker\/issues\/preview$/;
 const ISSUES = /^\/projects\/([^/]+)\/tracker\/issues$/;
 const ONE = /^\/projects\/([^/]+)\/tracker\/issues\/([^/]+)$/;
 const BUGS = /^\/projects\/([^/]+)\/tracker-bugs$/;
-
-function normalize(variant: string): string {
-  return variant.trim().replace(/_/g, '-').toLowerCase();
-}
-
-function stringOf(value: unknown): string | null {
-  return typeof value === 'string' && value !== '' ? value : null;
-}
-
-function parseSource(raw: unknown): TrackerIssueSourceDto | null {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const record = raw as Record<string, unknown>;
-  const manualRaw = record['manual_result_id'];
-  if (manualRaw != null) {
-    return typeof manualRaw === 'string' && manualRaw !== ''
-      ? { manual_result_id: manualRaw }
-      : null;
-  }
-  const runId = stringOf(record['run_id']);
-  const executionKey = stringOf(record['execution_key']);
-  const attemptNo = record['attempt_no'];
-  if (runId === null || executionKey === null) return null;
-  if (typeof attemptNo !== 'number' || !Number.isInteger(attemptNo) || attemptNo < 1) return null;
-  return { run_id: runId, execution_key: executionKey, attempt_no: attemptNo };
-}
-
-function errorEntry(
-  operation: string,
-  request: HttpRequest<unknown>,
-  shape: ErrorShape,
-): FixtureEntry {
-  const headers = shape.retryAfter === undefined ? {} : { 'Retry-After': shape.retryAfter };
-  return failureEntry(
-    operation,
-    request,
-    shape.status,
-    shape.code,
-    [],
-    headers,
-    shape.retryable ?? false,
-  );
-}
-
-function forcedError(
-  operation: string,
-  variant: string,
-  request: HttpRequest<unknown>,
-): FixtureEntry | undefined {
-  const refusal = tokenRefusal(operation, variant, request, true);
-  if (refusal !== undefined) return refusal;
-  const shape = COMMON_ERRORS[variant];
-  return shape === undefined ? undefined : errorEntry(operation, request, shape);
-}
-
-function sourceFailure(
-  operation: string,
-  request: HttpRequest<unknown>,
-  resolution: Extract<SourceResolution, { ok: false }>,
-): FixtureEntry {
-  if (resolution.reason === 'not_failed') {
-    return failureEntry(operation, request, 422, 'tracker_source_not_failed');
-  }
-  if (resolution.reason === 'superseded') {
-    return failureEntry(operation, request, 422, 'tracker_source_superseded');
-  }
-  return failureEntry(operation, request, 404, 'not_found');
-}
-
-function badBody(operation: string, request: HttpRequest<unknown>, path: string): FixtureEntry {
-  return failureEntry(operation, request, 422, 'request_invalid', [
-    { path, reason: 'invalid_type' },
-  ]);
-}
-
-function dtoOf(record: FilingRecord, state: FilingState): TrackerIssueOperationDto {
-  return {
-    id: record.id,
-    connection_id: record.connectionId,
-    state,
-    refusal_reason: record.refusalReason,
-    issue_key: record.issueKey,
-    tracker_item_id: record.trackerItemId,
-    reserved_at: record.reservedAt,
-  };
-}
-
-function createAnswer(record: FilingRecord, alreadyFiled: boolean): TrackerIssueCreateResponse {
-  return { ...dtoOf(record, record.state), already_filed: alreadyFiled };
-}
-
-function refusalReasonOf(variant: string): string | null {
-  if (variant === 'refused') return 'provider_refused';
-  if (!variant.startsWith('refused-')) return null;
-  return REFUSAL_REASONS[variant.slice('refused-'.length)] ?? null;
-}
-
-/** The state and settlement a create variant starts the new record in. */
-function initialRecordState(variant: string): {
-  state: FilingState;
-  settleTo: FilingState | null;
-  settleReadsLeft: number;
-  readExpired: boolean;
-  issues: boolean;
-  item: boolean;
-} {
-  const refusal = refusalReasonOf(variant);
-  const mode = refusal !== null ? 'refused' : (CREATE_MODES[variant] ?? 'created');
-  switch (mode) {
-    case 'refused':
-      return {
-        state: 'refused',
-        settleTo: null,
-        settleReadsLeft: 0,
-        readExpired: false,
-        issues: false,
-        item: false,
-      };
-    case 'reserved':
-      return {
-        state: 'reserved',
-        settleTo: 'created',
-        settleReadsLeft: 2,
-        readExpired: false,
-        issues: false,
-        item: false,
-      };
-    case 'reserved_stuck':
-      return {
-        state: 'reserved',
-        settleTo: null,
-        settleReadsLeft: 0,
-        readExpired: false,
-        issues: false,
-        item: false,
-      };
-    case 'reserved_expired':
-      return {
-        state: 'reserved',
-        settleTo: null,
-        settleReadsLeft: 0,
-        readExpired: true,
-        issues: false,
-        item: false,
-      };
-    case 'unknown':
-      return {
-        state: 'unknown',
-        settleTo: 'created',
-        settleReadsLeft: 0,
-        readExpired: false,
-        issues: false,
-        item: false,
-      };
-    case 'unknown_stuck':
-      return {
-        state: 'unknown',
-        settleTo: null,
-        settleReadsLeft: 0,
-        readExpired: false,
-        issues: false,
-        item: false,
-      };
-    case 'link_failed':
-      return {
-        state: 'link_failed',
-        settleTo: 'linked',
-        settleReadsLeft: 0,
-        readExpired: false,
-        issues: true,
-        item: false,
-      };
-    case 'linked':
-      return {
-        state: 'linked',
-        settleTo: null,
-        settleReadsLeft: 0,
-        readExpired: false,
-        issues: true,
-        item: true,
-      };
-    default:
-      return {
-        state: 'created',
-        settleTo: null,
-        settleReadsLeft: 0,
-        readExpired: false,
-        issues: true,
-        item: true,
-      };
-  }
-}
 
 /** The filing routes of one tracker fixture scenario, with its per-project operation records. */
 export class TrackerFilingFixture {

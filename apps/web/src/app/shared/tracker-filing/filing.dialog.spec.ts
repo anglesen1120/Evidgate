@@ -13,12 +13,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { TrackerIssueCreateResponse, TrackerIssuePreviewDto } from '@evidgate/sdk';
 import { vi } from 'vitest';
-import { TrackerDataService } from '../../../core/data/tracker-data.service';
-import { TrackerFilingDataService } from '../../../core/data/tracker-filing-data.service';
-import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
-import { SessionStore } from '../../../core/session/session.store';
-import { FilingAvailabilityStore } from '../../tracker-filing/filing-availability.store';
-import { NarrowMutationPolicy } from '../narrow/narrow-mutation-policy';
+import { TrackerDataService } from '../../core/data/tracker-data.service';
+import { TrackerFilingDataService } from '../../core/data/tracker-filing-data.service';
+import { ApiRequestError, type ApiError } from '../../core/http/api-error';
+import { SessionStore } from '../../core/session/session.store';
+import { FilingAvailabilityStore } from './filing-availability.store';
+import { NarrowMutationPolicy } from '../ui/narrow/narrow-mutation-policy';
 import { ManualResultFilingComponent } from './manual-result-filing.component';
 
 @Component({
@@ -247,6 +247,35 @@ describe('filing a manual result', () => {
     expect(env.data.create).toHaveBeenCalledTimes(2);
     expect(env.data.create.mock.calls[1]?.[3]).toBe(env.data.create.mock.calls[0]?.[3]);
     expect(spoken()).toBe('This result is filed as LIN-1.');
+  });
+
+  it('describes the disabled primary with the narrow reason for Create and Check again', async () => {
+    const env = await open();
+    await pressFileBug(env.root);
+
+    env.wide.set(false);
+    await settle();
+    const create = primary();
+    const reason = query('[data-filing-narrow]', dialog());
+    expect(create.textContent).toContain('Create bug in');
+    expect(create.getAttribute('aria-disabled')).toBe('true');
+    expect(reason.id).toBeTruthy();
+    expect(create.getAttribute('aria-describedby')).toBe(reason.id);
+
+    env.wide.set(true);
+    await settle();
+    env.data.create.mockRejectedValueOnce(failure({ kind: 'timeout', status: 0 }));
+    activate(primary());
+    await settle();
+    env.wide.set(false);
+    await settle();
+    const check = primary();
+    expect(check.textContent).toContain('Check again');
+    expect(check.getAttribute('aria-disabled')).toBe('true');
+    expect(check.getAttribute('aria-describedby')).toBe(query('[data-filing-narrow]', dialog()).id);
+    env.wide.set(true);
+    await settle();
+    expect(primary().getAttribute('aria-describedby')).toBeNull();
   });
 
   it('asks for a new confirmation of a preview that changed', async () => {

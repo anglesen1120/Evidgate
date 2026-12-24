@@ -86,4 +86,28 @@ describe('ClearOfResultBarDirective', () => {
     flushFrames();
     expect(scrollBy).toHaveBeenCalledWith({ top: 68, behavior: 'instant' });
   });
+
+  it.each(['pointerup', 'pointercancel'])(
+    'reveals a later focus after a %s outside the column',
+    (end): void => {
+      bar.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      document.body.dispatchEvent(new Event(end, { bubbles: true }));
+
+      retry.focus();
+      flushFrames();
+
+      expect(scrollBy).toHaveBeenCalledWith({ top: 68, behavior: 'instant' });
+    },
+  );
+
+  it('does not move the page on a release whose press began outside the column', (): void => {
+    retry.focus();
+    flushFrames();
+    scrollBy.mockClear();
+
+    document.body.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    flushFrames();
+
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
 });

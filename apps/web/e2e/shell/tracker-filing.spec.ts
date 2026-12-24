@@ -282,11 +282,13 @@ for (const [name, connections] of [
   }
 }
 
-test('a failed connection read says so and can be retried', async ({ page }) => {
+test('a failed connection read says so and can be retried after its wait', async ({ page }) => {
   await openFailedResult(page, { connections: 'unavailable' });
   const failed = page.locator('[data-filing-check-failed]');
   await expect(failed).toContainText('Could not check tracker connections.');
-  await expect(failed.getByRole('button', { name: 'Try again' })).toBeVisible();
+  const wait = failed.locator('app-retry-after');
+  await expect(wait).toBeVisible();
+  await expect(wait.getByRole('button')).toBeEnabled({ timeout: 5000 });
   await expect(entry(page)).toHaveCount(0);
 });
 

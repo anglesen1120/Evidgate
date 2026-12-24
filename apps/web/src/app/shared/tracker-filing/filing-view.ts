@@ -1,10 +1,10 @@
 // What the filing dialog says in each phase: the message, the one action it offers and what is
 // announced. Pure, so the six server states and every refusal are worded in one place.
-import type { FilingRefusal } from '../../../core/data/tracker-filing-refusal';
-import type { FilingAnswer, FilingConnection } from '../../tracker-filing/filing-model';
-import type { FilingPhase } from '../../tracker-filing/filing.store';
-import { escapeInvisibleChars } from '../values/ref-name-display';
-import type { InlineFeedbackTone } from '../states/inline-feedback.component';
+import type { FilingRefusal } from '../../core/data/tracker-filing-refusal';
+import type { FilingAnswer, FilingConnection } from './filing-model';
+import type { FilingPhase } from './filing.store';
+import { escapeInvisibleChars } from '../ui/values/ref-name-display';
+import type { InlineFeedbackTone } from '../ui/states/inline-feedback.component';
 import * as copy from './filing.copy';
 
 const TEXT = copy.FILING_COPY;
@@ -56,7 +56,7 @@ interface Worded {
   readonly integrations?: boolean;
 }
 
-function refusalWords(refusal: FilingRefusal, provider: Provider): Worded {
+function refusalWords(refusal: FilingRefusal, provider: Provider, reading = false): Worded {
   const name = copy.FILING_PROVIDER_NAMES[provider];
   switch (refusal.kind) {
     case 'not_failed':
@@ -88,7 +88,7 @@ function refusalWords(refusal: FilingRefusal, provider: Provider): Worded {
     case 'unauthorized':
       return { tone: 'destructive', title: TEXT.unauthorized };
     case 'lost':
-      return { tone: 'warning', title: TEXT.previewLost };
+      return { tone: 'warning', title: reading ? TEXT.readLost : TEXT.previewLost };
     case 'other':
       return {
         tone: 'destructive',
@@ -166,12 +166,30 @@ function refusedByServer(reason: string | null, provider: Provider): FilingView 
   };
 }
 
+/** A status read refused after the filing was reserved: its own words, never "nothing was filed". */
+function readFailed(refusal: FilingRefusal, provider: Provider): FilingView {
+  if (refusal.kind === 'throttled') {
+    return { ...SILENT, retryAfter: { seconds: refusal.retryAfterSeconds } };
+  }
+  const name = copy.FILING_PROVIDER_NAMES[provider];
+  const words = refusalWords(refusal, provider, true);
+  const detail = refusal.kind === 'lost' ? copy.answerLostText(name) : null;
+  return {
+    notice: notice(words.tone, words.title, detail, { integrations: words.integrations ?? false }),
+    retryAfter: null,
+    action: refusal.kind === 'lost' || refusal.kind === 'other' ? 'checkAgain' : null,
+    announcement: words.title,
+  };
+}
+
 function answered(
   filing: FilingAnswer,
   polling: boolean,
   provider: Provider,
   unanswered: boolean,
+  refusal: FilingRefusal | null = null,
 ): FilingView {
+  if (refusal !== null) return readFailed(refusal, provider);
   const name = copy.FILING_PROVIDER_NAMES[provider];
   const key = filing.issueKey === null ? null : escapeInvisibleChars(filing.issueKey, false);
   const exists = (tone: InlineFeedbackTone, detail: string, action: FilingCommand | null) => {
@@ -249,6 +267,6 @@ export function filingView(
         announcement: TEXT.answerLostTitle,
       };
     case 'result':
-      return answered(phase.filing, phase.polling, provider, unanswered);
+      return answered(phase.filing, phase.polling, provider, unanswered, phase.refusal);
   }
 }
