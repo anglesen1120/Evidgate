@@ -143,8 +143,8 @@ internal sealed class ReportLabels
         OutcomeColumn = "Kết quả",
         RequirementColumn = "Yêu cầu",
         TotalCases = "Tổng số ca kiểm thử",
-        NotLinked = "Không liên kết với yêu cầu hiện tại nào",
-        NoRunDecision = "không có quyết định lượt chạy nào được dùng",
+        NotLinked = "Chưa liên kết với yêu cầu hiện hành nào",
+        NoRunDecision = "không dùng quyết định của lượt chạy nào",
         ScopeNote = "Chỉ liệt kê các yêu cầu có ca kiểm thử trong bản phát hành này. Yêu cầu không có ca kiểm thử không được liệt kê, nên đây không phải là độ phủ yêu cầu đầy đủ.",
         TimedOut = "Quá thời gian",
         Error = "Lỗi",
@@ -152,12 +152,12 @@ internal sealed class ReportLabels
         Unknown = "Không rõ",
         NoResult = "Chưa có kết quả",
         ComponentDigestMismatch = "Lượt chạy của thành phần không khớp digest của bản phát hành",
-        ComponentRunUnbound = "Không có lượt chạy nào được gắn với thành phần",
+        ComponentRunUnbound = "Không có lượt chạy được tính nào gắn với thành phần",
         ComponentNotEvaluated = "Lượt chạy của thành phần chưa được đánh giá",
         ComponentFailed = "Thành phần không đạt",
         ComponentInconclusive = "Kết quả của thành phần chưa kết luận",
         MixedPolicyRevisions = "Các thành phần được đánh giá theo các phiên bản chính sách khác nhau",
-        AggregationBoundExceeded = "Bản phát hành có nhiều liên kết hơn số một lần tổng hợp đọc được",
+        AggregationBoundExceeded = "Bản phát hành có quá nhiều liên kết để tổng hợp trong một lần",
     };
 
     internal required string PlanTitle { get; init; }

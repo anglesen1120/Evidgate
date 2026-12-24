@@ -116,6 +116,30 @@ describe('ReportBuilderPage for a release', () => {
     expect(releases.get).toHaveBeenCalledTimes(reason === 'out_of_range' ? 1 : 2);
   });
 
+  it('says a refused release once and names the field in the summary', async () => {
+    const { page, reports, advance, check, submit } = await releaseForm({
+      release: () => Promise.resolve(release({ state: 'draft' })),
+    });
+    reports.createReport.mockRejectedValueOnce(
+      refused({
+        kind: 'validation',
+        status: 422,
+        details: [{ path: '/selected_ids', reason: 'release_not_active' }],
+      }),
+    );
+    await check(RELEASE);
+
+    await submit();
+    await advance(0);
+
+    expect(await page.text('[data-check-result]')).toBe('');
+    expect(await page.attribute('#report-builder-selection', 'aria-invalid')).toBe('true');
+    expect(await page.attribute('#report-builder-selection', 'aria-describedby')).toBe(
+      'report-builder-selection-error',
+    );
+    expect(await page.text('#report-builder-errors')).toContain('Release ID: This release');
+  });
+
   it.each([
     ['a draft release', release({ state: 'draft' }), 'A draft release cannot be reported.'],
     [

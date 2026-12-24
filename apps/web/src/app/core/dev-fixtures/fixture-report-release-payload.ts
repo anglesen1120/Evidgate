@@ -38,10 +38,17 @@ const WORDS = {
     totalCases: 'Total cases',
     notLinked: 'Not linked to a current requirement',
     noRunDecision: 'no run decision was used',
-    passed: 'Passed',
-    failed: 'Failed',
-    flaky: 'Flaky',
-    noResult: 'No result',
+    outcomes: {
+      passed: 'Passed',
+      failed: 'Failed',
+      timed_out: 'Timed out',
+      error: 'Error',
+      blocked: 'Blocked',
+      skipped: 'Skipped',
+      flaky: 'Flaky',
+      unknown: 'Unknown',
+      no_result: 'No result',
+    },
     componentRunUnbound: 'No counted run is bound to a component',
   },
   vi: {
@@ -62,13 +69,20 @@ const WORDS = {
     outcome: 'Kết quả',
     requirement: 'Yêu cầu',
     totalCases: 'Tổng số ca kiểm thử',
-    notLinked: 'Không liên kết với yêu cầu hiện tại nào',
-    noRunDecision: 'không có quyết định lượt chạy nào được dùng',
-    passed: 'Đạt',
-    failed: 'Không đạt',
-    flaky: 'Chập chờn',
-    noResult: 'Chưa có kết quả',
-    componentRunUnbound: 'Không có lượt chạy nào được gắn với thành phần',
+    notLinked: 'Chưa liên kết với yêu cầu hiện hành nào',
+    noRunDecision: 'không dùng quyết định của lượt chạy nào',
+    outcomes: {
+      passed: 'Đạt',
+      failed: 'Không đạt',
+      timed_out: 'Quá thời gian',
+      error: 'Lỗi',
+      blocked: 'Bị chặn',
+      skipped: 'Bỏ qua',
+      flaky: 'Chập chờn',
+      unknown: 'Không rõ',
+      no_result: 'Chưa có kết quả',
+    },
+    componentRunUnbound: 'Không có lượt chạy được tính nào gắn với thành phần',
   },
 } as const;
 
@@ -89,10 +103,26 @@ export function releaseDecision(language: ReportLanguage): Record<string, unknow
   };
 }
 
+/** The order every component lists its counts in, zeros included. */
+const OUTCOMES = [
+  'passed',
+  'failed',
+  'timed_out',
+  'error',
+  'blocked',
+  'skipped',
+  'flaky',
+  'unknown',
+  'no_result',
+] as const;
+
+/** `sha256:` and 12 hex characters. */
+const SHORT_DIGEST_LENGTH = 19;
+
 interface OutcomeCase {
   readonly id: string;
   readonly name: string;
-  readonly outcome: 'passed' | 'failed' | 'flaky' | 'no_result';
+  readonly outcome: (typeof OUTCOMES)[number];
 }
 
 const CARD: OutcomeCase = { id: 'case-pay', name: 'Checkout pays with a card', outcome: 'passed' };
@@ -106,14 +136,14 @@ const SEARCH: OutcomeCase = { id: 'case-search', name: 'Tìm kiếm có dấu', 
 
 export function automatedResults(language: ReportLanguage): Record<string, unknown> {
   const words = WORDS[language];
-  const outcomes = {
-    passed: words.passed,
-    failed: words.failed,
-    flaky: words.flaky,
-    no_result: words.noResult,
-  };
   const cases = (...rows: readonly OutcomeCase[]): Record<string, unknown>[] =>
-    rows.map((row) => ({ ...row, outcome_label: outcomes[row.outcome] }));
+    rows.map((row) => ({ ...row, outcome_label: words.outcomes[row.outcome] }));
+  const counts = (...rows: readonly OutcomeCase[]): Record<string, unknown>[] =>
+    OUTCOMES.map((key) => ({
+      key,
+      label: words.outcomes[key],
+      count: rows.filter((row) => row.outcome === key).length,
+    }));
   return {
     title: words.title,
     scope_note: words.scopeNote,
@@ -135,7 +165,7 @@ export function automatedResults(language: ReportLanguage): Record<string, unkno
       {
         key: 'web',
         label: 'Storefront web checkout and account pages',
-        digest: `sha256:${'a'.repeat(64)}`,
+        digest: `sha256:${'a'.repeat(64)}`.slice(0, SHORT_DIGEST_LENGTH),
         run: {
           state: 'counted',
           run_id: '018f0000-0000-7000-8000-0000000000e2',
@@ -144,7 +174,7 @@ export function automatedResults(language: ReportLanguage): Record<string, unkno
           reasons: ['required_test_failed'],
         },
         total_cases: 4,
-        counts: Object.entries(outcomes).map(([key, label]) => ({ key, label, count: 1 })),
+        counts: counts(CARD, REFUND, EXPIRED, SEARCH),
         groups: [
           {
             requirement: {
@@ -154,7 +184,7 @@ export function automatedResults(language: ReportLanguage): Record<string, unkno
               version_no: 2,
             },
             count: 3,
-            cases: cases(CARD, REFUND, EXPIRED),
+            cases: cases(CARD, EXPIRED, REFUND),
           },
           { requirement: null, label: words.notLinked, count: 1, cases: cases(SEARCH) },
         ],
@@ -169,7 +199,7 @@ export function automatedResults(language: ReportLanguage): Record<string, unkno
           reasons: [`${words.componentRunUnbound} (component_run_unbound)`],
         },
         total_cases: 0,
-        counts: [],
+        counts: counts(),
         groups: [],
       },
     ],

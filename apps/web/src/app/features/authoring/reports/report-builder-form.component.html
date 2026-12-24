@@ -1,4 +1,4 @@
-<app-form-error-summary [summaryId]="'report-builder-errors'" [feedback]="feedback" />
+<app-form-error-summary [summaryId]="'report-builder-errors'" [feedback]="summaryFeedback" />
 <form class="grid min-w-0 gap-(--eg-space-5)" novalidate (submit)="send($event)">
   <div
     class="grid min-w-0 items-start gap-(--eg-space-5) lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]"
@@ -93,6 +93,7 @@
               [error]="releaseError()"
               [readOnly]="store.pending()"
               [draftWords]="copy.releaseDraft"
+              [errorReplacesRefusal]="true"
               (valueChange)="store.setReleaseId($event)"
               (checkRequested)="store.checkRelease()"
             />

@@ -56,7 +56,9 @@ import { MANUAL_RUN_COPY, MANUAL_RUN_REFERENCE_COPY, referenceSentence } from '.
       [class.text-destructive]="refused()"
       [attr.aria-busy]="check().kind === 'checking'"
     >
-      <bdi>{{ sentence() || copy.hint }}</bdi>
+      @if (!replaced()) {
+        <bdi>{{ sentence() || copy.hint }}</bdi>
+      }
     </p>
     @if (error(); as message) {
       <p class="m-0 text-sm text-destructive wrap-anywhere" [id]="inputId() + '-error'">
@@ -74,6 +76,8 @@ export class ManualRunReferenceFieldComponent {
   readonly readOnly = input(false);
   /** Why a draft release is refused here; the default names binding. */
   readonly draftWords = input(MANUAL_RUN_REFERENCE_COPY.draft);
+  /** The owner's error says why: a check that refused the id then gives way to it. */
+  readonly errorReplacesRefusal = input(false);
   readonly valueChange = output<string>();
   readonly checkRequested = output<void>();
 
@@ -84,9 +88,14 @@ export class ManualRunReferenceFieldComponent {
     const kind = this.check().kind;
     return kind === 'draft' || kind === 'not-found' || kind === 'failed';
   });
+  protected readonly replaced = computed(
+    () => this.errorReplacesRefusal() && this.refused() && !!this.error(),
+  );
   protected readonly describedBy = computed(() => {
     const result = `${this.inputId()}-result`;
-    return this.error() ? `${result} ${this.inputId()}-error` : result;
+    const error = `${this.inputId()}-error`;
+    if (this.replaced()) return error;
+    return this.error() ? `${result} ${error}` : result;
   });
 
   protected edit(event: Event): void {

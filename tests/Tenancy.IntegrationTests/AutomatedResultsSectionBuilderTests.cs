@@ -36,7 +36,7 @@ public sealed class AutomatedResultsSectionBuilderTests
 
     [Theory]
     [InlineData("en", "Automated results", "Kết quả tự động", "Not linked to a current requirement", "no run decision was used", "Passed|Failed|Timed out|Error|Blocked|Skipped|Flaky|Unknown|No result", "A component failed (component_failed)", "No counted run is bound to a component (component_run_unbound)")]
-    [InlineData("vi", "Kết quả tự động", "Automated results", "Không liên kết với yêu cầu hiện tại nào", "không có quyết định lượt chạy nào được dùng", "Đạt|Không đạt|Quá thời gian|Lỗi|Bị chặn|Bỏ qua|Chập chờn|Không rõ|Chưa có kết quả", "Thành phần không đạt (component_failed)", "Không có lượt chạy nào được gắn với thành phần (component_run_unbound)")]
+    [InlineData("vi", "Kết quả tự động", "Automated results", "Chưa liên kết với yêu cầu hiện hành nào", "không dùng quyết định của lượt chạy nào", "Đạt|Không đạt|Quá thời gian|Lỗi|Bị chặn|Bỏ qua|Chập chờn|Không rõ|Chưa có kết quả", "Thành phần không đạt (component_failed)", "Không có lượt chạy được tính nào gắn với thành phần (component_run_unbound)")]
     public void Build_ReleaseComponents_ShowsDecisionsCountsAndRequirementGroups(
         string language,
         string title,
@@ -143,7 +143,7 @@ public sealed class AutomatedResultsSectionBuilderTests
     [InlineData("manual_case_not_executed", "A required manual case was not executed", "Ca kiểm thử thủ công bắt buộc chưa được thực thi")]
     [InlineData("manual_release_mismatch", "Manual evidence was recorded for a different release component set", "Bằng chứng thủ công được ghi cho tập thành phần phát hành khác")]
     [InlineData("component_digest_mismatch", "A component run does not match the release digest", "Lượt chạy của thành phần không khớp digest của bản phát hành")]
-    [InlineData("component_run_unbound", "No counted run is bound to a component", "Không có lượt chạy nào được gắn với thành phần")]
+    [InlineData("component_run_unbound", "No counted run is bound to a component", "Không có lượt chạy được tính nào gắn với thành phần")]
     [InlineData("component_not_evaluated", "A component's run was not evaluated", "Lượt chạy của thành phần chưa được đánh giá")]
     [InlineData("component_failed", "A component failed", "Thành phần không đạt")]
     [InlineData("component_inconclusive", "A component's result is inconclusive", "Kết quả của thành phần chưa kết luận")]

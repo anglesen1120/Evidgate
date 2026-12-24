@@ -93,7 +93,7 @@ public sealed class ReportSnapshotTests
     [InlineData("""{"scope_kind":"feature_nodes","selected_ids":["x"],"sections":["s"],"language":"vi"}""", "/selected_ids/0", "invalid_type")]
     [InlineData("""{"scope_kind":"feature_nodes","selected_ids":["00000000-0000-7000-8000-00000000000a"],"sections":[],"language":"vi"}""", "/sections", "out_of_range")]
     [InlineData("""{"scope_kind":"feature_nodes","selected_ids":["00000000-0000-7000-8000-00000000000a"],"sections":["a","a"],"language":"vi"}""", "/sections/1", "duplicate")]
-    [InlineData("""{"scope_kind":"feature_nodes","selected_ids":["00000000-0000-7000-8000-00000000000a"],"sections":["a","b","c","d","e"],"language":"vi"}""", "/sections", "out_of_range")]
+    [InlineData("""{"scope_kind":"feature_nodes","selected_ids":["00000000-0000-7000-8000-00000000000a"],"sections":["a","b","c","d","e","f"],"language":"vi"}""", "/sections", "out_of_range")]
     [InlineData("""{"scope_kind":"feature_nodes","selected_ids":["00000000-0000-7000-8000-00000000000a"],"sections":["a"],"language":"fr"}""", "/language", "invalid_value")]
     [InlineData("""{"scope_kind":"feature_nodes","selected_ids":["00000000-0000-7000-8000-00000000000a"],"sections":["a"]}""", "/language", "required")]
     [InlineData("""{"scope_kind":"feature_nodes","selected_ids":["00000000-0000-7000-8000-00000000000a"],"sections":["a"],"language":"vi","strategy":5}""", "/strategy", "invalid_type")]

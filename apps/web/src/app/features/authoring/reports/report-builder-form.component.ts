@@ -137,6 +137,18 @@ export class ReportBuilderFormComponent {
   );
   protected readonly fields = this.fieldsByName();
 
+  /** The summary names a release selection the way its field does. */
+  protected readonly summaryFeedback: typeof this.feedback = {
+    ...this.feedback,
+    summary: computed(() => {
+      const links = this.feedback.summary();
+      if (this.store.fixedRun() || this.store.draft().scopeKind !== 'release') return links;
+      return links.map((link) =>
+        link.id === BUILDER_IDS.selected_ids ? { ...link, label: this.releaseIdLabel } : link,
+      );
+    }),
+  };
+
   /** A malformed id is named as soon as it is checked, before any submit. */
   protected readonly releaseError = computed(
     () =>
