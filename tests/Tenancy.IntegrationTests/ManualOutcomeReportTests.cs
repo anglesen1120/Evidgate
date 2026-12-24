@@ -37,7 +37,6 @@ public sealed class ManualOutcomeReportTests : IClassFixture<TenancyHostPool>
         Refused(await ReportCreateAsync(world, "manual_run", [siblingRun], ["execution"]), "/selected_ids", "unknown_selection");
         Refused(await ReportCreateAsync(world, "manual_run", [foreignRun], ["execution"]), "/selected_ids", "unknown_selection");
         Refused(await ReportCreateAsync(world, "manual_run", [runId], ["execution"], project: world.SiblingProject), "/selected_ids", "unknown_selection");
-        Refused(await ReportCreateAsync(world, "release", [world.ActiveRelease], ["execution"]), "/scope_kind", "unsupported_scope");
         (await world.ScalarAsync<long>($"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}' and org_id = '{world.Org:D}'")).ShouldBe(outboxBefore);
 
         await world.ExecuteAsync(string.Create(CultureInfo.InvariantCulture,

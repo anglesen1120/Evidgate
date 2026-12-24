@@ -193,6 +193,36 @@ public sealed class ExecutionSectionBuilderTests
     }
 
     [Fact]
+    public void Build_ReleaseDecisionWithAStoredId_AddsItsIdWithALabel()
+    {
+        var source = ReportSectionFixture.Source("en", ReportScopeKinds.Release) with
+        {
+            ReleaseDecision = new ReportReleaseDecision("FAIL", ["manual_case_not_passed"]) { Id = ReportSectionFixture.Id(60) },
+        };
+
+        var decision = _builder.Build(source)["release_decision"]!;
+
+        decision["decision_id_label"]!.GetValue<string>().ShouldBe("Decision ID");
+        decision["decision_id"]!.GetValue<string>().ShouldBe(ReportSectionFixture.Id(60).ToString("D"));
+    }
+
+    [Fact]
+    public void Build_ReleaseDecisionWithoutAnId_AndANonReleaseScope_AddNoDecisionId()
+    {
+        var withoutId = ReportSectionFixture.Source("en", ReportScopeKinds.Release) with
+        {
+            ReleaseDecision = new ReportReleaseDecision("PASS", []),
+        };
+        var nonRelease = ReportSectionFixture.Source("en") with
+        {
+            ReleaseDecision = new ReportReleaseDecision("PASS", []) { Id = ReportSectionFixture.Id(60) },
+        };
+
+        _builder.Build(withoutId)["release_decision"]!.AsObject().ContainsKey("decision_id").ShouldBeFalse();
+        _builder.Build(nonRelease)["release_decision"]!.AsObject().ContainsKey("decision_id").ShouldBeFalse();
+    }
+
+    [Fact]
     public void SectionId_IsTheStableIdACreateRequestNames() => _builder.SectionId.ShouldBe("execution");
 
     private static int Count(JsonNode section, string status) =>

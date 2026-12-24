@@ -16,6 +16,7 @@ internal static class ReportSectionRegistration
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportSectionBuilder, TestCasesSectionBuilder>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportSectionBuilder, TraceabilitySectionBuilder>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportSectionBuilder, ExecutionSectionBuilder>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IReportSectionBuilder, AutomatedResultsSectionBuilder>());
         return services;
     }
 }

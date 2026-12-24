@@ -2465,6 +2465,18 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 |---|---|---|
 | The requirement Links case table squeezes its columns at 1440 px in headless WebKit (S769) | Seen in the UI review of the manual result screens, outside that diff and not checked in Chrome: the columns of the linked case table wrap tightly with the added result column. No data is hidden. | receiver: 13.10.2-T6 (next change to these screens) |
 
+## Carried rows closed by S780 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Report scope `release` is not built (13.10.2-T4, S769) | `POST /v1/projects/{p}/authoring/reports` with `scope_kind` `release` answers 422 `unsupported_scope`: no source reads a release decision into a report. `manual_run` is built and names exactly one closed run. | receiver: 13.10.3 follow-up (decision binding) |
+
+## Carried rows closed by S778 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+|Tracker write consent upgrade/downgrade (S707)|T1 is read-only: Jira read:jira-work offline_access, Linear read, create_issue_enabled default false. The separate upgrade/downgrade consent of 13.10.4-T1.4 is not built.|13.10.4-T9|
+
 ## Carried rows closed by S779 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |

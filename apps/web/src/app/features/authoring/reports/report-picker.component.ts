@@ -15,7 +15,7 @@ import { HlmLabel } from '@evidgate/ui/label';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { ReportBuilderRoute } from './report-builder-route';
-import { BUILDER_IDS, type BuilderScope } from './report-builder.model';
+import { BUILDER_IDS, type PickerScope } from './report-builder.model';
 import { ReportPickerListComponent, type PickerCheck } from './report-picker-list.component';
 import { REPORT_PICKER_COPY, selectedCount } from './report-picker.copy';
 import { ReportPickerStore, ROOT_BRANCH } from './report-picker.store';
@@ -40,7 +40,7 @@ export class ReportPickerComponent {
   private readonly route = inject(ReportBuilderRoute);
   protected readonly store = inject(ReportPickerStore);
 
-  readonly scope = input.required<BuilderScope>();
+  readonly scope = input.required<PickerScope>();
   readonly error = input<string | null>(null);
   /** The visitor changed the selection. */
   readonly changed = output<void>();

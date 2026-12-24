@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Tenancy.IntegrationTests;
 
-/// <summary>The four builders as the module registers them, run through the snapshot builder the job uses.</summary>
+/// <summary>The builders as the module registers them, run through the snapshot builder the job uses.</summary>
 public sealed class ReportSectionRegistrationTests
 {
     private static ReportSectionRegistry Registry()
@@ -17,11 +17,11 @@ public sealed class ReportSectionRegistrationTests
     }
 
     [Fact]
-    public void Registry_ServesTheFourSectionIdsAndRefusesAnyOther()
+    public void Registry_ServesEverySectionIdAndRefusesAnyOther()
     {
         var registry = Registry();
 
-        registry.FirstUnsupported(ReportSectionFixture.AllSections).ShouldBeNull();
+        registry.FirstUnsupported([.. ReportSectionFixture.AllSections, ReportSectionIds.AutomatedResults]).ShouldBeNull();
         registry.FirstUnsupported(["test_plan", "release_components"]).ShouldBe(1);
     }
 
@@ -30,7 +30,7 @@ public sealed class ReportSectionRegistrationTests
     {
         var services = new ServiceCollection().AddReportSectionBuilders().AddReportSectionBuilders();
 
-        services.Count(descriptor => descriptor.ServiceType == typeof(IReportSectionBuilder)).ShouldBe(4);
+        services.Count(descriptor => descriptor.ServiceType == typeof(IReportSectionBuilder)).ShouldBe(5);
     }
 
     [Fact]

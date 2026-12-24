@@ -21,7 +21,7 @@ internal sealed class TraceabilitySectionBuilder : IReportSectionBuilder
         var unlinked = matrix.Cases.Where(matrix.IsUnlinked).ToList();
         var staleLinks = matrix.Links.Where(link => link.Stale).ToList();
 
-        return new JsonObject
+        var section = new JsonObject
         {
             ["title"] = labels.TraceabilityTitle,
             ["counts"] = new JsonObject
@@ -51,6 +51,8 @@ internal sealed class TraceabilitySectionBuilder : IReportSectionBuilder
             ["unlinked_cases"] = ReportJson.Array(unlinked.Select(testCase => (JsonNode?)ReportJson.CaseRef(testCase))),
             ["stale_links"] = ReportJson.Array(staleLinks.Select(link => (JsonNode?)StaleRow(link))),
         };
+        ReportJson.AddScopeNote(section, source, labels);
+        return section;
     }
 
     private static JsonObject RequirementRow(ReportRequirement requirement, TraceabilityMatrix matrix) => new()

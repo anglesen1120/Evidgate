@@ -102,6 +102,8 @@ internal static class AuthoringModule
         services.TryAddSingleton<ReportSectionRegistry>();
         services.AddReportSectionBuilders();
         services.TryAddScoped<TestReportSourceReader>();
+        services.TryAddScoped<ReleaseReportGate>();
+        services.TryAddScoped<ReleaseReportSourceReader>();
         services.TryAddScoped<TestReportStore>();
         services.TryAddScoped<TestReportShareStore>();
         services.TryAddSingleton<ReportShareResolver>();

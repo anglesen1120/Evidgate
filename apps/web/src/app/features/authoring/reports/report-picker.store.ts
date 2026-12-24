@@ -15,7 +15,7 @@ import { RETAINED_ROWS_CAP, retainKeysetRows } from '../../../shared/keyset-rete
 import { AuthoringDataService } from '../authoring-data.service';
 import { EMPTY_NODE_PAGE, readyNodePage, type AuthoringNodePage } from '../authoring-tree-page';
 import { advanceWindow, type KeysetWindow } from '../requirements/requirements-window';
-import type { BuilderScope } from './report-builder.model';
+import type { PickerScope } from './report-builder.model';
 import { nodeItems, requirementItems, topMostNodes } from './report-picker-items';
 
 /** The key of the root branch in the node branches. */
@@ -162,7 +162,7 @@ export const ReportPickerStore = signalStore(
       }
     }
 
-    const cancel = (scope: BuilderScope): void => {
+    const cancel = (scope: PickerScope): void => {
       store.io[scope].abort();
       store.io[scope] = new AbortController();
     };
@@ -184,7 +184,7 @@ export const ReportPickerStore = signalStore(
         reset(null);
       },
       /** Loads the first rows of a scope once; a scope that was loaded keeps its rows. */
-      ensure(scope: BuilderScope): void {
+      ensure(scope: PickerScope): void {
         if (scope === 'requirements') {
           if (store.requirementsStatus() === 'idle') void loadRequirements();
         } else if (!store.branches()[ROOT_BRANCH]) void loadNodes(ROOT_BRANCH);
@@ -212,17 +212,17 @@ export const ReportPickerStore = signalStore(
       setFilter(filter: string): void {
         patchState(store, { filter });
       },
-      selection(scope: BuilderScope): readonly string[] {
+      selection(scope: PickerScope): readonly string[] {
         return scope === 'requirements' ? store.requirementSelection() : store.nodeIds();
       },
-      clear(scope: BuilderScope): void {
+      clear(scope: PickerScope): void {
         patchState(
           store,
           scope === 'requirements' ? { requirementSelection: [] } : { nodeSelection: [] },
         );
       },
       /** The server no longer knows a selected item: drop the selection and read the list again. */
-      reload(scope: BuilderScope): void {
+      reload(scope: PickerScope): void {
         cancel(scope);
         if (scope === 'requirements') {
           patchState(store, {

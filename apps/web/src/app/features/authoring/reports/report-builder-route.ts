@@ -4,6 +4,9 @@ import { ActivatedRoute } from '@angular/router';
 import { SessionStore } from '../../../core/session/session.store';
 import { EDITOR_READ, EDITOR_WRITE } from '../editor/editor.model';
 
+/** A release report shows the release decision, so the server also asks for this grant. */
+const DECISION_READ = 'decision:read';
+
 export interface ReportScopeFacts {
   readonly orgId: string;
   readonly projectId: string;
@@ -21,6 +24,7 @@ export class ReportBuilderRoute {
   readonly manualRunId = computed(() => this.query().get('manual_run_id'));
   readonly canRead = computed(() => this.session.has(EDITOR_READ));
   readonly canWrite = computed(() => this.session.has(EDITOR_WRITE));
+  readonly canReportRelease = computed(() => this.session.has(DECISION_READ));
   readonly scope = computed<ReportScopeFacts | undefined>(
     () => {
       const orgId = this.session.currentOrg()?.id;

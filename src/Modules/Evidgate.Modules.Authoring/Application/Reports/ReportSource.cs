@@ -55,7 +55,42 @@ internal sealed record ReportBug(Guid CaseId, Guid ItemId, string Provider, stri
 internal sealed record ReportManualResult(Guid CaseId, string Status);
 
 /// <summary>The release decision a release-scoped report shows as recorded: <c>PASS</c>, <c>FAIL</c> or <c>INCONCLUSIVE</c> with its reason codes.</summary>
-internal sealed record ReportReleaseDecision(string Decision, IReadOnlyList<string> Reasons);
+internal sealed record ReportReleaseDecision(string Decision, IReadOnlyList<string> Reasons)
+{
+    /// <summary>The stored decision's id.</summary>
+    public Guid? Id { get; init; }
+}
+
+/// <summary>One automated case of a release component, with the worst outcome of its planned executions.</summary>
+/// <param name="CaseId">The catalogue case.</param>
+/// <param name="Name">The case's name; customer text.</param>
+/// <param name="Outcome">One of <c>ReportOutcomes</c>.</param>
+internal sealed record ReportAutomatedCase(Guid CaseId, string Name, string Outcome);
+
+/// <summary>
+/// One component of a release and what the run the release decision counted for it holds. <paramref name="RunId"/> and
+/// <paramref name="EvidenceRevision"/> are null when no run decision was used, and <paramref name="Cases"/> is then empty.
+/// </summary>
+/// <param name="Key">The component key.</param>
+/// <param name="Label">The build label, when the component names one.</param>
+/// <param name="Digest">The build digest, when the component pins one.</param>
+/// <param name="RunId">The counted run.</param>
+/// <param name="EvidenceRevision">The evidence revision the decision read.</param>
+/// <param name="Decision">The component's stored decision, or null.</param>
+/// <param name="Reasons">The component's stored reason codes.</param>
+/// <param name="Cases">The run's cases, by name then id.</param>
+internal sealed record ReportAutomatedComponent(
+    string Key,
+    string? Label,
+    string? Digest,
+    Guid? RunId,
+    int? EvidenceRevision,
+    string? Decision,
+    IReadOnlyList<string> Reasons,
+    IReadOnlyList<ReportAutomatedCase> Cases);
+
+/// <summary>A manual case linked to an automated case.</summary>
+internal sealed record ReportCaseLink(Guid TestCaseId, Guid ManualTestCaseId);
 
 /// <summary>
 /// Everything a section builder may read, taken at one point of the database: a plain value with no connection, clock
@@ -86,6 +121,12 @@ internal sealed record ReportSource(
 
     /// <summary>The bound release's recorded decision; null when none exists or aggregation is pending.</summary>
     internal ReportReleaseDecision? ReleaseDecision { get; init; }
+
+    /// <summary>A release's components in key order; empty for every other scope.</summary>
+    internal IReadOnlyList<ReportAutomatedComponent> Components { get; init; } = [];
+
+    /// <summary>The manual cases linked to the automated cases of <see cref="Components"/>, by automated case id.</summary>
+    internal IReadOnlyList<ReportCaseLink> CaseLinks { get; init; } = [];
 }
 
 /// <summary>

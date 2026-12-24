@@ -34,6 +34,8 @@
     <!-- The generation context reads an environment's current revision through this .Contracts project, never
          Orchestrator's tables (00 §5.5 C7, Architecture.Tests). -->
     <ProjectReference Include="..\Evidgate.Modules.Orchestrator.Contracts\Evidgate.Modules.Orchestrator.Contracts.csproj" />
+    <!-- A release report shows the release's stored decision, read through this .Contracts project only. -->
+    <ProjectReference Include="..\Evidgate.Modules.Policy.Contracts\Evidgate.Modules.Policy.Contracts.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\SharedKernel\Evidgate.BuildingBlocks.SharedKernel.csproj" />
     <!-- 13.1.1-T1.4: the read model runs on Dapper (C1) and the write model on EF Core, both through this block. -->
     <ProjectReference Include="..\..\BuildingBlocks\Persistence\Evidgate.BuildingBlocks.Persistence.csproj" />

@@ -116,12 +116,20 @@ public sealed partial class TrackerConnectionSchemaTests
     }
 
     [Fact]
-    public async Task Connection_AppRole_CannotMoveCreateIssueEnabledOrAnIdentityColumn()
+    public async Task Connection_AppRole_CannotEnableWritesWithoutTheScopeOrMoveAnIdentityColumn()
     {
         await using var world = await RequirementTestWorld.StartAsync(_fixture);
         var id = await LiveConnectionAsync(world);
 
-        foreach (var column in new[] { "create_issue_enabled = true", "provider = 'linear'", "project_id = project_id", "org_id = org_id" })
+        await using (var unscoped = await AppAsync(world))
+        {
+            var error = await unscoped.CaptureErrorAsync(
+                "update public.tracker_connection set create_issue_enabled = true where id = @id", ("id", id));
+            error.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+            error.ConstraintName.ShouldBe("tracker_connection_write_scope_check");
+        }
+
+        foreach (var column in new[] { "provider = 'linear'", "project_id = project_id", "org_id = org_id" })
         {
             await using var scope = await AppAsync(world);
             (await scope.CaptureErrorAsync($"update public.tracker_connection set {column} where id = @id", ("id", id)))
@@ -382,9 +390,9 @@ public sealed partial class TrackerConnectionSchemaTests
             }
         }
 
-        // Column-scoped: the state moves, the write opt-in and the identity do not.
+        // Column-scoped: the state and the write opt-in move, the identity does not.
         (await _fixture.ScalarAsync<bool>(database, ColumnUpdate("state"))).ShouldBeTrue();
-        (await _fixture.ScalarAsync<bool>(database, ColumnUpdate("create_issue_enabled"))).ShouldBeFalse();
+        (await _fixture.ScalarAsync<bool>(database, ColumnUpdate("create_issue_enabled"))).ShouldBeTrue();
         (await _fixture.ScalarAsync<bool>(database, ColumnUpdate("provider"))).ShouldBeFalse();
     }
 

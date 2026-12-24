@@ -57,7 +57,8 @@
           "source": "00 §2:60 + 03 §4.5:127",
           "basis": "explicit"
         },
-        { "permission": "suite:read", "source": "03 §4.5:123", "basis": "explicit" }
+        { "permission": "suite:read", "source": "03 §4.5:123", "basis": "explicit" },
+        { "permission": "tracker:create_issue", "source": "00 §2:60", "basis": "explicit" }
       ]
     },
     {
@@ -103,7 +104,8 @@
           "basis": "explicit"
         },
         { "permission": "suite:read", "source": "03 §4.5:123", "basis": "explicit" },
-        { "permission": "suite:write", "source": "03 §4.5:125", "basis": "explicit" }
+        { "permission": "suite:write", "source": "03 §4.5:125", "basis": "explicit" },
+        { "permission": "tracker:create_issue", "source": "00 §2:60", "basis": "explicit" }
       ]
     },
     {
@@ -190,7 +192,8 @@
         { "permission": "support:read", "source": "00 §2:60", "basis": "explicit" },
         { "permission": "usage:read", "source": "00 §9.3:370", "basis": "explicit" },
         { "permission": "webhook:read", "source": "00 §2:60", "basis": "explicit" },
-        { "permission": "webhook:write", "source": "00 §2:60", "basis": "explicit" }
+        { "permission": "webhook:write", "source": "00 §2:60", "basis": "explicit" },
+        { "permission": "tracker:create_issue", "source": "00 §2:60", "basis": "explicit" }
       ]
     },
     {
@@ -304,6 +307,7 @@
     "support:approve",
     "support:grant",
     "support:read",
+    "tracker:create_issue",
     "usage:read",
     "webhook:read",
     "webhook:write"
