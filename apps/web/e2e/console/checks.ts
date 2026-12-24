@@ -27,6 +27,8 @@ const NOT_TRANSLATED = [
   /Evidgate|Google Workspace|Microsoft Entra ID|OpenID Connect|Client ID|Tiếng Việt|English|ETag|UTC/g,
   /identity\.api_token|max_lifetime_days(: \d+)?/g,
   /signin\.(google|entra)|client_id: \S*|client_secret|\S+\.apps\.googleusercontent\.com/g,
+  /signin\.magic_link|default_enabled|mail\.provider|api_key|(provider: |sender: )?(Resend|resend|\S+@example\.test)/g,
+  /provider_refused|address_suppressed|configuration_changed/g,
   /ai\.spend|(small_model|large_model|daily_cap_micro)(: [\w-]+)?|provider_key|billing:write/g,
   /Anthropic|api\.example\.test|example-model-\w+|example drill|enabled|disabled|shadow/g,
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|…[0-9a-f]{4}/g,

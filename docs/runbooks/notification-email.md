@@ -17,28 +17,30 @@ Mail is off in every environment. While it is off, notification rows stay `pendi
 
 ## Settings (API and Worker, same values)
 
-| Setting | Value |
-|---|---|
-| `EVIDGATE__NOTIFICATIONS__EMAILENABLED` | `true` |
-| `EVIDGATE__NOTIFICATIONS__FROM` | `address` or `Name <address>` on the verified domain |
-| `EVIDGATE__NOTIFICATIONS__RESENDAPIKEY` | secret, **API and Worker** (the API sends the sign-in link), from the deployment's secret store; read at each send |
-| `EVIDGATE__NOTIFICATIONS__SUPPRESSIONPEPPER` | secret, `openssl rand -base64 32`; the boot fails without it |
-| `EVIDGATE__NOTIFICATIONS__RESENDWEBHOOKSECRET` | secret, the `whsec_…` value of the webhook; without it the webhook route answers 503 |
+| Setting                                        | Value                                                                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `EVIDGATE__NOTIFICATIONS__EMAILENABLED`        | `true`                                                                                                             |
+| `EVIDGATE__NOTIFICATIONS__FROM`                | `address` or `Name <address>` on the verified domain                                                               |
+| `EVIDGATE__NOTIFICATIONS__RESENDAPIKEY`        | secret, **API and Worker** (the API sends the sign-in link), from the deployment's secret store; read at each send |
+| `EVIDGATE__NOTIFICATIONS__SUPPRESSIONPEPPER`   | secret, `openssl rand -base64 32`; the boot fails without it                                                       |
+| `EVIDGATE__NOTIFICATIONS__RESENDWEBHOOKSECRET` | secret, the `whsec_…` value of the webhook; without it the webhook route answers 503                               |
 
 Restart API and Worker. A host that runs in `Development` never calls the provider: it captures messages in memory. The API needs outbound HTTPS to the provider.
 
 ## Provider settings published by staff
 
-The operator API can publish the sender and the provider key without a restart (`mail.provider` group on `/internal/operator/settings/mail.provider`; no screen exists yet). Once a key is published, every send takes the sender and the key from that one revision, and the deployment's `FROM` and `RESENDAPIKEY` are no longer used. Publishing does **not** turn mail on: `EMAILENABLED` still decides.
+Staff publish the sender and the provider key without a restart, in the operator console under **Customer sign-in and mail → Outgoing mail** (`mail.provider` group on `/internal/operator/settings/mail.provider`). The first publish needs the key, even when the deployment supplies one. Once a key is published, every send takes the sender and the key from that one revision, and the deployment's `FROM` and `RESENDAPIKEY` are no longer used. Publishing does **not** turn mail on: `EMAILENABLED` still decides.
 
-| Setting (API and Worker) | Value |
-|---|---|
+| Setting (API and Worker)                        | Value                                                                                   |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `EVIDGATE__NOTIFICATIONS__ALLOWEDSENDERDOMAINS` | comma-separated sending domains a published sender may use; empty refuses every publish |
-| `EVIDGATE__NOTIFICATIONS__DIAGNOSTICRECIPIENT` | the one address the mail test sends to; empty refuses the test |
+| `EVIDGATE__NOTIFICATIONS__DIAGNOSTICRECIPIENT`  | the one address the mail test sends to; empty refuses the test                          |
 
 - Every publish and every test needs an operator sign-in from the last 15 minutes.
 - ⚠️ **The key must have Full access to publish.** The check asks Resend for its [domain list](https://resend.com/docs/api-reference/domains/list-domains), the call that proves the sender domain is verified without sending anything, and a sending-only key is refused there with [`restricted_api_key`](https://resend.com/docs/api-reference/errors). A sending-only key can still be the deployment's `RESENDAPIKEY`. Not exercised against a live account.
 - A refused publish leaves the previous revision sending. The unused key is removed by the hourly secret sweep.
+- In the console, **Send test message** follows the result by itself for about 30 seconds, then waits for **Check now**. It never shows the recipient. Leaving the screen loses the test's id, so look in the diagnostic mailbox instead.
+- The same screen holds **Email sign-in link default** (`signin.magic_link`): it decides only what organizations created after publishing start with.
 - Mail test: `POST /internal/operator/mail/diagnostics` with `If-Match` set to the revision read from the settings view, then `GET .../{id}`. States: `queued`, `provider_accepted` (the provider took it; this is not proof of delivery), `failed` (with `failure_code`), `suppressed`. At most 3 tests per hour for the whole platform. A test queued under a revision that has since changed ends `failed` / `configuration_changed`.
 
 ## Sign-in link mail

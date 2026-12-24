@@ -86,12 +86,21 @@ export class OperatorApi {
     method: 'GET' | 'POST' | 'PUT',
     path: string,
     read: Read<T>,
-    options: { readonly body?: unknown; readonly etag?: string } = {},
+    options: {
+      readonly body?: unknown;
+      readonly etag?: string;
+      /** The key of one confirmed change; the server does it once however often it is sent. */
+      readonly idempotencyKey?: string;
+    } = {},
   ): Promise<{ readonly value: T; readonly etag: string | null }> {
+    const { etag, idempotencyKey } = options;
     const response = await this.send(
       this.http.request<unknown>(method, `${BASE}${path}`, {
         body: options.body,
-        headers: options.etag === undefined ? {} : { 'If-Match': options.etag },
+        headers: {
+          ...(etag === undefined ? {} : { 'If-Match': etag }),
+          ...(idempotencyKey === undefined ? {} : { 'Idempotency-Key': idempotencyKey }),
+        },
         observe: 'response',
         timeout: TIMEOUT_MS,
       }),

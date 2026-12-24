@@ -1,0 +1,38 @@
+<div class="grid gap-(--eg-space-5)">
+  <app-page-header [title]="title" [description]="description" />
+
+  @let screen = catalog.screen(); @switch (screen.status) { @case ('loading') {
+  <app-loading-pattern [layout]="'form'" [busy]="true" />
+  } @case ('failed') {
+  <ops-load-failure [error]="screen.error" (retry)="catalog.load()" (back)="backToSettings()" />
+  } @case ('ready') {
+  <ops-plan-notices />
+  @if (assigned(); as assigned) {
+  <ops-banner
+    [tone]="'success'"
+    [announce]="'status'"
+    [heading]="assignedHeading"
+    [takesFocus]="true"
+  >
+    <p class="m-0">{{ assigned.body }}</p>
+    <p class="m-0 text-xs">
+      <span i18n="@@console.plans.effective">In effect from</span>
+      <app-absolute-time class="ms-(--eg-space-2)" [value]="assigned.effectiveAt" />
+    </p>
+  </ops-banner>
+  } @if (assignment.notice()?.kind === 'changed') {
+  <ops-banner [tone]="'warning'" [heading]="changedHeading" [takesFocus]="true">
+    <p class="m-0" i18n="@@console.plans.changed-body">
+      Nothing was changed. The assignment was read again from the server.
+    </p>
+  </ops-banner>
+  }
+  <ops-plan-catalog />
+  <div
+    class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-(--eg-space-5)"
+  >
+    <ops-publish-plan />
+    <ops-assignment-card />
+  </div>
+  } }
+</div>

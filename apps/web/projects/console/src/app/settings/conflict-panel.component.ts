@@ -7,7 +7,7 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import { BannerComponent } from '../ui/banner.component';
 import { SECRET_DROPPED } from '../ui/secret-field.component';
-import { inForce, shownValue } from './settings-group';
+import { editableFields, inForce, shownDraft, shownValue } from './settings-group';
 import type { SettingsStore } from './settings.store';
 
 const REFUSED = {
@@ -125,10 +125,10 @@ export class ConflictPanelComponent {
     const store = this.store();
     const draft = store.draft();
     const view = store.current()?.view;
-    return store.group.fields.map((field) => ({
+    return editableFields(store.group).map((field) => ({
       name: field.name,
       label: field.rowLabel ?? field.label,
-      yours: escapeFormatChars(draft[field.name] ?? ''),
+      yours: shownDraft(field, draft[field.name] ?? ''),
       current: shownValue(field, inForce(view, field.name)),
     }));
   });
