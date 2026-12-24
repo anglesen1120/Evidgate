@@ -89,6 +89,13 @@ export class ReportBuilderFormComponent {
     const status = this.manualRun.status();
     return status === 'none' || status === 'ready' ? '' : REPORT_RUN_WORDS[status];
   });
+  /** A still-open run is closed on its own page, so the refusal leads there. */
+  protected readonly openRunLink = computed(() => {
+    const runId = this.manualRun.runId();
+    return this.manualRun.status() === 'open' && runId
+      ? this.route.commands('manual-runs', runId)
+      : null;
+  });
   protected readonly sections = REPORT_SECTIONS;
   protected readonly sectionLabels: Readonly<Record<ReportSection, string>> = {
     test_plan: copy.testPlan,

@@ -79,6 +79,18 @@ describe('ReportBuilderPage for one manual run', () => {
     expect(reports.createReport).not.toHaveBeenCalled();
   });
 
+  it('leads from a still-open run back to its page', async () => {
+    const { advance } = await setupBuilder({
+      url: url(RUN),
+      manualRun: () => Promise.resolve(run({ state: 'open' })),
+    });
+    await advance(0);
+
+    expect(document.querySelector('[data-run-back]')?.getAttribute('href')).toMatch(
+      new RegExp(`/projects/[^/]+/authoring/manual-runs/${RUN}$`),
+    );
+  });
+
   it.each(['not-a-run', ''])('reads nothing for the malformed id "%s"', async (runId) => {
     const { page, manualRuns, advance } = await setupBuilder({ url: url(runId) });
     await advance(0);

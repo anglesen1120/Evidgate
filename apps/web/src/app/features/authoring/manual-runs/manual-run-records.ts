@@ -84,6 +84,8 @@ function applySaved(host: RecordHost, view: ManualRunCaseView, result: ManualRes
   });
   host.setDraft(view.runCaseId, null);
   host.files.clear(view.runCaseId);
+  // A page read that started before this save must not put the older result back.
+  host.io.refreshAbort?.abort();
   host.say({ kind: 'saved', status: result.status, notExecuted: counts.not_executed });
 }
 
@@ -99,7 +101,7 @@ function handleFailure(
     host.say({ kind: 'unknown' });
     return;
   }
-  host.io.frozen = null;
+  host.io.frozen.delete(view.runCaseId);
   host.setIntent(view.runCaseId, refused);
   host.say({ kind: 'refused' });
   if (isRunClosed(error)) {
@@ -129,7 +131,7 @@ async function deliver(
     const result = await host.data.record(runId, body, key, abort.signal);
     if (abort.signal.aborted) return;
     host.io.recordAbort = null;
-    host.io.frozen = null;
+    host.io.frozen.delete(view.runCaseId);
     applySaved(host, view, result);
   } catch (error) {
     if (abort.signal.aborted) return;
@@ -165,16 +167,16 @@ function record(host: RecordHost, status: ResultStatus): void {
   if (blocked(host, view, draft) !== null) return;
   const body = recordBody(view.runCaseId, status, draft.note, host.files.readyIds(view.runCaseId));
   const key = createIntent().idempotencyKey;
-  host.io.frozen = { runCaseId: view.runCaseId, key, body };
+  host.io.frozen.set(view.runCaseId, { runCaseId: view.runCaseId, key, body });
   void deliver(host, runId, view, status, key, body);
 }
 
 function retry(host: RecordHost): void {
   const runId = host.runId();
   const view = host.activeCase();
-  const frozen = host.io.frozen;
-  if (runId === null || view === null || frozen === null) return;
-  if (frozen.runCaseId !== view.runCaseId || host.readOnly()) return;
+  const frozen = view === null ? undefined : host.io.frozen.get(view.runCaseId);
+  if (runId === null || view === null || frozen === undefined) return;
+  if (host.readOnly()) return;
   if (host.io.recordAbort !== null) {
     host.say({ kind: 'still-saving' });
     return;
@@ -186,10 +188,12 @@ function retry(host: RecordHost): void {
 async function reread(host: RecordHost): Promise<void> {
   const view = host.activeCase();
   if (view === null) return;
-  if (host.draftStates()[view.runCaseId]?.intent?.state !== 'unknown') return;
+  const intent = host.draftStates()[view.runCaseId]?.intent;
+  const conflict = intent?.state === 'refused' && isIdempotencyConflict(intent.error);
+  if (intent?.state !== 'unknown' && !conflict) return;
   const ok = await host.refreshCurrentPage();
   if (!ok) return;
-  if (host.io.frozen?.runCaseId === view.runCaseId) host.io.frozen = null;
+  host.io.frozen.delete(view.runCaseId);
   host.setIntent(view.runCaseId, null);
 }
 

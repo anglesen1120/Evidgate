@@ -318,4 +318,133 @@ describe('ManualRunStore', () => {
     store.record('passed');
     expect(data.record).not.toHaveBeenCalled();
   });
+
+  it('refuses a bind rejected with 404 without losing access, and allows another bind', async () => {
+    const { store, data } = setup();
+    data.get.mockResolvedValue(detail([row(1)]));
+    data.bind
+      .mockRejectedValueOnce(apiError({ kind: 'not_found', status: 404, code: 'not_found' }))
+      .mockResolvedValueOnce({ run_id: 'r1', release_id: 'rel-1' });
+    await store.open('r1', 1);
+
+    const refused = await store.bind('rel-1');
+    expect(refused).toEqual(expect.objectContaining({ kind: 'refused' }));
+    expect(store.lost()).toBe(false);
+    expect(store.readOnlyReason()).toBeNull();
+
+    const bound = await store.bind('rel-1');
+    expect(bound).toEqual({ kind: 'bound', releaseId: 'rel-1' });
+    expect(store.header()?.releaseId).toBe('rel-1');
+  });
+
+  it('keeps each case frozen request: recording case B leaves case A same-key retry intact', async () => {
+    const { store, data } = setup();
+    data.get.mockResolvedValue(detail([row(1), row(2)]));
+    const base = (body: { run_case_id: string; status: ManualResultDto['status'] }) => ({
+      ...result(body.status),
+      run_case_id: body.run_case_id,
+    });
+    data.record
+      .mockRejectedValueOnce(apiError({ kind: 'network', status: 0, code: 'network' }))
+      .mockImplementation(
+        (_runId: string, body: { run_case_id: string; status: ManualResultDto['status'] }) =>
+          Promise.resolve(base(body)),
+      );
+    await store.open('r1', 1);
+
+    store.setNote('A note');
+    store.record('passed');
+    await vi.waitFor(() => expect(store.draftStates()['rc-1']?.intent?.state).toBe('unknown'));
+
+    store.select(2);
+    store.setNote('B note');
+    store.record('failed');
+    await vi.waitFor(() => expect(store.cases()[2]?.latestResult?.status).toBe('failed'));
+    expect(store.draftStates()['rc-2']?.intent ?? null).toBeNull();
+
+    store.select(1);
+    store.retry();
+    await vi.waitFor(() => expect(store.cases()[1]?.latestResult?.status).toBe('passed'));
+
+    expect(data.record).toHaveBeenCalledTimes(3);
+    const first = data.record.mock.calls[0];
+    const second = data.record.mock.calls[1];
+    const third = data.record.mock.calls[2];
+    expect(second?.[1]).toEqual(expect.objectContaining({ run_case_id: 'rc-2', note: 'B note' }));
+    expect(second?.[2]).not.toBe(first?.[2]);
+    expect(third?.[1]).toEqual(first?.[1]);
+    expect(third?.[2]).toBe(first?.[2]);
+    expect(store.draftStates()['rc-1']?.intent ?? null).toBeNull();
+  });
+
+  it('re-reads on a refused idempotency conflict and clears the refusal after the read', async () => {
+    const { store, data } = setup();
+    data.get.mockResolvedValue(detail([row(1)]));
+    data.record.mockRejectedValueOnce(
+      apiError({ kind: 'idempotency_conflict', status: 409, code: 'idempotency_conflict' }),
+    );
+    await store.open('r1', 1);
+
+    store.record('passed');
+    await vi.waitFor(() => expect(store.activeDraft()?.intent?.state).toBe('refused'));
+    expect(store.activeDraft()?.intent?.error?.code).toBe('idempotency_conflict');
+
+    await vi.waitFor(() => expect(data.get.mock.calls.length).toBeGreaterThanOrEqual(2));
+    const before = data.get.mock.calls.length;
+    await store.reread();
+
+    expect(data.get).toHaveBeenCalledTimes(before + 1);
+    expect(store.activeDraft()?.intent).toBeNull();
+  });
+
+  it('drops a slow refresh answer that lands after a newer saved result', async () => {
+    const { store, data } = setup();
+    const slow = deferred<ManualRunDetailDto>();
+    data.get.mockResolvedValueOnce(detail([row(1)])).mockReturnValueOnce(slow.promise);
+    data.record.mockResolvedValue(result('passed'));
+    await store.open('r1', 1);
+
+    const refreshing = store.refreshCase();
+    await vi.waitFor(() => expect(data.get).toHaveBeenCalledTimes(2));
+    store.record('passed');
+    await vi.waitFor(() => expect(store.activeCase()?.latestResult?.status).toBe('passed'));
+    expect(store.counts().passed).toBe(1);
+
+    slow.resolve(detail([row(1)]));
+    await refreshing;
+
+    expect(store.activeCase()?.latestResult?.status).toBe('passed');
+    expect(store.counts().passed).toBe(1);
+    expect(store.header()?.counts.passed).toBe(1);
+  });
+
+  it('never says someone else closed the run when an upload echoes this own close', async () => {
+    const { store, data } = setup();
+    data.get
+      .mockResolvedValueOnce(detail([row(1)]))
+      .mockResolvedValue(detail([row(1)], { state: 'closed', closedAt: '2026-12-20T11:00:00Z' }));
+    const pending = deferred<never>();
+    data.requestUpload.mockReturnValue(pending.promise);
+    await store.open('r1', 1);
+
+    store.files.add('rc-1', [
+      new File([new Uint8Array([1, 2, 3])], 'shot.png', { type: 'image/png' }),
+    ]);
+    await vi.waitFor(() => expect(data.requestUpload).toHaveBeenCalled());
+    store.onClosed({
+      run_id: 'r1',
+      manual_evidence_revision_id: 'rev-1',
+      release_id: 'rel-1',
+      content_hash: 'hash-1',
+      case_count: 1,
+      without_result_count: 1,
+    });
+    pending.reject(apiError({ kind: 'conflict', status: 409, code: 'manual_run_closed' }));
+
+    await vi.waitFor(() => expect(store.files.files('rc-1')[0]?.phase).toBe('unavailable'));
+    expect(store.header()?.state).toBe('closed');
+    expect(store.closedByOther()).toBe(false);
+    expect(store.announcement()).toEqual({ kind: 'closed' });
+    expect(store.readOnlyReason()).toBe('closed');
+  });
 });

@@ -15,6 +15,7 @@ import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { AuthoringDataService } from '../authoring-data.service';
 import { ManualRunCreatePage } from './manual-run-create.page';
+import { deferred } from './manual-run.testing';
 
 const BASE = '/orgs/o1/projects/p1/authoring/manual-runs';
 const RELEASE = '0b1f3c2a-9d4e-4a7b-8c11-2f6d5e8a9c10';
@@ -282,6 +283,50 @@ describe('ManualRunCreatePage', () => {
     expect(page.words()).toContain('Check the run list before starting again.');
     expect(page.find('[data-check-list] a')?.getAttribute('href')).toBe(BASE);
     expect(page.find('#manual-run-unknown-retry')).toBeNull();
+  });
+
+  it('locks the form while a create is in flight so Retry resends the same key and body', async () => {
+    const page = await setup({ url: `${BASE}/new?node_id=n1` });
+    const pending = deferred<ManualRunCreatedDto>();
+    page.runs.create.mockReturnValueOnce(pending.promise).mockResolvedValueOnce(created);
+    await named(page);
+    await page.click('[data-start]');
+
+    const name = page.find<HTMLInputElement>('#manual-run-name');
+    const build = page.find<HTMLInputElement>('#manual-run-build');
+    expect(name?.readOnly).toBe(true);
+    expect(build?.readOnly).toBe(true);
+    expect(page.find<HTMLButtonElement>('#manual-run-mode')?.disabled).toBe(true);
+    await page.type('#manual-run-name', 'Changed');
+    await page.click('#report-pick-n1');
+    await page.type('#manual-run-build', '9.9.9');
+
+    pending.reject(refused({ kind: 'network', status: 0, code: 'network_error', retryable: true }));
+    await page.settle();
+    await page.click('#manual-run-unknown-retry');
+
+    expect(page.runs.create).toHaveBeenCalledTimes(2);
+    expect(page.runs.create.mock.calls[1]?.[2]).toBe(page.runs.create.mock.calls[0]?.[2]);
+    expect(page.runs.create.mock.calls[1]?.[1]).toEqual(page.runs.create.mock.calls[0]?.[1]);
+    expect(page.runs.create.mock.calls[1]?.[1]).toMatchObject({
+      name: 'Sprint 12',
+      build_label: '1.4.0',
+      selection: { feature_node_id: 'n1' },
+    });
+  });
+
+  it('shows the release-not-active words for a 422 release_not_active refusal', async () => {
+    const page = await setup({ url: `${BASE}/new?node_id=n1` });
+    page.runs.create.mockRejectedValue(
+      refused({ kind: 'validation', status: 422, code: 'release_not_active', details: [] }),
+    );
+    await named(page);
+    await page.type('#manual-run-release', RELEASE);
+    await page.click('[data-start]');
+    await page.click('[data-start]');
+
+    expect(page.words()).toContain('This release is not active. Choose an active release.');
+    expect(page.words()).not.toContain('The server refused this value.');
   });
 
   it('refuses the 51st requirement in words and leaves it unticked', async () => {

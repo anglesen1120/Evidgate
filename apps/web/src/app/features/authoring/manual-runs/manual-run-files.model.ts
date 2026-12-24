@@ -125,6 +125,8 @@ export function isExpired(job: UploadJob, now = Date.now()): boolean {
 
 /** Maps an upload refusal to its problem; null when the error is not a definitive refusal. */
 export function refusalOf(error: ApiError): FileProblem | null {
+  // The contract answers a used-up quota with 429; it must not read as a rate limit.
+  if (error.code === 'quota_exceeded') return problemOf('quota', error.code);
   if (error.kind === 'payload_too_large' || error.status === 413) {
     return problemOf('too_large', error.code);
   }

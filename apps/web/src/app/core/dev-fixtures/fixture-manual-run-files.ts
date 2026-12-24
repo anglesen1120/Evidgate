@@ -90,7 +90,7 @@ function artifactFor(
   };
   state.artifacts.set(artifactId, artifact);
   const answer: StoredAnswer = {
-    status: 201,
+    status: 200,
     body: {
       artifact_id: artifactId,
       object_key: `manual-run/${runId}/${artifactId}`,
@@ -124,10 +124,10 @@ function uploadBodyRefusal(
   }
   const kind = body['kind'];
   const mediaType = typeof body['media_type'] === 'string' ? body['media_type'].toLowerCase() : '';
-  if (
-    (kind !== 'screenshot' && kind !== 'video' && kind !== 'trace') ||
-    !mediaAllowed(kind, mediaType)
-  ) {
+  if (kind !== 'screenshot' && kind !== 'video' && kind !== 'trace') {
+    return refuse(request, operation, 422, 'kind_unknown');
+  }
+  if (!mediaAllowed(kind, mediaType)) {
     return invalidField(request, operation, '/media_type', 'media_type_not_allowed');
   }
   const bytes = body['bytes'];

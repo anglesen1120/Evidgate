@@ -127,7 +127,7 @@ function appendResult(state: ManualRunState, run: RunRecord, input: ResultInput)
   for (const artifact of artifacts) artifact.usedByResultId = resultId;
   runCase.history.push(result);
   runCase.result = result;
-  return { status: 200, body: result };
+  return { status: 201, body: result };
 }
 
 function variantRefusal(

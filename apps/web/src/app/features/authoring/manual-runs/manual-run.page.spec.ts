@@ -176,6 +176,55 @@ describe('ManualRunPage', () => {
     expect(query(root, 'app-manual-run-case-view h2').textContent).toContain('<img');
   });
 
+  it.each([
+    ['an open run', ALL, 'open'],
+    ['a reader', ['authoring:read'], 'open'],
+    ['a closed run', ALL, 'closed'],
+  ] as const)('lands on the page title when entering as %s', async (_case, permissions, state) => {
+    const { root } = await open(permissions, state);
+
+    expect(document.activeElement).toBe(query(root, 'h1'));
+  });
+
+  it('moves focus to the closed notice when a bind finds the run closed', async () => {
+    const { data, root } = await open();
+    data.bind.mockRejectedValue(
+      apiRequestError({ kind: 'conflict', status: 409, code: 'manual_run_closed' }),
+    );
+    data.get.mockResolvedValue(detail('closed'));
+    query<HTMLButtonElement>(root, '[data-change-release]').click();
+    await settle();
+    const field = query<HTMLInputElement>(document, '#manual-run-bind-release');
+    field.value = '0192f3a0-0000-7000-8000-000000000001';
+    field.dispatchEvent(new Event('input'));
+    await settle();
+
+    query<HTMLButtonElement>(document, '[data-bind-confirm]').click();
+    await vi.waitFor(() => expect(document.querySelector('[data-bind-dialog]')).toBeNull());
+    await settle();
+
+    expect(document.activeElement).toBe(query(root, '[data-closed-by-other]'));
+  });
+
+  it.each([
+    ['unreachable', apiRequestError({ kind: 'network', status: 0 }), 'app-error-pattern'],
+    [
+      'rate limited',
+      apiRequestError({ kind: 'rate_limited', status: 429, retryAfterSeconds: 30 }),
+      'app-retry-after',
+    ],
+  ])('says a first summary read that is %s failed, not a refresh', async (_case, error, panel) => {
+    const { data, root } = await open();
+    data.summary.mockRejectedValue(error);
+
+    await TestBed.inject(Router).navigateByUrl('/manual-runs/r1?view=summary');
+    await settle();
+
+    const summary = query(root, 'app-manual-run-summary');
+    expect(summary.querySelector(panel)).not.toBeNull();
+    expect(summary.textContent).not.toContain('Could not refresh');
+  });
+
   it('moves focus to the case heading on J and to the note on N', async () => {
     const { root } = await open();
 

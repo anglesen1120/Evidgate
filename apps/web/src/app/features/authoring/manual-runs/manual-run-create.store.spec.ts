@@ -21,16 +21,14 @@ const CREATED: ManualRunCreatedDto = {
 
 function setup() {
   const data = { create: vi.fn(), getEnvironmentRevision: vi.fn() };
+  const reads = { listManualCases: vi.fn(), listTree: vi.fn() };
   TestBed.configureTestingModule({
     providers: [
       ManualRunCreateStore,
       { provide: ManualRunsDataService, useValue: data },
       { provide: ReleasesDataService, useValue: { get: vi.fn() } },
       { provide: RequirementsDataService, useValue: { getRequirement: vi.fn() } },
-      {
-        provide: AuthoringReadsService,
-        useValue: { listManualCases: vi.fn(), listTree: vi.fn() },
-      },
+      { provide: AuthoringReadsService, useValue: reads },
       { provide: SessionStore, useValue: { onSessionEnd: () => () => undefined } },
     ],
   });
@@ -38,7 +36,7 @@ function setup() {
   store.open('p1');
   store.patch({ name: 'Sprint 12', buildLabel: '1.4.0', mode: 'cases' });
   store.toggleCase('c1', true);
-  return { store, data };
+  return { store, data, reads };
 }
 
 describe('ManualRunCreateStore', () => {
@@ -89,6 +87,62 @@ describe('ManualRunCreateStore', () => {
     expect(data.create).toHaveBeenCalledTimes(2);
     expect(data.create.mock.calls[1]?.[2]).toBe(data.create.mock.calls[0]?.[2]);
     expect(data.create.mock.calls[1]?.[1]).toEqual(data.create.mock.calls[0]?.[1]);
+  });
+
+  it('ignores form edits while a create is in flight, so Retry resends the same key and body', async () => {
+    const { store, data } = setup();
+    const pending = deferred<ManualRunCreatedDto>();
+    data.create
+      .mockReturnValueOnce(pending.promise)
+      .mockRejectedValueOnce(
+        apiRequestError({ kind: 'timeout', status: 0, code: 'request_timeout', retryable: true }),
+      )
+      .mockResolvedValueOnce(CREATED);
+    const first = store.submit({ caseIds: ['c1'] });
+    expect(store.busy()).toBe(true);
+    store.patch({ name: 'Changed', buildLabel: '9.9.9', mode: 'feature_node' });
+    store.toggleCase('c2', true);
+    store.clearCases();
+    store.selectionChanged();
+    expect(store.draft()).toMatchObject({ name: 'Sprint 12', buildLabel: '1.4.0', mode: 'cases' });
+    pending.reject(
+      apiRequestError({ kind: 'timeout', status: 0, code: 'request_timeout', retryable: true }),
+    );
+    await expect(first).resolves.toBeNull();
+    expect(store.submitState()).toBe('unknown');
+    await expect(store.submit({ caseIds: ['c1'] })).resolves.toBeNull();
+    await expect(store.submit({ caseIds: ['c1'] })).resolves.toMatchObject({ runId: 'r1' });
+    expect(data.create.mock.calls[2]?.[2]).toBe(data.create.mock.calls[0]?.[2]);
+    expect(data.create.mock.calls[2]?.[1]).toEqual(data.create.mock.calls[0]?.[1]);
+  });
+
+  it('does not append the old query rows when Load more is pressed during the search pause', async () => {
+    vi.useFakeTimers();
+    try {
+      const { store, reads } = setup();
+      const row = (id: string) => ({
+        case_id: id,
+        code: id,
+        title: id,
+        priority: 'high' as const,
+      });
+      reads.listManualCases
+        .mockResolvedValueOnce({ items: [row('c1')], next_cursor: 'cur-1' })
+        .mockResolvedValueOnce({ items: [row('c9')], next_cursor: null });
+      await store.loadCases();
+      expect(store.caseHasMore()).toBe(true);
+      store.setQuery('checkout');
+      await store.loadMore();
+      expect(reads.listManualCases).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(reads.listManualCases).toHaveBeenCalledTimes(2);
+      expect(reads.listManualCases.mock.calls[1]?.[1]).toMatchObject({ q: 'checkout' });
+      expect(reads.listManualCases.mock.calls[1]?.[1]).not.toHaveProperty('cursor');
+      expect(store.caseItems().map((item) => item.case_id)).toEqual(['c9']);
+      expect(store.caseHasMore()).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps the draft and mints a new key after a definitive refusal', async () => {

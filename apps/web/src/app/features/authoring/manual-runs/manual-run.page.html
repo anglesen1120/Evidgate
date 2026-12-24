@@ -107,7 +107,8 @@
             (retry)="store.retryPages()"
           />
           <div
-            class="grid min-w-0 content-start gap-(--eg-space-5) [&_*]:scroll-mb-48"
+            appClearOfResultBar
+            class="grid min-w-0 content-start gap-(--eg-space-5)"
             data-case-column
             [class.max-md:hidden]="!caseOpen()"
           >
@@ -171,7 +172,7 @@
               }
             }
             <div
-              class="sticky bottom-0 z-[var(--eg-z-sticky)] border-t border-border bg-(--eg-surface) py-(--eg-space-3)"
+              class="bottom-0 z-[var(--eg-z-sticky)] border-t border-border bg-(--eg-surface) py-(--eg-space-3) [@media(min-height:28rem)]:sticky"
               data-bar
             >
               <app-manual-run-result-bar

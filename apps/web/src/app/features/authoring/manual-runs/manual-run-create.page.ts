@@ -141,8 +141,8 @@ export class ManualRunCreatePage {
       id: IDS.release,
       label: MANUAL_RUN_CREATE_COPY.releaseId,
       error: () =>
-        textFieldWords(this.store.fieldErrors().releaseId, '', 0) ??
-        refusedAt(this.store.failure(), 'release'),
+        refusedAt(this.store.failure(), 'release') ??
+        textFieldWords(this.store.fieldErrors().releaseId, '', 0),
     },
   ]);
   protected readonly fields = this.fieldsByName();

@@ -11,6 +11,7 @@ import {
   invalidField,
   isUuid,
   readCreateFields,
+  releaseNotActive,
   releaseRefusal,
   withVariantLatency,
   type CreateFields,
@@ -98,7 +99,7 @@ export function handleCreate(
   operation: string,
 ): FixtureEntry {
   if (variant === 'invalid') {
-    return invalidField(request, operation, '/selection', 'empty_or_large');
+    return invalidField(request, operation, '/selection', 'no_approved_case');
   }
   const common = commonRefusal(request, operation, variant);
   if (common !== undefined) return common;
@@ -128,9 +129,7 @@ export function handleClose(
   const common = commonRefusal(request, operation, variant);
   if (common !== undefined) return common;
   if (run.state === 'open') {
-    if (run.releaseId === MANUAL_RELEASE_DRAFT) {
-      return invalidField(request, operation, '/release_id', 'release_not_active');
-    }
+    if (run.releaseId === MANUAL_RELEASE_DRAFT) return releaseNotActive(request, operation);
     if (run.releaseId === MANUAL_RELEASE_UNKNOWN)
       return refuse(request, operation, 404, 'not_found');
     if (run.releaseId === MANUAL_RELEASE_UNREADABLE)

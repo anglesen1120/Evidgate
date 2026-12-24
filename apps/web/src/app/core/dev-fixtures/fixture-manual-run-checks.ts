@@ -73,7 +73,9 @@ function selectCases(
   operation: string,
   cases: readonly unknown[],
 ): SelectionOutcome | FixtureEntry {
-  if (cases.length < 1 || cases.length > CASE_MAX || !cases.every(isUuid)) {
+  if (cases.length > CASE_MAX)
+    return invalidField(request, operation, '/selection', 'too_many_cases');
+  if (cases.length < 1 || !cases.every(isUuid)) {
     return invalidField(request, operation, '/selection/case_ids', 'out_of_range');
   }
   const taken: string[] = [];
@@ -86,7 +88,7 @@ function selectCases(
     else if (state === 'retired') retired += 1;
     else notApproved += 1;
   }
-  if (taken.length === 0) return invalidField(request, operation, '/selection', 'empty');
+  if (taken.length === 0) return invalidField(request, operation, '/selection', 'no_approved_case');
   return { taken, retired, notApproved };
 }
 
@@ -130,14 +132,17 @@ function resolveSelection(
   return invalidField(request, operation, '/selection', 'invalid');
 }
 
+/** The 422 the server answers for a draft release on create, bind and close: its own code, no detail. */
+export function releaseNotActive(request: HttpRequest<unknown>, operation: string): FixtureEntry {
+  return refuse(request, operation, 422, 'release_not_active');
+}
+
 export function releaseRefusal(
   request: HttpRequest<unknown>,
   operation: string,
   releaseId: string,
 ): FixtureEntry | undefined {
-  if (releaseId === MANUAL_RELEASE_DRAFT) {
-    return invalidField(request, operation, '/release_id', 'release_not_active');
-  }
+  if (releaseId === MANUAL_RELEASE_DRAFT) return releaseNotActive(request, operation);
   if (releaseId === MANUAL_RELEASE_UNKNOWN) return refuse(request, operation, 404, 'not_found');
   if (releaseId === MANUAL_RELEASE_UNREADABLE) return refuse(request, operation, 403, 'forbidden');
   if (releaseId !== MANUAL_RELEASE_ACTIVE && releaseId !== RELEASE_ACTIVE_SECOND) {

@@ -1,6 +1,11 @@
 <div class="grid min-w-0 gap-(--eg-space-2)">
   <label hlmLabel for="manual-run-mode">{{ copy.mode }}</label>
-  <hlm-select [value]="mode()" [itemToString]="modeLabel" (valueChange)="chooseMode($event)">
+  <hlm-select
+    [value]="mode()"
+    [disabled]="locked()"
+    [itemToString]="modeLabel"
+    (valueChange)="chooseMode($event)"
+  >
     <hlm-select-trigger class="min-h-(--eg-control-touch) w-full" [buttonId]="'manual-run-mode'">
       <hlm-select-value />
     </hlm-select-trigger>
@@ -38,7 +43,7 @@
           data-clear
           [variant]="'ghost'"
           class="min-h-(--eg-control-touch)"
-          [attr.aria-disabled]="picker.requirementSelection().length === 0"
+          [attr.aria-disabled]="locked() || picker.requirementSelection().length === 0"
           (click)="clearRequirements()"
         >
           {{ clearLabel }}

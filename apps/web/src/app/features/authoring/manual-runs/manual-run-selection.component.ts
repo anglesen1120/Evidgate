@@ -64,6 +64,8 @@ export class ManualRunSelectionComponent {
   readonly error = input<string | null>(null);
   /** The id of the group the form's error summary links to. */
   readonly groupId = input.required<string>();
+  /** A create is in flight: the choices cannot change until it is answered. */
+  readonly locked = input(false);
   readonly modeChange = output<SelectionMode>();
   /** A node or requirement choice changed. */
   readonly changed = output<void>();
@@ -127,12 +129,13 @@ export class ManualRunSelectionComponent {
 
   protected chooseMode(value: unknown): void {
     if (value !== 'feature_node' && value !== 'requirements' && value !== 'cases') return;
-    if (value === this.mode()) return;
+    if (this.locked() || value === this.mode()) return;
     this.limitRefused.set(false);
     this.modeChange.emit(value);
   }
 
   protected check(choice: PickerCheck): void {
+    if (this.locked()) return;
     if (this.isRequirements()) this.checkRequirement(choice);
     else this.checkNode(choice);
   }
@@ -162,7 +165,7 @@ export class ManualRunSelectionComponent {
   }
 
   protected clearRequirements(): void {
-    if (this.picker.requirementSelection().length === 0) return;
+    if (this.locked() || this.picker.requirementSelection().length === 0) return;
     this.limitRefused.set(false);
     this.picker.clear('requirements');
     this.changed.emit();

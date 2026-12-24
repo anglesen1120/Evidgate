@@ -65,7 +65,7 @@ export interface PageEntry {
   readonly limit: number;
 }
 
-/** The one frozen record intent of the page (one press = one intent). */
+/** One frozen record intent (one press = one intent); the page keeps one per run case. */
 export interface FrozenRecord {
   readonly runCaseId: string;
   readonly key: string;
@@ -81,7 +81,7 @@ export interface RunIo {
   recordAbort: AbortController | null;
   bindAbort: AbortController | null;
   readonly bindIntent: KeyedIntent;
-  frozen: FrozenRecord | null;
+  readonly frozen: Map<string, FrozenRecord>;
   nextCursor: string | null;
   pages: PageEntry[];
   readonly casePage: Map<number, number>;
@@ -99,7 +99,7 @@ export function createRunIo(): RunIo {
     recordAbort: null,
     bindAbort: null,
     bindIntent: new KeyedIntent(),
-    frozen: null,
+    frozen: new Map(),
     nextCursor: null,
     pages: [],
     casePage: new Map(),

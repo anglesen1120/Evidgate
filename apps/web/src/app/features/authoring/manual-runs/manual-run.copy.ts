@@ -168,6 +168,7 @@ const FILE_PROBLEMS: Readonly<Record<FileProblemReason, string>> = {
   expired: $localize`:@@authoring.manual-runs.files.expired-reason:Upload it again.`,
   unavailable: $localize`:@@authoring.manual-runs.files.unavailable-reason:Remove it or upload it again.`,
   forbidden: $localize`:@@authoring.manual-runs.files.forbidden:Your role cannot upload files.`,
+  unreadable: $localize`:@@authoring.manual-runs.files.unreadable:This file could not be read. Check that it still exists, then retry or remove it.`,
   failed: $localize`:@@authoring.manual-runs.files.failed-reason:Check the connection and retry.`,
 };
 

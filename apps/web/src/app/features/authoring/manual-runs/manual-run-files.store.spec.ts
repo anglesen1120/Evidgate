@@ -6,12 +6,7 @@ import { ManualRunsDataService } from '../../../core/data/manual-runs-data.servi
 import { ApiRequestError } from '../../../core/http/api-error';
 import { ManualRunFilesStore } from './manual-run-files.store';
 import type { ManualRunFilesHandlers } from './manual-run-files.model';
-
-/** The TS lib here predates Promise.withResolvers and the crypto digest needs a macrotask. */
-async function flush(): Promise<void> {
-  for (let i = 0; i < 20; i += 1) await Promise.resolve();
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
-}
+import { fileProblemText } from './manual-run.copy';
 
 function file(name: string, type: string, bytes = 3): File {
   return new File([new Uint8Array(bytes).fill(1)], name, { type });
@@ -115,7 +110,7 @@ describe('ManualRunFilesStore', () => {
       failure_code: 'size_mismatch',
     });
     store.add('rc1', [file('shot.png', 'image/png')]);
-    await flush();
+    await vi.waitFor(() => expect(store.files('rc1')[0]?.phase).toBe('refused'));
     const item = store.files('rc1')[0];
     expect(item?.phase).toBe('refused');
     expect(item?.problem).toEqual(
@@ -141,13 +136,49 @@ describe('ManualRunFilesStore', () => {
       failure_code: null,
     });
     store.add('rc1', [file('shot.png', 'image/png')]);
-    await flush();
+    await vi.waitFor(() => expect(store.files('rc1')[0]?.phase).toBe('ready'));
     const item = store.files('rc1')[0];
     expect(item?.phase).toBe('ready');
     expect(item?.scanPending).toBe(true);
     expect(store.readyIds('rc1')).toEqual(['a1']);
     expect(store.blocking('rc1')).toBe(0);
     expect(handlers.onSettled).toHaveBeenCalledWith(expect.objectContaining({ phase: 'ready' }));
+  });
+
+  it('moves an unreadable file to failed with words and a retry, and sends nothing', async () => {
+    const unreadable = file('shot.png', 'image/png');
+    vi.spyOn(unreadable, 'arrayBuffer').mockRejectedValue(
+      new DOMException('gone', 'NotReadableError'),
+    );
+    store.add('rc1', [unreadable]);
+    await vi.waitFor(() => expect(store.files('rc1')[0]?.phase).toBe('failed'));
+    const item = store.files('rc1')[0];
+    expect(item?.phase).toBe('failed');
+    expect(item?.problem?.reason).toBe('unreadable');
+    expect(data.requestUpload).not.toHaveBeenCalled();
+    expect(handlers.onSettled).toHaveBeenCalledWith(expect.objectContaining({ phase: 'failed' }));
+    expect(fileProblemText('unreadable')).toContain('could not be read');
+  });
+
+  it('shows the storage quota problem when quota_exceeded is answered with 429', async () => {
+    data.requestUpload.mockRejectedValue(
+      new ApiRequestError({
+        kind: 'rate_limited',
+        status: 429,
+        code: 'quota_exceeded',
+        message: 'quota',
+        requestId: null,
+        retryable: false,
+        details: [],
+        retryAfterSeconds: null,
+      }),
+    );
+    store.add('rc1', [file('shot.png', 'image/png')]);
+    await vi.waitFor(() => expect(store.files('rc1')[0]?.phase).toBe('refused'));
+    const item = store.files('rc1')[0];
+    expect(item?.phase).toBe('refused');
+    expect(item?.problem?.reason).toBe('quota');
+    expect(fileProblemText('quota')).toBe('The storage quota is used up.');
   });
 
   it('maps a download refusal and never stores the URL', async () => {

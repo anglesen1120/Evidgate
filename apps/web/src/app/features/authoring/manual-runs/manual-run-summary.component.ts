@@ -18,7 +18,7 @@ import type {
 } from '../../../shared/ui/data-table/data-table-column';
 import { DataTableComponent } from '../../../shared/ui/data-table/data-table.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
-import { LoadingPatternComponent } from '../../../shared/ui/states/loading-pattern.component';
+import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 import { ManualRunCountsComponent } from './manual-run-counts.component';
 import {
@@ -49,7 +49,7 @@ const COUNT_KEYS = ['total', 'passed', 'failed', 'blocked', 'skipped', 'not_exec
     HlmCard,
     DataTableComponent,
     InlineFeedbackComponent,
-    LoadingPatternComponent,
+    RequestStateComponent,
     ManualRunCountsComponent,
   ],
   template: `
@@ -122,17 +122,16 @@ const COUNT_KEYS = ['total', 'passed', 'failed', 'blocked', 'skipped', 'not_exec
           <p class="m-0 text-muted-foreground" data-no-requirement>{{ copy.noRequirement }}</p>
         }
       </section>
-    } @else if (status() === 'error') {
-      <app-inline-feedback
-        data-summary-failed
-        [tone]="'destructive'"
-        [title]="copy.stale"
-        [description]="error()?.message"
-        [actionLabel]="retryLabel"
-        (action)="refresh.emit()"
-      />
     } @else {
-      <app-loading-pattern [busy]="true" [label]="copy.loading" [announceProgress]="false" />
+      <app-request-state
+        [attr.data-summary-failed]="status() === 'error' ? '' : null"
+        [status]="status() === 'error' ? 'error' : 'loading'"
+        [loadingLabel]="copy.loading"
+        [announceProgress]="false"
+        [error]="error()"
+        [retryEligible]="true"
+        (retry)="refresh.emit()"
+      />
     }
 
     <ng-template #nodeCell let-row>
@@ -181,7 +180,6 @@ export class ManualRunSummaryComponent {
   readonly refresh = output<void>();
 
   protected readonly copy = RUN_SUMMARY_COPY;
-  protected readonly retryLabel = MANUAL_RUN_COPY.retry;
   protected readonly refreshLabel = MANUAL_RUN_LIST_COPY.refresh;
   protected readonly coverageName = coverageName;
   protected readonly rowId = (row: SummaryRow): string => row.id;
@@ -224,14 +222,22 @@ export class ManualRunSummaryComponent {
         cell: (row) => row.title,
         ...(cell ? { cellTemplate: cell } : {}),
       },
-      ...COUNT_KEYS.map((key): DataTableColumn<SummaryRow> => ({
-        id: key,
-        header: key === 'total' ? MANUAL_RUN_COPY.total : MANUAL_RUN_STATUS_LABELS[key],
-        role: 'number',
-        priority: 'primary',
-        align: 'end',
-        cell: (row) => row.counts[key],
-      })),
+      ...COUNT_KEYS.map((key) => countColumn(key)),
     ];
   }
+}
+
+function countColumn(key: (typeof COUNT_KEYS)[number]): DataTableColumn<SummaryRow> {
+  const header = key === 'total' ? MANUAL_RUN_COPY.total : MANUAL_RUN_STATUS_LABELS[key];
+  // Cells wrap anywhere, so without its own width a narrow column breaks its heading mid-word.
+  const width = `calc(${header.length}ch + var(--eg-space-4) * 2)`;
+  return {
+    id: key,
+    header,
+    role: 'number',
+    priority: 'primary',
+    align: 'end',
+    width: { min: width, preferred: width },
+    cell: (row) => row.counts[key],
+  };
 }

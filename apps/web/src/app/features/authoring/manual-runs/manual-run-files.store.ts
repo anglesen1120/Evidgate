@@ -134,7 +134,14 @@ export const ManualRunFilesStore = signalStore(
       signal: AbortSignal,
     ): Promise<void> {
       updateItem(job.runCaseId, job.localId, { phase: 'selecting', progress: null });
-      const sha256 = await sha256Of(job.file);
+      let sha256: string;
+      try {
+        sha256 = await sha256Of(job.file);
+      } catch {
+        // The file was moved, changed or deleted after it was picked: say so and offer a way on.
+        if (!signal.aborted) toFailed(job, problemOf('unreadable'));
+        return;
+      }
       if (signal.aborted) return;
       const body = {
         kind: job.kind,

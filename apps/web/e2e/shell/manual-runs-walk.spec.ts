@@ -7,6 +7,7 @@ import {
   installDownloads,
   installUploads,
   pngFile,
+  RELEASE,
   RUN,
   runPath,
   variant,
@@ -100,9 +101,27 @@ test.describe('manual-run states at desktop, light, en', () => {
     await page.goto(runPath('en', RUN.draftBound, WRITE));
     await openClose(page);
     await page.locator('[data-close-confirm]').click();
-    await expect(page.locator('[data-close-refused]')).toBeVisible();
+    await expect(page.locator('[data-close-refused]')).toContainText(
+      'The release is a draft. Nothing was closed.',
+    );
     await shot(page, 'state-close-refused');
     await expectNoA11yViolations(page, 'close-refused');
+  });
+
+  test('a bind to a draft release is refused on the release field', async ({ page }) => {
+    await seedStoredTheme(page, 'light');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(runPath('en', RUN.open, WRITE));
+    await page.locator('[data-change-release]').click();
+    await expect(page.locator('[data-bind-dialog]')).toBeVisible();
+    await page.locator('#manual-run-bind-release').fill(RELEASE.draft);
+    // Send the bind before the field's blurred check settles, as a race with a release turning draft does.
+    await page.locator('[data-bind-confirm]').dispatchEvent('click');
+    await expect(page.locator('[data-bind-dialog]')).toContainText(
+      'This release is not active. Nothing changed.',
+    );
+    await expect(page.locator('[data-bind-failure]')).toHaveCount(0);
+    await page.locator('[data-bind-cancel]').click();
   });
 
   test('state close-unknown, then retry', async ({ page }) => {

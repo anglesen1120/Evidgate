@@ -205,6 +205,8 @@ export const ManualRunStore = signalStore(
 
     function markClosedByOther(): void {
       const header = store.header();
+      // This session's own close already made the header closed: a later 409 is its echo.
+      if (header?.state === 'closed' && !store.closedByOther()) return;
       patchState(store, {
         closedByOther: true,
         announcement: { kind: 'run-closed' },
@@ -289,7 +291,7 @@ export const ManualRunStore = signalStore(
       async open(runId: string, position: number | null): Promise<void> {
         abortAll();
         const loadSeq = ++store.io.loadSeq;
-        store.io.frozen = null;
+        store.io.frozen.clear();
         store.io.nextCursor = null;
         store.io.pages = [];
         store.io.casePage.clear();
@@ -431,7 +433,7 @@ export const ManualRunStore = signalStore(
             markClosedByOther();
             return { kind: 'closed' };
           }
-          if (isAccessLost(failure)) {
+          if (isAccessLost(failure) && failure.kind !== 'not_found') {
             store.io.bindIntent.settle(failure);
             patchState(store, { lost: true });
             return { kind: 'refused', error: failure };

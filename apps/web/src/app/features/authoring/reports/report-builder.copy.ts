@@ -8,6 +8,7 @@ export const REPORT_BUILDER_COPY = {
   featureNodes: $localize`:@@authoring.reports.builder.scope-nodes:Feature nodes`,
   requirements: $localize`:@@authoring.reports.builder.scope-requirements:Requirements`,
   manualRun: $localize`:@@authoring.reports.builder.scope-manual-run:Manual run`,
+  openRun: $localize`:@@authoring.reports.builder.open-run:Open the run`,
   sections: $localize`:@@authoring.reports.builder.sections:Sections`,
   testPlan: $localize`:@@authoring.reports.builder.section-plan:Test plan`,
   testCases: $localize`:@@authoring.reports.builder.section-cases:Test cases`,

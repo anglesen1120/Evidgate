@@ -48,7 +48,7 @@ import { MANUAL_RUN_CASE_COPY, MANUAL_RUN_COPY, manualRunSelected } from './manu
           data-select-shown
           [variant]="'outline'"
           class="min-h-(--eg-control-touch)"
-          [attr.aria-disabled]="items().length === 0 || full()"
+          [attr.aria-disabled]="locked() || items().length === 0 || full()"
           (click)="selectAllShown()"
         >
           {{ copy.selectShown }}
@@ -59,7 +59,7 @@ import { MANUAL_RUN_CASE_COPY, MANUAL_RUN_COPY, manualRunSelected } from './manu
           data-clear
           [variant]="'ghost'"
           class="min-h-(--eg-control-touch)"
-          [attr.aria-disabled]="selected().length === 0"
+          [attr.aria-disabled]="locked() || selected().length === 0"
           (click)="clearAll()"
         >
           {{ copy.clear }}
@@ -91,7 +91,7 @@ import { MANUAL_RUN_CASE_COPY, MANUAL_RUN_COPY, manualRunSelected } from './manu
               <hlm-checkbox
                 [inputId]="'manual-run-case-' + item.case_id"
                 [checked]="chosen().has(item.case_id)"
-                [disabled]="full() && !chosen().has(item.case_id)"
+                [disabled]="locked() || (full() && !chosen().has(item.case_id))"
                 (checkedChange)="toggled.emit({ id: item.case_id, on: $event })"
               />
               <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-(--eg-space-2)">
@@ -129,6 +129,8 @@ export class ManualRunCasePickerComponent {
   readonly status = input.required<Load>();
   readonly hasMore = input(false);
   readonly busy = input(false);
+  /** A create is in flight: the chosen cases cannot change until it is answered. */
+  readonly locked = input(false);
   readonly query = input('');
   /** The server's message for a failed read. */
   readonly error = input<string | null>(null);
@@ -155,11 +157,11 @@ export class ManualRunCasePickerComponent {
   }
 
   protected selectAllShown(): void {
-    if (this.items().length > 0 && !this.full()) this.selectShown.emit();
+    if (!this.locked() && this.items().length > 0 && !this.full()) this.selectShown.emit();
   }
 
   protected clearAll(): void {
-    if (this.selected().length > 0) this.clear.emit();
+    if (!this.locked() && this.selected().length > 0) this.clear.emit();
   }
 
   protected more(): void {

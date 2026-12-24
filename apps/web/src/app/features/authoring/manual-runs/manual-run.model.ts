@@ -137,6 +137,7 @@ export type FileProblemReason =
   | 'expired'
   | 'unavailable'
   | 'forbidden'
+  | 'unreadable'
   | 'failed';
 
 export interface FileProblem {

@@ -45,6 +45,14 @@
                 <p class="m-0 text-sm text-muted-foreground" data-run-state>{{ runWords() }}</p>
               }
             }
+            @if (openRunLink(); as run) {
+              <a
+                data-run-back
+                class="inline-flex min-h-(--eg-control-touch) w-fit items-center text-primary underline underline-offset-4"
+                [routerLink]="run"
+                >{{ copy.openRun }}</a
+              >
+            }
             @if (fields.selected_ids.correction(); as message) {
               <p class="m-0 text-sm text-destructive wrap-anywhere">{{ message }}</p>
             }

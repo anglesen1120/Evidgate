@@ -332,6 +332,7 @@ export const ManualRunCreateStore = signalStore(
 
       /** Updates the draft; resets the check of a changed reference id and its refusal. */
       patch(partial: Partial<CreateDraft>): void {
+        if (store.busy()) return;
         const previous = store.draft();
         const draft: CreateDraft = { ...previous, ...partial };
         const errors: { -readonly [K in keyof FieldErrors]: FieldErrors[K] } = {
@@ -380,7 +381,10 @@ export const ManualRunCreateStore = signalStore(
 
       /** Changes the chosen-case search term and re-reads after a short pause. */
       setQuery(query: string): void {
-        patchState(store, { caseQuery: query });
+        // The old query's cursor and rows must not take a "load more" meant for the new one.
+        store.io.caseAbort?.abort();
+        store.io.caseCursor = null;
+        patchState(store, { caseQuery: query, caseHasMore: false });
         clearTimeout(store.io.caseTimer ?? undefined);
         store.io.caseTimer = setTimeout(() => {
           store.io.caseTimer = null;
@@ -398,6 +402,7 @@ export const ManualRunCreateStore = signalStore(
       },
 
       toggleCase(id: string, on: boolean): void {
+        if (store.busy()) return;
         if (on) {
           addCases([id]);
           return;
@@ -411,16 +416,19 @@ export const ManualRunCreateStore = signalStore(
       },
 
       selectShown(): void {
+        if (store.busy()) return;
         addCases(store.caseItems().map((item) => item.case_id));
       },
 
       clearCases(): void {
+        if (store.busy()) return;
         patchState(store, { selectedCaseIds: [], selectionError: null });
         noteEdit('selection');
       },
 
       /** The node or requirement picker changed: clears its error and treats it as an edit. */
       selectionChanged(): void {
+        if (store.busy()) return;
         patchState(store, { selectionError: null });
         noteEdit('selection');
       },

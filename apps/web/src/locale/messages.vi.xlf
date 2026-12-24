@@ -5698,6 +5698,7 @@
         <source>Use no more than 4,000 characters for the description.</source>
         <target state="translated">Mô tả không được quá 4.000 ký tự.</target>
       </trans-unit>
+      <trans-unit id="authoring.reports.builder.open-run" datatype="html"><source>Open the run</source><target>Mở lượt chạy</target></trans-unit>
       <trans-unit id="authoring.reports.builder.title" datatype="html">
         <source>New report</source>
         <target>Báo cáo mới</target>
@@ -30772,6 +30773,7 @@
       <trans-unit id="authoring.manual-runs.files.checksum" datatype="html"><source>The checksum did not match.</source><target>Mã kiểm tra không khớp.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.files.size" datatype="html"><source>The file size is not allowed.</source><target>Kích thước tệp không được chấp nhận.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.files.quota" datatype="html"><source>The storage quota is used up.</source><target>Đã hết dung lượng lưu trữ.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.files.unreadable" datatype="html"><source>This file could not be read. Check that it still exists, then retry or remove it.</source><target>Không thể đọc tệp này. Hãy kiểm tra tệp vẫn còn tồn tại, rồi thử lại hoặc xoá nó.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.files.rate-limited" datatype="html"><source>Too many requests. Try again later.</source><target>Quá nhiều yêu cầu. Hãy thử lại sau.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.files.rejected" datatype="html"><source>The file was rejected.</source><target>Tệp bị từ chối.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.files.expired-reason" datatype="html"><source>Upload it again.</source><target>Hãy tải lên lại.</target></trans-unit>

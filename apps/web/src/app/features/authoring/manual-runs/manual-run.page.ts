@@ -5,7 +5,7 @@ import {
   Component,
   computed,
   effect,
-  type ElementRef,
+  ElementRef,
   inject,
   Injector,
   signal,
@@ -20,6 +20,7 @@ import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedba
 import { LiveStatusComponent } from '../../../shared/ui/states/live-status.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import { ClearOfResultBarDirective } from './manual-run-bar-clearance.directive';
 import { ManualRunBindDialogComponent } from './manual-run-bind-dialog.component';
 import { ManualRunCaseListComponent } from './manual-run-case-list.component';
 import { ManualRunCaseViewComponent } from './manual-run-case-view.component';
@@ -79,6 +80,7 @@ interface Watched {
 @Component({
   selector: 'app-manual-run-page',
   imports: [
+    ClearOfResultBarDirective,
     HlmButton,
     HlmTabsImports,
     ForbiddenPatternComponent,
@@ -120,6 +122,7 @@ export class ManualRunPage implements UnsentWorkPage {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly route = inject(ManualRunsRoute);
   protected readonly store = inject(ManualRunStore);
   protected readonly files = inject(ManualRunFilesStore);
@@ -273,13 +276,23 @@ export class ManualRunPage implements UnsentWorkPage {
     } else if (result.kind === 'already-closed') {
       void this.store.refreshCase();
     } else {
-      this.after(() => this.header()?.focusCloseButton());
+      this.returnFocus(() => this.header()?.focusCloseButton());
     }
   }
 
   protected bindEnded(): void {
     this.dialog.set(null);
-    this.after(() => this.header()?.focusReleaseButton());
+    this.returnFocus(() => this.header()?.focusReleaseButton());
+  }
+
+  /** A dialog's button is gone when the run stopped taking writes under it: its notice then. */
+  private returnFocus(toButton: () => void): void {
+    this.after(() => {
+      const notice = this.lostBanner() ?? this.closedBanner();
+      if (this.store.canWrite()) toButton();
+      else if (notice) notice.nativeElement.focus();
+      else this.receipt()?.focusHeading();
+    });
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -424,16 +437,14 @@ export class ManualRunPage implements UnsentWorkPage {
       () => this.created() !== null && this.store.status() === 'ready',
       () => this.createdBanner()?.nativeElement.focus(),
     );
+    // Arriving lands on the page title; the case heading is for a case the tester picks.
     this.focusWhen(
       () =>
         this.store.status() === 'ready' &&
         this.created() === null &&
         !this.store.closedByOther() &&
         this.store.readOnlyReason() !== 'lost',
-      () => {
-        if (this.store.readOnlyReason() === 'closed') this.receipt()?.focusHeading();
-        else this.caseView()?.focusHeading();
-      },
+      () => this.host.nativeElement.querySelector('h1')?.focus(),
     );
     this.focusWhen(
       () => this.store.closedByOther(),
