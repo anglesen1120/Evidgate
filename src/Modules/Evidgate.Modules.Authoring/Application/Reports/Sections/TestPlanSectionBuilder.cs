@@ -45,6 +45,11 @@ internal sealed class TestPlanSectionBuilder : IReportSectionBuilder
             titles.TryAdd(requirement.Id, requirement.Title);
         }
 
+        if (source.ScopeTitle is { } scopeTitle && source.Request.SelectedIds.Count == 1)
+        {
+            titles[source.Request.SelectedIds[0]] = scopeTitle;
+        }
+
         var selected = source.Request.SelectedIds.Select(id => (JsonNode?)new JsonObject
         {
             ["id"] = id.ToString("D"),

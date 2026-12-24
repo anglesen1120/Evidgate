@@ -1,3 +1,5 @@
+using Evidgate.Modules.Authoring.Infrastructure.ManualRuns;
+
 namespace Evidgate.Modules.Authoring.Infrastructure.Persistence;
 
 /// <summary>
@@ -59,6 +61,14 @@ internal static class RequirementCoverageSql
                    group by case_id) p
             join public.manual_test_case m
               on m.org_id = @org_id and m.project_id = @project_id and m.id = p.case_id and m.deleted_at is null
+        ),
+        scope_cases as (select case_id from live),
+        """ + ManualOutcomeSql.ClosedLatest + """
+        ,
+        outcomes as (
+          select l.case_id, c.result_id, c.status, c.executed_at, c.manual_run_id
+            from live l
+            left join closed_latest c on c.manual_test_case_id = l.case_id
         )
         select req.head_version_id, req.head_version_no,
                (select count(*)::integer from live) as linked_case_count,
@@ -66,6 +76,13 @@ internal static class RequirementCoverageSql
                (select count(*)::integer from links) as link_count,
                (select count(*)::integer from links where stale) as stale_link_count,
                (select count(*)::integer from links where stale and review_reason is not null) as reviewed_stale_link_count,
+               (select
+        """ + ManualOutcomeSql.CountsJson + """
+
+                  from (select
+        """ + ManualOutcomeSql.CountColumns + """
+
+                          from outcomes o) x)::text as result_counts,
                coalesce((
                  select jsonb_agg(jsonb_build_object(
                           'link_id', t.id, 'version_id', t.requirement_version_id, 'version_no', t.version_no,
@@ -80,11 +97,15 @@ internal static class RequirementCoverageSql
                  select jsonb_agg(jsonb_build_object(
                           'case_id', c.case_id, 'code', c.code, 'title', c.title, 'state', c.state,
                           'checklist_item_id', c.checklist_item_id, 'direct', c.direct, 'via_item', c.via_item,
-                          'automated_case_ids', to_jsonb(coalesce(a.test_case_ids, array[]::uuid[]))) order by c.code)
+                          'automated_case_ids', to_jsonb(coalesce(a.test_case_ids, array[]::uuid[])),
+                          'latest_result', case when o.result_id is null then null else jsonb_build_object(
+                              'status', o.status, 'executed_at', o.executed_at, 'manual_run_id', o.manual_run_id) end)
+                        order by c.code)
                    from (select * from live
                           where @after_code::text is null or code > @after_code
                           order by code
                           limit @take_cases) c
+                   left join outcomes o on o.case_id = c.case_id
                    left join lateral (
                          select array_agg(x.test_case_id order by x.test_case_id) as test_case_ids
                            from public.manual_case_link x

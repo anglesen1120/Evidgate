@@ -45,7 +45,7 @@ public sealed class RequirementLinkApiTests(PostgresTenancyFixture fixture)
     }
 
     [Fact]
-    public async Task Coverage_NoResultSource_SaysUnavailableNeverZero()
+    public async Task Coverage_NoClosedRun_SaysNotExecutedNeverZero()
     {
         await using var scene = await SceneAsync();
         (await scene.World.Client.SendAsync(HttpMethod.Post, LinksPath(scene), scene.Caller, ItemBody(scene), NewKey()))
@@ -53,9 +53,18 @@ public sealed class RequirementLinkApiTests(PostgresTenancyFixture fixture)
 
         var coverage = await CoverageAsync(scene);
 
-        coverage.GetProperty("result_source_available").GetBoolean().ShouldBeFalse();
+        coverage.GetProperty("result_source_available").GetBoolean().ShouldBeTrue();
         Cases(coverage).Count.ShouldBeGreaterThan(0);
-        Cases(coverage).ShouldAllBe(item => item.GetProperty("result_availability").GetString() == "unavailable");
+        Cases(coverage).ShouldAllBe(item =>
+            item.GetProperty("result_availability").GetString() == "not_executed"
+            && item.GetProperty("latest_result").ValueKind == JsonValueKind.Null);
+        var counts = coverage.GetProperty("result_counts");
+        counts.GetProperty("total").GetInt32().ShouldBe(coverage.GetProperty("linked_case_count").GetInt32());
+        counts.GetProperty("passed").GetInt32().ShouldBe(0);
+        counts.GetProperty("failed").GetInt32().ShouldBe(0);
+        counts.GetProperty("blocked").GetInt32().ShouldBe(0);
+        counts.GetProperty("skipped").GetInt32().ShouldBe(0);
+        counts.GetProperty("not_executed").GetInt32().ShouldBe(counts.GetProperty("total").GetInt32());
         coverage.EnumerateObject().Select(member => member.Name).ShouldNotContain(name => name.Contains("pass", StringComparison.Ordinal) || name.Contains("fail", StringComparison.Ordinal));
     }
 

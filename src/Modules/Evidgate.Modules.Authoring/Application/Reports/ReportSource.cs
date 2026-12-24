@@ -81,6 +81,9 @@ internal sealed record ReportSource(
     /// <summary>Latest manual result per case, ascending by case id; empty until a manual run exists.</summary>
     internal IReadOnlyList<ReportManualResult> ManualResults { get; init; } = [];
 
+    /// <summary>The display title of the selected scope when it is not a node or a requirement (a manual run's name).</summary>
+    internal string? ScopeTitle { get; init; }
+
     /// <summary>The bound release's recorded decision; null when none exists or aggregation is pending.</summary>
     internal ReportReleaseDecision? ReleaseDecision { get; init; }
 }

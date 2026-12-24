@@ -53,6 +53,13 @@ internal static class ManualRunCreateReadEndpoints
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("One manual test run with a page of its pinned cases and each case's latest result");
+
+        v1.MapGet("/manual-runs/{r}/summary", GetSummaryAsync)
+            .Produces<ManualRunOutcomeSummaryDto>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .WithSummary("Outcome counts of one manual run, in total and per feature and requirement");
     }
 
     private static async Task<Result<ManualRunListResponse>> ListAsync(
@@ -70,6 +77,18 @@ internal static class ManualRunCreateReadEndpoints
         return await mediator.Send(
             new ListManualRunsQuery(p, AuthoringEndpointSupport.Blank(context.Request.Query["cursor"]), limit, requestError),
             cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<ManualRunOutcomeSummaryDto>> GetSummaryAsync(
+        Guid r,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        return await mediator.Send(new GetManualRunSummaryQuery(r), cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<ManualRunDetailDto>> GetAsync(

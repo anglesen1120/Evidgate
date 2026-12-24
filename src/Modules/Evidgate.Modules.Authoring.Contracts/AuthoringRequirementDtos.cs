@@ -249,9 +249,10 @@ public sealed record RequirementCoverageTargetDto(
 /// <param name="LinkPath"><c>direct</c>, <c>via_item</c> or <c>both</c>.</param>
 /// <param name="AutomatedCaseIds">Catalog case identities the manual case is linked to, each once.</param>
 /// <param name="ResultAvailability">
-/// The availability of the latest manual result: <c>unavailable</c> until a result source exists, so a missing figure
-/// is never read as "no failures".
+/// <c>recorded</c> when a closed manual run holds a result for the case (then <paramref name="LatestResult"/> is set),
+/// <c>not_executed</c> otherwise; an open run never appears.
 /// </param>
+/// <param name="LatestResult">The latest result across closed runs, or null when the case is <c>not_executed</c>.</param>
 public sealed record RequirementCoverageCaseDto(
     Guid CaseId,
     string Code,
@@ -260,7 +261,17 @@ public sealed record RequirementCoverageCaseDto(
     Guid ChecklistItemId,
     string LinkPath,
     IReadOnlyList<Guid> AutomatedCaseIds,
-    string ResultAvailability);
+    string ResultAvailability,
+    RequirementCoverageResultDto? LatestResult);
+
+/// <summary>The latest manual result of a case across closed manual runs.</summary>
+/// <param name="Status"><c>passed</c>, <c>failed</c>, <c>blocked</c> or <c>skipped</c>.</param>
+/// <param name="ExecutedAt">When the result was recorded.</param>
+/// <param name="ManualRunId">The closed run that holds it.</param>
+public sealed record RequirementCoverageResultDto(
+    string Status,
+    DateTimeOffset ExecutedAt,
+    Guid ManualRunId);
 
 /// <summary>The coverage view of one requirement: counts over every link, the pinned targets and one page of cases.</summary>
 /// <param name="RequirementId">The requirement.</param>
@@ -271,7 +282,8 @@ public sealed record RequirementCoverageCaseDto(
 /// <param name="LinkCount">Every link of the requirement.</param>
 /// <param name="StaleLinkCount">Links pinned to a version older than the head.</param>
 /// <param name="ReviewedStaleLinkCount">Stale links with a recorded review for their pin and the current head.</param>
-/// <param name="ResultSourceAvailable">False while no latest-result source exists; then no result figure is given at all.</param>
+/// <param name="ResultSourceAvailable">True: manual results are now the latest-result source.</param>
+/// <param name="ResultCounts">Counts of the latest result of every linked live case, over every page, each case once.</param>
 /// <param name="Targets">The pinned targets, at most 500.</param>
 /// <param name="TargetsTruncated">True when more targets exist than are listed; the counts still cover them.</param>
 /// <param name="Cases">One page of cases in code order.</param>
@@ -286,6 +298,7 @@ public sealed record RequirementCoverageResponse(
     int StaleLinkCount,
     int ReviewedStaleLinkCount,
     bool ResultSourceAvailable,
+    ManualOutcomeCountsDto ResultCounts,
     IReadOnlyList<RequirementCoverageTargetDto> Targets,
     bool TargetsTruncated,
     IReadOnlyList<RequirementCoverageCaseDto> Cases,

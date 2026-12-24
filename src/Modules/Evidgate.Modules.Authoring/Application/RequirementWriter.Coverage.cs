@@ -38,7 +38,8 @@ internal sealed record CoverageReview(string Reason, Guid? ReviewedByMembershipI
 /// <param name="ChecklistItemId">The item the case belongs to.</param>
 /// <param name="LinkPath">One of direct, via_item, both.</param>
 /// <param name="AutomatedCaseIds">Catalog case identities the manual case is linked to, each once.</param>
-/// <param name="ResultAvailability">Always <see cref="RequirementLinkRules.ResultUnavailable"/> until a result source exists.</param>
+/// <param name="ResultAvailability"><c>recorded</c> or <c>not_executed</c>, from the closed runs only.</param>
+/// <param name="LatestResult">The latest result across closed runs, or null when the case is not executed.</param>
 internal sealed record CoverageCase(
     Guid CaseId,
     string Code,
@@ -47,7 +48,23 @@ internal sealed record CoverageCase(
     Guid ChecklistItemId,
     string LinkPath,
     IReadOnlyList<Guid> AutomatedCaseIds,
-    string ResultAvailability);
+    string ResultAvailability,
+    CoverageLatestResult? LatestResult);
+
+/// <summary>The latest manual result of a case across closed runs.</summary>
+/// <param name="Status"><c>passed</c>, <c>failed</c>, <c>blocked</c> or <c>skipped</c>.</param>
+/// <param name="ExecutedAt">When the result was recorded.</param>
+/// <param name="ManualRunId">The closed run that holds it.</param>
+internal sealed record CoverageLatestResult(string Status, DateTimeOffset ExecutedAt, Guid ManualRunId);
+
+/// <summary>Cases per outcome over every linked live case of a requirement, each case once.</summary>
+/// <param name="Total">Distinct cases counted.</param>
+/// <param name="Passed">Latest result passed.</param>
+/// <param name="Failed">Latest result failed.</param>
+/// <param name="Blocked">Latest result blocked.</param>
+/// <param name="Skipped">Latest result skipped.</param>
+/// <param name="NotExecuted">No closed run holds a result.</param>
+internal sealed record CoverageResultCounts(int Total, int Passed, int Failed, int Blocked, int Skipped, int NotExecuted);
 
 /// <summary>The coverage view of one requirement.</summary>
 /// <param name="RequirementId">The requirement.</param>
@@ -58,7 +75,8 @@ internal sealed record CoverageCase(
 /// <param name="LinkCount">Every link of the requirement.</param>
 /// <param name="StaleLinkCount">Links pinned to a version older than the head.</param>
 /// <param name="ReviewedStaleLinkCount">Stale links with a review for their pin and the current head.</param>
-/// <param name="ResultSourceAvailable">False: no latest-result source exists, so no result figure is given at all.</param>
+/// <param name="ResultSourceAvailable">True: manual results are the latest-result source.</param>
+/// <param name="ResultCounts">Counts over every linked live case, not only the page.</param>
 /// <param name="Targets">The pinned targets, at most <see cref="RequirementLinkRules.MaximumListedTargets"/>.</param>
 /// <param name="TargetsTruncated">True when more targets exist than are listed; the counts still cover them.</param>
 /// <param name="Cases">One page of cases in code order.</param>
@@ -73,6 +91,7 @@ internal sealed record RequirementCoverage(
     int StaleLinkCount,
     int ReviewedStaleLinkCount,
     bool ResultSourceAvailable,
+    CoverageResultCounts ResultCounts,
     IReadOnlyList<CoverageTarget> Targets,
     bool TargetsTruncated,
     IReadOnlyList<CoverageCase> Cases,
@@ -136,6 +155,8 @@ internal sealed partial class RequirementWriter
     {
         var targets = JsonSerializer.Deserialize<List<TargetRow>>(row.Targets, CoverageJson) ?? [];
         var cases = JsonSerializer.Deserialize<List<CaseRow>>(row.Cases, CoverageJson) ?? [];
+        var counts = JsonSerializer.Deserialize<CoverageResultCounts>(row.ResultCounts, CoverageJson)
+            ?? new CoverageResultCounts(0, 0, 0, 0, 0, 0);
 
         var listed = targets.Take(RequirementLinkRules.MaximumListedTargets)
             .Select(target => new CoverageTarget(
@@ -157,7 +178,10 @@ internal sealed partial class RequirementWriter
                 found.ChecklistItemId,
                 RequirementLinkRules.PathOf(found.Direct, found.ViaItem),
                 found.AutomatedCaseIds,
-                RequirementLinkRules.ResultUnavailable))
+                found.LatestResult is null ? RequirementLinkRules.ResultNotExecuted : RequirementLinkRules.ResultRecorded,
+                found.LatestResult is { } latest
+                    ? new CoverageLatestResult(latest.Status, latest.ExecutedAt.ToUniversalTime(), latest.ManualRunId)
+                    : null))
             .ToList();
 
         return new RequirementCoverage(
@@ -169,7 +193,8 @@ internal sealed partial class RequirementWriter
             row.LinkCount,
             row.StaleLinkCount,
             row.ReviewedStaleLinkCount,
-            ResultSourceAvailable: false,
+            ResultSourceAvailable: true,
+            counts,
             listed,
             targets.Count > RequirementLinkRules.MaximumListedTargets,
             page,
@@ -191,6 +216,8 @@ internal sealed partial class RequirementWriter
         public int StaleLinkCount { get; set; }
 
         public int ReviewedStaleLinkCount { get; set; }
+
+        public string ResultCounts { get; set; } = "{}";
 
         public string Targets { get; set; } = "[]";
 
@@ -240,5 +267,16 @@ internal sealed partial class RequirementWriter
         public bool ViaItem { get; set; }
 
         public Guid[] AutomatedCaseIds { get; set; } = [];
+
+        public LatestResultRow? LatestResult { get; set; }
+    }
+
+    private sealed class LatestResultRow
+    {
+        public string Status { get; set; } = string.Empty;
+
+        public DateTimeOffset ExecutedAt { get; set; }
+
+        public Guid ManualRunId { get; set; }
     }
 }

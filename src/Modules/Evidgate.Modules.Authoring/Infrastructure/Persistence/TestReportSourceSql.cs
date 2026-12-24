@@ -1,3 +1,5 @@
+using Evidgate.Modules.Authoring.Infrastructure.ManualRuns;
+
 namespace Evidgate.Modules.Authoring.Infrastructure.Persistence;
 
 /// <summary>
@@ -21,6 +23,13 @@ internal static class TestReportSourceSql
         select count(*)::int
           from public.requirement
          where org_id = @org_id and project_id = @project_id and deleted_at is null and id = any(@ids)
+        """;
+
+    /// <summary>The state of one manual run of the project, or null when the id is unknown or foreign.</summary>
+    internal const string RunState = """
+        select state
+          from public.manual_run
+         where org_id = @org_id and project_id = @project_id and id = @id
         """;
 
     /// <summary>
@@ -76,8 +85,9 @@ internal static class TestReportSourceSql
           select id from tree
           union
           select feature_node_id from reqs where feature_node_id is not null
-        )
-        """ + Tail;
+        ),
+        scope_title as (select null::text as title)
+        """ + Tree + ClosedPinned + ClosedOutcomes + Rest;
 
     /// <summary>
     /// The selected requirements at their head, the links that name them, the items and cases those links reach and the
@@ -122,14 +132,71 @@ internal static class TestReportSourceSql
           select feature_node_id as id from items
           union
           select feature_node_id from reqs where feature_node_id is not null
-        )
-        """ + Tail;
+        ),
+        scope_title as (select null::text as title)
+        """ + Tree + ClosedPinned + ClosedOutcomes + Rest;
 
     /// <summary>
-    /// The shared end of both reads: the path above the seed nodes, the latest authoring version of every case, and the
-    /// one row of JSON arrays. Arrays are ordered by id, so the same data always reads the same.
+    /// A manual_run scope: the closed run's pinned cases with their PINNED version content (so a later edit cannot
+    /// change the report), the live items they point at, the live requirements that reach them, and that run's own
+    /// results. Every case is keyed by the run so two runs of one case never collide in the arrays.
     /// </summary>
-    private const string Tail = """
+    internal const string ReadManualRun = """
+        with run as (
+          select r.id, r.name from public.manual_run r
+           where r.org_id = @org_id and r.project_id = @project_id and r.state = 'closed' and r.id = any(@ids)
+        ),
+        run_scope as (select id as manual_run_id from run),
+        cases as (
+          select c.id, (v.content ->> 'checklist_item_id')::uuid as checklist_item_id,
+                 v.content ->> 'code' as code, v.content ->> 'title' as title,
+                 v.content ->> 'description' as description, v.content ->> 'precondition' as precondition,
+                 v.content -> 'steps' as steps, v.content ->> 'priority' as priority, v.content ->> 'state' as state,
+                 v.version_no as pinned_version_no, v.content_hash as pinned_hash
+            from public.manual_run_case c
+            join public.authoring_version v
+              on v.org_id = c.org_id and v.project_id = c.project_id and v.id = c.authoring_version_id
+           where c.org_id = @org_id and c.project_id = @project_id and c.manual_run_id in (select id from run)
+           order by c.id limit @max_rows + 1
+        ),
+        items as (
+          select i.id, i.feature_node_id, i.title, i.description, i.priority, i.state
+            from public.checklist_item i
+           where i.org_id = @org_id and i.project_id = @project_id and i.deleted_at is null
+             and i.id in (select checklist_item_id from cases)
+           order by i.id limit @max_rows + 1
+        ),
+        links as (
+          select l.id, l.requirement_id, l.requirement_version_id, v.version_no, l.checklist_item_id, l.manual_test_case_id
+            from public.requirement_link l
+            join public.requirement_version v
+              on v.org_id = l.org_id and v.requirement_id = l.requirement_id and v.id = l.requirement_version_id
+            join public.requirement r
+              on r.org_id = l.org_id and r.project_id = l.project_id and r.id = l.requirement_id and r.deleted_at is null
+           where l.org_id = @org_id and l.project_id = @project_id
+             and (l.manual_test_case_id in (select id from cases) or l.checklist_item_id in (select id from items))
+           order by l.id limit @max_links + 1
+        ),
+        reqs as (
+          select r.id, r.kind, r.title, r.external_ref, r.feature_node_id, r.parent_requirement_id,
+                 h.id as version_id, h.version_no, h.body, h.content_hash
+            from public.requirement r
+            join public.requirement_version h
+              on h.org_id = r.org_id and h.requirement_id = r.id and h.version_no = r.head_version_no
+           where r.org_id = @org_id and r.project_id = @project_id and r.deleted_at is null
+             and r.id in (select requirement_id from links)
+           order by r.id limit @max_rows + 1
+        ),
+        node_seed as (
+          select feature_node_id as id from items
+          union
+          select feature_node_id from reqs where feature_node_id is not null
+        ),
+        scope_title as (select name as title from run)
+        """ + Tree + RunPinned + RunOutcomes + Rest;
+
+    /// <summary>The path above the seed nodes and the live nodes on it.</summary>
+    private const string Tree = """
         ,
         up as (
           select n.id, n.parent_id from public.feature_node n
@@ -145,7 +212,12 @@ internal static class TestReportSourceSql
            where n.org_id = @org_id and n.project_id = @project_id and n.deleted_at is null
              and n.id in (select id from up)
            order by n.id limit @max_rows + 1
-        ),
+        )
+        """;
+
+    /// <summary>The latest authoring version of every case, for the scopes that read live cases.</summary>
+    private const string ClosedPinned = """
+        ,
         pinned as (
           select c.*, av.version_no as pinned_version_no, av.content_hash as pinned_hash
             from cases c
@@ -156,7 +228,43 @@ internal static class TestReportSourceSql
                  and v.entity_kind = 'manual_test_case' and v.entity_id = c.id
                order by v.version_no desc limit 1
             ) av on true
-        ),
+        )
+        """;
+
+    /// <summary>
+    /// The latest result of each case across the project's CLOSED runs, for the scopes that read live cases: an open
+    /// run never appears and a case with no result in a closed run has no row here (the builders count it not executed).
+    /// </summary>
+    private const string ClosedOutcomes = """
+        ,
+        scope_cases as (select id as case_id from cases),
+        """ + ManualOutcomeSql.ClosedLatest + """
+        ,
+        manual_results as (select c.case_id, c.status from closed_latest c)
+        """;
+
+    /// <summary>The pinned cases already carry their version, so nothing is looked up again.</summary>
+    private const string RunPinned = """
+        ,
+        pinned as (select c.* from cases c)
+        """;
+
+    /// <summary>The run's own latest results: an open run's results never enter a report.</summary>
+    private const string RunOutcomes = """
+        ,
+        """ + ManualOutcomeSql.RunLatest + """
+        ,
+        manual_results as (
+          select l.manual_test_case_id as case_id, l.status from run_latest l where l.status is not null
+        )
+        """;
+
+    /// <summary>
+    /// The shared end of every read: open bugs, the size of what the arrays will carry, and the one row of JSON
+    /// arrays. Arrays are ordered by id, so the same data always reads the same.
+    /// </summary>
+    private const string Rest = """
+        ,
         -- Open bugs of a case: linked to it directly or to an automated test the case is linked to. The union keeps one
         -- row per (case, item); a closed, removed or non-bug item is not shown. Cut per case, then once over the row cap.
         bug_pairs as (
@@ -198,8 +306,9 @@ internal static class TestReportSourceSql
                + (select coalesce(sum(160 + octet_length(x.title) + octet_length(x.body)
                                       + coalesce(octet_length(x.external_ref), 0)), 0) from reqs x)
                + (select count(*) * 160 from links x)
-               + (select coalesce(sum(160 + octet_length(x.provider) + octet_length(x.provider_key)
-                                      + coalesce(octet_length(x.title), 0) + coalesce(octet_length(x.url), 0)), 0) from bugs x) as bytes
+              + (select coalesce(sum(160 + octet_length(x.provider) + octet_length(x.provider_key)
+                                     + coalesce(octet_length(x.title), 0) + coalesce(octet_length(x.url), 0)), 0) from bugs x)
+              + (select count(*) * 160 from manual_results x) as bytes
         )
         select
           (select bytes from sizes)::bigint as bytes,
@@ -225,6 +334,9 @@ internal static class TestReportSourceSql
               'manual_test_case_id', l.manual_test_case_id) order by l.id), '[]'::jsonb)::text from links l) end as links,
           case when (select bytes from sizes) > @max_bytes then '[]' else (select coalesce(jsonb_agg(jsonb_build_object(
               'case_id', b.case_id, 'item_id', b.item_id, 'provider', b.provider, 'key', b.provider_key,
-              'title', b.title, 'url', b.url, 'is_open', b.is_open) order by b.case_id, b.provider_key, b.item_id), '[]'::jsonb)::text from bugs b) end as bugs
+              'title', b.title, 'url', b.url, 'is_open', b.is_open) order by b.case_id, b.provider_key, b.item_id), '[]'::jsonb)::text from bugs b) end as bugs,
+          case when (select bytes from sizes) > @max_bytes then '[]' else (select coalesce(jsonb_agg(jsonb_build_object(
+              'case_id', m.case_id, 'status', m.status) order by m.case_id), '[]'::jsonb)::text from manual_results m) end as manual_results,
+          (select title from scope_title) as scope_title
         """;
 }
