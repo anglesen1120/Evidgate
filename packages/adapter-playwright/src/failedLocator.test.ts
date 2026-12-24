@@ -419,6 +419,20 @@ describe('failedLocator', () => {
     expect(locator).toEqual({ strategy: 'role', value: 'listitem', action: 'toHaveText' });
   });
 
+  it('leaves the match out for a list matcher behind a custom expect message', () => {
+    const error = message(
+      [
+        'Error: cart items',
+        '',
+        'expect(locator).toHaveText(expected) failed',
+        'Call log:',
+        "  - waiting for getByRole('listitem')",
+        '  - locator resolved to 3 elements',
+      ].join('\n'),
+    );
+    expect(failedLocator([error])).toEqual({ strategy: 'role', value: 'listitem' });
+  });
+
   it('keeps many for a strict mode violation of a single-value matcher', () => {
     const error = message(
       [
@@ -472,6 +486,7 @@ describe('failedLocator', () => {
     );
     const started = performance.now();
     expect(failedLocator([error])).toBeUndefined();
-    expect(performance.now() - started).toBeLessThan(1_000);
+    // The unguarded match takes around a second; the guarded path about a millisecond.
+    expect(performance.now() - started).toBeLessThan(250);
   });
 });

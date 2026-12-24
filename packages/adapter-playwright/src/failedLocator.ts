@@ -32,6 +32,8 @@ const BARE_TIMEOUT = /^Test timeout of \d+ms exceeded\.$/;
 const LINE_BREAK = /\r\n|[\n\r]/;
 const ERROR_READ_MAX = 65_536;
 const UNSAFE_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+// A matcher that may be given a list; `toHaveCount` is asked about the count itself.
+const LIST_CAPABLE_MATCHER = /\bexpect\([A-Za-z]+\)\.(?:not\.)?to(?!HaveCount\b)[A-Za-z]+\(/;
 // `locator.waitFor` logs the awaited state after the expression.
 const WAIT_STATE = / to be (?:visible|hidden|detached)$/;
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
@@ -332,7 +334,8 @@ export function failedLocator(
   }
   if (action !== undefined) member.action = action;
   // `toHaveCount` expects several elements too, but its count is what the caller asked about.
-  const listMatcher = action !== undefined && action.startsWith('to') && action !== 'toHaveCount';
+  // Read from every line, not the action: a custom expect message takes the first line.
+  const listMatcher = lines.slice(0, logStart).some((line) => LIST_CAPABLE_MATCHER.test(line));
   const match = matchOf(lines, callLog, listMatcher);
   if (match !== undefined) member.match = match;
   return member;

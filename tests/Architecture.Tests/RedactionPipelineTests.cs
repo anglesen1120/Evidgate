@@ -38,6 +38,8 @@ public sealed class RedactionPipelineTests
         { "playwright fill", "await page.fill('#card', '" + CardNumber + "');", "input_value" },
         { "relative signed link", "a[href=\"/files/r.pdf?sv=2024-01-01&sp=r&sig=" + Signature + "\"]", "signed_url" },
         { "signature first", "GET https://cdn.example.test/r?Signature=" + Signature + "&Expires=1", "signed_url" },
+        { "marker with a tail", "/r?sig=[redacted:signed_url]" + Signature, "signed_url" },
+        { "entity inside a signature", "/r?sig=AB&amp;#x2B;" + Signature, "signed_url" },
         { "html escaped signature", "<a href=\"/r?a=1&amp;X-Goog-Signature=" + Signature + "\">", "signed_url" },
     };
 
