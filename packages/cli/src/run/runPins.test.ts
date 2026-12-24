@@ -100,6 +100,30 @@ describe('pinRunScripts', () => {
     ]);
   });
 
+  it('PinRunScripts_DraftNameWithANewline_IsEscapedOntoOneLine', async () => {
+    const dir = await newDir();
+    const draft = join(dir, 'a\n::error::x.spec.mjs');
+    await writeFile(draft, scriptText(scriptId(9)));
+    const lines: string[] = [];
+
+    await pinRunScripts([draft], dir, (line) => lines.push(line));
+
+    expect(lines).toEqual([
+      'evidgate: a\\u000a::error::x.spec.mjs is not an approved script; it runs without a pin\n',
+    ]);
+  });
+
+  it('PinRunScripts_TwoListsDisagreeOnOneScript_RefusesScriptChanged', async () => {
+    const id = scriptId(1);
+    const approved = await listedDir([{ id, text: scriptText(id) }]);
+    const other = await listedDir([{ id, text: `${scriptText(id)}// edited\n` }]);
+    const files = [approved, other].map((dir) => join(dir, scriptFileName(id)));
+
+    const error = await captureCliErrorAsync(() => pinRunScripts(files, approved, () => {}));
+
+    expect(error.code).toBe('script_changed');
+  });
+
   it('PinRunScripts_PlainFileWithoutMarker_StaysSilentAndUnpinned', async () => {
     const dir = await newDir();
     const plain = join(dir, 'plain.spec.mjs');

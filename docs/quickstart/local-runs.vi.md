@@ -195,7 +195,8 @@ Nếu chưa ghi được gì, test sẽ chạy cho run đó.
 | `script_changed` | Script trong danh sách khác nội dung đã duyệt. | Khôi phục tệp, hoặc tải lại với `--force`. |
 | `script_line_endings` | Script trong danh sách chỉ khác ở ký tự xuống dòng CRLF. | Thêm dòng `.gitattributes` ở trên rồi check out lại tệp. |
 | `script_missing` | Thiếu tệp script có trong danh sách. | Tải lại. |
-| `script_unlisted` | Tệp mang dòng đánh dấu script nhưng không có trong danh sách (`scripts verify`, `--scripts`). | Chuyển bản nháp đi nơi khác, hoặc tải script đã duyệt. |
+| `script_unlisted` | Tệp mang dòng đánh dấu script nhưng không có trong danh sách (`scripts verify`, `--scripts`). | Chuyển bản nháp đi nơi khác, hoặc tải script đã duyệt. Xóa tệp của script không còn được duyệt. |
+| `script_unreadable` | Không đọc được thư mục script hoặc một tệp trong đó. | Kiểm tra quyền của thư mục và các tệp. |
 | `script_list_invalid` | Thiếu hoặc hỏng `evidgate-scripts.json`. | Xóa tệp đó rồi tải lại. |
 | `script_limit` | Quá 200 script. | Dùng `--script`, hoặc thu hẹp lựa chọn. |
 | `script_download_invalid` | Bản tải không qua kiểm tra; không ghi gì. | Tải lại; báo lỗi nếu lặp lại. |

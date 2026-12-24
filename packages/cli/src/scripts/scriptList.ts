@@ -11,7 +11,7 @@ export const scriptListName = 'evidgate-scripts.json';
 export const maxListedScripts = 200;
 const listVersion = 1;
 const maxListBytes = 64 * 1024;
-/** Twice the server's content cap, so a copy that gained CR bytes is still read and named. */
+/** Four times the server's 256 KiB content cap, so a copy that gained CR bytes is still named. */
 export const maxScriptBytes = 1024 * 1024;
 export const scriptIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export const scriptHashPattern = /^sha256:[0-9a-f]{64}$/;

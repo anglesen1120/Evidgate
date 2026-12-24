@@ -2,7 +2,7 @@
 // created and judged again just before Playwright starts, so an edit never runs unpinned.
 import type { ScriptRevisionPin } from '@evidgate/sdk';
 
-import { CliError } from '../errors.js';
+import { CliError, escapeControlCharacters } from '../errors.js';
 import { pinSelectedScripts } from '../scripts/scriptCheck.js';
 
 /** Pins the selected spec files; each draft that carries a marker is named once on stderr. */
@@ -13,7 +13,8 @@ export async function pinRunScripts(
 ): Promise<readonly ScriptRevisionPin[]> {
   const selected = await pinSelectedScripts(files, rootDir);
   for (const file of new Set(selected.unapproved)) {
-    stderr(`evidgate: ${file} is not an approved script; it runs without a pin\n`);
+    const named = escapeControlCharacters(file);
+    stderr(`evidgate: ${named} is not an approved script; it runs without a pin\n`);
   }
   return selected.pins;
 }

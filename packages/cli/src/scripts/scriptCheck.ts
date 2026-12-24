@@ -6,7 +6,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import type { ScriptRevisionPin } from '@evidgate/sdk';
 
 import { readFileBounded } from '../boundedFile.js';
-import { CliError } from '../errors.js';
+import { CliError, escapeControlCharacters } from '../errors.js';
 import { contentHashOf } from '../generate/scriptId.js';
 import { markerIds, readHead, scriptMarkerLines } from '../run/scriptMarkers.js';
 import {
@@ -31,10 +31,11 @@ export interface ScriptProblem {
 }
 
 const hints: Readonly<Record<ScriptProblemCode, string>> = {
-  script_changed: lineEndingHint,
+  script_changed: 'restore the file, or run evidgate scripts pull --force',
   script_line_endings: lineEndingHint,
   script_missing: 'run evidgate scripts pull to restore the listed files',
-  script_unlisted: `remove the marker line, or run evidgate scripts pull so ${scriptListName} lists the file`,
+  script_unlisted:
+    'move a draft elsewhere or pull the approved script; delete the file of a script that is no longer approved',
 };
 
 const messages: Readonly<Record<ScriptProblemCode, string>> = {
@@ -70,17 +71,25 @@ async function checkListed(path: string, approved: string): Promise<ScriptProble
     : 'script_changed';
 }
 
+/** A raw file system error would print the absolute path, so only `what` is named. */
+function unreadable(what: string): never {
+  throw new CliError(`${what} cannot be read`, {
+    code: 'script_unreadable',
+    hint: 'check the permissions of the script directory and its files',
+  });
+}
+
 /** The script files of `directory` that carry a marker and are not in `listed`, sorted. */
 async function unlistedFiles(directory: string, listed: ReadonlySet<string>): Promise<string[]> {
-  const names = (await readdir(directory))
-    .filter((name) => scriptExtension.test(name) && !listed.has(name))
-    .sort();
+  const entries = await readdir(directory).catch(() => unreadable('the script directory'));
+  const names = entries.filter((name) => scriptExtension.test(name) && !listed.has(name)).sort();
   const found: string[] = [];
   for (const name of names) {
     const path = join(directory, name);
     const stats = await stat(path).catch(() => undefined);
     if (stats?.isFile() !== true) continue;
-    if (markerIds(await readHead(path), scriptMarkerLines).length > 0) found.push(name);
+    const head = await readHead(path).catch(() => unreadable(escapeControlCharacters(name)));
+    if (markerIds(head, scriptMarkerLines).length > 0) found.push(name);
   }
   return found;
 }
@@ -154,6 +163,11 @@ export async function pinSelectedScripts(
     for (const entry of entries) {
       const code = read.ok ? compare(read.bytes, entry.contentHash) : 'script_changed';
       if (code !== undefined) refuse([{ code, file }]);
+      // Two directories that list one script differently cannot both be what ran.
+      const earlier = pinned.get(entry.scriptId)?.contentHash;
+      if (earlier !== undefined && earlier !== entry.contentHash) {
+        refuse([{ code: 'script_changed', file }]);
+      }
       pinned.set(entry.scriptId, entry);
     }
     if (entries.length === 0 && ids.length > 0) unapproved.push(relative(rootDir, path));

@@ -1,6 +1,6 @@
 // `checkScriptsDir`: every listed file must hash to its listed value, and a file carrying a
 // marker the list does not name is refused. Each problem has its own code and file name.
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -76,6 +76,17 @@ describe('checkScriptsDir', () => {
     await rm(join(dir, scriptFileName(other)));
     await writeFile(join(dir, 'plain.spec.ts'), 'it("no marker", () => {});\n');
     expect(await checkScriptsDir(dir)).toHaveLength(1);
+  });
+
+  it('names an unreadable unlisted file without printing its directory', async () => {
+    const locked = join(dir, 'locked.spec.ts');
+    await writeFile(locked, scriptText(other));
+    await chmod(locked, 0o000);
+
+    const error = await refusal(dir);
+
+    expect(error.code).toBe('script_unreadable');
+    expect(error.message).toBe('locked.spec.ts cannot be read');
   });
 
   it('refuses a directory with no list', async () => {

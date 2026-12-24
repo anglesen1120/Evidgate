@@ -6,7 +6,7 @@ import { getGeneratedScriptRevision, listGeneratedScripts, type Client } from '@
 import { callApi, type CallApiDeps } from '../callApi.js';
 import { isRecord } from '../commands/catalogPushDiscovery.js';
 import { CliError } from '../errors.js';
-import { contentHashOf } from '../generate/scriptId.js';
+import { contentHashOf, scriptMarkerPrefix } from '../generate/scriptId.js';
 import { markerIds } from '../run/scriptMarkers.js';
 import { serverErrorFromResponse, transportError } from '../serverError.js';
 
@@ -16,7 +16,6 @@ const pageSize = 100;
 // 200 scripts fit in two pages; the rest is room for retired and unapproved rows the server may
 // still return, so a cursor that never ends is the only way to run past it.
 const maxPages = 100;
-const markerPrefix = '// evidgate.script: ';
 
 export interface ScriptApi {
   readonly client: Client;
@@ -150,7 +149,7 @@ export function validateDownload(scriptId: string, data: unknown): DownloadedScr
   if (contentHashOf(Buffer.from(content, 'utf8')) !== contentHash) {
     throw invalid(scriptId, 'text does not match its content hash');
   }
-  if (content.split('\n', 1)[0] !== `${markerPrefix}${scriptId}`) {
+  if (content.split('\n', 1)[0] !== `${scriptMarkerPrefix}${scriptId}`) {
     throw invalid(scriptId, 'text does not start with its own marker line');
   }
   if (markerIds(content).length !== 1) {

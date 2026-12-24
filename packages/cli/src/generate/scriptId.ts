@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 
 /** Versioned and part of the preimage, so a later change cannot reuse an id for other bytes. */
 const preimageVersion = 'evidgate.generated-script.v1';
-const headerPrefix = '// evidgate.script: ';
+/** The marker line of a generated script is this followed by its id. */
+export const scriptMarkerPrefix = '// evidgate.script: ';
 
 export interface ScriptIdentityInput {
   readonly orgId: string;
@@ -65,6 +66,6 @@ export function deriveScriptIdentity(input: ScriptIdentityInput): ScriptIdentity
   ].join('\n');
   const fingerprint = sha256Hex(preimage);
   const scriptId = uuidFromFingerprint(fingerprint);
-  const content = `${headerPrefix}${scriptId}\n${input.body}`;
+  const content = `${scriptMarkerPrefix}${scriptId}\n${input.body}`;
   return { fingerprint, scriptId, content, contentHash: contentHashOf(content) };
 }

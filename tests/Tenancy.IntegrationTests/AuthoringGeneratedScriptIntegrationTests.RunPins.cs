@@ -42,7 +42,8 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
             runIds.Add(created.Id("run_id"));
         }
 
-        var revisionIds = new List<Guid>();
+        (await StabilityPendingCountAsync(world, script.ScriptId)).ShouldBe(3);
+
         for (var i = 0; i < runIds.Count; i++)
         {
             var runId = runIds[i];
@@ -52,15 +53,10 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
                 world.Database,
                 $"select script_id::text || '|' || content_hash from public.script_run_pin where run_id = '{runId:D}'");
             stored.ShouldBe($"{script.ScriptId:D}|{script.ContentHash}");
-            (await StabilityPendingCountAsync(world, script.ScriptId)).ShouldBeGreaterThanOrEqualTo(i + 1);
-
             var revisionId = await SeedEvidenceRevisionAsync(world, runId, 1);
-            revisionIds.Add(revisionId);
             reader.Facts[runId] = FactsFor(
                 runId, revisionId, 1, script, finishedAt: script.ApprovedAt.AddMinutes(5 + i));
         }
-
-        revisionIds.Count.ShouldBe(3);
 
         var activated = await ActivateScriptAsync(world, script.ScriptId);
         activated.Status.ShouldBe(HttpStatusCode.OK, activated.ErrorMessage);

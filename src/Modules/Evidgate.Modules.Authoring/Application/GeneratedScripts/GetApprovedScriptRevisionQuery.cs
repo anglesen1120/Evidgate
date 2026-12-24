@@ -43,10 +43,16 @@ internal sealed class GetApprovedScriptRevisionQueryHandler(
             return Result.Failure<ApprovedScriptRevisionDto>(scopeError);
         }
 
-        // No separate project probe: a missing project answers the same 404 as a missing revision.
+        var orgId = scopes.Require().OrgId;
+        if (await db.ScalarAsync<int?>(AuthoringManualCaseReadSql.ProjectExists, new { project_id = query.ProjectId }, cancellationToken)
+                .ConfigureAwait(false) is null)
+        {
+            return Result.Failure<ApprovedScriptRevisionDto>(AuthoringRules.ProjectNotFound);
+        }
+
         var row = await db.QuerySingleOrDefaultAsync<ApprovedRevisionContentRow>(
             ScriptRevisionSql.ApprovedRevisionContent,
-            new { org_id = scopes.Require().OrgId, project_id = query.ProjectId, script_id = query.ScriptId },
+            new { org_id = orgId, project_id = query.ProjectId, script_id = query.ScriptId },
             cancellationToken).ConfigureAwait(false);
 
         return row is null

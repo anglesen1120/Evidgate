@@ -84,6 +84,14 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         retiredAnswer.Body.GetRawText().ShouldNotContain(retired.ContentHash);
         retiredAnswer.Body.GetRawText().ShouldNotContain(retired.Content);
 
+        // A deleted project keeps its rows; its approved text must go with it.
+        var liveSibling = await sibling.Client.SendAsync(HttpMethod.Get, RevisionUrl(sibling, siblingScript.ScriptId), sibling.As);
+        liveSibling.Status.ShouldBe(HttpStatusCode.OK, liveSibling.ErrorMessage);
+        await _fixture.ExecuteAsync(world.Database, $"update public.project set status = 'deleted' where id = '{otherProject:D}'");
+        var deletedProject = await sibling.Client.SendAsync(HttpMethod.Get, RevisionUrl(sibling, siblingScript.ScriptId), sibling.As);
+        deletedProject.Status.ShouldBe(HttpStatusCode.NotFound);
+        deletedProject.Body.GetRawText().ShouldNotContain(siblingScript.ContentHash);
+
         var siblingAnswer = await world.Client.SendAsync(HttpMethod.Get, RevisionUrl(world, siblingScript.ScriptId), world.As);
         siblingAnswer.Status.ShouldBe(HttpStatusCode.NotFound);
         ShouldBeSameRefusal(siblingAnswer, unknownAnswer);
