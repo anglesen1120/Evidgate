@@ -1,12 +1,8 @@
 // Snapshot payload builders shared by the report document parser specs.
 
 import { expect } from 'vitest';
-import {
-  parseReportDocument,
-  type ReportBlock,
-  type ReportDocument,
-  type ReportSectionId,
-} from './report-document';
+import type { ReportBlock } from './report-blocks';
+import { parseReportDocument, type ReportDocument, type ReportSectionId } from './report-document';
 
 export type Json = Record<string, unknown>;
 export type Path = readonly (string | number)[];
