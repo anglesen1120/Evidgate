@@ -22,7 +22,7 @@ public sealed class UsagePriceInsertGlobalBoundaryTests
     private static readonly string[] AllowedTestFiles =
     [
         "tests/Architecture.Tests/UsagePriceInsertGlobalBoundaryTests.cs",
-        "tests/Isolation.Tests/Rls/ResolverTests.cs",
+        "tests/Isolation.Tests/Rls/ResolverTests.OwnerDefinerAllowlist.cs",
         "tests/Tenancy.IntegrationTests/DefinerExecuteScopeTests.cs",
         "tests/Tenancy.IntegrationTests/UsagePriceSchemaTests.Helpers.cs",
         "tests/Tenancy.IntegrationTests/UsagePriceSchemaTests.Privileges.cs",
