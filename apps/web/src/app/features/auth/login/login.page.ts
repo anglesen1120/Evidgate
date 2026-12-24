@@ -19,7 +19,6 @@ import {
   HlmCardHeader,
   HlmCardTitle,
 } from '@evidgate/ui/card';
-import { HlmTooltip } from '@evidgate/ui/tooltip';
 
 import { LoginProvidersDataService } from '../../../core/data/login-providers-data.service';
 import {
@@ -27,11 +26,11 @@ import {
   type InlineFeedbackTone,
 } from '../../../shared/ui/states/inline-feedback.component';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
-import { ThemeService } from '../../../shared/theme/theme.service';
 import { localeBundlePath } from '../../../shared/i18n/locale-bundle-path';
-import { LocaleSwitcherComponent } from '../../../shell/layout/locale-switcher.component';
 import { AuthFlow, LOCATION_NAVIGATE, type LoginProvider } from '../auth-flow';
+import { AuthTopbarComponent } from '../auth-topbar.component';
 import { LOGIN_EXTENSION_LOADER } from './login-extension';
+import { MailLinkFormComponent } from './mail-link-form.component';
 
 /** Shown until the server's list arrives, and when it cannot be read. */
 const UNTIL_LISTED: readonly LoginProvider[] = ['google'];
@@ -48,16 +47,16 @@ interface LoginNotice {
   providers: [AuthFlow],
   imports: [
     NgComponentOutlet,
+    AuthTopbarComponent,
     ShellIconComponent,
-    LocaleSwitcherComponent,
     InlineFeedbackComponent,
+    MailLinkFormComponent,
     HlmButton,
     HlmCard,
     HlmCardHeader,
     HlmCardTitle,
     HlmCardContent,
     HlmCardFooter,
-    HlmTooltip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -67,8 +66,6 @@ interface LoginNotice {
 })
 export class LoginPage {
   protected readonly auth = inject(AuthFlow);
-
-  private readonly theme = inject(ThemeService);
 
   private readonly document = inject(DOCUMENT);
 
@@ -82,21 +79,25 @@ export class LoginPage {
 
   private readonly loginProviders = inject(LoginProvidersDataService);
 
-  protected readonly isDark = this.theme.isDark;
   protected readonly pageHeadingSize = 'page' as const;
   protected readonly subsectionHeadingSize = 'subsection' as const;
   private readonly localeBase = this.document.baseURI;
-  readonly canSwitchLocale = localeBundlePath(this.localeBase, this.locale, '/login') !== null;
-  readonly darkLabel = $localize`:@@shell.theme.dark-mode:Dark mode`;
   protected readonly extension = resource({ loader: () => this.loadExtension() });
   private readonly configured = resource({
     loader: ({ abortSignal }) => this.loginProviders.list(abortSignal),
   });
   private readonly offered = computed(() =>
-    this.configured.hasValue() ? this.configured.value() : UNTIL_LISTED,
+    this.configured.hasValue() ? this.configured.value().providers : UNTIL_LISTED,
   );
   protected readonly offersGoogle = computed(() => this.offered().includes('google'));
   protected readonly offersEntra = computed(() => this.offered().includes('entra'));
+  /** Only a server that says it sends mail; an invite is accepted through a provider alone. */
+  protected readonly offersMail = computed(
+    () =>
+      this.configured.hasValue() &&
+      this.configured.value().magic_link &&
+      this.auth.reason() !== 'invite',
+  );
   /** The page's own focus target: `tabindex="-1"`, so it is reachable but never a Tab stop. */
   private readonly headingTarget = viewChild<ElementRef<HTMLElement>>('loginHeading');
 
@@ -120,10 +121,6 @@ export class LoginPage {
       }
       this.headingTarget()?.nativeElement.focus();
     });
-  }
-
-  protected toggleTheme(): void {
-    this.theme.toggle();
   }
 
   switchLocale(): void {
@@ -157,11 +154,15 @@ export class LoginPage {
   readonly unavailable = $localize`:@@auth.login.unavailable:Sign-in is temporarily unavailable. Choose a provider to try again.`;
   readonly failed = $localize`:@@auth.login.failed:Sign-in failed. Choose a provider to try again.`;
   readonly noProvider = $localize`:@@auth.login.no-provider:Sign-in is temporarily unavailable.`;
+  readonly invite = $localize`:@@auth.login.invite:Sign in with the invited address to accept`;
+  readonly inviteDetail = $localize`:@@auth.login.invite-detail:The invitation is held for 10 minutes and one sign-in attempt. If that fails, open the invite link again.`;
 
   protected readonly notice = computed<LoginNotice | null>(() => {
     if (this.auth.redirecting()) return { tone: 'info', title: this.redirecting };
-    // The other notices ask for a provider choice, which an empty list cannot give.
-    if (this.offered().length === 0) return { tone: 'destructive', title: this.noProvider };
+    // With neither a provider nor the mail form there is nothing to choose.
+    if (this.offered().length === 0 && !this.offersMail()) {
+      return { tone: 'destructive', title: this.noProvider };
+    }
     switch (this.auth.reason()) {
       case 'expired':
         return { tone: 'info', title: this.expired };
@@ -171,6 +172,8 @@ export class LoginPage {
         return { tone: 'destructive', title: this.unavailable };
       case 'failed':
         return { tone: 'destructive', title: this.failed };
+      case 'invite':
+        return { tone: 'info', title: this.invite, description: this.inviteDetail };
       case 'none':
         return null;
     }

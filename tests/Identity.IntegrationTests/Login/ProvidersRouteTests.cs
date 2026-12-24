@@ -11,7 +11,8 @@ namespace Identity.IntegrationTests.Login;
 
 /// <summary>
 /// The sign-in page's provider list (<c>GET /v1/auth/providers</c>): configured providers only, from the closed
-/// set, with no store, no tenant and no credential in the body; an off Entra is not listed and its routes answer
+/// set, plus <c>magic_link</c>, with no store, no tenant and no credential in the body; an off Entra is not
+/// listed and its routes answer
 /// like an unknown provider; the list is throttled by the login limiter.
 /// </summary>
 // The assembly fixture of this project (DatabaseFixture) needs Docker, so the smoke build, which has none, skips Category=Docker.
@@ -36,7 +37,9 @@ public sealed class ProvidersRouteTests(DatabaseFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl!.NoStore.ShouldBeTrue("the list is deployment state and must never be cached");
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        body.ShouldBe("""{"providers":["google","entra"]}""", "only the closed list of configured provider names, nothing else");
+        body.ShouldBe(
+            """{"providers":["google","entra"],"magic_link":false}""",
+            "the closed list of configured provider names and whether the mail link can be requested; nothing else");
     }
 
     [Fact]
