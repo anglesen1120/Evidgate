@@ -7,6 +7,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Identity.Contracts;
+using Evidgate.Modules.Identity.Endpoints;
 using Microsoft.AspNetCore.Http;
 using Npgsql;
 using NpgsqlTypes;
@@ -26,17 +27,19 @@ internal sealed record SupportGrantFiled(Guid Id, DateTimeOffset CreatedAt, Date
 /// </summary>
 internal sealed class SupportGrantRequests(OperatorSessions sessions, OperatorSessionStore store)
 {
-    /// <summary>The read permissions a shipped operator route uses; a request may name no other scope.</summary>
+    /// <summary>
+    /// The scopes a request may name: the read permissions a shipped operator route uses, and <c>billing:write</c>,
+    /// which opens only the plan assignment of the organization and no row-level read.
+    /// </summary>
     internal static readonly IReadOnlySet<string> Scopes =
-        new HashSet<string>(StringComparer.Ordinal) { Permissions.Project.Read };
+        new HashSet<string>(StringComparer.Ordinal) { Permissions.Project.Read, Permissions.Billing.Write };
 
     private const int MaxProjects = 100;
 
     private const int MaxReasonCodePoints = 1000;
 
-    private const int MaxKeyLength = 128;
-
-    private static readonly Error Unauthenticated = new(
+    /// <summary>The answer to a staff request without a live session.</summary>
+    internal static readonly Error Unauthenticated = new(
         ApiErrorCode.Unauthenticated, "sign in to the operator console", StatusCodes.Status401Unauthorized);
 
     /// <summary>Files one request, or answers the one the same key already filed.</summary>
@@ -51,11 +54,9 @@ internal sealed class SupportGrantRequests(OperatorSessions sessions, OperatorSe
             return Result.Failure<SupportGrantFiled>(Unauthenticated);
         }
 
-        if (string.IsNullOrWhiteSpace(idempotencyKey) || idempotencyKey.Length > MaxKeyLength)
+        if (EdgeInputs.IdempotencyKeyError(idempotencyKey) is { } badKey)
         {
-            return Result.Failure<SupportGrantFiled>(Error.BadRequest(
-                $"Idempotency-Key must be 1..{MaxKeyLength} characters",
-                [new ErrorDetail("/Idempotency-Key", string.IsNullOrWhiteSpace(idempotencyKey) ? "required" : "too_long")]));
+            return Result.Failure<SupportGrantFiled>(badKey);
         }
 
         if (Validate(body, out var request) is { } refusal)

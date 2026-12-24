@@ -382,13 +382,19 @@ public sealed partial class RlsIsolationTests : HarnessTest
 
             // A support grant is never deleted (its guard refuses it for every role), so the seed's own table is
             // cleared with the guard trigger off for this one transaction; a failure rolls the change back.
-            var guarded = string.Equals(table, "public.support_grant", StringComparison.Ordinal);
+            var assignment = string.Equals(table, "public.usage_plan_assignment", StringComparison.Ordinal);
+            var guarded = assignment || string.Equals(table, "public.support_grant", StringComparison.Ordinal);
             if (guarded)
             {
                 await owner.ExecuteAsync("alter table public.support_grant disable trigger support_grant_guard");
             }
 
             await owner.ExecuteAsync($"delete from {table} where id = any(@ids)", ("ids", rowIds));
+            // An assignment's seed leaves the grant it names, which pins the organization.
+            if (assignment)
+            {
+                await owner.ExecuteAsync("delete from public.support_grant where org_id = any(@orgs)", ("orgs", orgIds));
+            }
             // A transfer intent pins its project's consent row: remove it before the project, as the profile sweep does.
             if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
             {

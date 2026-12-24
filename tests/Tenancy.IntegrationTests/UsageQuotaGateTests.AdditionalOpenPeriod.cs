@@ -98,8 +98,9 @@ public sealed partial class UsageQuotaGateTests
         var statements = host.Statements.Snapshot()
             .Where(statement => !statement.Contains("platform_setting_effective", StringComparison.Ordinal))
             .ToList();
-        statements.Count.ShouldBe(2,
+        statements.Count(statement => statement.Contains("quota_counter", StringComparison.Ordinal)).ShouldBe(2,
             "each peek resolves the month in its one counter statement: " + string.Join(" | ", statements));
+        statements.Count.ShouldBe(4, "and reads the plan ceiling once before it: " + string.Join(" | ", statements));
         await scope.CommitAsync(token);
         (await world.CounterAsync(project: world.Project, period: transactionMonth)).ShouldNotBeNull().ShouldBe(before);
     }

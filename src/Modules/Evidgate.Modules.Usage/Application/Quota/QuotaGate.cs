@@ -84,9 +84,11 @@ internal sealed class QuotaGate(
         }
 
         var orgId = scopes.Require().OrgId;
+        var metric = UsageMetricWire.ToWireValue(request.Metric);
+        var planLimit = await store.PlanLimitAsync(orgId, metric, cancellationToken).ConfigureAwait(false);
         var refused = await store.PeekAsync(
-                orgId, request.Period, UsageMetricWire.ToWireValue(request.Metric),
-                QuotaScopeKeys.Of(request), request.Quantity, cancellationToken)
+                orgId, request.Period, metric, QuotaScopeKeys.Of(request), request.Quantity, planLimit,
+                cancellationToken)
             .ConfigureAwait(false);
 
         return refused is null
@@ -124,7 +126,10 @@ internal sealed class QuotaGate(
         var metric = UsageMetricWire.ToWireValue(request.Metric);
         var scopeKeys = QuotaScopeKeys.Of(request);
 
-        var answer = await ReserveAsync(orgId, request.Period, request.Quantity, metric, scopeKeys, cancellationToken)
+        var planLimit = await store.PlanLimitAsync(orgId, metric, cancellationToken).ConfigureAwait(false);
+
+        var answer = await store
+            .ReserveAsync(orgId, request.Period, metric, scopeKeys, request.Quantity, planLimit, cancellationToken)
             .ConfigureAwait(false);
 
         if (answer.Count == 0)
@@ -143,10 +148,11 @@ internal sealed class QuotaGate(
             // counter while it creates the others, so a rollover cannot take the project's lock and then wait for the
             // organization's, which is the order a second caller's charge takes.
             await store
-                .CarryForwardAsync(orgId, period, metric, scopeKeys, cancellationToken)
+                .CarryForwardAsync(orgId, period, metric, scopeKeys, planLimit, cancellationToken)
                 .ConfigureAwait(false);
 
-            answer = await ReserveAsync(orgId, period, request.Quantity, metric, scopeKeys, cancellationToken)
+            answer = await store
+                .ReserveAsync(orgId, period, metric, scopeKeys, request.Quantity, planLimit, cancellationToken)
                 .ConfigureAwait(false);
 
             if (answer.Any(row => row.NeedsCarry))
@@ -157,19 +163,10 @@ internal sealed class QuotaGate(
         }
 
         return answer.Any(row => !row.Reserved)
-            ? await SettledAsync(orgId, period, request.Quantity, metric, scopeKeys, cancellationToken)
+            ? await SettledAsync(orgId, period, request.Quantity, metric, scopeKeys, planLimit, cancellationToken)
                 .ConfigureAwait(false)
             : await ReservedAsync(period, metric, scopeKeys, answer, cancellationToken).ConfigureAwait(false);
     }
-
-    private Task<IReadOnlyList<QuotaCounterRow>> ReserveAsync(
-        Guid orgId,
-        string? period,
-        decimal quantity,
-        string metric,
-        Guid[] scopeKeys,
-        CancellationToken cancellationToken) =>
-        store.ReserveAsync(orgId, period, metric, scopeKeys, quantity, cancellationToken);
 
     /// <summary>The charged answer, and one warning task per counter whose warning transition this call owns.</summary>
     private async Task<QuotaCheckResult> ReservedAsync(
@@ -206,10 +203,11 @@ internal sealed class QuotaGate(
         decimal quantity,
         string metric,
         Guid[] scopeKeys,
+        long? planLimit,
         CancellationToken cancellationToken)
     {
         var settled = await store
-            .SettleAsync(orgId, period, metric, scopeKeys, quantity, cancellationToken)
+            .SettleAsync(orgId, period, metric, scopeKeys, quantity, planLimit, cancellationToken)
             .ConfigureAwait(false);
 
         if (settled.Count == 0)

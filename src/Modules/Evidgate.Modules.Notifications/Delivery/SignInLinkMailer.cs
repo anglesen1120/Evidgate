@@ -1,8 +1,7 @@
-using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Notifications.Contracts;
+using Evidgate.Modules.Notifications.Email;
 using Evidgate.Modules.Notifications.Templates;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Notifications.Delivery;
@@ -20,36 +19,30 @@ internal sealed class SignInLinkMailer : ISignInLinkMailer
     private readonly IOptions<NotificationOptions> _options;
     private readonly IServiceScopeFactory _scopes;
     private readonly EmailSuppressions _suppressions;
-    private readonly ISecretProvider _secrets;
-    private readonly IHostEnvironment _environment;
+    private readonly IMailSenderResolver _resolver;
 
     public SignInLinkMailer(
         IOptions<NotificationOptions> options,
         IServiceScopeFactory scopes,
         EmailSuppressions suppressions,
-        ISecretProvider secrets,
-        IHostEnvironment environment)
+        IMailSenderResolver resolver)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(scopes);
         ArgumentNullException.ThrowIfNull(suppressions);
-        ArgumentNullException.ThrowIfNull(secrets);
-        ArgumentNullException.ThrowIfNull(environment);
+        ArgumentNullException.ThrowIfNull(resolver);
 
         _options = options;
         _scopes = scopes;
         _suppressions = suppressions;
-
-        _secrets = secrets;
-        _environment = environment;
+        _resolver = resolver;
     }
 
     /// <inheritdoc />
-    public bool IsAvailable => _options.Value.EmailEnabled && _suppressions.CanHash && SenderConfigured;
-
-    // Read each time, like the sender does. Development captures mail; elsewhere a send needs the provider key.
-    private bool SenderConfigured =>
-        _environment.IsDevelopment() || !string.IsNullOrWhiteSpace(_secrets.GetSecret(SecretNames.ResendApiKey));
+    public async ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken) =>
+        _options.Value.EmailEnabled
+        && _suppressions.CanHash
+        && await _resolver.IsConfiguredAsync(cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc />
     public async Task<SignInLinkMailOutcome> SendAsync(
@@ -62,7 +55,7 @@ internal sealed class SignInLinkMailer : ISignInLinkMailer
         ArgumentNullException.ThrowIfNull(link);
 
         // Fail closed: mail off, no suppression pepper or no configured provider means nothing is sent.
-        if (!IsAvailable)
+        if (!await IsAvailableAsync(cancellationToken).ConfigureAwait(false))
         {
             return SignInLinkMailOutcome.Failed;
         }

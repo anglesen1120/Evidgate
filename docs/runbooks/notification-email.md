@@ -10,7 +10,7 @@ Mail is off in every environment. While it is off, notification rows stay `pendi
 
 - [ ] The deployed web build serves the invite page (`/invite`) and the sign-in link page (`/sign-in/magic`). Both read their token from the URL fragment, so a locale redirect in front of them must not drop or rewrite the fragment.
 - [ ] ⚠️ After turning mail on, sign in once from a real sign-in mail and accept one real invite: neither has been done in a browser against the real API.
-- [ ] A Resend account with a verified sending domain (SPF, DKIM, DMARC) and an API key limited to sending.
+- [ ] A Resend account with a verified sending domain (SPF, DKIM, DMARC) and an API key. A key limited to sending is enough for the deployment setting; a key that staff [publish](#provider-settings-published-by-staff) needs Full access.
 - [ ] ⚠️ Open and click tracking are off on the sending domain: click tracking rewrites the sign-in link through the provider and can record the token.
 - [ ] `EVIDGATE__LOGIN__PUBLICBASEURL` holds the public origin of the web app. Links are built from it and from nothing else.
 - [ ] The [provider webhook](#provider-webhook) is registered, so bounces and complaints stop further mail.
@@ -26,6 +26,20 @@ Mail is off in every environment. While it is off, notification rows stay `pendi
 | `EVIDGATE__NOTIFICATIONS__RESENDWEBHOOKSECRET` | secret, the `whsec_…` value of the webhook; without it the webhook route answers 503 |
 
 Restart API and Worker. A host that runs in `Development` never calls the provider: it captures messages in memory. The API needs outbound HTTPS to the provider.
+
+## Provider settings published by staff
+
+The operator API can publish the sender and the provider key without a restart (`mail.provider` group on `/internal/operator/settings/mail.provider`; no screen exists yet). Once a key is published, every send takes the sender and the key from that one revision, and the deployment's `FROM` and `RESENDAPIKEY` are no longer used. Publishing does **not** turn mail on: `EMAILENABLED` still decides.
+
+| Setting (API and Worker) | Value |
+|---|---|
+| `EVIDGATE__NOTIFICATIONS__ALLOWEDSENDERDOMAINS` | comma-separated sending domains a published sender may use; empty refuses every publish |
+| `EVIDGATE__NOTIFICATIONS__DIAGNOSTICRECIPIENT` | the one address the mail test sends to; empty refuses the test |
+
+- Every publish and every test needs an operator sign-in from the last 15 minutes.
+- ⚠️ **The key must have Full access to publish.** The check asks Resend for its [domain list](https://resend.com/docs/api-reference/domains/list-domains), the call that proves the sender domain is verified without sending anything, and a sending-only key is refused there with [`restricted_api_key`](https://resend.com/docs/api-reference/errors). A sending-only key can still be the deployment's `RESENDAPIKEY`. Not exercised against a live account.
+- A refused publish leaves the previous revision sending. The unused key is removed by the hourly secret sweep.
+- Mail test: `POST /internal/operator/mail/diagnostics` with `If-Match` set to the revision read from the settings view, then `GET .../{id}`. States: `queued`, `provider_accepted` (the provider took it; this is not proof of delivery), `failed` (with `failure_code`), `suppressed`. At most 3 tests per hour for the whole platform. A test queued under a revision that has since changed ends `failed` / `configuration_changed`.
 
 ## Sign-in link mail
 

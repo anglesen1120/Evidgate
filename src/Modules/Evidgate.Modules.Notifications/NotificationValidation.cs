@@ -12,6 +12,8 @@ internal static partial class NotificationValidation
 
     internal const int MaxAddressLength = 320;
 
+    internal const int MaxSenderLength = 400;
+
     [GeneratedRegex(@"evgi_[0-9A-Za-z]{12}_", RegexOptions.CultureInvariant)]
     internal static partial Regex InviteTokenShape();
 
@@ -106,7 +108,8 @@ internal static partial class NotificationValidation
     /// <summary>The sender: a bare address, or <c>Name &lt;address&gt;</c> with a control-free display name.</summary>
     internal static bool IsValidSender(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value) || value.Length > 400 || HasControlCharacter(value))
+        if (string.IsNullOrWhiteSpace(value) || value.Length > MaxSenderLength
+            || Email.ResendEmailSender.ContainsControlOrSeparator(value))
         {
             return false;
         }
@@ -130,6 +133,21 @@ internal static partial class NotificationValidation
         }
 
         return IsValidBareAddress(trimmed[(open + 1)..^1]);
+    }
+
+    /// <summary>The domain of a valid sender, lower-cased, or null when the sender has none.</summary>
+    internal static string? SenderDomain(string? sender)
+    {
+        if (!IsValidSender(sender))
+        {
+            return null;
+        }
+
+        var trimmed = sender!.Trim();
+        var close = trimmed.EndsWith('>') ? trimmed.Length - 1 : trimmed.Length;
+        var open = trimmed.IndexOf('<', StringComparison.Ordinal);
+        var address = trimmed[(open + 1)..close];
+        return address[(address.IndexOf('@', StringComparison.Ordinal) + 1)..].ToLowerInvariant();
     }
 
     /// <summary>An absolute http(s) base URL without user information.</summary>

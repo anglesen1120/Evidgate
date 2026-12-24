@@ -23,6 +23,17 @@ internal static class EdgeInputs
     internal static string IdempotencyKey(HttpContext context) =>
         context.Request.Headers["Idempotency-Key"].ToString();
 
+    /// <summary>The longest <c>Idempotency-Key</c> a staff write stores.</summary>
+    internal const int MaxKeyLength = 128;
+
+    /// <summary>The refusal of a missing or over-long key, for a write that dedupes on it itself.</summary>
+    internal static Error? IdempotencyKeyError(string key) =>
+        string.IsNullOrWhiteSpace(key) || key.Length > MaxKeyLength
+            ? Error.BadRequest(
+                string.Create(CultureInfo.InvariantCulture, $"Idempotency-Key must be 1..{MaxKeyLength} characters"),
+                [new ErrorDetail("/Idempotency-Key", string.IsNullOrWhiteSpace(key) ? "required" : "too_long")])
+            : null;
+
     /// <summary>The raw 00 §9.1 cursor parameter, or null when absent or empty.</summary>
     internal static string? Cursor(HttpContext context)
     {

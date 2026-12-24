@@ -77,6 +77,8 @@ internal static class OperatorHttpRoutes
                 new("GET", "/internal/operator/settings/{group}", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/settings/{group}/history", OperatorAccess.Session, false),
                 new("PUT", "/internal/operator/settings/{group}", OperatorAccess.PlatformCommand, false),
+                new("POST", "/internal/operator/mail/diagnostics", OperatorAccess.PlatformCommand, false),
+                new("GET", "/internal/operator/mail/diagnostics/{id:guid}", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/gate-metrics", OperatorAccess.PlatformCommand, false),
                 new("GET", "/internal/operator/gate-metrics/{gate}/latest", OperatorAccess.PlatformCommand, false),
                 new("GET", "/internal/operator/orgs/{orgId:guid}/usage-ledger", OperatorAccess.TenantScoped, false),
@@ -86,6 +88,11 @@ internal static class OperatorHttpRoutes
                 new("POST", "/internal/operator/billing/orgs/{orgId:guid}/quota-raise", OperatorAccess.Billing, false),
                 new("POST", "/internal/operator/billing/orgs/{orgId:guid}/statements", OperatorAccess.Billing, false),
                 new("POST", "/internal/operator/webhook-deliveries/{event_id:guid}/replay", OperatorAccess.TenantScoped, false),
+                new("GET", "/internal/operator/plans", OperatorAccess.Session, false),
+                new("GET", "/internal/operator/plans/{code}", OperatorAccess.Session, false),
+                new("PUT", "/internal/operator/plans/{code}", OperatorAccess.PlatformCommand, false),
+                new("GET", "/internal/operator/orgs/{o:guid}/plan-assignment", OperatorAccess.Billing, false),
+                new("PUT", "/internal/operator/orgs/{o:guid}/plan-assignment", OperatorAccess.Billing, false),
             }
             .OrderBy(route => route.Key, StringComparer.Ordinal)];
 }

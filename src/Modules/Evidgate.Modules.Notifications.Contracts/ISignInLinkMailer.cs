@@ -17,8 +17,8 @@ public enum SignInLinkMailOutcome
 /// </summary>
 public interface ISignInLinkMailer
 {
-    /// <summary>False while mail is off or the deployment cannot send or check suppression.</summary>
-    bool IsAvailable { get; }
+    /// <summary>False while mail is off or no sender (deployment or published) can send or check suppression.</summary>
+    ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken);
 
     /// <summary>One attempt, no retry. Never logs the address or the link.</summary>
     Task<SignInLinkMailOutcome> SendAsync(string recipient, string locale, Uri link, CancellationToken cancellationToken);

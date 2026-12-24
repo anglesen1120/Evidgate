@@ -11,7 +11,7 @@ namespace Identity.IntegrationTests.MagicLink.Http;
 internal sealed class UnavailableMagicLinkMail : IMagicLinkMail
 {
     /// <inheritdoc />
-    public bool IsAvailable => false;
+    public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken) => ValueTask.FromResult(false);
 
     /// <inheritdoc />
     public void Post(MagicLinkMail mail) => throw new InvalidOperationException("an unavailable seam must not be called");

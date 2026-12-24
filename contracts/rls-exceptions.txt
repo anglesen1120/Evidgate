@@ -55,6 +55,7 @@ public.gate_metric_snapshot platform # platform-scope gate metric snapshots (015
 public.platform_setting_revision platform # platform setting history (0162): no org_id and no table privilege for any runtime role; written only by the `evidgate.platform_setting_bootstrap|publish` definers (evidgate_operator_auth EXECUTE) and append-only
 public.platform_setting_current platform # the one current revision per settings group (0162): no org_id; moved only by the same definers, read by consumers through `evidgate.platform_setting_effective` (evidgate_app EXECUTE)
 public.platform_setting_notice platform # durable change notice written with each publish (0162): no org_id, no values; append-only
+public.usage_plan_revision platform # plan catalogue (0178): no org_id and no table privilege for any runtime role; written and read only by the `evidgate.usage_plan_publish|list|history|assign` definers, append-only
 public.platform_secret_version platform # versioned platform secrets (0162): no org_id; ciphertext only, no table privilege for any runtime role; staged by evidgate_operator_auth, read by evidgate_app and retired by evidgate_worker_sched through definers
 
 public.role            catalogue  # built-in rows have org_id NULL; a tenant-created role carries its own org
@@ -69,3 +70,4 @@ public.outbox           mechanism # the dispatcher scans every org by design; th
 public.task             mechanism # org_id is nullable for platform tasks; the claim scan walks every org by design
 public.ai_spend_global  platform  # the AI spend held per UTC day across every org: no org_id, owner-only policy, moved only by the `evidgate.ai_credit_entry_spend` definer trigger
 public.email_suppression platform # platform-wide suppressed addresses (0170): no org_id and only a keyed HMAC of the address; no runtime-role table grant, reached through evidgate_resolve.email_is_suppressed and email_suppression_record, lifted by the owner-only evidgate.email_suppression_lift
+public.mail_diagnostic platform # operator mail test sends (0177): no org_id and no address, key or provider text; no runtime-role table grant, written by evidgate.mail_diagnostic_request, read and finished by the app role and viewed by the operator through definers
