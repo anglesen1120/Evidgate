@@ -271,6 +271,10 @@ function spreadSurfaces(
     const routesFile = resolve(APP, 'features/authoring/reports/reports.routes.ts');
     return routeSurfaces(declaration(routesFile, name), routesFile, prefix, inherited);
   }
+  if (name === 'manualRunsRoutes') {
+    const routesFile = resolve(APP, 'features/authoring/manual-runs/manual-runs.routes.ts');
+    return routeSurfaces(declaration(routesFile, name), routesFile, prefix, inherited);
+  }
   if (name === 'TRACKER_PUBLIC_ROUTES') {
     const routesFile = resolve(APP, 'features/integrations/tracker-public.routes.ts');
     return routeSurfaces(declaration(routesFile, name), routesFile, prefix, inherited);

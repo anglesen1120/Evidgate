@@ -21,6 +21,7 @@ import { RetryAfterComponent } from '../../../shared/ui/conflict/retry-after.com
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-header.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
+import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 import { ReportBuilderRoute } from './report-builder-route';
 import {
   BUILDER_FIELDS,
@@ -30,9 +31,10 @@ import {
   type BuilderField,
   type ReportSection,
 } from './report-builder.model';
-import { REPORT_BUILDER_COPY as copy, textCount } from './report-builder.copy';
+import { REPORT_BUILDER_COPY as copy, REPORT_RUN_WORDS, textCount } from './report-builder.copy';
 import { failureAction, failureMessage } from './report-builder-refusal';
 import { ReportBuilderStore } from './report-builder.store';
+import { ReportManualRunStore } from './report-manual-run.store';
 import { ReportPickerComponent } from './report-picker.component';
 
 type TextField = 'strategy' | 'environment';
@@ -74,12 +76,26 @@ export class ReportBuilderFormComponent {
   private readonly policy = inject(NarrowMutationPolicy);
   protected readonly route = inject(ReportBuilderRoute);
   protected readonly store = inject(ReportBuilderStore);
+  protected readonly manualRun = inject(ReportManualRunStore);
 
   /** The form is valid and the visitor asked to create the report. */
   readonly submitRequested = output<void>();
 
   protected readonly copy = copy;
+  protected readonly escape = escapeFormatChars;
   protected readonly ids = BUILDER_IDS;
+  /** Words for a fixed run that cannot be shown by name. */
+  protected readonly runWords = computed(() => {
+    const status = this.manualRun.status();
+    return status === 'none' || status === 'ready' ? '' : REPORT_RUN_WORDS[status];
+  });
+  /** A still-open run is closed on its own page, so the refusal leads there. */
+  protected readonly openRunLink = computed(() => {
+    const runId = this.manualRun.runId();
+    return this.manualRun.status() === 'open' && runId
+      ? this.route.commands('manual-runs', runId)
+      : null;
+  });
   protected readonly sections = REPORT_SECTIONS;
   protected readonly sectionLabels: Readonly<Record<ReportSection, string>> = {
     test_plan: copy.testPlan,
@@ -149,7 +165,14 @@ export class ReportBuilderFormComponent {
   protected send(event?: Event): void {
     event?.preventDefault();
     if (!this.policy.allowsMutation() || this.store.pending() || this.store.waiting()) return;
+    if (this.store.withheld()) return;
     if (this.feedback.submit()) this.submitRequested.emit();
+  }
+
+  protected retryRun(): void {
+    const projectId = this.route.scope()?.projectId;
+    const runId = this.route.manualRunId();
+    if (projectId && runId !== null) void this.manualRun.read(projectId, runId);
   }
 
   protected chooseScope(value: unknown): void {

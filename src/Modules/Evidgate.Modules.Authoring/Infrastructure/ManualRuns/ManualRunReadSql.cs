@@ -10,7 +10,7 @@ internal static class ManualRunReadSql
 {
     /// <summary>One page of a project's runs, newest first, with each run's pinned case count.</summary>
     internal const string List = """
-        select r.id, r.name, r.build_label, r.state, r.environment_revision_id, r.release_id, r.created_at,
+        select r.id, r.name, r.build_label, r.state, r.environment_revision_id, r.release_id, r.created_at, r.closed_at,
                (select count(*)::int
                   from public.manual_run_case c
                  where c.org_id = r.org_id and c.project_id = r.project_id and c.manual_run_id = r.id) as case_count
@@ -22,13 +22,16 @@ internal static class ManualRunReadSql
          limit @limit
         """;
 
-    /// <summary>One run's header with its pinned case count, by id within the tenant.</summary>
+    /// <summary>One run's header with its pinned case count and, when closed, its frozen revision's id and hash.</summary>
     internal const string GetHeader = """
         select r.id, r.project_id, r.name, r.build_label, r.state, r.environment_revision_id, r.release_id, r.created_at,
+               r.closed_at, v.id as manual_evidence_revision_id, v.content_hash,
                (select count(*)::int
                   from public.manual_run_case c
                  where c.org_id = r.org_id and c.project_id = r.project_id and c.manual_run_id = r.id) as case_count
           from public.manual_run r
+          left join public.manual_evidence_revision v
+            on v.org_id = r.org_id and v.project_id = r.project_id and v.manual_run_id = r.id
          where r.org_id = @org_id and r.id = @id
         """;
 
@@ -76,6 +79,8 @@ internal sealed class ManualRunListRow
 
     public DateTime CreatedAt { get; set; }
 
+    public DateTime? ClosedAt { get; set; }
+
     public int CaseCount { get; set; }
 }
 
@@ -97,6 +102,12 @@ internal sealed class ManualRunHeaderRow
     public Guid? ReleaseId { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public DateTime? ClosedAt { get; set; }
+
+    public Guid? ManualEvidenceRevisionId { get; set; }
+
+    public string? ContentHash { get; set; }
 
     public int CaseCount { get; set; }
 }

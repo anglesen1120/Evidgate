@@ -13,6 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmIcon } from '@evidgate/ui/icon';
 import { HlmTabsImports } from '@evidgate/ui/tabs';
+import { SessionStore } from '../../../core/session/session.store';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
@@ -20,6 +21,7 @@ import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-h
 import { ForbiddenPatternComponent } from '../../../shared/ui/states/forbidden-pattern.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
+import { MANUAL_RUN_COPY } from '../manual-runs/manual-runs.copy';
 import { AuthoringSectionNavComponent } from '../reports/reports-nav.component';
 import { RequirementCoverageComponent } from './requirement-coverage.component';
 import { RequirementCoverageStore } from './requirement-coverage.store';
@@ -75,10 +77,13 @@ export class RequirementsPage {
   private readonly router = inject(Router);
   private readonly activated = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
+  private readonly session = inject(SessionStore);
   protected readonly route = inject(RequirementsRoute);
   protected readonly editor = inject(RequirementEditorStore);
   protected readonly requirements = inject(RequirementsStore);
   protected readonly copy = REQUIREMENTS_COPY;
+  protected readonly startRunLabel = MANUAL_RUN_COPY.startManualRun;
+  protected readonly canStartRun = computed(() => this.session.has('manual_run:write'));
   protected readonly ownsPageHeading = this.activated.snapshot.data['pageHeadingLevel'] === 1;
   protected readonly views: readonly { value: RequirementBrowseView; label: string }[] = [
     { value: 'list', label: REQUIREMENTS_COPY.viewList },

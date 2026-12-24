@@ -1,0 +1,137 @@
+<header class="flex min-w-0 items-start gap-(--eg-space-4)">
+  <span
+    aria-hidden="true"
+    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
+  >
+    <app-shell-icon [name]="'folder'" class="size-(--eg-space-6)" />
+  </span>
+  <app-page-header
+    class="min-w-0 flex-1"
+    [title]="copy.manualRuns"
+    [description]="listCopy.description"
+  >
+    @if (showActions()) {
+      <div appPageHeaderActions class="flex min-w-0 flex-wrap items-center gap-(--eg-space-2)">
+        <button
+          hlmBtn
+          data-refresh
+          type="button"
+          [variant]="'outline'"
+          class="min-h-(--eg-control-touch) whitespace-normal"
+          [attr.aria-disabled]="store.loading() || !store.retryReady()"
+          (click)="refresh()"
+        >
+          {{ listCopy.refresh }}
+        </button>
+        @if (route.canWrite() && newLink(); as link) {
+          <a
+            hlmBtn
+            data-new-run
+            [variant]="emptyOffersStart() ? 'outline' : 'default'"
+            [routerLink]="link"
+            class="min-h-(--eg-control-touch) w-fit whitespace-normal"
+            >{{ listCopy.newRun }}</a
+          >
+        }
+      </div>
+    }
+  </app-page-header>
+</header>
+@if (route.canRead()) {
+  @if (!route.canWrite()) {
+    <app-inline-feedback [tone]="'info'" [title]="copy.readOnly" [announcement]="'off'" />
+  }
+  <app-authoring-section-nav [current]="'manual-runs'" [base]="base()" />
+  @if (retryAfterPage(); as failure) {
+    <app-retry-after
+      data-page-error
+      [kind]="failure.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
+      [retryAfterSeconds]="failure.retryAfterSeconds"
+      [retryEligible]="store.retryReady()"
+      [busy]="store.loading()"
+      [code]="failure.code"
+      [requestId]="failure.requestId"
+      (retry)="store.retry()"
+    />
+  } @else if (store.pageError(); as failure) {
+    <app-inline-feedback
+      data-page-error
+      [tone]="'destructive'"
+      [title]="listCopy.pageFailed"
+      [description]="failure.message"
+      [actionLabel]="copy.retry"
+      (action)="store.retry()"
+    />
+  }
+  <app-request-state
+    [status]="status()"
+    [tableLoading]="true"
+    [loadingLabel]="listCopy.loading"
+    [error]="store.loadError()"
+    [empty]="empty()"
+    [emptyIcon]="'navList'"
+    [emptyTitle]="listCopy.empty"
+    [emptyActionLabel]="route.canWrite() ? copy.startManualRun : undefined"
+    (emptyAction)="start()"
+    [retryEligible]="store.retryReady()"
+    [retryBusy]="store.loading()"
+    (retry)="store.retry()"
+  >
+    <div hlmCard class="min-w-0 gap-0 p-0">
+      <app-data-table
+        [busy]="store.loading()"
+        [progressAtPager]="true"
+        [rowHeight]="'default'"
+        [fitToContainer]="true"
+        [columns]="columns()"
+        [rows]="store.rows()"
+        [rowId]="rowId"
+        [caption]="copy.manualRuns"
+      />
+      <app-data-table-pager
+        class="block px-(--eg-space-4) pb-(--eg-space-3)"
+        [page]="store.page()"
+        [pageSize]="store.pageSize()"
+        [count]="store.rows().length"
+        [hasNext]="store.hasNext()"
+        [busy]="store.loading() || !store.retryReady()"
+        [fetching]="store.loading()"
+        [recovering]="!!store.pageError()"
+        (previous)="store.previous()"
+        (next)="store.next()"
+        (pageSizeChange)="store.setPageSize($event)"
+      />
+    </div>
+  </app-request-state>
+} @else {
+  <app-forbidden-pattern />
+}
+
+<ng-template #nameCell let-row>
+  <a
+    data-run-link
+    class="inline-flex items-center font-medium text-primary underline-offset-4 wrap-anywhere hover:underline focus-visible:outline-ring max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+    [routerLink]="runLink(row.run_id)"
+    ><bdi>{{ escape(row.name) }}</bdi></a
+  >
+</ng-template>
+
+<ng-template #stateCell let-row>
+  <app-status-pill [tone]="stateTone(row)" [label]="stateLabel(row)" />
+</ng-template>
+
+<ng-template #resultsCell let-row>
+  <app-manual-run-counts [counts]="row.counts" [layout]="'inline'" />
+</ng-template>
+
+<ng-template #openedCell let-row>
+  <app-absolute-time [value]="row.created_at" />
+</ng-template>
+
+<ng-template #closedCell let-row>
+  @if (row.closed_at) {
+    <app-absolute-time [value]="row.closed_at" />
+  } @else {
+    {{ listCopy.notClosed }}
+  }
+</ng-template>

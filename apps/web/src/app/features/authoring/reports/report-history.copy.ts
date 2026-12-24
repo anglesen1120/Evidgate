@@ -23,6 +23,7 @@ export const REPORT_HISTORY_COPY = {
 const SCOPE_LABELS: Partial<Record<TestReportSummaryDto['scope_kind'], string>> = {
   feature_nodes: $localize`:@@authoring.reports.history.scope-feature-nodes:Feature nodes`,
   requirements: $localize`:@@authoring.reports.history.scope-requirements:Requirements`,
+  manual_run: $localize`:@@authoring.reports.history.scope-manual-run:Manual run`,
 };
 
 const LANGUAGE_LABELS: Record<TestReportSummaryDto['language'], string> = {

@@ -24,6 +24,7 @@ import {
 } from './report-builder.model';
 import { REPORT_BUILDER_COPY as copy } from './report-builder.copy';
 import { refusalOf, type FieldErrors } from './report-builder-refusal';
+import { ReportManualRunStore } from './report-manual-run.store';
 import { blockedKind, ReportPickerStore, type BlockedKind } from './report-picker.store';
 
 /** `ignored`: one is already pending, or the answer no longer matters; nothing to react to. */
@@ -62,18 +63,25 @@ export const ReportBuilderStore = signalStore(
   withProps(() => ({
     data: inject(ReportsDataService),
     picker: inject(ReportPickerStore),
+    manualRun: inject(ReportManualRunStore),
     locale: inject(LOCALE_ID),
     wait: createRetryAfterWait(),
     // One key per intent: the same body resends it, a changed body or a settled answer drops it.
     io: { abort: new AbortController(), intent: null as Intent | null, signature: '' },
   })),
   withComputed((store) => {
-    const selected = computed(() => store.picker.selection(store.draft().scopeKind));
+    const fixedRun = computed(() => store.manualRun.status() !== 'none');
+    const selected = computed(() => {
+      if (!fixedRun()) return store.picker.selection(store.draft().scopeKind);
+      const runId = store.manualRun.runId();
+      return store.manualRun.status() === 'ready' && runId ? [runId] : [];
+    });
     const clientErrors = computed<FieldErrors>(() => {
       const draft = store.draft();
       const count = selected().length;
       const errors: Partial<Record<BuilderField, string>> = {};
-      if (count === 0) errors.selected_ids = copy.needSelection;
+      // A run that cannot be sent is explained where it is shown, and the form has no submit.
+      if (count === 0 && !fixedRun()) errors.selected_ids = copy.needSelection;
       else if (count > MAX_SELECTED) errors.selected_ids = copy.tooManySelected;
       if (draft.sections.length === 0) errors.sections = copy.needSection;
       if (codePointLength(draft.strategy) > MAX_TEXT) errors.strategy = copy.tooLong;
@@ -81,8 +89,11 @@ export const ReportBuilderStore = signalStore(
       return errors;
     });
     return {
+      fixedRun,
       selected,
       clientErrors,
+      /** A fixed run that is not a readable closed run leaves nothing to create. */
+      withheld: computed(() => fixedRun() && store.manualRun.status() !== 'ready'),
       waiting: computed(() => !store.wait.ready()),
     };
   }),
@@ -102,7 +113,8 @@ export const ReportBuilderStore = signalStore(
       patchState(store, { ...emptyState(store.locale), projectId });
     };
 
-    function refuse(error: ApiError, submitted: ReportDraft['scopeKind']): void {
+    /** `submitted` is the picker scope that was sent; `null` for the fixed manual run. */
+    function refuse(error: ApiError, submitted: ReportDraft['scopeKind'] | null): void {
       // The next attempt may only reuse the key while the server might still hold this request.
       if (!error.retryable || error.kind === 'idempotency_conflict') store.io.intent = null;
       const denied = blockedKind(error);
@@ -114,11 +126,12 @@ export const ReportBuilderStore = signalStore(
       if (error.kind === 'unauthenticated') return;
       store.wait.start(error.retryAfterSeconds);
       const refusal = refusalOf(error);
-      if (refusal.reloadSelection) store.picker.reload(submitted);
+      if (refusal.reloadSelection && submitted) store.picker.reload(submitted);
       const draft = store.draft();
       patchState(store, {
         // A refused selection is explained under the scope that was sent, not one picked since.
-        draft: refusal.fields.selected_ids ? { ...draft, scopeKind: submitted } : draft,
+        draft:
+          refusal.fields.selected_ids && submitted ? { ...draft, scopeKind: submitted } : draft,
         failure: refusal.failure,
         serverErrors: refusal.fields,
         refusals: store.refusals() + (refusal.failure ? 0 : 1),
@@ -131,8 +144,9 @@ export const ReportBuilderStore = signalStore(
         const projectId = store.projectId();
         if (!projectId || store.pending()) return 'ignored';
         if (!store.wait.ready() || Object.keys(store.clientErrors()).length > 0) return 'refused';
-        const { scopeKind } = store.draft();
-        const body = createBody(store.draft(), store.selected());
+        if (store.withheld()) return 'refused';
+        const scopeKind = store.fixedRun() ? null : store.draft().scopeKind;
+        const body = createBody(store.draft(), store.selected(), scopeKind ?? 'manual_run');
         const signature = JSON.stringify(body);
         const intent =
           store.io.intent && store.io.signature === signature ? store.io.intent : createIntent();

@@ -27,6 +27,7 @@ import {
 import { SessionStore } from '../../../core/session/session.store';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { AuthoringDataService } from '../authoring-data.service';
+import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
 import { ReportBuilderPage } from './report-builder.page';
 import { BuilderHarness, job, node, requirement } from './report-builder.testing';
 import { ReportViewPage } from './report-view.page';
@@ -117,6 +118,7 @@ export async function mountBuilder(options: BuilderMount = {}) {
       provideRouter([
         { path: 'reports/new', component: ReportBuilderPage, data: { pageHeadingLevel: 1 } },
       ]),
+      { provide: ManualRunsDataService, useValue: { get: vi.fn() } },
       { provide: ReportsDataService, useValue: reports },
       { provide: AuthoringDataService, useValue: tree },
       { provide: RequirementsDataService, useValue: requirements },

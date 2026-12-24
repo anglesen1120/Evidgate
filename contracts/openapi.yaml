@@ -21073,7 +21073,9 @@ components:
           environment_revision_id,
           release_id,
           case_count,
+          counts,
           created_at,
+          closed_at,
         ]
       properties:
         run_id: { type: string, format: uuid }
@@ -21083,7 +21085,12 @@ components:
         environment_revision_id: { type: [string, 'null'], format: uuid }
         release_id: { type: [string, 'null'], format: uuid }
         case_count: { type: integer, minimum: 0 }
+        counts:
+          $ref: '#/components/schemas/ManualOutcomeCountsDto'
+          description: >-
+            Cases per latest result in this run, open or closed; `total` equals `case_count`.
         created_at: { type: string, format: date-time }
+        closed_at: { type: [string, 'null'], format: date-time }
     ManualRunListResponse:
       type: object
       description: 00 §9.1 keyset page of runs, newest first.
@@ -21168,7 +21175,11 @@ components:
           environment_revision_id,
           release_id,
           case_count,
+          counts,
           created_at,
+          closed_at,
+          manual_evidence_revision_id,
+          content_hash,
           cases,
           next_cursor,
         ]
@@ -21181,7 +21192,19 @@ components:
         environment_revision_id: { type: [string, 'null'], format: uuid }
         release_id: { type: [string, 'null'], format: uuid }
         case_count: { type: integer, minimum: 0 }
+        counts:
+          $ref: '#/components/schemas/ManualOutcomeCountsDto'
+          description: >-
+            Cases per latest result in this run, open or closed; `total` equals `case_count`.
         created_at: { type: string, format: date-time }
+        closed_at: { type: [string, 'null'], format: date-time }
+        manual_evidence_revision_id:
+          type: [string, 'null']
+          format: uuid
+          description: The frozen evidence revision of a closed run; null while the run is open.
+        content_hash:
+          type: [string, 'null']
+          description: '`sha256:<hex>` of that revision, the one `closeManualRun` answered; null while open.'
         cases:
           type: array
           items:

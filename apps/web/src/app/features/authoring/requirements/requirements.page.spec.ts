@@ -3,6 +3,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { computed, NO_ERRORS_SCHEMA, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { SessionStore } from '../../../core/session/session.store';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { RequirementCoverageComponent } from './requirement-coverage.component';
 import { RequirementCoverageStore } from './requirement-coverage.store';
@@ -30,7 +31,7 @@ class PageHarness extends ComponentHarness {
   readonly sectionLinks = this.locatorForAll('nav a');
 }
 
-async function setup() {
+async function setup(permissions: readonly string[] = []) {
   const route = {
     ...fakeRoute(),
     commands: (...parts: string[]) => ['/orgs', 'o1', 'projects', 'p1', 'authoring', ...parts],
@@ -44,6 +45,10 @@ async function setup() {
     providers: [
       provideZonelessChangeDetection(),
       provideRouter([]),
+      {
+        provide: SessionStore,
+        useValue: { has: (permission: string) => permissions.includes(permission) },
+      },
       {
         provide: NarrowMutationPolicy,
         useValue: { canMutate: desktop, narrow: computed(() => !desktop()) },
@@ -83,7 +88,7 @@ async function setup() {
 }
 
 describe('RequirementsPage', () => {
-  it('links the three authoring sections in the link token and marks Requirements current', async () => {
+  it('links the four authoring sections in the link token and marks Requirements current', async () => {
     const { page } = await setup();
     const links = await page.sectionLinks();
 
@@ -91,10 +96,12 @@ describe('RequirementsPage', () => {
       '/orgs/o1/projects/p1/authoring',
       '/orgs/o1/projects/p1/authoring/requirements',
       '/orgs/o1/projects/p1/authoring/reports',
+      '/orgs/o1/projects/p1/authoring/manual-runs',
     ]);
     expect(await Promise.all(links.map((link) => link.getAttribute('aria-current')))).toEqual([
       null,
       'page',
+      null,
       null,
     ]);
     for (const link of links) expect(await link.hasClass('text-primary')).toBe(true);
@@ -119,6 +126,18 @@ describe('RequirementsPage', () => {
     const notes = await page.notes();
     expect(notes).toHaveLength(1);
     expect(await notes[0]!.text()).toContain('Read only');
+  });
+
+  it('offers a manual run of the selected requirement only to a role that may run one', async () => {
+    const reader = await setup();
+    expect(reader.find('[data-start-run]')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const { find } = await setup(['manual_run:write']);
+
+    expect(find('[data-start-run]')?.getAttribute('href')).toBe(
+      '/orgs/o1/projects/p1/authoring/manual-runs/new?requirement_id=r1',
+    );
   });
 
   it('hides add child for a removed or unloaded requirement', async () => {

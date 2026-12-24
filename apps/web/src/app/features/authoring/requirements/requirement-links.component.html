@@ -268,12 +268,22 @@
   >
 </ng-template>
 
+<ng-template #caseTitleCell let-row>
+  <span class="links-case-text"
+    ><bdi>{{ row.title }}</bdi></span
+  >
+</ng-template>
+
+<ng-template #casePathCell let-row>
+  <span class="links-case-text">{{ pathText(row) }}</span>
+</ng-template>
+
 <ng-template #caseApprovalCell let-row>
   <app-status-pill [tone]="approvalTone(row)" [label]="approvalText(row)" />
 </ng-template>
 
 <ng-template #caseAutomatedCell let-row>
-  <span>{{ automatedText(row.automated_case_ids) }}</span>
+  <span class="links-case-text">{{ automatedText(row.automated_case_ids) }}</span>
 </ng-template>
 
 <ng-template #caseResultCell let-row>

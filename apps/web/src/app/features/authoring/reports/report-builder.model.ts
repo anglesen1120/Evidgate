@@ -62,12 +62,14 @@ export function codePointLength(value: string): number {
 
 const optionalText = (value: string): string | null => (value.trim() === '' ? null : value);
 
+/** `scopeKind` differs from the draft only for the fixed manual-run scope. */
 export function createBody(
   draft: ReportDraft,
   selectedIds: readonly string[],
+  scopeKind: CreateTestReportRequest['scope_kind'] = draft.scopeKind,
 ): CreateTestReportRequest {
   return {
-    scope_kind: draft.scopeKind,
+    scope_kind: scopeKind,
     selected_ids: [...selectedIds],
     sections: REPORT_SECTIONS.filter((section) => draft.sections.includes(section)),
     language: draft.language,
