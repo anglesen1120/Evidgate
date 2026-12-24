@@ -83,9 +83,9 @@ internal static class JobSpecRules
 
     /// <summary>
     /// The secret-shape checks on the document's free strings: every text field and the repository URL through
-    /// <see cref="SecretShape.NameHasSecretRun(string)"/>, and each reference through
-    /// <see cref="ParameterSecretRule.ReferenceLooksSecret(string)"/>. Hex identifiers, digests and commits are shaped by
-    /// the schema and not treated as random strings here.
+    /// <see cref="SecretShape.NameHasSecretRun(string)"/> (the URL also for assignments such as <c>token=</c>), and each
+    /// reference through <see cref="ParameterSecretRule.ReferenceLooksSecret(string)"/>. Hex identifiers, digests and
+    /// commits are shaped by the schema and not treated as random strings here.
     /// </summary>
     internal static IReadOnlyList<ErrorDetail> SecretDetails(JobSpec spec)
     {
@@ -93,13 +93,13 @@ internal static class JobSpecRules
 
         var details = new List<ErrorDetail>();
 
-        // The shared URL rule tests each whole path segment for randomness, which refuses ordinary repository names, so
-        // only its "not a URL" answer is taken from it.
-        if (SecretShape.NameHasSecretRun(Uri.UnescapeDataString(spec.Repo)))
+        // Not the shared URL rule: it tests whole path segments for randomness and refuses ordinary repository names.
+        var repo = Uri.UnescapeDataString(spec.Repo);
+        if (SecretShape.NameHasSecretRun(repo) || SecretShape.ValueHasCredentialForm(repo))
         {
             details.Add(new ErrorDetail("/repo", SecretValueDetected));
         }
-        else if (UrlSafety.Problem("repo", spec.Repo) == UrlSafety.InvalidUrl)
+        else if (!Uri.TryCreate(spec.Repo, UriKind.Absolute, out _))
         {
             details.Add(new ErrorDetail("/repo", UrlSafety.InvalidUrl));
         }
