@@ -69,6 +69,27 @@ internal static class AuthoringGeneratedScriptEndpoints
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
             .WithSummary("One generated script with its step bindings and an ETag");
+
+        group.MapGet("/projects/{p}/generated-scripts/{s}/content", ContentAsync)
+            .DenyApiToken()
+            .Produces<GeneratedScriptContentDto>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .WithSummary("The stored text of one generated script, never cached, with an ETag");
+
+        group.MapPost("/projects/{p}/generated-scripts/{s}/approve", ApproveAsync)
+            .WithJsonBodyLimit()
+            .Accepts<ApproveGeneratedScriptRequest>("application/json")
+            .Produces<ApproveGeneratedScriptResponse>(StatusCodes.Status201Created)
+            .Produces<ApproveGeneratedScriptResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status412PreconditionFailed)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .WithSummary("Approve the stored script as an immutable revision a run can pin");
     }
 
     private static async Task<Result<ScriptGenerationContextResponse>> ContextAsync(
@@ -151,6 +172,7 @@ internal static class AuthoringGeneratedScriptEndpoints
                 p,
                 AuthoringEndpointSupport.Blank(context.Request.Query["state"]),
                 caseId,
+                AuthoringEndpointSupport.Blank(context.Request.Query["revision_state"]),
                 AuthoringEndpointSupport.Blank(context.Request.Query["cursor"]),
                 limit,
                 requestError),
@@ -174,5 +196,52 @@ internal static class AuthoringGeneratedScriptEndpoints
         }
 
         return result;
+    }
+
+    private static async Task<Result<GeneratedScriptContentDto>> ContentAsync(
+        Guid p,
+        Guid s,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        var result = await mediator.Send(new GetGeneratedScriptContentQuery(p, s), cancellationToken).ConfigureAwait(false);
+        if (result.IsSuccess)
+        {
+            // The body is script text, so no intermediary may cache it.
+            context.Response.Headers.CacheControl = "no-store";
+            AuthoringEndpointSupport.SetVersionETag(context, result.Value.Version);
+        }
+
+        return result;
+    }
+
+    private static async Task<Result<ApproveGeneratedScriptResponse>> ApproveAsync(
+        Guid p,
+        Guid s,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        var (body, readError) = await AuthoringEndpointSupport.ReadBodyAsync(context, cancellationToken).ConfigureAwait(false);
+        if (readError is not null)
+        {
+            return Result.Failure<ApproveGeneratedScriptResponse>(readError);
+        }
+
+        return await mediator.Send(
+            new ApproveGeneratedScriptCommand(
+                p,
+                s,
+                context.Request.Headers.IfMatch.ToString(),
+                body,
+                AuthoringEndpointSupport.IdempotencyKey(context)),
+            cancellationToken).ConfigureAwait(false);
     }
 }

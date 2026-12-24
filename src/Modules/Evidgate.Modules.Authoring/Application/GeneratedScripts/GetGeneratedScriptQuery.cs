@@ -76,8 +76,14 @@ internal sealed class GetGeneratedScriptQueryHandler(
             row.ContentHash,
             row.LintState,
             [.. steps.Select(ToStep)],
-            row.CreatedAt));
+            row.CreatedAt,
+            ToRevision(row)));
     }
+
+    private static ScriptRevisionSummaryDto ToRevision(GeneratedScriptRow row) =>
+        row.RevisionId is not null
+            ? new ScriptRevisionSummaryDto("approved", row.RevisionContentHash, row.RevisionApprovedAt, row.RevisionLintState)
+            : new ScriptRevisionSummaryDto("none", null, null, null);
 
     private static ScriptStepBindingDto ToStep(GeneratedScriptStepRow row)
     {

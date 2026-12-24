@@ -133,21 +133,7 @@ internal static class AuthoringEndpointSupport
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        version = 0;
-        var raw = Unquote(context.Request.Headers.IfMatch.ToString());
-
-        if (raw.Length == 0)
-        {
-            return Error.Invalid(
-                "If-Match is required: send the ETag of the entity you read (00 §9.1)",
-                [new ErrorDetail("/If-Match", "required")]);
-        }
-
-        return int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out version) && version >= 1
-            ? null
-            : Error.Invalid(
-                "If-Match must be the ETag this endpoint issued: the entity's version (00 §9.1)",
-                [new ErrorDetail("/If-Match", "invalid")]);
+        return Application.AuthoringRequestScope.IfMatchVersion(context.Request.Headers.IfMatch.ToString(), out version);
     }
 
     /// <summary>
