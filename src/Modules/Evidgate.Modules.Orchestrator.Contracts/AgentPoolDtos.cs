@@ -28,7 +28,7 @@ public sealed record AgentPoolDto(
 public sealed record AgentPoolPage(IReadOnlyList<AgentPoolDto> Items, string? NextCursor);
 
 /// <summary>Body of the create route, for the served document; the route reads the bytes itself.</summary>
-public sealed record CreateAgentPoolRequest(string PoolKey, int ConcurrencyCap, JsonElement Capability);
+public sealed record AgentPoolCreateRequest(string PoolKey, int ConcurrencyCap, JsonElement Capability);
 
 /// <summary>Body of the change route, for the served document; an absent member is unchanged.</summary>
-public sealed record UpdateAgentPoolRequest(int? ConcurrencyCap, JsonElement? Capability, string? State);
+public sealed record AgentPoolPatchRequest(int? ConcurrencyCap, JsonElement? Capability, string? State);

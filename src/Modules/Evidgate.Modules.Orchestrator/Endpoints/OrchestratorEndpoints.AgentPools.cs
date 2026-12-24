@@ -26,7 +26,7 @@ public static partial class OrchestratorEndpoints
     {
         group.MapPost("/orgs/{o}/agent-pools", CreateAgentPoolAsync)
             .WithJsonBodyLimit()
-            .Accepts<CreateAgentPoolRequest>("application/json")
+            .Accepts<AgentPoolCreateRequest>("application/json")
             .Produces<AgentPoolDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
@@ -47,7 +47,7 @@ public static partial class OrchestratorEndpoints
 
         group.MapPatch("/orgs/{o}/agent-pools/{pool}", UpdateAgentPoolAsync)
             .WithJsonBodyLimit()
-            .Accepts<UpdateAgentPoolRequest>("application/json")
+            .Accepts<AgentPoolPatchRequest>("application/json")
             .Produces<AgentPoolDto>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
