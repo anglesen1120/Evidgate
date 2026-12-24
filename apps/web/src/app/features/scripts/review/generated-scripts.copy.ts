@@ -3,7 +3,9 @@ import type { ProjectTestabilityDto, ScriptRevisionState } from '@evidgate/sdk';
 /** The server code that says why no testability score exists yet. */
 export type TestabilityUnavailableReason = NonNullable<ProjectTestabilityDto['unavailable_reason']>;
 
-export const TESTABILITY_UNAVAILABLE_REASON_LABELS: Readonly<Record<TestabilityUnavailableReason, string>> = {
+export const TESTABILITY_UNAVAILABLE_REASON_LABELS: Readonly<
+  Record<TestabilityUnavailableReason, string>
+> = {
   no_evidence: $localize`:@@review.generated-scripts.testability.no-evidence:No evidence yet. Approve a case and register a script with element steps to measure a score.`,
 };
 

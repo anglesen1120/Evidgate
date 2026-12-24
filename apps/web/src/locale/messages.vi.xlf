@@ -23546,7 +23546,7 @@
         <target>Chưa có bằng chứng. Hãy duyệt một ca và đăng ký kịch bản có bước phần tử để đo điểm.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">7</context>
+          <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
 <trans-unit id="review.generated-scripts.testability.measured-at" datatype="html">
@@ -23554,7 +23554,7 @@
         <target>Đo lúc</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">11</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
 <trans-unit id="review.generated-scripts.revision.none" datatype="html">
@@ -23562,7 +23562,7 @@
         <target>Chưa được duyệt</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
 <trans-unit id="review.generated-scripts.revision.approved" datatype="html">
@@ -23570,7 +23570,7 @@
         <target>Bản sửa đổi đã duyệt</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
 <trans-unit id="review.generated-scripts.title" datatype="html">
