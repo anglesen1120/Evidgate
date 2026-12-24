@@ -1667,4 +1667,3 @@ environment revisions, memberships and project they reference.
 
 - `0177` adds `public.mail_diagnostic` (platform scope, one row per test send, no address and no provider text), its transition guard and the `evidgate.mail_diagnostic_request|view|read|finish` definers (`evidgate_operator_auth`: request and view; `evidgate_app`: read and finish; no runtime role holds a table privilege), and re-creates `evidgate.platform_setting_publish` so that a publish of the sign-in default or mail provider group needs a sign-in from the last 15 minutes with or without a secret.
 - Locks: none on existing tables; `lock_timeout` 5 s. Numbering: `0177` follows `0176`; the migrator refuses a gap. Deploy: the migrator before the API and Worker of this change. Rollback: roll the applications back first, then drop the four functions, the guard and the table, and restore `evidgate.platform_setting_publish` from `0162`.
-
