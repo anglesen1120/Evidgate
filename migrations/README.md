@@ -1667,3 +1667,13 @@ environment revisions, memberships and project they reference.
 
 - `0177` adds `public.mail_diagnostic` (platform scope, one row per test send, no address and no provider text), its transition guard and the `evidgate.mail_diagnostic_request|view|read|finish` definers (`evidgate_operator_auth`: request and view; `evidgate_app`: read and finish; no runtime role holds a table privilege), and re-creates `evidgate.platform_setting_publish` so that a publish of the sign-in default or mail provider group needs a sign-in from the last 15 minutes with or without a secret.
 - Locks: none on existing tables; `lock_timeout` 5 s. Numbering: `0177` follows `0176`; the migrator refuses a gap. Deploy: the migrator before the API and Worker of this change. Rollback: roll the applications back first, then drop the four functions, the guard and the table, and restore `evidgate.platform_setting_publish` from `0162`.
+
+## Notes on plans and plan assignment (`0178`)
+
+- `0178` adds `public.usage_plan_revision` (platform, immutable) and `public.usage_plan_assignment` (tenant, append-only), the five `evidgate.usage_plan_*` functions (EXECUTE: `evidgate_operator_auth` only), the support scope `billing:write`, and makes `quota_counter.quota_limit` nullable (null = no operator cap). The AI credit hold trigger takes the stricter of the account cap and the plan ceiling. No plan is seeded.
+- Locks: ACCESS EXCLUSIVE for catalogue changes on `quota_counter` and `platform_operator_audit`, the latter also held for one CHECK scan, one foreign key validation and one index build over one row per operator act; `lock_timeout` 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0178`. Deploy: the migrator before the API and Worker of this change. Rollback: roll the applications back first, then as the file header lists.
+
+## Notes on manual result files (`0179`)
+
+- `0179` adds `artifact.manual_run_id` and `manual_run_case_id` (the second run-less owner, `screenshot`, `video` and `trace` only), `public.manual_result_artifact` (append-only, one result per file, at most ten per result), `manual_evidence_revision.canonical_version`, a case index on `manual_run_case`, and a metadata purge that keeps a row a result names. The new checks and the foreign key on `artifact` are `NOT VALID`: they bind every new row, and existing rows have both columns null.
+- Locks: ACCESS EXCLUSIVE on `artifact` for two nullable columns, the constraint swap and the trigger, with no scan; `manual_result` and `manual_run_case` each build one index; `lock_timeout` 5 s. Numbering: `0179` follows `0178`; the migrator refuses a gap. Deploy: the migrator before the API and Worker of this change.

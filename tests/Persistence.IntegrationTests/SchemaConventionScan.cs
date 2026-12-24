@@ -281,6 +281,14 @@ internal static class SchemaConventionScan
             "public.manual_result_artifact",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only links from a manual result to its files (migration 0179): the app role holds SELECT + INSERT and the manual_run_record_immutable trigger refuses UPDATE for every role and DELETE for every role but evidgate_owner; a link is written with its result, whose executed_at dates it, so it keeps no created_at/updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.usage_plan_revision",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only plan catalogue (migration 0178): rows are inserted by the publish function and `usage_plan_revision_guard` refuses every UPDATE and DELETE, so a revision keeps created_at only — no updated_at/version and no version trigger. The table carries no org_id and is listed as `platform` in contracts/rls-exceptions.txt; its RLS flags are NOT exempt."),
+        new SchemaExemption(
+            "public.usage_plan_assignment",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only plan assignments (migration 0178): `usage_plan_assignment_guard` refuses every UPDATE and every DELETE but the owner's erasure path, so a row keeps effective_at only — no created_at/updated_at/version and no version trigger. `seq` is the organization's own counter, not a concurrency token. Its tenant key, composite grant and revision FKs and RLS are NOT exempt."),
     ];
 
     /// <summary>

@@ -43,12 +43,14 @@ internal sealed class QuotaBlockStamp(ITenantScopeFactory scopes, QuotaCounterSt
             .BeginAsync(orgId, projectId: null, readOnlyTransaction: false, cancellationToken)
             .ConfigureAwait(false);
 
+        var planLimit = await store.PlanLimitAsync(orgId, metric, cancellationToken).ConfigureAwait(false);
+
         await store
-            .CarryForwardAsync(orgId, period, metric, scopeKeys, cancellationToken)
+            .CarryForwardAsync(orgId, period, metric, scopeKeys, planLimit, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .StampBlockedAsync(orgId, period, metric, scopeKeys, request.Quantity, cancellationToken)
+            .StampBlockedAsync(orgId, period, metric, scopeKeys, request.Quantity, planLimit, cancellationToken)
             .ConfigureAwait(false);
 
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);

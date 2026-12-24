@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Usage.Domain;
 
 namespace Evidgate.Modules.Usage.Infrastructure.Persistence;
 
@@ -138,6 +139,20 @@ internal sealed class QuotaCounterStore(ITenantDb db)
     }
 
     /// <summary>
+    /// The assigned plan's ceiling for <paramref name="metric"/>, null when the org has no assignment or the metric is
+    /// not one a plan limits. Read once per call, before the statements that take it.
+    /// </summary>
+    /// <param name="orgId">The tenant of the open scope.</param>
+    /// <param name="metric">The wire metric name.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    internal async Task<long?> PlanLimitAsync(Guid orgId, string metric, CancellationToken cancellationToken) =>
+        metric != PlanMetrics.Results
+            ? null
+            : await db.QuerySingleOrDefaultAsync<long?>(
+                    UsageQuotaGateSql.PlanLimit, new { org_id = orgId }, cancellationToken)
+                .ConfigureAwait(false);
+
+    /// <summary>
     /// Reads the first counter of <paramref name="period"/> that has no room for <paramref name="quantity"/>, in lock
     /// order, with the database instant and the month beside it. Null means no charged scope refuses; nothing is
     /// written, locked or carried.
@@ -150,6 +165,7 @@ internal sealed class QuotaCounterStore(ITenantDb db)
     /// <param name="metric">The wire metric name.</param>
     /// <param name="scopeKeys">The scopes the call charges, the tenant's first.</param>
     /// <param name="quantity">The quantity the call would add.</param>
+    /// <param name="planLimit">The assigned plan's ceiling, or null.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>The refusing counter, or null when every charged scope has room or holds no counter.</returns>
     internal Task<QuotaPeekRow?> PeekAsync(
@@ -158,10 +174,11 @@ internal sealed class QuotaCounterStore(ITenantDb db)
         string metric,
         Guid[] scopeKeys,
         decimal quantity,
+        long? planLimit,
         CancellationToken cancellationToken) =>
         db.QuerySingleOrDefaultAsync<QuotaPeekRow>(
             UsageQuotaGateSql.Peek,
-            new { org_id = orgId, scope_keys = scopeKeys, period, metric, quantity },
+            new { org_id = orgId, scope_keys = scopeKeys, period, metric, quantity, plan_limit = planLimit },
             cancellationToken);
 
     /// <summary>
@@ -178,6 +195,7 @@ internal sealed class QuotaCounterStore(ITenantDb db)
     /// <param name="metric">The wire metric name.</param>
     /// <param name="scopeKeys">The scopes to lock and charge, the tenant's first.</param>
     /// <param name="quantity">The amount to add; the caller has already refused a non-positive one.</param>
+    /// <param name="planLimit">The assigned plan's ceiling, or null.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal async Task<IReadOnlyList<QuotaCounterRow>> ReserveAsync(
         Guid orgId,
@@ -185,10 +203,11 @@ internal sealed class QuotaCounterStore(ITenantDb db)
         string metric,
         Guid[] scopeKeys,
         decimal quantity,
+        long? planLimit,
         CancellationToken cancellationToken) =>
         await db.QueryAsync<QuotaCounterRow>(
                 UsageQuotaGateSql.Reserve,
-                new { org_id = orgId, scope_keys = scopeKeys, period, metric, quantity },
+                new { org_id = orgId, scope_keys = scopeKeys, period, metric, quantity, plan_limit = planLimit },
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -203,6 +222,7 @@ internal sealed class QuotaCounterStore(ITenantDb db)
     /// <param name="metric">The wire metric name.</param>
     /// <param name="scopeKeys">The scopes to lock and settle, the tenant's first.</param>
     /// <param name="quantity">The quantity the refused call asked for.</param>
+    /// <param name="planLimit">The assigned plan's ceiling, or null.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal async Task<IReadOnlyList<QuotaRefusalRow>> SettleAsync(
         Guid orgId,
@@ -210,10 +230,11 @@ internal sealed class QuotaCounterStore(ITenantDb db)
         string metric,
         Guid[] scopeKeys,
         decimal quantity,
+        long? planLimit,
         CancellationToken cancellationToken) =>
         await db.QueryAsync<QuotaRefusalRow>(
                 UsageQuotaGateSql.Settle,
-                new { org_id = orgId, scope_keys = scopeKeys, period, metric, quantity },
+                new { org_id = orgId, scope_keys = scopeKeys, period, metric, quantity, plan_limit = planLimit },
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -227,6 +248,7 @@ internal sealed class QuotaCounterStore(ITenantDb db)
     /// <param name="metric">The wire metric name.</param>
     /// <param name="scopeKeys">The scopes the refused call charged, the tenant's first.</param>
     /// <param name="quantity">The quantity the refused call asked for.</param>
+    /// <param name="planLimit">The assigned plan's ceiling, or null.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal Task<int> StampBlockedAsync(
         Guid orgId,
@@ -234,10 +256,11 @@ internal sealed class QuotaCounterStore(ITenantDb db)
         string metric,
         Guid[] scopeKeys,
         decimal quantity,
+        long? planLimit,
         CancellationToken cancellationToken) =>
         db.ExecuteAsync(
             UsageQuotaGateSql.StampBlocked,
-            new { org_id = orgId, scope_keys = scopeKeys, period, metric, quantity },
+            new { org_id = orgId, scope_keys = scopeKeys, period, metric, quantity, plan_limit = planLimit },
             cancellationToken);
 
     /// <summary>
@@ -250,16 +273,18 @@ internal sealed class QuotaCounterStore(ITenantDb db)
     /// <param name="period">The billing month, <c>YYYY-MM</c>.</param>
     /// <param name="metric">The wire metric name.</param>
     /// <param name="scopeKeys">The scopes the call charges, the tenant's first.</param>
+    /// <param name="planLimit">The assigned plan's ceiling, or null.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal Task<int> CarryForwardAsync(
         Guid orgId,
         string period,
         string metric,
         Guid[] scopeKeys,
+        long? planLimit,
         CancellationToken cancellationToken) =>
         db.ExecuteAsync(
             UsageQuotaGateSql.CarryForward,
-            new { org_id = orgId, scope_keys = scopeKeys, period, metric },
+            new { org_id = orgId, scope_keys = scopeKeys, period, metric, plan_limit = planLimit },
             cancellationToken);
 
     /// <summary>

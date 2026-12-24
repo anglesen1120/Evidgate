@@ -177,6 +177,11 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.mail_diagnostic_view"] = "0177_identity_mail_diagnostic.sql",
         ["evidgate.mail_diagnostic_read"] = "0177_identity_mail_diagnostic.sql",
         ["evidgate.mail_diagnostic_finish"] = "0177_identity_mail_diagnostic.sql",
+        ["evidgate.usage_plan_publish"] = "0178_usage_plan.sql",
+        ["evidgate.usage_plan_list"] = "0178_usage_plan.sql",
+        ["evidgate.usage_plan_history"] = "0178_usage_plan.sql",
+        ["evidgate.usage_plan_assign"] = "0178_usage_plan.sql",
+        ["evidgate.usage_plan_assignment_view"] = "0178_usage_plan.sql",
     };
 
     private readonly ITestOutputHelper _output;
