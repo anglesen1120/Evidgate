@@ -17,8 +17,8 @@ internal sealed record AggregateReleaseDecisionCommand(Guid ReleaseId);
 /// <summary>
 /// Handler of <see cref="AggregateReleaseDecisionCommand"/>. Only the outbox consumers call it, inside the task's tenant
 /// scope; no route does, so a read can never write. It reads the release side through the Orchestrator contracts, the
-/// newest live verdicts in one statement, resolves the project's active policy and inserts with
-/// <c>on conflict do nothing</c>: a redelivered task, or a second event for the same inputs, reads the stored row back.
+/// newest live verdicts in one statement, resolves the project's active policy and appends the aggregate; a redelivered
+/// task, or a second event for the same inputs, reads the stored row back.
 /// </summary>
 internal sealed partial class AggregateReleaseDecisionCommandHandler(
     IReleaseAggregationReader releases,
@@ -149,67 +149,6 @@ internal sealed partial class AggregateReleaseDecisionCommandHandler(
             [.. inputs.Bindings.Select(b => new AggregationBinding(b.RunId, b.ComponentKey, b.Purpose, b.RunDigest))],
             verdicts);
     }
-
-    private async ValueTask<Guid?> StoreAsync(
-        Guid releaseId,
-        Guid orgId,
-        Guid policyRevisionId,
-        ReleaseAggregate aggregate,
-        ManualInputsDocument? manual,
-        CancellationToken cancellationToken)
-    {
-        var manualJson = manual is null ? null : JsonSerializer.Serialize(manual, HashOptions);
-        var manualHash = manualJson is null ? null : CanonicalHash.Compute(manualJson);
-        var componentsJson = JsonSerializer.Serialize(aggregate.Components);
-        var inputsHash = InputsHash(releaseId, policyRevisionId, aggregate.Components, manual);
-        var id = Guid.CreateVersion7();
-        var inserted = await db.QuerySingleOrDefaultAsync<Guid?>(
-            ReleaseDecisionSql.Insert,
-            new
-            {
-                id,
-                org_id = orgId,
-                release_id = releaseId,
-                policy_revision_id = policyRevisionId,
-                component_evaluations = componentsJson,
-                completeness = aggregate.Completeness,
-                decision = aggregate.Decision,
-                reasons = string.Join(EvaluationSql.ArraySeparator, aggregate.Reasons),
-                array_separator = EvaluationSql.ArraySeparator,
-                inputs_hash = inputsHash,
-                manual_inputs = manualJson ?? string.Empty,
-                manual_inputs_hash = manualHash ?? string.Empty,
-            },
-            cancellationToken).ConfigureAwait(false);
-        if (inserted is not null)
-        {
-            return inserted;
-        }
-
-        return await db.QuerySingleOrDefaultAsync<Guid?>(
-            ReleaseDecisionSql.Winner,
-            new { org_id = orgId, release_id = releaseId, policy_revision_id = policyRevisionId, inputs_hash = inputsHash },
-            cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException(
-                $"the conflicting release decision of release {releaseId:D} could not be read back, so the task is retried");
-    }
-
-    /// <summary>
-    /// <c>sha256:&lt;hex&gt;</c> over the RFC 8785 form of the release, the policy revision and the component facts,
-    /// with the manual inputs document included only when the policy reads manual evidence.
-    /// </summary>
-    internal static string InputsHash(
-        Guid releaseId,
-        Guid policyRevisionId,
-        IReadOnlyList<ComponentEvaluation> components,
-        ManualInputsDocument? manual = null) =>
-        CanonicalHash.Compute(manual is null
-            ? JsonSerializer.Serialize(
-                new { release_id = releaseId, policy_revision_id = policyRevisionId, component_evaluations = components },
-                HashOptions)
-            : JsonSerializer.Serialize(
-                new { release_id = releaseId, policy_revision_id = policyRevisionId, component_evaluations = components, manual_inputs = manual },
-                HashOptions));
 
     private sealed class VerdictRow
     {

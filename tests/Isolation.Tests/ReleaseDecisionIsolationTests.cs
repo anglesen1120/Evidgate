@@ -46,7 +46,14 @@ public sealed class ReleaseDecisionIsolationTests(ApiIsolationFixture fixture)
         using var foreign = fixture.MemberClient(world.Acme2.Admin, world.Acme2.Id);
         using var foreignResponse = await foreign.GetAsync($"/v1/releases/{release:D}/decision", TestContext.Current.CancellationToken);
         foreignResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        (await foreignResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldBeEmpty();
+        var refused = await foreignResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using (var envelope = JsonDocument.Parse(refused))
+        {
+            envelope.RootElement.GetProperty("error").GetProperty("code").GetString().ShouldBe("not_found");
+        }
+
+        refused.ShouldNotContain(decision.ToString("D"));
+        refused.ShouldNotContain("manual_inputs");
 
         using var own = fixture.MemberClient(world.Acme.Admin, world.Acme.Id);
         using var ownResponse = await own.GetAsync($"/v1/releases/{release:D}/decision", TestContext.Current.CancellationToken);

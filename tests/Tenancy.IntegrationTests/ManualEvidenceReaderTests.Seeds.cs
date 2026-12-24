@@ -80,6 +80,8 @@ public sealed partial class ManualEvidenceReaderTests
         return (db.Statements, result);
     }
 
+    private const string VersionCheck = "manual_evidence_revision_canonical_version_check";
+
     /// <summary>Seeds a closed bound run with its frozen revision through the real triggers.</summary>
     private static async Task<Guid> SeedRevisionAsync(
         ManualRunWorld world,
@@ -97,7 +99,7 @@ public sealed partial class ManualEvidenceReaderTests
         var org = orgId ?? world.Org;
         var project = projectId ?? world.Project;
         var closed = closedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
-        await world.ExecuteAsync($"""
+        var insert = $"""
             insert into public.manual_run
                 (id, org_id, project_id, name, build_label, release_id, state, closed_at, release_components_hash)
             values ('{run:D}', '{org:D}', '{project:D}', 'Evidence run {closed}', 'build-1', '{releaseId:D}', 'closed',
@@ -108,7 +110,22 @@ public sealed partial class ManualEvidenceReaderTests
             values ('{revision:D}', '{org:D}', '{project:D}', '{run:D}', '{releaseId:D}', '{componentsHash}',
                     $json${resultsJson}$json$::jsonb, 'sha256:' || repeat('a', 64), '{closed}'::timestamptz,
                     {canonicalVersion});
-            """).ConfigureAwait(false);
+            """;
+        if (canonicalVersion > 2)
+        {
+            // Only a row from a newer writer carries such a version. The check is lifted and restored in one
+            // transaction, so no other test of the shared database ever sees the table without it.
+            insert = $"""
+                begin;
+                alter table public.manual_evidence_revision drop constraint if exists {VersionCheck};
+                {insert}
+                alter table public.manual_evidence_revision
+                    add constraint {VersionCheck} check (canonical_version in (1, 2)) not valid;
+                commit;
+                """;
+        }
+
+        await world.ExecuteAsync(insert).ConfigureAwait(false);
         return revision;
     }
 

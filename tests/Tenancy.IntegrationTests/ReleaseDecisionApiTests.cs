@@ -135,6 +135,19 @@ public sealed class ReleaseDecisionApiTests : IClassFixture<TenancyHostPool>
         answer.Status.ShouldBe(HttpStatusCode.NotFound, answer.ErrorMessage);
     }
 
+    [Fact]
+    public async Task SiblingProjectCaller_404()
+    {
+        await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
+        var release = await ReleaseIntegrationTests.ReleaseWithAsync(world, "sibling", "active", ("web", 'a'));
+        var caller = TenancyApiFactory.Resolved(
+            serviceOrg: world.Org, serviceProject: Guid.CreateVersion7(), servicePermissions: ["decision:read"]);
+
+        var answer = await GetAsync(world, release, caller);
+
+        answer.Status.ShouldBe(HttpStatusCode.NotFound, answer.ErrorMessage);
+    }
+
     private static async Task<ApiAnswer> GetAsync(RunCreationTests.World world, Guid release, Action<HttpRequestHeaders> caller)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/v1/releases/{release:D}/decision");

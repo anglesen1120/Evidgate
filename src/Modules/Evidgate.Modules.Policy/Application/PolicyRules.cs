@@ -147,7 +147,7 @@ internal static class PolicyBodyPaths
 /// The cheap pre-check of 07.1.1-T3 finding S1: the schema engine is the expensive path, so a body that is
 /// obviously out of bounds is refused before it runs. Every number of <c>policy-revision.v1</c> is a top-level
 /// member, and its only nested arrays are the id lists of <c>manual_required</c>, so the check is complete; a
-/// member the closed schema does not declare is left to the schema, so it keeps its own code (AC3).
+/// member the closed schema does not declare is left to the schema, so it keeps its own code.
 /// </summary>
 internal static class PolicyBodyBounds
 {

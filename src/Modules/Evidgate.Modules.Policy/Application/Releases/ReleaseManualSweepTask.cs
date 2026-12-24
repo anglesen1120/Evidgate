@@ -4,6 +4,7 @@ using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Policy.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Policy.Application.Releases;
 
@@ -15,9 +16,12 @@ internal sealed record ReleaseManualSweepPayload(Guid ProjectId, Guid RevisionId
 
 /// <summary>
 /// Walks one keyset page of the project's active releases and enqueues the ones whose newest decision is missing or
-/// was stored under another policy revision. Redelivery rewrites no decision and meets the outbox dedupe keys.
+/// was stored under another policy revision. Redelivery rewrites no decision and meets the task queue's dedupe keys.
 /// </summary>
-internal sealed class ReleaseManualSweepTaskHandler(IServiceScopeFactory serviceScopes)
+internal sealed class ReleaseManualSweepTaskHandler(
+    IServiceScopeFactory serviceScopes,
+    ITaskQueueWriter writer,
+    IOptions<TasksOptions> tasks)
     : ITaskHandler<ReleaseManualSweepPayload>
 {
     /// <summary>The releases one sweep task reads; a full page enqueues the next one.</summary>
@@ -62,11 +66,8 @@ internal sealed class ReleaseManualSweepTaskHandler(IServiceScopeFactory service
         foreach (var releaseId in needed)
         {
             await EnqueueAsync(
-                db,
-                scope.OrgId,
+                scope,
                 ReleaseAggregateContract.ActivatedTaskType,
-                "release",
-                releaseId,
                 JsonSerializer.Serialize(new { release_id = releaseId }),
                 $"policy:release-aggregate:activated:{payload.RevisionId:D}:{releaseId:D}",
                 cancellationToken).ConfigureAwait(false);
@@ -76,37 +77,30 @@ internal sealed class ReleaseManualSweepTaskHandler(IServiceScopeFactory service
         {
             var next = new ReleaseManualSweepPayload(payload.ProjectId, payload.RevisionId, page[^1]);
             await EnqueueAsync(
-                db,
-                scope.OrgId,
+                scope,
                 ReleaseAggregateContract.ManualSweepTaskType,
-                "policy_revision",
-                payload.RevisionId,
                 JsonSerializer.Serialize(next, PayloadOptions),
                 $"policy:release-manual-sweep:{payload.RevisionId:D}:{page[^1]:D}",
                 cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private static Task<int> EnqueueAsync(
-        ITenantDb db,
-        Guid orgId,
+    private Task<Guid?> EnqueueAsync(
+        ITenantScope scope,
         string taskType,
-        string aggregateType,
-        Guid aggregateId,
         string payloadJson,
         string idempotencyKey,
         CancellationToken cancellationToken) =>
-        db.ExecuteAsync(
-            ReleaseDecisionSql.EnqueueOutboxIfAbsent,
-            new
+        writer.EnqueueAsync(
+            scope.Connection,
+            scope.Transaction,
+            new TaskEnqueue
             {
-                id = Guid.CreateVersion7(),
-                org_id = orgId,
-                aggregate_type = aggregateType,
-                aggregate_id = aggregateId,
-                task_type = taskType,
-                payload = payloadJson,
-                idempotency_key = idempotencyKey,
+                Queue = TaskQueueRouting.QueueFor(tasks.Value, taskType),
+                TaskType = taskType,
+                PayloadJson = payloadJson,
+                IdempotencyKey = idempotencyKey,
+                OrgId = scope.OrgId,
             },
             cancellationToken);
 }

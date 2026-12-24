@@ -1,4 +1,5 @@
 using Evidgate.Modules.Authoring.Contracts;
+using Evidgate.Modules.Policy.Application.Releases;
 using Evidgate.Modules.Policy.Domain;
 using Shouldly;
 using Xunit;
@@ -20,7 +21,23 @@ public sealed class ManualEvidenceRulesTests
     private static readonly Guid VersionB = Guid.Parse("0190a000-0000-7000-8000-0000000000d4");
     private static readonly DateTimeOffset Earlier = new(2026, 12, 24, 9, 0, 0, TimeSpan.Zero);
 
-    // ---- decision and reason rows (AC3-AC5) ------------------------------------------------
+    [Fact]
+    public void AutomatedInputsHash_KeepsTheValueFromBeforeManualEvidence()
+    {
+        var run = Guid.Parse("0190a000-0000-7000-8000-000000000003");
+
+        var hash = AggregateReleaseDecisionCommandHandler.InputsHash(
+            Guid.Parse("0190a000-0000-7000-8000-000000000001"),
+            Guid.Parse("0190a000-0000-7000-8000-000000000002"),
+            [
+                new ComponentEvaluation("api", run, 1, "evaluated", "PASS", []),
+                new ComponentEvaluation("web", null, null, "missing", null, ["component_run_unbound"]),
+            ]);
+
+        hash.ShouldBe("sha256:c1aa86c75366c7f9c2e8bbd617d7ca45d5167cd9b8ff395daa3668af310ea4b6");
+    }
+
+    // ---- decision and reason rows ------------------------------------------------
 
     [Fact]
     public void Failed_WinsOverMissing()
@@ -137,7 +154,7 @@ public sealed class ManualEvidenceRulesTests
         aggregate.Inputs.Revisions.Single().Reasons.ShouldBeEmpty();
     }
 
-    // ---- component hash filter (AC6) ------------------------------------------------------
+    // ---- component hash filter ------------------------------------------------------
 
     [Fact]
     public void ComponentsChanged_Mismatch()
@@ -176,7 +193,7 @@ public sealed class ManualEvidenceRulesTests
         aggregate.Reasons.ShouldBe([ManualEvidenceRules.Missing, ManualEvidenceRules.ReleaseMismatch]);
     }
 
-    // ---- unreadable revision and missing revision (AC2) ------------------------------------
+    // ---- unreadable revision and missing revision ------------------------------------
 
     [Fact]
     public void UnreadableRevision_BlocksPass()
@@ -216,7 +233,7 @@ public sealed class ManualEvidenceRulesTests
         aggregate.Inputs.Revisions.ShouldBeEmpty();
     }
 
-    // ---- latest-closed winner and tie (AC3, AC9) ------------------------------------------
+    // ---- latest-closed winner and tie ------------------------------------------
 
     [Fact]
     public void LatestClosedRunWins()
@@ -366,7 +383,7 @@ public sealed class ManualEvidenceRulesTests
         aggregate.Inputs.Revisions.Count.ShouldBe(ManualEvidenceRules.MaxRevisions);
     }
 
-    // ---- combine under release_evidence=both (AC8) ----------------------------------------
+    // ---- combine under release_evidence=both ----------------------------------------
 
     [Theory]
     [InlineData("PASS", "PASS", "PASS")]

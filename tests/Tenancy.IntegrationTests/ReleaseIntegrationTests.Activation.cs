@@ -119,11 +119,12 @@ public sealed partial class ReleaseIntegrationTests
         var draft = await ReleaseWithAsync(world, "page-draft", state: null, ("web", 'a'));
         var otherProject = await CreateProjectAsync(world.Client, world.User, world.Org, Unique.Slug("other"));
         var otherRevision = await SeedRevisionAsync(world, otherProject);
-        var otherProjectRelease = await CreateReleaseAsync(
+        var created = await CreateAsync(
             world,
-            "other-project-active",
-            "active",
-            new Component("web", Digest('b'), otherRevision));
+            Body("other-project-active", [new Component("web", Digest('b'), otherRevision)], "active"),
+            project: otherProject);
+        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+        var otherProjectRelease = created.Id("release_id");
         var foreignRelease = await ReleaseWithAsync(foreign, "foreign-active", "active", ("web", 'a'));
 
         var cancellationToken = TestContext.Current.CancellationToken;

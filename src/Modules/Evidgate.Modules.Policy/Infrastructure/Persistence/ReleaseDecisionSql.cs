@@ -51,6 +51,22 @@ internal static class ReleaseDecisionSql
     /// </summary>
     internal const string LockRelease = "select pg_advisory_xact_lock(hashtextextended(@lock_key, 0))";
 
+    /// <summary>
+    /// The release's newest aggregate, compared with the one about to be stored: the same policy revision, manual inputs
+    /// and component facts.
+    /// </summary>
+    internal const string Newest = """
+        select d.id as "Id",
+               d.manual_inputs_hash is not null as "Manual",
+               d.policy_revision_id = @policy_revision_id
+                 and d.manual_inputs_hash is not distinct from nullif(@manual_inputs_hash, '')
+                 and d.component_evaluations = @component_evaluations::jsonb as "Same"
+          from public.release_decision d
+         where d.org_id = @org_id and d.release_id = @release_id
+         order by d.created_at desc, d.id desc
+         limit 1
+        """;
+
     /// <summary>The policy revision of the release's newest aggregate, used when no component has a verdict any more.</summary>
     internal const string LastPolicyRevision = """
         select d.policy_revision_id
@@ -111,17 +127,6 @@ internal static class ReleaseDecisionSql
           ) latest on true
          where latest.policy_revision_id is distinct from @revision_id
          order by u.id
-        """;
-
-    /// <summary>
-    /// Enqueues a trigger row when its key is new; a redelivered sweep meets the same key and changes nothing.
-    /// </summary>
-    internal const string EnqueueOutboxIfAbsent = """
-        insert into public.outbox
-          (id, org_id, aggregate_type, aggregate_id, task_type, payload, idempotency_key)
-        values
-          (@id, @org_id, @aggregate_type, @aggregate_id, @task_type, @payload::jsonb, @idempotency_key)
-        on conflict (org_id, idempotency_key) do nothing
         """;
 
     /// <summary>

@@ -8,12 +8,19 @@ internal static class ManualEvidenceReaderSql
 {
     /// <summary>
     /// The revisions bound to one release, ordered by close time and then id. The caller asks for one more than its
-    /// limit, so an over-bound release is reported rather than truncated; an unreadable revision carries no results.
+    /// limit, so an over-bound release is reported rather than truncated; an unreadable revision carries no results,
+    /// and only the three members the rules use leave the database.
     /// </summary>
     internal const string BoundRevisions = """
         select v.id as revision_id, v.manual_run_id, v.release_components_hash, v.content_hash,
                v.closed_at, coalesce(v.canonical_version in (1, 2), false) as readable,
-               case when coalesce(v.canonical_version in (1, 2), false) then v.results::text else '[]' end as results
+               case when coalesce(v.canonical_version in (1, 2), false) then (
+                 select coalesce(jsonb_agg(jsonb_build_object(
+                          'manual_test_case_id', r.value -> 'manual_test_case_id',
+                          'authoring_version_id', r.value -> 'authoring_version_id',
+                          'status', r.value -> 'status') order by r.ordinality), '[]')::text
+                   from jsonb_array_elements(v.results) with ordinality as r(value, ordinality)
+               ) else '[]' end as results
           from public.manual_evidence_revision v
          where v.org_id = @org_id and v.project_id = @project_id and v.release_id = @release_id
          order by v.closed_at, v.id

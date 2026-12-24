@@ -46,11 +46,32 @@ internal static class ManualEvidenceRules
         Unreadable,
     }
 
-    private sealed record Entry(ManualEvidenceRevision Revision, Kind Kind);
+    private sealed record Entry(ManualEvidenceRevision Revision, Kind Kind)
+    {
+        public ManualEvidenceRevision Revision { get; } = Revision;
 
-    private sealed record Outcome(Guid? Winner, string? Code, bool Failed, bool HasStatus);
+        public Kind Kind { get; } = Kind;
+    }
 
-    private sealed record Verdict(bool Complete, string Decision, SortedSet<string> Reasons);
+    private sealed record Outcome(Guid? Winner, string? Code, bool Failed, bool HasStatus)
+    {
+        public Guid? Winner { get; } = Winner;
+
+        public string? Code { get; } = Code;
+
+        public bool Failed { get; } = Failed;
+
+        public bool HasStatus { get; } = HasStatus;
+    }
+
+    private sealed record Verdict(bool Complete, string Decision, SortedSet<string> Reasons)
+    {
+        public bool Complete { get; } = Complete;
+
+        public string Decision { get; } = Decision;
+
+        public SortedSet<string> Reasons { get; } = Reasons;
+    }
 
     /// <summary>Evaluates the manual evidence of one release; <paramref name="required"/> null means the policy names no selector.</summary>
     internal static ManualAggregate Evaluate(
@@ -90,7 +111,7 @@ internal static class ManualEvidenceRules
         }
 
         var document = new ManualInputsDocument(
-            selectorHash, selectorResolved, false, pins, Revisions(entries, pins, outcomes));
+            selectorHash, selectorResolved, false, pins, Revisions(entries, outcomes));
         return new ManualAggregate(document, verdict.Complete ? Complete : Incomplete, verdict.Decision, [.. verdict.Reasons]);
     }
 
@@ -226,10 +247,9 @@ internal static class ManualEvidenceRules
 
     private static List<ManualRevisionInput> Revisions(
         List<Entry> entries,
-        List<ManualRequiredInput> pins,
         List<Outcome> outcomes)
     {
-        var decided = DecidedCodes(pins, outcomes);
+        var decided = DecidedCodes(outcomes);
         var result = new List<ManualRevisionInput>(entries.Count);
         foreach (var (revision, kind) in entries)
         {
@@ -247,35 +267,28 @@ internal static class ManualEvidenceRules
         return result;
     }
 
-    // The codes each revision decides; pins and outcomes are parallel lists.
-    private static Dictionary<Guid, SortedSet<string>> DecidedCodes(
-        List<ManualRequiredInput> pins,
-        List<Outcome> outcomes)
+    // The codes each revision decides.
+    private static Dictionary<Guid, SortedSet<string>> DecidedCodes(List<Outcome> outcomes)
     {
         var decided = new Dictionary<Guid, SortedSet<string>>();
-        for (var i = 0; i < pins.Count; i++)
+        foreach (var outcome in outcomes)
         {
-            RecordDecision(decided, outcomes[i]);
+            if (outcome.Winner is not { } winner)
+            {
+                continue;
+            }
+
+            if (!decided.TryGetValue(winner, out var codes))
+            {
+                decided[winner] = codes = new SortedSet<string>(StringComparer.Ordinal);
+            }
+
+            if (outcome.Code is { } code)
+            {
+                codes.Add(code);
+            }
         }
 
         return decided;
-    }
-
-    private static void RecordDecision(Dictionary<Guid, SortedSet<string>> decided, Outcome outcome)
-    {
-        if (outcome.Winner is not { } winner)
-        {
-            return;
-        }
-
-        if (!decided.TryGetValue(winner, out var codes))
-        {
-            decided[winner] = codes = new SortedSet<string>(StringComparer.Ordinal);
-        }
-
-        if (outcome.Code is { } code)
-        {
-            codes.Add(code);
-        }
     }
 }
