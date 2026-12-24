@@ -323,12 +323,13 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
   // The run-detail decision read: its state is selected by variant (`ok` is the pending body),
   // never inferred from the run id, the same way `getRun`'s is.
   { operationId: 'getRunDecision', method: 'GET', path: '/runs/{r}/decision' },
-  // The evidence revision list. It is not cursor-keyed — the `ok` page ends the walk
-  // (`next_cursor: null`) — so no request value can select a different document.
+  // The evidence revision list: the `ok` page ends the walk (`next_cursor: null`); the `paged`
+  // variants hand out a cursor that selects the older page.
   {
     operationId: 'listEvidenceRevisions',
     method: 'GET',
     path: '/runs/{run_id}/evidence-revisions',
+    cursorQueryParameter: 'cursor',
   },
   // 09.3.1-T4: the attempts keyset walk; `run-attempts-page-2` declares page 1's cursor.
   {

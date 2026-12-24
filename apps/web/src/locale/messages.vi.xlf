@@ -2991,7 +2991,7 @@
 <trans-unit id="settings.policy.read-retry" datatype="html"><source>Reload policy details</source><target>Tải lại thông tin chính sách</target></trans-unit>
 <trans-unit id="settings.policy.read-retry-waiting" datatype="html"><source>Reload available after the wait</source><target>Tải lại được sau khi hết thời gian chờ</target></trans-unit>
 <trans-unit id="runs.list.title" datatype="html"><source>Runs</source><target>Lượt chạy</target></trans-unit>
-<trans-unit id="runs.list.page-filter-hint" datatype="html"><source>Run scope filters this page only. State, decision and ref name filter all project runs.</source><target>Phạm vi lượt chạy chỉ lọc trang này. Trạng thái, quyết định và tên tham chiếu lọc tất cả lượt chạy của dự án.</target></trans-unit>
+<trans-unit id="runs.list.page-filter-hint" datatype="html"><source>Run scope filters this page only. The other filters search all project runs.</source><target>Phạm vi lượt chạy chỉ lọc trang này. Các bộ lọc khác tìm trên tất cả lượt chạy của dự án.</target></trans-unit>
 <trans-unit id="runs.list.decision-filter" datatype="html"><source>Decision</source><target>Quyết định</target></trans-unit>
 <trans-unit id="runs.list.decision-hint" datatype="html"><source>The latest live evaluation determines the decision. Not evaluated means no live evaluation yet.</source><target>Quyết định dựa trên lần đánh giá hiện hành mới nhất. Chưa đánh giá nghĩa là chưa có lần đánh giá hiện hành nào.</target></trans-unit>
 <trans-unit id="runs.list.page-scope-filter" datatype="html"><source>Run scope (this page only)</source><target>Phạm vi lượt chạy (chỉ trang này)</target></trans-unit>
@@ -3042,6 +3042,11 @@
 <trans-unit id="runs.list.unverified-ref" datatype="html"><source>Declared ref</source><target>Tham chiếu do bên gửi khai báo</target></trans-unit>
 <trans-unit id="runs.list.ref-unavailable" datatype="html"><source>Ref unavailable</source><target>Chưa có tham chiếu</target></trans-unit>
 <trans-unit id="runs.list.child" datatype="html"><source>Derived run</source><target>Lượt chạy phát sinh</target></trans-unit>
+<trans-unit id="runs.list.completeness-filter" datatype="html"><source>Evidence completeness</source><target>Mức đầy đủ bằng chứng</target></trans-unit>
+<trans-unit id="runs.list.rerun-scope-filter" datatype="html"><source>Rerun scope</source><target>Phạm vi chạy lại</target></trans-unit>
+<trans-unit id="runs.list.full-rerun" datatype="html"><source>Full rerun</source><target>Chạy lại toàn bộ</target></trans-unit>
+<trans-unit id="runs.list.failed-subset" datatype="html"><source>Failed subset</source><target>Chỉ phần thất bại</target></trans-unit>
+<trans-unit id="runs.list.parent-run" datatype="html"><source>Parent run</source><target>Lượt chạy gốc</target></trans-unit>
 <trans-unit id="onboarding.enable.intro" datatype="html"><source>Enabling collection records a decision for every run of this project. It does not gate any merge yet.</source><target>Bật thu thập sẽ ghi lại một quyết định cho mỗi lượt chạy của dự án này. Nó chưa chặn lần hợp nhất nào.</target></trans-unit>
 <trans-unit id="onboarding.enable.preview-heading" datatype="html"><source>Default advisory policy</source><target>Chính sách cố vấn mặc định</target></trans-unit>
 <trans-unit id="onboarding.enable.not-gating" datatype="html"><source>Not gating yet. This policy runs in advisory mode, so Evidgate records what it would have decided and never blocks a merge.</source><target>Chưa chặn hợp nhất. Chính sách này chạy ở chế độ cố vấn, nên Evidgate ghi lại điều nó sẽ quyết định và không bao giờ chặn lần hợp nhất.</target></trans-unit>
@@ -3208,6 +3213,8 @@
         </context-group>
       </trans-unit>
 <trans-unit id="shared.run.attempts.healing-candidates" datatype="html"><source>Healing candidates</source><target>Ứng viên tự sửa</target></trans-unit>
+<trans-unit id="shared.run.attempts.attempt-id" datatype="html"><source>Attempt ID</source><target>ID lần thử</target></trans-unit>
+<trans-unit id="shared.run.attempts.id-label" datatype="html"><source>ID of attempt <x id="number" equiv-text="attempt.attemptNo"/> of <x id="execution" equiv-text="this.display(attempt.executionKey)"/></source><target>ID của lần thử <x id="number" equiv-text="number"/> thuộc <x id="execution" equiv-text="execution"/></target></trans-unit>
 <trans-unit id="shared.run.attempts.server-order" datatype="html"><source>Server order: execution key ascending, then attempt number ascending.</source><target>Thứ tự máy chủ: khóa lượt thực thi tăng dần, sau đó số lần thử tăng dần.</target></trans-unit>
 <trans-unit id="shared.run.attempts.page-loading" datatype="html"><source>Loading attempts page</source><target>Đang tải trang lượt chạy</target></trans-unit>
 <trans-unit id="shared.run.attempts.page-loaded" datatype="html"><source>Attempts page loaded</source><target>Đã tải trang lượt chạy</target></trans-unit>
@@ -3266,6 +3273,10 @@
 <trans-unit id="runs.evidence.title" datatype="html">
         <source>Evidence</source>
         <target>Bằng chứng</target>
+      </trans-unit>
+<trans-unit id="runs.evidence.sections" datatype="html">
+        <source>Evidence sections</source>
+        <target>Các phần bằng chứng</target>
       </trans-unit>
 <trans-unit id="runs.evidence.missing-title" datatype="html">
         <source>Missing evidence reasons</source>
@@ -28137,7 +28148,7 @@
 <trans-unit id="runs.detail.header-version" datatype="html"><source>Version <x id="version" equiv-text="version"/></source><target>Phiên bản <x id="version" equiv-text="version"/></target></trans-unit>
 <trans-unit id="runs.list.page-runs" datatype="html"><source>Runs on this page</source><target>Lượt chạy trên trang này</target></trans-unit>
 <trans-unit id="runs.list.failed-decisions" datatype="html"><source>Stored FAIL decisions</source><target>Quyết định FAIL đã lưu</target></trans-unit>
-<trans-unit id="runs.list.labeled-reruns" datatype="html"><source>Labeled reruns</source><target>Lượt chạy lại có nhãn</target></trans-unit>
+<trans-unit id="runs.list.subset-reruns" datatype="html"><source>Subset reruns</source><target>Lượt chạy lại một phần</target></trans-unit>
 <trans-unit id="runs.list.showing" datatype="html"><source>Showing <x id="shown" equiv-text="shown"/></source><target>Đang hiển thị <x id="shown" equiv-text="shown"/></target></trans-unit>
 <trans-unit id="runs.list.of-page" datatype="html"><source>Of <x id="count" equiv-text="count"/> runs on this page</source><target>Trong <x id="count" equiv-text="count"/> lượt chạy trên trang này</target></trans-unit>
       <trans-unit id="review.deploy-targets.actions" datatype="html">
@@ -28651,7 +28662,17 @@
       <trans-unit id="project.dashboard.usage" datatype="html"><source>Organization usage and AI</source><target>Mức sử dụng tổ chức và AI</target></trans-unit>
       <trans-unit id="project.dashboard.ai" datatype="html"><source>AI tokens</source><target>Token AI</target></trans-unit>
       <trans-unit id="project.dashboard.not-metered" datatype="html"><source>Not metered</source><target>Chưa được đo</target></trans-unit>
-      <trans-unit id="project.dashboard.credit-unavailable" datatype="html"><source>AI credit balance is not available from this API.</source><target>API này không cung cấp số dư tín dụng AI.</target></trans-unit>
+      <trans-unit id="project.dashboard.credits" datatype="html"><source>AI credits</source><target>Tín dụng AI</target></trans-unit>
+      <trans-unit id="project.dashboard.credit-no-account" datatype="html"><source>No AI credit account</source><target>Chưa có tài khoản tín dụng AI</target></trans-unit>
+      <trans-unit id="project.dashboard.browse-cases" datatype="html"><source>Browse cases</source><target>Duyệt ca kiểm thử</target></trans-unit>
+      <trans-unit id="project.dashboard.drafts" datatype="html"><source>Draft manual cases</source><target>Ca kiểm thử thủ công bản nháp</target></trans-unit>
+      <trans-unit id="project.dashboard.function-tree" datatype="html"><source>Function tree</source><target>Cây chức năng</target></trans-unit>
+      <trans-unit id="project.dashboard.function-tree-empty" datatype="html"><source>No functions yet.</source><target>Chưa có chức năng nào.</target></trans-unit>
+      <trans-unit id="project.dashboard.shortcuts" datatype="html"><source>Authoring shortcuts</source><target>Lối tắt soạn thảo</target></trans-unit>
+      <trans-unit id="project.dashboard.completeness" datatype="html"><source>Completeness</source><target>Mức đầy đủ</target></trans-unit>
+      <trans-unit id="project.dashboard.inspect-run" datatype="html"><source>Inspect run evidence</source><target>Xem bằng chứng của lượt chạy</target></trans-unit>
+      <trans-unit id="project.dashboard.credit-no-cap" datatype="html"><source><x id="available" equiv-text="available"/> credits available · <x id="used" equiv-text="used"/> used this month · No monthly ceiling</source><target><x id="available"/> tín dụng khả dụng · đã dùng <x id="used"/> trong tháng này · Không có trần hằng tháng</target></trans-unit>
+      <trans-unit id="project.dashboard.credit-used" datatype="html"><source><x id="available" equiv-text="available"/> credits available · <x id="used" equiv-text="used"/> of <x id="cap" equiv-text="cap"/> used this month</source><target><x id="available"/> tín dụng khả dụng · đã dùng <x id="used"/> trên <x id="cap"/> trong tháng này</target></trans-unit>
       <trans-unit id="project.dashboard.results" datatype="html"><source>Organization results quota</source><target>Hạn mức kết quả của tổ chức</target></trans-unit>
       <trans-unit id="project.dashboard.empty-usage" datatype="html"><source>No usage metrics returned.</source><target>Không có chỉ số sử dụng được trả về.</target></trans-unit>
       <trans-unit id="project.dashboard.no-access" datatype="html"><source>No dashboard data is available with your current permissions.</source><target>Không có dữ liệu tổng quan với quyền hiện tại của bạn.</target></trans-unit>
