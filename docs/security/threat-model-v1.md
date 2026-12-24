@@ -224,6 +224,8 @@ Owns outbound webhooks, transactional email and incoming-webhook channels, with 
 | TH-notifications-5 | I | A notification leaks PII or secrets into logs | Defect | Data disclosure | control: no PII beyond recipient and org name in logs — 02.10.1-T2 [planned] |
 | TH-notifications-6 | D | A webhook receiver is flooded, or a delivery loop causes retry storms | External attacker | Denial of service | control: at-least-once retry with backoff and a dead-letter state — 07.6.2-T2 [planned] |
 | TH-notifications-7 | S | An incoming webhook channel is spoofed, or points at a private address (SSRF) | External attacker | Spoofing, SSRF | control: https-only with a private-address guard and a secret reference — 02.10.2-T1 [planned] |
+| TH-notifications-8 | T, I, E | An operator session is used to repoint outbound mail to an attacker's sender or provider account, or to read the provider key back | Stolen operator session, rogue operator | Mail (sign-in links included) leaves through a hostile account | control: the provider set is fixed in code with no caller-supplied host, the sender domain is on a deployment allow-list, the key is write-only and proven by a provider call that sends nothing, and every publish needs a fifteen-minute-old sign-in checked in the handler and in the database — 13.12.3-T3 [implemented: src/Modules/Evidgate.Modules.Notifications/Email/MailProviderCheck.cs, migrations/0177_identity_mail_diagnostic.sql] |
+| TH-notifications-9 | D, I | The operator mail test is used to flood a mailbox or to send chosen content to a chosen address | Stolen operator session | Mail abuse, provider reputation loss | control: the recipient comes only from deployment configuration, the text is fixed with no link, token or customer data, and the database admits three requests per hour for the whole platform — 13.12.3-T3 [implemented: src/Modules/Evidgate.Modules.Notifications/Email/MailDiagnosticTask.cs, migrations/0177_identity_mail_diagnostic.sql] |
 
 ## 4. Boundary sections
 
@@ -450,7 +452,7 @@ Steps at each milestone exit:
 
 | State | Count |
 |---|---|
-| control (implemented) | 63 |
+| control (implemented) | 65 |
 | control (planned) | 95 |
 | accepted | 3 |
 | open | 0 |

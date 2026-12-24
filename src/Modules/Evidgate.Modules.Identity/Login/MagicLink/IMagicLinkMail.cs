@@ -8,7 +8,7 @@ namespace Evidgate.Modules.Identity.Login.MagicLink;
 internal interface IMagicLinkMail
 {
     /// <summary>Whether the seam can deliver right now; false makes the request route answer 503 before the body is read.</summary>
-    bool IsAvailable => true;
+    ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken) => ValueTask.FromResult(true);
 
     /// <summary>Hands one message over; must return at once and never block the request on delivery.</summary>
     /// <param name="mail">The recipient, locale and one-time link.</param>

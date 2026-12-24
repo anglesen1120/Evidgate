@@ -11,7 +11,7 @@ internal sealed class ThrowingSignInLinkMailer : ISignInLinkMailer
 {
     private readonly TaskCompletionSource<string> _link = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public bool IsAvailable => true;
+    public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken) => ValueTask.FromResult(true);
 
     public async Task<string> WaitForLinkAsync() =>
         await _link.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);

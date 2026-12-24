@@ -173,6 +173,10 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.email_suppression_lift"] = "0170_notification_suppression_preference_invite_cap.sql",
         ["evidgate.api_token_creator_disabled"] = "0171_identity_api_token_audit_actor.sql",
         ["evidgate.stuck_runs"] = "0173_orchestration_run_rerun_and_stuck_repair.sql",
+        ["evidgate.mail_diagnostic_request"] = "0177_identity_mail_diagnostic.sql",
+        ["evidgate.mail_diagnostic_view"] = "0177_identity_mail_diagnostic.sql",
+        ["evidgate.mail_diagnostic_read"] = "0177_identity_mail_diagnostic.sql",
+        ["evidgate.mail_diagnostic_finish"] = "0177_identity_mail_diagnostic.sql",
     };
 
     private readonly ITestOutputHelper _output;

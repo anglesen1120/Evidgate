@@ -14,7 +14,7 @@ internal sealed record CapturedEmail(EmailMessage Message, string IdempotencyKey
 /// The development sender: keeps the last few mails in memory so local flows can assert them. Nothing leaves the
 /// process, and the log line says only that a mail was captured: no recipient, subject, body or link.
 /// </summary>
-internal sealed partial class CaptureEmailSender(ILogger<CaptureEmailSender> logger) : IEmailSender
+internal sealed partial class CaptureEmailSender(ILogger<CaptureEmailSender> logger, IMailSenderResolver resolver) : IEmailSender
 {
     internal const int Capacity = 50;
 
@@ -44,7 +44,7 @@ internal sealed partial class CaptureEmailSender(ILogger<CaptureEmailSender> log
     }
 
     /// <inheritdoc />
-    public Task<EmailSendResult> SendAsync(
+    public async Task<EmailSendResult> SendAsync(
         EmailMessage message,
         string idempotencyKey,
         CancellationToken cancellationToken)
@@ -52,6 +52,17 @@ internal sealed partial class CaptureEmailSender(ILogger<CaptureEmailSender> log
         ArgumentNullException.ThrowIfNull(message);
         ArgumentException.ThrowIfNullOrEmpty(idempotencyKey);
         cancellationToken.ThrowIfCancellationRequested();
+
+        if (message.ConfigurationRevision is not null)
+        {
+            var resolution = await resolver
+                .ResolveAsync(message.ConfigurationRevision, cancellationToken)
+                .ConfigureAwait(false);
+            if (resolution.Binding is null && resolution.Permanent)
+            {
+                return new EmailSendResult(EmailSendOutcome.Permanent, ErrorCode: resolution.FailureCode);
+            }
+        }
 
         var sequence = Interlocked.Increment(ref _sequence);
         lock (_gate)
@@ -67,7 +78,7 @@ internal sealed partial class CaptureEmailSender(ILogger<CaptureEmailSender> log
         LogCaptured(logger);
 
         var providerId = string.Create(CultureInfo.InvariantCulture, $"capture-{sequence}");
-        return Task.FromResult(new EmailSendResult(EmailSendOutcome.Sent, providerId));
+        return new EmailSendResult(EmailSendOutcome.Sent, providerId);
     }
 
     [LoggerMessage(EventId = 2810, Level = LogLevel.Information, Message = "development email captured")]
