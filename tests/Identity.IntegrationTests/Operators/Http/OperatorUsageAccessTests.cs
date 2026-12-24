@@ -160,7 +160,8 @@ public sealed class OperatorUsageAccessTests(DatabaseFixture fixture)
 
         refused.Status.ShouldBe(HttpStatusCode.InternalServerError, refused.Body);
         refused.ErrorCode.ShouldBe("internal_error");
-        refused.Body.ShouldNotContain("777");
+        // Request and trace ids are random hex and could hold the digits by chance.
+        refused.WithoutRequestIds().ShouldNotContain("777");
         refused.Body.ShouldNotContain("\"metrics\"");
         (await CountSupportReadsAsync(world)).ShouldBe(1L, "only the read before the failure is recorded");
 
