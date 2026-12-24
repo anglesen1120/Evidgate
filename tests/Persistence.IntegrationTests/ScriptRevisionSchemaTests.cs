@@ -179,8 +179,8 @@ public sealed class ScriptRevisionSchemaTests
         await ExecuteAsync(connection, "insert into public.membership (id, org_id, invited_email) values (@id, @org_id, @email)",
             ("id", member), ("org_id", org), ("email", Email("m")));
 
-        var caseId = await InsertCaseAsync(connection, org, project, "GEN-001");
-        var otherCase = await InsertCaseAsync(connection, org, project, "GEN-002");
+        var caseId = await InsertCaseAsync(connection, org, project, "GEN-001", position: 0);
+        var otherCase = await InsertCaseAsync(connection, org, project, "GEN-002", position: 1);
         var catalogCase = Guid.CreateVersion7();
         await ExecuteAsync(connection,
             "insert into public.test_case (id, org_id, project_id, annotation_id, name, framework, first_seen_commit) " +
@@ -210,15 +210,15 @@ public sealed class ScriptRevisionSchemaTests
         return id;
     }
 
-    private static async Task<Guid> InsertCaseAsync(NpgsqlConnection connection, Guid org, Guid project, string code)
+    private static async Task<Guid> InsertCaseAsync(NpgsqlConnection connection, Guid org, Guid project, string code, int position)
     {
         var node = Guid.CreateVersion7();
         var item = Guid.CreateVersion7();
         var manual = Guid.CreateVersion7();
         await ExecuteAsync(connection,
             "insert into public.feature_node (id, org_id, project_id, parent_id, kind, title, position) " +
-            "values (@id, @org_id, @project_id, null, 'module', 'Node', 0)",
-            ("id", node), ("org_id", org), ("project_id", project));
+            "values (@id, @org_id, @project_id, null, 'module', 'Node', @position)",
+            ("id", node), ("org_id", org), ("project_id", project), ("position", position));
         await ExecuteAsync(connection,
             "insert into public.checklist_item (id, org_id, project_id, feature_node_id, title, priority, state, source, position) " +
             "values (@id, @org_id, @project_id, @feature_node_id, 'Item', 'high', 'active', 'manual', 0)",

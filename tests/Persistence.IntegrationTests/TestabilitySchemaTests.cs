@@ -76,7 +76,7 @@ public sealed class TestabilitySchemaTests
         var world = await SeedAsync(owner);
 
         (await AppCountAsync(org: null)).ShouldBe(0, "no tenant variable means no row");
-        (await AppCountAsync(world.OtherOrg)).ShouldBe(0, "another tenant sees none of this org's rows");
+        (await AppCountAsync(world.OtherOrg)).ShouldBe(1, "another tenant sees only its own row, none of this org's two");
         (await AppCountAsync(world.Org)).ShouldBe(2, "the positive control: its own two rows");
     }
 

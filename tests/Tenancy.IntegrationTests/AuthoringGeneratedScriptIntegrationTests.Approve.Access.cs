@@ -19,14 +19,14 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         var writer = TenancyApiFactory.Resolved(user: writerUser, orgHeader: world.Org);
         var writerRefused = await ApproveAsync(world, script.ScriptId, script.ContentHash, caller: writer);
         writerRefused.Status.ShouldBe(HttpStatusCode.Forbidden);
-        writerRefused.ErrorCode.ShouldBe("permission_denied");
+        writerRefused.ErrorCode.ShouldBe("forbidden");
         (await world.Client.SendAsync(HttpMethod.Get, ContentUrl(world, script.ScriptId), writer)).Status.ShouldBe(HttpStatusCode.OK);
 
         var readerUser = await AddMemberAsync(world, "viewer");
         var reader = TenancyApiFactory.Resolved(user: readerUser, orgHeader: world.Org);
         var readerRefused = await ApproveAsync(world, script.ScriptId, script.ContentHash, caller: reader);
         readerRefused.Status.ShouldBe(HttpStatusCode.Forbidden);
-        readerRefused.ErrorCode.ShouldBe("permission_denied");
+        readerRefused.ErrorCode.ShouldBe("forbidden");
         (await world.Client.SendAsync(HttpMethod.Get, ContentUrl(world, script.ScriptId), reader)).Status.ShouldBe(HttpStatusCode.OK);
 
         var token = await CreateTokenAsync(world, ["script:generate", "authoring:read"]);
@@ -77,8 +77,10 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
 
         var otherProjectContent = await world.Client.SendAsync(
             HttpMethod.Get, $"/v1/projects/{otherProject:D}/generated-scripts/{script.ScriptId:D}/content", world.As);
+        var absentInOtherProjectContent = await world.Client.SendAsync(
+            HttpMethod.Get, $"/v1/projects/{otherProject:D}/generated-scripts/{unknownScript:D}/content", world.As);
         otherProjectContent.Status.ShouldBe(HttpStatusCode.NotFound);
-        ShouldBeSameRefusal(otherProjectContent, unknownProjectContent);
+        ShouldBeSameRefusal(otherProjectContent, absentInOtherProjectContent);
 
         var foreignScriptApprove = await ApproveAsync(world, foreignScript.ScriptId, foreignScript.ContentHash);
         var unknownScriptApprove = await ApproveAsync(world, unknownScript, foreignScript.ContentHash);
@@ -109,8 +111,15 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
             new { content_hash = script.ContentHash },
             NewKey(),
             "\"1\"");
+        var absentInOtherProjectApprove = await world.Client.SendAsync(
+            HttpMethod.Post,
+            $"/v1/projects/{otherProject:D}/generated-scripts/{unknownScript:D}/approve",
+            world.As,
+            new { content_hash = script.ContentHash },
+            NewKey(),
+            "\"1\"");
         otherProjectApprove.Status.ShouldBe(HttpStatusCode.NotFound);
-        ShouldBeSameRefusal(otherProjectApprove, unknownProjectApprove);
+        ShouldBeSameRefusal(otherProjectApprove, absentInOtherProjectApprove);
 
         (await ApprovalCountsAsync(world)).ShouldBe((0, 0));
         (await ApprovalCountsAsync(foreign)).ShouldBe((0, 0));

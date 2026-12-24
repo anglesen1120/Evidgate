@@ -64,7 +64,7 @@ public sealed class TestabilityAggregatePlanTests(PostgresTenancyFixture fixture
               values ('{{Member:D}}', '{{Org:D}}', 'plan-{{Member.ToString("N", CultureInfo.InvariantCulture)[..8]}}@example.test')
               on conflict (id) do nothing;
             insert into public.project (id, org_id, name, slug)
-              values ('{{project:D}}', '{{Org:D}}', 'P', 'plan-{{project.ToString("N", CultureInfo.InvariantCulture)[..8]}}');
+              values ('{{project:D}}', '{{Org:D}}', 'P', 'plan-{{project.ToString("N", CultureInfo.InvariantCulture)}}');
             insert into public.feature_node (id, org_id, project_id, parent_id, kind, title, position)
               values ('{{node:D}}', '{{Org:D}}', '{{project:D}}', null, 'module', 'Node', 0);
             insert into public.checklist_item
