@@ -8,6 +8,7 @@ import {
   type ElementRef,
   inject,
   Injector,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -72,6 +73,7 @@ export class AssignmentChangeComponent {
   private readonly injector = inject(Injector);
   private readonly catalog = inject(CatalogStore);
   protected readonly store = inject(AssignmentStore);
+  readonly readRequested = output<void>();
   private readonly numbers = planNumbers();
   private readonly review = viewChild.required<ElementRef<HTMLButtonElement>>('review');
 

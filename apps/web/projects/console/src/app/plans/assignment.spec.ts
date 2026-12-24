@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   type ConsoleUnderTest,
-  must,
   page,
   SESSION_URL,
   sessionBody,
   settle,
 } from '../console.test-support';
 import {
+  answer,
   assignment,
   ASSIGNMENT_ETAG,
   ASSIGNMENT_URL,
@@ -17,6 +17,7 @@ import {
   dialog,
   grant,
   inHours,
+  keyOf,
   line,
   openOrg,
   ORG,
@@ -25,40 +26,18 @@ import {
   plan,
   planId,
   planUrl,
+  RECEIPT,
   review,
   screen,
+  send,
+  sendUnanswered,
   text,
   type,
   UNASSIGNED,
 } from './plans.test-support';
 
-const receipt = {
-  id: '00000000-0000-7000-8000-0000000000ab',
-  plan_revision_id: planId(1),
-  limits: [],
-  effective_at: '2030-01-12T14:00:00Z',
-  support_grant_id: '00000000-0000-7000-8000-00000000e0c1',
-  previous_plan_revision_id: planId(2),
-};
-
 const reads = (app: ConsoleUnderTest) =>
   app.http.match((request) => request.url.includes('/orgs/'));
-
-/** The dialog's answer, by its label. */
-const answer = (name: string) =>
-  must(
-    [...(dialog()?.querySelectorAll('button') ?? [])].find(
-      (button) => button.textContent?.trim() === name,
-    ),
-    name,
-  );
-
-/** Confirms a move to the starter plan and returns the change that leaves. */
-async function send(app: ConsoleUnderTest) {
-  await review(app, 'example-starter');
-  answer('Assign plan').click();
-  return app.request('PUT', ASSIGNMENT_URL);
-}
 
 /** The server's assignment after someone else moved the organization to another plan. */
 const MOVED = assignment({
@@ -68,17 +47,6 @@ const MOVED = assignment({
   plan_revision: 1,
 });
 const MOVED_ETAG = '"00000000-0000-7000-8000-0000000000ac"';
-
-const keyOf = (put: { request: { headers: { get(name: string): string | null } } }) =>
-  put.request.headers.get('Idempotency-Key');
-
-/** Sends a change that the server never answers. */
-async function sendUnanswered(app: ConsoleUnderTest) {
-  const put = await send(app);
-  app.fail(put, 500, 'internal_error');
-  await settle(() => expect(text()).toContain('the plan may or may not have changed'));
-  return put;
-}
 
 async function reread(app: ConsoleUnderTest, body: object, etag: string): Promise<void> {
   page.button('Read the assignment').click();
@@ -222,7 +190,7 @@ describe('one organization on the plans screen', () => {
     expect(put.request.headers.get('If-Match')).toBe(ASSIGNMENT_ETAG);
     expect(put.request.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
     expect(put.request.body).toEqual({ plan_revision_id: planId(1) });
-    put.flush(receipt);
+    put.flush(RECEIPT);
     (await app.request('GET', ASSIGNMENT_URL)).flush(
       assignment({ plan_revision_id: planId(1), plan_code: 'example-starter', plan_revision: 2 }),
       { headers: { ETag: '"00000000-0000-7000-8000-0000000000ab"' } },
@@ -247,7 +215,7 @@ describe('one organization on the plans screen', () => {
     );
     await settle(() => expect(text()).toContain('No organization is assigned to it yet.'));
 
-    (await send(app)).flush(receipt);
+    (await send(app)).flush(RECEIPT);
     (await app.request('GET', ASSIGNMENT_URL)).flush(assignment(), {
       headers: { ETag: ASSIGNMENT_ETAG },
     });
@@ -314,7 +282,7 @@ describe('one organization on the plans screen', () => {
     const second = await send(app);
     expect(keyOf(second)).toBe(keyOf(first));
 
-    second.flush(receipt);
+    second.flush(RECEIPT);
     (await app.request('GET', ASSIGNMENT_URL)).flush(MOVED, { headers: { ETag: MOVED_ETAG } });
 
     await settle(() => expect(text()).toContain('The assignment changed before your command'));
@@ -363,7 +331,7 @@ describe('one organization on the plans screen', () => {
     await vi.advanceTimersByTimeAsync(5 * 60_000);
     await settle(() => expect(text()).toContain('The support grant ended'));
 
-    if (status === 200) put.flush(receipt);
+    if (status === 200) put.flush(RECEIPT);
     else app.fail(put, status, status === 409 ? 'plan_usage_unreconciled' : 'internal_error');
 
     await settle(() => expect(text()).toContain(heading));

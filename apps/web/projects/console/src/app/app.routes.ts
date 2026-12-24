@@ -37,6 +37,18 @@ export const routes: Routes = [
         title: $localize`:@@console.plans.title:Plans and quotas`,
         loadComponent: () => import('./plans/plans.page').then((m) => m.PlansPage),
       },
+      {
+        // One route for the list and for an open organization, so the screen is reused between them.
+        matcher: (segments) =>
+          segments[0]?.path === 'tenants' && segments.length <= 2
+            ? {
+                consumed: segments,
+                posParams: segments[1] ? { orgId: segments[1] } : {},
+              }
+            : null,
+        title: $localize`:@@console.tenants.title:Tenants and support`,
+        loadComponent: () => import('./tenants/tenants.page').then((m) => m.TenantsPage),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'settings' },
     ],
   },

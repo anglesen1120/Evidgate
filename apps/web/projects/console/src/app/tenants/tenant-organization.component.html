@@ -1,0 +1,209 @@
+<ng-template #switchedOff>
+  <ops-banner class="justify-self-stretch" [tone]="'warning'" [announce]="'status'">
+    <p class="m-0" i18n="@@console.tenants.switched-off-card">
+      Staff reads of organization data are switched off on this deployment, so this is not
+      available.
+    </p>
+  </ops-banner>
+</ng-template>
+@if (store.orgId(); as orgId) {
+  <section class="grid gap-(--eg-space-4)" aria-labelledby="tenants-org-title">
+    <div class="flex flex-wrap items-center justify-between gap-(--eg-space-3)">
+      <h2
+        #heading
+        tabindex="-1"
+        id="tenants-org-title"
+        class="m-0 text-lg font-semibold wrap-anywhere"
+        i18n="@@console.tenants.org-title"
+      >
+        Organization {{ shortId() }}
+      </h2>
+      @if (badge(); as badge) {
+        <span
+          class="inline-block rounded-(--eg-radius-sm) bg-(--eg-warning-bg) px-(--eg-space-3) py-(--eg-space-1) font-semibold wrap-anywhere text-(--eg-warning-fg)"
+          data-org-access
+          >{{ badge }}</span
+        >
+      }
+    </div>
+    <app-copyable-identifier [value]="orgId" [label]="idLabel" [truncate]="false" />
+
+    @switch (store.view()) {
+      @case ('loading') {
+        <app-loading-pattern [layout]="'form'" [busy]="true" />
+      }
+      @case ('unread') {
+        @if (grants.error(); as error) {
+          <ops-load-failure
+            [error]="error"
+            (retry)="heading.focus(); grants.load()"
+            (back)="back.emit()"
+          />
+        }
+      }
+      @case ('none') {
+        <ops-banner [tone]="'destructive'" [heading]="refusedHeading">
+          <p class="m-0" i18n="@@console.tenants.no-grant-body">
+            No approved support grant covers organization {{ shortId() }}. Nothing was read.
+          </p>
+        </ops-banner>
+      }
+      @case ('pending') {
+        <ops-banner [tone]="'warning'" [announce]="'status'" [heading]="pendingHeading">
+          <p class="m-0" i18n="@@console.tenants.pending-body">
+            The request for organization {{ shortId() }} is in state <code>requested</code>. An
+            administrator of that organization has to approve it; this console cannot.
+          </p>
+          @if (grants.stalled()) {
+            <p class="m-0" i18n="@@console.tenants.stopped">
+              This screen stopped checking by itself. Check again for a decision.
+            </p>
+          }
+          <button
+            type="button"
+            hlmBtn
+            [variant]="'outline'"
+            [attr.aria-disabled]="grants.checking() || null"
+            (focus)="checkFocused = true"
+            (click)="checkAgain()"
+          >
+            @if (grants.checking()) {
+              <span i18n="@@console.tenants.checking">Checking…</span>
+            } @else {
+              <span i18n="@@console.tenants.check-again">Check again</span>
+            }
+          </button>
+        </ops-banner>
+      }
+      @case ('ended') {
+        <ops-banner
+          [tone]="'warning'"
+          [heading]="endedHeading"
+          [takesFocus]="grants.notice() === null"
+        >
+          <p class="m-0" i18n="@@console.tenants.ended-body">
+            It expired or was revoked. All organization data has been cleared from this screen.
+          </p>
+        </ops-banner>
+      }
+    }
+    @if (store.view() !== 'loading' && store.view() !== 'unread') {
+      <div
+        class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-(--eg-space-5)"
+      >
+        @if (store.projects(); as projectPanel) {
+          @if (projectPanel.status !== 'none') {
+            <section hlmCard aria-labelledby="tenants-projects-title">
+              <div hlmCardHeader class="border-b border-border">
+                <h3 #projectsHeading hlmCardTitle tabindex="-1" id="tenants-projects-title">
+                  {{ projectsTitle }}
+                </h3>
+              </div>
+              <div hlmCardContent>
+                @if (projectPanel.status === 'loading') {
+                  <app-loading-pattern [layout]="'form'" [busy]="true" />
+                } @else if (projectPanel.status === 'failed') {
+                  @if (projectPanel.error.code === 'operator_data_off') {
+                    <ng-container [ngTemplateOutlet]="switchedOff" />
+                  } @else {
+                    <ops-load-failure
+                      [error]="projectPanel.error"
+                      [context]="projectsTitle"
+                      (retry)="projectsHeading.focus(); store.retryProjects()"
+                      (back)="back.emit()"
+                    />
+                  }
+                } @else if (projects().length === 0) {
+                  <p class="m-0" i18n="@@console.tenants.projects-empty">
+                    The grant covers no project that exists.
+                  </p>
+                } @else {
+                  <dl
+                    class="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-(--eg-space-5) gap-y-(--eg-space-3)"
+                  >
+                    @for (project of projects(); track project.id) {
+                      <dt class="wrap-anywhere">
+                        <bdi>{{ project.name }}</bdi>
+                      </dt>
+                      <dd class="m-0">
+                        <code>{{ project.status }}</code>
+                      </dd>
+                    }
+                  </dl>
+                }
+              </div>
+            </section>
+          }
+        }
+        @if (store.usage(); as usage) {
+          <section hlmCard aria-labelledby="tenants-usage-title">
+            <div hlmCardHeader class="border-b border-border">
+              <h3 #usageHeading hlmCardTitle tabindex="-1" id="tenants-usage-title">
+                {{ usageTitle }}
+              </h3>
+            </div>
+            <div hlmCardContent class="grid justify-items-start gap-(--eg-space-4)">
+              @switch (usage.status) {
+                @case ('none') {
+                  <p class="m-0" i18n="@@console.tenants.usage-no-grant">
+                    Needs a support grant with the usage:read scope. No figure was read.
+                  </p>
+                  <button
+                    type="button"
+                    hlmBtn
+                    [variant]="'outline'"
+                    (click)="usageRequested.emit(orgId)"
+                    i18n="@@console.tenants.request-usage"
+                  >
+                    Request usage access
+                  </button>
+                }
+                @case ('loading') {
+                  <app-loading-pattern
+                    class="justify-self-stretch"
+                    [layout]="'form'"
+                    [busy]="true"
+                  />
+                }
+                @case ('failed') {
+                  @if (usage.error.code === 'operator_data_off') {
+                    <ng-container [ngTemplateOutlet]="switchedOff" />
+                  } @else {
+                    <ops-load-failure
+                      class="justify-self-stretch"
+                      [error]="usage.error"
+                      [context]="usageTitle"
+                      (retry)="usageHeading.focus(); store.retryUsage()"
+                      (back)="back.emit()"
+                    />
+                  }
+                }
+                @case ('ready') {
+                  <p class="m-0 text-muted-foreground" i18n="@@console.tenants.period">
+                    Period <code>{{ period() }}</code>
+                  </p>
+                  <dl
+                    class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-(--eg-space-5) gap-y-(--eg-space-3)"
+                  >
+                    @for (line of metrics(); track line.metric) {
+                      <dt class="text-muted-foreground">
+                        <code class="wrap-anywhere">{{ line.metric }}</code>
+                      </dt>
+                      <dd class="m-0 font-semibold tabular-nums wrap-anywhere">{{ line.text }}</dd>
+                    }
+                  </dl>
+                }
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+  </section>
+} @else {
+  <ops-banner [tone]="'info'" [announce]="'status'">
+    <p class="m-0" i18n="@@console.tenants.none-selected">
+      No organization selected. Changing organization clears everything shown for the previous one.
+    </p>
+  </ops-banner>
+}

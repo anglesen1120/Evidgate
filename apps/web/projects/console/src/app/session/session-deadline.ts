@@ -28,15 +28,21 @@ export class SessionDeadline {
       const { idleExpiresAt, absoluteExpiresAt } = state.session;
       const left = () =>
         Math.min(this.session.msUntil(idleExpiresAt), this.session.msUntil(absoluteExpiresAt));
-      // A sleeping machine delays timers, so the deadline is checked again when the tab returns.
+      // A timer can fire before the wall clock reaches the deadline, and a sleeping machine delays
+      // it, so each firing and each return to the tab arms it again for what is left.
+      let ending: ReturnType<typeof setTimeout> | undefined;
       const end = () => {
-        if (left() <= 0) this.session.lost();
+        clearTimeout(ending);
+        const rest = left();
+        if (rest <= 0) this.session.lost();
+        else ending = setTimeout(end, clampTimerDelay(rest));
       };
       if (left() <= 0) {
         untracked(end);
         return;
       }
-      const timers = [setTimeout(end, clampTimerDelay(left()))];
+      untracked(end);
+      const timers: ReturnType<typeof setTimeout>[] = [];
       if (this.warned !== idleExpiresAt) {
         this.warn.set(false);
         const lead = this.session.msUntil(idleExpiresAt) - WARNING_MS;
@@ -48,6 +54,7 @@ export class SessionDeadline {
       }
       this.document.addEventListener('visibilitychange', end);
       onCleanup(() => {
+        clearTimeout(ending);
         timers.forEach(clearTimeout);
         this.document.removeEventListener('visibilitychange', end);
       });

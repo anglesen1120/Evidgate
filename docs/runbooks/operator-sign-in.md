@@ -138,6 +138,7 @@ A signed-in operator can read a tenant's **project list** or its **usage totals*
 - **Usage totals:** `"scopes": ["usage:read"]` with `"project_ids": []`, because the totals belong to the organization. A request that also names another scope still needs 1 to 100 projects. `billing:write` does not imply `usage:read`.
 - Refusals: 400 missing key or bad body; 401 no session; 404 unknown or deleted org, or a project of another org (one answer for both); 409 `idempotency_conflict` (key reused with a different body) or `too_many_open_requests` (20 open per operator); 422 `scope_not_allowed` (only `project:read`, `billing:write` and `usage:read`), `grant_window_too_long` (more than **72 hours** from now), `grant_window_invalid` (in the past), `secret_value_detected` (the reason looks like a credential), `validation_failed`.
 - `GET /internal/operator/support-grants/mine?cursor&limit` lists the operator's own requests.
+- `POST /internal/operator/support-grants/{id}/relinquish` (with the `X-XSRF-TOKEN` of the staff session and the operator origin, no body, no `Idempotency-Key`, any sign-in age) gives back one of your **own** grants: a pending request is withdrawn and an approved grant ends at once, so the operator's next read is refused (`support_grant_expired`). 200 `{id, state}` where `state` is `revoked`, or `expired` when the grant had already expired (nothing written). Another operator's grant and an unknown id give the same 404; 401 without a live session. No mail is sent and no outbox row is written.
 
 **Approve or revoke (tenant administrator).** The request appears in the tenant's support-grant list. `POST /v1/support-grants/{id}/approve` and `…/revoke` (with `Idempotency-Key`) are the existing tenant routes. Tenant administrators are told by mail (below); when mail is off or fails, tell them out of band. A grant that is requested but not approved reads nothing.
 
@@ -151,7 +152,7 @@ A signed-in operator can read a tenant's **project list** or its **usage totals*
 
 **What is logged.**
 
-- `public.audit_log`: `support_grant.request` and, in the same transaction as each read, `support.read`, both with actor type `platform_operator` and closed metadata only.
+- `public.audit_log`: `support_grant.request`, the operator's own `support_grant.revoke` (relinquish) and, in the same transaction as each read, `support.read`, all with actor type `platform_operator`; a tenant administrator's `support_grant.revoke` has actor type `user`. Closed metadata only; a `usage_summary` read also names the billing `period` it read.
 - `security_event` type `support_access` (visible to the tenant) on request, approve, revoke, each sensitive read and each refused out-of-scope use (at most one refused event per grant and minute for sequential calls, so it is not a count of attempts). Neither carries the reason text.
 
 **What stays denied.** Every write except the plan assignment under `billing:write`; every other tenant read; any scope other than `project:read`, `billing:write` and `usage:read`; any project not named by the grant; any organization other than the grant's; a grant that is unapproved, revoked or past `expires_at`.
