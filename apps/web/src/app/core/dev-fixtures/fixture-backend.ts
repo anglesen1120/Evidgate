@@ -84,6 +84,7 @@ import { dashboardFixture } from './fixture-dashboard';
 import { caseListFixtureBody } from './fixture-case-list';
 import { findBulkCaseListFixture } from './fixture-case-list-bulk';
 import { findBrowseCapFixture } from './fixture-browse-cap';
+import { CaseMappingsFixtureScenario } from './fixture-case-mappings';
 import { CursorPagingFixtureScenario } from './fixture-cursor-paging';
 import { AuthoringTreeFixtureScenario } from './fixture-authoring-tree';
 import { AuthoringCasesFixtureScenario } from './fixture-authoring-cases';
@@ -137,8 +138,8 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly retentionPolicies = new Map<string, RetentionPolicy>();
   private readonly healingSwitches = seededHealingSwitches();
   private readonly runCancellation = new RunCancelFixtureScenario();
-  private readonly authoring = new AuthoringTreeFixtureScenario();
   private readonly sampleRun = new SampleRunFixtureScenario();
+  private readonly authoring = new AuthoringTreeFixtureScenario();
   private readonly authoringCases = new AuthoringCasesFixtureScenario();
   private readonly authoringItems = new AuthoringItemsFixtureScenario();
   private readonly aiSettings = new AiSettingsFixtureScenario();
@@ -155,6 +156,7 @@ export class FixtureHttpBackend implements HttpBackend {
     this.reports.detail(project, report),
   );
   private readonly cursorPaging = new CursorPagingFixtureScenario();
+  private readonly caseMappings = new CaseMappingsFixtureScenario();
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     const relativePath = apiRelativePath(request.url);
@@ -235,6 +237,10 @@ export class FixtureHttpBackend implements HttpBackend {
       (operation) => this.toggles.variantFor(operation),
     );
     if (capped !== undefined) return capped;
+    const mapping = this.caseMappings.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (mapping !== undefined) return mapping;
     const pending = this.authoringPending.entry(request, relativePath, (operation) =>
       this.toggles.variantFor(operation),
     );
@@ -273,18 +279,18 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (share !== undefined) return share;
-    const cancellation = this.runCancellation.entry(
-      request,
-      relativePath,
-      this.toggles.variantFor('getRun'),
-      this.toggles.variantFor('cancelRun'),
-    );
     const sampled = this.sampleRun.entry(
       request,
       relativePath,
       this.toggles.variantFor('listRuns'),
     );
     if (sampled !== undefined) return sampled;
+    const cancellation = this.runCancellation.entry(
+      request,
+      relativePath,
+      this.toggles.variantFor('getRun'),
+      this.toggles.variantFor('cancelRun'),
+    );
     if (cancellation !== undefined) return cancellation;
     const retention = /^\/projects\/([^/]+)\/retention$/.exec(relativePath);
     if (retention?.[1] && (request.method === 'GET' || request.method === 'PUT')) {

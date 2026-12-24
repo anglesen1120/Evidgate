@@ -4,7 +4,16 @@
   >
     <app-shell-icon [name]="'list'" />
   </span>
-  <app-page-header class="min-w-0 flex-1" [title]="copy.title" [description]="subtitle()" />
+  <app-page-header class="min-w-0 flex-1" [title]="copy.title" [description]="subtitle()">
+    <a
+      appPageHeaderActions
+      hlmBtn
+      [variant]="'outline'"
+      routerLink="mappings"
+      data-testid="catalog-mappings-link"
+      >{{ copy.mappings }}</a
+    >
+  </app-page-header>
 </div>
 <section
   hlmCard

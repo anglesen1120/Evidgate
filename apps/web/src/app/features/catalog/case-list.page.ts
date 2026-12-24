@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, NavigationStart, Router } from '@angular/router';
+import { ActivatedRoute, NavigationStart, Router, RouterLink } from '@angular/router';
 import { combineLatest, distinctUntilChanged, filter, map, tap } from 'rxjs';
 import type { CaseDto } from '@evidgate/sdk';
 import type { CatalogSelection } from './case-record-dialog.component';
@@ -64,6 +64,7 @@ import {
     DataTablePagerComponent,
     CaseListTableComponent,
     ShellIconComponent,
+    RouterLink,
   ],
   providers: [CaseListStore, CatalogMembersReader],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -150,6 +151,7 @@ export class CaseListPage {
   protected readonly draft = linkedSignal(() => caseFiltersFromQuery(this.routeState() ?? {}));
   protected readonly copy = {
     title: $localize`:@@catalog.title:Test catalog`,
+    mappings: $localize`:@@catalog.mappings.title:Mapping resolution`,
     description: $localize`:@@catalog.description:Browse stable automated test identities in this project. A missing identity is not a failed test.`,
     results: $localize`:@@catalog.results-oldest-first:Catalog results (oldest first)`,
     filters: $localize`:@@catalog.filters:Filter test identities`,

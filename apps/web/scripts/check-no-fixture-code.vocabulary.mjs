@@ -127,6 +127,7 @@ export const ERROR_DETAIL_REASONS = new Set([
   'invalid_text', // ~8303, ~8310
   'unsupported_format', // ~8299, ~8309, ~9516
   'unknown_parent', // importAuthoring prose, ~8303
+  'case_not_found', // resolveCaseImportMapping prose, ~6233; the mapping screen maps it
   'body_too_large', // exportAuthoring prose, ~8400
   'change_already_pending', // queueAuthoringChange prose, ~7357
   // createAuthoringGeneration and intake prose; the generation screen maps each to a sentence.

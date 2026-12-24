@@ -1,0 +1,121 @@
+<div class="mb-(--eg-space-6) flex min-w-0 items-start gap-(--eg-space-4)">
+  <span
+    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
+  >
+    <app-shell-icon [name]="'list'" />
+  </span>
+  <app-page-header class="min-w-0 flex-1" [title]="copy.title" [description]="copy.description">
+    <a
+      appPageHeaderActions
+      hlmBtn
+      [variant]="'outline'"
+      routerLink=".."
+      data-testid="mapping-back"
+      >{{ copy.backToCatalog }}</a
+    >
+  </app-page-header>
+</div>
+<p
+  class="eg-type-caption mb-(--eg-space-4) max-w-prose text-muted-foreground"
+  data-testid="mapping-binding-note"
+>
+  {{ copy.bindingNote }}
+</p>
+<app-desktop-required-notice class="mb-(--eg-space-4)" />
+<p class="sr-only" role="status" data-testid="mapping-announcer">{{ notice()?.detail }}</p>
+@if (notice(); as done) {
+  <div #noticeRegion tabindex="-1" class="mb-(--eg-space-4)" data-testid="mapping-notice">
+    <app-inline-feedback
+      [tone]="'success'"
+      [announcement]="'off'"
+      [title]="done.title"
+      [description]="done.detail"
+    />
+  </div>
+}
+<section
+  hlmCard
+  class="min-w-0 gap-0 overflow-visible rounded-(--eg-radius-lg) py-0"
+  aria-labelledby="mapping-queue-heading"
+>
+  <app-section-header
+    class="border-b border-border p-(--eg-space-5) md:p-(--eg-space-6)"
+    [titleId]="'mapping-queue-heading'"
+    [title]="copy.queue"
+  />
+  <div
+    class="grid min-w-0 gap-(--eg-space-2) border-b border-border p-(--eg-space-5) md:grid-cols-[minmax(0,20rem)] md:p-(--eg-space-6)"
+    data-testid="mapping-state-filter"
+  >
+    <label hlmLabel for="mapping-state">{{ copy.stateFilter }}</label>
+    <hlm-select
+      [ngModel]="state()"
+      (ngModelChange)="chooseState($event)"
+      [itemToString]="stateLabel"
+    >
+      <hlm-select-trigger [buttonId]="'mapping-state'" class="min-h-(--eg-control-touch) w-full">
+        <hlm-select-value />
+      </hlm-select-trigger>
+      <hlm-select-content *hlmSelectPortal [aria-label]="copy.stateFilter">
+        @for (option of states; track option) {
+          <hlm-select-item [value]="option" class="min-h-(--eg-control-touch)">{{
+            stateLabels[option]
+          }}</hlm-select-item>
+        }
+      </hlm-select-content>
+    </hlm-select>
+  </div>
+  @if (highlightMissing()) {
+    <app-inline-feedback
+      class="m-(--eg-space-5) md:mx-(--eg-space-6)"
+      [tone]="'info'"
+      data-testid="mapping-highlight-missing"
+      [title]="copy.highlightMissingTitle"
+      [description]="copy.highlightMissing"
+      [actionLabel]="copy.highlightClear"
+      (action)="clearHighlight()"
+    />
+  }
+  <app-request-state
+    [status]="store.status()"
+    [tableLoading]="true"
+    [loadingLabel]="copy.loading"
+    [error]="store.loadError()"
+    [emptyIcon]="'navList'"
+    [empty]="empty()"
+    [emptyTitle]="emptyState().title"
+    [emptyDescription]="emptyState().description"
+    [retryEligible]="store.retryEligible()"
+    (retry)="store.reload()"
+  >
+    <app-case-mapping-table
+      [rows]="store.rows()"
+      [fetching]="store.loading()"
+      [highlightId]="highlightId()"
+      (opened)="open($event)"
+    />
+  </app-request-state>
+  @if (store.status() === 'ready' || store.page() > 1) {
+    <app-data-table-pager
+      class="block border-t border-border p-(--eg-space-5) md:p-(--eg-space-6)"
+      data-testid="mapping-pager"
+      [page]="store.page()"
+      [pageSize]="store.pageSize()"
+      [count]="store.rows().length"
+      [hasNext]="store.nextCursor() !== null"
+      [busy]="store.loading()"
+      (previous)="store.previousPage()"
+      (next)="store.nextPage()"
+      (pageSizeChange)="store.setPageSize($event)"
+    />
+  }
+</section>
+@if (dialogRow(); as row) {
+  <app-case-mapping-dialog
+    [row]="row"
+    [projectId]="project()"
+    [stale]="dialogStale()"
+    (closed)="close()"
+    (decided)="decided($event)"
+  />
+}

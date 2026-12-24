@@ -97,6 +97,19 @@ describe('App routes (09.1.1-T4.1)', () => {
     expect(TestBed.inject(Router).url).toBe(urlOf(laterPhase));
   });
 
+  it('keeps the mapping screen behind the catalog entry, deep links included', async () => {
+    const catalog = entryWithPermission('case:read');
+    const { harness } = await setUp();
+    const url = `${urlOf(catalog)}/mappings`;
+
+    await harness.navigateByUrl(url);
+
+    // The catalog is a later phase than this build, so its child route is as absent as the entry.
+    expect(catalog.phase).not.toBe(ACTIVE_PHASE);
+    expect(renderedMarker()).toBe(NOT_FOUND_MARKER);
+    expect(TestBed.inject(Router).url).toBe(url);
+  });
+
   it('sends an anonymous session to /login, carrying the attempted URL for a deep link', async () => {
     const identity = new FakeIdentityData();
     identity.signedIn = false;

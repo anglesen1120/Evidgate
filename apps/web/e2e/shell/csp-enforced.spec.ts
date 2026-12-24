@@ -97,6 +97,7 @@ const READY: Readonly<Record<string, string>> = {
   OnboardingShellComponent: WIZARD,
   SecurityEventsPage: 'app-security-events-page [data-security-apply]',
   CaseListPage: 'app-case-list-page [data-catalog-apply]',
+  CaseMappingPage: 'app-case-mapping-page[data-mapping-status="ready"] app-data-table',
   AuthoringPage: 'app-authoring-page [data-authoring-breadcrumb]',
   ImportExportPage: 'app-authoring-import-export-page [data-impex-import-tab]',
   RequirementsPage: 'app-requirements-page app-requirements-list app-data-table',
