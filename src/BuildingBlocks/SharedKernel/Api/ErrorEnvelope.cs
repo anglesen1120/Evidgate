@@ -442,10 +442,10 @@ public static class ApiErrorCode
     /// </summary>
     public const string SessionRevoked = "session_revoked";
 
-    /// <summary>401: the agent proved it holds the key of a service identity that is revoked (02.5.1).</summary>
+    /// <summary>401: the agent proved it holds the key of a service identity that is revoked.</summary>
     public const string IdentityRevoked = "identity_revoked";
 
-    /// <summary>401: the agent proved it holds the key of a service identity whose expiry has passed (02.5.1).</summary>
+    /// <summary>401: the agent proved it holds the key of a service identity whose expiry has passed.</summary>
     public const string IdentityExpired = "identity_expired";
 
     /// <summary>
