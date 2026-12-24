@@ -19,6 +19,10 @@ export const spoolChunkDigits = 6;
 export const spoolCursorFileName = 'cursor.json';
 /** A leftover tmp from a crash between write and rename. */
 export const spoolCursorTmpFileName = 'cursor.json.tmp';
+/** The shard time-limit marker `runs exec` leaves; `runs finalize` reads it. */
+export const stoppedByFileName = 'stopped-by';
+/** A leftover tmp from a crash between write and rename of the marker. */
+export const stoppedByTmpFileName = 'stopped-by.tmp';
 /** Envelope `producer_id`/`run_id` path-segment limit (writer parity). */
 export const spoolIdMaxLength = 128;
 

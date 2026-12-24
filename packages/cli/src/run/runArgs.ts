@@ -14,6 +14,7 @@ export const runOptions = {
   config: { type: 'string', multiple: true },
   'suite-revision': { type: 'string', multiple: true },
   'environment-revision-id': { type: 'string', multiple: true },
+  'shard-max-duration': { type: 'string', multiple: true },
 } as const;
 
 export interface RunArgs {
@@ -69,6 +70,7 @@ export function readRunArgs(
   const grep = textFlag(values, 'grep');
   const playwrightProject = textFlag(values, 'playwright-project');
   const config = textFlag(values, 'config');
+  const shardMaxDuration = flagValue(values, 'shard-max-duration');
   return {
     scripts: scriptFlags(values),
     suiteRevision: uuidFlag(values, 'suite-revision'),
@@ -76,6 +78,7 @@ export function readRunArgs(
     build: readBuildFlags({
       'environment-revision-id': [uuidFlag(values, 'environment-revision-id')],
       'target-env': [targetEnv],
+      ...(shardMaxDuration === undefined ? {} : { 'shard-max-duration': [shardMaxDuration] }),
     }),
     ...(grep === undefined ? {} : { grep }),
     ...(playwrightProject === undefined ? {} : { playwrightProject }),

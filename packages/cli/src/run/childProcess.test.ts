@@ -1,6 +1,13 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { runChild } from './childProcess.js';
+import { FakeSchedule, flushTurn, processAlive } from './guard.testing.js';
+import { startGuard, type GuardStopReason } from './guard.js';
 
 import type { ChildRunOptions } from './childProcess.js';
 
@@ -30,6 +37,155 @@ describe('runChild', () => {
 
     expect(result.code).toBe(7);
     expect(spy).toHaveBeenCalled();
+  });
+
+  it('RunChild_GuardStop_KillsTheChildAndItsGrandchild', async () => {
+    const output: string[] = [];
+    const script = `
+      const { spawn } = require('node:child_process');
+      const other = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+      process.stdout.write('PIDS ' + process.pid + ' ' + other.pid + '\\n');
+      setInterval(() => {}, 1000);
+    `;
+    let stop: ((reason: GuardStopReason) => void) | undefined;
+    const running = runChild({
+      ...options(script, output),
+      env: { ...process.env },
+      graceMs: 500,
+      guard: (stopGuard) => {
+        stop = stopGuard;
+        return () => undefined;
+      },
+    });
+    await vi.waitFor(() => expect(/PIDS \d+ \d+/.test(output.join(''))).toBe(true));
+    const pids = /PIDS (\d+) (\d+)/.exec(output.join(''))?.slice(1).map(Number) ?? [];
+    expect(pids).toHaveLength(2);
+
+    stop?.('canceled');
+    const result = await running;
+
+    expect(result.stoppedBy).toBe('canceled');
+    await vi.waitFor(() => expect(pids.filter(processAlive)).toEqual([]));
+  });
+
+  it('RunChild_SigtermIgnored_IsSigkilledAfterGraceWithItsGrandchild', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'evidgate-child-'));
+    const mark = join(root, 'term-received');
+    try {
+      const output: string[] = [];
+      const script = `
+        const { writeFileSync } = require('node:fs');
+        const { spawn } = require('node:child_process');
+        const other = spawn(process.execPath, [
+          '-e',
+          "process.on('SIGTERM', () => {}); process.stdout.write('ready\\\\n'); setInterval(() => {}, 1000)",
+        ], { stdio: 'ignore' });
+        process.on('SIGTERM', () => {
+          writeFileSync(${JSON.stringify(mark)}, 'term');
+        });
+        process.stdout.write('PIDS ' + process.pid + ' ' + other.pid + '\\n');
+        setInterval(() => {}, 1000);
+      `;
+      let stop: ((reason: GuardStopReason) => void) | undefined;
+      const running = runChild({
+        ...options(script, output),
+        env: { ...process.env },
+        graceMs: 250,
+        guard: (stopGuard) => {
+          stop = stopGuard;
+          return () => undefined;
+        },
+      });
+      await vi.waitFor(() => expect(/PIDS \d+ \d+/.test(output.join(''))).toBe(true));
+      const pids = /PIDS (\d+) (\d+)/.exec(output.join(''))?.slice(1).map(Number) ?? [];
+      expect(pids).toHaveLength(2);
+
+      stop?.('shard_timeout');
+      const result = await running;
+
+      expect(result.stoppedBy).toBe('shard_timeout');
+      expect(await readFile(mark, 'utf8')).toBe('term');
+      await vi.waitFor(() => expect(pids.filter(processAlive)).toEqual([]));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('RunChild_ChildExitsBeforeTheWatchdog_NeverTimesOut', async () => {
+    const schedule = new FakeSchedule();
+    const stops: GuardStopReason[] = [];
+    const fetchPending: typeof fetch = (_input, init) =>
+      new Promise((_, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          reject(new DOMException('aborted', 'AbortError'));
+        });
+      });
+    let stop: ((reason: GuardStopReason) => void) | undefined;
+    const result = await runChild({
+      ...options('process.exit(0)'),
+      guard: (stopGuard) => {
+        stop = stopGuard;
+        const guard = startGuard({
+          runId: '3f1c2b4a-5d6e-4f70-8192-a3b4c5d6e7f8',
+          apiUrl: 'http://127.0.0.1:8080',
+          token: () => Promise.resolve('egt_guard_spec_token'),
+          limitSeconds: 1,
+          onStop: (reason) => {
+            stops.push(reason);
+            stopGuard(reason);
+          },
+          fetch: fetchPending,
+          now: schedule.now,
+          setTimer: schedule.setTimer,
+          clearTimer: schedule.clearTimer,
+          random: () => 0.5,
+        });
+        return () => guard.stop();
+      },
+    });
+    await flushTurn();
+
+    expect(result.code).toBe(0);
+    expect(result.stoppedBy).toBeUndefined();
+    // Even a stop attempt after the exit is ignored, and the watchdog cannot fire.
+    stop?.('shard_timeout');
+    await schedule.advance(10_000);
+    expect(stops).toEqual([]);
+    expect(schedule.pending()).toBe(0);
+  });
+
+  it('RunChild_WatchdogAtTheMomentTheChildExits_IsNotATimeout', async () => {
+    const output: string[] = [];
+    let stop: ((reason: GuardStopReason) => void) | undefined;
+    let fired = false;
+    // (the watchdog stop is armed from the output callback, see below)
+    const result = await runChild({
+      ...options(`process.stdout.write('PID ' + process.pid + '\\n'); process.exit(0);`, output),
+      guard: (stopGuard) => {
+        stop = stopGuard;
+        return () => undefined;
+      },
+      output: (text) => {
+        output.push(text);
+        const match = /PID (\d+)/.exec(text);
+        if (match?.[1] === undefined || fired) return;
+        fired = true;
+        // Block this poll callback until the child has exited, so Node has not yet delivered
+        // its exit event; the watchdog fires in the same moment.
+        for (let i = 0; i < 500; i += 1) {
+          const probe = spawnSync('ps', ['-o', 'stat=', '-p', match[1]], { encoding: 'utf8' });
+          const stat = probe.stdout.trim();
+          if (probe.status !== 0 || stat === '' || stat.startsWith('Z')) break;
+        }
+        // Fire from the next timers phase, as the watchdog does: the poll phase (where
+        // Node handles SIGCHLD) runs between that timer and the setImmediate stop check.
+        // Real time is required because this test is about the real event-loop phase order.
+        setTimeout(() => stop?.('shard_timeout'), 0);
+      },
+    });
+
+    expect(result.code).toBe(0);
+    expect(result.stoppedBy).toBeUndefined();
   });
 
   it('RunChild_DetachedProcessHoldsThePipes_ReturnsAfterTheWait', async () => {

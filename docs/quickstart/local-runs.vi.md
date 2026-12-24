@@ -49,6 +49,7 @@ evidgate run --suite-revision 11111111-1111-4111-8111-111111111111 --environment
 | `--script <uuid>` | Chạy các tệp spec mang mã script này. Lặp lại được. |
 | `--playwright-project <tên>` | `--project` của Playwright. (`--project` là dự án Evidgate.) |
 | `--config <đường dẫn>` | Tệp cấu hình Playwright hoặc thư mục chứa nó. Mặc định: thư mục hiện tại. |
+| `--shard-max-duration <thời lượng>` | Giới hạn thời gian của shard (tùy chọn): số giây nguyên 60–86400, hoặc `<n>s`/`<n>m`/`<n>h` (`1m` đến `24h`). Ghi vào manifest dưới `shard_plan.shard_max_duration`. |
 | `--json` | In một đối tượng JSON; đầu ra của reporter của bạn chuyển sang stderr. |
 
 `--script` chọn một tệp spec khi một trong 20 dòng đầu của tệp là dòng đánh dấu:
@@ -76,6 +77,9 @@ evidgate: run <id> tests=3 passed=2 failed=1 events=21 duplicates=0 artifacts=1 
 `planned`, `subset`.
 
 - Mã thoát `0`: kết quả đã được gửi — **kể cả khi có test lỗi**. Mã thoát không phải kết quả test.
+- Mã thoát `4`: run đã bị hủy trên máy chủ khi test đang chạy; test bị dừng và không gửi thêm gì.
+- Mã thoát `5`: shard vượt quá giới hạn `shard_max_duration`; test bị dừng và kết quả đã ghi
+  được gửi, kết thúc với `stopped_by: shard_timeout`.
 - Mã thoát `3`: lệnh từ chối hoặc không gửi được; stderr có `evidgate: error <mã>: …`.
 
 Run tại máy không gửi ref commit hay release. Run được tạo với `origin: local` và, với script đã
@@ -165,9 +169,45 @@ Nếu chưa ghi được gì, test sẽ chạy cho run đó.
 - Khi còn kết quả chờ gửi, một lựa chọn khác (cờ khác) bị từ chối với `run_mismatch`. Nếu chưa ghi
   được gì, lệnh tạo run mới và máy chủ đóng run cũ khi hết hạn.
 - Nếu global setup hoặc web server lỗi thì không có gì được ghi: sửa rồi chạy lại đúng lệnh.
-- Muốn bỏ một run dang dở, xóa tệp `pointer.json` được nêu trong lỗi. Máy chủ đóng run bị bỏ khi
-  quá hạn.
-- Mỗi máy chủ và dự án chỉ chạy một `evidgate run` tại một thời điểm.
+ - Muốn bỏ một run dang dở, xóa tệp `pointer.json` được nêu trong lỗi. Máy chủ đóng run bị bỏ khi
+   quá hạn.
+ - Mỗi máy chủ và dự án chỉ chạy một `evidgate run` tại một thời điểm.
+
+## Hủy và giới hạn thời gian của shard
+
+Trong lúc `evidgate run` chạy test, lệnh hỏi `GET /v1/runs/{id}/decision` khoảng mỗi 10 giây.
+`run_state: canceled` dừng tiến trình Playwright (SIGTERM, sau 30 giây SIGKILL), đóng broker tải
+tệp đính kèm, không gửi thêm gì, xóa tệp pointer và thoát `4`. Một lần hỏi lỗi, `5xx`, `429` hay
+mất mạng không dừng run; `401`/`403` ngừng hỏi sau một dòng stderr.
+
+Với `--shard-max-duration` (hoặc `shard_max_duration` trong manifest dùng cho `runs exec` bên
+dưới), cùng cơ chế đó dừng tiến trình khi hết giờ, ghi `<spool_dir>/<run_id>/shard-1/stopped-by`
+(`shard_timeout`, quyền 0600), gửi kết quả đã ghi, kết thúc với `stopped_by: shard_timeout` và
+thoát `5`. Bộ đếm giờ chạy độc lập với việc hỏi máy chủ nên mất mạng không tắt được giới hạn.
+Không có giới hạn thời gian thì chỉ có việc hỏi trạng thái hủy.
+
+### Tự chạy một shard trong CI (`runs exec`)
+
+Khi CI tự chạy lệnh chia shard thay vì `evidgate run`, bọc lệnh đó bằng `runs exec`. Hãy dùng
+đúng tệp manifest đã đưa cho `manifests upload` và đã dùng để tạo run — CLI đọc tệp đó để biết
+danh sách shard và giới hạn thời gian nhưng không thể chứng minh nó khớp với manifest đã tải lên
+hay khai báo phía máy chủ; việc giữ cả hai từ cùng một lần build là của bạn.
+
+```bash
+evidgate runs exec --run "$run_id" --shard 1 --manifest evidgate-manifest.json -- npx playwright test --shard=1/4
+```
+
+Tiến trình con nhận biến môi trường của bạn cộng `EVIDGATE_RUN_ID`, không có token Evidgate và
+không qua shell. Dòng lệnh, tham số và giá trị biến môi trường không bao giờ được in. Không có
+manifest (hoặc manifest không có `shard_max_duration`) thì đúng một dòng stderr báo không áp giới
+hạn thời gian. Mã thoát là của tiến trình con, hoặc `128 + signal`; `4` khi bị hủy và `5` khi quá
+giờ, sau khi ghi `<spool_dir>/<run_id>/shard-<n>/stopped-by`. `runs exec` không gửi và không kết
+thúc: chạy `events send` rồi `runs finalize`; finalize đọc tệp đánh dấu, hoặc truyền
+`--stopped-by shard_timeout`:
+
+```bash
+evidgate runs finalize --run "$run_id" --producer shard-1 --shard 1 --manifest-hash "$manifest_hash" --stopped-by shard_timeout
+```
 
 ## Mã từ chối
 
@@ -176,6 +216,7 @@ Nếu chưa ghi được gì, test sẽ chạy cho run đó.
 | `usage` | Cờ không biết, bị lặp hoặc sai dạng. | Xem lại các cờ ở trên. |
 | `missing_config` | Thiếu biến hoặc token bắt buộc. | Đặt đúng thứ thông báo nêu. |
 | `invalid_config` | Giá trị không hợp lệ, không liệt kê được cấu hình Playwright, có `shard`, hoặc reporter ghi dưới producer id khác. | Sửa thứ thông báo nêu. |
+| `shard_max_duration_invalid` | `--shard-max-duration` (hoặc `shard_max_duration` trong manifest) không phải số giây nguyên từ 60 đến 86400. | Truyền ví dụ `30m` hoặc `2h`. |
 | `dev_token_refused` | Dùng token phát triển ngoài môi trường phát triển. | Dùng `EVIDGATE_INGEST_TOKEN`. |
 | `exchange_failed` | Không đổi được token. | Kiểm tra token và dự án. |
 | `token_cache_error` | Không dùng được bộ nhớ đệm token. | Kiểm tra quyền thư mục cache. |

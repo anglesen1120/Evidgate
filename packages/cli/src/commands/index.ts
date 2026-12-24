@@ -5,8 +5,9 @@ import type { ParseArgsOptionsConfig } from 'node:util';
 
 import type { ExchangeDeps } from '../auth/exchange.js';
 import type { ResolvedConfig } from '../config.js';
-import type { ExitCode } from '../exitCodes.js';
+import type { ProcessExitCode } from '../exitCodes.js';
 import type { Io } from '../redact.js';
+import type { GuardSeams } from '../run/guard.js';
 
 import { artifactsUploadCommand } from './artifactsUpload.js';
 import { authLoginCommand } from './authLogin.js';
@@ -21,9 +22,13 @@ import { manifestsUploadCommand } from './manifestsUpload.js';
 import { quickstartCommand } from './quickstart.js';
 import { runCommand } from './run.js';
 import { runsCreateCommand } from './runsCreate.js';
+import { runsExecCommand } from './runsExec.js';
 import { runsFinalizeCommand } from './runsFinalize.js';
 import { scriptsPullCommand } from './scriptsPull.js';
 import { scriptsVerifyCommand } from './scriptsVerify.js';
+
+/** The shared transport seams plus the optional timer seams the stop guard accepts. */
+export type CliDeps = ExchangeDeps & GuardSeams;
 
 /** Values `node:util` `parseArgs` returns for the merged global + command options. */
 export type ParsedValues = Record<string, string | boolean | Array<string | boolean> | undefined>;
@@ -35,7 +40,12 @@ export interface CommandContext {
   readonly values: ParsedValues;
   readonly positionals: readonly string[];
   /** Transport/back-off seams `main` forwards from its own `deps` argument. */
-  readonly deps: ExchangeDeps;
+  readonly deps: CliDeps;
+  /**
+   * The arguments after a literal `--`, exactly as typed, or `undefined` when `--` was not
+   * given. `runs exec` requires it so no flag of the user's own command is parsed or echoed.
+   */
+  readonly commandArgv?: readonly string[];
   /**
    * Writes a GitHub `::add-mask::<value>` line to the RAW stdout, bypassing the redacting
    * writer (which would otherwise turn the mask into `[REDACTED]`). A no-op unless `value` is
@@ -61,7 +71,7 @@ export interface CommandDefinition {
    * the offending value.
    */
   readonly validateConfig?: (config: ResolvedConfig) => void;
-  readonly run: (context: CommandContext) => Promise<ExitCode>;
+  readonly run: (context: CommandContext) => Promise<ProcessExitCode>;
 }
 
 /** Static string-keyed registry; `resolveCommand` matches the longest name prefix. */
@@ -83,6 +93,8 @@ export const commandRegistry: Readonly<Record<string, CommandDefinition>> = {
   [gateCommand.name]: gateCommand,
   // `run` executes local Playwright tests and delivers them as one run.
   [runCommand.name]: runCommand,
+  // `runs exec` runs a shard's command under the cancel poll and optional time limit.
+  [runsExecCommand.name]: runsExecCommand,
   // `generate` binds a manual case's steps in a local browser and registers the script.
   [generateCommand.name]: generateCommand,
   // `catalog push` registers customer-owned tests and suites from CI.

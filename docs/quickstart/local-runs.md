@@ -51,6 +51,7 @@ evidgate run --suite-revision 11111111-1111-4111-8111-111111111111 --environment
 | `--script <uuid>` | Run the spec files that carry this script id. Repeatable. |
 | `--playwright-project <name>` | Playwright's `--project`. (`--project` is the Evidgate project.) |
 | `--config <path>` | Playwright config file or its directory. Default: the current directory. |
+| `--shard-max-duration <duration>` | Optional shard time limit: whole seconds 60–86400, or `<n>s`/`<n>m`/`<n>h` (`1m` to `24h`). Written to the manifest as `shard_plan.shard_max_duration`. |
 | `--json` | Print one JSON object; your reporters' output moves to stderr. |
 
 A spec file is selected by `--script` when one of its first 20 lines is the marker:
@@ -79,6 +80,10 @@ evidgate: run <id> tests=3 passed=2 failed=1 events=21 duplicates=0 artifacts=1 
 
 - Exit `0`: the results were delivered — **also when tests failed**. The exit code is not a test
   result.
+- Exit `4`: the run was canceled on the server while your tests ran; they were stopped and
+  nothing was sent.
+- Exit `5`: the shard ran past its `shard_max_duration` time limit; the tests were stopped and
+  what was already recorded was sent, finalized with `stopped_by: shard_timeout`.
 - Exit `3`: the command refused or could not deliver; stderr has `evidgate: error <code>: …`.
 
 A local run sends no commit ref and no release. The run is created with `origin: local` and, for
@@ -170,9 +175,46 @@ does not run the tests twice. If nothing was recorded yet, the tests run for tha
   old one.
 - If global setup or the web server fails, nothing is recorded: fix it and run the same command
   again.
-- To abandon an unfinished run, delete the `pointer.json` named in the error. The server closes the
-  abandoned run when its deadline passes.
-- One `evidgate run` at a time per server and project.
+ - To abandon an unfinished run, delete the `pointer.json` named in the error. The server closes the
+   abandoned run when its deadline passes.
+ - One `evidgate run` at a time per server and project.
+
+## Cancel and shard time limit
+
+While `evidgate run` executes your tests, it polls `GET /v1/runs/{id}/decision` about every 10 s.
+A literal `run_state: canceled` stops the Playwright process (SIGTERM, then SIGKILL after 30 s),
+closes the upload broker, sends nothing more, deletes the pointer and exits `4`. A failed poll,
+`5xx`, `429` or a lost network never stops the run; a `401`/`403` stops polling after one stderr
+line.
+
+With `--shard-max-duration` (or `shard_max_duration` in a manifest for `runs exec` below), the
+same guard stops the process after the limit, writes `<spool_dir>/<run_id>/shard-1/stopped-by`
+(`shard_timeout`, mode 0600), sends the recorded results, finalizes with `stopped_by:
+shard_timeout`, and exits `5`. The watchdog runs independently of the poll, so an unreachable
+server cannot disable the limit. Without a time limit only the cancel poll runs.
+
+### Running a shard yourself in CI (`runs exec`)
+
+When your CI runs its own sharded command instead of `evidgate run`, wrap it with `runs exec`.
+Use the exact manifest file you gave `manifests upload` and created the run with — the CLI reads
+that file for the shard list and limit but cannot prove it matches the uploaded manifest or the
+run's server-side statement; keeping both from one build is your job.
+
+```bash
+evidgate runs exec --run "$run_id" --shard 1 --manifest evidgate-manifest.json -- npx playwright test --shard=1/4
+```
+
+The child gets your environment plus `EVIDGATE_RUN_ID`, no Evidgate token and no shell. The
+command line, its arguments and environment values are never printed. Without a manifest (or
+one without `shard_max_duration`) exactly one stderr line says no time limit applies. Exit codes
+are the child's own, or `128 + signal`; `4` when canceled and `5` on timeout, after writing
+`<spool_dir>/<run_id>/shard-<n>/stopped-by`. `runs exec` does not send or finalize: run
+`events send` and then `runs finalize` afterwards; finalize reads the marker, or an explicit
+`--stopped-by shard_timeout` supplies it:
+
+```bash
+evidgate runs finalize --run "$run_id" --producer shard-1 --shard 1 --manifest-hash "$manifest_hash" --stopped-by shard_timeout
+```
 
 ## Refusal codes
 
@@ -181,6 +223,7 @@ does not run the tests twice. If nothing was recorded yet, the tests run for tha
 | `usage` | Unknown, repeated or malformed flag. | Check the flags above. |
 | `missing_config` | A required variable or token is not set. | Set what the message names. |
 | `invalid_config` | A value is invalid, the Playwright config cannot be listed, sets `shard`, or the reporter records under another producer id. | Fix what the message names. |
+| `shard_max_duration_invalid` | `--shard-max-duration` (or the manifest's `shard_max_duration`) is not whole seconds from 60 to 86400. | Pass e.g. `30m` or `2h`. |
 | `dev_token_refused` | A development token was used outside development. | Use `EVIDGATE_INGEST_TOKEN`. |
 | `exchange_failed` | The token could not be exchanged. | Check the token and the project. |
 | `token_cache_error` | The token cache could not be used. | Check the cache directory permissions. |

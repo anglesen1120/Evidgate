@@ -35,6 +35,8 @@ export interface FakeRun {
   readonly manifestId: string;
   /** Every event stored once, in arrival order. */
   readonly events: FakeEvent[];
+  /** Every finalize body received, in arrival order. */
+  readonly finalizeBodies: Array<Record<string, unknown>>;
   finalized: boolean;
 }
 
@@ -53,6 +55,8 @@ export interface FakeServer {
   readonly runs: FakeRun[];
   readonly uploads: string[];
   readonly faults: Faults;
+  /** What `GET /v1/runs/{r}/decision` answers with; `pending` unless a spec changes it. */
+  readonly decision: { runState: string };
   close(): Promise<void>;
 }
 
@@ -83,6 +87,7 @@ function createRun(state: State, seen: SeenRequest): FakeRun {
     key: seen.key ?? '',
     manifestId: body.manifest_id,
     events: [],
+    finalizeBodies: [],
     finalized: false,
   };
   state.runs.push(run);
@@ -183,8 +188,15 @@ async function route(state: State, seen: SeenRequest, response: ServerResponse):
   }
   const run = state.runs.find((candidate) => path.startsWith(`/v1/runs/${candidate.id}/`));
   if (run === undefined) refuse(response, 404, 'not_found');
-  else if (path.endsWith('/events')) answerEvents(state, run, seen, response);
+  else if (method === 'GET' && path.endsWith('/decision')) {
+    send(response, 200, { run_state: state.decision.runState });
+  } else if (path.endsWith('/events')) answerEvents(state, run, seen, response);
   else {
+    run.finalizeBodies.push(
+      seen.body.length === 0
+        ? {}
+        : (JSON.parse(seen.body.toString('utf8')) as Record<string, unknown>),
+    );
     run.finalized = true;
     send(response, 202);
   }
@@ -206,6 +218,7 @@ export async function startFakeServer(members: number): Promise<FakeServer> {
     runs: [],
     uploads: [],
     faults: {},
+    decision: { runState: 'pending' },
     manifests: new Map(),
     sizes: new Map(),
   };
@@ -230,6 +243,7 @@ export async function startFakeServer(members: number): Promise<FakeServer> {
   return {
     ...state,
     url: state.url,
+    decision: state.decision,
     close: async () => {
       const closed = once(server, 'close');
       server.closeAllConnections();

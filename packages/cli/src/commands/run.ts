@@ -11,6 +11,7 @@ import { executeRun, keepRecorded } from '../run/executeRun.js';
 import { openRun } from '../run/openRun.js';
 import { readRunArgs, runOptions } from '../run/runArgs.js';
 import {
+  deletePointer,
   pointerDirectory,
   preparePointerDirectory,
   readPointer,
@@ -20,7 +21,8 @@ import {
 import type { RunJob } from '../run/openRun.js';
 import type { CommandContext, CommandDefinition } from './index.js';
 
-async function resumeOrStart(job: RunJob): Promise<void> {
+async function resumeOrStart(job: RunJob): Promise<ExitCode> {
+  const { io } = job.context;
   const previous = await readPointer(job.directory);
   const runId = previous?.runId;
   // Recorded results are only sent: the tests never run twice for one run.
@@ -34,11 +36,22 @@ async function resumeOrStart(job: RunJob): Promise<void> {
       });
     }
     await deliverRun(job, { ...previous, runId }, true);
-    return;
+    return ExitCode.Ok;
   }
   const opened = await openRun(job, previous);
-  await executeRun(job, opened);
-  await deliverRun(job, opened.pointer, opened.resumed);
+  const result = await executeRun(job, opened);
+  if (result.stoppedBy === 'canceled') {
+    // The server canceled the run: send nothing more, and start fresh next time.
+    await deletePointer(job.directory);
+    io.stderr('evidgate: the run was canceled; the tests were stopped and nothing was sent\n');
+    return ExitCode.Canceled;
+  }
+  await deliverRun(job, opened.pointer, opened.resumed, result.stoppedBy);
+  if (result.stoppedBy === 'shard_timeout') {
+    io.stderr('evidgate: the shard ran past its time limit; recorded results were sent\n');
+    return ExitCode.ShardTimeout;
+  }
+  return ExitCode.Ok;
 }
 
 async function run(context: CommandContext): Promise<ExitCode> {
@@ -50,8 +63,7 @@ async function run(context: CommandContext): Promise<ExitCode> {
   await preparePointerDirectory(directory);
   const job: RunJob = { context, args, cwd: process.cwd(), spoolDir, directory };
   // One invocation at a time per server and project.
-  await withSpoolLock(directory, () => resumeOrStart(job));
-  return ExitCode.Ok;
+  return await withSpoolLock(directory, () => resumeOrStart(job));
 }
 
 export const runCommand: CommandDefinition = {

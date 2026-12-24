@@ -5,11 +5,11 @@
 // to the raw stdout.
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 
-import type { ExchangeDeps } from './auth/exchange.js';
 import { setCacheWarningWriter } from './auth/tokenCache.js';
 import {
   resolveCommand,
   usageText,
+  type CliDeps,
   type CommandDefinition,
   type ParsedValues,
 } from './commands/index.js';
@@ -26,7 +26,7 @@ import {
   formatInternalError,
   prefixStderrLines,
 } from './errors.js';
-import { ExitCode } from './exitCodes.js';
+import { ExitCode, type ProcessExitCode } from './exitCodes.js';
 import { createRedactingIo, redact, resetSecrets, type Io } from './redact.js';
 import { readCliVersion } from './version.js';
 
@@ -45,14 +45,16 @@ const globalOptions: ParseArgsOptionsConfig = {
 interface ParsedArguments {
   readonly values: ParsedValues;
   readonly positionals: string[];
+  /** Everything after a literal `--`, untouched; `undefined` when `--` was absent. */
+  readonly commandArgv?: readonly string[];
 }
 
 export async function main(
   argv: readonly string[],
   env: Readonly<Record<string, string | undefined>>,
   io: Io,
-  deps: ExchangeDeps = {},
-): Promise<ExitCode> {
+  deps: CliDeps = {},
+): Promise<ProcessExitCode> {
   // Register every secret before any argument parsing, so a usage error that echoes a
   // secret value is still redacted (contracts/cli.md §6).
   resetSecrets();
@@ -119,6 +121,7 @@ export async function main(
       positionals: rest,
       deps,
       maskSecret,
+      ...(parsed.commandArgv === undefined ? {} : { commandArgv: parsed.commandArgv }),
     });
   } catch (error) {
     return reportError(error, output, verbose);
@@ -147,13 +150,21 @@ function parseGlobal(argv: readonly string[]): ParsedArguments {
 /** Second parse pass: the global options merged with the command's own, strict. */
 function parseCommand(argv: readonly string[], command: CommandDefinition): ParsedArguments {
   try {
-    const { values, positionals } = parseArgs({
+    const { values, positionals, tokens } = parseArgs({
       args: [...argv],
       options: { ...globalOptions, ...command.options },
       allowPositionals: true,
       strict: true,
+      tokens: true,
     });
-    return { values, positionals };
+    const separator = tokens.findIndex((token) => token.kind === 'option-terminator');
+    const commandArgv =
+      separator < 0
+        ? undefined
+        : tokens
+            .slice(separator + 1)
+            .flatMap((token) => (token.kind === 'positional' ? [token.value] : []));
+    return { values, positionals, ...(commandArgv === undefined ? {} : { commandArgv }) };
   } catch (error) {
     throw usageError(error);
   }
