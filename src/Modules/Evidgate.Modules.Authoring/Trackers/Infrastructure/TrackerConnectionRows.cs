@@ -36,6 +36,8 @@ internal sealed class TrackerTokenRowDto
     public Guid? RefreshClaimId { get; set; }
 
     public DateTimeOffset? RefreshClaimUntil { get; set; }
+
+    public string GrantedScopes { get; set; } = string.Empty;
 }
 
 /// <summary>The consent a take returned; the verifier is still ciphertext.</summary>
@@ -50,6 +52,18 @@ internal sealed class TrackerConsentRow
     public string RedirectUri { get; set; } = string.Empty;
 
     public string? PkceVerifierCipher { get; set; }
+
+    public Guid? ConnectionId { get; set; }
+}
+
+/// <summary>The connection a write consent or a withdrawal locks.</summary>
+internal sealed class TrackerWriteTargetRow
+{
+    public string Provider { get; set; } = string.Empty;
+
+    public string State { get; set; } = string.Empty;
+
+    public string? UpstreamResourceId { get; set; }
 }
 
 /// <summary>What a failed take found for the digest: whose consent it is and whether it was already spent.</summary>

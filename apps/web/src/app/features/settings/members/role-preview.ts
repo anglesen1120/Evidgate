@@ -111,6 +111,7 @@ export const BUILTIN_ROLE_GRANTS: ReadonlyMap<string, readonly string[]> = new M
       'run:read',
       'suite:plan_read',
       'suite:read',
+      'tracker:create_issue',
     ],
   ],
   [
@@ -148,6 +149,7 @@ export const BUILTIN_ROLE_GRANTS: ReadonlyMap<string, readonly string[]> = new M
       'suite:plan_read',
       'suite:read',
       'suite:write',
+      'tracker:create_issue',
     ],
   ],
   [
@@ -218,6 +220,7 @@ export const BUILTIN_ROLE_GRANTS: ReadonlyMap<string, readonly string[]> = new M
       'suite:write',
       'support:approve',
       'support:read',
+      'tracker:create_issue',
       'usage:read',
       'webhook:read',
       'webhook:write',

@@ -273,12 +273,12 @@ public sealed class TrackerConsentHandlerTests
 
         public string RedirectUri(TrackerProvider provider) => "https://evidgate.test/v1/tracker-connections/linear/callback";
 
-        public string Authorize(TrackerProvider provider, string state, string? pkceVerifier) => "https://tracker.test/authorize";
+        public string Authorize(TrackerProvider provider, string state, string? pkceVerifier, bool write) => "https://tracker.test/authorize";
 
-        public Task<TrackerToken?> ExchangeAsync(TrackerProvider provider, string code, string? pkceVerifier, CancellationToken cancellationToken) =>
+        public Task<TrackerToken?> ExchangeAsync(TrackerProvider provider, string code, string? pkceVerifier, bool write, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task<TrackerRefreshResult> RefreshAsync(TrackerProvider provider, string refreshToken, CancellationToken cancellationToken) =>
+        public Task<TrackerRefreshResult> RefreshAsync(TrackerProvider provider, string refreshToken, bool write, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
     }
 

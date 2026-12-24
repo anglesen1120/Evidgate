@@ -18,9 +18,11 @@ internal static class TrackerConnectionSql
     /// </summary>
     internal const string InsertConsent = """
         insert into public.tracker_oauth_state
-            (id, org_id, project_id, user_id, provider, state_hash, pkce_verifier_cipher, redirect_uri, expires_at, created_at)
+            (id, org_id, project_id, user_id, provider, state_hash, pkce_verifier_cipher, redirect_uri, expires_at, created_at,
+             intent, connection_id)
         select @id::uuid, @org_id::uuid, @project_id::uuid, @user_id::uuid, @provider::text, @state_hash::bytea,
-               @pkce_verifier_cipher::text, @redirect_uri::text, @expires_at::timestamptz, @now::timestamptz
+               @pkce_verifier_cipher::text, @redirect_uri::text, @expires_at::timestamptz, @now::timestamptz,
+               @intent::text, @connection_id::uuid
          where (select count(*)
                   from public.tracker_oauth_state
                  where org_id = @org_id
@@ -42,7 +44,7 @@ internal static class TrackerConnectionSql
            and user_id = @user_id
            and consumed_at is null
            and expires_at > @now
-        returning id, project_id, provider, redirect_uri, pkce_verifier_cipher
+        returning id, project_id, provider, redirect_uri, pkce_verifier_cipher, connection_id
         """;
 
     /// <summary>The state a failed take found, to name the refusal; read only after the take returned no row.</summary>
@@ -173,7 +175,7 @@ internal static class TrackerConnectionSql
     /// </summary>
     internal const string LockForRefresh = """
         select provider, state, access_token_cipher, refresh_token_cipher, token_expires_at,
-               refresh_claim_id, refresh_claim_until
+               refresh_claim_id, refresh_claim_until, granted_scopes
           from public.tracker_connection
          where org_id = @org_id
            and project_id = @project_id
@@ -251,6 +253,86 @@ internal static class TrackerConnectionSql
            and project_id = @project_id
            and id = @id
            and refresh_claim_id = @claim_id
+        """;
+
+    internal const string LockWriteConsent = """
+        select id
+          from public.tracker_oauth_state
+         where org_id = @org_id
+           and id = @id
+           for no key update
+        """;
+
+    internal const string LockForWrite = """
+        select provider, state, upstream_resource_id
+          from public.tracker_connection
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state <> 'disconnected'
+         for no key update
+        """;
+
+    // The consent is claimed first, the same lock order as a disconnect; only a still-active connection is upgraded.
+    internal const string EnableWrite = """
+        with claim as (
+            update public.tracker_oauth_state
+               set completed_at = @now
+             where org_id = @org_id
+               and id = @consent_id
+               and user_id = @user_id
+               and connection_id = @id
+               and intent = 'write'
+               and consumed_at is not null
+               and completed_at is null
+               and cancelled_at is null
+            returning id)
+        update public.tracker_connection as c
+           set create_issue_enabled = true,
+               access_token_cipher = @access_token_cipher,
+               refresh_token_cipher = @refresh_token_cipher,
+               token_expires_at = @token_expires_at,
+               granted_scopes = @granted_scopes,
+               refresh_claim_id = null,
+               refresh_claim_until = null
+          from claim
+         where c.org_id = @org_id
+           and c.project_id = @project_id
+           and c.id = @id
+           and c.state = 'active'
+        returning c.id, c.project_id, c.provider, c.state, c.granted_scopes, c.create_issue_enabled, c.created_at
+        """;
+
+    // Every write-capable credential is erased, so nothing can write until the tracker is connected again.
+    internal const string WithdrawWrite = """
+        update public.tracker_connection
+           set state = 'needs_reauth',
+               create_issue_enabled = false,
+               access_token_cipher = null,
+               refresh_token_cipher = null,
+               token_expires_at = null,
+               refresh_claim_id = null,
+               refresh_claim_until = null
+         where org_id = @org_id
+           and project_id = @project_id
+           and id = @id
+           and state = 'active'
+           and (create_issue_enabled
+                or case provider when 'jira_cloud' then 'write:jira-work' else 'issues:create' end
+                   = any (string_to_array(granted_scopes, ' ')))
+        returning provider
+        """;
+
+    internal const string CancelWriteConsents = """
+        update public.tracker_oauth_state
+           set consumed_at = coalesce(consumed_at, @now),
+               cancelled_at = @now
+         where org_id = @org_id
+           and project_id = @project_id
+           and connection_id = @id
+           and completed_at is null
+           and cancelled_at is null
+           and (consumed_at is not null or expires_at > @now)
         """;
 
     /// <summary>

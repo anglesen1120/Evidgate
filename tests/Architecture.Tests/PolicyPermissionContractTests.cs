@@ -91,6 +91,12 @@ public sealed class PolicyPermissionContractTests
         ("Authoring", "getAuthoringIntake", "GetIntakeQueryHandler", "authoring:read"),
         // Saving a selection of a ready intake's text is a requirement write: the plain authoring write permission.
         ("Authoring", "saveAuthoringIntakeSpecSection", "SaveSpecSectionCommandHandler", "authoring:write"),
+        // Filing a bug: the consent is the connection admin's, filing has its own code.
+        ("Authoring", "authorizeTrackerWrite", "AuthorizeTrackerWriteCommandHandler", "project:write"),
+        ("Authoring", "withdrawTrackerWrite", "WithdrawTrackerWriteCommandHandler", "project:write"),
+        ("Authoring", "previewTrackerIssue", "PreviewTrackerIssueQueryHandler", "tracker:create_issue"),
+        ("Authoring", "createTrackerIssue", "ReserveTrackerIssueCommandHandler", "tracker:create_issue"),
+        ("Authoring", "getTrackerIssue", "ReadTrackerFilingQueryHandler", "tracker:create_issue"),
     ];
 
     [Fact]

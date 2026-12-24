@@ -32,7 +32,6 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
 
     private const string ResourcesUrl = "https://api.atlassian.com/oauth/token/accessible-resources";
     private const int MaxJqlLength = 4000;
-    private const int MaxTokenLength = 4096;
     private const int MaxSites = 100;
     private const string ReadScope = "read:jira-work";
 
@@ -357,7 +356,7 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
         CancellationToken cancellationToken)
     {
         // A token that cannot be a header value is refused here: the framework's format error would quote it.
-        if (!IsUsableToken(accessToken))
+        if (!TrackerImportHttp.IsUsableToken(accessToken))
         {
             return new Reply(new ImportPageResult.Failed("unauthorized"), null);
         }
@@ -402,9 +401,6 @@ internal sealed class JiraImportSource(HttpClient http, TimeProvider clock) : IT
         _ when !response.IsSuccessStatusCode => new ImportPageResult.Failed("unavailable"),
         _ => null,
     };
-
-    private static bool IsUsableToken(string token) =>
-        token.Length is > 0 and <= MaxTokenLength && token.All(c => c is > ' ' and < '\u007f');
 
     private static string? Text(JsonElement node, string name) =>
         node.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
