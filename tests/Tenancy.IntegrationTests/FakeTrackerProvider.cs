@@ -65,6 +65,9 @@ internal sealed class FakeTrackerProvider : HttpMessageHandler
 
     public ManualResetEventSlim? CreateGate { get; set; }
 
+    /// <summary>Runs before a token answer, so a test can act while a consent exchange is in flight.</summary>
+    public Func<Task>? BeforeTokenAnswer { get; set; }
+
     public TaskCompletionSource CreateStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public void SeedIssue(FakeTrackerIssue issue)
@@ -118,13 +121,13 @@ internal sealed class FakeTrackerProvider : HttpMessageHandler
         _ = _gate;
         return (request.Method == "POST" && request.Url.Contains("/rest/api/3/issue", StringComparison.Ordinal))
             || (request.Method == "POST" && request.Url.EndsWith("/graphql", StringComparison.Ordinal)
-                && request.Body.Contains("\"issueCreate\"", StringComparison.Ordinal));
+                && request.Body.Contains("issueCreate(", StringComparison.Ordinal));
     }
 
     public bool IsWrite(RecordedTrackerRequest request) =>
         IsCreate(request)
         || (request.Method == "POST" && request.Url.Contains("/remotelink", StringComparison.Ordinal))
-        || request.Body.Contains("\"attachmentCreate\"", StringComparison.Ordinal);
+        || request.Body.Contains("attachmentCreate(", StringComparison.Ordinal);
 
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
@@ -144,6 +147,11 @@ internal sealed class FakeTrackerProvider : HttpMessageHandler
 
         if (path == "/oauth/token" && request.Method == HttpMethod.Post)
         {
+            if (BeforeTokenAnswer is { } pause)
+            {
+                await pause().ConfigureAwait(false);
+            }
+
             return TokenAnswer(host);
         }
 

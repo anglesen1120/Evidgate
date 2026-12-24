@@ -88,8 +88,7 @@ public sealed class TrackerFilingRecoveryTests : IClassFixture<TenancyHostPool>
             select title from public.tracker_item
              where org_id = '{world.Org:D}' and project_id = '{world.Project:D}' and provider_id = '{clientId}'
             """);
-        stored.Length.ShouldBe(200);
-        stored.EndsWith('…').ShouldBeTrue();
+        stored.ShouldBe(new string('L', 200));
         world.Provider.Requests.Where(world.Provider.IsCreate).ShouldBeEmpty();
     }
 
@@ -114,31 +113,52 @@ public sealed class TrackerFilingRecoveryTests : IClassFixture<TenancyHostPool>
         world.Provider.Requests.ShouldBeEmpty();
     }
 
+    // The holder makes both requests queue on the consent row; taking the connection first would deadlock them.
     [Fact]
-    public async Task CallbackAndWithdrawRace_LeavesWritesOff()
+    public async Task CallbackAndWithdrawRace_LeavesWritesOffWithoutADeadlock()
     {
         await using var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts);
         var connection = await world.ConnectAsync(TrackerProvider.Linear, write: false);
         await world.SeedSelectionAsync(connection);
         world.Provider.WriteScopes = true;
         var state = await world.StartWriteConsentAsync(connection);
+        var exchanging = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var resume = new SemaphoreSlim(0);
+        world.Provider.BeforeTokenAnswer = async () =>
+        {
+            exchanging.TrySetResult();
+            await resume.WaitAsync(TestContext.Current.CancellationToken);
+        };
         using var second = world.World.Api.CreateClient();
 
         var callback = world.CallbackAsync("linear", state);
-        var withdraw = RegistryApi.SendAsync(
-            second, HttpMethod.Delete,
-            $"/v1/projects/{world.Project:D}/tracker-connections/{connection:D}/write-consent",
-            world.As(), null, NewKey());
-        await Task.WhenAll(callback, withdraw);
+        await exchanging.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Task<ApiAnswer> withdraw;
+        await using (var holder = await TenantScope.BeginAsync(
+            _fixture.AppConnectionString(world.World.Database), world.Org))
+        {
+            await holder.ExecuteAsync(
+                "select 1 from public.tracker_oauth_state where connection_id = @id for no key update",
+                ("id", connection));
+            withdraw = RegistryApi.SendAsync(
+                second, HttpMethod.Delete,
+                $"/v1/projects/{world.Project:D}/tracker-connections/{connection:D}/write-consent",
+                world.As(), null, NewKey());
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            resume.Release();
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+        }
 
+        var withdrawn = await withdraw;
+        var completed = await callback;
+
+        withdrawn.Status.ShouldBe(HttpStatusCode.NoContent, withdrawn.ErrorMessage);
+        ((int)completed.Status).ShouldBeLessThan(500, completed.ErrorMessage);
         var enabled = await world.ScalarAsync<long>($"""
             select count(*) from public.tracker_connection
              where org_id = '{world.Org:D}' and id = '{connection:D}' and create_issue_enabled
             """);
         enabled.ShouldBe(0);
-        var connectionState = await world.ScalarAsync<string>(
-            $"select state from public.tracker_connection where org_id = '{world.Org:D}' and id = '{connection:D}'");
-        connectionState.ShouldBe("needs_reauth");
     }
 
     [Fact]

@@ -73,7 +73,7 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
 
         var link = provider == TrackerProvider.JiraCloud
             ? world.Provider.Requests.Single(r => r.Method == "POST" && r.Url.Contains("/remotelink", StringComparison.Ordinal))
-            : world.Provider.Requests.Single(r => r.Method == "POST" && r.Body.Contains("\"attachmentCreate\"", StringComparison.Ordinal));
+            : world.Provider.Requests.Single(r => r.Method == "POST" && r.Body.Contains("attachmentCreate(", StringComparison.Ordinal));
         using var linkBody = JsonDocument.Parse(link.Body);
         var linkedUrl = provider == TrackerProvider.JiraCloud
             ? linkBody.RootElement.GetProperty("object").GetProperty("url").GetString()
@@ -121,7 +121,7 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(1);
         var link = provider == TrackerProvider.JiraCloud
             ? world.Provider.Requests.Single(r => r.Method == "POST" && r.Url.Contains("/remotelink", StringComparison.Ordinal))
-            : world.Provider.Requests.Single(r => r.Method == "POST" && r.Body.Contains("\"attachmentCreate\"", StringComparison.Ordinal));
+            : world.Provider.Requests.Single(r => r.Method == "POST" && r.Body.Contains("attachmentCreate(", StringComparison.Ordinal));
         using var linkBody = JsonDocument.Parse(link.Body);
         var linkedUrl = provider == TrackerProvider.JiraCloud
             ? linkBody.RootElement.GetProperty("object").GetProperty("url").GetString()
@@ -300,7 +300,7 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         }
         else
         {
-            world.Provider.Requests.Where(r => r.Body.Contains("\"attachmentCreate\"", StringComparison.Ordinal)).Count().ShouldBe(1);
+            world.Provider.Requests.Where(r => r.Body.Contains("attachmentCreate(", StringComparison.Ordinal)).Count().ShouldBe(1);
         }
     }
 

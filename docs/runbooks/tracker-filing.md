@@ -17,7 +17,9 @@ In Linear, check that the team still exists and that the person who gave the con
 
 ## A filing stays `unknown`
 
-The answer to the create was lost. Evidgate never sends it again. Filing the same source looks the issue up by its marker and finishes the filing when it finds it. When the issue does not exist in the tracker, the filing stays `unknown`.
+The answer to the create was lost, or the process stopped before it could tell whether anything was sent. Evidgate never sends it again, so the source stays held.
+
+Filing the same source looks the issue up by its marker and finishes the filing when it finds it. The lookup runs only while the connection still has write consent. When the issue does not exist in the tracker, the filing stays `unknown`.
 
 ## The preview answers `tracker_provider_unavailable`
 
