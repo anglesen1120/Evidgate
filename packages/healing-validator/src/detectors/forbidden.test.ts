@@ -220,10 +220,10 @@ describe('unbounded_retry', () => {
 
   it('accepts bounded loops, timeouts, polls and zero retries', () => {
     expect(
-      refused(SCRIPT('let count = 0;\nwhile (count < 3) { count += 1; }'), 'unbounded_retry'),
+      refused(SCRIPT('let count = 0;\nwhile (count !== 3) { count += 1; }'), 'unbounded_retry'),
     ).toBe(false);
     expect(
-      refused(SCRIPT('for (let index = 0; index < 3; index += 1) {}'), 'unbounded_retry'),
+      refused(SCRIPT('for (let index = 0; index !== 3; index += 1) {}'), 'unbounded_retry'),
     ).toBe(false);
     expect(
       refused(

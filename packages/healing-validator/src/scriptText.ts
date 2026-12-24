@@ -36,6 +36,9 @@ const namedEngine = /(^|[\s>+~,])\*?(css|text|role|id|data-testid|internal:[\w-]
 const engineHead = /^\s*(["']|[a-z0-9_+:*-]+\s*=)/i;
 const positionalPseudo =
   /:(nth-|first|last|eq\(|lt\(|gt\(|right-of\(|left-of\(|above\(|below\(|near\()/i;
+/** `a + b` and `a ~ b` pick by place among siblings; quotes and brackets may hold either sign. */
+const quotedOrAttribute = /"[^"]*"|'[^']*'|\[[^\]]*\]/g;
+const siblingCombinator = /[+~]/;
 
 /**
  * Why a CSS selector is outside the locator policy, or `undefined` when it is inside. An
@@ -54,7 +57,12 @@ export function cssRefusal(selector: string): RuleId | undefined {
     return 'locator_xpath';
   }
   if (engineHead.test(selector) || namedEngine.test(selector)) return 'locator_engine';
-  if (selector.includes('\\') || selector.includes('/*') || positionalPseudo.test(selector)) {
+  if (
+    selector.includes('\\') ||
+    selector.includes('/*') ||
+    positionalPseudo.test(selector) ||
+    siblingCombinator.test(selector.replace(quotedOrAttribute, ''))
+  ) {
     return 'locator_positional_css';
   }
   return undefined;

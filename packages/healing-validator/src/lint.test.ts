@@ -37,6 +37,19 @@ describe('published rules', () => {
     expect([...lint, ...compare].sort()).toEqual(RULES.map((rule) => rule.rule_id).sort());
   });
 
+  it('GrammarStoppedAtTheCap_Linted_IsNotReportedAsAccepted', () => {
+    const many = Array.from(
+      { length: MAX_FINDINGS + 1 },
+      () => 'await page.locator("//a").click();',
+    );
+    const result = lintScript(script(step([...many, 'await page.reload();'])));
+    expect(result.checks).toContainEqual({
+      name: 'closed_grammar',
+      verdict: 'reject',
+      reason_code: 'unknown_construct',
+    });
+  });
+
   it('AcceptedScript_Linted_CarriesTheVersionAndNoReason', () => {
     const result = lintScript(inStep(click));
     expect(result).toMatchObject({ verdict: 'accept', reason_spec_version: REASON_SPEC_VERSION });
@@ -118,7 +131,9 @@ const bypasses: readonly (readonly [string, string, readonly string[]])[] = [
   ['require', inStep('require("node:fs");'), ['unknown_construct']],
   ['eval', inStep('eval("1");'), ['unknown_construct']],
   ['dynamic import', inStep('await import("node:fs");'), ['unknown_construct']],
-  ['template substitution', inStep('await page.goto(`${"x"}`);'), ['unknown_construct']],
+  ['template substitution', inStep('await page.goto(`${"x"}`);'), ['input_invalid']],
+  ['type argument', inStep('await page.getByTestId<string>("a").click();'), ['input_invalid']],
+  ['regular expression', inStep('await expect(page).toHaveURL(/checkout/);'), ['input_invalid']],
   [
     'positional css',
     inStep('await page.locator("li:nth-child(2)").click();'),
@@ -127,6 +142,11 @@ const bypasses: readonly (readonly [string, string, readonly string[]])[] = [
   [
     'css last-of-type',
     inStep('await page.locator("li:last-of-type").click();'),
+    ['locator_positional_css'],
+  ],
+  [
+    'sibling combinator',
+    inStep('await page.locator("ul > li + li").click();'),
     ['locator_positional_css'],
   ],
   [
@@ -182,6 +202,30 @@ const hostile: readonly (readonly [string, string, string])[] = [
   ],
   ['very many statements', 'a;'.repeat(MAX_SOURCE_BYTES / 2), 'unknown_construct'],
   ['a long chain of member calls', `a${'.b()'.repeat(200_000)};`, 'unknown_construct'],
+  // The parser reads each of these twice per level, so depth alone made them run for hours.
+  ['nested async calls', `${'async('.repeat(40)}1${')'.repeat(40)};`, 'input_invalid'],
+  ['nested arrow defaults', `${'(a='.repeat(62)}1${')'.repeat(62)};`, 'input_invalid'],
+  ['nested type argument trials', `${'a<(x='.repeat(40)}1${')'.repeat(40)};`, 'input_invalid'],
+  [
+    'calls nested behind closers that do not match',
+    `${'async(]'.repeat(40)}1${')'.repeat(40)};`,
+    'input_invalid',
+  ],
+  [
+    'calls nested after a quote inside a regular expression',
+    `x = /'/; ${'async('.repeat(40)}1${')'.repeat(40)};`,
+    'input_invalid',
+  ],
+  [
+    'many groups at the deepest allowed level',
+    `${'async('.repeat(6)}1${')'.repeat(6)};`.repeat(20_000),
+    'unknown_construct',
+  ],
+  [
+    'a long chain behind a long comment',
+    `/*${' '.repeat(500_000)}*/a${'.skip'.repeat(100_000)};`,
+    'skip_fixme_injected',
+  ],
   ['a long binary chain', `${'a+'.repeat(400_000)}a;`, 'unknown_construct'],
   [
     'a deeply nested conditional',

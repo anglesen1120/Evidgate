@@ -23,11 +23,24 @@ interface StepSpan {
   readonly step: number;
 }
 
-function stepSpans(nodes: readonly ts.Node[], source: ts.SourceFile): StepSpan[] {
+/** `getStart` rescans the comments before a node, and every link of a chain starts alike. */
+function startReader(source: ts.SourceFile): (node: ts.Node) => number {
+  const starts = new Map<number, number>();
+  return (node) => {
+    let start = starts.get(node.pos);
+    if (start === undefined) {
+      start = node.getStart(source);
+      starts.set(node.pos, start);
+    }
+    return start;
+  };
+}
+
+function stepSpans(nodes: readonly ts.Node[], startOf: (node: ts.Node) => number): StepSpan[] {
   const spans: StepSpan[] = [];
   for (const node of nodes) {
     if (!ts.isCallExpression(node) || memberName(node.expression) !== 'step') continue;
-    spans.push({ start: node.getStart(source), end: node.end, step: spans.length + 1 });
+    spans.push({ start: startOf(node), end: node.end, step: spans.length + 1 });
   }
   return spans;
 }
@@ -90,17 +103,21 @@ function distinct(violations: readonly Violation[]): Violation[] {
 
 function judge(source: ts.SourceFile): LintResult {
   const nodes = allNodes(source);
+  const startOf = startReader(source);
   const violations: Violation[] = [];
   for (const detector of SCRIPT_DETECTORS) {
     for (const node of nodes) {
       if (detector.matches(node)) {
-        violations.push({ rule_id: detector.name, position: node.getStart(source) });
+        violations.push({ rule_id: detector.name, position: startOf(node) });
       }
     }
   }
-  violations.push(...grammarViolations(source));
+  const grammar = grammarViolations(source);
+  violations.push(...grammar);
   const fired = new Set(violations.map((violation) => violation.rule_id));
-  const steps = stepSpans(nodes, source);
+  // The grammar stops at the cap, so it has not accepted what it did not reach.
+  if (grammar.length >= MAX_FINDINGS) fired.add('closed_grammar');
+  const steps = stepSpans(nodes, startOf);
   return result(
     distinct(violations)
       .slice(0, MAX_FINDINGS)

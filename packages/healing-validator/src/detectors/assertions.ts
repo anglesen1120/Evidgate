@@ -258,8 +258,8 @@ export function collectAssertions(source: ts.SourceFile, table: ContextTable): A
     const parent = node.parent;
     const parentContext = contexts.get(parent) ?? { id: root, jumped: false };
     const jumpEnd = jumps.firstEnd.get(parent);
-    const jumped =
-      parentContext.jumped || (jumpEnd !== undefined && node.getStart(source) >= jumpEnd);
+    // `pos` includes the trivia before the node, which begins where the jump ended.
+    const jumped = parentContext.jumped || (jumpEnd !== undefined && node.pos >= jumpEnd);
     const label = childLabel(parent, node);
     const id = label === undefined ? parentContext.id : table.intern(parentContext.id, label);
     contexts.set(node, { id, jumped });

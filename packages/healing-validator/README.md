@@ -15,8 +15,14 @@ it, imports it or resolves anything it names.
 list of changes a repair may make is not built, so a patch with no finding is not an accepted
 patch. Nothing calls it.
 
-Both answer with `reason_spec_version` and findings that carry a rule id, verdict, line, column
-and step number, never source text or values. `reason_code` is the reason of the first finding.
+Both answer with `reason_spec_version` and findings that carry a rule id, verdict, line and
+column, never source text or values. A `lintScript` finding inside a `test.step` also carries its
+number; a `comparePatchDetectors` finding says which of the two sources it points into.
+`reason_code` is the reason of the first finding.
+
+Both refuse as `input_invalid` a text with a regular expression, a division, a `<`, a template
+substitution, more than six nested parentheses or more than 64 nested brackets. No emitted script
+has any of them, and each lets the parser take unbounded time or stack.
 
 The rules are listed in [`contracts/healing/validation-reasons.json`](../../contracts/healing/validation-reasons.json);
 a test keeps the file and the code equal.

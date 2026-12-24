@@ -7,6 +7,33 @@ import type { RuleId } from './rules.js';
 export const MAX_SOURCE_BYTES = 1024 * 1024;
 /** Far above the emitted grammar's depth; it bounds the parser's recursion on brackets. */
 export const MAX_NESTING = 64;
+/**
+ * The parser may read a parenthesised group twice before it knows whether an arrow function
+ * starts there, so its time doubles with each level. An emitted script needs four.
+ */
+export const MAX_PAREN_DEPTH = 6;
+
+/**
+ * Tokens no emitted script has and the pre-scan cannot follow: after `<` the parser tries type
+ * arguments and reads the same text again, and after `/` or `${` only the parser knows where a
+ * regular expression or template ends, which hides brackets from the depth count.
+ */
+const unsupported: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.LessThanToken,
+  ts.SyntaxKind.LessThanEqualsToken,
+  ts.SyntaxKind.LessThanLessThanToken,
+  ts.SyntaxKind.LessThanLessThanEqualsToken,
+  ts.SyntaxKind.LessThanSlashToken,
+  ts.SyntaxKind.SlashToken,
+  ts.SyntaxKind.SlashEqualsToken,
+  ts.SyntaxKind.TemplateHead,
+]);
+
+const closers: ReadonlyMap<ts.SyntaxKind, ts.SyntaxKind> = new Map([
+  [ts.SyntaxKind.CloseParenToken, ts.SyntaxKind.OpenParenToken],
+  [ts.SyntaxKind.CloseBracketToken, ts.SyntaxKind.OpenBracketToken],
+  [ts.SyntaxKind.CloseBraceToken, ts.SyntaxKind.OpenBraceToken],
+]);
 
 export type ParseResult =
   | { readonly ok: true; readonly source: ts.SourceFile }
@@ -19,30 +46,26 @@ interface ParsedSourceFile extends ts.SourceFile {
 
 const loneSurrogate = /\p{Surrogate}/u;
 
-function tooDeep(text: string): boolean {
+/** Whether the parser could take unbounded time or stack on the text; judged on tokens only. */
+function tooCostly(text: string): boolean {
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, text);
-  const open: ('bracket' | 'template')[] = [];
-  let token = scanner.scan();
-  while (token !== ts.SyntaxKind.EndOfFileToken) {
+  const open: ts.SyntaxKind[] = [];
+  let parens = 0;
+  for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
+    if (unsupported.has(token)) return true;
     if (
       token === ts.SyntaxKind.OpenParenToken ||
       token === ts.SyntaxKind.OpenBracketToken ||
       token === ts.SyntaxKind.OpenBraceToken
     ) {
-      open.push('bracket');
-    } else if (token === ts.SyntaxKind.TemplateHead) {
-      open.push('template');
-    } else if (
-      token === ts.SyntaxKind.CloseParenToken ||
-      token === ts.SyntaxKind.CloseBracketToken
-    ) {
+      open.push(token);
+      if (token === ts.SyntaxKind.OpenParenToken) parens += 1;
+    } else if (closers.get(token) === open.at(-1) && open.length > 0) {
+      // A closer that does not match is left uncounted, so the depth is never under-counted.
       open.pop();
-    } else if (token === ts.SyntaxKind.CloseBraceToken) {
-      if (open.at(-1) !== 'template') open.pop();
-      else if (scanner.reScanTemplateToken(false) === ts.SyntaxKind.TemplateTail) open.pop();
+      if (token === ts.SyntaxKind.CloseParenToken) parens -= 1;
     }
-    if (open.length > MAX_NESTING) return true;
-    token = scanner.scan();
+    if (open.length > MAX_NESTING || parens > MAX_PAREN_DEPTH) return true;
   }
   return false;
 }
@@ -66,7 +89,7 @@ export function parseScript(text: string): ParseResult {
   if (text.trim().length === 0 || loneSurrogate.test(text)) return refused;
   let source: ParsedSourceFile;
   try {
-    if (tooDeep(text)) return refused;
+    if (tooCostly(text)) return refused;
     source = createSource(text);
   } catch {
     // A stack overflow leaves the shared parser mid-file; one complete parse resets it.

@@ -1955,7 +1955,9 @@ none`) → resolve `@playwright/test` from the current working directory
   The rule ids are in
   [`healing/validation-reasons.json`](healing/validation-reasons.json); a
   registered script carries `lint_state: passed` as the client's claim, which the
-  server does not verify.
+  server does not verify. The `Idempotency-Key` does not cover that member, so
+  registering the same script again within the key's life with a CLI that did
+  not send it gets `409 idempotency_conflict`.
 - The guide in
   [`docs/security/generate-playwright-script.md`](../docs/security/generate-playwright-script.md)
   lists the destructive-word rule, what the origin guard cannot prove and the
