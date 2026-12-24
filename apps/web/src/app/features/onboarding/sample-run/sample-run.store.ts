@@ -55,6 +55,8 @@ interface SampleRunState {
   readonly pollError: ApiError | null;
   /** The page no longer checks by itself. */
   readonly stopped: boolean;
+  /** The check the visitor asked for: under way, answered, or none worth reporting. */
+  readonly check: 'none' | 'busy' | 'done';
   readonly attempts: AttemptRow[] | null;
   readonly attemptsStatus: 'loading' | 'ready' | 'error';
   readonly attemptsError: ApiError | null;
@@ -87,6 +89,7 @@ const EMPTY_STATE: SampleRunState = {
   canceled: false,
   pollError: null,
   stopped: false,
+  check: 'none',
   ...NO_RESULTS,
 };
 
@@ -120,7 +123,7 @@ export const SampleRunStore = signalStore(
     data: inject(RunsDataService),
     doc: inject(DOCUMENT),
     wait: createRetryAfterWait(),
-    io: { epoch: 0, reading: false, forceResults: false },
+    io: { epoch: 0, reading: false, queued: false, forceResults: false },
   })),
   withComputed((store) => ({
     waiting: computed(() => !store.wait.ready()),
@@ -130,11 +133,11 @@ export const SampleRunStore = signalStore(
   withMethods((store) => {
     const cadence = new PollCadence(store.doc, {
       poll: () => void poll(),
+      // A queued read the hidden tab held back is still owed, even for a finished run.
       wanted: () =>
         store.projectId() !== null &&
         store.phase() !== 'failed' &&
-        !store.stopped() &&
-        !store.terminal(),
+        (store.io.queued || (!store.stopped() && !store.terminal())),
     });
 
     /** Holds the server's `Retry-After`; returns the least wait before the next read. */
@@ -149,12 +152,13 @@ export const SampleRunStore = signalStore(
       if (!cadence.scheduleNext(minimumMs)) patchState(store, { stopped: true });
     }
 
-    async function readRun(projectId: string): Promise<SampleRunSelection> {
+    async function readRun(projectId: string, epoch: number): Promise<SampleRunSelection> {
       const known = store.run();
       if (known !== null) return sampleRunSelection(await store.data.get(known.run_id));
       return selectSampleRun({
         list: (query) => store.data.list(projectId, query),
         get: (runId) => store.data.get(runId),
+        abandoned: () => epoch !== store.io.epoch,
       });
     }
 
@@ -271,9 +275,10 @@ export const SampleRunStore = signalStore(
       }
       const epoch = store.io.epoch;
       store.io.reading = true;
+      store.io.queued = false;
       cadence.cancel();
       try {
-        const { run, canceled } = await readRun(projectId);
+        const { run, canceled } = await readRun(projectId, epoch);
         if (epoch !== store.io.epoch) return;
         const before = store.run();
         const changed =
@@ -288,6 +293,7 @@ export const SampleRunStore = signalStore(
           run,
           canceled,
           ...(run === null ? NO_RESULTS : {}),
+          ...(changed && store.check() === 'done' ? { check: 'none' } : {}),
         });
         let minimumMs = 0;
         if (run !== null && hasRunResults(run)) {
@@ -299,13 +305,37 @@ export const SampleRunStore = signalStore(
         if (epoch !== store.io.epoch) return;
         fail(apiErrorOf(cause));
       } finally {
-        if (epoch === store.io.epoch) store.io.reading = false;
+        if (epoch === store.io.epoch) finishRead();
       }
+    }
+
+    function startRequested(): void {
+      store.io.forceResults = true;
+      patchState(store, { stopped: false });
+      void poll();
+    }
+
+    /** Reads the run and its results now, or once the read under way has ended. */
+    function readAgain(): void {
+      if (store.io.reading) store.io.queued = true;
+      else startRequested();
+    }
+
+    /** Runs the read asked for meanwhile, or reports that the requested check is answered. */
+    function finishRead(): void {
+      store.io.reading = false;
+      if (store.io.queued && store.wait.ready() && store.phase() !== 'failed') {
+        startRequested();
+        return;
+      }
+      store.io.queued = false;
+      if (store.check() === 'busy') patchState(store, { check: 'done' });
     }
 
     function reset(): void {
       store.io.epoch += 1;
       store.io.reading = false;
+      store.io.queued = false;
       store.io.forceResults = false;
       cadence.cancel();
       store.wait.clear();
@@ -320,23 +350,19 @@ export const SampleRunStore = signalStore(
         cadence.listen();
         void poll();
       },
-      /** Reads again now, with a full window ahead; ignored while the server asked to wait. */
+      /** Reads again with a full window ahead; ignored while the server asked to wait. */
       checkNow(): void {
-        if (!store.wait.ready()) return;
-        store.io.forceResults = true;
+        if (!store.wait.ready() || store.check() === 'busy') return;
         cadence.restartWindow();
         patchState(store, {
-          stopped: false,
+          check: 'busy',
           ...(store.phase() === 'failed' ? { phase: 'loading', loadError: null } : {}),
         });
-        void poll();
+        readAgain();
       },
       /** Re-reads the attempts and the decision of a run that may no longer be polled. */
       retryResults(): void {
-        const run = store.run();
-        if (run === null || !store.wait.ready()) return;
-        const epoch = store.io.epoch;
-        void Promise.all([readAttempts(run.run_id, epoch), readDecision(run.run_id, epoch)]);
+        if (store.run() !== null && store.wait.ready()) readAgain();
       },
       dispose(): void {
         reset();

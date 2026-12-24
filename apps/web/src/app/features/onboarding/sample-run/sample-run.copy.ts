@@ -25,6 +25,17 @@ export const SAMPLE_STAGE_MESSAGES: Readonly<Record<SampleStage, string>> = {
   incomplete: $localize`:@@onboarding.sample.message-incomplete:Collection ended with something missing. The decision below says what Evidgate could evaluate. You can choose Next.`,
 };
 
+/** Said instead while a finished run has no decision, so nothing points at one. */
+export const SAMPLE_PENDING_MESSAGES: Readonly<Partial<Record<SampleStage, string>>> = {
+  complete: $localize`:@@onboarding.sample.message-complete-pending:Evidgate finished collecting this run. That is not a test result. You can choose Next without a decision.`,
+  incomplete: $localize`:@@onboarding.sample.message-incomplete-pending:Collection ended with something missing. You can choose Next without a decision.`,
+};
+
+/** What a check the visitor asked for found, in the words the card already uses. */
+export function checkedLabel(status: string): string {
+  return $localize`:@@onboarding.sample.checked:Checked. ${status}:status:`;
+}
+
 export function frozenRevisionLabel(revision: EvidenceRevision, frozenAt: string): string {
   return $localize`:@@onboarding.sample.frozen-revision:Revision ${revision.revision_no}:revision: · frozen at ${frozenAt}:frozenAt: UTC`;
 }
@@ -41,6 +52,8 @@ export const SAMPLE_COPY = {
   stopped: $localize`:@@onboarding.sample.stopped:This page stopped checking by itself.`,
   noDecisionYet: $localize`:@@onboarding.sample.no-decision:There is no decision yet and this page no longer checks by itself.`,
   checkNow: $localize`:@@onboarding.sample.check-now:Check now`,
+  checkingNow: $localize`:@@onboarding.sample.checking-now:Checking…`,
+  checkedNoDecision: $localize`:@@onboarding.sample.checked-no-decision:Checked. There is still no decision.`,
   pollFailed: $localize`:@@onboarding.sample.poll-failed:The run could not be checked. The last answer is still shown.`,
   requestId: $localize`:@@onboarding.sample.request-id:Request ID`,
   moreAttempts: $localize`:@@onboarding.sample.more-attempts:Only the first attempts are shown here. Open the run to see all of them.`,

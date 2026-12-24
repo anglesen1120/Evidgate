@@ -11,8 +11,11 @@ Screenshots are **local and not committed** (`.local/` is git-ignored):
 whole page, except `attempt-detail`, which is the viewport.
 
 Classes: **match**, **contract** (the API has no such data or filter), **system** (the shared app component or
-shell wins), **deviation** (chosen here, needs an owner decision id), **another feature**, **added** (not in
+shell wins), **deviation** (chosen here, with its decision id), **another feature**, **added** (not in
 the prototype).
+
+The decisions cited here are recorded at the end of
+`plans/features/09-web-ui/09.2.1-onboarding-wizard-acceptance-a-new-tenant.md`.
 
 ## Page and shell
 
@@ -68,7 +71,7 @@ The prototype has no state before a run exists.
 
 | Prototype element | App | Class | Screenshot |
 | --- | --- | --- | --- |
-| A trigger that starts the sample run | No button; the step says it does not start a run and waits | deviation | `onboarding-waiting-{w}` |
+| A trigger that starts the sample run | No button; the step says it does not start a run and waits | deviation, D-S772-Q1 | `onboarding-waiting-{w}` |
 | (none) | "Before you run" list and the run commands | added | `onboarding-waiting-{w}` |
 | (none) | Copy button with copied and copy-failed messages | added | `onboarding-commands-copied-{w}`, `onboarding-commands-copy-failed-{w}` |
 
@@ -79,8 +82,8 @@ The prototype has no state before a run exists.
 | default (incomplete, has failures, FAIL) | Same facts from the server | match | `onboarding-missing-evidence-{w}` |
 | created, queued, running, collecting: title, "Pending evaluation" text, disabled "Next" | Title and message per state, run id, "Next" closed, decision "Not evaluated" | match | `onboarding-{created,queued,running,collecting}-{w}` |
 | The same states replace the whole page with one panel | The wizard stays; timeline and attempts show under the status card | system | `onboarding-running-{w}` |
-| cancelled: "Sample run canceled", "does not complete this step" | Back to waiting with a "Run canceled" note; Next stays closed | match | `onboarding-canceled-{w}` |
-| cancelled: "Retry deliberately", "Review sample run" button | Run commands again and "Open Runs"; no retry button | deviation | `onboarding-canceled-{w}` |
+| cancelled: "Sample run canceled", "does not complete this step" | Back to waiting with a "Run canceled" note; Next stays closed; the next run that is not canceled is followed (D-S772-Q2) | match | `onboarding-canceled-{w}` |
+| cancelled: "Retry deliberately", "Review sample run" button | Run commands again and "Open Runs"; no retry button | deviation, D-S772-Q1 | `onboarding-canceled-{w}` |
 | loading | Shared loading pattern "Loading the sample run" | system | `onboarding-loading-{w}` |
 | error: "Request failed", "Retry", request id | Shared error pattern with retry and request id | system | `onboarding-load-error-{w}` |
 | denied | Shared forbidden pattern | system | `onboarding-forbidden-{w}` |
@@ -99,7 +102,9 @@ The prototype has no state before a run exists.
 | --- | --- | --- |
 | Complete, all passed | "Collection complete" and the server decision PASS; Next open | `onboarding-complete-{w}` |
 | Complete with a FAIL decision | "Collection complete" and FAIL (`missing_shard`) | `onboarding-complete-failures-{w}` |
-| Finished, no decision yet | "No decision yet" and "Check now" | `onboarding-complete-no-decision-{w}`, `onboarding-incomplete-{w}` |
+| Finished, no decision yet | The status card says so and that Next is open without one; it points at no decision. "Check now" below | `onboarding-complete-no-decision-{w}`, `onboarding-incomplete-{w}` |
+| A requested check under way | The button reads "Checking…", is busy and keeps focus; announced politely | `onboarding-checking-now-{w}` |
+| A requested check answered, still no decision | "Checked. There is still no decision.", shown and announced | `onboarding-checked-no-decision-{w}` |
 | Stopped after 15 minutes | "This page stopped checking by itself" and "Check now" | `onboarding-stopped-checking-{w}` |
 | A later read failed | Note with the request id over the last answer | `onboarding-poll-error-{w}` |
 
@@ -123,6 +128,8 @@ The prototype has no state before a run exists.
 | Attempt detail | `onboarding-attempt-detail-1440` | `onboarding-attempt-detail-390` |
 | Canceled | `onboarding-canceled-1440` | `onboarding-canceled-390` |
 | Stopped checking | `onboarding-stopped-checking-1440` | `onboarding-stopped-checking-390` |
+| Check under way | `onboarding-checking-now-1440` | `onboarding-checking-now-390` |
+| Checked, still no decision | `onboarding-checked-no-decision-1440` | `onboarding-checked-no-decision-390` |
 | Poll error | `onboarding-poll-error-1440` | `onboarding-poll-error-390` |
 | First-load error | `onboarding-load-error-1440` | `onboarding-load-error-390` |
 | Forbidden | `onboarding-forbidden-1440` | `onboarding-forbidden-390` |
@@ -154,6 +161,39 @@ Those 80 scans ran before the evidence revision line and the table wrapping fix.
 scans the waiting and incomplete states (the latter with the revision line) in English and Vietnamese, light
 and dark, with no violations. The screenshots were retaken, and for each full-page one a check found no page
 overflow and no resource table header or button word split across lines.
+
+## UX best-practice lens (ui-ux-pro-max)
+
+Commands, with `$S` the `scripts/search.py` of `skill://ui-ux-pro-max` (version 2.15.0):
+
+```sh
+python3 $S "loading button feedback" --domain ux -n 3
+python3 $S "status message screen reader announcement" --domain ux -n 3
+python3 $S "empty pending state helpful message" --domain ux -n 3
+python3 $S "table mobile overflow wrap" --domain ux -n 3
+python3 $S "focus management content removed" --domain ux -n 3
+python3 $S "touch target size" --domain ux -n 3
+python3 $S "signals async loading state" --stack angular -n 3
+python3 $S "accessibility aria live" --stack angular -n 3
+python3 $S "announce aria attributes template" --stack angular -n 3
+```
+
+| Guideline returned | Verdict | On this step |
+| --- | --- | --- |
+| Loading Indicators: accessible busy status, keep layout and focus | applied | "Check now" stays in place, reads "Checking…", has `aria-busy` and `aria-disabled` |
+| Submit Feedback: loading, then an outcome | applied | A requested check ends in a shown and announced outcome |
+| Screen Reader: content makes sense read aloud | applied | One polite status line carries the state and the check outcome |
+| Empty States: a helpful message and an action | applied | No decision yet: what is missing, that Next is open, and "Check now" |
+| Loading States: skeletons or spinners for async work | rejected for the button | The shared loading pattern covers the first load; a repeat check keeps the last answer on screen |
+| Table Handling: horizontal scroll or cards | rejected | The three "Created resources" columns fit at 390 px by wrapping between words |
+| Target Size (Minimum), Touch Target Size | applied | Actions use `--eg-control-touch` |
+| Touch Spacing: at least 8 px | applied | Card actions are spaced with `--eg-space-3` |
+| Angular: signals for local and shared state | applied | The check state is a field of the signal store |
+| Focus management query | no relevant result | Project rule instead: a removed control hands focus to the step |
+| Angular accessibility queries (both) | no database match | Project precedent: `role="status"` line, as elsewhere in the app |
+
+The other rows returned (error summary, back button, active navigation, deep linking, z-index, focus
+appearance AAA, mobile keyboards, hidden overflow, state in services) do not concern this change.
 
 ## Visual defects
 

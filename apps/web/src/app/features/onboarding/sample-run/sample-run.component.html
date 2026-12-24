@@ -111,28 +111,27 @@
           }
         </div>
       }
-      @if (!store.terminal() && !store.stopped()) {
+      @if (!store.terminal() && !store.stopped() && !checking()) {
         <p class="text-xs text-muted-foreground" data-testid="onboarding-sample-checking">
           {{ copy.checking }}
         </p>
-      } @else if (store.stopped() || decisionPending()) {
+      } @else if (store.stopped() || decisionPending() || checking()) {
         <div
           class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)"
           data-testid="onboarding-sample-stopped"
         >
-          <p class="min-w-0 flex-1 text-muted-foreground">
-            {{ store.stopped() ? copy.stopped : copy.noDecisionYet }}
-          </p>
+          <p class="min-w-0 flex-1 text-muted-foreground">{{ checkNote() }}</p>
           <button
             type="button"
             hlmBtn
             [variant]="'outline'"
             class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
-            [attr.aria-disabled]="store.waiting()"
+            [attr.aria-disabled]="store.waiting() || checking()"
+            [attr.aria-busy]="checking()"
             (click)="store.checkNow()"
             data-testid="onboarding-sample-check"
           >
-            {{ copy.checkNow }}
+            {{ checking() ? copy.checkingNow : copy.checkNow }}
           </button>
         </div>
       }

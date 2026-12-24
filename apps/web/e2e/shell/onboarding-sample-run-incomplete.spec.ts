@@ -29,6 +29,12 @@ test('a finished run with no decision yet says so and offers to check again', as
 
   await expect(page.getByTestId('onboarding-sample-check')).toBeVisible();
   await expect(page.getByTestId('onboarding-sample-run')).not.toContainText(/\b(PASS|FAIL)\b/);
+  await expect(statusCard(page)).not.toContainText('decision below');
+  await page.getByTestId('onboarding-sample-check').click();
+  await expect(page.getByTestId('onboarding-sample-announcement')).toContainText(
+    'Checked. There is still no decision.',
+  );
+  await expect(page.getByTestId('onboarding-sample-check')).toBeFocused();
 
   await moveRun(page, 'incomplete', 'missing');
   await page.getByTestId('onboarding-sample-check').click();

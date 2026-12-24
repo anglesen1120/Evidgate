@@ -9,6 +9,7 @@ import {
   attemptPage,
   deferred,
   failure,
+  FAILED_DECISION,
   PENDING_DECISION,
   revisionRow,
   runIn,
@@ -96,8 +97,77 @@ describe('SampleRunStore', () => {
     expect(get).toHaveBeenCalledTimes(1);
 
     pending.resolve(runIn('running'));
-    await tick(POLL_FAST_MS);
+    await tick();
     expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['the step is left', () => TestBed.resetTestingModule()],
+    ['the project changes', () => store.start('p-2')],
+  ])('asks for no run when %s while the list is in flight', async (_why, leave) => {
+    const runs = deferred<Awaited<ReturnType<RunsDataService['list']>>>();
+    list.mockReturnValueOnce(runs.promise);
+    list.mockResolvedValue({ items: [], next_cursor: null });
+    store.start('p-1');
+    await tick();
+
+    leave();
+    runs.resolve({ items: [runSummary('r-1', 'running')], next_cursor: null });
+    await tick();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('never lets an older answer replace the one a retry asked for', async () => {
+    get.mockResolvedValue(runIn('complete'));
+    const slow = deferred<unknown>();
+    getDecision.mockReturnValueOnce(slow.promise);
+    getDecision.mockResolvedValue(FAILED_DECISION);
+    store.start('p-1');
+    await tick();
+
+    store.retryResults();
+    await tick();
+    slow.resolve(PENDING_DECISION);
+    await tick();
+    expect(store.decision()).not.toBeNull();
+    expect(store.decision()?.kind).not.toBe('pending');
+  });
+
+  it('runs a check asked for during a read once that read has ended', async () => {
+    get.mockResolvedValue(runIn('complete'));
+    const slow = deferred<unknown>();
+    getDecision.mockReturnValueOnce(slow.promise);
+    getDecision.mockResolvedValue(FAILED_DECISION);
+    store.start('p-1');
+    await tick();
+
+    store.checkNow();
+    await tick();
+    expect(store.check()).toBe('busy');
+    expect(get).toHaveBeenCalledTimes(1);
+
+    slow.resolve(PENDING_DECISION);
+    await tick();
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(store.check()).toBe('done');
+    expect(store.decision()?.kind).not.toBe('pending');
+  });
+
+  it('still runs that check when the tab was hidden before the read ended', async () => {
+    get.mockResolvedValue(runIn('complete'));
+    const slow = deferred<unknown>();
+    getDecision.mockReturnValueOnce(slow.promise);
+    store.start('p-1');
+    await tick();
+    store.checkNow();
+    await setHidden(true);
+    slow.resolve(PENDING_DECISION);
+    await tick();
+    expect(get).toHaveBeenCalledTimes(1);
+
+    await setHidden(false);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(store.check()).toBe('done');
   });
 
   it('holds while the tab is hidden and resumes when it returns', async () => {

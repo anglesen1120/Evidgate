@@ -11,6 +11,8 @@ export interface SampleRunReads {
   /** One page of the project's runs, oldest first. */
   list(query: { limit: number; cursor?: string }): Promise<RunPage>;
   get(runId: string): Promise<RunStateDto>;
+  /** True once nobody wants the answer; nothing more is asked for then. */
+  abandoned?(): boolean;
 }
 
 export interface SampleRunSelection {
@@ -31,6 +33,7 @@ export async function selectSampleRun(reads: SampleRunReads): Promise<SampleRunS
     const { items, next_cursor }: RunPage = await reads.list(
       cursor === null ? { limit: SAMPLE_RUN_PAGE_SIZE } : { limit: SAMPLE_RUN_PAGE_SIZE, cursor },
     );
+    if (reads.abandoned?.()) break;
     const oldest = pickOldestRun(items.filter((item) => item.state !== 'canceled'));
     if (oldest !== null) return sampleRunSelection(await reads.get(oldest.run_id));
     canceled ||= items.length > 0;

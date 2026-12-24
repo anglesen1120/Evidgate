@@ -42,8 +42,10 @@ import { CopyValueButtonComponent } from '../../../shared/ui/values/copy-value-b
 import { CommandSnippetComponent } from '../command-snippet.component';
 import { buildSampleRunCommands } from './sample-run-commands';
 import {
+  checkedLabel,
   frozenRevisionLabel,
   SAMPLE_COPY,
+  SAMPLE_PENDING_MESSAGES,
   SAMPLE_STAGE_MESSAGES,
   SAMPLE_STAGE_TITLES,
   type SampleStage,
@@ -94,25 +96,36 @@ export class OnboardingSampleRunComponent {
     return state === undefined || state === 'canceled' ? 'waiting' : state;
   });
   protected readonly title = computed(() => SAMPLE_STAGE_TITLES[this.stage()]);
-  protected readonly message = computed(() => SAMPLE_STAGE_MESSAGES[this.stage()]);
   protected readonly commands = computed(() => buildSampleRunCommands(this.projectId()));
   protected readonly decisionPending = computed(
     () => this.store.terminal() && this.store.decision()?.kind === 'pending',
   );
+  protected readonly message = computed(() => {
+    const pending = this.decisionPending() ? SAMPLE_PENDING_MESSAGES[this.stage()] : undefined;
+    return pending ?? SAMPLE_STAGE_MESSAGES[this.stage()];
+  });
+  protected readonly checking = computed(() => this.store.check() === 'busy');
+  protected readonly checkNote = computed(() => {
+    if (this.store.stopped()) return this.copy.stopped;
+    return this.store.check() === 'done' ? this.copy.checkedNoDecision : this.copy.noDecisionYet;
+  });
   protected readonly frozenRevision = computed(() => {
     const revision = this.store.revision();
     if (revision === null) return null;
     const frozenAt = formatDate(revision.created_at, this.dateTimeFormat, this.locale, 'UTC');
     return frozenRevisionLabel(revision, frozenAt);
   });
-  /** Changes on a state change, a failed check or the end of checking; never on a repeat read. */
+  /** Changes on a state change, a failed or requested check or the end of checking only. */
   protected readonly announcement = computed(() => {
     if (this.store.phase() !== 'ready') return '';
+    if (this.checking()) return this.copy.checkingNow;
     if (this.store.pollError()) return this.copy.pollFailed;
     const title = this.store.canceled()
       ? `${this.copy.canceledTitle}. ${this.title()}`
       : this.title();
-    return this.store.stopped() ? `${title}. ${this.copy.stopped}` : title;
+    const status = this.store.stopped() ? `${title}. ${this.copy.stopped}` : title;
+    if (this.store.check() !== 'done') return status;
+    return this.decisionPending() ? this.copy.checkedNoDecision : checkedLabel(status);
   });
   protected readonly loadPattern = computed(() => {
     const error = this.store.loadError();
@@ -159,6 +172,7 @@ export class OnboardingSampleRunComponent {
       this.store.canceled();
       this.store.phase();
       this.store.stopped();
+      this.checking();
       this.decisionPending();
       const focused = this.focused;
       if (focused === null || focused.isConnected) return;

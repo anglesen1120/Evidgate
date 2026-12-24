@@ -11,6 +11,7 @@ import { runSummary } from '../onboarding.store.test-support';
 import { OnboardingSampleRunComponent } from './sample-run.component';
 import {
   attemptPage,
+  deferred,
   failure,
   FAILED_DECISION,
   PENDING_DECISION,
@@ -147,6 +148,40 @@ describe('OnboardingSampleRunComponent', () => {
     expect(shown).not.toMatch(/\bPASS\b|\bFAIL\b|\bpassed the\b/);
     expect(await harness.check()).not.toBeNull();
     expect(await harness.checking()).toBeNull();
+  });
+
+  it.each(['complete', 'incomplete'] as const)(
+    'sends the visitor to no decision while a %s run has none',
+    async (state) => {
+      get.mockResolvedValue(runIn(state));
+      const harness = await render();
+      const shown = await (await harness.card())?.text();
+      expect(shown).not.toMatch(/decision below/i);
+      expect(shown).toContain('choose Next without a decision');
+      expect(shown).toContain('no decision yet');
+    },
+  );
+
+  it('says a requested check is under way, then that there is still no decision', async () => {
+    get.mockResolvedValue(runIn('complete'));
+    const harness = await render();
+    const slow = deferred<unknown>();
+    getDecision.mockReturnValueOnce(slow.promise);
+    const button = await harness.check();
+
+    await button?.click();
+    expect(await button?.text()).toBe('Checking…');
+    expect(await button?.getAttribute('aria-busy')).toBe('true');
+    expect(await button?.getAttribute('aria-disabled')).toBe('true');
+    expect(await (await harness.announcement()).text()).toBe('Checking…');
+
+    slow.resolve(PENDING_DECISION);
+    await tick();
+    expect(await button?.text()).toBe('Check now');
+    expect(await button?.getAttribute('aria-busy')).toBe('false');
+    const outcome = 'Checked. There is still no decision.';
+    expect(await (await harness.announcement()).text()).toBe(outcome);
+    expect(await (await harness.card())?.text()).toContain(outcome);
   });
 
   it('shows the server verdict for missing evidence', async () => {
