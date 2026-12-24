@@ -8,7 +8,7 @@ import { missingReasonEntries, type ConfirmedMissingTarget } from './missing-rea
 type TargetKind = 'producer' | 'attempt' | 'none';
 
 /**
- * The closed eight-code vocabulary of 00 §8.5, with the explanation the screen must show and the
+ * The closed nine-code vocabulary of 00 §8.5, with the explanation the screen must show and the
  * only identity kind each literal may name.
  */
 const REASONS = [
@@ -20,6 +20,11 @@ const REASONS = [
   ['setup_error', 'Test setup reported an error.', 'attempt'],
   ['stale_epoch', 'Evidence belongs to a stale producer epoch.', 'producer'],
   ['missing_result', 'An expected test result is missing.', 'attempt'],
+  [
+    'shard_timeout',
+    "A shard was stopped because it ran longer than the run's time limit, so its results are missing. Check why the shard hangs, or raise the limit and run again.",
+    'producer',
+  ],
 ] as const satisfies readonly (readonly [string, string, TargetKind])[];
 
 const producerTarget: ConfirmedMissingTarget = {
@@ -52,7 +57,7 @@ function evaluated(overrides: Partial<Omit<EvaluatedDecision, 'kind'>> = {}): Ev
 }
 
 describe('missing reason vocabulary', () => {
-  it('covers exactly the closed eight-code set, so a ninth code cannot pass unnoticed', () => {
+  it('covers exactly the closed nine-code set, so a tenth code cannot pass unnoticed', () => {
     expect(REASONS.map(([code]) => code)).toEqual([...MISSING_CODES]);
   });
 
@@ -139,7 +144,7 @@ describe('missing reason vocabulary', () => {
     expect(entries.filter((entry) => entry.href !== undefined)).toHaveLength(4);
   });
 
-  it('keeps an unknown literal as escaped diagnostic text, never as a ninth reason', () => {
+  it('keeps an unknown literal as escaped diagnostic text, never as a tenth reason', () => {
     const entries = missingReasonEntries(['shard_gone\u202e<script>']);
     expect(entries).toHaveLength(1);
     expect(entries[0]?.code).toBe('shard_gone⟨U+202E⟩<script>');
@@ -168,7 +173,7 @@ describe('MissingReasonList rendering', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('renders all eight literals in server order with the confirmed links between them', async () => {
+  it('renders all nine literals in server order with the confirmed links between them', async () => {
     const root = await render(evaluated({ missing: REASONS.map(([code]) => code) }), [
       producerTarget,
       attemptTarget,
@@ -187,6 +192,7 @@ describe('MissingReasonList rendering', () => {
       'setup_error',
       'stale_epoch',
       'missing_result',
+      'shard_timeout',
     ]);
     const links = [...root.querySelectorAll<HTMLAnchorElement>('.reason-link')];
     // The panel qualifies the fragment with the current route path, so the link is copyable and

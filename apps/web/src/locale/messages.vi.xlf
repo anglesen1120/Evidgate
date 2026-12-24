@@ -3381,6 +3381,10 @@
         <source>An expected test result is missing.</source>
         <target>Thiếu kết quả kiểm thử dự kiến.</target>
       </trans-unit>
+<trans-unit id="shared.run.evidence.reason.shard-timeout" datatype="html">
+        <source>A shard was stopped because it ran longer than the run&apos;s time limit, so its results are missing. Check why the shard hangs, or raise the limit and run again.</source>
+        <target>Một phân mảnh đã bị dừng vì chạy lâu hơn giới hạn thời gian của lượt chạy, nên thiếu kết quả của nó. Hãy kiểm tra vì sao phân mảnh bị treo, hoặc tăng giới hạn rồi chạy lại.</target>
+      </trans-unit>
 <trans-unit id="runs.evidence.revision-not-loaded" datatype="html">
         <source>Revision <x id="revision" equiv-text="pinned"/> (not loaded)</source>
         <target>Phiên bản <x id="revision"/> (chưa tải)</target>

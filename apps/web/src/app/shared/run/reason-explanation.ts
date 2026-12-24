@@ -19,6 +19,8 @@ export function missingReasonExplanation(code: MissingCode): string {
       return $localize`:@@shared.run.evidence.reason.stale-epoch:Evidence belongs to a stale producer epoch.`;
     case 'missing_result':
       return $localize`:@@shared.run.evidence.reason.missing-result:An expected test result is missing.`;
+    case 'shard_timeout':
+      return $localize`:@@shared.run.evidence.reason.shard-timeout:A shard was stopped because it ran longer than the run's time limit, so its results are missing. Check why the shard hangs, or raise the limit and run again.`;
   }
 }
 

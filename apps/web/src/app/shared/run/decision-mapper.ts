@@ -6,7 +6,7 @@
 // A `shadow` body is a candidate, not a state: the live slot keeps whatever it already accepted
 // (the endpoint filters shadow rows out, so such a body is off-contract whatever it says), and an
 // unknown `missing` literal is kept as a literal for the caller to render, never dropped or mapped
-// onto one of the eight codes.
+// onto one of the nine codes.
 
 import { MAX_PROVENANCE_LENGTH, type ReceivedDecision } from './decision-reader';
 import type { DecisionViewModel } from './decision-view-model';

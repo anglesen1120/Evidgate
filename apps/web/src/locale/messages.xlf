@@ -42152,81 +42152,88 @@
           <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="shared.run.evidence.reason.shard-timeout" datatype="html">
+        <source>A shard was stopped because it ran longer than the run&apos;s time limit, so its results are missing. Check why the shard hangs, or raise the limit and run again.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="shared.run.decision.reason.scope-build-policy-pinned" datatype="html">
         <source>The pinned scope, build and policy passed evaluation.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.required-assertion-failed" datatype="html">
         <source>A required assertion failed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.stale-epoch-only" datatype="html">
         <source>Only evidence from stale producer epochs was received.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.expected-count-zero" datatype="html">
         <source>The required scope expects no tests, and the policy does not allow an empty suite.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.empty-suite-allowed" datatype="html">
         <source>The suite is empty, as permitted by the policy.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.critical-not-executed" datatype="html">
         <source>A test required by the policy was skipped or blocked.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.unknown-required-artifact-kind" datatype="html">
         <source>The policy requires an unrecognized artifact kind.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.flaky-budget-exceeded" datatype="html">
         <source>Non-critical retry changes exceeded the policy&apos;s flaky-test budget.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.advisory-only-run" datatype="html">
         <source>This fork run is advisory only and cannot produce a passing decision.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.subset-rerun" datatype="html">
         <source>This rerun re-executed only part of the plan and cannot produce a passing decision.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.decision.reason.suite-not-covered" datatype="html">
         <source>This run did not plan every case and variant its suite requires, and the policy demands the whole suite, so it cannot produce a passing decision. Run the whole suite.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.not-provided" datatype="html">
