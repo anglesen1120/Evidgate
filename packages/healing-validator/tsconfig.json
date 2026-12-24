@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "types": ["node"]
+  },
+  "include": ["src"],
+  // Specs are type-checked by tsconfig.spec.json and never emitted into the shipped dist.
+  "exclude": ["src/**/*.test.ts", "src/**/*.testing.ts", "vitest.config.ts"]
+}
