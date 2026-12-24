@@ -24,7 +24,7 @@ public sealed class TrackerProviderTests
     {
         using var client = new HttpClient(new StubHandler());
         var sut = Provider(client);
-        var uri = new Uri(sut.Authorize(provider, "state", "verifier"));
+        var uri = new Uri(sut.Authorize(provider, "state", "verifier", write: false));
         uri.Host.ShouldBe(host);
         var query = QueryHelpers.ParseQuery(uri.Query);
         query["scope"].ToString().ShouldBe(scope);
@@ -48,7 +48,7 @@ public sealed class TrackerProviderTests
     {
         const string verifier = "pkce-verifier-0123456789-abcdefghijklmnopqrstuvwxyz";
         using var authorizeClient = new HttpClient(new StubHandler());
-        var authorize = new Uri(Provider(authorizeClient).Authorize(TrackerProvider.Linear, "state", verifier));
+        var authorize = new Uri(Provider(authorizeClient).Authorize(TrackerProvider.Linear, "state", verifier, write: false));
         var challenge = QueryHelpers.ParseQuery(authorize.Query)["code_challenge"].ToString();
         challenge.ShouldNotBeNullOrEmpty();
         using var handler = new StubHandler(
@@ -56,8 +56,8 @@ public sealed class TrackerProviderTests
         using var client = new HttpClient(handler);
         var sut = Provider(client);
 
-        (await sut.ExchangeAsync(TrackerProvider.Linear, "code", "wrong-verifier", CancellationToken.None)).ShouldBeNull();
-        (await sut.ExchangeAsync(TrackerProvider.Linear, "code", verifier, CancellationToken.None))
+        (await sut.ExchangeAsync(TrackerProvider.Linear, "code", "wrong-verifier", false, CancellationToken.None)).ShouldBeNull();
+        (await sut.ExchangeAsync(TrackerProvider.Linear, "code", verifier, false, CancellationToken.None))
             .ShouldNotBeNull().AccessToken.ShouldBe("token-canary");
         handler.Calls.ShouldBe(2);
         handler.Uri.ShouldBe(new Uri("https://api.linear.app/oauth/token"));
@@ -78,7 +78,7 @@ public sealed class TrackerProviderTests
             expires_in = 3600,
         }));
         using var client = new HttpClient(handler);
-        var token = await Provider(client).ExchangeAsync(provider, "code", "verifier", CancellationToken.None);
+        var token = await Provider(client).ExchangeAsync(provider, "code", "verifier", false, CancellationToken.None);
         token.ShouldNotBeNull();
         token.AccessToken.ShouldBe("token-canary");
         string.Join(' ', token.GrantedScopes).ShouldBe(scope);
@@ -109,7 +109,7 @@ public sealed class TrackerProviderTests
         using var provider = services.BuildServiceProvider();
         var sut = provider.GetRequiredService<ITrackerProviderClient>();
 
-        var result = await sut.ExchangeAsync(TrackerProvider.Linear, "code", "verifier", CancellationToken.None);
+        var result = await sut.ExchangeAsync(TrackerProvider.Linear, "code", "verifier", false, CancellationToken.None);
 
         inspectedTransport.ShouldBeTrue();
         (result is not null).ShouldBe(succeeds);
@@ -125,7 +125,7 @@ public sealed class TrackerProviderTests
         using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         using var caller = new CancellationTokenSource();
         var clock = new FakeTimeProvider();
-        var exchange = Provider(client, clock).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", caller.Token);
+        var exchange = Provider(client, clock).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", false, caller.Token);
         await stream.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         exchange.IsCompleted.ShouldBeFalse();
 
@@ -144,7 +144,7 @@ public sealed class TrackerProviderTests
         using var handler = new StubHandler(responseStream: stream);
         using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         using var caller = new CancellationTokenSource();
-        var exchange = Provider(client, new FakeTimeProvider()).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", caller.Token);
+        var exchange = Provider(client, new FakeTimeProvider()).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", false, caller.Token);
         await stream.ReadStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         await caller.CancelAsync();
@@ -169,7 +169,7 @@ public sealed class TrackerProviderTests
             scope = provider == TrackerProvider.Linear ? "read" : "read:jira-work offline_access",
         }));
         using var client = new HttpClient(handler);
-        var token = (await Provider(client).ExchangeAsync(provider, "code", "verifier", CancellationToken.None)).ShouldNotBeNull();
+        var token = (await Provider(client).ExchangeAsync(provider, "code", "verifier", false, CancellationToken.None)).ShouldNotBeNull();
         token.AccessToken.ShouldBe(plaintext);
         token.RefreshToken.ShouldBe(plaintext);
         var protector = new TrackerTokenProtector(new EphemeralDataProtectionProvider());
@@ -200,7 +200,7 @@ public sealed class TrackerProviderTests
         }));
         using var client = new HttpClient(handler);
 
-        (await Provider(client).ExchangeAsync(provider, "code", "verifier", CancellationToken.None)).ShouldBeNull();
+        (await Provider(client).ExchangeAsync(provider, "code", "verifier", false, CancellationToken.None)).ShouldBeNull();
         handler.Calls.ShouldBe(1);
     }
 
@@ -253,7 +253,7 @@ public sealed class TrackerProviderTests
         using var handler = new StubHandler(HttpStatusCode.OK, body, responseStream: streaming ? stream : null);
         using var client = new HttpClient(handler);
 
-        var result = await Provider(client).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", CancellationToken.None);
+        var result = await Provider(client).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", false, CancellationToken.None);
 
         (result is not null).ShouldBe(succeeds);
         if (result is not null)
@@ -270,7 +270,7 @@ public sealed class TrackerProviderTests
         using var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         using var caller = new CancellationTokenSource();
 
-        var result = await Provider(client).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", caller.Token);
+        var result = await Provider(client).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", false, caller.Token);
 
         result.ShouldBeNull();
         handler.Calls.ShouldBe(1);
@@ -285,7 +285,7 @@ public sealed class TrackerProviderTests
         {
             using var handler = new StubHandler(HttpStatusCode.OK, body);
             using var client = new HttpClient(handler);
-            (await Provider(client).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", CancellationToken.None)).ShouldBeNull();
+            (await Provider(client).ExchangeAsync(TrackerProvider.Linear, "code", "verifier", false, CancellationToken.None)).ShouldBeNull();
         }
     }
 

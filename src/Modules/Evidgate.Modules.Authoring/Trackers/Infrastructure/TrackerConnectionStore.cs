@@ -16,7 +16,7 @@ internal sealed class TrackerConnectionStore(
     ITenantDb db,
     ITenantScopeAccessor scopes,
     TrackerTokenProtector protector,
-    TimeProvider time) : ITrackerConnectionStore, ITrackerTokenStore
+    TimeProvider time) : ITrackerConnectionStore, ITrackerTokenStore, ITrackerWriteStore
 {
     /// <summary>Unspent, unexpired consents one user may hold; a start past it is refused, as GitHub's install flow does.</summary>
     internal const int MaxOpenConsentsPerUser = 10;
@@ -54,6 +54,8 @@ internal sealed class TrackerConnectionStore(
                 expires_at = now + ttl,
                 now,
                 max_open = MaxOpenConsentsPerUser,
+                intent = consent.WriteConnectionId is null ? "read" : "write",
+                connection_id = consent.WriteConnectionId,
             },
             ct).ConfigureAwait(false);
         return stored is not null;
@@ -74,7 +76,7 @@ internal sealed class TrackerConnectionStore(
             var verifier = taken.PkceVerifierCipher is null ? null : protector.UnprotectPkceVerifier(taken.PkceVerifierCipher);
             return new ConsentLookup.Taken(new PendingConsent(
                 orgId, taken.ProjectId, userId, TrackerWire.ParseProvider(taken.Provider), taken.RedirectUri, verifier,
-                taken.Id));
+                taken.Id, taken.ConnectionId));
         }
 
         // Nothing was consumed. The follow-up read only names the refusal; another tenant's digest is invisible under
@@ -203,6 +205,62 @@ internal sealed class TrackerConnectionStore(
     }
 
     /// <inheritdoc />
+    public async Task<TrackerWriteTarget?> LockForWriteAsync(Guid projectId, Guid connectionId, CancellationToken ct)
+    {
+        var row = await db.QuerySingleOrDefaultAsync<TrackerWriteTargetRow>(
+            TrackerConnectionSql.LockForWrite,
+            new { org_id = scopes.Require().OrgId, project_id = projectId, id = connectionId },
+            ct).ConfigureAwait(false);
+        return row is null
+            ? null
+            : new TrackerWriteTarget(
+                TrackerWire.ParseProvider(row.Provider), TrackerWire.ParseState(row.State), row.UpstreamResourceId);
+    }
+
+    public async Task<TrackerConnectionView?> EnableWriteAsync(
+        PendingConsent consent, TrackerToken token, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(consent);
+        ArgumentNullException.ThrowIfNull(token);
+
+        var connectionId = consent.WriteConnectionId
+            ?? throw new ArgumentException("the consent is not a write consent", nameof(consent));
+        var row = await db.QuerySingleOrDefaultAsync<TrackerConnectionRow>(
+            TrackerConnectionSql.EnableWrite,
+            new
+            {
+                org_id = scopes.Require().OrgId,
+                project_id = consent.ProjectId,
+                id = connectionId,
+                consent_id = consent.ConsentId,
+                user_id = consent.UserId,
+                now = time.GetUtcNow(),
+                access_token_cipher = protector.ProtectToken(consent.Provider, token.AccessToken),
+                refresh_token_cipher = token.RefreshToken is null
+                    ? null
+                    : protector.ProtectToken(consent.Provider, token.RefreshToken),
+                token_expires_at = token.ExpiresAt,
+                granted_scopes = TrackerWire.JoinScopes(token.GrantedScopes),
+            },
+            ct).ConfigureAwait(false);
+        return row is null ? null : TrackerWire.ToView(row);
+    }
+
+    public async Task<bool> WithdrawWriteAsync(Guid projectId, Guid connectionId, CancellationToken ct)
+    {
+        var parameters = new
+        {
+            org_id = scopes.Require().OrgId,
+            project_id = projectId,
+            id = connectionId,
+            now = time.GetUtcNow(),
+        };
+
+        // Consents first (the disconnect's lock order), so an upgrade still in flight cannot switch writing back on.
+        await db.ExecuteAsync(TrackerConnectionSql.CancelWriteConsents, parameters, ct).ConfigureAwait(false);
+        return await db.ScalarAsync<string>(TrackerConnectionSql.WithdrawWrite, parameters, ct).ConfigureAwait(false) is not null;
+    }
+
     public async Task<TrackerTokenRow?> LockForRefreshAsync(Guid projectId, Guid connectionId, CancellationToken ct)
     {
         var row = await db.QuerySingleOrDefaultAsync<TrackerTokenRowDto>(
@@ -223,7 +281,8 @@ internal sealed class TrackerConnectionStore(
             Unprotect(provider, state, row.RefreshTokenCipher),
             row.TokenExpiresAt,
             row.RefreshClaimId,
-            row.RefreshClaimUntil);
+            row.RefreshClaimUntil,
+            TrackerProviders.CanWrite(provider, row.GrantedScopes.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
     }
 
     /// <inheritdoc />

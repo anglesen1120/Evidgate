@@ -50,7 +50,7 @@ internal interface ITrackerProviderClient
     /// <param name="provider">The provider.</param>
     /// <param name="state">The single-use state.</param>
     /// <param name="pkceVerifier">The PKCE verifier whose S256 challenge goes on the URL; ignored by Jira.</param>
-    string Authorize(TrackerProvider provider, string state, string? pkceVerifier);
+    string Authorize(TrackerProvider provider, string state, string? pkceVerifier, bool write = false);
 
     /// <summary>
     /// Exchanges <paramref name="code"/> for tokens; null when the provider refuses it, misses the deadline, or answers
@@ -60,7 +60,8 @@ internal interface ITrackerProviderClient
     /// <param name="code">The authorization code, used once.</param>
     /// <param name="pkceVerifier">The verifier of the consent that issued the code.</param>
     /// <param name="cancellationToken">Cancels the exchange.</param>
-    Task<TrackerToken?> ExchangeAsync(TrackerProvider provider, string code, string? pkceVerifier, CancellationToken cancellationToken);
+    Task<TrackerToken?> ExchangeAsync(
+        TrackerProvider provider, string code, string? pkceVerifier, bool write, CancellationToken cancellationToken);
 
     /// <summary>
     /// Trades <paramref name="refreshToken"/> for a new access token (RFC 6749 section 6). Never throws for a provider
@@ -69,5 +70,6 @@ internal interface ITrackerProviderClient
     /// <param name="provider">The provider.</param>
     /// <param name="refreshToken">The stored refresh token.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
-    Task<TrackerRefreshResult> RefreshAsync(TrackerProvider provider, string refreshToken, CancellationToken cancellationToken);
+    Task<TrackerRefreshResult> RefreshAsync(
+        TrackerProvider provider, string refreshToken, bool write, CancellationToken cancellationToken);
 }

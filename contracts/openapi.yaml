@@ -4818,6 +4818,83 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/RateLimited'
+  /projects/{p}/tracker-connections/{c}/write-consent:
+    post:
+      operationId: authorizeTrackerWrite
+      tags: [authoring]
+      summary: Start the consent that lets a connection create issues (13.10.4)
+      description: >-
+        `project:write`. Stores a pending write consent bound to the caller, the project, the tracker and this
+        connection for ten minutes and answers the provider's consent URL, which asks for the read scopes and the
+        create-issue scope. Writing turns on only after the callback receives the write scope for the same site or
+        workspace; a declined, expired or narrower consent leaves the connection reading as before. A connection
+        that is not `active` is 409 `tracker_reauth_required`; a tracker with no OAuth client is 409
+        `tracker_provider_unavailable`. Idempotency-Key exempt: a retry mints a fresh consent and creates no
+        resource.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerConnectionId'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: The consent URL; the state it carries is never logged
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerAuthorizeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+    delete:
+      operationId: withdrawTrackerWrite
+      tags: [authoring]
+      summary: Stop a connection creating issues (13.10.4)
+      description: >-
+        `project:write`. Turns issue creation off in the same transaction, so no dispatch starts afterwards, erases
+        the stored tokens, which could write, and leaves the connection `needs_reauth`: authorise it again to read.
+        The tracker is not called. An unknown id, another project's or another tenant's is 404 `not_found`. A
+        missing `Idempotency-Key` is 400 `request_invalid`.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerConnectionId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '204':
+          description: Issue creation withdrawn
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /projects/{p}/tracker-connections/{c}/resources:
     get:
       operationId: listTrackerImportResources
@@ -5054,6 +5131,150 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TrackerSyncStatusDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /projects/{p}/tracker/issues/preview:
+    post:
+      operationId: previewTrackerIssue
+      tags: [authoring]
+      summary: Exactly what filing a failed result would send (13.10.4)
+      description: >-
+        `tracker:create_issue`, and the read right of the source (`authoring:read` for a manual result, `run:read`
+        for an attempt). Signed-in members only. Nothing is stored and no tracker is called. Only a failed result
+        can be filed: any other status is 422 `tracker_source_not_failed`, a manual result that a newer one replaced
+        is 422 `tracker_source_superseded`, and text that still looks like a secret after redaction is 422
+        `tracker_content_refused`. A connection without write consent is 409 `tracker_write_disabled`, one that
+        needs authorising is 409 `tracker_reauth_required`, and one whose import selection names no single project
+        or team is 409 `tracker_target_missing`. Another project's or tenant's source or connection is 404
+        `not_found`. Idempotency-Key exempt: a read.
+      x-permission: tracker:create_issue
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackerIssuePreviewRequest'
+      responses:
+        '200':
+          description: The bytes and their hash
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerIssuePreviewDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /projects/{p}/tracker/issues:
+    post:
+      operationId: createTrackerIssue
+      tags: [authoring]
+      summary: File one bug from a failed result (13.10.4)
+      description: >-
+        `tracker:create_issue` and the read right of the source; signed-in members only. `content_hash` names the
+        previewed bytes, and a difference is 409 `tracker_preview_changed`. A connection and source hold one filing:
+        a repeated or concurrent call, with any key, answers that filing and creates nothing more. A lost answer, a
+        timeout or a server error leaves it `unknown`; calling again only looks the issue up and never sends it
+        again. A filing whose link failed is completed by calling again. Refusals of the preview apply and reach no
+        tracker. A user may start at most 30 filings an hour (429 with `Retry-After`).
+      x-permission: tracker:create_issue
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackerIssueCreateRequest'
+      responses:
+        '200':
+          description: The filing as it stands
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerIssueOperationDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/tracker/issues/{operationId}:
+    get:
+      operationId: getTrackerIssue
+      tags: [authoring]
+      summary: One filing as it stands (13.10.4)
+      description: >-
+        `tracker:create_issue` and the read right of the source. Calls no tracker and changes nothing; a reservation
+        older than two minutes reads `unknown`.
+      x-permission: tracker:create_issue
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/TrackerFilingId'
+      responses:
+        '200':
+          description: The filing
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackerIssueOperationDto'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -14834,6 +15055,15 @@ components:
       schema:
         type: string
         enum: [unmapped, mapped, conflicted]
+    TrackerFilingId:
+      name: operationId
+      in: path
+      required: true
+      description: >-
+        The filing id. An unknown id, another project's or another tenant's answers the same 404 `not_found`.
+      schema:
+        type: string
+        format: uuid
     TrackerConnectionId:
       name: c
       in: path
@@ -22610,20 +22840,20 @@ components:
         authorization_url:
           type: string
           format: uri
-          description: The consent page on the provider's fixed host, asking for read scopes only.
+          description: The consent page on the provider's fixed host.
         expires_at:
           type: string
           format: date-time
           description: When the consent expires unused (ten minutes after it was started).
     TrackerCapabilitiesDto:
       type: object
-      description: What a tracker connection can do. Every connection is read-only until a later consent adds write access.
+      description: What a tracker connection can do. A connection is read-only until a write consent adds issue creation.
       additionalProperties: false
       required: [create_issue]
       properties:
         create_issue:
           type: boolean
-          description: Always `false` today; no connection holds write consent.
+          description: Whether the connection holds write consent and may file issues.
     TrackerConnectionDto:
       type: object
       description: >-
@@ -22649,7 +22879,7 @@ components:
           type: array
           items:
             type: string
-          description: The scopes the provider granted, exactly the read scopes that were requested.
+          description: The scopes the provider granted.
         created_at:
           type: string
           format: date-time
@@ -22663,6 +22893,95 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TrackerConnectionDto'
+    TrackerIssueSourceDto:
+      type: object
+      description: >-
+        The failed result: `manual_result_id` alone, or `run_id`, `execution_key` and `attempt_no` together.
+      additionalProperties: false
+      properties:
+        manual_result_id:
+          type: [string, 'null']
+          format: uuid
+        run_id:
+          type: [string, 'null']
+          format: uuid
+        execution_key:
+          type: [string, 'null']
+          maxLength: 1024
+        attempt_no:
+          type: [integer, 'null']
+          format: int32
+          minimum: 1
+    TrackerIssuePreviewRequest:
+      type: object
+      additionalProperties: false
+      required: [connection_id, source]
+      properties:
+        connection_id:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/TrackerIssueSourceDto'
+    TrackerIssueCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [connection_id, source, content_hash]
+      properties:
+        connection_id:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/TrackerIssueSourceDto'
+        content_hash:
+          type: string
+          maxLength: 128
+          description: The hash the preview answered.
+    TrackerIssuePreviewDto:
+      type: object
+      description: Exactly what a filing would send.
+      additionalProperties: false
+      required: [provider, title, description, evidence_url, content_hash]
+      properties:
+        provider:
+          type: string
+          enum: [jira_cloud, linear]
+        title:
+          type: string
+        description:
+          type: string
+          description: The description as the provider receives it (ADF JSON for Jira, Markdown for Linear).
+        evidence_url:
+          type: string
+          format: uri
+          description: The Evidgate link attached to the issue.
+        content_hash:
+          type: string
+    TrackerIssueOperationDto:
+      type: object
+      description: One filing of a failed result.
+      additionalProperties: false
+      required: [id, connection_id, state, refusal_reason, issue_key, tracker_item_id, reserved_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        connection_id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum: [reserved, created, linked, link_failed, unknown, refused]
+        refusal_reason:
+          type: [string, 'null']
+          description: Why a refused filing created nothing.
+        issue_key:
+          type: [string, 'null']
+        tracker_item_id:
+          type: [string, 'null']
+          format: uuid
+        reserved_at:
+          type: string
+          format: date-time
     TrackerResourceDto:
       type: object
       description: A Jira site or Linear team the connection's token may read.

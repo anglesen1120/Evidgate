@@ -8,8 +8,8 @@ namespace Evidgate.Modules.Authoring.Contracts;
 /// <param name="ExpiresAt">When the consent expires unused.</param>
 public sealed record TrackerAuthorizeResponse(string AuthorizationUrl, DateTimeOffset ExpiresAt);
 
-/// <summary>What a connection can do. Read-only until a later consent adds write access.</summary>
-/// <param name="CreateIssue">Always false: no connection holds write consent.</param>
+/// <summary>What a connection can do. Read-only until a write consent adds issue creation.</summary>
+/// <param name="CreateIssue">Whether the connection holds write consent and may file issues.</param>
 public sealed record TrackerCapabilitiesDto(bool CreateIssue);
 
 /// <summary>One tracker connection as the status routes report it. No token, cipher or provider id is ever returned.</summary>
@@ -102,3 +102,47 @@ public sealed record CreateTrackerItemLinkRequest(Guid TrackerItemId, Guid? Manu
 /// <summary>The answer of <c>POST .../tracker-item-links</c>.</summary>
 /// <param name="LinkId">The created link row.</param>
 public sealed record CreateTrackerItemLinkResponse(Guid LinkId);
+
+/// <summary>The failed result an issue is filed from: <c>manual_result_id</c>, or the three members of one attempt.</summary>
+/// <param name="ManualResultId">One manual result.</param>
+/// <param name="RunId">The automated run.</param>
+/// <param name="ExecutionKey">The execution inside the run.</param>
+/// <param name="AttemptNo">The attempt number.</param>
+public sealed record TrackerIssueSourceDto(Guid? ManualResultId, Guid? RunId, string? ExecutionKey, int? AttemptNo);
+
+/// <summary>The body of <c>POST /v1/projects/{p}/tracker/issues/preview</c>.</summary>
+/// <param name="ConnectionId">The connection to file into.</param>
+/// <param name="Source">The failed result.</param>
+public sealed record TrackerIssuePreviewRequest(Guid ConnectionId, TrackerIssueSourceDto Source);
+
+/// <summary>The body of <c>POST /v1/projects/{p}/tracker/issues</c>.</summary>
+/// <param name="ConnectionId">The connection to file into.</param>
+/// <param name="Source">The failed result.</param>
+/// <param name="ContentHash">The hash the preview answered.</param>
+public sealed record TrackerIssueCreateRequest(Guid ConnectionId, TrackerIssueSourceDto Source, string ContentHash);
+
+/// <summary>Exactly what a filing would send to the tracker.</summary>
+/// <param name="Provider">One of <c>jira_cloud</c>, <c>linear</c>.</param>
+/// <param name="Title">The issue title.</param>
+/// <param name="Description">The description as the provider receives it: ADF JSON for Jira, Markdown for Linear.</param>
+/// <param name="EvidenceUrl">The Evidgate link attached to the issue.</param>
+/// <param name="ContentHash">Names these bytes on the create call.</param>
+public sealed record TrackerIssuePreviewDto(
+    string Provider, string Title, string Description, string EvidenceUrl, string ContentHash);
+
+/// <summary>One filing.</summary>
+/// <param name="Id">The filing.</param>
+/// <param name="ConnectionId">The connection it files into.</param>
+/// <param name="State">One of <c>reserved</c>, <c>created</c>, <c>linked</c>, <c>link_failed</c>, <c>unknown</c>, <c>refused</c>.</param>
+/// <param name="RefusalReason">Why a refused filing sent or created nothing; null otherwise.</param>
+/// <param name="IssueKey">The tracker's issue key once it is known.</param>
+/// <param name="TrackerItemId">The stored bug item once the issue is known.</param>
+/// <param name="ReservedAt">When the filing was reserved.</param>
+public sealed record TrackerIssueOperationDto(
+    Guid Id,
+    Guid ConnectionId,
+    string State,
+    string? RefusalReason,
+    string? IssueKey,
+    Guid? TrackerItemId,
+    DateTimeOffset ReservedAt);

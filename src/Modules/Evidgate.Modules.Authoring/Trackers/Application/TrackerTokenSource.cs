@@ -123,7 +123,9 @@ internal sealed class TrackerTokenSource(
     private async Task<TrackerTokenResult> RefreshAsync(
         Guid orgId, Guid projectId, Guid connectionId, Guid claimId, TrackerTokenRow claimed, CancellationToken ct)
     {
-        var result = await providers.RefreshAsync(claimed.Provider, claimed.RefreshToken!, CancellationToken.None).ConfigureAwait(false);
+        var result = await providers
+            .RefreshAsync(claimed.Provider, claimed.RefreshToken!, claimed.CanWrite, CancellationToken.None)
+            .ConfigureAwait(false);
         var applied = await ApplyRefreshAsync(orgId, projectId, connectionId, claimId, claimed, result, CancellationToken.None)
             .ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();

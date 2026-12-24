@@ -47,6 +47,20 @@ internal static class TrackerProviders
     };
 
     /// <summary>The scopes requested from <paramref name="provider"/>, space separated.</summary>
-    internal static string Scope(TrackerProvider provider) =>
-        provider == TrackerProvider.JiraCloud ? JiraScope : LinearScope;
+    internal const string JiraWriteScope = "read:jira-work write:jira-work offline_access";
+
+    internal const string LinearWriteScope = "read issues:create";
+
+    /// <summary>The space-separated scopes of one grant; the write grant is asked only by the write consent.</summary>
+    /// <param name="provider">The tracker.</param>
+    /// <param name="write">True for the grant that may create issues.</param>
+    internal static string Scope(TrackerProvider provider, bool write = false) => provider == TrackerProvider.JiraCloud
+        ? (write ? JiraWriteScope : JiraScope)
+        : (write ? LinearWriteScope : LinearScope);
+
+    /// <summary>True when the granted scopes hold the one scope that lets this provider create an issue.</summary>
+    /// <param name="provider">The tracker.</param>
+    /// <param name="granted">The scopes the provider granted.</param>
+    internal static bool CanWrite(TrackerProvider provider, IEnumerable<string> granted) =>
+        granted.Contains(provider == TrackerProvider.JiraCloud ? "write:jira-work" : "issues:create", StringComparer.Ordinal);
 }

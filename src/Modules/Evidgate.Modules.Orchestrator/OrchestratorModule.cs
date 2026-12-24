@@ -37,6 +37,7 @@ internal static class OrchestratorModule
         services.TryAddScoped<IScriptEnvironmentReader, ScriptEnvironmentReader>();
         services.TryAddScoped<IReleaseAggregationReader, ReleaseAggregationReader>();
         services.TryAddScoped<IReleaseTargetReader, ReleaseTargetReader>();
+        services.TryAddScoped<IFailureFactsReader, FailureFactsReader>();
         services.TryAddScoped<IReleaseComponentSetReader, ReleaseComponentSetReader>();
 
         // The release read's binding section: insertion order over the binding key, so no query here can become a

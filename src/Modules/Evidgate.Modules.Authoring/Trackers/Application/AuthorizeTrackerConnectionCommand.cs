@@ -50,7 +50,7 @@ internal sealed class AuthorizeTrackerConnectionCommandHandler(
     internal static readonly TimeSpan ConsentLifetime = TimeSpan.FromMinutes(10);
 
     /// <summary>429: the user holds the maximum number of unspent consents; one is finished or expires.</summary>
-    private static readonly Error TooManyConsents = new(
+    internal static readonly Error TooManyConsents = new(
         ApiErrorCode.RateLimited,
         "this user has too many open tracker connections in progress; finish one or wait for one to expire",
         429,

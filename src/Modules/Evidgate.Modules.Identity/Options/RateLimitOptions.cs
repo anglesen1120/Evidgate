@@ -88,6 +88,12 @@ internal sealed class RateLimitOptions
     /// <summary>Magic-link verification keys kept before the surface evicts its oldest windows.</summary>
     public int MagicLinkVerifyMaxKeys { get; init; } = 50_000;
 
+    public int TrackerFilingLimit { get; init; } = 30;
+
+    public int TrackerFilingWindowSeconds { get; init; } = 3600;
+
+    public int TrackerFilingMaxKeys { get; init; } = 50_000;
+
     /// <summary>The budget <paramref name="surface"/> spends, as one value the limiter passes to the store.</summary>
     /// <param name="surface">The surface the calling route belongs to.</param>
     internal SurfaceRateLimit For(RateSurface surface) => surface switch
@@ -99,6 +105,7 @@ internal sealed class RateLimitOptions
         RateSurface.ReportShare => new SurfaceRateLimit(ReportShareLimit, ReportShareWindowSeconds, ReportShareMaxKeys),
         RateSurface.MagicLinkRequest => new SurfaceRateLimit(MagicLinkRequestLimit, MagicLinkRequestWindowSeconds, MagicLinkRequestMaxKeys),
         RateSurface.MagicLinkVerify => new SurfaceRateLimit(MagicLinkVerifyLimit, MagicLinkVerifyWindowSeconds, MagicLinkVerifyMaxKeys),
+        RateSurface.TrackerFiling => new SurfaceRateLimit(TrackerFilingLimit, TrackerFilingWindowSeconds, TrackerFilingMaxKeys),
         _ => throw new ArgumentOutOfRangeException(nameof(surface)),
     };
 }
@@ -146,6 +153,10 @@ internal sealed class RateLimitOptionsValidator : IValidateOptions<RateLimitOpti
         CheckLimit(failures, nameof(RateLimitOptions.MagicLinkVerifyLimit), options.MagicLinkVerifyLimit);
         CheckWindow(failures, nameof(RateLimitOptions.MagicLinkVerifyWindowSeconds), options.MagicLinkVerifyWindowSeconds);
         CheckMaxKeys(failures, nameof(RateLimitOptions.MagicLinkVerifyMaxKeys), options.MagicLinkVerifyMaxKeys);
+
+        CheckLimit(failures, nameof(RateLimitOptions.TrackerFilingLimit), options.TrackerFilingLimit);
+        CheckWindow(failures, nameof(RateLimitOptions.TrackerFilingWindowSeconds), options.TrackerFilingWindowSeconds);
+        CheckMaxKeys(failures, nameof(RateLimitOptions.TrackerFilingMaxKeys), options.TrackerFilingMaxKeys);
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
