@@ -273,6 +273,9 @@
           "Evidgate.Modules.Evidence.Contracts": "[1.0.0, )"
         }
       },
+      "evidgate.modules.authoring.contracts": {
+        "type": "Project"
+      },
       "evidgate.modules.catalog.contracts": {
         "type": "Project",
         "dependencies": {
@@ -294,6 +297,7 @@
       "evidgate.modules.orchestrator.contracts": {
         "type": "Project",
         "dependencies": {
+          "Evidgate.BuildingBlocks.Canonicalization": "[1.0.0, )",
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
         }
       },

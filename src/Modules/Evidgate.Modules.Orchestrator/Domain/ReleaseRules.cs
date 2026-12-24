@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Globalization;
+using System.Text;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
 
 namespace Evidgate.Modules.Orchestrator.Domain;
@@ -44,6 +45,9 @@ internal static class ReleaseRules
     /// <summary>The longest component key, the bound <c>release_component_key_check</c> carries.</summary>
     internal const int MaxKeyLength = 64;
 
+    /// <summary>The longest component label in Unicode code points, the bound <c>release_component_label_check</c> carries.</summary>
+    internal const int MaxLabelLength = 128;
+
     /// <summary><c>[a-z0-9_-]</c>, the class of a component key's later characters (the environment-key grammar).</summary>
     private static readonly SearchValues<char> KeyTail = SearchValues.Create("abcdefghijklmnopqrstuvwxyz0123456789_-");
 
@@ -73,11 +77,78 @@ internal static class ReleaseRules
     {
         foreach (var character in name)
         {
-            var category = CharUnicodeInfo.GetUnicodeCategory(character);
-            if (category is UnicodeCategory.Control
-                or UnicodeCategory.Format
-                or UnicodeCategory.LineSeparator
-                or UnicodeCategory.ParagraphSeparator)
+            if (IsInvisibleOrControl(CharUnicodeInfo.GetUnicodeCategory(character)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsInvisibleOrControl(UnicodeCategory category) =>
+        category is UnicodeCategory.Control
+            or UnicodeCategory.Format
+            or UnicodeCategory.LineSeparator
+            or UnicodeCategory.ParagraphSeparator;
+
+    /// <summary>
+    /// The label the route stores, NFC normalized, or null when the label breaks a rule: a free build label is
+    /// 1..128 Unicode code points after NFC, already trimmed, with no invisible or control character, and no known
+    /// credential form, because every screen that shows the release shows it. A commit id or a dated build name passes.
+    /// </summary>
+    /// <param name="label">The request string, already known to be a JSON string.</param>
+    internal static string? NormalizeLabel(string? label)
+    {
+        if (label is null || label != label.Trim() || !IsWellFormed(label))
+        {
+            return null;
+        }
+
+        var normalized = label.Normalize(NormalizationForm.FormC);
+        var length = 0;
+        foreach (var _ in normalized.EnumerateRunes())
+        {
+            length++;
+        }
+
+        return length is > 0 and <= MaxLabelLength
+            && !HasInvisibleOrControlCodePoints(normalized)
+            && !SecretShape.ValueHasCredentialForm(normalized)
+            ? normalized
+            : null;
+    }
+
+    /// <summary>No unpaired UTF-16 surrogate and no U+FFFE: <see cref="string.Normalize(NormalizationForm)"/> throws on both.</summary>
+    private static bool IsWellFormed(string value)
+    {
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (char.IsHighSurrogate(c))
+            {
+                if (i + 1 >= value.Length || !char.IsLowSurrogate(value[i + 1]))
+                {
+                    return false;
+                }
+
+                i++;
+            }
+            else if (char.IsLowSurrogate(c) || c == '\uFFFE')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>The invisible/control check of <see cref="HasInvisibleOrControl"/>, per code point so astral format characters count too.</summary>
+    private static bool HasInvisibleOrControlCodePoints(string value)
+    {
+        foreach (var rune in value.EnumerateRunes())
+        {
+            if (IsInvisibleOrControl(Rune.GetUnicodeCategory(rune)))
             {
                 return true;
             }

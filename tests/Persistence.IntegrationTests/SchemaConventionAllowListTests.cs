@@ -77,6 +77,7 @@ public sealed class SchemaConventionAllowListTests
         ("public.manual_run_case", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.manual_result", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.generated_script_step", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.manual_evidence_revision", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
     ];
 
     [Fact]

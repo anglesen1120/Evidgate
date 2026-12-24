@@ -59,6 +59,26 @@ describe('releaseFromDetail', () => {
     ]);
   });
 
+  it('carries the declared label and reads every omitted member as null', () => {
+    const view = releaseFromDetail(
+      release({
+        components: [
+          { component_key: 'api', label: 'build 42' },
+          { component_key: 'web', digest: `sha256:${'2'.repeat(64)}` },
+        ],
+      }),
+    );
+    expect(view.components).toEqual([
+      { componentKey: 'api', label: 'build 42', digest: null, environmentRevisionId: null },
+      {
+        componentKey: 'web',
+        label: null,
+        digest: `sha256:${'2'.repeat(64)}`,
+        environmentRevisionId: null,
+      },
+    ]);
+  });
+
   it('keeps every binding row as served, for any run, without narrowing or dropping one', () => {
     const view = releaseFromDetail(release());
     expect(view.boundRuns).toEqual([

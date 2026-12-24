@@ -347,6 +347,10 @@ public static partial class IsolationRouteCases
                 $"/v1/projects/{bp.Id}/manual-runs?limit=1", "run_id",
                 runner => runner.OwnerIdsAsync("select id::text from public.manual_run where project_id = @org", bp.Id),
                 aAdmin, $"/v1/projects/{ap.Id}/manual-runs?limit=1"));
+            walks.Add(new(Get("/v1/projects/{p}/generated-scripts"), $"org B project {bp.Slug} generated scripts", bAdmin,
+                $"/v1/projects/{bp.Id}/generated-scripts?limit=1", "script_id",
+                runner => runner.OwnerIdsAsync("select id::text from public.generated_script where project_id = @org", bp.Id),
+                aAdmin, $"/v1/projects/{ap.Id}/generated-scripts?limit=1"));
             // The run-create case below is a positive control: it proves that org B's own
             // `POST /v1/projects/{p}/runs` is accepted, so org B's first project can hold one run more than the
             // seed recorded, and whether it does depends on which test of the suite runs first (nothing resets
@@ -1277,6 +1281,9 @@ public static partial class IsolationRouteCases
 
         // Custom role profiles and the read-only platform role prompt templates.
         .. RoleProfileCases(),
+
+        // The generated script context, register, list and detail routes.
+        .. GeneratedScriptCases(),
     ];
 
     // ---------------------------------------------------------------------------------------------------- helpers

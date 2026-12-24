@@ -112,7 +112,7 @@ internal sealed partial class TenantRowFactory
                 && !requiredIntakeNode
                 && !requiredLinkItem
                 && !requiredBugLinkCase
-                && !IsRequiredPinReference(table, foreignKey.Name)
+                && !IsRequiredByCheck(table, foreignKey.Name)
                 && ownColumns.Length > 0
                 && ownColumns.Any(column => !_schema.ColumnsOf(table).Single(c => string.Equals(c.Name, column, StringComparison.Ordinal)).NotNull))
             {
@@ -277,8 +277,7 @@ internal sealed partial class TenantRowFactory
 
         foreach (var column in _schema.ColumnsOf(table))
         {
-            // Nullable yet required: an open notification's recipient_email, and an unbound script step's reason.
-            var required = column.NotNull || (table, column.Name) is ("public.notification", "recipient_email") or ("public.generated_script_step", "reason");
+            var required = column.NotNull || IsRequiredColumnByCheck(table, column.Name);
             if (values.ContainsKey(column.Name) || !required || column.HasDefault || column.IsGenerated)
             {
                 continue;

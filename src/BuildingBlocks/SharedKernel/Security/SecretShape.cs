@@ -102,7 +102,17 @@ public static partial class SecretShape
     /// </summary>
     /// <param name="value">A string value.</param>
     /// <param name="match">Runs one named pattern against the trimmed value; may throw <see cref="RegexMatchTimeoutException"/>.</param>
-    internal static bool ValueLooksSecret(string value, Func<SecretPattern, string, bool> match)
+    internal static bool ValueLooksSecret(string value, Func<SecretPattern, string, bool> match) => Judge(value, match, generated: true);
+
+    /// <summary>
+    /// True when the value carries a known credential form: a vendor token prefix, a bearer or basic header, a private
+    /// key, a JWT, a URL with a password or a <c>token=</c>-style assignment. The long-random-string rule is left out, so
+    /// a field that names builds can hold a commit id or a dated build name. A pattern timeout fails closed.
+    /// </summary>
+    /// <param name="value">A string value.</param>
+    public static bool ValueHasCredentialForm(string value) => Judge(value, GeneratedMatch, generated: false);
+
+    private static bool Judge(string value, Func<SecretPattern, string, bool> match, bool generated)
     {
         ArgumentNullException.ThrowIfNull(value);
         ArgumentNullException.ThrowIfNull(match);
@@ -116,7 +126,7 @@ public static partial class SecretShape
         var running = SecretPattern.Jwt;
         try
         {
-            return Looks(trimmed, match, ref running);
+            return HasForm(trimmed, match, ref running) || (generated && LooksGenerated(trimmed, match, ref running));
         }
         catch (RegexMatchTimeoutException)
         {
@@ -131,7 +141,7 @@ public static partial class SecretShape
         return match(pattern, text);
     }
 
-    private static bool Looks(string trimmed, Func<SecretPattern, string, bool> match, ref SecretPattern running)
+    private static bool HasForm(string trimmed, Func<SecretPattern, string, bool> match, ref SecretPattern running)
     {
         if (trimmed.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
             || trimmed.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase)
@@ -162,7 +172,7 @@ public static partial class SecretShape
             }
         }
 
-        return LooksGenerated(trimmed, match, ref running);
+        return false;
     }
 
     private static bool LooksGenerated(string trimmed, Func<SecretPattern, string, bool> match, ref SecretPattern running)

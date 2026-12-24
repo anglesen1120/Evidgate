@@ -48,6 +48,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'checklist-items',
   'ci',
   'claim',
+  'close',
   'comparison',
   'complete',
   'confirm',
