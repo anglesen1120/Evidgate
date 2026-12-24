@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.Modules.Authoring.Domain;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -196,10 +197,10 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
         GeneratedScriptIdentityRules.Derive(
             world.Org, world.Project, caseId, versionNo, environmentKey, revisionHash, "// evidgate.script: x\n" + body).ScriptId;
 
-    private async Task<World> StartAsync()
+    private async Task<World> StartAsync(Action<IServiceCollection>? services = null)
     {
         var database = await _fixture.SharedDatabaseAsync();
-        var api = TenancyApiFactory.Ci(_fixture.AppConnectionString(database));
+        var api = TenancyApiFactory.Ci(_fixture.AppConnectionString(database), services: services);
         var client = api.CreateClient();
         var user = Guid.CreateVersion7();
         var org = await CreateOrgAsync(client, user, Unique.Slug("scripts"));

@@ -22,6 +22,9 @@ internal static class AuthoringGeneratedScriptEndpoints
     /// <summary>The register body cap: the schema's <c>x-max-bytes</c>.</summary>
     internal const int RegisterBodyCap = 1024 * 1024;
 
+    /// <summary>The approve body cap: one hash, so a few KiB is already generous.</summary>
+    internal const int ApproveBodyCap = 4 * 1024;
+
     /// <summary>The list default of the generated script page.</summary>
     internal const int DefaultListLimit = 20;
 
@@ -78,7 +81,7 @@ internal static class AuthoringGeneratedScriptEndpoints
             .WithSummary("The stored text of one generated script, never cached, with an ETag");
 
         group.MapPost("/projects/{p}/generated-scripts/{s}/approve", ApproveAsync)
-            .WithJsonBodyLimit()
+            .WithBodyLimit(ApproveBodyCap, handlerRefusesFirst: true)
             .Accepts<ApproveGeneratedScriptRequest>("application/json")
             .Produces<ApproveGeneratedScriptResponse>(StatusCodes.Status201Created)
             .Produces<ApproveGeneratedScriptResponse>(StatusCodes.Status200OK)
@@ -229,7 +232,7 @@ internal static class AuthoringGeneratedScriptEndpoints
         ArgumentNullException.ThrowIfNull(context);
         RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
 
-        var (body, readError) = await AuthoringEndpointSupport.ReadBodyAsync(context, cancellationToken).ConfigureAwait(false);
+        var (body, readError) = await AuthoringEndpointSupport.ReadBodyAsync(context, ApproveBodyCap, cancellationToken).ConfigureAwait(false);
         if (readError is not null)
         {
             return Result.Failure<ApproveGeneratedScriptResponse>(readError);

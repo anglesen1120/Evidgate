@@ -57,7 +57,7 @@ internal static class AuthoringRequestScope
     internal static Error? IfMatchVersion(string? rawHeader, out int version)
     {
         version = 0;
-        var raw = Unquote(rawHeader).Trim();
+        var raw = Unquote(rawHeader);
 
         if (raw.Length == 0)
         {
@@ -73,7 +73,9 @@ internal static class AuthoringRequestScope
                 [new ErrorDetail("/If-Match", "invalid")]);
     }
 
-    private static string Unquote(string? raw)
+    /// <summary>Strips a weak prefix and the surrounding quotes from an <c>If-Match</c> value.</summary>
+    /// <param name="raw">The raw header value.</param>
+    internal static string Unquote(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
