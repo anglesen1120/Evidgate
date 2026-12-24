@@ -120,7 +120,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         var approved = await SeedApprovedCaseWithEnvironmentAsync(world);
         var script = await RegisterBoundScriptAsync(world, approved, "if-match-forms");
 
-        foreach (var raw in new[] { "\"abc\"", "\"0\"", "\"1.5\"", "W/\"-1\"" })
+        foreach (var raw in new[] { "\"abc\"", "\"0\"", "\"1.5\"", "W/\"-1\"", "\" 1 \"" })
         {
             var answer = await ApproveAsync(world, script.ScriptId, script.ContentHash, ifMatch: raw);
             await AssertErrorAsync(world, answer, HttpStatusCode.UnprocessableEntity, "request_invalid", "/If-Match", "invalid");
