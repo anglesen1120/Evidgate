@@ -172,6 +172,9 @@ test.describe('the last admin cannot be demoted: the server refuses in its own w
       await option.click();
       await expect(option).not.toBeChecked();
       await dialog.locator('[data-members-submit]').click();
+      // Removing a role is confirmed before anything is sent.
+      await expect(dialog.locator('#members-edit-confirm')).toBeVisible();
+      await dialog.locator('[data-members-submit]').click();
 
       await expectRefusal(
         dialog.locator('[data-members-error]'),
@@ -296,6 +299,8 @@ test.describe('a granted change followed by a refused one is reported as both', 
       await revoked.click();
       await expect(revoked).not.toBeChecked();
 
+      await dialog.locator('[data-members-submit]').click();
+      await expect(dialog.locator('#members-edit-confirm')).toBeVisible();
       await dialog.locator('[data-members-submit]').click();
 
       await expectRefusal(

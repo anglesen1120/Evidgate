@@ -1,22 +1,39 @@
-<app-page-header [title]="copy.title" [description]="copy.description">
+<app-page-header [title]="copy.title" [description]="copy.description" [icon]="'navGrid'">
   @if (orgName(); as name) {
     <p pageHeaderContext class="m-0 text-sm text-muted-foreground wrap-anywhere">
       <bdi>{{ name }}</bdi>
     </p>
   }
   @if (store.permitted()) {
-    <button
-      appPageHeaderActions
-      hlmBtn
-      data-usage-refresh
-      type="button"
-      [variant]="'outline'"
-      class="min-h-(--eg-control-touch) whitespace-normal"
-      [attr.aria-disabled]="store.loading() || !store.retryReady()"
-      (click)="store.refresh()"
-    >
-      {{ copy.refresh }}
-    </button>
+    <div appPageHeaderActions class="grid min-w-0 justify-items-start gap-1 sm:justify-items-end">
+      <!-- A server wait disables the control and says why; a read in flight keeps its focus. -->
+      <button
+        #refreshButton
+        hlmBtn
+        data-usage-refresh
+        type="button"
+        [variant]="'outline'"
+        class="min-h-(--eg-control-touch) whitespace-normal"
+        [disabled]="!store.retryReady()"
+        [attr.aria-disabled]="store.retryReady() && store.loading()"
+        [attr.aria-busy]="store.loading()"
+        [attr.aria-describedby]="store.retryReady() ? null : 'usage-refresh-wait'"
+        (click)="refresh()"
+      >
+        {{ copy.refresh }}
+      </button>
+      @if (!store.retryReady()) {
+        <p
+          #refreshWait
+          id="usage-refresh-wait"
+          tabindex="-1"
+          class="m-0 text-xs text-muted-foreground"
+          data-usage-refresh-wait
+        >
+          {{ copy.refreshWait }}
+        </p>
+      }
+    </div>
   }
 </app-page-header>
 

@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { PolicyRevisionDto } from '@evidgate/sdk';
 import {
+  confirm,
   conflict,
   configurePublishDialog,
   edit,
@@ -34,7 +35,7 @@ describe('PublishDialogComponent conflict comparison', () => {
     });
     const { fixture, root, textarea, submit } = await render();
     edit(textarea, JSON.stringify({ flaky_budget: 1, late_window_minutes: 15 }, null, 2));
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
     expect(store.loadBody).toHaveBeenLastCalledWith('current-head');
     const fields = [...shared.querySelectorAll('.field')];
@@ -67,7 +68,7 @@ describe('PublishDialogComponent conflict comparison', () => {
       currentRevisionId: 'current-head',
     });
     const { fixture, root, submit } = await render();
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
     expect(store.loadBody).toHaveBeenLastCalledWith('current-head');
     const fields = [...shared.querySelectorAll('.field')];
@@ -93,7 +94,7 @@ describe('PublishDialogComponent conflict comparison', () => {
     });
     const { fixture, root, textarea, submit } = await render();
     edit(textarea, '{}');
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
     expect([...shared.querySelectorAll('.field')]).toHaveLength(100);
   });
@@ -110,7 +111,7 @@ describe('PublishDialogComponent conflict comparison', () => {
     });
     const { fixture, root, textarea, submit } = await render();
     edit(textarea, JSON.stringify({ required_suites: ['checkout'] }));
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
     const fields = [...shared.querySelectorAll('.field')];
     expect(fields).toHaveLength(2);
@@ -128,7 +129,7 @@ describe('PublishDialogComponent conflict comparison', () => {
       currentRevisionId: 'current-head',
     });
     const { fixture, root, submit } = await render();
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
     expect([...shared.querySelectorAll('.field')]).toHaveLength(1);
     expect(store.publish).toHaveBeenCalledTimes(1);

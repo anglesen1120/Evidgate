@@ -22,11 +22,15 @@ import { createIntent, type Intent } from '../../../core/http/intent';
 import { SessionStore } from '../../../core/session/session.store';
 import { RetryAfterComponent } from '../../../shared/ui/conflict/retry-after.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
+import { SettingsRequestIdComponent } from '../settings-request-id.component';
 import { MEMBERS_COPY } from './member-list.component';
 import { memberRoleLabel } from './member-role-label';
+import { RoleChangeSummaryComponent } from './role-change-summary.component';
 import { MembersStore, type MutationState, type RoleChange } from './members.store';
 
 type RoleOperation = Pick<RoleChange, 'kind' | 'roleId'>;
+/** `confirm` asks before roles are taken away; `discard` asks before a draft is lost. */
+type Step = 'edit' | 'confirm' | 'discard';
 
 @Component({
   selector: 'app-edit-roles-dialog',
@@ -37,6 +41,8 @@ type RoleOperation = Pick<RoleChange, 'kind' | 'roleId'>;
     HlmButton,
     HlmAlertImports,
     RetryAfterComponent,
+    RoleChangeSummaryComponent,
+    SettingsRequestIdComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -96,6 +102,17 @@ type RoleOperation = Pick<RoleChange, 'kind' | 'roleId'>;
           @if (store.roles().length === 0) {
             <p>{{ copy.rolesUnavailableEdit }}</p>
           }
+          @if (adds().length || removes().length) {
+            <app-role-change-summary
+              [adds]="adds()"
+              [removes]="removes()"
+              [confirming]="stage() === 'confirm'"
+            />
+          } @else if (unchanged()) {
+            <p id="members-edit-unchanged" class="text-muted-foreground">
+              <span i18n="@@settings.members.no-role-changes">No changes to save yet.</span>
+            </p>
+          }
           <p>{{ copy.authority }}</p>
           @if (store.editState().error; as error) {
             <div
@@ -138,13 +155,14 @@ type RoleOperation = Pick<RoleChange, 'kind' | 'roleId'>;
                 </div>
               }
             </div>
+            <app-settings-request-id [error]="error" />
             @if (error.kind === 'rate_limited' || error.kind === 'unavailable') {
               <app-retry-after
                 [kind]="error.kind"
                 [retryAfterSeconds]="error.retryAfterSeconds"
                 [retryEligible]="retryReady() && error.retryable && canSave()"
                 [busy]="busy()"
-                [code]="error.code"
+                [code]="null"
                 [requestId]="error.requestId"
                 (retry)="submit()"
               />
@@ -152,26 +170,69 @@ type RoleOperation = Pick<RoleChange, 'kind' | 'roleId'>;
           }
         </div>
         <footer hlmDialogFooter class="mt-4">
+          @if (stage() === 'discard') {
+            <p id="members-edit-discard" class="me-auto self-center" role="status">
+              <span i18n="@@settings.members.discard-prompt">Discard unsaved role changes?</span>
+            </p>
+          }
           <button
             hlmBtn
             [variant]="'outline'"
-            #cancelButton
             type="button"
+            data-members-secondary
             [disabled]="busy()"
-            (click)="requestClose()"
+            [attr.aria-describedby]="stage() === 'discard' ? 'members-edit-discard' : null"
+            (click)="secondary()"
           >
-            {{ copy.cancel }}
+            @switch (stage()) {
+              @case ('confirm') {
+                <ng-container i18n="@@settings.members.back">Back</ng-container>
+              }
+              @case ('discard') {
+                <ng-container i18n="@@settings.members.keep-editing">Keep editing</ng-container>
+              }
+              @default {
+                {{ copy.cancel }}
+              }
+            }
           </button>
-          <button
-            hlmBtn
-            [variant]="'default'"
-            type="button"
-            data-members-submit
-            [disabled]="!canSave()"
-            (click)="submit()"
-          >
-            {{ busy() ? copy.saving : copy.save }}
-          </button>
+          @if (stage() === 'discard') {
+            <button
+              hlmBtn
+              [variant]="'destructive'"
+              type="button"
+              data-members-discard
+              (click)="discard()"
+            >
+              <ng-container i18n="@@settings.members.discard">Discard changes</ng-container>
+            </button>
+          } @else {
+            <button
+              hlmBtn
+              [variant]="stage() === 'confirm' ? 'destructive' : 'default'"
+              type="button"
+              data-members-submit
+              [disabled]="!canSave()"
+              [attr.aria-describedby]="
+                stage() === 'confirm'
+                  ? 'members-edit-confirm'
+                  : unchanged()
+                    ? 'members-edit-unchanged'
+                    : null
+              "
+              (click)="submit($event)"
+            >
+              @if (busy()) {
+                {{ copy.saving }}
+              } @else if (stage() === 'confirm') {
+                <ng-container i18n="@@settings.members.remove-and-save"
+                  >Remove roles and save</ng-container
+                >
+              } @else {
+                {{ copy.save }}
+              }
+            </button>
+          }
         </footer>
       </hlm-dialog-content>
     </hlm-dialog>
@@ -213,6 +274,20 @@ export class EditRolesDialogComponent {
         .map((role): RoleOperation => ({ kind: 'revoke', roleId: role.id })),
     ];
   });
+  protected readonly adds = computed(() => this.roleNames('grant'));
+  protected readonly removes = computed(() => this.roleNames('revoke'));
+  private readonly step = signal<Step>('edit');
+  /** A confirmation only stands while there is still a role to take away. */
+  protected readonly stage = computed<Step>(() =>
+    this.step() === 'confirm' && this.removes().length === 0 ? 'edit' : this.step(),
+  );
+  protected readonly unchanged = computed(
+    () =>
+      !this.busy() &&
+      this.session.has('membership:write') &&
+      this.store.roles().length > 0 &&
+      this.diff().length === 0,
+  );
   protected readonly canSave = computed(
     () =>
       !this.busy() &&
@@ -277,6 +352,7 @@ export class EditRolesDialogComponent {
     );
     this.intents.clear();
     this.attempted.set([]);
+    this.step.set('edit');
     this.store.resetMutations();
     this.opened.set(true);
   }
@@ -291,12 +367,18 @@ export class EditRolesDialogComponent {
   }
 
   /**
-   * The user's own cancel (footer Cancel). Refused while a save is in flight, so the attempt
-   * finishes inside its own dialog and no reopened one can race it against the row it replaces.
+   * The user's own cancel: Cancel, Back or Keep editing. Refused while a save is in flight, so the
+   * attempt finishes inside its own dialog; a changed draft is only dropped after a second answer.
    */
-  protected requestClose(): void {
+  protected secondary(): void {
     if (this.busy()) return;
-    this.close();
+    if (this.stage() !== 'edit') this.moveTo('edit');
+    else if (this.diff().length > 0) this.moveTo('discard');
+    else this.close();
+  }
+
+  protected discard(): void {
+    if (!this.busy()) this.close();
   }
 
   /** The close itself, also used when the component is destroyed and nothing can be in flight. */
@@ -308,11 +390,22 @@ export class EditRolesDialogComponent {
     this.opener = null;
   }
 
-  /** Escape is a cancel only while no save is in flight; otherwise the dialog stays put. */
+  /** Escape answers like Cancel; it never drops a changed draft in one press. */
   protected cancel(event: Event): void {
     event.preventDefault();
-    if (this.busy()) return;
-    this.close();
+    this.secondary();
+  }
+
+  /** Changing step keeps focus on the safe control, which is never the one that sends. */
+  private moveTo(step: Step): void {
+    this.step.set(step);
+    afterNextRender(
+      () =>
+        this.dialog()
+          ?.nativeElement.querySelector<HTMLElement>('[data-members-secondary]')
+          ?.focus(),
+      { injector: this.injector },
+    );
   }
 
   protected toggle(roleId: string, checked: boolean): void {
@@ -321,10 +414,17 @@ export class EditRolesDialogComponent {
     if (checked) selected.add(roleId);
     else selected.delete(roleId);
     this.selected.set(selected);
+    this.step.set('edit');
   }
 
   protected operationKey(change: RoleOperation): string {
     return `${change.kind}:${change.roleId}`;
+  }
+
+  private roleNames(kind: RoleOperation['kind']): readonly string[] {
+    return this.diff()
+      .filter((change) => change.kind === kind)
+      .map((change) => this.roleName(change.roleId));
   }
 
   protected roleName(roleId: string): string {
@@ -332,9 +432,12 @@ export class EditRolesDialogComponent {
     return role ? memberRoleLabel(role) : roleId;
   }
 
-  protected async submit(): Promise<void> {
+  protected async submit(event?: MouseEvent): Promise<void> {
     const member = this.member();
     if (!this.opened() || !this.viewport.allowsMutation() || !member || !this.canSave()) return;
+    if (this.stage() !== 'confirm') {
+      if (this.removes().length > 0) return this.moveTo('confirm');
+    } else if (event && event.detail > 1) return; // The second half of a double click.
     const changes = this.diff().map((change): RoleChange => {
       const key = this.operationKey(change);
       let intent = this.intents.get(key);
@@ -364,6 +467,7 @@ export class EditRolesDialogComponent {
         if (!remaining.has(key) || applied.has(key)) this.intents.delete(key);
       }
       if (success) this.close();
+      else this.step.set('edit'); // The refusal is answered by changing the draft.
     }
     if (success) this.completed.emit();
   }

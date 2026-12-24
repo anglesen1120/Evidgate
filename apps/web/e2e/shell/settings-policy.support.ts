@@ -206,6 +206,13 @@ export async function openPublish(page: Page, seed: string = SEED): Promise<Loca
   return dialog;
 }
 
+/** Ticks the dialog's acknowledgement (a new draft clears it) and publishes. */
+export async function submitPublish(dialog: Locator): Promise<void> {
+  const consent = dialog.locator('#policy-publish-consent');
+  if ((await consent.getAttribute('aria-checked')) !== 'true') await consent.click();
+  await dialog.locator(SUBMIT).click();
+}
+
 export async function expectRevisionSelection(
   page: Page,
   id: string,

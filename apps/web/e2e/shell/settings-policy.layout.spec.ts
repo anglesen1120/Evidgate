@@ -10,10 +10,12 @@ import { HEAD_ID, PAGE, visit } from './settings-policy.support';
 
 const LABELS = {
   en: [
+    { visible: 'Values', accessible: 'Values' },
     { visible: 'Compare', accessible: 'Compare revisions' },
     { visible: 'Activation', accessible: 'Activation' },
   ],
   vi: [
+    { visible: 'Giá trị', accessible: 'Giá trị' },
     { visible: 'So sánh', accessible: 'So sánh các phiên bản' },
     { visible: 'Kích hoạt', accessible: 'Kích hoạt' },
   ],
@@ -43,10 +45,11 @@ for (const locale of LOCALES) {
       const dialog = page.locator('[data-policy-view-dialog]');
       await expect(dialog).toHaveCSS(
         'width',
-        `${Math.min(width < 600 ? width : width - 32, 1024)}px`,
+        `${Math.min(width < 600 ? width : width - 32, 760)}px`,
       );
       const fields = dialog.locator('[data-policy-selected-metadata] dl');
-      await expectFieldColumns(fields, width === 360 ? 1 : width === 768 ? 2 : 3);
+      // The record is a ledger: one full-width row per field at every width.
+      await expectFieldColumns(fields, 1);
       const id = fields.locator('div').first();
       expect((await id.boundingBox())?.width).toBeCloseTo(
         await fields.evaluate((el) => {
@@ -85,7 +88,7 @@ for (const locale of LOCALES) {
         await visit(page, locale);
         await page.evaluate(() => document.fonts.ready);
         const tabs = page.locator(`${PAGE} hlm-tabs-list [role="tab"]`);
-        await expect(tabs).toHaveCount(2);
+        await expect(tabs).toHaveCount(3);
         for (const [index, label] of LABELS[locale].entries()) {
           const tab = tabs.nth(index);
           await expect(tab).toHaveText(label.visible);

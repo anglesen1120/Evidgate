@@ -63,7 +63,7 @@ class AuditPagingHarness extends ComponentHarness {
 class AuditDialogHarness extends ComponentHarness {
   static hostSelector = '[data-audit-dialog]';
   readonly close = this.locatorFor('button[hlmDialogClose]');
-  readonly action = this.locatorFor('[hlmDialogDescription] bdi');
+  readonly action = this.locatorFor('[data-audit-dialog-action] bdi');
   readonly time = this.locatorFor('app-absolute-time');
 }
 
@@ -94,7 +94,10 @@ describe('AuditPage boundary browsing and export scope', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: AuditDataService, useValue: { list } },
-        { provide: SessionStore, useValue: { currentOrg: org } },
+        {
+          provide: SessionStore,
+          useValue: { currentOrg: org, projects: () => [], has: () => false },
+        },
         {
           provide: Router,
           useValue: {

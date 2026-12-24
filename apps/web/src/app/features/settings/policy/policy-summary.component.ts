@@ -7,8 +7,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  afterRenderEffect,
   computed,
-  effect,
   input,
   output,
   viewChild,
@@ -16,6 +16,7 @@ import {
 import type { PolicyActivationStateDto, PolicyRevisionSummaryDto } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
+import { ErrorReferenceComponent } from '../error-reference.component';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { PolicyModeChipComponent } from './policy-mode-chip.component';
@@ -30,6 +31,7 @@ import type { PolicyReadView } from './policy-reads';
     PolicyModeChipComponent,
     AbsoluteTimeComponent,
     CopyableIdentifierComponent,
+    ErrorReferenceComponent,
   ],
   host: { class: 'block min-w-0' },
   template: `
@@ -125,12 +127,21 @@ import type { PolicyReadView } from './policy-reads';
               <p>
                 <code>{{ failure.code }}</code> {{ failure.message }}
               </p>
+              <app-error-reference [error]="failure" />
             }
             @if (waiting()) {
-              <p class="text-muted-foreground" data-policy-reads-waiting>{{ copy.waiting }}</p>
+              <p
+                #waitingMessage
+                id="policy-reads-waiting"
+                tabindex="-1"
+                class="text-muted-foreground"
+                data-policy-reads-waiting
+              >
+                {{ copy.waiting }}
+              </p>
             }
-            <!-- aria-disabled, never disabled: a disabled button drops focus to body, and this
-                 control must stay focusable across the retry it started. -->
+            <!-- A server wait disables the control and focus moves to the sentence that says why.
+                 A read in flight only marks it aria-disabled, so the press keeps its focus. -->
             <button
               #retryButton
               hlmBtn
@@ -138,7 +149,9 @@ import type { PolicyReadView } from './policy-reads';
               class="whitespace-normal"
               type="button"
               data-policy-reads-retry
-              [attr.aria-disabled]="blocked()"
+              [disabled]="waiting()"
+              [attr.aria-disabled]="!waiting() && busy()"
+              [attr.aria-describedby]="waiting() ? 'policy-reads-waiting' : null"
               [attr.aria-busy]="busy()"
               (click)="requestRetry()"
             >
@@ -165,30 +178,42 @@ export class PolicySummaryComponent {
 
   protected readonly subsectionSize = 'subsection' as const;
   private readonly retryButton = viewChild<ElementRef<HTMLButtonElement>>('retryButton');
+  private readonly waitingMessage = viewChild<ElementRef<HTMLElement>>('waitingMessage');
   /** Set by a press of the retry control: the next failure hands the focus back to it. */
   private retryOwnedFocus = false;
 
   constructor() {
-    // The control is on screen while a retry runs, so it normally keeps focus on its own. If the
-    // region is ever rebuilt, the focus a press gave it must come back to it, never fall to `body`.
-    effect(() => {
+    // Runs after the DOM is updated, so the control that takes the focus is already there.
+    afterRenderEffect(() => {
+      // Read before the plain flag below, or an early return would leave the effect untracked.
+      const waiting = this.waiting();
+      const busy = this.busy();
+      const failed = this.readFailed() || this.blocked();
       if (!this.retryOwnedFocus) {
         return;
       }
-      if (!this.readFailed() && !this.blocked()) {
+      if (!failed) {
         // The retry succeeded and the region is gone: no failure is left to hand the focus to.
         this.retryOwnedFocus = false;
         return;
       }
-      if (this.blocked()) {
+      const button = this.retryButton()?.nativeElement;
+      const message = this.waitingMessage()?.nativeElement;
+      if (waiting) {
+        this.moveFocus(message, button);
         return;
       }
-      const button = this.retryButton()?.nativeElement;
-      if (button !== undefined) {
+      if (!busy && button !== undefined) {
         this.retryOwnedFocus = false;
-        button.focus();
+        this.moveFocus(button, message);
       }
     });
+  }
+
+  /** Focus follows the control only while nothing else has taken it. */
+  private moveFocus(target: HTMLElement | undefined, from: HTMLElement | undefined): void {
+    const active = document.activeElement;
+    if (active === null || active === document.body || active === from) target?.focus();
   }
 
   protected readonly activationRevisionId = computed(

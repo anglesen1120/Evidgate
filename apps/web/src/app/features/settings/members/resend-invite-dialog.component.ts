@@ -21,12 +21,14 @@ import { RetryAfterComponent } from '../../../shared/ui/conflict/retry-after.com
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { RevealSlot } from '../../../shared/ui/reveal/one-time-reveal.slot';
 import { InviteRevealComponent } from './invite-reveal.component';
+import { SettingsRequestIdComponent } from '../settings-request-id.component';
 import { MEMBERS_COPY } from './member-list.component';
 import { MembersStore } from './members.store';
 
 @Component({
   selector: 'app-resend-invite-dialog',
   imports: [
+    SettingsRequestIdComponent,
     HlmDialogImports,
     HlmButton,
     HlmAlertImports,
@@ -75,13 +77,14 @@ import { MembersStore } from './members.store';
                 <p>{{ error.message }}</p>
                 <code data-members-error-code>{{ error.code }}</code>
               </div>
+              <app-settings-request-id [error]="error" />
               @if (error.kind === 'rate_limited' || error.kind === 'unavailable') {
                 <app-retry-after
                   [kind]="error.kind"
                   [retryAfterSeconds]="error.retryAfterSeconds"
                   [retryEligible]="retryReady() && error.retryable"
                   [busy]="busy()"
-                  [code]="error.code"
+                  [code]="null"
                   [requestId]="error.requestId"
                   (retry)="submit()"
                 />

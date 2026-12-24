@@ -276,7 +276,8 @@ test.describe('AC8: the support-access chip marks exactly the flagged rows', () 
       );
       await expectAuditReady(page);
 
-      // From the dialog heading, Request Copy and Support access are the first two stops.
+      // From the dialog heading, Tab follows the rows: actor, object and request Copy, then
+      // Support access; focus never leaves the dialog.
       for (const row of FLAGGED_ROWS) {
         const record = page.locator(AUDIT_ROWS, {
           has: page.locator(`time[datetime="${row.created_at}"]`),
@@ -286,10 +287,13 @@ test.describe('AC8: the support-access chip marks exactly the flagged rows', () 
         await page.keyboard.press('Enter');
         const details = page.getByRole('dialog');
         await expect(details).toBeVisible();
-        await page.keyboard.press('Tab');
-        const requestCopy = details.locator('app-copyable-identifier').first().getByRole('button');
-        await expect(requestCopy).toHaveCount(1);
-        await expect(requestCopy).toBeFocused();
+        const copies = details.locator('dl app-copyable-identifier').getByRole('button');
+        const ids = [row.actor_id, row.object_id, row.request_id].filter(Boolean);
+        await expect(copies).toHaveCount(ids.length);
+        for (let stop = 0; stop < ids.length; stop++) {
+          await page.keyboard.press('Tab');
+          await expect(copies.nth(stop)).toBeFocused();
+        }
         await page.keyboard.press('Tab');
         const chip = page.getByRole('dialog').locator('.support-access');
         await expect(chip).toBeFocused();
@@ -306,6 +310,18 @@ test.describe('AC8: the support-access chip marks exactly the flagged rows', () 
         await page.keyboard.press('Escape');
         await expect(tooltip).not.toBeVisible();
         await expect(chip).toBeFocused();
+        // A full turn of the dialog's Tab ring stays inside it and returns to the chip.
+        const stops = await details.locator('button:not([disabled]), a[href]').count();
+        for (let stop = 0; stop < stops; stop++) {
+          await page.keyboard.press('Tab');
+          expect(await details.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(
+            true,
+          );
+        }
+        await expect(chip).toBeFocused();
+        await expect(tooltip).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(tooltip).not.toBeVisible();
         await page.keyboard.press('Escape');
         await expect(trigger).toBeFocused();
       }
@@ -410,14 +426,9 @@ test.describe('at 360px the page does not scroll sideways', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+    // The card header already titles the list: the caption names the table for assistive tech only.
     const caption = page.locator('app-audit-table app-data-table > .caption');
-    await expect(caption).toBeVisible();
-    await expect(records).toHaveAccessibleName((await caption.innerText()).trim());
-    const captionBox = await caption.boundingBox();
-    const tableBox = await page.locator('app-audit-table app-data-table').boundingBox();
-    if (captionBox === null || tableBox === null)
-      throw new Error('audit caption or records have no box');
-    expect(captionBox.width).toBeCloseTo(tableBox.width, 0);
+    await expect(records).toHaveAccessibleName(((await caption.textContent()) ?? '').trim());
     for (const record of await records.getByRole('listitem').all()) {
       const terms = record.locator(':scope > dl > .eg-table-fact > dt');
       expect(await terms.count()).toBeGreaterThan(0);

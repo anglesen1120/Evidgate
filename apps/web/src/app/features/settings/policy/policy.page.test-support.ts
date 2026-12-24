@@ -35,8 +35,8 @@ const head: PolicyRevisionSummaryDto = revision;
 
 export class PolicyOverviewHarness extends ComponentHarness {
   static hostSelector = 'app-policy-page';
-  readonly mode = this.locatorForOptional('[data-overview-mode] dd');
-  readonly head = this.locatorForOptional('[data-overview-head] dd');
+  readonly mode = this.locatorForOptional('[data-overview-mode]');
+  readonly head = this.locatorForOptional('[data-overview-head]');
   readonly activeNumber = this.locatorForOptional('[data-overview-active] app-number-value');
   readonly more = this.locatorFor('[data-page="next"]');
   readonly viewRevision = this.locatorFor('[data-policy-view]');

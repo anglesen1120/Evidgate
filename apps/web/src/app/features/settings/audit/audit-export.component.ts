@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { HlmAlertImports } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
+import { AuditFailureComponent, retryAfterReady } from './audit-failure.component';
 import { AuditStore } from './audit.store';
 import { AUDIT_ACTOR_TYPE_LABELS } from './actor-type-labels';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
@@ -21,7 +22,7 @@ function revokeDeferred(url: string): void {
 
 @Component({
   selector: 'app-audit-export',
-  imports: [HlmAlertImports, HlmButton, AbsoluteTimeComponent],
+  imports: [HlmAlertImports, HlmButton, AbsoluteTimeComponent, AuditFailureComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'contents',
@@ -29,60 +30,79 @@ function revokeDeferred(url: string): void {
   },
   template: `
     <div class="contents" [attr.aria-busy]="running()">
-      <button
-        type="button"
-        hlmBtn
-        class="w-fit max-w-full whitespace-normal @xl:col-start-2 @xl:row-start-1"
-        data-audit-export
-        [disabled]="running() || !orgId() || hasDraftChanges()"
-        [attr.aria-describedby]="
-          hasDraftChanges() ? 'audit-export-draft-hint' : 'audit-export-scope-title'
-        "
-        (click)="download()"
+      <div
+        class="flex min-w-0 flex-wrap items-center gap-2 @xl:col-start-2 @xl:row-start-1"
+        data-audit-actions
       >
-        {{ copy.export }}
-      </button>
-      <section aria-labelledby="audit-export-scope-title" class="col-span-full grid min-w-0 gap-1">
-        <p id="audit-export-scope-title" class="m-0 text-xs font-semibold">{{ copy.scope }}</p>
+        <ng-content />
+        <button
+          type="button"
+          hlmBtn
+          class="w-fit max-w-full whitespace-normal"
+          data-audit-export
+          [disabled]="running() || !orgId() || hasDraftChanges()"
+          [attr.aria-describedby]="
+            hasDraftChanges() ? 'audit-export-draft-hint' : 'audit-export-scope-title'
+          "
+          (click)="download()"
+        >
+          {{ copy.export }}
+        </button>
+      </div>
+      <section
+        aria-labelledby="audit-export-scope-title"
+        class="col-span-full flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"
+      >
+        <p id="audit-export-scope-title" class="m-0 font-semibold">{{ copy.scope }}</p>
         <dl
-          class="m-0 flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs [&>div]:flex [&>div]:min-w-0 [&>div]:flex-wrap [&>div]:gap-x-1 [&_dt]:after:content-[':']"
+          class="m-0 flex min-w-0 flex-wrap gap-x-3 gap-y-1 [&>div]:flex [&>div]:min-w-0 [&>div]:flex-wrap [&>div]:gap-x-1 [&_dt:not(.sr-only)]:after:content-[':']"
         >
           <div>
-            <dt class="text-muted-foreground">{{ copy.organization }}</dt>
-            <dd class="m-0">{{ orgId() }}</dd>
+            <dt class="sr-only">{{ copy.organization }}</dt>
+            <dd class="m-0 text-foreground">{{ orgName() }}</dd>
           </div>
-          <div>
-            <dt class="text-muted-foreground">{{ copy.actor }}</dt>
-            <dd class="m-0">{{ appliedActor() }}</dd>
-          </div>
-          <div>
-            <dt class="text-muted-foreground">{{ copy.action }}</dt>
-            <dd class="m-0">{{ store.filters().action || copy.any }}</dd>
-          </div>
-          <div>
-            <dt class="text-muted-foreground">{{ copy.object }}</dt>
-            <dd class="m-0">{{ store.filters().objectType || copy.any }}</dd>
-          </div>
-          <div>
-            <dt class="text-muted-foreground">{{ copy.from }}</dt>
-            <dd class="m-0">
-              @if (store.filters().from; as from) {
-                <app-absolute-time [value]="from" />
-              } @else {
-                {{ copy.unbounded }}
-              }
-            </dd>
-          </div>
-          <div>
-            <dt class="text-muted-foreground">{{ copy.to }}</dt>
-            <dd class="m-0">
-              @if (store.filters().to; as to) {
-                <app-absolute-time [value]="to" />
-              } @else {
-                {{ copy.unbounded }}
-              }
-            </dd>
-          </div>
+          @if (projectName(); as project) {
+            <div>
+              <dt>{{ copy.project }}</dt>
+              <dd class="m-0 text-foreground">{{ project }}</dd>
+            </div>
+          }
+          @if (appliedActor(); as actor) {
+            <div>
+              <dt>{{ copy.actor }}</dt>
+              <dd class="m-0 text-foreground">{{ actor }}</dd>
+            </div>
+          }
+          @if (store.filters().action; as action) {
+            <div>
+              <dt>{{ copy.action }}</dt>
+              <dd class="m-0 text-foreground">{{ action }}</dd>
+            </div>
+          }
+          @if (store.filters().objectType; as objectType) {
+            <div>
+              <dt>{{ copy.object }}</dt>
+              <dd class="m-0 text-foreground">{{ objectType }}</dd>
+            </div>
+          }
+          @if (store.filters().from; as from) {
+            <div>
+              <dt>{{ copy.from }}</dt>
+              <dd class="m-0 text-foreground"><app-absolute-time [value]="from" /></dd>
+            </div>
+          }
+          @if (store.filters().to; as to) {
+            <div>
+              <dt>{{ copy.to }}</dt>
+              <dd class="m-0 text-foreground"><app-absolute-time [value]="to" /></dd>
+            </div>
+          }
+          @if (!store.filters().from && !store.filters().to) {
+            <div>
+              <dt class="sr-only">{{ copy.timeRange }}</dt>
+              <dd class="m-0">{{ copy.unbounded }}</dd>
+            </div>
+          }
         </dl>
       </section>
       @if (hasDraftChanges()) {
@@ -97,7 +117,12 @@ function revokeDeferred(url: string): void {
       <div class="col-span-full empty:sr-only" [attr.aria-live]="'polite'" aria-atomic="true">
         @if (store.exportState(); as state) {
           @if (state.phase === 'running') {
-            <p role="status">{{ progress(state.rows) }}</p>
+            <p
+              hlmAlert
+              class="bg-muted text-muted-foreground"
+              role="status"
+              [textContent]="progress(state.rows)"
+            ></p>
           }
           @if (state.phase === 'done') {
             @if (state.capped) {
@@ -110,36 +135,25 @@ function revokeDeferred(url: string): void {
                 {{ cappedMessage(state.rows) }}
               </p>
             } @else {
-              <p role="status" data-audit-export-done>{{ completed(state.rows) }}</p>
+              <p
+                hlmAlert
+                class="bg-muted text-muted-foreground"
+                role="status"
+                data-audit-export-done
+                [textContent]="completed(state.rows)"
+              ></p>
             }
           }
         }
       </div>
-      @if (store.exportState(); as state) {
-        @if (state.phase === 'failed') {
-          <div
-            hlmAlert
-            [variant]="'destructive'"
-            class="col-span-full grid gap-3"
-            role="alert"
-            data-audit-export-error
-          >
-            @if (state.error; as failure) {
-              <p>{{ failure.message }}</p>
-              <code>{{ failure.code }}</code>
-            }
-            <button
-              hlmBtn
-              [variant]="'outline'"
-              class="whitespace-normal"
-              type="button"
-              (click)="download()"
-              [disabled]="hasDraftChanges()"
-            >
-              {{ copy.retry }}
-            </button>
-          </div>
-        }
+      @if (failure(); as error) {
+        <app-audit-failure
+          class="col-span-full"
+          data-audit-export-error
+          [failure]="error"
+          [retryEligible]="retryReady() && !hasDraftChanges()"
+          (retry)="download()"
+        />
       }
     </div>
   `,
@@ -153,23 +167,32 @@ export class AuditExportComponent {
   private readonly locale = inject(LOCALE_ID);
 
   readonly orgId = input.required<string>();
+  /** What the scope caption names; the file name keeps the id. */
+  readonly orgName = input('');
+  /** The applied project filter's name, `''` for every project. */
+  readonly projectName = input('');
   readonly hasDraftChanges = input(false);
   protected readonly running = computed(() => this.store.exportState().phase === 'running');
+  protected readonly failure = computed(() => {
+    const state = this.store.exportState();
+    return state.phase === 'failed' ? state.error : null;
+  });
+  protected readonly retryReady = retryAfterReady(this.failure);
   protected readonly appliedActor = computed(() => {
     const actor = this.store.filters().actorType;
-    return actor ? AUDIT_ACTOR_TYPE_LABELS[actor] : this.copy.any;
+    return actor ? AUDIT_ACTOR_TYPE_LABELS[actor] : '';
   });
   protected readonly copy = {
     export: $localize`:@@settings.audit.export:Export CSV`,
-    retry: $localize`:@@settings.audit.retry:Retry`,
-    scope: $localize`:@@settings.audit.export-scope:Applied export scope`,
+    scope: $localize`:@@settings.audit.export-scope-caption:Export scope:`,
     organization: $localize`:@@settings.audit.export-organization:Organization`,
+    project: $localize`:@@settings.audit.project:Project`,
     actor: $localize`:@@settings.audit.actor-type:Actor type`,
     action: $localize`:@@settings.audit.filter-action:Action`,
     object: $localize`:@@settings.audit.object-type:Object type`,
     from: $localize`:@@settings.audit.export-from:From (inclusive, UTC)`,
     to: $localize`:@@settings.audit.export-to:To (exclusive, UTC)`,
-    any: $localize`:@@settings.audit.export-any:Any`,
+    timeRange: $localize`:@@settings.audit.export-time-range:Time range`,
     unbounded: $localize`:@@settings.audit.export-unbounded:No time limit`,
     unapplied: $localize`:@@settings.audit.export-unapplied:Filters have unapplied changes. Apply or clear them before exporting.`,
   };

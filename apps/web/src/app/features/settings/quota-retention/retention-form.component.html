@@ -153,7 +153,9 @@
             data-retention-error
             [tone]="destructive"
             [title]="store.writeError()?.message ?? copy.failure"
-          />
+          >
+            <app-error-reference [error]="store.writeError()" />
+          </app-inline-feedback>
         }
         @if (store.saved() && form().pristine) {
           <app-inline-feedback data-retention-saved [tone]="success" [title]="copy.saved" />
@@ -165,7 +167,9 @@
           [title]="store.readError()?.message ?? copy.unavailable"
           [actionLabel]="copy.retry"
           (action)="store.reload()"
-        />
+        >
+          <app-error-reference [error]="store.readError()" />
+        </app-inline-feedback>
       }
     }
   </div>
@@ -187,7 +191,7 @@
     class="wrap-anywhere"
   >
     <header hlmDialogHeader>
-      <h2 hlmDialogTitle>{{ copy.warning }}</h2>
+      <h2 hlmDialogTitle>{{ warningTitle() }}</h2>
       <p hlmDialogDescription>{{ copy.impact }}</p>
     </header>
     @for (row of reductions(); track row.field) {
@@ -206,6 +210,15 @@
         <p class="m-0 text-sm">{{ copy.band }}</p>
       </section>
     }
+    <div class="flex min-h-(--eg-control-touch) min-w-0 items-center gap-(--eg-space-3)">
+      <hlm-checkbox
+        [inputId]="'retention-consent'"
+        [checked]="consent()"
+        [disabled]="store.saving()"
+        (checkedChange)="consent.set($event)"
+      />
+      <label hlmLabel for="retention-consent">{{ copy.consent }}</label>
+    </div>
     <footer hlmDialogFooter class="gap-2">
       <button
         hlmBtn
@@ -225,7 +238,7 @@
         data-retention-confirm
         (click)="confirm()"
         class="whitespace-normal"
-        [disabled]="store.saving() || !mutationPolicy.canMutate()"
+        [disabled]="store.saving() || !consent() || !mutationPolicy.canMutate()"
         [attr.aria-busy]="store.saving()"
       >
         {{ store.saving() ? copy.saving : copy.confirm }}

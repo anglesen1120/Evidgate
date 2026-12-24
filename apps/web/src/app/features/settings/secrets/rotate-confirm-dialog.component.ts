@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import type { IngestTokenView } from '@evidgate/sdk';
+import { HlmAlert } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
+import { HlmCheckbox } from '@evidgate/ui/checkbox';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
-import { SECRETS_COPY } from './secrets.copy';
+import { HlmLabel } from '@evidgate/ui/label';
+import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
+import { SECRETS_COPY, secretStatusLabel } from './secrets.copy';
 
 @Component({
   selector: 'app-rotate-confirm-dialog',
-  imports: [HlmButton, HlmDialogImports],
+  imports: [AbsoluteTimeComponent, HlmAlert, HlmButton, HlmCheckbox, HlmDialogImports, HlmLabel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hlm-dialog
@@ -31,7 +35,7 @@ import { SECRETS_COPY } from './secrets.copy';
         </header>
         <p hlmDialogDescription>{{ warning }}</p>
         <dl
-          class="m-0 grid min-w-0 gap-[var(--eg-space-4)] [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground"
+          class="m-0 grid min-w-0 gap-[var(--eg-space-4)] sm:grid-cols-2 [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground"
         >
           <div>
             <dt>{{ referenceLabel }}</dt>
@@ -57,8 +61,44 @@ import { SECRETS_COPY } from './secrets.copy';
               }
             </dd>
           </div>
+          <div>
+            <dt>{{ copy.status }}</dt>
+            <dd>{{ statusLabel(reference().status) }}</dd>
+          </div>
+          <div>
+            <dt>{{ copy.expires }}</dt>
+            <dd>
+              @if (reference().expires_at; as at) {
+                <app-absolute-time [value]="at" />
+              } @else {
+                {{ copy.noExpiry }}
+              }
+            </dd>
+          </div>
         </dl>
-        <p class="m-0">{{ revealWarning }}</p>
+        <p hlmAlert class="m-0" data-rotation-warning>{{ revealWarning }}</p>
+        <label
+          hlmLabel
+          for="rotation-consent"
+          class="flex min-h-(--eg-control-touch) items-center gap-2"
+        >
+          <hlm-checkbox
+            [inputId]="'rotation-consent'"
+            data-rotation-consent
+            [checked]="consented()"
+            (checkedChange)="consented.set($event)"
+          />
+          <span i18n="@@settings.secrets.confirm-consent"
+            >Downstream CI is ready to use the new credential.</span
+          >
+        </label>
+        @if (!consented()) {
+          <p id="rotation-consent-reason" class="m-0 text-xs text-muted-foreground">
+            <span i18n="@@settings.secrets.confirm-consent-reason"
+              >Tick the box above to rotate.</span
+            >
+          </p>
+        }
         <footer hlmDialogFooter>
           <button
             hlmBtn
@@ -74,6 +114,8 @@ import { SECRETS_COPY } from './secrets.copy';
             [variant]="'destructive'"
             type="button"
             data-rotation-confirm-submit
+            [disabled]="!consented()"
+            [attr.aria-describedby]="consented() ? null : 'rotation-consent-reason'"
             (click)="confirm()"
           >
             {{ copy.rotate }}
@@ -89,6 +131,8 @@ export class RotateConfirmDialogComponent {
   readonly confirmed = output<void>();
   readonly dismissed = output<void>();
   protected readonly opened = signal(true);
+  protected readonly consented = signal(false);
+  protected readonly statusLabel = secretStatusLabel;
   protected readonly copy = SECRETS_COPY;
   protected readonly title = $localize`:@@settings.secrets.confirm-title:Rotate this credential?`;
   protected readonly referenceLabel = $localize`:@@settings.secrets.confirm-reference:Secret reference`;
@@ -98,7 +142,7 @@ export class RotateConfirmDialogComponent {
   private accepted = false;
   private finished = false;
   protected confirm(): void {
-    if (!this.opened()) return;
+    if (!this.opened() || !this.consented()) return;
     this.accepted = true;
     this.opened.set(false);
   }

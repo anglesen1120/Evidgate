@@ -6,8 +6,10 @@ import { MAX_DIFF_VALUE_CHARS } from './policy-diff';
 import type { PublishResult } from './policy.store';
 import { PublishDialogComponent } from './publish-dialog.component';
 import {
+  confirm,
   conflict,
   configurePublishDialog,
+  consentBox,
   edit,
   FakePolicyStore,
   refused,
@@ -38,7 +40,7 @@ describe('PublishDialogComponent', () => {
     async (text) => {
       const { fixture, root, textarea, submit } = await render();
       edit(textarea, text);
-      submit.click();
+      await confirm(fixture, submit);
       await fixture.whenStable();
       expect(store.publish).not.toHaveBeenCalled();
       expect(root.querySelector('[data-policy-publish-local-error]')?.textContent).toMatch(/\S/);
@@ -55,7 +57,7 @@ describe('PublishDialogComponent', () => {
     const text = JSON.stringify({ x: 'a'.repeat(65529) });
     expect(new TextEncoder().encode(text).byteLength).toBe(65537);
     edit(textarea, text);
-    submit.click();
+    await confirm(fixture, submit);
     await fixture.whenStable();
     expect(store.publish).not.toHaveBeenCalled();
     expect(root.querySelector('#policy-body-size')?.textContent).toContain('65537 / 65536');
@@ -68,7 +70,7 @@ describe('PublishDialogComponent', () => {
     const text = JSON.stringify({ x: 'a'.repeat(65528) });
     expect(new TextEncoder().encode(text).byteLength).toBe(65536);
     edit(textarea, text);
-    submit.click();
+    await confirm(fixture, submit);
     await fixture.whenStable();
     expect(store.publish).toHaveBeenCalledExactlyOnceWith(text);
     expect(done).toHaveBeenCalledWith({ revision, created: true });
@@ -78,7 +80,7 @@ describe('PublishDialogComponent', () => {
     store.publish.mockResolvedValue({ kind: 'refused', error: refused });
     const { fixture, root, textarea, submit, dialog } = await render();
     const text = textarea.value;
-    submit.click();
+    await confirm(fixture, submit);
     await fixture.whenStable();
     const alert = root.querySelector('[data-policy-error]');
     expect(alert?.getAttribute('data-error-code')).toBe(refused.code);
@@ -99,7 +101,7 @@ describe('PublishDialogComponent', () => {
       currentRevisionId: 'current-head',
     });
     const { fixture, root, submit, dialog } = await render();
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
     expect(shared.textContent).toContain('current-head');
     expect(dialog.isConnected).toBe(false);
@@ -119,7 +121,7 @@ describe('PublishDialogComponent', () => {
     });
     const { fixture, root, textarea, submit } = await render();
     edit(textarea, '{"flaky_budget":9}');
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
     shared.querySelector<HTMLButtonElement>('footer button:not(.reload)')?.click();
     await fixture.whenStable();
@@ -142,7 +144,7 @@ describe('PublishDialogComponent', () => {
       return Promise.resolve();
     });
     const { fixture, root, submit } = await render();
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
     shared.querySelector<HTMLButtonElement>('button.reload')?.click();
     await fixture.whenStable();
@@ -155,6 +157,8 @@ describe('PublishDialogComponent', () => {
     // JSDOM has no layout; CDK checks rendered geometry before traversing the real focus trap.
     vi.spyOn(textarea, 'offsetWidth', 'get').mockReturnValue(100);
     vi.spyOn(submit, 'offsetWidth', 'get').mockReturnValue(100);
+    consentBox().click();
+    await fixture.whenStable();
     const anchors = document.querySelectorAll<HTMLElement>('.cdk-focus-trap-anchor');
     expect(anchors).toHaveLength(2);
     const container = dialog.closest('[role="dialog"]');
@@ -185,7 +189,7 @@ describe('PublishDialogComponent', () => {
         }),
     );
     const { fixture, submit, dialog } = await render();
-    submit.click();
+    await confirm(fixture, submit);
     submit.click();
     fixture.detectChanges();
     dialog.dispatchEvent(
@@ -213,7 +217,7 @@ describe('PublishDialogComponent', () => {
       currentRevisionId: 'current-head',
     });
     const { fixture, root, submit } = await render();
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
     shared.querySelector<HTMLButtonElement>('button.reload')?.click();
     fixture.detectChanges();
@@ -276,6 +280,54 @@ describe('PublishDialogComponent', () => {
     expect(document.querySelector('#policy-publish-body')).toBeNull();
     expect(store.publish).not.toHaveBeenCalled();
   });
+  it('keeps Publish dead until the append-only acknowledgement is given, and withdraws it on edit', async () => {
+    const { fixture, textarea, submit } = await render();
+    edit(textarea, '{"flaky_budget":9}');
+    await fixture.whenStable();
+    expect(submit.disabled).toBe(true);
+    submit.click();
+    await fixture.whenStable();
+    expect(store.publish).not.toHaveBeenCalled();
+    consentBox().click();
+    await fixture.whenStable();
+    expect(submit.disabled).toBe(false);
+    edit(textarea, '{"flaky_budget":10}');
+    await fixture.whenStable();
+    expect(consentBox().getAttribute('aria-checked')).toBe('false');
+    expect(submit.disabled).toBe(true);
+    expect(store.publish).not.toHaveBeenCalled();
+  });
+  it('asks for the acknowledgement again after a cancel and after the base revision moves', async () => {
+    const { fixture, root, opener, submit } = await render();
+    consentBox().click();
+    await fixture.whenStable();
+    expect(submit.disabled).toBe(false);
+    store.headRevisionId.set('newer-head');
+    await fixture.whenStable();
+    expect(consentBox().getAttribute('aria-checked')).toBe('false');
+    consentBox().click();
+    await fixture.whenStable();
+    fixture.componentInstance.close();
+    await fixture.componentInstance.open(revision.id, opener);
+    await fixture.whenStable();
+    expect(consentBox().getAttribute('aria-checked')).toBe('false');
+    expect(root.querySelector<HTMLButtonElement>('[data-policy-publish-submit]')?.disabled).toBe(
+      true,
+    );
+  });
+  it('names the base revision it will quote, by number and hash, or by id when unread', async () => {
+    const { fixture, root } = await render();
+    const line = () => root.querySelector('[data-policy-publish-base]')?.textContent ?? '';
+    expect(line()).toContain('Revision 2');
+    expect(line()).toContain('hash');
+    store.headRevisionId.set('unread-head');
+    await fixture.whenStable();
+    expect(line()).toContain('unread-head');
+    expect(line()).not.toContain('Revision 2');
+    store.headRevisionId.set(null);
+    await fixture.whenStable();
+    expect(line()).toContain('Not reported');
+  });
   it('does not fetch a seed when write permission is missing', async () => {
     canWrite.set(false);
     const fixture = TestBed.createComponent(PublishDialogComponent);
@@ -288,7 +340,7 @@ describe('PublishDialogComponent', () => {
   it('clears a stale server refusal as soon as the draft is edited', async () => {
     store.publish.mockResolvedValue({ kind: 'refused', error: refused });
     const { fixture, root, textarea, submit } = await render();
-    submit.click();
+    await confirm(fixture, submit);
     await fixture.whenStable();
     expect(root.querySelector('[data-policy-error]')?.textContent).toContain(refused.message);
     edit(textarea, '{"flaky_budget":7}');
@@ -306,7 +358,7 @@ describe('PublishDialogComponent', () => {
     });
     const { fixture, root, textarea, submit } = await render();
     edit(textarea, JSON.stringify({ [longKey]: 1 }, null, 2));
-    submit.click();
+    await confirm(fixture, submit);
     const shared = await waitForConflict(fixture, root);
 
     const heading = shared.querySelector('.field h3');
@@ -330,7 +382,7 @@ describe('PublishDialogComponent', () => {
     edit(textarea, text);
     fixture.detectChanges();
     expect(root.querySelector('#policy-body-size')?.textContent).toContain('65536 / 65536');
-    submit.click();
+    await confirm(fixture, submit);
     await fixture.whenStable();
     expect(store.publish).toHaveBeenCalledExactlyOnceWith(text);
     expect(root.querySelector('[data-policy-publish-local-error]')).toBeNull();
@@ -339,7 +391,7 @@ describe('PublishDialogComponent', () => {
     const { fixture, textarea, submit } = await render();
     edit(textarea, '{"flaky_budget":9}');
     vi.spyOn(TestBed.inject(NarrowMutationPolicy), 'allowsMutation').mockReturnValue(false);
-    submit.click();
+    await confirm(fixture, submit);
     await fixture.whenStable();
     expect(store.publish).not.toHaveBeenCalled();
     expect(textarea.value).toBe('{"flaky_budget":9}');

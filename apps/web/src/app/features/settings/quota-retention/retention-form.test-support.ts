@@ -179,3 +179,15 @@ export function dialogButton(selector: string): HTMLButtonElement {
   if (!button) throw new Error(`Missing dialog button ${selector}`);
   return button;
 }
+
+export function consentBox(): HTMLElement {
+  const box = document.querySelector<HTMLElement>('#retention-consent');
+  if (!box) throw new Error('Missing the consent checkbox');
+  return box;
+}
+
+/** Ticks the acknowledgement the way a user does, then settles so the confirm is live. */
+export async function acknowledge(h: { settle: () => Promise<void> }): Promise<void> {
+  consentBox().click();
+  await h.settle();
+}

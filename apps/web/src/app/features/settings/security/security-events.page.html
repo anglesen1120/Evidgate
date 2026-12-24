@@ -1,44 +1,48 @@
-<header class="flex min-w-0 items-start gap-3">
-  <span
-    class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-  >
-    <app-shell-icon [name]="'shield-check'" class="size-6" />
-  </span>
-  @if (ownsPageHeading) {
-    <app-page-header class="min-w-0" [title]="copy.title" [description]="subtitle()" />
-  } @else {
-    <app-section-header class="min-w-0" [title]="copy.title" [description]="subtitle()" />
+<header class="grid min-w-0 items-center gap-x-4 gap-y-3 @xl:grid-cols-[minmax(0,1fr)_auto]">
+  <div class="flex min-w-0 items-start gap-3">
+    <span
+      class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
+    >
+      <app-shell-icon [name]="'shield-check'" class="size-6" />
+    </span>
+    @if (ownsPageHeading) {
+      <app-page-header class="min-w-0" [title]="copy.title" [description]="subtitle()" />
+    } @else {
+      <app-section-header class="min-w-0" [title]="copy.title" [description]="subtitle()" />
+    }
+  </div>
+  @if (tableStatus() !== 'error') {
+    <div class="flex min-w-0 flex-wrap items-center gap-2 @xl:justify-end" data-security-actions>
+      @if (auditLink(); as link) {
+        <a hlmBtn [variant]="'outline'" data-security-audit-link [routerLink]="link">
+          {{ copy.auditLog }}
+        </a>
+      }
+      <button
+        #inspect
+        hlmBtn
+        type="button"
+        class="max-w-full whitespace-normal pointer-coarse:min-h-(--eg-control-touch)"
+        data-security-inspect
+        [disabled]="!newest()"
+        [attr.aria-describedby]="newest() ? null : 'security-inspect-reason'"
+        (click)="inspectNewest()"
+      >
+        {{ copy.inspectNewest }}
+      </button>
+      @if (!newest()) {
+        <p
+          id="security-inspect-reason"
+          class="m-0 w-full text-xs text-muted-foreground @xl:text-right"
+        >
+          {{ tableStatus() === 'ready' ? copy.inspectNone : copy.inspectLoading }}
+        </p>
+      }
+    </div>
   }
 </header>
 @if (tableStatus() === 'ready') {
-  <dl
-    data-security-summary
-    class="m-0 grid min-w-0 grid-cols-1 gap-3 @xs:grid-cols-2 @2xl:grid-cols-4"
-  >
-    @for (card of summary(); track card.label; let first = $first; let last = $last) {
-      <div hlmCard class="min-w-0 gap-3 rounded-xl p-(--eg-space-5) md:p-(--eg-space-6)">
-        <dt class="flex items-center gap-2 text-sm font-semibold">
-          <span
-            class="grid size-7 shrink-0 place-items-center rounded-lg"
-            [class]="
-              first
-                ? 'bg-(--eg-accent-soft) text-(--eg-accent)'
-                : last
-                  ? 'bg-muted text-muted-foreground'
-                  : 'bg-(--eg-info-bg) text-(--eg-info-fg)'
-            "
-          >
-            <app-shell-icon [name]="card.icon" class="size-4" />
-          </span>
-          {{ card.label }}
-        </dt>
-        <dd class="m-0 grid gap-1">
-          <strong class="eg-type-page-title tabular-nums">{{ card.value }}</strong>
-          <span class="text-xs text-muted-foreground">{{ card.hint }}</span>
-        </dd>
-      </div>
-    }
-  </dl>
+  <app-settings-page-counts data-security-summary [metrics]="summary()" />
 }
 <div hlmCard class="min-w-0 gap-0 overflow-visible rounded-xl p-0">
   <header
@@ -46,6 +50,7 @@
   >
     <app-section-header
       [title]="copy.activity"
+      [description]="copy.filterScope"
       [size]="'subsection'"
       [headingLevel]="ownsPageHeading ? 2 : 3"
     />
@@ -59,41 +64,10 @@
     aria-labelledby="security-filters-heading"
   >
     <span id="security-filters-heading" class="sr-only">{{ copy.filters }}</span>
-    <p class="m-0 text-xs text-muted-foreground" i18n="@@settings.security.filter-scope">
-      Filters apply to all matching security events on the server.
-    </p>
     <app-form-error-summary [summaryId]="'security-filter-errors'" [feedback]="feedback()" />
     @let counted = tableStatus() === 'ready' && !store.filters().severity;
-    <fieldset class="m-0 min-w-0 border-0 p-0">
-      <legend class="mb-1 text-xs font-semibold">
-        {{ copy.severity }}
-        @if (counted) {
-          <span class="font-normal text-muted-foreground">· {{ copy.onPage }}</span>
-        }
-      </legend>
-      <div class="flex flex-wrap items-center gap-1">
-        @for (option of severityOptions; track option.value) {
-          <button
-            hlmBtn
-            type="button"
-            [size]="'sm'"
-            [variant]="draft().severity === option.value ? 'secondary' : 'ghost'"
-            class="max-w-full whitespace-normal aria-pressed:bg-(--eg-accent-soft) aria-pressed:text-(--eg-accent) pointer-coarse:min-h-(--eg-control-touch)"
-            [attr.aria-pressed]="draft().severity === option.value"
-            (click)="updateDraft({ severity: option.value })"
-          >
-            {{ option.label }}
-            @if (counted) {
-              <span class="text-xs tabular-nums text-muted-foreground">{{
-                option.value ? pageCounts().severity[option.value] : pageCounts().total
-              }}</span>
-            }
-          </button>
-        }
-      </div>
-    </fieldset>
     <div
-      class="grid min-w-0 items-start gap-3 @sm:grid-cols-2 @3xl:grid-cols-[repeat(2,minmax(0,1fr))_repeat(2,minmax(0,1.55fr))] [&_input]:box-border [&_input]:min-w-0 [&_input]:w-full"
+      class="flex min-w-0 flex-wrap items-start gap-3 [&>div]:min-w-0 [&>div]:flex-[1_1_11rem] [&_input]:box-border [&_input]:min-w-0 [&_input]:w-full [&_label]:flex [&_label]:min-h-(--eg-control-sm) [&_label]:items-center pointer-coarse:[&_label]:min-h-(--eg-control-touch)"
     >
       <div class="grid min-w-0 gap-2">
         <app-field-hint
@@ -120,6 +94,7 @@
           name="type"
           [ngModel]="draft().type"
           (ngModelChange)="updateDraft({ type: $event })"
+          [itemToString]="typeLabel"
         >
           <hlm-select-trigger
             [buttonId]="'security-type'"
@@ -130,6 +105,38 @@
             <hlm-select-item [value]="''">{{ copy.allTypes }}</hlm-select-item>
             @for (type of types; track type.value) {
               <hlm-select-item [value]="type.value">{{ type.label }}</hlm-select-item>
+            }
+          </hlm-select-content>
+        </hlm-select>
+      </div>
+      <div class="grid min-w-0 content-start gap-2">
+        <label hlmLabel for="security-severity">
+          {{ copy.severity }}
+          @if (counted) {
+            <span class="font-normal text-muted-foreground">· {{ copy.onPage }}</span>
+          }
+        </label>
+        <hlm-select
+          name="severity"
+          [ngModel]="draft().severity"
+          (ngModelChange)="updateDraft({ severity: $event })"
+          [itemToString]="severityLabel"
+        >
+          <hlm-select-trigger
+            [buttonId]="'security-severity'"
+            class="w-full whitespace-normal pointer-coarse:min-h-(--eg-control-touch)"
+            ><hlm-select-value [placeholder]="copy.allSeverities"
+          /></hlm-select-trigger>
+          <hlm-select-content *hlmSelectPortal [aria-label]="copy.severity">
+            @for (option of severityOptions; track option.value) {
+              <hlm-select-item [value]="option.value">
+                {{ option.label }}
+                @if (counted) {
+                  <span class="text-xs tabular-nums text-muted-foreground">{{
+                    option.value ? pageCounts().severity[option.value] : pageCounts().total
+                  }}</span>
+                }
+              </hlm-select-item>
             }
           </hlm-select-content>
         </hlm-select>
@@ -158,12 +165,10 @@
           <app-field-feedback [field]="field" />
         </div>
       }
-    </div>
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-end gap-2">
+      <div class="flex flex-[1_1_auto]! flex-wrap items-end justify-end gap-2 self-end">
         <button
           hlmBtn
-          [variant]="'default'"
+          [variant]="'outline'"
           type="submit"
           class="whitespace-normal pointer-coarse:min-h-(--eg-control-touch)"
           [disabled]="store.phase() === 'loading'"
@@ -195,13 +200,13 @@
     [attr.aria-label]="copy.title"
   >
     <app-request-state
-      [status]="tableStatus()"
+      [status]="viewing() ? 'ready' : tableStatus()"
       [tableLoading]="true"
       [announceProgress]="false"
       [loadingLabel]="copy.loading"
       [error]="store.loadError()"
       [emptyIcon]="'navShieldAlert'"
-      [empty]="store.rawCount() === 0"
+      [empty]="!viewing() && store.rawCount() === 0"
       [emptyTitle]="store.filtered() ? copy.noMatch : copy.empty"
       [emptyDescription]="store.filtered() ? copy.noMatchDescription : copy.emptyDescription"
       [emptyActionLabel]="store.filtered() ? copy.clear : undefined"
@@ -209,7 +214,15 @@
       [retryEligible]="(store.loadError()?.retryable ?? false) && (retryReady.value() ?? false)"
       (retry)="store.reload()"
     >
-      <app-security-events-table [fetching]="store.phase() === 'loading'" [rows]="store.rows()" />
+      <app-security-events-table
+        [fetching]="store.phase() === 'loading'"
+        [rows]="store.rows()"
+        [scope]="store.orgId()"
+        [settled]="store.phase() === 'ready'"
+        [fallbackHeading]="heading()?.nativeElement ?? null"
+        [supportLink]="supportLink()"
+        (viewingChange)="onViewing($event)"
+      />
     </app-request-state>
     @if (store.hasPage()) {
       <app-request-state

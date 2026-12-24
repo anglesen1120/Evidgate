@@ -8,12 +8,14 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   output,
   signal,
   viewChild,
 } from '@angular/core';
 import { HlmAlertImports } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
+import { HlmCheckbox } from '@evidgate/ui/checkbox';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
@@ -26,6 +28,7 @@ import {
   conflictFromError,
   type ConflictField,
 } from '../../../shared/ui/conflict/conflict-details';
+import { ErrorReferenceComponent } from '../error-reference.component';
 import { clipDiffText, diffPolicyBodies } from './policy-diff';
 import { POLICY_BODY_MAX_BYTES, policyBodyBytes } from './policy-body-size';
 import { PolicyStore } from './policy.store';
@@ -42,6 +45,8 @@ const MAX_CONFLICT_FIELDS = 100;
     HlmInput,
     HlmLabel,
     ConflictDialogComponent,
+    HlmCheckbox,
+    ErrorReferenceComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -91,6 +96,27 @@ const MAX_CONFLICT_FIELDS = 100;
               {{ copy.publishing }}
             }
           </p>
+          <p class="text-sm" data-policy-publish-base>
+            <span class="text-muted-foreground">{{ copy.base }}</span
+            >:
+            @if (base(); as base) {
+              @if (base.revisionNo !== null) {
+                {{ copy.revision }} {{ base.revisionNo }} ·
+              }
+              <code class="font-mono wrap-anywhere">{{ base.reference }}</code>
+            } @else {
+              {{ copy.noBase }}
+            }
+          </p>
+          <div class="flex min-h-(--eg-control-touch) min-w-0 items-center gap-(--eg-space-3)">
+            <hlm-checkbox
+              [inputId]="'policy-publish-consent'"
+              [checked]="consent()"
+              [disabled]="busy() || seedFailed()"
+              (checkedChange)="consent.set($event)"
+            />
+            <label hlmLabel for="policy-publish-consent">{{ copy.consent }}</label>
+          </div>
           @if (localError(); as error) {
             <p
               hlmAlert
@@ -124,6 +150,7 @@ const MAX_CONFLICT_FIELDS = 100;
                   </li>
                 }
               </ul>
+              <app-error-reference [error]="error" />
             </div>
           }
         </div>
@@ -143,7 +170,7 @@ const MAX_CONFLICT_FIELDS = 100;
             hlmBtn
             class="whitespace-normal"
             data-policy-publish-submit
-            [disabled]="busy() || seedFailed() || !session.has('policy:write')"
+            [disabled]="busy() || seedFailed() || !consent() || !session.has('policy:write')"
             (click)="submit()"
           >
             {{ copy.publish }}
@@ -191,6 +218,25 @@ export class PublishDialogComponent {
   protected readonly currentRevision = signal<string | null>(null);
   protected readonly reloadState = signal<'idle' | 'loading' | 'error'>('idle');
   protected readonly reloadError = signal<ApiError | null>(null);
+  /** The user's own acknowledgement; client-side only and never sent. Any change of what it was
+   * given about (the editor being reopened, the draft or the base revision) withdraws it. */
+  protected readonly consent = linkedSignal({
+    source: () => ({
+      opened: this.opened(),
+      text: this.text(),
+      head: this.store.headRevisionId(),
+    }),
+    computation: () => false,
+  });
+  /** The revision the next publish quotes in `If-Match`, as far as this view has read it. */
+  protected readonly base = computed(() => {
+    const id = this.store.headRevisionId();
+    if (id === null) return null;
+    const head = this.store.reads.head().value;
+    const revision =
+      this.store.revisions().find((row) => row.id === id) ?? (head?.id === id ? head : undefined);
+    return { revisionNo: revision?.revision_no ?? null, reference: revision?.hash ?? id };
+  });
   private readonly textarea = viewChild<ElementRef<HTMLTextAreaElement>>('textarea');
   private opener: HTMLElement | null = null;
   private generation = 0;
@@ -207,6 +253,10 @@ export class PublishDialogComponent {
     cancel: $localize`:@@settings.policy.cancel:Cancel`,
     publish: $localize`:@@settings.policy.publish-title:Publish revision`,
     notSet: $localize`:@@settings.policy.conflict-not-set:(not set)`,
+    base: $localize`:@@settings.policy.publish-base:Base revision (If-Match)`,
+    noBase: $localize`:@@settings.policy.publish-base-none:Not reported`,
+    revision: $localize`:@@settings.policy.revision:Revision`,
+    consent: $localize`:@@settings.policy.publish-consent:I understand this appends a new revision without rewriting prior evaluations.`,
   };
   constructor() {
     effect(() => {
@@ -332,6 +382,7 @@ export class PublishDialogComponent {
       this.opened() &&
       !this.busy() &&
       !this.seedFailed() &&
+      this.consent() &&
       this.session.has('policy:write')
     );
   }

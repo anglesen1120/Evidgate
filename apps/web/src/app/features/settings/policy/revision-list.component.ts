@@ -113,6 +113,8 @@ import { HlmTableImports } from '@evidgate/ui/table';
                     type="button"
                     [attr.aria-haspopup]="'dialog'"
                     data-policy-view
+                    [attr.data-view-record]="'policy'"
+                    [attr.data-record-id]="row.id"
                     [attr.aria-label]="copy.view + ' · ' + copy.revision + ' ' + row.revision_no"
                     [disabled]="busy()"
                     (click)="select(row.id, trigger.nativeElement)"

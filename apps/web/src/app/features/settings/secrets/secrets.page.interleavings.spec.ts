@@ -46,7 +46,7 @@ class SecretsInteractionsHarness extends ComponentHarness {
   readonly sizes = this.locatorForAll('app-data-table-pager hlm-select-trigger button');
   readonly search = this.locatorFor('#secret-reference-search');
   readonly statusFilters = this.locatorForAll('app-secret-reference-list [role="group"] button');
-  readonly clear = this.locatorFor('app-secret-reference-list td[colspan="3"] button');
+  readonly clear = this.locatorFor('app-secret-reference-list td[colspan="4"] button');
   readonly inspect = this.locatorFor('[data-secret-inspect]');
   readonly options = this.documentRootLocatorFactory().locatorForAll('[role="option"]');
   readonly dialog = this.documentRootLocatorFactory().locatorFor('[role="dialog"]');

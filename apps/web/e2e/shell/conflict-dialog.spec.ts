@@ -11,8 +11,8 @@ import {
   CREATE_VERSION_POINTER,
   BODY as PUBLISH_BODY,
   POLICY_WRITE,
-  SUBMIT as PUBLISH_SUBMIT,
   openPublish,
+  submitPublish,
   visit,
 } from './settings-policy.support';
 import { axeScan, axeViolations } from '../a11y/axe-scan';
@@ -271,7 +271,7 @@ for (const locale of LOCALES) {
       await visit(page, locale, [POLICY_WRITE, CREATE_VERSION_POINTER]);
       const dialog = await openPublish(page);
       await dialog.locator(PUBLISH_BODY).fill(CONFLICT_DRAFT);
-      await dialog.locator(PUBLISH_SUBMIT).click();
+      await submitPublish(dialog);
 
       const pointer = page.locator(CONFLICT);
       await expect(pointer).toBeVisible();
@@ -295,7 +295,7 @@ for (const locale of LOCALES) {
       await visit(page, locale, [POLICY_WRITE, CREATE_412]);
       const bare = await openPublish(page);
       await bare.locator(PUBLISH_BODY).fill(CONFLICT_DRAFT);
-      await bare.locator(PUBLISH_SUBMIT).click();
+      await submitPublish(bare);
       const conflict = page.locator(CONFLICT);
       await expect(conflict).toBeVisible();
       await expect(conflict.locator('.revision code')).toHaveText(POINTER_REVISION);

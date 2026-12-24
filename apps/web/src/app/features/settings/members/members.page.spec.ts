@@ -107,6 +107,8 @@ describe('Members page (09.7.1-T2)', () => {
     checkbox.click();
     fixture.detectChanges();
     button(dialog, '[data-members-submit]').click();
+    fixture.detectChanges();
+    button(dialog, '[data-members-submit]').click(); // Removal is confirmed.
     await fixture.whenStable();
     fixture.detectChanges();
     expect(store.changeRoles).toHaveBeenCalledTimes(1);
@@ -147,6 +149,8 @@ describe('Members page (09.7.1-T2)', () => {
     checkbox.click();
     fixture.detectChanges();
     button(dialog, '[data-members-submit]').click();
+    fixture.detectChanges();
+    button(dialog, '[data-members-submit]').click(); // Removal is confirmed.
     fixture.detectChanges();
     expect(dialog.isConnected && dialog.getAttribute('data-state') === 'open').toBe(true);
 
@@ -189,6 +193,8 @@ describe('Members page (09.7.1-T2)', () => {
     checkbox.click();
     fixture.detectChanges();
     button(dialog, '[data-members-submit]').click();
+    fixture.detectChanges();
+    button(dialog, '[data-members-submit]').click(); // Removal is confirmed.
     fixture.detectChanges();
     const row = root.querySelector('[data-row-id="owner"]')!;
     expect(row.querySelector('.role-name')?.textContent?.trim()).toBe('Tenant admin');

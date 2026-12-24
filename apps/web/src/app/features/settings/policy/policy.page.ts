@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  TemplateRef,
   afterNextRender,
   computed,
   effect,
@@ -39,6 +40,14 @@ import { PublishDialogComponent } from './publish-dialog.component';
 import { RevisionDiffComponent } from './revision-diff.component';
 import { RevisionListComponent } from './revision-list.component';
 import { RevisionDetailComponent } from './revision-detail.component';
+import { RECORD_VIEW_COPY, recordView } from '../record-view/record-view';
+import type { PolicyRevisionSummaryDto } from '@evidgate/sdk';
+import { ErrorReferenceComponent } from '../error-reference.component';
+import {
+  SettingsPageCountsComponent,
+  type SettingsPageCount,
+} from '../settings-page-counts.component';
+import type { NavIconName } from '../../../shell/nav/nav.models';
 
 @Component({
   selector: 'app-policy-page',
@@ -62,6 +71,8 @@ import { RevisionDetailComponent } from './revision-detail.component';
     RevisionListComponent,
     RevisionDiffComponent,
     PublishDialogComponent,
+    ErrorReferenceComponent,
+    SettingsPageCountsComponent,
   ],
   providers: [PolicyStore, PolicyProjectReads],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,10 +91,27 @@ export class PolicyPage {
 
   private readonly injector = inject(Injector);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   protected readonly mutationPolicy = inject(NarrowMutationPolicy);
 
   protected readonly canWrite = computed(() => this.session.has('policy:write'));
-  protected readonly viewed = signal<{ id: string; trigger: HTMLElement } | null>(null);
+  protected readonly recordCopy = RECORD_VIEW_COPY;
+  private readonly policyScope = computed(() => {
+    const org = this.session.currentOrg()?.id ?? null;
+    const project = this.session.currentProject()?.id ?? null;
+    return org === null ? null : `${org}:${project ?? ''}`;
+  });
+  protected readonly recordView = recordView<PolicyRevisionSummaryDto>({
+    kind: 'policy',
+    rows: this.store.revisions,
+    idOf: (revision) => revision.id,
+    settled: computed(() => this.store.phase() === 'ready' || this.store.phase() === 'not_found'),
+    scope: this.policyScope,
+    root: () => this.host.nativeElement,
+    fallback: () => this.heading().nativeElement,
+  });
+  protected readonly valuesTab = 'values' as const;
   protected readonly compareTab = 'compare' as const;
   protected readonly activationTab = 'activation' as const;
   protected readonly revisionId = signal(this.route.snapshot.queryParamMap.get('revision') ?? '');
@@ -101,6 +129,41 @@ export class PolicyPage {
   protected readonly activeRevisionNo = computed(() => {
     const id = this.store.reads.activation().value?.policy_revision_id;
     return this.store.revisions().find((revision) => revision.id === id)?.revision_no;
+  });
+  /** Why the publish control cannot act now; `null` when it can. */
+  protected readonly publishBlocked = computed(() => {
+    if (this.store.publishing()) return this.copy.publishBusy;
+    switch (this.store.phase()) {
+      case 'loading':
+        return this.copy.publishLoading;
+      case 'ready':
+        return this.selectedRevisionId() ? null : this.copy.publishNoRevision;
+      case 'idle':
+        return this.copy.publishNoRevision;
+      default:
+        return this.copy.publishUnavailable;
+    }
+  });
+  protected readonly activationNote = computed(() =>
+    this.store.reads.activation().value?.mode === 'advisory'
+      ? this.copy.advisoryNote
+      : this.copy.historyNote,
+  );
+  private readonly activeValue = viewChild<TemplateRef<unknown>>('activeValue');
+  private readonly headValue = viewChild<TemplateRef<unknown>>('headValue');
+  private readonly modeValue = viewChild<TemplateRef<unknown>>('modeValue');
+  protected readonly overview = computed(() => {
+    const activation = this.store.reads.activation();
+    const head = this.store.reads.head();
+    const active = activation.phase === 'ready' && activation.value !== null;
+    const cells: SettingsPageCount[] = [];
+    const add = (label: string, icon: NavIconName, content: TemplateRef<unknown> | undefined) => {
+      cells.push({ label, icon, hint: '', ...(content && { content }) });
+    };
+    if (active) add(this.copy.activeRevision, 'tree', this.activeValue());
+    if (head.phase === 'ready' && head.value) add(this.copy.head, 'folder', this.headValue());
+    if (active) add(this.copy.mode, 'shield-check', this.modeValue());
+    return cells;
   });
   protected readonly paging = signal(false);
   private readonly dialog = viewChild(PublishDialogComponent);
@@ -129,6 +192,15 @@ export class PolicyPage {
     compareTab: $localize`:@@settings.policy.tab.compare:Compare`,
     activation: $localize`:@@settings.policy.activation:Activation`,
     detailTabs: $localize`:@@settings.policy.detail-tabs:Selected revision details`,
+    valuesTab: $localize`:@@settings.policy.tab.values:Values`,
+    publishLoading: $localize`:@@settings.policy.publish-blocked.loading:Publishing is available after the revisions load.`,
+    publishNoRevision: $localize`:@@settings.policy.publish-blocked.no-revision:Open a revision to publish a new one.`,
+    publishUnavailable: $localize`:@@settings.policy.publish-blocked.unavailable:Publishing needs the revisions, which could not be read.`,
+    publishBusy: $localize`:@@settings.policy.publish-blocked.busy:A revision is being published.`,
+    advisoryNote: $localize`:@@settings.policy.note.advisory:Advisory mode · evaluated but not enforcing. Publishing never rewrites prior decisions.`,
+    historyNote: $localize`:@@settings.policy.note.history:Publishing never rewrites prior decisions.`,
+    accessSummary: $localize`:@@settings.policy.access.summary:Policy access and immutability`,
+    accessBody: $localize`:@@settings.policy.access.body:Publishing requires policy:write, not a tenant-admin role. Historical revisions are immutable; waivers use a separate workflow.`,
   };
   constructor() {
     if (this.revisionId()) void this.store.open(this.revisionId());
@@ -137,7 +209,6 @@ export class PolicyPage {
       if (this.store.phase() === 'not_found') {
         untracked(() => {
           this.dialog()?.close();
-          this.viewed.set(null);
           this.published.set(null);
         });
       }
@@ -158,7 +229,6 @@ export class PolicyPage {
       ) {
         untracked(() => {
           this.dialog()?.close();
-          this.viewed.set(null);
           this.published.set(null);
           this.targetId.set(null);
           this.revisionId.set('');
@@ -195,7 +265,10 @@ export class PolicyPage {
   protected viewRevision(selection: { id: string; trigger: HTMLElement }): void {
     if (this.store.publishing() || this.store.phase() === 'loading') return;
     this.selectRevision(selection.id);
-    this.viewed.set(selection);
+    this.recordView.open(selection.id);
+  }
+  protected closeView(): void {
+    this.recordView.close();
   }
   protected selectRevision(id: string | null): void {
     if (this.store.publishing() || this.store.phase() === 'loading') return;

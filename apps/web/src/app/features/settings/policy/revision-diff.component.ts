@@ -151,9 +151,12 @@ import { PolicyStore } from './policy.store';
                         [attr.data-diff-path]="row.path"
                       >
                         <th hlmTh scope="row" class="py-(--eg-space-3) align-top">
-                          <code class="block font-mono wrap-anywhere">{{
-                            pathLabel(row.path)
-                          }}</code>
+                          <code class="block font-mono break-words">
+                            @for (part of pathParts(row.path); track $index) {
+                              <span>{{ part }}</span
+                              ><wbr />
+                            }
+                          </code>
                         </th>
                         <td hlmTd class="align-top">
                           <pre>{{ row.before ?? copy.absent }}</pre>
@@ -280,9 +283,10 @@ export class RevisionDiffComponent {
   protected kindTone(kind: 'added' | 'removed' | 'changed'): StatusTone {
     return kind === 'added' ? 'info' : kind === 'removed' ? 'neutral' : 'warning';
   }
-  // Pointers can contain a whole body key; keep the visible label within the value budget.
-  protected pathLabel(path: string): string {
-    return clipDiffText(path);
+  // Pointers can contain a whole body key; keep the visible label within the value budget, and
+  // offer a line break after each `_` and `/` so a narrow column does not split inside a word.
+  protected pathParts(path: string): readonly string[] {
+    return clipDiffText(path).split(/(?<=[_/])/);
   }
   protected selectBase(value: unknown): void {
     if (typeof value === 'string' && this.choices().some((row) => row.id === value)) {

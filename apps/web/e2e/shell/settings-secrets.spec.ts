@@ -141,6 +141,12 @@ for (const locale of LOCALES) {
     await expectNoPlaintext(page);
     await page.keyboard.press('Enter');
     const confirmation = await rotationConfirmation(page);
+    // Consent sits before Cancel; Rotate is reachable only once it is given.
+    await page.keyboard.press('Shift+Tab');
+    await expect(confirmation.getByRole('checkbox')).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(confirmation.locator('[data-rotation-confirm-submit]')).toBeEnabled();
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await expect(confirmation.locator('[data-rotation-confirm-submit]')).toBeFocused();
     await page.keyboard.press('Enter');

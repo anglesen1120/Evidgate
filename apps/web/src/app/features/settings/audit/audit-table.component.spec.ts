@@ -312,7 +312,7 @@ describe('AuditTableComponent', () => {
     expect(root.querySelector('time')?.textContent?.replace(/\s/g, ' ')).toContain('12:00:00 AM');
     expect(root.querySelector('time')?.textContent).toContain('UTC');
     expect(root.querySelector('table')?.classList.contains('eg-table-layout')).toBe(true);
-    expect(root.querySelectorAll('thead th')).toHaveLength(5);
+    expect(root.querySelectorAll('thead th')).toHaveLength(6);
     expect(root.querySelector('th[data-column-priority="primary"]')?.textContent?.trim()).toBe(
       'Action',
     );
@@ -350,6 +350,7 @@ describe('AuditTableComponent', () => {
           max: 'calc(28ch + var(--eg-space-4) * 2)',
         },
       },
+      { id: 'request', width: idWidth },
       {
         id: 'details',
         width: {
@@ -363,7 +364,7 @@ describe('AuditTableComponent', () => {
     expect(headers[0]?.style.inlineSize).toBe('auto');
     expect(headers[1]?.style.inlineSize).toBe('auto');
     expect(headers[3]?.style.minInlineSize).toBe('calc(24ch + var(--eg-space-4) * 2)');
-    expect(headers[4]?.style.minInlineSize).toBe('calc(14ch + var(--eg-space-4) * 2)');
+    expect(headers[5]?.style.minInlineSize).toBe('calc(14ch + var(--eg-space-4) * 2)');
   });
   it('uses page flow, compact inline ids and one-line scan utilities for a bounded audit page', async () => {
     const actor = '0198a000-0000-7000-8000-000000000001';
@@ -425,7 +426,14 @@ describe('AuditTableComponent', () => {
         const labels = [...root.querySelectorAll('.eg-table-fact > dt')].map(
           (label) => label.textContent,
         );
-        expect(labels).toEqual(['Action', 'Actor', 'Object', 'Time (UTC)', 'Event details']);
+        expect(labels).toEqual([
+          'Action',
+          'Actor',
+          'Object',
+          'Time (UTC)',
+          'Request id',
+          'Event details',
+        ]);
         expect(root.querySelector('time')?.textContent).toContain('UTC');
         expect((await openAuditView(root)).textContent).toContain(request);
       } finally {

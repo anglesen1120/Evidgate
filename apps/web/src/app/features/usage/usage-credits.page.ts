@@ -9,6 +9,7 @@ import {
   ElementRef,
   inject,
   LOCALE_ID,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
@@ -71,6 +72,10 @@ export class UsageCreditsPage {
   private readonly actionLabels = creditActionLabels();
   /** The place a retry from the stale notice may take away, held until the read settles. */
   private staleRetryFocus: RefreshFocusHandoff | null = null;
+  private readonly refreshButton = viewChild<ElementRef<HTMLButtonElement>>('refreshButton');
+  private readonly refreshWait = viewChild<ElementRef<HTMLElement>>('refreshWait');
+  /** Set by a press of Refresh until its read settled and no server wait is left. */
+  private refreshOwnedFocus = false;
 
   protected readonly orgName = computed(() => {
     const name = this.session.currentOrg()?.name;
@@ -178,7 +183,32 @@ export class UsageCreditsPage {
         restoreRefreshFocus(this.document, handoff, 0, heading);
       },
     });
+    // A wait disables Refresh, so its focus moves to the sentence that says why and comes back.
+    afterRenderEffect(() => {
+      const ready = this.store.retryReady();
+      const loading = this.store.loading();
+      const button = this.refreshButton()?.nativeElement;
+      const reason = this.refreshWait()?.nativeElement;
+      if (!this.refreshOwnedFocus) return;
+      if (!ready) {
+        this.moveFocus(reason, button);
+      } else if (!loading) {
+        this.refreshOwnedFocus = false;
+        this.moveFocus(button, reason);
+      }
+    });
     inject(DestroyRef).onDestroy(() => this.releaseStaleRetryFocus());
+  }
+
+  protected refresh(): void {
+    this.refreshOwnedFocus = true;
+    this.store.refresh();
+  }
+
+  /** Focus follows the control only while nothing else has taken it. */
+  private moveFocus(target: HTMLElement | undefined, from: HTMLElement | undefined): void {
+    const active = this.document.activeElement;
+    if (active === null || active === this.document.body || active === from) target?.focus();
   }
 
   protected retryStale(): void {

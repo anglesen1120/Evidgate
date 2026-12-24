@@ -50,6 +50,7 @@ const FILTERS: AuditFilters = {
   actorType: 'platform_operator',
   action: 'membership.invite',
   objectType: 'membership',
+  projectId: '',
   from: '2026-10-01T00:00:00Z',
   to: '2026-10-02T00:00:00Z',
 };
