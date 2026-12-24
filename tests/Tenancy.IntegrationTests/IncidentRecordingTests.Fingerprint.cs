@@ -124,6 +124,67 @@ public sealed partial class IncidentRecordingTests
     }
 
     [Fact]
+    public async Task Backfill_Equals_The_Capture_For_Names_Masked_And_Cut_Text()
+    {
+        await using var owned = await fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await StartDedicatedAsync(owned.Name);
+        var token = "gh" + "p_" + string.Concat(Enumerable.Repeat("a1B2c3", 6));
+        (string Error, string? Locator)[] shapes =
+        [
+            (ClickTimeout, JsonSerializer.Serialize(
+                new { strategy = "role", value = "button", name = "L\u01b0u ho\u00e1 \u0111\u01a1n 42", action = "click" })),
+            (ClickTimeout, CssLocator($"[data-key=\"{token}\"] > .row-7")),
+            ("Error: " + string.Concat(Enumerable.Repeat("row 12 ", 1400)), null),
+        ];
+        var pairs = await SeedBackfillAsync(world, shapes.Length, i => shapes[i]);
+
+        // The rows really hold a name, a masked value and cut text, so the equality below covers each.
+        (await ContextColumnAsync(world, pairs[0].Captured, "old_locator_name")).ShouldContain("L\u01b0u");
+        (await ContextColumnAsync(world, pairs[1].Captured, "old_locator")).ShouldNotContain(token);
+        (await ContextColumnAsync(world, pairs[1].Captured, "old_locator")).ShouldContain("data-key");
+        (await ContextColumnAsync(world, pairs[2].Captured, "error_text_truncated::text")).ShouldBe("true");
+
+        await RunBackfillAsync(world);
+
+        foreach (var (captured, old) in pairs)
+        {
+            var value = Print(await StoredAsync(world, captured));
+            value.ShouldStartWith("sha256:");
+            Print(await StoredAsync(world, old)).ShouldBe(value);
+        }
+    }
+
+    [Fact]
+    public async Task Backfill_Fills_The_Other_Organisation_When_One_Fails_And_Fails_The_Task()
+    {
+        await using var owned = await fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await StartDedicatedAsync(owned.Name);
+        await using var other = await StartDedicatedAsync(owned.Name);
+        var mine = await SeedBackfillAsync(world, 1);
+        var theirs = await SeedBackfillAsync(other, 1);
+        var calls = 0;
+        var failingFirst = new IncidentFingerprintRegistry(
+            "fp1",
+            new Dictionary<string, Func<IncidentFingerprintInput, string?>>(StringComparer.Ordinal)
+            {
+                ["fp1"] = input => Interlocked.Increment(ref calls) == 1
+                    ? throw new InvalidOperationException("synthetic failure")
+                    : IncidentFingerprintV1.Compute(input),
+            });
+
+        await Should.ThrowAsync<AggregateException>(() => RunBackfillAsync(world, failingFirst));
+
+        string[] stored = [await StoredAsync(world, mine[0].Old), await StoredAsync(other, theirs[0].Old)];
+        stored.Count(row => row == "-|-|2").ShouldBe(1);
+        stored.Count(row => row.EndsWith("|fp1|3", StringComparison.Ordinal)).ShouldBe(1);
+
+        await RunBackfillAsync(world);
+
+        (await StoredAsync(world, mine[0].Old)).ShouldEndWith("|fp1|3");
+        (await StoredAsync(other, theirs[0].Old)).ShouldEndWith("|fp1|3");
+    }
+
+    [Fact]
     public async Task Backfill_Two_Workers_Write_Each_Row_Once_And_Skip_A_Held_Row()
     {
         await using var owned = await fixture.CreateDedicatedDatabaseAsync();
@@ -309,22 +370,27 @@ public sealed partial class IncidentRecordingTests
         return world with { Plan = world.Plan with { RunId = run } };
     }
 
+    private Task<string> ContextColumnAsync(World world, Guid incidentId, string column) =>
+        fixture.ScalarAsync<string>(
+            world.Database, $"select {column} from public.incident where id = '{incidentId:D}'");
+
     /// <summary>
     /// <paramref name="count"/> failing executions in two runs: the first captured normally, the second holding the same
-    /// context columns and no version, as a capture before fingerprints left it. The third execution, when there is one,
-    /// has nothing that identifies its break.
+    /// context columns and no version, as a capture before fingerprints left it. Without a <paramref name="shape"/> the
+    /// third execution, when there is one, has nothing that identifies its break.
     /// </summary>
-    private async Task<(Guid Captured, Guid Old)[]> SeedBackfillAsync(World world, int count)
+    private async Task<(Guid Captured, Guid Old)[]> SeedBackfillAsync(
+        World world, int count, Func<int, (string Error, string? Locator)>? shape = null)
     {
+        shape ??= i => i == 2 ? (string.Empty, null) : (ClickTimeout, CssLocator($"#row-{i} > .cell"));
         var old = await SiblingRunAsync(world);
         await SeedProducerSlotAsync(world);
         var attempts = new (Guid Captured, Guid Old)[count];
         for (var i = 0; i < count; i++)
         {
             attempts[i] = (await AttemptAsync(world, i, 1, "failed"), await AttemptAsync(old, i, 1, "failed"));
-            await InsertFinishedEventAsync(
-                world, i, attempts[i].Captured, i == 2 ? string.Empty : ClickTimeout,
-                i == 2 ? null : CssLocator($"#row-{i} > .cell"), i + 1);
+            var (error, locator) = shape(i);
+            await InsertFinishedEventAsync(world, i, attempts[i].Captured, error, locator, i + 1);
         }
 
         await FreezeAsync(world, 1);

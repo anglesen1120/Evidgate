@@ -135,9 +135,9 @@ internal static class IncidentDynamicParts
             i++;
         }
 
-        // A longer suffix needs a digit, or words such as ":ref:" would read as ids.
+        // Two letters are a normal counter value; a longer word needs a digit outside «», or ":root:" reads as an id.
         var size = i - start;
-        if (size is 0 or > MaxIdSuffix || (size > 1 && !digit))
+        if (size is 0 or > MaxIdSuffix || (open != '«' && size > 2 && !digit))
         {
             return 0;
         }

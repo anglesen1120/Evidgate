@@ -9,6 +9,8 @@ namespace Evidgate.Modules.Healing.Domain;
 /// </summary>
 internal static class IncidentSelectorText
 {
+    private const int MaxHexEscape = 6;
+
     internal static string Css(string selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
@@ -152,13 +154,52 @@ internal static class IncidentSelectorText
         private void ReadName()
         {
             Copy(1);
-            var start = _at;
+            var name = new StringBuilder();
             while (_at < source.Length && (source[_at] == '\\' || IsNameChar(source[_at])))
             {
-                _at = Next(_at);
+                if (source[_at] == '\\')
+                {
+                    ReadEscape(name);
+                }
+                else
+                {
+                    name.Append(source[_at++]);
+                }
             }
 
-            _output.Append(IncidentDynamicParts.Replace(source[start.._at]));
+            _output.Append(IncidentDynamicParts.Replace(name.ToString()));
+        }
+
+        /// <summary>
+        /// One escape of a name. A hex escape of a letter or digit is read as that character, because
+        /// <c>CSS.escape</c> writes a leading digit as <c>\31 </c>; every other escape stays as written.
+        /// </summary>
+        private void ReadEscape(StringBuilder name)
+        {
+            var end = _at + 1;
+            var code = 0;
+            while (end < source.Length && end - _at <= MaxHexEscape && char.IsAsciiHexDigit(source[end]))
+            {
+                code = (code * 16) + Uri.FromHex(source[end++]);
+            }
+
+            var hex = end > _at + 1;
+            if (hex && end < source.Length && source[end] == ' ')
+            {
+                end++;
+            }
+
+            if (hex && code < 128 && char.IsAsciiLetterOrDigit((char)code))
+            {
+                name.Append((char)code);
+            }
+            else
+            {
+                end = hex ? end : Next(_at);
+                name.Append(source, _at, end - _at);
+            }
+
+            _at = end;
         }
 
         private bool ReadAttributes()

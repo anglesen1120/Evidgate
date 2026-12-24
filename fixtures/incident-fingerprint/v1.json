@@ -975,6 +975,195 @@
         "locator_action": null,
         "error_text": "Error: boom\nCall log:\n  - something else"
       }
+    },
+    {
+      "name": "css hex-escaped numeric id",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#\\31 23",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#\\34 56",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css hex-escaped digit-led uuid",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#\\35 50e8400-e29b-41d4-a716-446655440000",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#\\39 f86d081-884c-4d65-9a2f-eaa0c55ad015",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "react two letter counter",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[aria-controls=\":r1a:\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[aria-controls=\":rab:\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "react guillemet letters",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#«r2»",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#«rabc»",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "react underscore letters",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#_r_3_",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#_r_ab_",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "id inside has()",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "li:has(#row-41)",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "li:has(#row-7)",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "attribute order inside not()",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ":not([data-b][data-a])",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ":not([data-a][data-b])",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css part before unbalanced text",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#row-1 >> text=Don't",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#row-2 >> text=Don't",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "digits in an aria label",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[aria-label=\"Delete 3 items\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[aria-label=\"Delete 4 items\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
     }
   ],
   "different": [
@@ -1501,6 +1690,48 @@
         "old_locator_name": null,
         "locator_action": null,
         "error_text": "Lỗi: không tìm thấy"
+      }
+    },
+    {
+      "name": "escaped id then descendant vs compound",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#\\31  .a",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#\\31 .a",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "snake case is not a react id",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#sort_r_desc_",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#sort_r_asc_",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
       }
     }
   ]

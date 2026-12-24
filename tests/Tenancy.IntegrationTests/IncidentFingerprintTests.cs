@@ -136,11 +136,32 @@ public sealed class IncidentFingerprintTests
                     .ShouldNotBeNull();
             }
 
-            Value(new IncidentFingerprintInput(Case, "other", null, null, null, null, value + "\n" + value))
-                .ShouldNotBeNull();
+            // A first line of white space alone identifies nothing.
+            var lineOnly = Value(new IncidentFingerprintInput(Case, "other", null, null, null, null, value + "\n" + value));
+            (lineOnly is null).ShouldBe(string.IsNullOrWhiteSpace(value));
         }
 
         clock.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20));
+    }
+
+    [Fact]
+    public void LongValues_AreHashedInLinearTime()
+    {
+        // Quadratic work on values this long takes minutes; one pass takes milliseconds.
+        string[] pieces = ["[", "[a=\"1\"]", "#1", "\\3", "\\31 ", ">>", "(", "\"", "'", "1.", ":r", "_r_", "a ", "//"];
+        var clock = Stopwatch.StartNew();
+        foreach (var piece in pieces)
+        {
+            var value = Repeat(() => piece, 400_000);
+            foreach (var strategy in new[] { "css", "xpath", "testid" })
+            {
+                Value(new IncidentFingerprintInput(
+                        Case, "other", strategy, value, null, "click", "Error: " + value))
+                    .ShouldNotBeNull();
+            }
+        }
+
+        clock.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(30));
     }
 
     private static string Repeat(Func<string> next, int length)

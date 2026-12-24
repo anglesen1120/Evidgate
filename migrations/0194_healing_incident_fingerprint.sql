@@ -7,7 +7,7 @@
 --   and the partial index of incidents still to fill; a definer that names the organisations with such incidents.
 --   A null fingerprint beside a version means nothing identifies the break.
 -- Lock: ADD COLUMN without a default is a catalogue change; both CHECK scans and index builds read incident under
---   locks that stop writers until commit, lock_timeout 5 s stops a deploy that queues behind a writer.
+--   locks that stop readers and writers until commit, lock_timeout 5 s stops a deploy that queues behind a writer.
 -- Idempotent: columns, indexes, trigger and function are re-creatable; constraints are dropped and re-added.
 --   Rollback: drop the function, trigger, indexes, constraints and columns this file adds.
 set local lock_timeout = '5s';

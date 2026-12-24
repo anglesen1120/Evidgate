@@ -1,3 +1,4 @@
+using System.Globalization;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,9 +24,6 @@ internal static class IncidentFingerprintBackfill
 
     /// <summary>The most incidents one tenant transaction fills.</summary>
     public const int BatchSize = 500;
-
-    /// <summary>Batches one fire runs; the rest wait for the next fire.</summary>
-    public const int MaxBatches = 20;
 
     /// <summary>The most organisations one fire takes.</summary>
     public const int MaxOrganizations = 500;
@@ -78,22 +76,46 @@ internal sealed partial class IncidentFingerprintBackfillTaskHandler(
     {
         ArgumentNullException.ThrowIfNull(payload);
 
-        var organizations = await ReadDueAsync(cancellationToken).ConfigureAwait(false);
-        var deadline = clock.GetUtcNow() + IncidentFingerprintBackfill.TimeBudget;
-        var batches = 0;
-        var written = 0;
-        var failed = 0;
-        foreach (var organization in organizations)
+        var due = await ReadDueAsync(cancellationToken).ConfigureAwait(false);
+        var fire = new Fire(clock.GetUtcNow() + IncidentFingerprintBackfill.TimeBudget);
+
+        // One batch per organisation per pass, so a large tenant does not make the others wait for it.
+        while (due.Count > 0 && clock.GetUtcNow() < fire.Deadline)
         {
+            due = await FillPassAsync(due, fire, cancellationToken).ConfigureAwait(false);
+        }
+
+        LogFilled(fire.Written, fire.Reached.Count, fire.Failures.Count);
+        if (fire.Failures.Count > 0)
+        {
+            throw new AggregateException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"incident fingerprint backfill failed for {fire.Failures.Count} organisation(s)"),
+                fire.Failures);
+        }
+    }
+
+    /// <summary>One batch for each organisation; the ones whose batch came back full are returned for the next pass.</summary>
+    private async Task<List<Guid>> FillPassAsync(List<Guid> due, Fire fire, CancellationToken cancellationToken)
+    {
+        var more = new List<Guid>();
+        foreach (var organization in due)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (clock.GetUtcNow() >= fire.Deadline)
+            {
+                break;
+            }
+
+            fire.Reached.Add(organization);
             try
             {
-                var full = true;
-                while (full && batches < IncidentFingerprintBackfill.MaxBatches && clock.GetUtcNow() < deadline)
+                var rows = await FillBatchAsync(organization, cancellationToken).ConfigureAwait(false);
+                fire.Written += rows;
+                if (rows == IncidentFingerprintBackfill.BatchSize)
                 {
-                    batches++;
-                    var rows = await FillBatchAsync(organization, cancellationToken).ConfigureAwait(false);
-                    written += rows;
-                    full = rows == IncidentFingerprintBackfill.BatchSize;
+                    more.Add(organization);
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -102,13 +124,14 @@ internal sealed partial class IncidentFingerprintBackfillTaskHandler(
             }
             catch (Exception exception)
             {
-                // One failing organisation does not starve the others; its rows stay due for the next fire.
-                failed++;
-                LogOrganizationFailed(exception.GetType().Name);
+                // One failing organisation does not starve the others; its rows stay due and the task fails at the end.
+                fire.Failures.Add(exception);
+                LogOrganizationFailed(
+                    organization, exception.GetType().Name, (exception as PostgresException)?.SqlState);
             }
         }
 
-        LogFilled(written, organizations.Count, failed);
+        return more;
     }
 
     private async Task<int> FillBatchAsync(Guid organization, CancellationToken cancellationToken)
@@ -151,6 +174,18 @@ internal sealed partial class IncidentFingerprintBackfillTaskHandler(
         return organizations;
     }
 
+    /// <summary>What one fire has done so far.</summary>
+    private sealed class Fire(DateTimeOffset deadline)
+    {
+        public DateTimeOffset Deadline { get; } = deadline;
+
+        public HashSet<Guid> Reached { get; } = [];
+
+        public List<Exception> Failures { get; } = [];
+
+        public int Written { get; set; }
+    }
+
     [LoggerMessage(
         EventId = 8650,
         Level = LogLevel.Information,
@@ -160,6 +195,6 @@ internal sealed partial class IncidentFingerprintBackfillTaskHandler(
     [LoggerMessage(
         EventId = 8651,
         Level = LogLevel.Warning,
-        Message = "Incident fingerprint backfill failed for one organisation ({ExceptionType}); it continues with the next")]
-    private partial void LogOrganizationFailed(string exceptionType);
+        Message = "Incident fingerprint backfill failed for organisation {Org} ({ExceptionType}, SQL state {SqlState}); it continues with the next")]
+    private partial void LogOrganizationFailed(Guid org, string exceptionType, string? sqlState);
 }
