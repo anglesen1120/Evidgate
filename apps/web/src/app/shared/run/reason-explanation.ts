@@ -20,7 +20,7 @@ export function missingReasonExplanation(code: MissingCode): string {
     case 'missing_result':
       return $localize`:@@shared.run.evidence.reason.missing-result:An expected test result is missing.`;
     case 'shard_timeout':
-      return $localize`:@@shared.run.evidence.reason.shard-timeout:A shard was stopped because it ran longer than the run's time limit, so its results are missing. Check why the shard hangs, or raise the limit and run again.`;
+      return $localize`:@@shared.run.evidence.reason.shard-timeout:A shard was stopped at the shard time limit before its tests finished, so its results may be incomplete. Check why the shard hangs, or raise the limit and run again.`;
   }
 }
 

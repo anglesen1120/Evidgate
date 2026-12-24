@@ -22,7 +22,7 @@ const REASONS = [
   ['missing_result', 'An expected test result is missing.', 'attempt'],
   [
     'shard_timeout',
-    "A shard was stopped because it ran longer than the run's time limit, so its results are missing. Check why the shard hangs, or raise the limit and run again.",
+    'A shard was stopped at the shard time limit before its tests finished, so its results may be incomplete. Check why the shard hangs, or raise the limit and run again.',
     'producer',
   ],
 ] as const satisfies readonly (readonly [string, string, TargetKind])[];

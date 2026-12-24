@@ -42265,7 +42265,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.evidence.reason.shard-timeout" datatype="html">
-        <source>A shard was stopped because it ran longer than the run&apos;s time limit, so its results are missing. Check why the shard hangs, or raise the limit and run again.</source>
+        <source>A shard was stopped at the shard time limit before its tests finished, so its results may be incomplete. Check why the shard hangs, or raise the limit and run again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
           <context context-type="linenumber">23</context>
