@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/limits/memory_mb",
+      "reason": "required"
+    }
+  ],
+  "comment": "limits-missing-memory-mb"
+}

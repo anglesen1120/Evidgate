@@ -3,6 +3,7 @@ using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Orchestrator.Application.Attempts;
 using Evidgate.Modules.Orchestrator.Application.Environments;
 using Evidgate.Modules.Orchestrator.Application.Evaluation;
+using Evidgate.Modules.Orchestrator.Application.JobSpecs;
 using Evidgate.Modules.Orchestrator.Application.Queries;
 using Evidgate.Modules.Orchestrator.Application.Runs;
 using Evidgate.Modules.Orchestrator.Application.Releases;
@@ -86,6 +87,12 @@ internal static class OrchestratorModule
         // take the ambient scope through ITenantDb/ITenantScopeAccessor, never a connection of their own.
         services.TryAddScoped<ICaseAttemptWriter, CaseAttemptWriter>();
         services.TryAddScoped<IBlockedAttemptResolver, BlockedAttemptResolver>();
+
+        // The immutable job document: the writer validates, canonicalises and stores it once per organization and
+        // hash, the reader verifies it on read. Both run on the ambient tenant transaction through
+        // ITenantDb/ITenantScopeAccessor, never a connection of their own.
+        services.TryAddScoped<IJobSpecWriter, JobSpecWriter>();
+        services.TryAddScoped<IJobSpecReader, JobSpecReader>();
 
         // 05.3.1-T1.1: the guarded run state transition (00 §8.1) that 04's event handler (queued -> running),
         // 05.3.2's reconciler (running -> collecting, collecting -> complete|incomplete) and 05.4.1's cancel

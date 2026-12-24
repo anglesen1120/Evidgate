@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/artifact_policy/allow_paths",
+      "reason": "required"
+    }
+  ],
+  "comment": "artifact-policy-missing-allow-paths"
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/app_digest",
+      "reason": "pattern"
+    }
+  ],
+  "comment": "app-digest-uppercase"
+}

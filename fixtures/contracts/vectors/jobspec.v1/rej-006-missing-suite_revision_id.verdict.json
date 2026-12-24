@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/suite_revision_id",
+      "reason": "required"
+    }
+  ],
+  "comment": "missing-suite_revision_id"
+}

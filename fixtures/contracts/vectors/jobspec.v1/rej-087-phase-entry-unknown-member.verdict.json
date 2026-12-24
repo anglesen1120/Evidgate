@@ -1,0 +1,27 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/cleanup/0/timeout_s",
+      "reason": "additional_properties"
+    },
+    {
+      "index": null,
+      "path": "/collect/0/timeout_s",
+      "reason": "additional_properties"
+    },
+    {
+      "index": null,
+      "path": "/execute/0/timeout_s",
+      "reason": "additional_properties"
+    },
+    {
+      "index": null,
+      "path": "/prepare/0/timeout_s",
+      "reason": "additional_properties"
+    }
+  ],
+  "comment": "unknown member in each phase entry"
+}

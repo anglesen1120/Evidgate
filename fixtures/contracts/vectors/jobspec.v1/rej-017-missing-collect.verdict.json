@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/collect",
+      "reason": "required"
+    }
+  ],
+  "comment": "missing-collect"
+}

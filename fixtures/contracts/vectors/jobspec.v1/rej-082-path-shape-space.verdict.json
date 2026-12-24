@@ -1,0 +1,22 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/artifact_policy/allow_paths/0",
+      "reason": "pattern"
+    },
+    {
+      "index": null,
+      "path": "/execute/0/params/selectors/0",
+      "reason": "pattern"
+    },
+    {
+      "index": null,
+      "path": "/prepare/0/params/directory",
+      "reason": "pattern"
+    }
+  ],
+  "comment": "'a b' in selector, directory and allow_paths"
+}

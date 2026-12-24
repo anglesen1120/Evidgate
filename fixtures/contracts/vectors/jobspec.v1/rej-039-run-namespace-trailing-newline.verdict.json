@@ -1,0 +1,17 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/run_namespace",
+      "reason": "max_length"
+    },
+    {
+      "index": null,
+      "path": "/run_namespace",
+      "reason": "pattern"
+    }
+  ],
+  "comment": "run-namespace-trailing-newline"
+}
