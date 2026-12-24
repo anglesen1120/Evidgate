@@ -16462,6 +16462,33 @@ components:
                 component_inconclusive,
                 aggregation_bound_exceeded,
               ]
+    ReleaseManualInput:
+      type: object
+      description: One frozen manual evidence revision the aggregate used, shown as ids, hash, status and codes only.
+      required: [manual_run_id, manual_evidence_revision_id, content_hash, status, reasons]
+      properties:
+        manual_run_id:
+          type: string
+          format: uuid
+        manual_evidence_revision_id:
+          type: string
+          format: uuid
+        content_hash:
+          type: string
+        status:
+          type: string
+          enum: [counted, superseded, mismatch]
+        reasons:
+          type: array
+          items:
+            type: string
+            enum:
+              [
+                manual_evidence_missing,
+                manual_case_not_passed,
+                manual_case_not_executed,
+                manual_release_mismatch,
+              ]
     ReleaseDecision:
       type: object
       description: >-
@@ -16478,6 +16505,7 @@ components:
           completeness,
           reasons,
           components,
+          manual_inputs,
           inputs_hash,
           created_at,
         ]
@@ -16514,11 +16542,20 @@ components:
                 component_inconclusive,
                 mixed_policy_revisions,
                 aggregation_bound_exceeded,
+                manual_evidence_missing,
+                manual_case_not_passed,
+                manual_case_not_executed,
+                manual_release_mismatch,
               ]
         components:
           type: [array, 'null']
           items:
             $ref: '#/components/schemas/ReleaseComponentDecision'
+        manual_inputs:
+          type: [array, 'null']
+          description: Revisions the aggregate used; empty array for an automated aggregate, null while pending.
+          items:
+            $ref: '#/components/schemas/ReleaseManualInput'
         inputs_hash:
           type: [string, 'null']
         created_at:

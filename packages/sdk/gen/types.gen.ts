@@ -967,6 +967,17 @@ export type ReleaseComponentDecision = {
 };
 
 /**
+ * One frozen manual evidence revision the aggregate used, shown as ids, hash, status and codes only.
+ */
+export type ReleaseManualInput = {
+    manual_run_id: string;
+    manual_evidence_revision_id: string;
+    content_hash: string;
+    status: 'counted' | 'superseded' | 'mismatch';
+    reasons: Array<'manual_evidence_missing' | 'manual_case_not_passed' | 'manual_case_not_executed' | 'manual_release_mismatch'>;
+};
+
+/**
  * Body of `GET /releases/{id}/decision`: one shape for an aggregated and a pending release. Every member is required; a pending release has `status: pending` and null in every other member except `release_id`. Aggregated members are copied from one immutable `release_decision` row.
  */
 export type ReleaseDecision = {
@@ -979,8 +990,12 @@ export type ReleaseDecision = {
     id: string | null;
     policy_revision_id: string | null;
     completeness: 'complete' | 'incomplete' | null;
-    reasons: Array<'component_digest_mismatch' | 'component_run_unbound' | 'component_not_evaluated' | 'component_failed' | 'component_inconclusive' | 'mixed_policy_revisions' | 'aggregation_bound_exceeded'> | null;
+    reasons: Array<'component_digest_mismatch' | 'component_run_unbound' | 'component_not_evaluated' | 'component_failed' | 'component_inconclusive' | 'mixed_policy_revisions' | 'aggregation_bound_exceeded' | 'manual_evidence_missing' | 'manual_case_not_passed' | 'manual_case_not_executed' | 'manual_release_mismatch'> | null;
     components: Array<ReleaseComponentDecision> | null;
+    /**
+     * Revisions the aggregate used; empty array for an automated aggregate, null while pending.
+     */
+    manual_inputs: Array<ReleaseManualInput> | null;
     inputs_hash: string | null;
     created_at: string | null;
 };
@@ -5629,7 +5644,7 @@ export type HealingSwitchSetV1 = {
 /**
  * Policy revision v1
  *
- * The body of POST /v1/projects/{p}/policies (07.1.1-T3, 00 §8.6 + D-A10): the decision-rule configuration of one project — the cases and suites a run must cover, the critical cases, the skips the policy allows, the flaky budget, the required artifacts, the collection deadline and late window, the freshness bound, the quarantine list and the branch-gating references. The server canonicalises the body (RFC 8785) and hashes it into `sha256:<hex>`; content already stored for the project answers 200 with that revision, new content 201 with the next revision_no. The schema is closed: any member not listed here is refused as 422 policy_unknown_field with the member's JSON pointer in error.details[].path. The transport cap is 64 KiB.
+ * The body of POST /v1/projects/{p}/policies (07.1.1-T3, 00 §8.6 + D-A10): the decision-rule configuration of one project — the cases and suites a run must cover, the critical cases, the skips the policy allows, the flaky budget, the required artifacts, the collection deadline and late window, the freshness bound, the quarantine list, the branch-gating references and which evidence decides a release. The server canonicalises the body (RFC 8785) and hashes it into `sha256:<hex>`; content already stored for the project answers 200 with that revision, new content 201 with the next revision_no. The schema is closed: any member not listed here is refused as 422 policy_unknown_field with the member's JSON pointer in error.details[].path. The transport cap is 64 KiB.
  */
 export type PolicyRevisionV1 = {
     /**
@@ -5684,6 +5699,27 @@ export type PolicyRevisionV1 = {
          * Glob of the release branches that are gated
          */
         release_branch_glob?: string;
+    };
+    /**
+     * Which evidence decides a release of the project. Absent means automated; an explicit automated is dropped from the stored body, so it has the same hash as an absent member.
+     */
+    release_evidence?: 'automated' | 'manual' | 'both';
+    /**
+     * The manual cases that must have passed when release_evidence is manual or both. With no member naming anything, every case of the closed manual runs bound to the release is required.
+     */
+    manual_required?: {
+        /**
+         * Feature nodes; each requires every case in its subtree
+         */
+        feature_node_ids?: Array<string>;
+        /**
+         * Requirements; each requires the cases linked to it
+         */
+        requirement_ids?: Array<string>;
+        /**
+         * Lowest priority that stays required (critical is the highest); alone it requires every case of the project at or above it
+         */
+        min_priority?: 'critical' | 'high' | 'medium' | 'low';
     };
 };
 

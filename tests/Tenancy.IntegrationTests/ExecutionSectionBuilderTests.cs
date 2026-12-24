@@ -57,10 +57,13 @@ public sealed class ExecutionSectionBuilderTests
     }
 
     [Theory]
-    [InlineData("en", "PASS")]
-    [InlineData("vi", "FAIL")]
-    [InlineData("en", "INCONCLUSIVE")]
-    public void Build_Release_ShowsTheBoundDecisionWithItsReasonsAndTheSeparateManualEmptyState(string language, string decision)
+    [InlineData("en", "PASS", "No manual evidence is recorded (manual_evidence_missing)")]
+    [InlineData("vi", "FAIL", "Chưa ghi nhận bằng chứng thủ công (manual_evidence_missing)")]
+    [InlineData("en", "INCONCLUSIVE", "No manual evidence is recorded (manual_evidence_missing)")]
+    public void Build_Release_ShowsTheBoundDecisionWithItsReasonsAndTheSeparateManualEmptyState(
+        string language,
+        string decision,
+        string manualMissing)
     {
         var source = ReportSectionFixture.Source(language, ReportScopeKinds.Release) with
         {
@@ -72,10 +75,32 @@ public sealed class ExecutionSectionBuilderTests
         var shown = section["release_decision"]!;
         shown["state"]!.GetValue<string>().ShouldBe("recorded");
         shown["decision"]!.GetValue<string>().ShouldBe(decision);
-        shown["reasons"]!.AsArray().Select(reason => reason!.GetValue<string>()).ShouldBe(["manual_evidence_missing", "missing_result"]);
+        shown["reasons"]!.AsArray().Select(reason => reason!.GetValue<string>()).ShouldBe([manualMissing, "missing_result"]);
         shown["reasons_label"]!.GetValue<string>().ShouldBe(language == "vi" ? "Lý do" : "Reasons");
         // Automated evidence can decide a release while no manual run exists: both facts are shown, apart.
         section["manual"]!["state"]!.GetValue<string>().ShouldBe("none");
+    }
+
+    [Theory]
+    [InlineData("en", "manual_evidence_missing", "No manual evidence is recorded")]
+    [InlineData("en", "manual_case_not_passed", "A required manual case did not pass")]
+    [InlineData("en", "manual_case_not_executed", "A required manual case was not executed")]
+    [InlineData("en", "manual_release_mismatch", "Manual evidence was recorded for a different release component set")]
+    [InlineData("vi", "manual_evidence_missing", "Chưa ghi nhận bằng chứng thủ công")]
+    [InlineData("vi", "manual_case_not_passed", "Ca kiểm thử thủ công bắt buộc không đạt")]
+    [InlineData("vi", "manual_case_not_executed", "Ca kiểm thử thủ công bắt buộc chưa được thực thi")]
+    [InlineData("vi", "manual_release_mismatch", "Bằng chứng thủ công được ghi cho tập thành phần phát hành khác")]
+    public void Build_Release_ShowsEachManualReasonWithTextAndCode(string language, string code, string text)
+    {
+        var source = ReportSectionFixture.Source(language, ReportScopeKinds.Release) with
+        {
+            ReleaseDecision = new ReportReleaseDecision("INCONCLUSIVE", [code]),
+        };
+
+        var reasons = _builder.Build(source)["release_decision"]!["reasons"]!.AsArray();
+
+        reasons.Count.ShouldBe(1);
+        reasons[0]!.GetValue<string>().ShouldBe($"{text} ({code})");
     }
 
     [Theory]

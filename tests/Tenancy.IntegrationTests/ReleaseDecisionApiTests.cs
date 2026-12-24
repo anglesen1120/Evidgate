@@ -3,6 +3,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Policy.Application.Releases;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -43,6 +44,56 @@ public sealed class ReleaseDecisionApiTests : IClassFixture<TenancyHostPool>
         components["web"].GetProperty("run_id").GetGuid().ShouldBe(run);
         components["api"].GetProperty("status").GetString().ShouldBe("missing");
         components["api"].GetProperty("reasons")[0].GetString().ShouldBe("component_run_unbound");
+    }
+
+    [Fact]
+    public async Task Get_ListsManualInputs_NoWrites()
+    {
+        await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
+        var release = await ReleaseIntegrationTests.ReleaseWithAsync(world, "manual-inputs", "active", ("web", 'a'));
+        var policy = Guid.CreateVersion7();
+        var run = Guid.CreateVersion7();
+        var revision = Guid.CreateVersion7();
+        var caseId = Guid.CreateVersion7();
+        var versionId = Guid.CreateVersion7();
+        var componentsHash = ReleaseComponentSet.Hash(
+            [new ReleaseComponentSetMember("web", null, "sha256:" + new string('a', 64), world.EnvironmentRevision)]);
+        const string body = """{"release_evidence":"manual"}""";
+        var results = $$"""[{"manual_test_case_id":"{{caseId:D}}","authoring_version_id":"{{versionId:D}}","status":"passed"}]""";
+        await _fixture.ExecuteAsync(
+            world.Database,
+            $"""
+            insert into public.policy_revision (id, org_id, project_id, revision_no, hash, body, state, created_by)
+            select '{policy:D}', '{world.Org:D}', '{world.Project:D}', coalesce(max(revision_no), 0) + 1,
+                   'sha256:{new string('d', 64)}', $json${body}$json$::jsonb, 'active', '{Guid.CreateVersion7():D}'
+              from public.policy_revision where org_id = '{world.Org:D}' and project_id = '{world.Project:D}';
+            insert into public.manual_run
+                (id, org_id, project_id, name, build_label, release_id, state, closed_at, release_components_hash)
+            values ('{run:D}', '{world.Org:D}', '{world.Project:D}', 'manual inputs', 'build-1', '{release:D}', 'closed',
+                    '2026-12-24T10:00:00Z'::timestamptz, '{componentsHash}');
+            insert into public.manual_evidence_revision
+                (id, org_id, project_id, manual_run_id, release_id, release_components_hash, results, content_hash,
+                 closed_at, canonical_version)
+            values ('{revision:D}', '{world.Org:D}', '{world.Project:D}', '{run:D}', '{release:D}', '{componentsHash}',
+                    $json${results}$json$::jsonb,
+                    'sha256:{new string('c', 64)}', '2026-12-24T10:00:00Z'::timestamptz, 1);
+            """);
+        await AggregateAsync(world, release);
+        var before = await WriteCountsAsync(world);
+
+        var answer = await GetAsync(world, release, world.Admin);
+
+        answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
+        answer.Text("status").ShouldBe("aggregated");
+        answer.Text("decision").ShouldBe("PASS");
+        var inputs = answer.Body.GetProperty("manual_inputs").EnumerateArray().ToList();
+        inputs.Count.ShouldBe(1);
+        inputs[0].GetProperty("manual_run_id").GetGuid().ShouldBe(run);
+        inputs[0].GetProperty("manual_evidence_revision_id").GetGuid().ShouldBe(revision);
+        inputs[0].GetProperty("status").GetString().ShouldBe("counted");
+        inputs[0].GetProperty("content_hash").GetString().ShouldStartWith("sha256:");
+        inputs[0].GetProperty("reasons").GetArrayLength().ShouldBe(0);
+        (await WriteCountsAsync(world)).ShouldBe(before, "the read lists manual inputs without writing");
     }
 
     [Fact]
