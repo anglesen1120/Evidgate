@@ -122,6 +122,13 @@ random id is emitted. An `unbound` step throws
 locator policy forbids XPath, `nth()`, positional CSS, selector-engine prefixes
 and `force: true`.
 
+Before the spec is written or registered, `@evidgate/healing-validator` parses it
+(never runs it) and refuses anything outside the shape the emitter prints, as well
+as `skip`/`fixme`, `force: true`, swallowed errors, mocked responses, disabled
+network checks and unbounded retry. A refusal writes and sends nothing. This
+checks the text on the caller's machine only: the server does not lint, and a
+client that skips this step can register any text it likes.
+
 The rule grammar the binder uses to classify a step's action and expected text
 lives in `packages/cli/src/generate/stepTokens.ts` and
 `packages/cli/src/generate/stepRules.ts`; `packages/cli/src/generate/binding.ts`

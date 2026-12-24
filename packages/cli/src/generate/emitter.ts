@@ -2,6 +2,13 @@
 // step text, accessible names, locator values, URLs) reaches the file only through a JSON
 // string literal, so it can never become code, a comment or a second statement; the output
 // carries no timestamp, random value or environment-dependent ordering.
+import {
+  locatorRefusal,
+  UNBOUND_REASONS,
+  unboundStepMessage,
+  type UnboundReason,
+} from '@evidgate/healing-validator/script-text';
+
 import { CliError } from '../errors.js';
 
 import type { BoundStep, Locator, Operation, StepReason } from './types.js';
@@ -15,21 +22,7 @@ const notApplicableReasons: Readonly<Partial<Record<StepReason, true>>> = {
   assertion_on_absence: true,
 };
 
-/** Reasons a step can be `unbound`; `model_unmapped` is the model pass's, not the CLI's. */
-const unboundReasons: Readonly<Partial<Record<StepReason, true>>> = {
-  ambiguous_match: true,
-  no_candidate: true,
-  element_not_reached: true,
-  origin_refused: true,
-  model_unmapped: true,
-  pre_check_failed: true,
-  capture_unavailable: true,
-};
-
 const unicodeEscape = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
-const rolePattern = /^[a-z]+$/;
-const enginePrefix = /(^|[\s>+~,])(xpath|text|role|id|data-testid|internal:[\w-]+|nth)=/i;
-const positionalCss = /:(nth-|first|last|eq\(|lt\(|gt\()/i;
 
 export interface EmitInput {
   readonly title: string;
@@ -81,35 +74,20 @@ function sameOriginPath(path: string, baseUrl: string): string {
   return new URL(path, baseUrl).href;
 }
 
-/** Refuses CSS selectors that reach beyond a plain selector (XPath, chains, positional). */
-function cssSelector(value: string): string {
-  const trimmed = value.trim();
-  if (
-    trimmed.length === 0 ||
-    trimmed !== value ||
-    value.includes('>>') ||
-    value.startsWith('/') ||
-    value.includes('//') ||
-    value.includes('\\') ||
-    enginePrefix.test(value) ||
-    positionalCss.test(value)
-  ) {
-    throw policy('a CSS locator selector is outside the locator policy');
-  }
-  return value;
+function refusalMessage(target: Locator): string {
+  if (target.strategy === 'role') return 'a role locator must carry a role and an accessible name';
+  if (target.value.length === 0) return 'a locator value must not be empty';
+  return 'a CSS locator selector is outside the locator policy';
 }
 
 function locatorExpression(target: Locator): string {
-  if (target.strategy === 'role') {
-    if (!rolePattern.test(target.value) || target.name.length === 0) {
-      throw policy('a role locator must carry a role and an accessible name');
-    }
-    return `page.getByRole(${literal(target.value)}, { name: ${literal(target.name)}, exact: true })`;
-  }
-  if (target.value.length === 0) {
-    throw policy('a locator value must not be empty');
+  // The same rule the lint applies to the printed text, so a refusal happens before printing.
+  if (locatorRefusal(target) !== undefined) {
+    throw policy(refusalMessage(target));
   }
   switch (target.strategy) {
+    case 'role':
+      return `page.getByRole(${literal(target.value)}, { name: ${literal(target.name)}, exact: true })`;
     case 'label':
       return `page.getByLabel(${literal(target.value)}, { exact: true })`;
     case 'testid':
@@ -117,7 +95,7 @@ function locatorExpression(target: Locator): string {
     case 'text':
       return `page.getByText(${literal(target.value)}, { exact: true })`;
     case 'css':
-      return `page.locator(${literal(cssSelector(target.value))})`;
+      return `page.locator(${literal(target.value)})`;
   }
 }
 
@@ -145,23 +123,28 @@ function operationLine(operation: Operation, baseUrl: string): string {
   }
 }
 
+function isUnboundReason(reason: StepReason): reason is UnboundReason {
+  return (UNBOUND_REASONS as readonly StepReason[]).includes(reason);
+}
+
 /** The lines of one step's body: its operations, or a throw naming the reason code only. */
 function stepLines(step: BoundStep, baseUrl: string, indent: string): string[] {
   if (step.state === 'bound') {
     return step.operations.map((operation) => `${indent}${operationLine(operation, baseUrl)}`);
   }
   const reason = step.reason;
-  const allowed = step.state === 'unbound' ? unboundReasons : notApplicableReasons;
-  if (reason === undefined || allowed[reason] !== true) {
-    throw malformed('a step carried an invalid binding state or reason');
-  }
   if (step.state === 'not_applicable') {
+    if (reason === undefined || notApplicableReasons[reason] !== true) {
+      throw malformed('a step carried an invalid binding state or reason');
+    }
     return step.operations.map((operation) => `${indent}${operationLine(operation, baseUrl)}`);
+  }
+  if (reason === undefined || !isUnboundReason(reason)) {
+    throw malformed('a step carried an invalid binding state or reason');
   }
   // An unbound step fails at its own position with only the step number and closed reason;
   // no skip/soft assertion, so later steps do not run and an incomplete script is RED.
-  const message = `evidgate: step ${step.no} is unbound (${reason})`;
-  return [`${indent}throw new Error(${literal(message)});`];
+  return [`${indent}throw new Error(${literal(unboundStepMessage(step.no, reason))});`];
 }
 
 export function emitScriptBody(input: EmitInput): string {
