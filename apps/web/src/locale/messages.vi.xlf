@@ -23541,6 +23541,38 @@
           <context context-type="linenumber">113</context>
         </context-group>
       </trans-unit>
+<trans-unit id="review.generated-scripts.testability.no-evidence" datatype="html">
+        <source>No evidence yet. Approve a case and register a script with element steps to measure a score.</source>
+        <target>Chưa có bằng chứng. Hãy duyệt một ca và đăng ký kịch bản có bước phần tử để đo điểm.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="review.generated-scripts.testability.measured-at" datatype="html">
+        <source>Measured at</source>
+        <target>Đo lúc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="review.generated-scripts.revision.none" datatype="html">
+        <source>Not approved</source>
+        <target>Chưa được duyệt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="review.generated-scripts.revision.approved" datatype="html">
+        <source>Approved revision</source>
+        <target>Bản sửa đổi đã duyệt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="review.generated-scripts.title" datatype="html">
         <source>Generated scripts</source>
         <target>Kịch bản được tạo</target>

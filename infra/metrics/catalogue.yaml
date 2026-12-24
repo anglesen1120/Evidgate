@@ -125,6 +125,15 @@ entries:
     labels: [outcome]
     source: src/Modules/Evidgate.Modules.Authoring/Application/Changes/ApplyAuthoringChangesCommand.cs
 
+  - id: script_revisions
+    instrument: evidgate_script_revisions_total
+    meter: evidgate
+    kind: counter
+    unit: '{revision}'
+    description: Generated script revisions stored by an approval, counted after the transaction commits. revision_state is approved; a replay or a lost race stores nothing and counts nothing. Never a script id, a case id, a hash or any script text.
+    labels: [revision_state]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Scripts.cs
+
   - id: api_token_auth_outcomes
     instrument: api_token_auth_total
     meter: evidgate

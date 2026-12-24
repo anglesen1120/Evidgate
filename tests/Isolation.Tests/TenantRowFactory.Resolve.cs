@@ -397,6 +397,7 @@ internal sealed partial class TenantRowFactory
         // A parent whose column another enforced foreign key also names (a project id) is moved only after the
         // parents that own a key column alone, because moving the shared column would break the other foreign
         // keys and the rejection would no longer be the corrupted one.
+        GeneratedRow? scriptSibling = null;
         if (corruptedForeignKey is not null && _created.TryGetValue((table, org), out var validRow))
         {
             foreach (var uniqueKey in _schema.UniqueKeysOf(table))
@@ -433,6 +434,12 @@ internal sealed partial class TenantRowFactory
                     // The valid row's own parent cannot be reused: its key is exactly what duplicates, so a
                     // second parent of the same org is created beside the cached one.
                     var parent = await CreateBesideCacheAsync(replacement.PrincipalTable, org, cancellationToken);
+                    if (string.Equals(replacement.PrincipalTable, "public.generated_script", StringComparison.Ordinal)
+                        && string.Equals(table, "public.script_revision", StringComparison.Ordinal))
+                    {
+                        scriptSibling = parent;
+                    }
+
                     var owned = OwnedColumns(replacement, enforced);
                     var ownsKeyColumn = OwnsKeyColumn(replacement, enforced, uniqueKey);
 
@@ -462,6 +469,7 @@ internal sealed partial class TenantRowFactory
             }
         }
 
+        CopyScriptRevisionFields(table, org, scriptSibling, values);
         return values;
     }
 

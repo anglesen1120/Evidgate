@@ -1090,6 +1090,10 @@ internal static class RouteRequests
             new JsonObject(), IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/generated-scripts", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts"));
         Add("GET", "/v1/projects/{p}/generated-scripts/{s}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}"));
+        Add("GET", "/v1/projects/{p}/generated-scripts/{s}/content", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/content"));
+        Add("POST", "/v1/projects/{p}/generated-scripts/{s}/approve", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/approve",
+            new JsonObject { ["content_hash"] = "sha256:" + new string('a', 64) }, IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/testability", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/testability"));
         Add("GET", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports"));
         Add("POST", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/reports",
             new JsonObject

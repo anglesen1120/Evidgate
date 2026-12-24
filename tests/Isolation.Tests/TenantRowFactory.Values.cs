@@ -348,9 +348,11 @@ internal sealed partial class TenantRowFactory
             // notification_preference (0170) closes category to the one optional category.
             ("public.notification_preference", "category") => "quota_warning",
             // generated_script (0174) closes the hashes to the content-address grammar and lint_state to its
-            // three tokens; the counts and the case version are inside their CHECKs at the generic 1.
+            // three tokens; the counts and the case version are inside their CHECKs at the generic 1. The
+            // revision guard (0186) demands unbound_count = 0, so the valid row has none unbound (sum 1 + 0 + 1).
             ("public.generated_script", "environment_url_hash" or "content_hash") => "sha256:" + new string('a', 64),
             ("public.generated_script", "lint_state") => "unavailable",
+            ("public.generated_script", "unbound_count") => 0,
             // generated_script_step's unbound shape carries a closed reason and no locator; the reason is set
             // as a required nullable column in the resolver.
             ("public.generated_script_step", "binding_state") => "unbound",

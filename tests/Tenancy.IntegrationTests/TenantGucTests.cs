@@ -1112,6 +1112,32 @@ public sealed partial class TenantGucTests
             ("org_id", orgId),
             ("project_id", projectId),
             ("script_id", scriptId));
+        // The approved revision and the newest testability snapshot (migrations 0186, 0187): owner-written so the
+        // fail-closed-zero read has a row of each table to hide. The revision copies the script's own identity.
+        await scope.ExecuteAsync(
+            """
+            insert into public.script_revision
+                (id, org_id, project_id, script_id, manual_test_case_id, manual_case_version_no, content,
+                 content_hash, lint_state, approved_by)
+            values (@id, @org_id, @project_id, @script_id, @manual_test_case_id, 1, '// evidgate.script: probe',
+                    @hash, 'unavailable', @approved_by)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("script_id", scriptId),
+            ("manual_test_case_id", manualTestCaseId),
+            ("hash", "sha256:" + new string('a', 64)),
+            ("approved_by", membershipId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.project_testability_snapshot
+                (id, org_id, project_id, score, formula_version, evidence_counts)
+            values (@id, @org_id, @project_id, 50, 1, '{}'::jsonb)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId));
         var reportId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """

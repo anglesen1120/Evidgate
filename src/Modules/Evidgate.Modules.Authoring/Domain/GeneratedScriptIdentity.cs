@@ -74,7 +74,16 @@ internal static class GeneratedScriptIdentityRules
         bytes[8] = (byte)((bytes[8] & 0x3f) | 0x80);
         id = new Guid(bytes, bigEndian: true);
 
-        return new GeneratedScriptIdentity(id, Hex(digest), "sha256:" + Hex(Sha256(content)));
+        return new GeneratedScriptIdentity(id, Hex(digest), ContentHashOf(content));
+    }
+
+    /// <summary>The content address of one script text: <c>sha256:</c> over its whole UTF-8 bytes.</summary>
+    /// <param name="content">The whole content text, first line included.</param>
+    internal static string ContentHashOf(string content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        return "sha256:" + Hex(Sha256(content));
     }
 
     /// <summary>The content after its first line, without the separating newline.</summary>

@@ -99,6 +99,9 @@ public static partial class AuditMetadata
         "bound_count",
         "unbound_count",
         "not_applicable_count",
+        // An approval records which immutable revision it stored and the lint outcome it accepted.
+        "revision_id",
+        "lint_state",
         // The evidence revision a close froze the run into.
         "manual_evidence_revision_id",
     };

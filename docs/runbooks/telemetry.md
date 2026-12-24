@@ -322,6 +322,12 @@ batch commits; `stale` and `conflict` count refused apply requests, which write 
 means maintainers act on an old selection. The authoring save and queue counters and the apply batch-size histogram
 are not catalogued: nothing reads them yet.
 
+`evidgate_script_revisions_total` carries `revision_state` (`approved`) and counts a stored script approval after its
+transaction commits, so a refused review (`invalid_transition`, `hash_mismatch`, stale `If-Match`) adds no sample. Its
+one series is the rate of immutable revisions written by people; a replay of an existing approval (200) adds nothing.
+The testability score itself is a stored measurement read by `GET /v1/projects/{p}/testability`, not a gauge any
+request computes, so it has no metric here.
+
 Apart from the refusal counters (the billing-key conflict counter and the `stale` and `conflict` outcomes of the apply
 counter), counters of business work describe committed work. Every such counter's success sample is recorded after the transaction that causes it commits, so a rolled-back attempt contributes nothing, and
 the `incomplete` counter counts only a reconcile that settles the run: an append of late or reprocessed evidence

@@ -5,7 +5,7 @@ Updated 2026-12-24. Source of truth for tasks: `plans/01`–`13` and `plans/feat
 ## 1. Snapshot
 
 ### Resume here
-- **Head:** develop `cbf380eb5` (PRs #1516-#1587 merged; wave `wave/2026-12-22a` reached develop in #1556 `5d1c84c6a`). #1589 (03.4.3-T1/T2) is merged after the recount base and not in the counts below. Migrations `0001`–`0185` are contiguous; the next free number is `0186`.
+- **Head:** develop `cbf380eb5` (PRs #1516-#1587 merged; wave `wave/2026-12-22a` reached develop in #1556 `5d1c84c6a`). #1589 (03.4.3-T1/T2) and #1590 (13.5.1-T5.1, T6.1, T6.2) are merged after the recount base and not in the counts below. Migrations `0001`–`0187` are contiguous; the next free number is `0188`.
 - **Counts (S781 recount, through #1587 on `cbf380eb5`; D-LEAN-RECORDS):** **332 tasks / 339.0 raw days landed** of 740 / 814.25 (44.9 % / 41.6 %); remaining 408 tasks / 475.25 d. Plan total with the 20 % buffer is 977.1 d. S765 base was 316 / 322.5; the plan graph is unchanged since (no row added, removed or re-sized).
 - **By phase, landed/planned tasks (days):** G1 207 / 299 (221.25 / 334.25), G2 103 / 246 (97.0 / 265.5), G3 5 / 94 (4.5 / 110.75), G4 17 / 101 (16.25 / 103.75).
 - **By area, landed tasks / days:** 01 50/55.5, 02 41/40.0, 03 14/12.5, 04 31/30.0, 05 30/32.5, 06 21/17.0, 07 26/20.75, 08 5/4.5, 09 39/43.0, 10 9/8.5, 11 13/10.25, 12 5/6.5, 13 48/58.0.
@@ -425,6 +425,7 @@ The table rows above are the S655 partial parents still open (rows credited by t
 | 13.12.5 | 13.12.5-T2.1 and T3.1 (partial T2 and T3, no parent credit); recount at the wave gate | #1586 | Migration `0184`: an operator gives back their own pending or approved support grant, and a usage read's audit row names its month. Operator console tenants page: directory, open by id, grant-scoped usage and projects, access request, my requests. Plans outcome and focus fixes. No tenant deletion; open items are carried rows (S779) |
 | 03.4.3 | 03.4.3-T2, 03.4.3-T1, G2; recount at the wave gate | #1589 | Migration `0185`: CI ingest tokens can opt in to `case:write` / `suite:write`; `POST /v1/projects/{p}/case-registrations` and `evidgate catalog push` register a customer's own cases and one pinned suite revision from CI; open items are carried rows (S782) |
 | 08.4.1, 13.5.1 | 08.4.1-T1.1/T1.6 and T2.1–T2.3, 13.5.1-T2.1 and the CLI half of T2.2 (08.4.1-T1 open: T1.2–T1.5; 08.4.1-T2 open: T2.4; 13.5.1-T2 open: server lint; no parent credit) | #1588 | New package `packages/healing-validator`; `evidgate generate` lints the emitted spec before it writes or registers it and exits 3 `locator_policy_violation`. No migration; open items are carried rows (S781) |
+| 13.5.1 | 13.5.1-T5.1 and T6.1, T6.2 server part (partial T5 and T6, no parent credit); recount at the wave gate | #1590 | Migrations `0186`, `0187`: a generated script's text is read and approved by hash into an immutable revision (one per script, equal to its parent by database guard), script list and detail show `revision_state`, and each registration stores a project testability snapshot that `GET /v1/projects/{p}/testability` reads. No screen; open items are carried rows (S784) |
 
 ## 3-4. Delivered waves
 
