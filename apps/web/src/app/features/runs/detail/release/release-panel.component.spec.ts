@@ -4,117 +4,25 @@ import { By } from '@angular/platform-browser';
 import { BrnSelect } from '@spartan-ng/brain/select';
 import { DataTableComponent } from '../../../../shared/ui/data-table/data-table.component';
 
-import type { ApiError } from '../../../../core/http/api-error';
-import { stubLayoutApis } from '../../../../shared/testing/layout.testing';
 import { ReleasePanelComponent } from './release-panel.component';
-import type { ReleaseDetailViewModel, ReleaseStatus } from './release-summary';
-
-const RUN_ID = '018f0000-0000-7000-8000-000000000071';
-const OTHER_RUN = '018f0000-0000-7000-8000-000000000072';
-const UNBOUND_RUN = '018f0000-0000-7000-8000-000000000073';
-const digest = (character: string): string => `sha256:${character.repeat(64)}`;
-
-const RELEASE: ReleaseDetailViewModel = {
-  releaseId: 'rel-1',
-  name: 'Web 2026.11',
-  state: 'active',
-  version: 2,
-  components: [
-    {
-      componentKey: 'api',
-      label: null,
-      digest: digest('1'),
-      environmentRevisionId: 'env-api-3',
-    },
-    {
-      componentKey: 'web',
-      label: null,
-      digest: digest('2'),
-      environmentRevisionId: 'env-web-3',
-    },
-  ],
-  boundRuns: [
-    { runId: OTHER_RUN, componentKey: 'api' },
-    { runId: RUN_ID, componentKey: 'web' },
-  ],
-};
-
-const FAILURE: ApiError = {
-  kind: 'unavailable',
-  status: 503,
-  code: 'unavailable',
-  message: 'Release read unavailable.',
-  requestId: '3f2b9d54-0d7e-4c1a-9a2e-6b0f5c7d81c4',
-  retryable: true,
-  details: [],
-  retryAfterSeconds: null,
-};
-
-const WAIT_FAILURE: ApiError = {
-  ...FAILURE,
-  kind: 'rate_limited',
-  status: 429,
-  code: 'rate_limited',
-  retryAfterSeconds: 30,
-};
-
-interface PanelInputs {
-  releases?: readonly { releaseId: string; name: string | null }[];
-  selectedReleaseId?: string | null;
-  release?: ReleaseDetailViewModel | null;
-  status?: ReleaseStatus;
-  error?: ApiError | null;
-  retryEligible?: boolean;
-}
-
-function fullDigest(row: ParentNode): string | null {
-  return (
-    row.querySelector(
-      '[data-release-digest] .identifier-accessible bdi, [data-release-digest] code.full-value bdi',
-    )?.textContent ?? null
-  );
-}
-
-function digestCopy(row: ParentNode): HTMLButtonElement | null {
-  return row.querySelector('[data-release-digest] app-copy-value-button button');
-}
+import {
+  FAILURE,
+  RELEASE,
+  RUN_ID,
+  UNBOUND_RUN,
+  WAIT_FAILURE,
+  digest,
+  digestCopy,
+  fullDigest,
+  renderReleasePanel,
+  setUpReleasePanel,
+} from './release-panel.component.test-support';
 
 describe('ReleasePanelComponent', () => {
-  beforeEach(() => {
-    stubLayoutApis();
-    TestBed.configureTestingModule({
-      imports: [ReleasePanelComponent],
-      providers: [provideZonelessChangeDetection()],
-    });
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    TestBed.resetTestingModule();
-  });
-
-  async function render(overrides: Partial<PanelInputs> = {}) {
-    const inputs: PanelInputs = {
-      releases: overrides.releases ?? [{ releaseId: 'rel-1', name: RELEASE.name }],
-      selectedReleaseId: overrides.selectedReleaseId ?? 'rel-1',
-      release: overrides.release === undefined ? RELEASE : overrides.release,
-      status: overrides.status ?? 'ready',
-      error: overrides.error === undefined ? null : overrides.error,
-      retryEligible: overrides.retryEligible ?? false,
-    };
-    const fixture = TestBed.createComponent(ReleasePanelComponent);
-    fixture.componentRef.setInput('runId', RUN_ID);
-    fixture.componentRef.setInput('releases', inputs.releases);
-    fixture.componentRef.setInput('selectedReleaseId', inputs.selectedReleaseId);
-    fixture.componentRef.setInput('release', inputs.release);
-    fixture.componentRef.setInput('status', inputs.status);
-    fixture.componentRef.setInput('error', inputs.error);
-    fixture.componentRef.setInput('retryEligible', inputs.retryEligible);
-    await fixture.whenStable();
-    return { fixture, root: fixture.nativeElement as HTMLElement };
-  }
+  setUpReleasePanel();
 
   it('keeps the sibling-card inset for both bound and unbound release content', async () => {
-    const { root, fixture } = await render();
+    const { root, fixture } = await renderReleasePanel();
     const section = root.querySelector('[data-release-panel]');
     expect(section?.classList.contains('p-(--eg-space-5)')).toBe(true);
     expect(section?.classList.contains('gap-(--eg-space-5)')).toBe(true);
@@ -125,7 +33,7 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('lists every served component digest in order and marks the bound component', async () => {
-    const { root } = await render();
+    const { root } = await renderReleasePanel();
     const rows = [...root.querySelectorAll('tr[data-row-id]')];
     expect(rows).toHaveLength(2);
     expect(rows.map((row) => row.querySelector('bdi')?.textContent)).toEqual(['api', 'web']);
@@ -143,74 +51,8 @@ describe('ReleasePanelComponent', () => {
     expect(root.querySelector('[data-release-bound-run]')?.textContent?.trim()).toBe(RUN_ID);
   });
 
-  const cellText = (row: Element | undefined, column: string) =>
-    row?.querySelector(`app-data-table-cell[data-column-id="${column}"]`)?.textContent?.trim();
-
-  it('adds no build label column when no component declares a label', async () => {
-    const { root } = await render();
-    expect([...root.querySelectorAll('th')].map((header) => header.textContent?.trim())).toEqual([
-      'Component',
-      'Digest',
-      'Environment revision',
-    ]);
-    expect(root.querySelector('[data-column-id="label"]')).toBeNull();
-    expect(root.textContent).not.toContain('Not provided');
-  });
-
-  it('shows the label of a label-only component and offers nothing to copy', async () => {
-    const { root } = await render({
-      release: {
-        ...RELEASE,
-        components: [
-          { componentKey: 'web', label: 'build 42', digest: null, environmentRevisionId: null },
-        ],
-      },
-    });
-    const row = root.querySelector('tr[data-row-id="web"]')!;
-    expect([...root.querySelectorAll('th')].map((header) => header.textContent?.trim())).toEqual([
-      'Component',
-      'Build label',
-      'Digest',
-      'Environment revision',
-    ]);
-    expect(cellText(row, 'label')).toBe('build 42');
-    expect(cellText(row, 'digest')).toBe('Not provided');
-    expect(cellText(row, 'environment')).toBe('Not provided');
-    expect(row.querySelector('button')).toBeNull();
-    expect(row.querySelector('app-copyable-identifier')).toBeNull();
-  });
-
-  it('shows label and digest together and marks only the absent members', async () => {
-    const { root } = await render({
-      release: {
-        ...RELEASE,
-        components: [
-          {
-            componentKey: 'api',
-            label: 'rc\u202e1',
-            digest: digest('1'),
-            environmentRevisionId: 'env-api-3',
-          },
-          { componentKey: 'web', label: null, digest: digest('2'), environmentRevisionId: null },
-        ],
-      },
-    });
-    const rows = [...root.querySelectorAll('tr[data-row-id]')];
-    expect(rows.map((row) => cellText(row, 'label'))).toEqual(['rc⟨U+202E⟩1', 'Not provided']);
-    expect(rows.map(fullDigest)).toEqual([
-      `Digest for component api: ${digest('1')}`,
-      `Digest for component web: ${digest('2')}`,
-    ]);
-    expect(digestCopy(rows[0]!)).not.toBeNull();
-    expect(digestCopy(rows[1]!)).not.toBeNull();
-    expect(
-      rows[0]?.querySelector('[data-release-environment] app-copy-value-button'),
-    ).not.toBeNull();
-    expect(cellText(rows[1], 'environment')).toBe('Not provided');
-  });
-
   it('labels the panel by its heading and gives the table a caption', async () => {
-    const { root } = await render();
+    const { root } = await renderReleasePanel();
     const section = root.querySelector('section');
     expect(section?.getAttribute('aria-labelledby')).toBe('release-title');
     expect(root.querySelector('#release-title')?.textContent).toBe('Release');
@@ -221,7 +63,7 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('renders the empty bound copy when no binding names this run', async () => {
-    const { root } = await render({
+    const { root } = await renderReleasePanel({
       release: { ...RELEASE, boundRuns: [] },
     });
     expect(root.querySelector('[data-release-unbound]')?.textContent?.trim()).toBe(
@@ -232,7 +74,7 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('re-derives the binding when the same release is shown for another run', async () => {
-    const { fixture, root } = await render();
+    const { fixture, root } = await renderReleasePanel();
     expect(root.querySelectorAll('[data-release-component]')).toHaveLength(2);
     // `api` is bound to a different run, so it must stay unmarked while this run is shown.
     expect(root.querySelectorAll('[data-release-component]')[0]?.textContent).not.toContain(
@@ -252,7 +94,7 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('renders unbound copy for an empty releases list', async () => {
-    const { root } = await render({ releases: [] });
+    const { root } = await renderReleasePanel({ releases: [] });
     expect(root.querySelector('[data-release-unbound]')?.textContent).toContain(
       'No release bound to this run',
     );
@@ -260,13 +102,13 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('shows no selector for one release', async () => {
-    const { root } = await render();
+    const { root } = await renderReleasePanel();
     expect(root.querySelector('[role="combobox"]')).toBeNull();
     expect(root.querySelector('table')).not.toBeNull();
   });
 
   it('labels and selects two releases with the id as a missing-name fallback', async () => {
-    const { fixture, root } = await render({
+    const { fixture, root } = await renderReleasePanel({
       releases: [
         { releaseId: 'rel-1', name: 'Web\u202e2026' },
         { releaseId: 'rel-2', name: null },
@@ -305,7 +147,7 @@ describe('ReleasePanelComponent', () => {
   });
 
   it.each(['', '   ', '\t\n'])('uses the release id for a blank selector name %j', async (name) => {
-    const { fixture, root } = await render({
+    const { fixture, root } = await renderReleasePanel({
       releases: [
         { releaseId: 'rel-1', name: RELEASE.name },
         { releaseId: 'rel-2', name },
@@ -323,13 +165,13 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('renders the loading state before a release lands', async () => {
-    const { root } = await render({ release: null, status: 'loading' });
+    const { root } = await renderReleasePanel({ release: null, status: 'loading' });
     expect(root.querySelector('app-loading-pattern')).not.toBeNull();
     expect(root.querySelector('table')).toBeNull();
   });
 
   it('renders a retryable error and emits retry from the panel', async () => {
-    const { fixture, root } = await render({
+    const { fixture, root } = await renderReleasePanel({
       release: null,
       status: 'error',
       error: FAILURE,
@@ -345,7 +187,7 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('renders a refusal that names its wait instead of the plain error panel', async () => {
-    const { fixture, root } = await render({
+    const { fixture, root } = await renderReleasePanel({
       release: null,
       status: 'error',
       error: WAIT_FAILURE,
@@ -361,7 +203,7 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('renders not-found and forbidden as their own states', async () => {
-    const notFound = await render({ release: null, status: 'not-found' });
+    const notFound = await renderReleasePanel({ release: null, status: 'not-found' });
     expect(notFound.root.querySelector('app-not-found-pattern')).not.toBeNull();
     expect(notFound.root.querySelector('table')).toBeNull();
     TestBed.resetTestingModule();
@@ -369,13 +211,13 @@ describe('ReleasePanelComponent', () => {
       imports: [ReleasePanelComponent],
       providers: [provideZonelessChangeDetection()],
     });
-    const forbidden = await render({ release: null, status: 'forbidden' });
+    const forbidden = await renderReleasePanel({ release: null, status: 'forbidden' });
     expect(forbidden.root.querySelector('app-forbidden-pattern')).not.toBeNull();
     expect(forbidden.root.querySelector('table')).toBeNull();
   });
 
   it('says so when a bound release declares no components', async () => {
-    const { root } = await render({ release: { ...RELEASE, components: [] } });
+    const { root } = await renderReleasePanel({ release: { ...RELEASE, components: [] } });
     expect(root.querySelector('[data-release-no-components]')?.textContent?.trim()).toBe(
       'This release declares no components',
     );
@@ -389,7 +231,7 @@ describe('ReleasePanelComponent', () => {
       digest: `sha256:${String(index).padStart(2, '0').repeat(32)}`,
       environmentRevisionId: `env-rev-${index}`,
     }));
-    const { root } = await render({
+    const { root } = await renderReleasePanel({
       release: {
         ...RELEASE,
         components,
@@ -418,7 +260,7 @@ describe('ReleasePanelComponent', () => {
   it('copies the exact full digest and announces the component', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
-    const { fixture, root } = await render();
+    const { fixture, root } = await renderReleasePanel();
     digestCopy(root)?.click();
     await fixture.whenStable();
     expect(writeText).toHaveBeenCalledWith(digest('1'));
@@ -431,7 +273,7 @@ describe('ReleasePanelComponent', () => {
     vi.stubGlobal('navigator', {
       clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
     });
-    const { fixture, root } = await render();
+    const { fixture, root } = await renderReleasePanel();
     digestCopy(root)?.click();
     await fixture.whenStable();
     expect(root.querySelector('[role="status"]')?.textContent).toContain('Could not copy');
@@ -449,7 +291,7 @@ describe('ReleasePanelComponent', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
     const componentKey = 'web\u202eapi';
-    const { fixture, root } = await render({
+    const { fixture, root } = await renderReleasePanel({
       release: {
         ...RELEASE,
         components: [
@@ -473,7 +315,7 @@ describe('ReleasePanelComponent', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { clipboard: { writeText } });
     const served = `sha256:${'4'.repeat(63)}\u202e`;
-    const { fixture, root } = await render({
+    const { fixture, root } = await renderReleasePanel({
       release: {
         ...RELEASE,
         components: [
@@ -494,7 +336,7 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('keeps short names intrinsic and gives digest and revision columns independent budgets', async () => {
-    const { fixture } = await render();
+    const { fixture } = await renderReleasePanel();
     const table = fixture.debugElement.query(By.directive(DataTableComponent))
       .componentInstance as DataTableComponent<unknown>;
     expect(table.fitToContainer()).toBe(true);
@@ -509,7 +351,7 @@ describe('ReleasePanelComponent', () => {
 
   it('preserves every character of a long supplied name in the compact selector and open options', async () => {
     const name = `  ${'Customer supplied release name '.repeat(8)}  `;
-    const { fixture, root } = await render({
+    const { fixture, root } = await renderReleasePanel({
       releases: [
         { releaseId: 'rel-1', name },
         { releaseId: 'rel-2', name: 'Other' },
@@ -525,7 +367,7 @@ describe('ReleasePanelComponent', () => {
   });
 
   it('does not select a fabricated, missing or multiple release value', async () => {
-    const { fixture } = await render({
+    const { fixture } = await renderReleasePanel({
       releases: [
         { releaseId: 'rel-1', name: 'One' },
         { releaseId: 'rel-2', name: 'Two' },
@@ -543,7 +385,7 @@ describe('ReleasePanelComponent', () => {
     expect(selected).toHaveBeenCalledExactlyOnceWith('rel-2');
   });
   it('renders every component fact in shared narrow records without clipping the digest', async () => {
-    const { fixture, root } = await render();
+    const { fixture, root } = await renderReleasePanel();
     fixture.debugElement
       .query(By.directive(DataTableComponent))
       .injector.get(DataTableComponent)
