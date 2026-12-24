@@ -224,6 +224,7 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         var expected = OperatorHttpRoutes.Expected().ToDictionary(route => (route.Method, route.Template));
         var refused = 0;
         var staffCommands = new List<string>();
+        var grantRoutes = new List<string>();
 
         foreach (var endpoint in OperatorHttpRoutes.Discover(host))
         {
@@ -249,6 +250,15 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
                 continue;
             }
 
+            // A billing route naming its organization reaches its handler, where the database function it calls
+            // checks the grant; the set is pinned below and its refusals have their own tests.
+            if (metadata is { Access: OperatorAccess.Billing, Permission: not null }
+                && template.Contains("{o:guid}", StringComparison.Ordinal))
+            {
+                grantRoutes.Add($"{method} {template}");
+                continue;
+            }
+
             using var request = new HttpRequestMessage(new HttpMethod(method), path);
             AddProof(request, signed, proof: true);
             using var response = await client.SendAsync(request, Token);
@@ -266,10 +276,17 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
             "POST /internal/operator/healing/switch",
             "POST /internal/operator/mail/diagnostics",
             "PUT /internal/operator/ai-spend/global-cap",
+            "PUT /internal/operator/plans/{code}",
         };
         staffCommands.Order(StringComparer.Ordinal).ToArray().ShouldBe(
             expectedStaffCommands,
             customMessage: "a new staff command must be added here on purpose");
+        grantRoutes.Order(StringComparer.Ordinal).ToArray().ShouldBe(
+            [
+                "GET /internal/operator/orgs/{o:guid}/plan-assignment",
+                "PUT /internal/operator/orgs/{o:guid}/plan-assignment",
+            ],
+            customMessage: "a new grant-checked billing route must be added here on purpose");
         host.TenantScopes.Opens.ShouldBe(scopesBefore, "a refused request must open no tenant transaction");
         (await host.AuditCountAsync(subject)).ShouldBe(auditBefore);
         (await host.SessionCountAsync(subject)).ShouldBe(sessionBefore);

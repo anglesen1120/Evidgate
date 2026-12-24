@@ -23,7 +23,8 @@ public enum OperatorAccess
 /// <param name="Access">The class the gate evaluates.</param>
 /// <param name="AnonymousEntry">True for the sign-in start and callback: no session exists yet.</param>
 /// <param name="Permission">
-/// For a tenant-scoped read, the permission a support grant must cover; without one the route stays closed.
+/// For a tenant-scoped read or a billing route, the permission a support grant must cover; without one the route stays
+/// closed.
 /// </param>
 /// <param name="ObjectType">What the tenant's audit row says was read; set together with <paramref name="Permission"/>.</param>
 /// <param name="SettingsPublish">True for publishing a registered settings group, which a signed-in operator may run.</param>
@@ -61,6 +62,19 @@ public static class OperatorAccessExtensions
 
         return builder.WithMetadata(
             new OperatorAccessMetadata(OperatorAccess.TenantScoped, Permission: permission, ObjectType: objectType));
+    }
+
+    /// <summary>
+    /// Opens a billing route of one organization, named as <c>{o}</c>, to a signed-in operator. The route's handler
+    /// must have the database check a grant naming <paramref name="permission"/> in the transaction it acts in.
+    /// </summary>
+    public static TBuilder RequireOperatorBillingGrant<TBuilder>(this TBuilder builder, string permission)
+        where TBuilder : IEndpointConventionBuilder
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(permission);
+
+        return builder.WithMetadata(new OperatorAccessMetadata(OperatorAccess.Billing, Permission: permission));
     }
 
     /// <summary>

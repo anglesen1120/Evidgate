@@ -246,9 +246,22 @@ internal static class UsageReadStoreSql
             select 'project'::text, project_id, project_id, project_created_at
             from project_page
         ),
+        plan as (
+            -- The assigned ceiling binds the current month only: an earlier month answers what it was held to.
+            select a.results_limit
+            from public.usage_plan_assignment as a
+            where a.org_id = @org_id
+              and @period = to_char(transaction_timestamp() at time zone 'UTC', 'YYYY-MM')
+            order by a.seq desc
+            limit 1
+        ),
         counters as (
             select s.scope, s.project_id, s.scope_key, s.project_created_at,
-                   c.metric, c.used, c.quota_limit, c.warned_at, c.blocked_at
+                   c.metric, c.used,
+                   least(c.quota_limit,
+                         case when c.project_id is null and c.metric = 'results'
+                              then (select results_limit from plan) end) as quota_limit,
+                   c.warned_at, c.blocked_at
             from scopes as s
             join public.quota_counter as c
               on c.org_id = @org_id

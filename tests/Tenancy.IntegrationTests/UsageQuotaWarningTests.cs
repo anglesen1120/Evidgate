@@ -200,7 +200,7 @@ public sealed class UsageQuotaWarningTests
             cancellationToken: TestContext.Current.CancellationToken)).ShouldBe(1);
 
         var settled = (await provider.GetRequiredService<QuotaCounterStore>().SettleAsync(
-            world.Org, Period, "results", [world.Project], 5m, TestContext.Current.CancellationToken))
+            world.Org, Period, "results", [world.Project], 5m, planLimit: null, TestContext.Current.CancellationToken))
             .ShouldHaveSingleItem();
 
         settled.Blocked.ShouldBeFalse("the raised counter has room for the call");

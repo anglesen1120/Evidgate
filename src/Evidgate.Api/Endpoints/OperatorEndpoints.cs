@@ -66,6 +66,8 @@ public static class OperatorEndpoints
 
         // The operator's mail test: ask for one send under the mail settings revision and read its outcome.
         app.MapMailDiagnosticOperatorEndpoints();
+        // The plan catalogue, and an organization's plan assignment under a billing grant.
+        app.MapPlanOperatorEndpoints();
 
         // Grant requests, and the tenant reads a tenant-approved grant opens.
         app.MapSupportOperatorEndpoints();

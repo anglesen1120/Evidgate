@@ -19,11 +19,12 @@ internal sealed record AiCreditUsageRow(Guid ProjectId, long Calls, long? CostMi
 internal static class AiCreditReadStore
 {
     // An account whose period_start is before the current month has not spent in this one yet: its stored spend is
-    // last month's and must not be shown as this month's.
+    // last month's and must not be shown as this month's. The ceiling is the stricter of the account's own cap and the
+    // assigned plan's, which is what a new hold is refused by.
     private const string AccountSql = """
         select balance_micro,
                reserved_micro,
-               period_cap_micro,
+               least(period_cap_micro, evidgate.usage_plan_ai_credit_limit(@org_id::uuid)) as period_cap_micro,
                case when period_start >= (@month_start at time zone 'utc')::date then period_spent_micro else 0 end
                  as period_spent_micro
           from public.ai_credit_account

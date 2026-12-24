@@ -81,6 +81,10 @@ internal sealed class QuotaLimitWriter(QuotaCounterStore store, ITenantDb db)
             }
         }
 
+        // The plan lock first, as an admission takes it: an assignment holds it while it takes the audit chain and then
+        // the same counter row, so a raise that held the row first would deadlock with it.
+        await store.PlanLimitAsync(orgId, change.Metric, cancellationToken).ConfigureAwait(false);
+
         var raised = await store
             .RaiseAsync(orgId, change.Period, change.Metric, change.ProjectId, change.NewLimit, cancellationToken)
             .ConfigureAwait(false);
