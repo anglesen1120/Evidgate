@@ -87,6 +87,8 @@
     [empty]="empty()"
     [emptyTitle]="emptyState().title"
     [emptyDescription]="emptyState().description"
+    [emptyActionLabel]="clearLabel()"
+    (emptyAction)="clearFilters()"
     [retryEligible]="store.retryEligible()"
     (retry)="store.reload()"
   >
@@ -110,6 +112,14 @@
       (next)="store.nextPage()"
       (pageSizeChange)="store.setPageSize($event)"
     />
+  }
+  @if (readOnly() && store.status() === 'ready') {
+    <p
+      class="eg-type-caption m-0 border-t border-border p-(--eg-space-5) text-muted-foreground md:px-(--eg-space-6)"
+      data-testid="mapping-read-only"
+    >
+      {{ copy.readOnly }}
+    </p>
   }
 </section>
 @if (dialogRow(); as row) {

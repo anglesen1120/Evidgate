@@ -21,6 +21,18 @@ export class CaseMappingPageHarness extends ComponentHarness {
     'footer [data-testid="mapping-submitting"]',
   );
   readonly caseCount = this.overlay.locatorFor('[data-testid="case-picker-count"]');
+  readonly readOnlyNote = this.locatorForOptional('[data-testid="mapping-read-only"]');
+  readonly rowIds = this.locatorForAll('[data-testid="mapping-row-id"]');
+  readonly clearFilters = this.locatorForOptional('app-empty-pattern button');
+  readonly catalogLink = this.overlay.locatorForOptional('[data-testid="mapping-catalog-link"]');
+  readonly keep = this.overlay.locatorFor('[data-testid="mapping-keep"]');
+  readonly alert = this.overlay.locatorForOptional('[role="alertdialog"]');
+  readonly loadMore = this.overlay.locatorFor('[data-testid="case-picker-more"]');
+  readonly pickerRetry = this.overlay.locatorForOptional(
+    '[data-testid="case-picker-error"] button',
+  );
+  readonly caseFilter = this.overlay.locatorFor('[data-testid="case-picker-filter"]');
+  readonly cases = this.overlay.locatorForAll('[data-testid="case-picker-option"] input');
   readonly bind = this.overlay.locatorForOptional('[data-testid="mapping-bind"]');
   readonly dismiss = this.overlay.locatorForOptional('[data-testid="mapping-dismiss"]');
   readonly confirmDismiss = this.overlay.locatorFor('[data-testid="mapping-dismiss-confirm"]');
@@ -28,10 +40,6 @@ export class CaseMappingPageHarness extends ComponentHarness {
   readonly refusal = this.overlay.locatorForOptional('[data-testid="mapping-refusal"]');
   readonly stale = this.overlay.locatorForOptional('[data-testid="mapping-stale"]');
   readonly selected = this.overlay.locatorForOptional('[data-testid="mapping-selected"]');
-  private readonly caseOptions = this.overlay.locatorForAll(
-    '[data-testid="case-picker-option"] input',
-  );
-
   /** Settles the page, then opens the dialog of the nth listed identity. */
   async open(index = 0): Promise<void> {
     const openers = await this.openers();
@@ -39,7 +47,7 @@ export class CaseMappingPageHarness extends ComponentHarness {
   }
 
   async chooseCase(index: number): Promise<void> {
-    await at(await this.caseOptions(), index).click();
+    await at(await this.cases(), index).click();
   }
 }
 

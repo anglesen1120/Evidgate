@@ -28,6 +28,8 @@ export const MAPPING_COPY = {
   mappingId: $localize`:@@catalog.mappings.mapping-id:Mapping ID`,
   actions: $localize`:@@catalog.mappings.actions:Actions`,
   linked: $localize`:@@catalog.mappings.linked:Linked mapping`,
+  readOnly: $localize`:@@catalog.mappings.read-only:Read-only: case:write is required to resolve or dismiss a mapping.`,
+  clearFilters: $localize`:@@catalog.mappings.empty.clear:Clear filters`,
   highlightMissingTitle: $localize`:@@catalog.mappings.highlight-missing.title:The linked mapping is not on this page`,
   highlightMissing: $localize`:@@catalog.mappings.highlight-missing.description:Only the rows of this page were checked. It may be on another page or in another state.`,
   highlightClear: $localize`:@@catalog.mappings.highlight-missing.clear:Remove the link`,
@@ -88,13 +90,19 @@ export const EMPTY_STATES: Readonly<Record<MappingState, { title: string; descri
     },
   };
 
+/** A later page emptied by decisions says nothing about the pages before it. */
+export const EMPTY_PAGE = {
+  title: $localize`:@@catalog.mappings.empty.page-title:No identities on this page`,
+  description: $localize`:@@catalog.mappings.empty.page:Nothing is left on this page. Go to the previous page to see the others.`,
+} as const;
+
 export const REFUSALS: Readonly<Record<MappingRefusal, string>> = {
   conflict: $localize`:@@catalog.mappings.refusal.conflict:This identity was already decided, or that case already stands for another identity. The list was read again.`,
   case_not_found: $localize`:@@catalog.mappings.refusal.case-not-found:That case is no longer a live case of this project. Choose another case. The list was read again.`,
   mapping_gone: $localize`:@@catalog.mappings.refusal.gone:This imported identity no longer exists. The list was read again.`,
   forbidden: $localize`:@@catalog.mappings.refusal.forbidden:You are not allowed to decide this mapping. Ask an administrator for the case:write permission.`,
   busy: $localize`:@@catalog.mappings.refusal.busy:The server is busy. Wait, then send the decision again.`,
-  unconfirmed: $localize`:@@catalog.mappings.refusal.unconfirmed:No answer arrived, so the decision may or may not be recorded. Send it again: the same request is reused and cannot apply twice.`,
+  unconfirmed: $localize`:@@catalog.mappings.refusal.unconfirmed:The server did not confirm the decision, so it may or may not be recorded. Send it again: the same request is reused and cannot apply twice.`,
   other: $localize`:@@catalog.mappings.refusal.other:The server refused the change. Nothing was recorded.`,
 };
 

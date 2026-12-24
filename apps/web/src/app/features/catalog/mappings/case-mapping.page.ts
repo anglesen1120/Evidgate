@@ -21,6 +21,7 @@ import { combineLatest, map } from 'rxjs';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
 import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
 import { isDecidable } from '../../../core/data/case-import-mappings-data.service';
+import { SessionStore } from '../../../core/session/session.store';
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import {
   PageHeaderComponent,
@@ -31,7 +32,7 @@ import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedba
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { CaseMappingDialogComponent, type MappingDecision } from './case-mapping-dialog.component';
 import { CaseMappingTableComponent, type OpenMapping } from './case-mapping-table.component';
-import { EMPTY_STATES, MAPPING_COPY, STATE_LABELS } from './case-mapping.copy';
+import { EMPTY_PAGE, EMPTY_STATES, MAPPING_COPY, STATE_LABELS } from './case-mapping.copy';
 import { CaseMappingStore, MAPPING_STATES, mappingStateOf } from './case-mapping.store';
 
 @Component({
@@ -67,6 +68,7 @@ export class CaseMappingPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly session = inject(SessionStore);
   private readonly projectId = toSignal(
     combineLatest(this.route.pathFromRoot.map((route) => route.paramMap)).pipe(
       map((all) =>
@@ -82,8 +84,17 @@ export class CaseMappingPage {
   protected readonly stateLabels = STATE_LABELS;
   protected readonly stateLabel = (value: unknown) => STATE_LABELS[mappingStateOf(String(value))];
   protected readonly state = computed(() => mappingStateOf(this.query()?.get('state')));
-  protected readonly highlightId = computed(() => this.query()?.get('id') ?? null);
-  protected readonly emptyState = computed(() => EMPTY_STATES[this.store.state()]);
+  // An empty `?id=` links to nothing.
+  protected readonly highlightId = computed(() => this.query()?.get('id') || null);
+  protected readonly emptyState = computed(() =>
+    this.store.page() > 1 ? EMPTY_PAGE : EMPTY_STATES[this.store.state()],
+  );
+  protected readonly clearLabel = computed(() =>
+    this.store.state() === 'unmapped' || this.store.page() > 1
+      ? undefined
+      : MAPPING_COPY.clearFilters,
+  );
+  protected readonly readOnly = computed(() => !this.session.has('case:write'));
   protected readonly empty = computed(
     () => this.store.status() === 'ready' && this.store.rows().length === 0,
   );
@@ -137,6 +148,11 @@ export class CaseMappingPage {
     const state = mappingStateOf(String(value));
     if (state === this.state()) return;
     this.navigate({ state: state === 'unmapped' ? null : state, id: null });
+  }
+
+  protected clearFilters(): void {
+    this.chooseState('unmapped');
+    this.header().focusTitle();
   }
 
   protected clearHighlight(): void {

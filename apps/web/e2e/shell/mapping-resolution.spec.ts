@@ -208,6 +208,15 @@ for (const width of [390, 1440])
     await expect(page.locator('app-data-table-pager :focus')).toHaveCount(1);
   });
 
+test('"Load more cases" keeps the keyboard in the picker', async ({ page }) => {
+  await page.goto(mappings('en'));
+  await page.locator('[data-testid="mapping-open"]').first().click();
+  await page.locator('[data-testid="case-picker-more"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-testid="case-picker-more"][aria-busy="true"]')).toHaveCount(0);
+  await expect(page.locator('app-case-picker :focus')).toHaveCount(1);
+});
+
 test('at 390 each record ends with its action', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(mappings('en'));

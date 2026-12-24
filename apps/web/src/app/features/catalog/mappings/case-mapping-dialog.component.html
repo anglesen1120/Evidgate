@@ -53,105 +53,197 @@
       @if (gone() && decidable()) {
         <app-inline-feedback [tone]="'warning'" [title]="copy.stale" data-testid="mapping-stale" />
       }
-      @if (confirming()) {
-        <p data-testid="mapping-dismiss-effect">{{ copy.dismissEffect }}</p>
-      } @else {
-        <dl class="hlm-field-grid" data-testid="mapping-facts">
-          <div [attr.data-field]="'wide'">
-            <dt>{{ copy.name }}</dt>
-            <dd>
-              <bdi>{{ display(row().name) }}</bdi>
-            </dd>
-          </div>
-          <div [attr.data-field]="'wide'">
-            <dt>{{ copy.suite }}</dt>
-            <dd>
-              <bdi>{{ row().suite_key ? display(row().suite_key) : copy.noSuite }}</bdi>
-            </dd>
-          </div>
-          <div>
-            <dt>{{ copy.producer }}</dt>
-            <dd>
-              <bdi>{{ display(row().producer_id) }}</bdi>
-            </dd>
-          </div>
-          <div>
-            <dt>{{ copy.state }}</dt>
-            <dd>
-              <app-status-pill
-                [label]="stateOf(row())"
-                [tone]="row().state === 'conflicted' ? 'warning' : 'neutral'"
-              />
-            </dd>
-          </div>
-          <div>
-            <dt>{{ copy.recorded }}</dt>
-            <dd><app-absolute-time [value]="row().created_at" /></dd>
-          </div>
-          @if (row().resolved_at; as resolvedAt) {
-            <div>
-              <dt>{{ copy.resolvedAt }}</dt>
-              <dd><app-absolute-time [value]="resolvedAt" /></dd>
-            </div>
-          }
-          @if (row().first_seen_run_id; as runId) {
-            <div [attr.data-field]="'wide'">
-              <dt>{{ copy.firstSeenRun }}</dt>
-              <dd><app-copyable-identifier [value]="runId" [label]="copy.firstSeenRun" /></dd>
-            </div>
-          }
-          @if (row().case_id; as caseId) {
-            <div [attr.data-field]="'wide'">
-              <dt>{{ copy.boundCase }}</dt>
-              <dd><app-copyable-identifier [value]="caseId" [label]="copy.boundCase" /></dd>
-            </div>
-          }
-          <div [attr.data-field]="'wide'">
-            <dt>{{ copy.mappingId }}</dt>
-            <dd><app-copyable-identifier [value]="row().id" [label]="copy.mappingId" /></dd>
-          </div>
-        </dl>
-        @if (!decidable()) {
-          <p data-testid="mapping-decided">{{ copy.alreadyDecided }}</p>
-        } @else {
-          <p class="text-(--eg-text-muted)" data-testid="mapping-binding-effect">
-            {{ copy.bindingNote }}
-          </p>
-          <app-desktop-required-notice />
-          @if (!permitted()) {
-            <p id="mapping-no-write" data-testid="mapping-reason">{{ copy.noWrite }}</p>
-          }
-          <section
-            *appDesktopMutation
-            class="grid min-w-0 gap-(--eg-space-3)"
-            aria-labelledby="mapping-pick-title"
-          >
-            <h3 id="mapping-pick-title" class="m-0 font-semibold">{{ copy.pickCase }}</h3>
-            <app-case-picker
-              [projectId]="projectId()"
-              [proposedId]="row().proposed_case_id"
-              [disabled]="!permitted() || gone() || store.submitting()"
-              [(selected)]="selected"
+      <dl class="hlm-field-grid" data-testid="mapping-facts">
+        <div [attr.data-field]="'wide'">
+          <dt>{{ copy.name }}</dt>
+          <dd>
+            <bdi>{{ display(row().name) }}</bdi>
+          </dd>
+        </div>
+        <div [attr.data-field]="'wide'">
+          <dt>{{ copy.suite }}</dt>
+          <dd>
+            <bdi>{{ row().suite_key ? display(row().suite_key) : copy.noSuite }}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ copy.producer }}</dt>
+          <dd>
+            <bdi>{{ display(row().producer_id) }}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ copy.state }}</dt>
+          <dd>
+            <app-status-pill
+              [label]="stateOf(row())"
+              [tone]="row().state === 'conflicted' ? 'warning' : 'neutral'"
             />
-            <p data-testid="mapping-selected">
-              @if (selected(); as chosen) {
-                {{ copy.selected }}: <bdi class="font-semibold">{{ display(chosen.name) }}</bdi>
-              } @else {
-                {{ copy.nothingSelected }}
-              }
-            </p>
-          </section>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ copy.recorded }}</dt>
+          <dd><app-absolute-time [value]="row().created_at" /></dd>
+        </div>
+        @if (row().resolved_at; as resolvedAt) {
+          <div>
+            <dt>{{ copy.resolvedAt }}</dt>
+            <dd><app-absolute-time [value]="resolvedAt" /></dd>
+          </div>
         }
+        @if (row().first_seen_run_id; as runId) {
+          <div [attr.data-field]="'wide'">
+            <dt>{{ copy.firstSeenRun }}</dt>
+            <dd><app-copyable-identifier [value]="runId" [label]="copy.firstSeenRun" /></dd>
+          </div>
+        }
+        @if (row().case_id; as caseId) {
+          <div [attr.data-field]="'wide'">
+            <dt>{{ copy.boundCase }}</dt>
+            <dd><app-copyable-identifier [value]="caseId" [label]="copy.boundCase" /></dd>
+          </div>
+        }
+        <div [attr.data-field]="'wide'">
+          <dt>{{ copy.mappingId }}</dt>
+          <dd><app-copyable-identifier [value]="row().id" [label]="copy.mappingId" /></dd>
+        </div>
+      </dl>
+      <a
+        hlmBtn
+        [variant]="'outline'"
+        routerLink=".."
+        class="justify-self-start"
+        data-testid="mapping-catalog-link"
+        >{{ copy.backToCatalog }}</a
+      >
+      @if (!decidable()) {
+        <p data-testid="mapping-decided">{{ copy.alreadyDecided }}</p>
+      } @else {
+        <p class="text-(--eg-text-muted)" data-testid="mapping-binding-effect">
+          {{ copy.bindingNote }}
+        </p>
+        <app-desktop-required-notice />
+        @if (!permitted()) {
+          <p id="mapping-no-write" data-testid="mapping-reason">{{ copy.noWrite }}</p>
+        }
+        <section
+          *appDesktopMutation
+          class="grid min-w-0 gap-(--eg-space-3)"
+          aria-labelledby="mapping-pick-title"
+        >
+          <h3 id="mapping-pick-title" class="m-0 font-semibold">{{ copy.pickCase }}</h3>
+          <app-case-picker
+            [projectId]="projectId()"
+            [proposedId]="row().proposed_case_id"
+            [disabled]="!permitted() || gone() || store.submitting()"
+            [(selected)]="selected"
+          />
+          <p data-testid="mapping-selected">
+            @if (selected(); as chosen) {
+              {{ copy.selected }}: <bdi class="font-semibold">{{ display(chosen.name) }}</bdi>
+            } @else {
+              {{ copy.nothingSelected }}
+            }
+          </p>
+        </section>
       }
     </div>
     <footer hlmDialogFooter>
-      @if (store.submitting()) {
+      @if (store.submitting() && !confirming()) {
         <p role="status" class="m-0 me-auto self-center" data-testid="mapping-submitting">
           {{ copy.submitting }}
         </p>
       }
-      @if (confirming()) {
-        <button #keepAsk hlmBtn type="button" data-testid="mapping-keep" (click)="keep()">
+      <button
+        hlmBtn
+        type="button"
+        [variant]="'outline'"
+        data-testid="mapping-close"
+        [disabled]="store.submitting()"
+        (click)="requestClose()"
+      >
+        {{ copy.close }}
+      </button>
+      @if (decidable()) {
+        @if (row().state !== 'mapped') {
+          <button
+            *appDesktopMutation
+            #dismissAsk
+            hlmBtn
+            type="button"
+            [variant]="'outline'"
+            data-testid="mapping-dismiss"
+            [disabled]="blocked()"
+            [attr.aria-describedby]="permitted() ? null : 'mapping-no-write'"
+            (click)="askDismiss()"
+          >
+            {{ copy.dismiss }}
+          </button>
+        }
+        <button
+          *appDesktopMutation
+          hlmBtn
+          type="button"
+          data-testid="mapping-bind"
+          [disabled]="blocked() || !selected()"
+          [attr.aria-busy]="store.submitting()"
+          [attr.aria-describedby]="permitted() ? null : 'mapping-no-write'"
+          (click)="bind()"
+        >
+          {{ copy.bind }}
+        </button>
+      }
+    </footer>
+  </hlm-dialog-content>
+</hlm-dialog>
+@if (confirming()) {
+  <hlm-dialog
+    [state]="'open'"
+    [role]="'alertdialog'"
+    [closeOnOutsidePointerEvents]="false"
+    [disableClose]="true"
+    [restoreFocus]="false"
+    [aria-modal]="true"
+    [aria-labelledby]="'mapping-dismiss-title'"
+    [aria-describedby]="'mapping-dismiss-effect'"
+    [autoFocus]="'#mapping-keep'"
+  >
+    <hlm-dialog-content
+      *hlmDialogPortal
+      [showCloseButton]="false"
+      class="wrap-anywhere [&_p]:m-0"
+      data-testid="mapping-dismiss-dialog"
+      (keydown.escape)="escape($event)"
+      [attr.aria-busy]="store.submitting()"
+    >
+      <header hlmDialogHeader>
+        <h2 hlmDialogTitle>
+          <span id="mapping-dismiss-title">{{ copy.dismissQuestion }}</span>
+        </h2>
+        <p hlmDialogSubject class="line-clamp-2">
+          <bdi>{{ display(row().name) }}</bdi>
+        </p>
+      </header>
+      <div class="body">
+        <p id="mapping-dismiss-effect" data-testid="mapping-dismiss-effect">
+          {{ copy.dismissEffect }}
+        </p>
+      </div>
+      <footer hlmDialogFooter>
+        @if (store.submitting()) {
+          <p role="status" class="m-0 me-auto self-center" data-testid="mapping-submitting">
+            {{ copy.submitting }}
+          </p>
+        }
+        <button
+          #keepAsk
+          id="mapping-keep"
+          hlmBtn
+          type="button"
+          data-testid="mapping-keep"
+          [disabled]="store.submitting()"
+          (click)="keep()"
+        >
           {{ copy.keep }}
         </button>
         <button
@@ -165,47 +257,7 @@
         >
           {{ copy.dismiss }}
         </button>
-      } @else {
-        <button
-          hlmBtn
-          type="button"
-          [variant]="'outline'"
-          data-testid="mapping-close"
-          [disabled]="store.submitting()"
-          (click)="requestClose()"
-        >
-          {{ copy.close }}
-        </button>
-        @if (decidable()) {
-          @if (row().state !== 'mapped') {
-            <button
-              *appDesktopMutation
-              #dismissAsk
-              hlmBtn
-              type="button"
-              [variant]="'outline'"
-              data-testid="mapping-dismiss"
-              [disabled]="blocked()"
-              [attr.aria-describedby]="permitted() ? null : 'mapping-no-write'"
-              (click)="askDismiss()"
-            >
-              {{ copy.dismiss }}
-            </button>
-          }
-          <button
-            *appDesktopMutation
-            hlmBtn
-            type="button"
-            data-testid="mapping-bind"
-            [disabled]="blocked() || !selected()"
-            [attr.aria-busy]="store.submitting()"
-            [attr.aria-describedby]="permitted() ? null : 'mapping-no-write'"
-            (click)="bind()"
-          >
-            {{ copy.bind }}
-          </button>
-        }
-      }
-    </footer>
-  </hlm-dialog-content>
-</hlm-dialog>
+      </footer>
+    </hlm-dialog-content>
+  </hlm-dialog>
+}

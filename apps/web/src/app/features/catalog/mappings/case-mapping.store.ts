@@ -152,8 +152,9 @@ export const CaseMappingStore = signalStore(
         return { ok: true, mapping };
       } catch (cause) {
         if (!isApiRequestError(cause)) throw cause;
-        store.intent.settle(cause.error);
         const refusal = classifyMappingRefusal(cause.error);
+        // An unconfirmed decision is resent under the same key, whatever the error says about retrying.
+        if (refusal !== 'unconfirmed') store.intent.settle(cause.error);
         // These say the screen is behind the server: read the current rows again.
         if (['conflict', 'case_not_found', 'mapping_gone'].includes(refusal)) store.list.reload();
         return { ok: false, refusal, error: cause.error };

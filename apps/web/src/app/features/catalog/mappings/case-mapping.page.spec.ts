@@ -1,7 +1,7 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { CaseDto, CaseImportMappingDto } from '@evidgate/sdk';
 import { vi } from 'vitest';
@@ -60,7 +60,11 @@ function mapping(
   };
 }
 
-function failure(kind: ApiError['kind'], status: number): ApiRequestError {
+function failure(
+  kind: ApiError['kind'],
+  status: number,
+  details: ApiError['details'] = [],
+): ApiRequestError {
   return new ApiRequestError({
     kind,
     status,
@@ -68,7 +72,7 @@ function failure(kind: ApiError['kind'], status: number): ApiRequestError {
     message: 'refused',
     requestId: null,
     retryable: kind === 'network' || kind === 'unavailable',
-    details: [],
+    details,
     retryAfterSeconds: null,
   });
 }
@@ -301,6 +305,127 @@ describe('CaseMappingPage', () => {
     await (await page.errorRetry()).click();
 
     expect(await (await page.empty())?.text()).toContain('No unmapped identities');
+  });
+
+  it('does not call a later page emptied by a decision the end of the queue', async () => {
+    const { list } = setup();
+    list.mockResolvedValueOnce({ items: [OTHER], next_cursor: 'next-1' });
+    list.mockResolvedValueOnce({ items: [PENDING], next_cursor: null });
+    const { page } = await open();
+    await (await page.next()).click();
+    await page.open();
+    list.mockResolvedValue({ items: [], next_cursor: null });
+
+    await (await page.bind())?.click();
+
+    expect(await (await page.empty())?.text()).toContain('No identities on this page');
+  });
+
+  it('treats a server error as unconfirmed and resends under the same key', async () => {
+    const { resolve } = setup();
+    resolve.mockRejectedValue(failure('unexpected', 500));
+    const { page } = await open();
+    await page.open();
+
+    await (await page.bind())?.click();
+    expect(await (await page.refusal())?.text()).toContain('may or may not be recorded');
+    await (await page.bind())?.click();
+
+    expect(resolve.mock.calls[1]?.[2]).toEqual(resolve.mock.calls[0]?.[2]);
+  });
+
+  it('preselects the suggestion again after the server says the case is gone', async () => {
+    const { resolve } = setup();
+    resolve.mockRejectedValueOnce(
+      failure('validation', 422, [{ path: 'case_id', reason: 'case_not_found' }]),
+    );
+    const { page } = await open();
+    await page.open();
+
+    await (await page.bind())?.click();
+
+    expect(await (await page.selected())?.text()).toContain(CASE_A.name);
+  });
+
+  it('asks for consent in an alert dialog and sends one dismissal', async () => {
+    const { resolve } = setup();
+    resolve.mockReturnValue(new Promise(() => undefined));
+    const { page } = await open();
+    await page.open();
+    await (await page.dismiss())?.click();
+    expect(await (await page.alert())?.getAttribute('aria-describedby')).toBe(
+      'mapping-dismiss-effect',
+    );
+    expect(await (await page.keep()).isFocused()).toBe(true);
+    const confirm = await page.confirmDismiss();
+
+    await confirm.click();
+    await confirm.click();
+
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(await (await page.keep()).getProperty('disabled')).toBe(true);
+  });
+
+  it('reads an empty linked id as no link', async () => {
+    setup();
+    const { page } = await open('/projects/p-1/mappings?id=');
+    expect(await page.highlightMissing()).toBeNull();
+  });
+
+  it('keeps focus in the picker when the last page removes "Load more"', async () => {
+    const { cases } = setup();
+    cases.mockResolvedValueOnce({ items: [CASE_A], next_cursor: 'c-2' });
+    cases.mockResolvedValueOnce({ items: [CASE_B], next_cursor: null });
+    const { page } = await open();
+    await page.open(1);
+
+    const more = await page.loadMore();
+    await more.focus();
+    await more.click();
+
+    const options = await page.cases();
+    expect(await options[1]?.isFocused()).toBe(true);
+  });
+
+  it('keeps focus in the picker when "Retry" leaves', async () => {
+    const { cases } = setup();
+    cases.mockRejectedValueOnce(failure('unavailable', 503));
+    const { page } = await open();
+    await page.open(1);
+
+    await (await page.pickerRetry())?.click();
+
+    expect(await (await page.caseFilter()).isFocused()).toBe(true);
+  });
+
+  it('offers no retry for a case list the viewer may not read', async () => {
+    const { cases } = setup();
+    cases.mockRejectedValue(failure('forbidden', 403));
+    const { page } = await open();
+    await page.open(1);
+
+    expect(await page.pickerRetry()).toBeNull();
+  });
+
+  it('says why nothing can be decided without case:write', async () => {
+    setup({ canWrite: false });
+    const { page } = await open();
+    expect(await (await page.readOnlyNote())?.text()).toContain('case:write is required');
+  });
+
+  it('shows the mapping id, links to the catalog and clears an empty filter', async () => {
+    const { list } = setup();
+    const { router, page } = await open();
+    expect(await (await page.rowIds())[0]?.text()).toBe(PENDING.id);
+    await page.open();
+    expect(await page.catalogLink()).not.toBeNull();
+    list.mockResolvedValue({ items: [], next_cursor: null });
+    await router.navigateByUrl('/projects/p-1/mappings?state=conflicted');
+
+    await (await page.clearFilters())?.click();
+    await router.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/projects/p-1/mappings');
   });
 
   it('asks for the next page with the cursor the last one returned', async () => {

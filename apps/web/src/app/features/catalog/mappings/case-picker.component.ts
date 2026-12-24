@@ -1,12 +1,16 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   input,
   model,
   type OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import type { CaseDto } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
@@ -100,19 +104,19 @@ import { CasePickerStore } from './case-picker.store';
         data-testid="case-picker-error"
         [title]="copy.casesFailed"
         [description]="failure.requestId ? copy.requestId + ': ' + failure.requestId : undefined"
-        [actionLabel]="copy.retry"
-        (action)="store.loadMore()"
+        [actionLabel]="failure.kind === 'forbidden' ? undefined : copy.retry"
+        (action)="retry()"
       />
     } @else if (store.nextCursor()) {
       <button
         hlmBtn
         type="button"
         [variant]="'outline'"
-        class="justify-self-start"
+        class="justify-self-start aria-disabled:opacity-60"
         data-testid="case-picker-more"
-        [disabled]="store.loadingMore()"
+        [attr.aria-disabled]="store.loadingMore()"
         [attr.aria-busy]="store.loadingMore()"
-        (click)="store.loadMore()"
+        (click)="loadMore($event.currentTarget)"
       >
         {{ store.loadingMore() ? copy.loadingMore : copy.loadMore }}
       </button>
@@ -121,8 +125,11 @@ import { CasePickerStore } from './case-picker.store';
 })
 export class CasePickerComponent implements OnInit {
   protected readonly store = inject(CasePickerStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly copy = MAPPING_COPY;
   protected readonly display = escapeFormatChars;
+  private readonly filterBox = viewChild.required<ElementRef<HTMLInputElement>>('filter');
   readonly projectId = input.required<string>();
   /** The server's proposal: preselected only, never sent without a press. */
   readonly proposedId = input<string | null>(null);
@@ -152,6 +159,32 @@ export class CasePickerComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  protected retry(): void {
+    // The error block leaves as the read starts, and its button takes focus with it.
+    this.filterBox().nativeElement.focus();
+    void this.store.loadMore();
+  }
+
+  protected async loadMore(button: EventTarget | null): Promise<void> {
+    if (this.store.loadingMore()) return;
+    const before = this.store.cases().length;
+    await this.store.loadMore();
+    if (this.store.abort.signal.aborted) return;
+    const leaving = this.store.nextCursor() === null || this.store.error() !== null;
+    // Asked before the render removes the button: the dialog moves lost focus to its title.
+    if (!leaving || button !== this.host.nativeElement.ownerDocument.activeElement) return;
+    afterNextRender(() => this.focusAdded(before), { injector: this.injector });
+  }
+
+  private focusAdded(before: number): void {
+    const added = this.store.cases()[before]?.id;
+    const radios = this.host.nativeElement.querySelectorAll<HTMLInputElement>(
+      'input[name="mapping-case"]',
+    );
+    const first = Array.from(radios).find((radio) => radio.value === added);
+    (first ?? this.filterBox().nativeElement).focus();
   }
 
   /** After the server said the chosen case is gone, the loaded cases are stale too. */

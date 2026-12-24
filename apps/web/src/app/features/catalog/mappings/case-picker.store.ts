@@ -60,9 +60,9 @@ export const CasePickerStore = signalStore(
         void load(null);
       },
       /** Also the retry: the failed read is the first page, or the one after the last loaded. */
-      loadMore(): void {
-        if (store.loading() || store.loadingMore()) return;
-        void load(store.cases().length === 0 ? null : store.nextCursor());
+      loadMore(): Promise<void> {
+        if (store.loading() || store.loadingMore()) return Promise.resolve();
+        return load(store.cases().length === 0 ? null : store.nextCursor());
       },
       /** The proposed case may sit on a page not loaded yet, so it is read by id. */
       async suggest(caseId: string): Promise<CaseDto | null> {

@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { CaseDto, CaseImportMappingDto, ResolveCaseImportMappingRequest } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
@@ -48,6 +49,7 @@ type Refused = Extract<ResolveOutcome, { ok: false }>;
 @Component({
   selector: 'app-case-mapping-dialog',
   imports: [
+    RouterLink,
     HlmDialogImports,
     HlmButton,
     AbsoluteTimeComponent,
@@ -97,10 +99,9 @@ export class CaseMappingDialogComponent {
   protected readonly blocked = computed(
     () => !this.permitted() || this.store.submitting() || this.gone() || !this.retryWait.ready(),
   );
-  protected readonly title = computed(() => {
-    if (this.confirming()) return this.copy.dismissQuestion;
-    return this.decidable() ? this.copy.reviewTitle : this.copy.viewTitle;
-  });
+  protected readonly title = computed(() =>
+    this.decidable() ? this.copy.reviewTitle : this.copy.viewTitle,
+  );
 
   private readonly picker = viewChild(CasePickerComponent);
   private readonly refusalRegion = viewChild<ElementRef<HTMLElement>>('refusal');
@@ -117,6 +118,8 @@ export class CaseMappingDialogComponent {
   }
 
   protected keep(): void {
+    // Keeping cannot recall a dismissal already on its way.
+    if (this.store.submitting()) return;
     this.confirming.set(false);
     this.focusAfterRender(() => this.dismissButton());
   }
@@ -163,7 +166,10 @@ export class CaseMappingDialogComponent {
     this.confirming.set(false);
     this.refused.set(outcome);
     this.retryWait.start(outcome.error.retryAfterSeconds);
-    if (outcome.refusal === 'case_not_found') this.picker()?.reload();
+    // After a render the picker is enabled again, so it can preselect the suggestion.
+    if (outcome.refusal === 'case_not_found') {
+      afterNextRender(() => this.picker()?.reload(), { injector: this.injector });
+    }
     this.focusAfterRender(() => this.refusalRegion());
   }
 

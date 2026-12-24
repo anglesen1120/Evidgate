@@ -41,6 +41,8 @@ export function classifyMappingRefusal(error: ApiError): MappingRefusal {
       return 'busy';
     case 'network':
     case 'timeout':
+    // A server error can follow the write, so it cannot claim that nothing was recorded.
+    case 'unexpected':
       return 'unconfirmed';
     default:
       return 'other';

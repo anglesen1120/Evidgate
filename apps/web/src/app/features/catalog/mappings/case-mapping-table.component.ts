@@ -69,6 +69,11 @@ export interface OpenMapping {
             [value]="row.suite_key ? display(row.suite_key) : copy.noSuite"
             [truncate]="!stacked"
         /></bdi>
+        <span
+          class="max-w-full min-w-0 justify-self-stretch font-mono text-xs text-muted-foreground"
+          data-testid="mapping-row-id"
+          ><app-data-table-value [value]="row.id" [truncate]="!stacked"
+        /></span>
         @if (row.id === highlightId()) {
           <app-status-pill [tone]="'info'" [label]="copy.linked" />
         }
