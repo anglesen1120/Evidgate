@@ -525,3 +525,13 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 | `evidgate.support_grant_relinquish(bytea[], uuid, text, text)` | `evidgate_operator_auth` | The operator behind the presented session hashes (`operator_session_holder` only) ends a grant of their own, selected by id and that operator under `FOR NO KEY UPDATE`: returns one outcome row (`unauthenticated`, `not_found`, `revoked`, `already_revoked`, `expired`). Another operator's grant and an unknown id both answer `not_found`; an ended or expired grant writes nothing. The row lock is taken before the audit chain's advisory lock, the order the tenant's revoke takes; `FOR NO KEY UPDATE` does not conflict with the `FOR KEY SHARE` a plan-assignment FK insert takes on the grant while it holds that advisory lock. | Appends one `support_grant.revoke` row (`platform_operator`, the operator id) and one `support_access` `revoked` event in the same transaction as the `revoked_at` write; no mail, no outbox row. |
 
 `evidgate.support_read_record(text, text, uuid, text, text)` is re-created from `0158` with the same signature, owner and single grantee (`evidgate_operator`): a `usage_summary` read now also carries `period` (`to_char(transaction_timestamp() at time zone 'UTC','YYYY-MM')`, the month the usage read itself names) in its audit metadata.
+
+## 21. Agent identities (migration `0194`)
+
+Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked.
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate_resolve.resolve_service_identity(uuid)` | `evidgate_app` | One identity id to `(org_id, pool_id)`, no status and no key, or no row. It runs before any proof, so it says only that the id exists to a caller that already holds the application role; the route answers one identical 401 for an unknown id and a wrong signature. | No audit row by design (`audit-deferred bearer-handler`): the handler that verifies the signature writes `service_identity.token_mint` on success. |
+| `evidgate.purge_expired_agent_token_issue(integer)` | `evidgate_worker_sched` | Cross-tenant delete of at most 10000 spent assertion ids more than 24 hours past expiry; returns the count. | None: a housekeeping delete of rows that can no longer be replayed. |
+
