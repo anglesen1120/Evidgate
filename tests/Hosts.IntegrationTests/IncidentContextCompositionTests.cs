@@ -21,4 +21,22 @@ public sealed class IncidentContextCompositionTests
             .ShouldHaveSingleItem();
         invoker.RequiresTenant.ShouldBeTrue("the capture runs inside the incident's tenant transaction");
     }
+
+    [Fact]
+    public void Worker_Composition_Wires_One_Fingerprint_Backfill_Handler_And_Hourly_Schedule()
+    {
+        var builder = WorkerHostFactory.Create(
+            "Host=127.0.0.1;Port=1;Username=evidgate_app;Database=evidgate;Timeout=2", healthPort: 0);
+        using IHost host = builder.Build();
+
+        var schedule = host.Services.GetServices<ScheduleDefinition>()
+            .Where(definition => definition.Name == "incident-fingerprint-backfill")
+            .ShouldHaveSingleItem();
+        schedule.Cron.ShouldBe("0 * * * *");
+        schedule.Queue.ShouldBe(EvidgateSweeps.MaintenanceQueue);
+        host.Services.GetServices<ITaskHandlerInvoker>()
+            .Where(candidate => candidate.TaskType == schedule.TaskType)
+            .ShouldHaveSingleItem()
+            .RequiresTenant.ShouldBeFalse("the due organisations are read across tenants");
+    }
 }

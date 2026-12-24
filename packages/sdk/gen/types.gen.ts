@@ -334,6 +334,14 @@ export type IncidentListItem = {
      * How the failed locator was written, or null when none was captured.
      */
     locator_strategy?: 'role' | 'label' | 'testid' | 'text' | 'css' | 'xpath' | 'other' | null;
+    /**
+     * Names the break: incidents of the same break share it across runs. Null while none was made, or when the captured context holds nothing that identifies the break (`fingerprint_version` is set then).
+     */
+    fingerprint?: string | null;
+    /**
+     * The version of the fingerprint rules (`fp1`), or null while no fingerprint was made.
+     */
+    fingerprint_version?: string | null;
 };
 
 /**
@@ -365,6 +373,14 @@ export type Incident = {
      * How the failed locator was written, or null when none was captured.
      */
     locator_strategy?: 'role' | 'label' | 'testid' | 'text' | 'css' | 'xpath' | 'other' | null;
+    /**
+     * Names the break: incidents of the same break share it across runs. Null while none was made, or when the captured context holds nothing that identifies the break (`fingerprint_version` is set then).
+     */
+    fingerprint?: string | null;
+    /**
+     * The version of the fingerprint rules (`fp1`), or null while no fingerprint was made.
+     */
+    fingerprint_version?: string | null;
     /**
      * The masked first error text, cut at 8192 UTF-8 bytes on a rune boundary.
      */

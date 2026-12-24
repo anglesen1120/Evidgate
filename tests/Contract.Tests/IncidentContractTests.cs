@@ -30,6 +30,8 @@ public sealed class IncidentContractTests
             var members = spec.Schema(schema)["properties"]!.AsObject().Select(p => p.Key).ToArray();
             members.ShouldContain("error_class");
             members.ShouldContain("locator_strategy");
+            members.ShouldContain("fingerprint");
+            members.ShouldContain("fingerprint_version");
             foreach (var detailOnly in DetailOnlyMembers)
             {
                 members.Contains(detailOnly).ShouldBe(schema == "Incident", $"{schema} {detailOnly}");

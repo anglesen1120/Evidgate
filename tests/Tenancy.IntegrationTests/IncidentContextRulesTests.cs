@@ -229,10 +229,12 @@ public sealed class IncidentContextRulesTests
 
     private static IncidentContextWrite Build(string? error, string? locator) =>
         IncidentContextBuilder.Build(
-            new IncidentContextTarget(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "key", null),
+            new IncidentContextTarget(
+                Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "key", null, Guid.CreateVersion7()),
             new IncidentAttemptFacts("key", 1, error, locator, Guid.CreateVersion7(), Guid.CreateVersion7()),
             [],
-            new RedactionPipeline());
+            new RedactionPipeline(),
+            IncidentFingerprintRegistry.Default);
 
     private static string Hash(char c) => "sha256:" + new string(c, 64);
 }

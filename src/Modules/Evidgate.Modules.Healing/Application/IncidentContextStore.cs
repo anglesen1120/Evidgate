@@ -8,8 +8,9 @@ namespace Evidgate.Modules.Healing.Application;
 /// <param name="CaseRevisionId">The pinned case revision.</param>
 /// <param name="ExecutionKey">The execution identity.</param>
 /// <param name="ContentHash">The stored content hash, or null while no context exists.</param>
+/// <param name="CaseId">The failing case, part of the fingerprint.</param>
 internal sealed record IncidentContextTarget(
-    Guid Id, Guid AttemptId, Guid CaseRevisionId, string ExecutionKey, string? ContentHash);
+    Guid Id, Guid AttemptId, Guid CaseRevisionId, string ExecutionKey, string? ContentHash, Guid CaseId);
 
 /// <summary>The single update that writes an incident's context columns.</summary>
 /// <param name="ErrorText">The masked error text, or null.</param>
@@ -27,6 +28,7 @@ internal sealed record IncidentContextTarget(
 /// <param name="ContentHash">The content hash.</param>
 /// <param name="RedactionReportHash">The merged redaction report hash.</param>
 /// <param name="ContextMissing">Sorted codes of what could not be captured.</param>
+/// <param name="Fingerprint">The fingerprint of the values written beside it, written with them once.</param>
 internal sealed record IncidentContextWrite(
     string? ErrorText,
     bool? ErrorTextTruncated,
@@ -42,9 +44,21 @@ internal sealed record IncidentContextWrite(
     Guid? TraceArtifactId,
     string ContentHash,
     string RedactionReportHash,
-    IReadOnlyList<string> ContextMissing);
+    IReadOnlyList<string> ContextMissing,
+    IncidentFingerprint Fingerprint);
 
-/// <summary>The persistence seam of the capture over the incident row itself.</summary>
+/// <summary>The stored columns of one captured incident that has no fingerprint yet.</summary>
+internal sealed record IncidentUnfingerprinted(
+    Guid Id,
+    Guid CaseId,
+    string ErrorClass,
+    string? LocatorStrategy,
+    string? OldLocator,
+    string? OldLocatorName,
+    string? LocatorAction,
+    string? ErrorText);
+
+/// <summary>The persistence seam of the capture and the fingerprint backfill over the incident row itself.</summary>
 internal interface IIncidentContextStore
 {
     /// <summary>Locks the incident row of the tenant's scope (must match its project and run), or null when absent.</summary>
@@ -54,4 +68,15 @@ internal interface IIncidentContextStore
     /// <summary>Writes the context where it is still absent; answers the number of rows written (0 or 1).</summary>
     Task<int> WriteAsync(
         Guid incidentId, IncidentContextWrite write, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Locks up to <paramref name="limit"/> captured incidents of the tenant's scope that have no fingerprint version,
+    /// skipping rows another worker holds.
+    /// </summary>
+    Task<IReadOnlyList<IncidentUnfingerprinted>> LockUnfingerprintedAsync(int limit, CancellationToken cancellationToken);
+
+    /// <summary>Writes each fingerprint where the row still has no version; answers the number of rows written.</summary>
+    Task<int> WriteFingerprintsAsync(
+        IReadOnlyList<(Guid IncidentId, IncidentFingerprint Fingerprint)> fingerprints,
+        CancellationToken cancellationToken);
 }
