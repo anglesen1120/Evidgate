@@ -229,6 +229,32 @@ public sealed class OperatorHttpSupportRelinquishTests(DatabaseFixture fixture)
         unknown.Status.ShouldBe(HttpStatusCode.NotFound, unknown.Body);
         WithoutRequestIds(foreign.Body).ShouldBe(WithoutRequestIds(unknown.Body));
         (await RevokeAuditAsync(org, grant)).ShouldBe(1L);
+
+        // The requester is the session's operator row, not its name: the same subject under another issuer,
+        // with a grant in another organization, is somebody else.
+        var otherOrg = await SeedOrgAsync(host, "relinq-namesake");
+        var otherProject = await SeedProjectAsync(host, otherOrg, "relinq-namesake-project");
+        var namesake = await SeedNamesakeAsync(strangerSubject);
+        var namesakeGrant = await SeedGrantAsync(host, otherOrg, namesake, [otherProject], "approved");
+
+        var borrowed = await RelinquishAsync(strangerClient, strangerSigned, namesakeGrant);
+
+        borrowed.Status.ShouldBe(HttpStatusCode.NotFound, borrowed.Body);
+        (await IsRevokedAsync(namesakeGrant)).ShouldBeFalse();
+    }
+
+    private async Task<Guid> SeedNamesakeAsync(string subject)
+    {
+        await using var connection = new NpgsqlConnection(fixture.OwnerConnectionString);
+        await connection.OpenAsync(Token);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            insert into public.platform_operator (issuer, subject)
+            values ('https://namesake.example.invalid', @subject)
+            returning id
+            """;
+        command.Parameters.AddWithValue("subject", subject);
+        return (Guid)(await command.ExecuteScalarAsync(Token))!;
     }
 
     [Fact]
