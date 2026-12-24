@@ -5280,7 +5280,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TrackerIssueOperationDto'
+                $ref: '#/components/schemas/TrackerIssueCreateResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -23184,6 +23184,47 @@ components:
         reserved_at:
           type: string
           format: date-time
+    TrackerIssueCreateResponse:
+      type: object
+      description: One filing of a failed result, and whether it existed before this request reserved one.
+      additionalProperties: false
+      required:
+        [
+          id,
+          connection_id,
+          state,
+          refusal_reason,
+          issue_key,
+          tracker_item_id,
+          reserved_at,
+          already_filed,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        connection_id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum: [reserved, created, linked, link_failed, unknown, refused]
+        refusal_reason:
+          type: [string, 'null']
+          description: Why a refused filing created nothing.
+        issue_key:
+          type: [string, 'null']
+        tracker_item_id:
+          type: [string, 'null']
+          format: uuid
+        reserved_at:
+          type: string
+          format: date-time
+        already_filed:
+          type: boolean
+          description: >-
+            True when the filing for this connection and source already existed before this request: this call only
+            continued it. False for the request that reserved it.
     TrackerResourceDto:
       type: object
       description: A Jira site or Linear team the connection's token may read.

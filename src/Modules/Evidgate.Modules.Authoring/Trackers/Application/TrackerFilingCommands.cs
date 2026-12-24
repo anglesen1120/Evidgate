@@ -14,7 +14,9 @@ using Mediator;
 namespace Evidgate.Modules.Authoring.Trackers.Application;
 
 /// <summary>The filing that already holds a connection and source, after the caller's rights were checked.</summary>
-internal sealed record TrackerFilingLookup(Guid? OperationId);
+/// <param name="OperationId">The filing, or null when none holds the source.</param>
+/// <param name="LostRace">True when a reservation found another caller's filing already holding the source.</param>
+internal sealed record TrackerFilingLookup(Guid? OperationId, bool LostRace = false);
 
 internal sealed record FindTrackerFilingQuery(Guid ProjectId, Guid ConnectionId, TrackerIssueSource Source)
     : IQuery<Result<TrackerFilingLookup>>;
@@ -225,7 +227,7 @@ internal sealed class ReserveTrackerIssueCommandHandler(
             .FindBySourceAsync(command.ProjectId, command.ConnectionId, command.Source, cancellationToken)
             .ConfigureAwait(false) ?? throw new InvalidOperationException("the filing that holds the source was not found");
         audit.Describe(TrackerFilingAudit.Of(holder, "already_reserved"));
-        return Result.Success(new TrackerFilingLookup(holder.Id));
+        return Result.Success(new TrackerFilingLookup(holder.Id, LostRace: true));
     }
 
     private TrackerIssueOperation NewOperation(

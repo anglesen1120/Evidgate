@@ -9,7 +9,9 @@ namespace Evidgate.Modules.Authoring.Trackers.Application;
 /// <summary>A filing as it stands after one request, or why the request was refused.</summary>
 /// <param name="Result">The stored filing, or the refusal.</param>
 /// <param name="RetryAfterSeconds">For a refusal the caller may repeat.</param>
-internal sealed record TrackerFilingOutcome(Result<TrackerIssueOperation> Result, int? RetryAfterSeconds = null);
+/// <param name="AlreadyFiled">True unless this request's own reservation created the filing.</param>
+internal sealed record TrackerFilingOutcome(
+    Result<TrackerIssueOperation> Result, int? RetryAfterSeconds = null, bool AlreadyFiled = false);
 
 /// <summary>
 /// Drives one filing as far as it can go: provider calls happen here, between units of work, never inside one. A create
@@ -38,6 +40,7 @@ internal sealed class TrackerFilingService(
         }
 
         var operationId = lookup.Value.OperationId;
+        var alreadyFiled = operationId is not null;
         if (operationId is null)
         {
             // Only a new filing counts against the budget: looking at or finishing one stays possible at the limit.
@@ -54,6 +57,7 @@ internal sealed class TrackerFilingService(
             }
 
             operationId = reserved.Value.OperationId!.Value;
+            alreadyFiled = reserved.Value.LostRace;
         }
         else if (await RetryOverBudgetAsync(command.ProjectId, operationId.Value, budget, cancellationToken)
             .ConfigureAwait(false) is { } over)
@@ -69,7 +73,7 @@ internal sealed class TrackerFilingService(
 
         var view = await ReadAsync(command.ProjectId, operationId.Value, cancellationToken).ConfigureAwait(false);
         return view.IsSuccess
-            ? new TrackerFilingOutcome(Result.Success(view.Value.Operation))
+            ? new TrackerFilingOutcome(Result.Success(view.Value.Operation), AlreadyFiled: alreadyFiled)
             : Refused(view.Error!);
     }
 

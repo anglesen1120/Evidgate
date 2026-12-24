@@ -46,10 +46,15 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         var filed = await world.FileManualAsync(connection, resultId, preview.Text("content_hash"));
         filed.Status.ShouldBe(HttpStatusCode.OK, filed.ErrorMessage);
         filed.Text("state").ShouldBe("linked");
+        filed.Body.GetProperty("already_filed").GetBoolean().ShouldBeFalse();
         filed.Text("refusal_reason").ShouldBeNull();
         filed.Text("issue_key").ShouldNotBeNullOrEmpty();
         var operationId = filed.Id("id");
         var itemId = filed.Body.GetProperty("tracker_item_id").GetGuid();
+
+        var read = await world.ReadOperationAsync(operationId);
+        read.Status.ShouldBe(HttpStatusCode.OK, read.ErrorMessage);
+        read.Body.TryGetProperty("already_filed", out _).ShouldBeFalse();
 
         var creates = world.Provider.Requests.Where(world.Provider.IsCreate).ToList();
         creates.Count.ShouldBe(1);
@@ -100,6 +105,7 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         var filed = await world.FileAttemptAsync(connection, runId, executionKey, attemptNo, preview.Text("content_hash")!);
         filed.Status.ShouldBe(HttpStatusCode.OK, filed.ErrorMessage);
         filed.Text("state").ShouldBe("linked");
+        filed.Body.GetProperty("already_filed").GetBoolean().ShouldBeFalse();
         var itemId = filed.Body.GetProperty("tracker_item_id").GetGuid();
 
         AssertSentBytes(provider, world.Provider.Requests.Single(world.Provider.IsCreate).Body, preview);
@@ -136,15 +142,18 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         var first = await world.FileManualAsync(connection, resultId, hash, key);
         first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
         first.Text("state").ShouldBe("linked");
+        first.Body.GetProperty("already_filed").GetBoolean().ShouldBeFalse();
 
         var sameKey = await world.FileManualAsync(connection, resultId, hash, key);
         sameKey.Status.ShouldBe(HttpStatusCode.OK, sameKey.ErrorMessage);
         sameKey.Text("state").ShouldBe("linked");
+        sameKey.Body.GetProperty("already_filed").GetBoolean().ShouldBeTrue();
         sameKey.Id("id").ShouldBe(first.Id("id"));
 
         var otherUser = await world.World.AddMemberAsync("qa_engineer");
         var otherCaller = await world.FileManualAsync(connection, resultId, hash, NewKey(), otherUser);
         otherCaller.Status.ShouldBe(HttpStatusCode.OK, otherCaller.ErrorMessage);
+        otherCaller.Body.GetProperty("already_filed").GetBoolean().ShouldBeTrue();
         otherCaller.Id("id").ShouldBe(first.Id("id"));
         world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(1);
     }
@@ -165,6 +174,8 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
             world.FileManualAsync(connection, resultId, hash, NewKey()));
         answers.ShouldAllBe(a => a.Status == HttpStatusCode.OK);
         answers.Select(a => a.Id("id")).Distinct().Count().ShouldBe(1);
+        answers.Count(a => !a.Body.GetProperty("already_filed").GetBoolean()).ShouldBe(1);
+        answers.Count(a => a.Body.GetProperty("already_filed").GetBoolean()).ShouldBe(1);
         world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(1);
     }
 
@@ -241,11 +252,13 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
         first.Text("state").ShouldBe("link_failed");
         first.Text("issue_key").ShouldNotBeNullOrEmpty();
+        first.Body.GetProperty("already_filed").GetBoolean().ShouldBeFalse();
 
         world.Provider.FailLink = false;
         var retry = await world.FileManualAsync(connection, resultId, hash, NewKey());
         retry.Status.ShouldBe(HttpStatusCode.OK, retry.ErrorMessage);
         retry.Text("state").ShouldBe("linked");
+        retry.Body.GetProperty("already_filed").GetBoolean().ShouldBeTrue();
         world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(1);
         (await world.ScalarAsync<long>(
             $"select count(*) from public.tracker_item_link where org_id = '{world.Org:D}' and tracker_item_id = '{retry.Body.GetProperty("tracker_item_id").GetGuid():D}'")).ShouldBe(1);
@@ -306,11 +319,13 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         refused.Text("state").ShouldBe("refused");
         refused.Text("refusal_reason").ShouldBe("provider_refused");
         refused.Body.GetProperty("tracker_item_id").ValueKind.ShouldBe(JsonValueKind.Null);
+        refused.Body.GetProperty("already_filed").GetBoolean().ShouldBeFalse();
 
         world.Provider.CreateStatus = 200;
         var retried = await world.FileManualAsync(connection, resultId, hash, NewKey());
         retried.Status.ShouldBe(HttpStatusCode.OK, retried.ErrorMessage);
         retried.Text("state").ShouldBe("linked");
+        retried.Body.GetProperty("already_filed").GetBoolean().ShouldBeFalse();
         retried.Id("id").ShouldNotBe(refused.Id("id"));
         world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(2);
     }
