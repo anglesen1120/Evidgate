@@ -32,6 +32,7 @@ import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/deskto
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { RotateRevealDialogComponent } from './rotate-reveal-dialog.component';
 import { SecretsStore } from './secrets.store';
+import { SettingsRequestIdComponent } from '../settings-request-id.component';
 
 type RotationTarget = {
   readonly reference: IngestTokenView;
@@ -57,6 +58,7 @@ type RotationTarget = {
     DesktopRequiredNoticeComponent,
     HlmLabel,
     DataTablePagerComponent,
+    SettingsRequestIdComponent,
   ],
   providers: [SecretsStore, RevealSlot],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +87,9 @@ export class SecretsPage {
   protected readonly rotationTarget = signal<RotationTarget | null>(null);
   protected readonly selectedProject = signal<string | null>(null);
   protected readonly canWrite = computed(() => this.session.has('ingest_token:write'));
+  protected readonly auditOrgId = computed(() =>
+    this.session.has('audit:read') ? (this.session.currentOrg()?.id ?? null) : null,
+  );
   protected readonly visibleRows = computed(() => this.store.rows());
   protected readonly paging = signal(false);
   protected readonly pagingFailure = signal(false);
@@ -102,7 +107,11 @@ export class SecretsPage {
         : phase;
   });
   private readonly dialog = viewChild(RotateRevealDialogComponent);
-  private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
+  protected readonly viewing = signal(false);
+  protected readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
+  protected fallbackHeading(): HTMLElement | null {
+    return this.heading().nativeElement;
+  }
   private generation = 0;
   private lastProject: string | null = null;
   private retryTarget: { reference: IngestTokenView; opener: HTMLElement } | null = null;

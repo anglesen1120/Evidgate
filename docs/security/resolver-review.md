@@ -526,7 +526,7 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 
 `evidgate.support_read_record(text, text, uuid, text, text)` is re-created from `0158` with the same signature, owner and single grantee (`evidgate_operator`): a `usage_summary` read now also carries `period` (`to_char(transaction_timestamp() at time zone 'UTC','YYYY-MM')`, the month the usage read itself names) in its audit metadata.
 
-## 21. Agent identities (migration `0194`)
+## 21. Agent identities (migration `0195`)
 
 Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked.
 

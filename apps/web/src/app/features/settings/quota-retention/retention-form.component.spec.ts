@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import {
+  acknowledge,
+  consentBox,
   dialogButton,
   flush,
   mountRetention,
@@ -86,10 +88,11 @@ describe('RetentionFormComponent', () => {
       await vi.waitFor(() =>
         expect(document.activeElement).toBe(dialogButton('[data-retention-cancel]')),
       );
-      expect(dialog?.textContent).toContain('Review deletion impact');
+      expect(dialog?.textContent).toContain('Shorten retention for ');
       expect(dialog?.querySelector(`[data-retention-impact="${field}"]`)).not.toBeNull();
       expect(dialog?.textContent).toContain('eligible for deletion');
       h.http.expectNone((request) => request.method === 'PUT');
+      await acknowledge(h);
       dialogButton('[data-retention-confirm]').click();
       flush(await h.take('PUT'), {
         artifact_days: Number(artifact),
@@ -102,6 +105,48 @@ describe('RetentionFormComponent', () => {
       });
     },
   );
+
+  it('keeps the shortening dead until it is acknowledged, and asks again for the next warning', async () => {
+    const h = mountRetention();
+    await h.load();
+    await h.edit('7', '90');
+    submit(h.root);
+    await h.settle();
+    const confirm = () => dialogButton('[data-retention-confirm]');
+    expect(document.querySelector('[role="alertdialog"] h2')?.textContent).toContain(
+      'Shorten retention for First project?',
+    );
+    expect(confirm().disabled).toBe(true);
+    const reason = () =>
+      document.getElementById(confirm().getAttribute('aria-describedby') ?? '')?.textContent;
+    expect(reason()).toContain('Tick the box above to save.');
+    confirm().click();
+    await h.settle();
+    h.http.expectNone((request) => request.method === 'PUT');
+    await acknowledge(h);
+    expect(confirm().disabled).toBe(false);
+    expect(confirm().hasAttribute('aria-describedby')).toBe(false);
+    expect(document.getElementById('retention-consent-reason')).toBeNull();
+    dialogButton('[data-retention-cancel]').click();
+    await h.settle();
+    submit(h.root);
+    await h.settle();
+    expect(consentBox().getAttribute('aria-checked')).toBe('false');
+    expect(confirm().disabled).toBe(true);
+  });
+
+  it.each(['0', '-3'])('refuses a %s day window before any warning or write', async (days) => {
+    const h = mountRetention();
+    await h.load();
+    await h.edit(days, '90');
+    submit(h.root);
+    await h.settle();
+    expect(h.root.querySelector('#retention-artifact-error')?.textContent).toContain(
+      'Enter at least 1 day.',
+    );
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    h.http.expectNone((request) => request.method === 'PUT');
+  });
 
   it('cancel preserves the edited values and leaves server truth unchanged without a PUT', async () => {
     const h = mountRetention();
@@ -148,6 +193,7 @@ describe('RetentionFormComponent', () => {
     await h.edit('7', '90');
     submit(h.root);
     await h.settle();
+    await acknowledge(h);
     dialogButton('[data-retention-confirm]').click();
     const put = await h.take('PUT');
     const content = document.querySelector<HTMLElement>('[data-slot="dialog-content"]');
@@ -178,6 +224,9 @@ describe('RetentionFormComponent', () => {
       expect(h.root.querySelector('[data-retention-error]')?.textContent).toContain(
         'The exact server refusal.',
       );
+      expect(
+        h.root.querySelector('[data-retention-error] [data-request-id]')?.textContent,
+      ).toContain('request-retention');
       expect(h.store.policy()).toEqual(STORED);
       if (status === 422) {
         expect(h.root.querySelector('#retention-artifact-error')?.textContent).toContain('120');

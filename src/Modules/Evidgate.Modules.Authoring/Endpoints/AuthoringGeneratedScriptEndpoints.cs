@@ -80,6 +80,12 @@ internal static class AuthoringGeneratedScriptEndpoints
             .Produces(StatusCodes.Status404NotFound)
             .WithSummary("The stored text of one generated script, never cached, with an ETag");
 
+        group.MapGet("/projects/{p}/generated-scripts/{s}/revision", RevisionAsync)
+            .Produces<ApprovedScriptRevisionDto>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .WithSummary("The approved revision of one generated script, never cached");
+
         group.MapPost("/projects/{p}/generated-scripts/{s}/approve", ApproveAsync)
             .WithBodyLimit(ApproveBodyCap, handlerRefusesFirst: true)
             .Accepts<ApproveGeneratedScriptRequest>("application/json")
@@ -254,6 +260,26 @@ internal static class AuthoringGeneratedScriptEndpoints
             // The body is script text, so no intermediary may cache it.
             context.Response.Headers.CacheControl = "no-store";
             AuthoringEndpointSupport.SetVersionETag(context, result.Value.Version);
+        }
+
+        return result;
+    }
+
+    private static async Task<Result<ApprovedScriptRevisionDto>> RevisionAsync(
+        Guid p,
+        Guid s,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        var result = await mediator.Send(new GetApprovedScriptRevisionQuery(p, s), cancellationToken).ConfigureAwait(false);
+        if (result.IsSuccess)
+        {
+            // The body is script text, so no intermediary may cache it.
+            context.Response.Headers.CacheControl = "no-store";
         }
 
         return result;

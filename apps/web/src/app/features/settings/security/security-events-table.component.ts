@@ -1,13 +1,16 @@
-import { JsonPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
+  inject,
   input,
-  linkedSignal,
+  output,
   viewChild,
   type TemplateRef,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import type { SecurityEventRow } from '../../../core/data/security-events-data.service';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
@@ -23,12 +26,22 @@ import type { DataTableCellContext } from '../../../shared/ui/data-table/data-ta
 import { DataTableValueComponent } from '../../../shared/ui/data-table/data-table-value.component';
 import { RowActionComponent } from '../../../shared/ui/data-table/row-action.component';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
+import { AUDIT_ACTOR_TYPE_LABELS } from '../audit/actor-type-labels';
 import { SECURITY_SEVERITY_LABELS, securityTypeLabel } from './security-events.config';
+import { RECORD_VIEW_COPY, recordView } from '../record-view/record-view';
+
+/**
+ * Eleven 12px mono glyphs of preview beside its two buttons, so an id never garbles; where the
+ * columns cannot hold that (900px) the shared table turns into stacked records instead.
+ */
+const IDENTIFIER_MIN =
+  'calc(var(--eg-text-xs) * 6.6 + var(--eg-control-sm) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)';
 
 @Component({
   selector: 'app-security-events-table',
   imports: [
-    JsonPipe,
+    RouterLink,
+    HlmButton,
     RowActionComponent,
     HlmDialogImports,
     AbsoluteTimeComponent,
@@ -45,7 +58,13 @@ import { SECURITY_SEVERITY_LABELS, securityTypeLabel } from './security-events.c
         <app-data-table-value
           class="font-semibold"
           [value]="typeLabel(row.type)"
-          [truncate]="!stacked"
+          [truncate]="false"
+        />
+        <app-data-table-value
+          class="font-mono text-xs text-muted-foreground"
+          data-security-type
+          [value]="row.type"
+          [truncate]="false"
         />
         <app-data-table-value
           class="font-mono text-xs text-muted-foreground"
@@ -65,10 +84,12 @@ import { SECURITY_SEVERITY_LABELS, securityTypeLabel } from './security-events.c
     </ng-template>
     <ng-template #requestCell let-row let-stacked="stacked">
       @if (row.request_id) {
-        <app-data-table-value
-          class="max-w-[12ch] font-mono text-xs"
+        <app-copyable-identifier
+          class="text-xs"
           [value]="row.request_id"
+          [label]="copy.request"
           [truncate]="!stacked"
+          [compact]="!stacked"
         />
       } @else {
         <span class="text-xs text-muted-foreground">{{ copy.unavailable }}</span>
@@ -77,7 +98,11 @@ import { SECURITY_SEVERITY_LABELS, securityTypeLabel } from './security-events.c
     <ng-template #actorCell let-row let-stacked="stacked">
       <div class="grid min-w-0">
         @if (row.actor.kind) {
-          <app-data-table-value class="text-xs" [value]="row.actor.kind" [truncate]="!stacked" />
+          <app-data-table-value
+            class="text-xs"
+            [value]="kindLabel(row.actor.kind)"
+            [truncate]="!stacked"
+          />
         }
         @if (row.actor.id) {
           <app-copyable-identifier
@@ -94,104 +119,151 @@ import { SECURITY_SEVERITY_LABELS, securityTypeLabel } from './security-events.c
     <ng-template #detailsCell let-row>
       <button
         appRowAction
-        #trigger
         [label]="copy.view + ' · ' + typeLabel(row.type) + ' · ' + row.id"
         type="button"
         data-security-view
+        [attr.data-view-record]="'security'"
+        [attr.data-record-id]="row.id"
         [attr.aria-haspopup]="'dialog'"
         [attr.aria-label]="copy.view + ' · ' + typeLabel(row.type) + ' · ' + row.id"
-        (click)="inspected.set({ row, trigger: trigger.nativeElement })"
+        (click)="open(row)"
       ></button>
     </ng-template>
-    @if (inspected(); as selection) {
-      @let row = selection.row;
+    @if (view.state(); as state) {
       <hlm-dialog
         [state]="'open'"
-        [restoreFocus]="selection.trigger"
+        [restoreFocus]="false"
         [autoFocus]="'first-heading'"
-        (closed)="inspected.set(null)"
+        (closed)="close()"
       >
         <hlm-dialog-content *hlmDialogPortal [size]="'lg'" data-security-dialog>
-          <header hlmDialogHeader>
-            <h2 hlmDialogTitle>{{ typeLabel(row.type) }}</h2>
-            <div class="flex flex-wrap items-center gap-2">
-              <app-status-pill
-                [tone]="severityTone(row.severity)"
-                [label]="severityLabel(row.severity)"
-              /><app-absolute-time [value]="row.created_at" />
-            </div>
-          </header>
-          <dl class="hlm-field-grid text-sm">
-            <div class="hlm-field-wide">
-              <dt class="text-muted-foreground">{{ copy.id }}</dt>
-              <dd class="m-0">
-                <app-copyable-identifier [value]="row.id" [label]="copy.id" [truncate]="false" />
-              </dd>
-            </div>
-            <div>
-              <dt class="text-muted-foreground">{{ copy.type }}</dt>
-              <dd class="m-0 wrap-anywhere">
-                <bdi>{{ row.type }}</bdi>
-              </dd>
-            </div>
-            <div [class.hlm-field-wide]="!!row.actor.id">
-              <dt class="text-muted-foreground">{{ copy.actor }}</dt>
-              <dd class="m-0">
-                <bdi>{{ row.actor.kind }}</bdi>
-                @if (row.actor.id) {
+          @if (state.kind === 'record') {
+            @let row = state.record;
+            <header hlmDialogHeader>
+              <h2 hlmDialogTitle>{{ typeLabel(row.type) }}</h2>
+            </header>
+            <dl
+              class="text-sm [&>div]:grid [&>div]:min-w-0 [&>div]:gap-1 [&>div]:border-b [&>div]:border-border [&>div]:py-2 sm:[&>div]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [&>div:last-child]:border-b-0 [&_dd]:m-0 [&_dd]:min-w-0 [&_dd]:wrap-anywhere [&_dt]:text-muted-foreground"
+            >
+              <div>
+                <dt>{{ copy.id }}</dt>
+                <dd>
                   <app-copyable-identifier
-                    [value]="row.actor.id"
-                    [label]="copy.actor"
+                    [value]="row.id"
+                    [label]="copy.id"
                     [truncate]="false"
+                    [iconOnlyCopy]="true"
                   />
-                } @else {
-                  {{ copy.unavailable }}
-                }
-              </dd>
-            </div>
-            <div [class.hlm-field-wide]="!!row.project_id">
-              <dt class="text-muted-foreground">{{ copy.project }}</dt>
-              <dd class="m-0">
-                @if (row.project_id) {
-                  <app-copyable-identifier
-                    [value]="row.project_id"
-                    [label]="copy.project"
-                    [truncate]="false"
+                </dd>
+              </div>
+              <div>
+                <dt>{{ copy.request }}</dt>
+                <dd>
+                  @if (row.request_id) {
+                    <app-copyable-identifier
+                      [value]="row.request_id"
+                      [label]="copy.request"
+                      [truncate]="false"
+                      [iconOnlyCopy]="true"
+                    />
+                  } @else {
+                    {{ copy.unavailable }}
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>{{ copy.project }}</dt>
+                <dd>
+                  @if (row.project_id) {
+                    <app-copyable-identifier
+                      [value]="row.project_id"
+                      [label]="copy.project"
+                      [truncate]="false"
+                      [iconOnlyCopy]="true"
+                    />
+                  } @else {
+                    {{ copy.noProject }}
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>{{ copy.type }}</dt>
+                <dd class="font-mono text-xs">
+                  <bdi>{{ row.type }}</bdi>
+                </dd>
+              </div>
+              <div>
+                <dt>{{ copy.severity }}</dt>
+                <dd>
+                  <app-status-pill
+                    [tone]="severityTone(row.severity)"
+                    [label]="severityLabel(row.severity)"
                   />
-                } @else {
-                  {{ copy.noProject }}
-                }
-              </dd>
-            </div>
-            <div [class.hlm-field-wide]="!!row.request_id">
-              <dt class="text-muted-foreground">{{ copy.request }}</dt>
-              <dd class="m-0">
-                @if (row.request_id) {
-                  <app-copyable-identifier
-                    [value]="row.request_id"
-                    [label]="copy.request"
-                    [truncate]="false"
-                  />
-                } @else {
-                  {{ copy.unavailable }}
-                }
-              </dd>
-            </div>
+                </dd>
+              </div>
+              <div>
+                <dt>{{ copy.actor }}</dt>
+                <dd>
+                  <bdi>{{ kindLabel(row.actor.kind) }}</bdi>
+                  @if (row.actor.id) {
+                    <app-copyable-identifier
+                      [value]="row.actor.id"
+                      [label]="copy.actor"
+                      [truncate]="false"
+                      [iconOnlyCopy]="true"
+                    />
+                  } @else {
+                    {{ copy.unavailable }}
+                  }
+                </dd>
+              </div>
+              <div>
+                <dt>{{ copy.time }}</dt>
+                <dd><app-absolute-time [value]="row.created_at" /></dd>
+              </div>
+              @for (field of detailFields(row); track field.key) {
+                <div data-security-detail>
+                  @if (field.key === 'support_grant_id') {
+                    <dt>{{ copy.grant }}</dt>
+                    <dd>
+                      <app-copyable-identifier
+                        [value]="field.value"
+                        [label]="copy.grant"
+                        [truncate]="false"
+                        [iconOnlyCopy]="true"
+                      />
+                    </dd>
+                  } @else {
+                    <dt class="font-mono text-xs">{{ field.key }}</dt>
+                    <dd>
+                      <bdi>{{ field.value }}</bdi>
+                    </dd>
+                  }
+                </div>
+              }
+            </dl>
             @if (row.type === 'support_access') {
-              <div class="hlm-field-wide">
-                <dt class="text-muted-foreground">{{ copy.support }}</dt>
-                <dd class="m-0 wrap-anywhere">{{ copy.supportDescription }}</dd>
+              <div class="grid min-w-0 justify-items-start gap-2 rounded-md bg-muted p-3 text-sm">
+                <app-status-pill [tone]="'warning'" [label]="copy.support" />
+                <span class="wrap-anywhere">{{ copy.supportDescription }}</span>
+                @if (supportLink(); as link) {
+                  <a class="underline" data-security-grant-link [routerLink]="link">{{
+                    copy.inspectGrant
+                  }}</a>
+                }
               </div>
             }
-            <div class="hlm-field-wide">
-              <dt class="text-muted-foreground">{{ copy.metadata }}</dt>
-              <dd class="m-0">
-                <pre
-                  class="m-0 max-w-full whitespace-pre-wrap wrap-anywhere text-xs"
-                ><bdi>{{ row.details | json }}</bdi></pre>
-              </dd>
-            </div>
-          </dl>
+          } @else {
+            <header hlmDialogHeader>
+              <h2 hlmDialogTitle>{{ recordCopy.goneTitle }}</h2>
+              <p hlmDialogDescription>{{ recordCopy.gone }}</p>
+            </header>
+          }
+          <footer hlmDialogFooter>
+            <button hlmBtn hlmDialogClose [variant]="'outline'" type="button" i18n="@@ui.close">
+              Close
+            </button>
+          </footer>
         </hlm-dialog-content>
       </hlm-dialog>
     }
@@ -209,15 +281,34 @@ import { SECURITY_SEVERITY_LABELS, securityTypeLabel } from './security-events.c
   `,
 })
 export class SecurityEventsTableComponent {
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly fetching = input(false);
   readonly rows = input.required<readonly SecurityEventRow[]>();
-  protected readonly inspected = linkedSignal<
-    readonly SecurityEventRow[],
-    { row: SecurityEventRow; trigger: HTMLElement } | null
-  >({
-    source: this.rows,
-    computation: () => null,
+  readonly scope = input<string | null>(null);
+  readonly settled = input(true);
+  readonly fallbackHeading = input<HTMLElement | null>(null);
+  /** Route to the Support access tab, `null` when the caller cannot open it. */
+  readonly supportLink = input<readonly string[] | null>(null);
+  readonly viewingChange = output<boolean>();
+  protected readonly view = recordView<SecurityEventRow>({
+    kind: 'security',
+    rows: this.rows,
+    idOf: (row) => row.id,
+    settled: this.settled,
+    scope: this.scope,
+    root: () => this.element.nativeElement,
+    fallback: () => this.fallbackHeading(),
   });
+  protected readonly recordCopy = RECORD_VIEW_COPY;
+  open(row: SecurityEventRow): void {
+    this.view.open(row.id);
+    this.viewingChange.emit(true);
+  }
+  protected close(): void {
+    this.view.close();
+    this.viewingChange.emit(false);
+  }
   protected readonly typeLabel = securityTypeLabel;
   protected readonly rowId = (row: SecurityEventRow): string => row.id;
   protected readonly copy = {
@@ -231,7 +322,8 @@ export class SecurityEventsTableComponent {
     id: $localize`:@@settings.security.id:Event id`,
     project: $localize`:@@settings.security.project:Project id`,
     request: $localize`:@@settings.security.request:Request id`,
-    metadata: $localize`:@@settings.security.metadata:Event metadata`,
+    grant: $localize`:@@settings.security.grant:Support grant`,
+    inspectGrant: $localize`:@@settings.security.inspect-grant:Inspect support grant`,
     noProject: $localize`:@@settings.security.no-project:No project`,
     unavailable: $localize`:@@settings.security.unavailable:Not available`,
     support: $localize`:@@settings.security.support:Support access`,
@@ -262,7 +354,12 @@ export class SecurityEventsTableComponent {
         id: 'event',
         header: this.copy.type,
         role: 'identity',
-        width: { min: '14ch', preferred: 'auto', max: '36ch' },
+        // Holds the longest type code, "secret_scanner_alert", in the 12px mono line.
+        width: {
+          min: 'calc(var(--eg-text-xs) * 12 + var(--eg-space-4) * 2)',
+          preferred: 'auto',
+          max: '36ch',
+        },
         cell: (row) => securityTypeLabel(row.type),
         cellTemplate: event,
       },
@@ -279,7 +376,7 @@ export class SecurityEventsTableComponent {
         header: this.copy.actor,
         role: 'identity',
         kind: 'identifier',
-        width: { min: '10ch', preferred: 'auto', max: '26ch' },
+        width: { min: IDENTIFIER_MIN, preferred: 'auto', max: '26ch' },
         cell: (row) => row.actor.id ?? '',
         cellTemplate: actor,
       },
@@ -294,8 +391,13 @@ export class SecurityEventsTableComponent {
       {
         id: 'request',
         header: this.copy.request,
-        role: 'text',
-        width: { min: '8ch', preferred: '10%', max: '14ch' },
+        role: 'identity',
+        kind: 'identifier',
+        width: {
+          min: IDENTIFIER_MIN,
+          preferred: '10%',
+          max: 'calc(24ch + var(--eg-space-4) * 2)',
+        },
         cell: (row) => row.request_id ?? this.copy.unavailable,
         cellTemplate: request,
       },
@@ -303,12 +405,31 @@ export class SecurityEventsTableComponent {
         id: 'details',
         header: this.copy.details,
         role: 'actions',
-        width: { min: '15ch', preferred: '1%', max: '24ch' },
+        // Last in a stacked record; the header text is the column's real minimum.
+        priority: 'secondary',
+        width: {
+          min: 'calc(var(--eg-control-touch) + var(--eg-space-4) * 2)',
+          preferred: '1%',
+          max: '24ch',
+        },
         cell: () => this.copy.details,
         cellTemplate: details,
       },
     ];
   });
+  protected kindLabel(kind: string | null | undefined): string {
+    if (!kind) return '';
+    return Object.hasOwn(AUDIT_ACTOR_TYPE_LABELS, kind)
+      ? AUDIT_ACTOR_TYPE_LABELS[kind as keyof typeof AUDIT_ACTOR_TYPE_LABELS]
+      : kind;
+  }
+  /** The contract limits details to ids, hashes and counts. */
+  protected detailFields(row: SecurityEventRow): { key: string; value: string }[] {
+    return Object.entries(row.details ?? {}).map(([key, value]) => ({
+      key,
+      value: typeof value === 'string' ? value : JSON.stringify(value),
+    }));
+  }
   protected severityLabel(value: string): string {
     return Object.hasOwn(SECURITY_SEVERITY_LABELS, value)
       ? SECURITY_SEVERITY_LABELS[value as keyof typeof SECURITY_SEVERITY_LABELS]

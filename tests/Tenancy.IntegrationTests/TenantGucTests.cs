@@ -650,7 +650,7 @@ public sealed partial class TenantGucTests
             """,
             ("id", poolId),
             ("org_id", orgId));
-        // The agent identity tables (0194): one identity of that pool and one spent assertion id of it, so both
+        // The agent identity tables (0195): one identity of that pool and one spent assertion id of it, so both
         // newly discovered tenant tables are populated for the fail-closed-zero read.
         var serviceIdentityId = Guid.CreateVersion7();
         await scope.ExecuteAsync(

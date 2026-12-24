@@ -720,7 +720,7 @@ internal static class RouteRequests
         Add("POST", "/v1/ci/token", _ => new(HttpMethod.Post, "/v1/ci/token",
             new JsonObject { ["ingest_token"] = "egt_probe" }));
 
-        // ---- Service identities (0194) -----------------------------------------------------------------------
+        // ---- Service identities (0195) -----------------------------------------------------------------------
         // A denied caller never reaches the body validator or the pool lookup, so the body is valid and the pool a
         // fresh id; the DELETE target is a fresh id for the same reason.
         Add("GET", "/v1/orgs/{o}/service-identities", ctx => new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}/service-identities?limit=1"));
@@ -728,7 +728,7 @@ internal static class RouteRequests
             new JsonObject { ["name"] = "probe", ["pool_id"] = Guid.CreateVersion7().ToString("D") }));
         Add("DELETE", "/v1/service-identities/{s}", _ => new(HttpMethod.Delete, $"/v1/service-identities/{Guid.CreateVersion7()}"));
 
-        // ---- Agent token exchange (0194, pre-tenant): the signed assertion is its credential ------------------
+        // ---- Agent token exchange (0195, pre-tenant): the signed assertion is its credential ------------------
         Add("POST", "/v1/agents/token", _ => new(HttpMethod.Post, "/v1/agents/token", new JsonObject { ["assertion"] = "probe" }));
 
         // ---- Federated login (LoginEndpoints.cs, 02.3.1-T1.1: pre-tenant, x-permission 'none') ---------------
@@ -1111,6 +1111,7 @@ internal static class RouteRequests
         Add("GET", "/v1/projects/{p}/generated-scripts", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts"));
         Add("GET", "/v1/projects/{p}/generated-scripts/{s}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}"));
         Add("GET", "/v1/projects/{p}/generated-scripts/{s}/content", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/content"));
+        Add("GET", "/v1/projects/{p}/generated-scripts/{s}/revision", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/revision"));
         Add("POST", "/v1/projects/{p}/generated-scripts/{s}/approve", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/approve",
             new JsonObject { ["content_hash"] = "sha256:" + new string('a', 64) }, IfMatch: "\"1\"", IdempotencyKey: Key()));
         Add("POST", "/v1/projects/{p}/generated-scripts/{s}/stability-check", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/stability-check",

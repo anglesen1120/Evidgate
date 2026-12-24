@@ -5,7 +5,10 @@ import { constants } from 'node:fs';
 import { rm, type FileHandle } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
+import type { ScriptRevisionPin } from '@evidgate/sdk';
+
 import { CliError } from '../errors.js';
+import { maxListedScripts } from '../scripts/scriptList.js';
 import { hardenDirectory, mkdirOwned, openVerifiedFile } from '../spoolFs.js';
 import { writePrivateFileAtomic } from '../writePrivateFile.js';
 
@@ -29,6 +32,10 @@ export interface RunPointer {
   readonly runId?: string;
   /** Artifact kinds the run's capture configuration switched off. */
   readonly disabledKinds: readonly string[];
+  /** What the create request says the run is; absent in a record of an older CLI. */
+  readonly origin?: 'local';
+  /** The approved script revisions the create request carries; absent with `origin`. */
+  readonly pins?: readonly ScriptRevisionPin[];
 }
 
 /** The directory holding the pointer and its lock; one per server and project. */
@@ -72,6 +79,29 @@ function unreadable(directory: string): CliError {
   });
 }
 
+function parsePins(value: unknown): readonly ScriptRevisionPin[] | undefined {
+  if (!Array.isArray(value) || value.length > maxListedScripts) return undefined;
+  const pins: ScriptRevisionPin[] = [];
+  for (const entry of value as unknown[]) {
+    if (typeof entry !== 'object' || entry === null) return undefined;
+    const record: Record<string, unknown> = { ...entry };
+    const { script_id: scriptId, content_hash: contentHash } = record;
+    if (Object.keys(record).length !== 2) return undefined;
+    if (typeof scriptId !== 'string' || !uuidPattern.test(scriptId)) return undefined;
+    if (typeof contentHash !== 'string' || !hashPattern.test(contentHash)) return undefined;
+    pins.push({ script_id: scriptId, content_hash: contentHash });
+  }
+  return new Set(pins.map((pin) => pin.script_id)).size === pins.length ? pins : undefined;
+}
+
+/** `{}` for a record of an older CLI, which carries neither member; one alone is damage. */
+function parseDelivery(record: Record<string, unknown>): Partial<RunPointer> | undefined {
+  const { origin, pins } = record;
+  if (origin === undefined && pins === undefined) return {};
+  const parsed = parsePins(pins);
+  return origin === 'local' && parsed !== undefined ? { origin, pins: parsed } : undefined;
+}
+
 function parsePointer(text: string): RunPointer | undefined {
   let value: unknown;
   try {
@@ -92,10 +122,12 @@ function parsePointer(text: string): RunPointer | undefined {
   if (!Array.isArray(disabled) || !disabled.every((kind) => typeof kind === 'string')) {
     return undefined;
   }
+  const delivery = parseDelivery(record);
+  if (delivery === undefined) return undefined;
   const base = { manifestId, manifestHash, idempotencyKey, selected, planned, selection };
-  if (runId === undefined) return { ...base, disabledKinds: disabled };
+  if (runId === undefined) return { ...base, disabledKinds: disabled, ...delivery };
   if (typeof runId !== 'string' || !uuidPattern.test(runId)) return undefined;
-  return { ...base, runId, disabledKinds: disabled };
+  return { ...base, runId, disabledKinds: disabled, ...delivery };
 }
 
 /** `undefined` when there is no unfinished run; a damaged record refuses. */

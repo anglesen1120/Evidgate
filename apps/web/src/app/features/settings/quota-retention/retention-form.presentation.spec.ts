@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { dialogButton, flush, mountRetention } from './retention-form.test-support';
+import { acknowledge, dialogButton, flush, mountRetention } from './retention-form.test-support';
 
 function submit(root: HTMLElement): void {
   root
@@ -83,6 +83,7 @@ describe('RetentionFormComponent presentation safeguards', () => {
     await h.edit('1', '90');
     submit(h.root);
     await h.settle();
+    await acknowledge(h);
     const confirm = dialogButton('[data-retention-confirm]');
     h.desktop.set(false);
     confirm.click();

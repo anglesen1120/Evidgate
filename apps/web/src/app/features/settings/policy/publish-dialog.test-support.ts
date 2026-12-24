@@ -49,6 +49,9 @@ export class FakePolicyStore {
     Promise.resolve({ kind: 'created', revision }),
   );
   readonly reload = vi.fn(() => Promise.resolve());
+  readonly headRevisionId = signal<string | null>(revision.id);
+  readonly revisions = signal<readonly PolicyRevisionDto[]>([revision]);
+  readonly reads = { head: signal<{ readonly value: PolicyRevisionDto | null }>({ value: null }) };
 }
 
 export function configurePublishDialog(store: FakePolicyStore, canWrite: () => boolean): void {
@@ -81,6 +84,20 @@ export async function render() {
   const dialog = root.querySelector<HTMLElement>('[data-policy-publish-dialog]');
   if (!textarea || !submit || !dialog) throw new Error('Expected publish controls');
   return { fixture, root, opener, textarea, submit, dialog };
+}
+export function consentBox(): HTMLElement {
+  const box = document.querySelector<HTMLElement>('#policy-publish-consent');
+  if (!box) throw new Error('Expected the consent checkbox');
+  return box;
+}
+/** Acknowledges (once) and presses Publish, as a user does. */
+export async function confirm(
+  fixture: ComponentFixture<unknown>,
+  submit: HTMLButtonElement,
+): Promise<void> {
+  if (submit.disabled) consentBox().click();
+  await fixture.whenStable();
+  submit.click();
 }
 export function edit(textarea: HTMLTextAreaElement, value: string): void {
   textarea.value = value;

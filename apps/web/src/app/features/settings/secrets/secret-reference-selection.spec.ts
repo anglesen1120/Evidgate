@@ -90,6 +90,7 @@ describe('Secret reference list and selected lifecycle', () => {
     expect(labels.map((label) => label.replace(/\s*(\d+)$/, ':$1'))).toEqual([
       'All states:3',
       'Active:1',
+      'Expires soon:1',
       'Rotated:0',
       'Revoked:1',
       'Expired:1',
@@ -100,6 +101,10 @@ describe('Secret reference list and selected lifecycle', () => {
     expect(await active.getAttribute('aria-pressed')).toBe('true');
     expect(await harness.inspect()).toHaveLength(1);
     expect(await counts()).toEqual(['3', '1', '1', '1']);
+    const [, , soon] = filters;
+    if (!soon) throw new Error('Expected the expiring-soon filter');
+    await soon.click();
+    expect(await harness.inspect()).toHaveLength(1);
     await all.click();
     await (await harness.search()).setInputValue('Production');
     await (await harness.search()).dispatchEvent('input');

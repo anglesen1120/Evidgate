@@ -66,6 +66,13 @@ class UsagePageHarness extends ComponentHarness {
   private readonly actions = this.locatorForOptional('[data-usage-action]');
   private readonly projects = this.locatorForOptional('[data-usage-project]');
   readonly refresh = this.locatorFor('[data-usage-refresh]');
+  readonly titleTile = this.locatorForOptional('[data-usage-title-tile] app-shell-icon');
+  readonly bareTitleIcon = this.locatorForOptional('app-page-header h1 hlm-icon');
+  private readonly refreshWait = this.locatorForOptional('[data-usage-refresh-wait]');
+
+  async refreshWaitText(): Promise<string | null> {
+    return (await this.refreshWait())?.text() ?? null;
+  }
   readonly stale = this.locatorForOptional('[data-usage-stale]');
   readonly staleNote = this.locatorForOptional('[data-usage-stale-note]');
   readonly staleRetry = this.locatorFor('[data-usage-stale] button');
@@ -137,6 +144,13 @@ describe('UsageCreditsPage', () => {
     const root = setup.fixture.nativeElement as HTMLElement;
     expect(root.querySelector('app-loading-pattern')).not.toBeNull();
     expect(root.querySelector('[data-usage-section]')).toBeNull();
+  });
+
+  it('draws the header icon in the soft settings tile, not bare inside the title', async () => {
+    const page = await harnessOf(setUp(vi.fn().mockResolvedValue(VIEW)));
+
+    expect(await page.titleTile()).not.toBeNull();
+    expect(await page.bareTitleIcon()).toBeNull();
   });
 
   it('shows the balance, held, spent, ceiling and UTC month as exact credits', async () => {
@@ -274,7 +288,34 @@ describe('UsageCreditsPage', () => {
     await (await page.refresh()).click();
 
     expect(read).toHaveBeenCalledTimes(1);
-    expect(await (await page.refresh()).getAttribute('aria-disabled')).toBe('true');
+    expect(await (await page.refresh()).getProperty<boolean>('disabled')).toBe(true);
+    expect(await (await page.refresh()).getAttribute('aria-describedby')).toBe(
+      'usage-refresh-wait',
+    );
+    expect(await page.refreshWaitText()).toBe('Refresh available after the wait');
+  });
+
+  it('keeps focus by the control when its own press is answered with a wait', async () => {
+    const limited = {
+      ...apiError('rate_limited', 429).error,
+      retryable: true,
+      retryAfterSeconds: 60,
+    };
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce(VIEW)
+      .mockRejectedValue(new ApiRequestError(limited));
+    const setup = setUp(read);
+    const page = await harnessOf(setup);
+    document.body.append(setup.fixture.nativeElement as HTMLElement);
+    const refresh = await page.refresh();
+    await refresh.focus();
+
+    await refresh.click();
+    await setup.fixture.whenStable();
+
+    expect(await refresh.getProperty<boolean>('disabled')).toBe(true);
+    expect((document.activeElement as HTMLElement).id).toBe('usage-refresh-wait');
   });
 
   it('lands on the forbidden page and keeps no figure after a 403', async () => {

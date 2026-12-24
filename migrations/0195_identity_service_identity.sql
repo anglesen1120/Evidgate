@@ -1,4 +1,4 @@
--- 0194_identity_service_identity.sql
+-- 0195_identity_service_identity.sql
 -- Why: a tenant's own agent signs in with a key pair of its own, bound to one agent pool. The server keeps the public
 --   key only, and remembers each assertion id once so that a captured assertion cannot be used again.
 -- What: public.service_identity and public.agent_token_issue, two tenant tables under FORCE row level security; the

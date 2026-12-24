@@ -53,7 +53,7 @@ describe('PolicyPage refusal boundaries', () => {
     await fixture.whenStable();
     return { fixture };
   }
-  it('closes a viewed revision on refusal and does not reopen it after recovery', async () => {
+  it('keeps a viewed revision open on refusal with gone copy and shows it again after recovery', async () => {
     const { fixture } = await render();
     const harness = await TestbedHarnessEnvironment.harnessForFixture(
       fixture,
@@ -64,12 +64,16 @@ describe('PolicyPage refusal boundaries', () => {
     store.revisions.set([]);
     store.openedRevision.set(null);
     store.phase.set('not_found');
-    expect(await harness.optionalViewDialog()).toBeNull();
+    const gone = await harness.optionalViewDialog();
+    expect(gone).not.toBeNull();
+    expect(await gone?.text()).toContain('Record no longer available');
+    expect(await gone?.text()).toContain('This record is no longer in the list.');
+    expect(await gone?.text()).not.toContain(revision.id);
     store.revisions.set([revision]);
     store.phase.set('ready');
-    expect(await harness.optionalViewDialog()).toBeNull();
-    await (await harness.viewRevision()).click();
-    expect(await harness.optionalViewDialog()).not.toBeNull();
+    const recovered = await harness.optionalViewDialog();
+    expect(recovered).not.toBeNull();
+    expect(await recovered?.text()).toContain(revision.id);
   });
   it.each([
     { kind: 'forbidden', status: 403 },

@@ -144,29 +144,34 @@ for (const locale of LOCALES) {
     const matrix = page.locator('[data-members-matrix]');
     await expect(matrix).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    for (const width of [1440, 1024, 768]) {
-      await page.setViewportSize({ width, height: 1000 });
-      const budgets = await comparisonBudgets(matrix);
-      expect(budgets.length).toBeGreaterThan(0);
-      for (const budget of budgets)
-        expect(budget.width, budget.label ?? 'Role').toBeLessThanOrEqual(
-          budget.textWidth + budget.insets + 2,
-        );
-    }
-    await page.setViewportSize({ width: 390, height: 1000 });
+    // A wide container shows every role column, each at its intrinsic width and without scrolling.
+    const budgets = await comparisonBudgets(matrix);
+    expect(budgets.length).toBeGreaterThan(0);
+    for (const budget of budgets)
+      expect(budget.width, budget.label ?? 'Role').toBeLessThanOrEqual(
+        budget.textWidth + budget.insets + 2,
+      );
+    const region = page.locator('#members-full-matrix');
+    expect(await region.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    // Narrower containers stack each member's roles as labelled records instead of scrolling.
     const expand = page.locator('[aria-controls="members-full-matrix"]');
-    await expect(page.locator('[data-members-granted-summary]')).toBeVisible();
-    await expand.click();
-    await expect(expand).toHaveAttribute('aria-expanded', 'true');
-    for (const cell of await matrix.locator('tbody td').all()) {
-      await expect(cell).toHaveCSS('display', 'grid');
-      await expect(cell.locator('.record-label')).toBeVisible();
-      expect(await cell.evaluate((node) => node.style.getPropertyValue('inline-size'))).toBe('');
+    for (const width of [1024, 768, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await expect(page.locator('[data-members-granted-summary]')).toBeVisible();
+      await expand.click();
+      await expect(expand).toHaveAttribute('aria-expanded', 'true');
+      for (const cell of await matrix.locator('tbody td').all()) {
+        await expect(cell).toHaveCSS('display', 'grid');
+        await expect(cell.locator('.record-label')).toBeVisible();
+        expect(await cell.evaluate((node) => node.style.getPropertyValue('inline-size'))).toBe('');
+      }
+      expect(await region.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+      await expand.click();
     }
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-      ),
-    ).toBe(true);
   });
 }

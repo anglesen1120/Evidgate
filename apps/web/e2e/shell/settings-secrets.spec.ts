@@ -97,6 +97,21 @@ for (const locale of LOCALES) {
     await expectNoPlaintext(page);
   });
 
+  // S789 AC6: at 768 the status column still holds the longest state label.
+  test(`768px shows every status pill in full (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 900 });
+    await visit(page, locale);
+    await expect(page.locator(ROWS)).toHaveCount(references.body.items.length);
+    const cut = await page
+      .locator(`${ROWS} .status-pill, ${ROWS} .status-pill *`)
+      .evaluateAll((nodes) =>
+        nodes
+          .filter((node) => node.scrollWidth > node.clientWidth + 1)
+          .map((node) => node.textContent?.trim()),
+      );
+    expect(cut).toEqual([]);
+  });
+
   // AC3 / T3.2: permission-derived mutation absence (not merely disabled) while read stays usable.
   test(`read-only grant offers no Rotate (${locale})`, async ({ page }) => {
     await visit(page, locale, SETTINGS_ADMIN_GRANTS);
@@ -141,6 +156,12 @@ for (const locale of LOCALES) {
     await expectNoPlaintext(page);
     await page.keyboard.press('Enter');
     const confirmation = await rotationConfirmation(page);
+    // Consent sits before Cancel; Rotate is reachable only once it is given.
+    await page.keyboard.press('Shift+Tab');
+    await expect(confirmation.getByRole('checkbox')).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(confirmation.locator('[data-rotation-confirm-submit]')).toBeEnabled();
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await expect(confirmation.locator('[data-rotation-confirm-submit]')).toBeFocused();
     await page.keyboard.press('Enter');
@@ -191,6 +212,13 @@ for (const locale of LOCALES) {
     const alert = page.locator(PAGE).getByRole('alert');
     await expect(alert.locator('p')).toHaveText(conflict.body.error.message);
     await expect(alert.locator('code')).toHaveText(conflict.body.error.code);
+    // The request id is read with the refusal, and the refusal does not touch the KPI strip.
+    await expect(alert.locator('[data-request-id]')).toContainText(conflict.body.error.request_id);
+    const [box, strip] = await Promise.all([
+      alert.boundingBox(),
+      page.locator(`${PAGE} app-settings-page-counts dl`).boundingBox(),
+    ]);
+    expect(box && strip ? strip.y - (box.y + box.height) : 0).toBeGreaterThanOrEqual(8);
     await expect(page.locator(DIALOG)).not.toBeVisible();
     await expect(rotateButton(page)).toBeEnabled();
     await expectNoPlaintext(page);

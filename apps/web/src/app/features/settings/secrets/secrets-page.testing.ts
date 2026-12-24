@@ -67,8 +67,18 @@ export function chooseSecretProject(fixture: ComponentFixture<unknown>, id: stri
   picker.triggerEventHandler('valueChange', id);
 }
 
-export async function confirmRotation(fixture: ComponentFixture<unknown>): Promise<void> {
+export async function consentToRotation(fixture: ComponentFixture<unknown>): Promise<void> {
   await fixture.whenStable();
+  const consent = document.querySelector<HTMLButtonElement>(
+    '[data-rotation-consent] button[role="checkbox"]',
+  );
+  if (!consent) throw new Error('Expected rotation consent');
+  consent.click();
+  await fixture.whenStable();
+}
+
+export async function confirmRotation(fixture: ComponentFixture<unknown>): Promise<void> {
+  await consentToRotation(fixture);
   const button = document.querySelector<HTMLButtonElement>('[data-rotation-confirm-submit]');
   if (!button) throw new Error('Expected rotation confirmation');
   button.click();

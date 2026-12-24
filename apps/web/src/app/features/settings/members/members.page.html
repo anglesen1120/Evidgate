@@ -30,11 +30,22 @@
       class="primary mutation hidden pointer-coarse:min-h-(--eg-control-touch) md:inline-flex"
       type="button"
       data-members-invite-open
+      [disabled]="inviteBlocked()"
+      [attr.aria-describedby]="inviteBlocked() ? 'members-invite-blocked' : null"
       (click)="openInvite($event)"
     >
       <app-shell-icon [name]="'people'" />
       {{ copy.invite }}
     </button>
+    @if (inviteBlocked()) {
+      <p
+        id="members-invite-blocked"
+        class="m-0 hidden w-full text-end text-xs text-muted-foreground md:block"
+        i18n="@@settings.members.invite-blocked"
+      >
+        Invitations are unavailable because the member directory could not be read.
+      </p>
+    }
   }
 </header>
 @if (ownsPageHeading && session.currentOrg()?.name; as organization) {
@@ -62,12 +73,14 @@
 </p>
 <app-request-state
   class="mt-6 [&_.state-panel]:min-h-88"
-  [status]="status() === 'loading' && store.members().length ? 'ready' : status()"
+  [status]="
+    viewing() ? 'ready' : status() === 'loading' && store.members().length ? 'ready' : status()
+  "
   [tableLoading]="true"
   [loadingLabel]="copy.loading"
   [error]="store.loadError()"
   [emptyIcon]="'navPeople'"
-  [empty]="store.members().length === 0"
+  [empty]="!viewing() && store.members().length === 0"
   [emptyTitle]="copy.emptyTitle"
   [emptyDescription]="copy.emptyDescription"
   [retryEligible]="retryReady() && (store.loadError()?.retryable ?? false)"
@@ -78,73 +91,158 @@
     [attr.data-members-page-count]="''"
     [metrics]="pageCounts()"
   />
-  <section hlmCard class="members-content min-w-0 gap-0 rounded-xl p-0">
-    <div hlmCardHeader class="border-b border-border p-(--eg-space-5) md:p-(--eg-space-6)">
-      @if (ownsPageHeading) {
-        <h2 hlmCardTitle [size]="'subsection'" class="m-0">{{ copy.directory }}</h2>
-      } @else {
-        <h3 hlmCardTitle [size]="'subsection'" class="m-0">{{ copy.directory }}</h3>
-      }
-      <p
-        class="m-0 mt-1 text-xs text-muted-foreground"
-        data-members-order
-        i18n="@@settings.members.order"
-      >
-        Oldest first · creation date
-      </p>
-      <div hlmCardAction class="flex items-center gap-2 text-xs text-muted-foreground">
-        <span i18n="@@settings.count-on-page">On this page</span>
-        <span class="font-semibold tabular-nums">{{ visibleMembers().length | number }}</span>
-      </div>
-    </div>
-    <app-member-list
-      [fetching]="status() === 'loading' || paging()"
-      class="[&_.caption]:sr-only [&_.scroll]:rounded-none [&_.scroll]:border-0"
-      [members]="visibleMembers()"
-      [canWrite]="canWrite()"
-      (remove)="openRemove($event)"
-      (editRoles)="openEditRoles($event)"
-      (resend)="openResend($event)"
-      (cancelInvite)="openCancelInvite($event)"
-    />
-    @if (pagingAlert(); as failure) {
-      <div
-        hlmAlert
-        [variant]="'destructive'"
-        class="wrap-anywhere [&_p]:whitespace-pre-wrap"
-        data-members-load-error
-        role="alert"
-      >
-        <p>{{ failure.message }}</p>
-        @if (failure.code) {
-          <code>{{ failure.code }}</code>
+  <div class="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start">
+    <div class="min-w-0">
+      <section hlmCard class="members-content min-w-0 gap-0 rounded-xl p-0">
+        <div hlmCardHeader class="border-b border-border p-(--eg-space-5) md:p-(--eg-space-6)">
+          @if (ownsPageHeading) {
+            <h2 hlmCardTitle [size]="'subsection'" class="m-0">{{ copy.directory }}</h2>
+          } @else {
+            <h3 hlmCardTitle [size]="'subsection'" class="m-0">{{ copy.directory }}</h3>
+          }
+          <p
+            class="m-0 mt-1 text-xs text-muted-foreground"
+            data-members-order
+            i18n="@@settings.members.order"
+          >
+            Oldest first · creation date
+          </p>
+          <div hlmCardAction class="flex items-center gap-2 text-xs text-muted-foreground">
+            <span i18n="@@settings.count-on-page">On this page</span>
+            <span class="font-semibold tabular-nums">{{ visibleMembers().length | number }}</span>
+          </div>
+        </div>
+        <app-member-filters
+          [members]="visibleMembers()"
+          [query]="query()"
+          [selected]="filter()"
+          [morePages]="morePages()"
+          (queryChange)="query.set($event)"
+          (selectedChange)="filter.set($event)"
+        />
+        <app-member-list
+          [fetching]="status() === 'loading' || paging()"
+          class="[&_.caption]:sr-only [&_.scroll]:rounded-none [&_.scroll]:border-0"
+          [style.display]="noMatches() ? 'none' : null"
+          [members]="visibleMembers()"
+          [shown]="shownMembers()"
+          [organization]="session.currentOrg()?.name ?? null"
+          [previewOf]="previewOf"
+          [canWrite]="canWrite()"
+          [scope]="session.currentOrg()?.id ?? null"
+          [settled]="status() === 'ready'"
+          [fallbackHeading]="fallbackHeading()"
+          (viewingChange)="viewing.set($event)"
+          (remove)="openRemove($event)"
+          (editRoles)="openEditRoles($event)"
+          (resend)="openResend($event)"
+          (cancelInvite)="openCancelInvite($event)"
+        />
+        @if (noMatches()) {
+          <div
+            class="grid justify-items-start gap-(--eg-space-3) p-(--eg-space-5) md:p-(--eg-space-6)"
+            data-members-no-matches
+          >
+            <app-empty-pattern
+              [icon]="'navPeople'"
+              [bare]="true"
+              [title]="filteredEmptyTitle"
+              [description]="morePages() ? filteredEmptyPage : undefined"
+            />
+            <button
+              hlmBtn
+              [variant]="'outline'"
+              [size]="'sm'"
+              type="button"
+              class="pointer-coarse:min-h-(--eg-control-touch)"
+              (click)="clearFilters()"
+            >
+              {{ clearLabel }}
+            </button>
+          </div>
         }
-      </div>
-    }
-  </section>
+        @if (pagingAlert(); as failure) {
+          <div
+            hlmAlert
+            [variant]="'destructive'"
+            class="wrap-anywhere [&_p]:whitespace-pre-wrap"
+            data-members-load-error
+            role="alert"
+          >
+            <p>{{ failure.message }}</p>
+            @if (failure.code) {
+              <code>{{ failure.code }}</code>
+            }
+          </div>
+        }
+      </section>
+      @if (store.phase() === 'ready' || (status() === 'loading' && store.members().length)) {
+        <app-data-table-pager
+          class="pagination border-t border-border px-4 py-3"
+          [page]="store.page()"
+          [pageSize]="store.pageSize()"
+          [count]="visibleMembers().length"
+          [total]="null"
+          [hasNext]="store.hasMore()"
+          [busy]="paging() || status() === 'loading' || !retryReady()"
+          [fetching]="paging() || status() === 'loading'"
+          (previous)="previous()"
+          (next)="next()"
+          (pageSizeChange)="changePageSize($event)"
+        />
+      }
+    </div>
+    <aside
+      hlmCard
+      class="min-w-0 gap-3 rounded-xl p-(--eg-space-5) text-sm md:p-(--eg-space-6)"
+      aria-labelledby="members-safeguards-title"
+      data-members-safeguards
+    >
+      <h2
+        hlmCardTitle
+        [size]="'subsection'"
+        class="m-0"
+        id="members-safeguards-title"
+        [attr.aria-level]="ownsPageHeading ? null : 3"
+      >
+        <span i18n="@@settings.members.safeguards">Access safeguards</span>
+      </h2>
+      <p class="m-0" i18n="@@settings.members.safeguard-last-admin">
+        The last organization admin cannot be removed or demoted.
+      </p>
+      <p class="m-0 text-muted-foreground" i18n="@@settings.members.safeguard-pending">
+        Pending invitations grant no access until they are accepted.
+      </p>
+      <button
+        hlmBtn
+        [variant]="'outline'"
+        [size]="'sm'"
+        type="button"
+        class="pointer-coarse:min-h-(--eg-control-touch)"
+        data-members-compare
+        [disabled]="visibleMatrix().columns.length === 0"
+        [attr.aria-describedby]="
+          visibleMatrix().columns.length === 0 ? 'members-compare-blocked' : null
+        "
+        (click)="compareRoles()"
+      >
+        <span i18n="@@settings.members.compare-roles">Compare roles</span>
+      </button>
+      @if (visibleMatrix().columns.length === 0) {
+        <p id="members-compare-blocked" class="m-0 text-xs text-muted-foreground">
+          {{ copy.rolesUnavailable }}
+        </p>
+      }
+    </aside>
+  </div>
 </app-request-state>
-@if (store.phase() === 'ready' || (status() === 'loading' && store.members().length)) {
-  <app-data-table-pager
-    class="pagination border-t border-border px-4 py-3"
-    [page]="store.page()"
-    [pageSize]="store.pageSize()"
-    [count]="visibleMembers().length"
-    [total]="null"
-    [hasNext]="store.hasMore()"
-    [busy]="paging() || status() === 'loading' || !retryReady()"
+@if (store.members().length > 0 && (store.phase() === 'ready' || status() === 'loading')) {
+  <app-role-matrix
     [fetching]="paging() || status() === 'loading'"
-    (previous)="previous()"
-    (next)="next()"
-    (pageSizeChange)="changePageSize($event)"
+    class="mt-6"
+    [headingLevel]="ownsPageHeading ? 2 : 3"
+    [matrix]="visibleMatrix()"
   />
-  @if (store.members().length > 0) {
-    <app-role-matrix
-      [fetching]="paging() || status() === 'loading'"
-      class="mt-6"
-      [headingLevel]="ownsPageHeading ? 2 : 3"
-      [matrix]="visibleMatrix()"
-    />
-  }
 }
 @if (canWrite()) {
   <app-invite-dialog (completed)="completed()" />

@@ -17,17 +17,22 @@ function invalid(message: string): CliError {
   });
 }
 
+/** Every script id a marker line of `text` names, lower-cased, within the first `lines` lines. */
+export function markerIds(text: string, lines?: number): string[] {
+  return text
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/, lines)
+    .flatMap((line) => marker.exec(line)?.[1]?.toLowerCase() ?? []);
+}
+
 /** The script id in the head of one spec file, lower-cased, or `undefined`. */
 export function readScriptMarker(head: string, file: string): string | undefined {
-  const found = head
-    .replace(/^\uFEFF/, '')
-    .split(/\r?\n/, scriptMarkerLines)
-    .flatMap((line) => marker.exec(line)?.[1]?.toLowerCase() ?? []);
+  const found = markerIds(head, scriptMarkerLines);
   if (found.length > 1) throw invalid(`'${file}' carries more than one script marker`);
   return found[0];
 }
 
-async function readHead(path: string): Promise<string> {
+export async function readHead(path: string): Promise<string> {
   const handle = await open(path, 'r');
   try {
     const buffer = Buffer.alloc(headBytes);

@@ -62,3 +62,22 @@ export async function expectIntactWords(content: Locator): Promise<void> {
   });
   expect(intact, 'a header or status word split across lines').toBe(true);
 }
+
+/** The tab's own phase hook, awaited before any content claim (loading → ready). */
+export async function expectMembersReady(page: Page): Promise<void> {
+  const host = page.locator('app-members-page');
+  await expect(host).toHaveCount(1);
+  await expect(host).toHaveAttribute('data-members-phase', 'ready');
+}
+
+/** The role names a row currently shows, sorted so the case never depends on server order. */
+export async function rowRoleNames(row: Locator): Promise<string[]> {
+  const names = await row.locator('.role-name').allInnerTexts();
+  return names.map((name) => name.trim()).sort();
+}
+
+export async function expectRefusal(region: Locator, code: string, message: string): Promise<void> {
+  await expect(region).toBeVisible();
+  await expect(region.locator('p').first()).toHaveText(message);
+  await expect(region.locator('[data-members-error-code]')).toHaveText(code);
+}

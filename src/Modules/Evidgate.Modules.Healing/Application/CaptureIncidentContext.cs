@@ -26,7 +26,8 @@ internal sealed class CaptureIncidentContextHandler(
     IIncidentContextStore store,
     IAuditTrail audit,
     ITenantDb db,
-    ITenantScopeAccessor scopes)
+    ITenantScopeAccessor scopes,
+    IncidentFingerprintRegistry fingerprints)
 {
     private const string AuditAction = "incident.context_captured";
     private static readonly AuditActor SystemActor = new(AuditActorTypes.System, "system");
@@ -60,7 +61,7 @@ internal sealed class CaptureIncidentContextHandler(
         var rows = await artifacts
             .ListAsync(command.ProjectId, command.RunId, target.ExecutionKey, facts.AttemptNo, cancellationToken)
             .ConfigureAwait(false);
-        var write = IncidentContextBuilder.Build(target, facts, rows, redaction);
+        var write = IncidentContextBuilder.Build(target, facts, rows, redaction, fingerprints);
         var written = await store.WriteAsync(target.Id, write, cancellationToken).ConfigureAwait(false);
         if (written == 1)
         {

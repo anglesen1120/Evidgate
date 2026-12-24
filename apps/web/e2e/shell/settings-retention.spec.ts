@@ -83,6 +83,10 @@ for (const locale of LOCALES) {
       expect(await putCount(page)).toBe(0);
       await page.keyboard.press('Enter');
       await expect(dialog).toBeVisible();
+      // The shortening stays dead until its acknowledgement is ticked.
+      await expect(dialog.locator('[data-retention-confirm]')).toBeDisabled();
+      await tabTo(page, '#retention-consent');
+      await page.keyboard.press('Space');
       await tabTo(page, '[data-retention-confirm]');
       await page.keyboard.press('Enter');
       await expect(page.locator('[data-retention-saved]')).toBeVisible();
@@ -109,9 +113,9 @@ for (const locale of LOCALES) {
       await enterDays(page, '#retention-metadata', '120');
       await tabTo(page, '[data-retention-save]');
       await page.keyboard.press('Enter');
-      await expect(page.locator('[data-retention-error]')).toHaveText(
-        'the retention window is outside the configured range',
-      );
+      const refusal = page.locator('[data-retention-error]');
+      await expect(refusal).toContainText('the retention window is outside the configured range');
+      await expect(refusal.locator('[data-request-id]')).toContainText(/Request ID|Mã yêu cầu/);
       await expect(page.locator('#retention-artifact-error')).toContainText(
         'retention_limits.min_artifact_days: 1',
       );

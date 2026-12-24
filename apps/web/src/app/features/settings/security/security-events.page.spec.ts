@@ -24,7 +24,9 @@ class SecurityPageHarness extends ComponentHarness {
   static hostSelector = 'app-security-events-page';
   readonly content = async () => (await this.host()).text();
   readonly rows = this.locatorForAll('[data-row-id]');
-  readonly summaryValues = this.locatorForAll('[data-security-summary] dd strong');
+  readonly summaryValues = this.locatorForAll(
+    '[data-security-summary] [data-page-count] dd > :first-child',
+  );
   readonly details = this.locatorFor('button[data-security-view]');
   readonly detailsIcon = this.locatorFor('button[data-security-view] hlm-icon');
   readonly project = this.locatorFor('#security-project');
@@ -72,7 +74,10 @@ describe('SecurityEventsPage', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: SecurityEventsDataService, useValue: { list } },
-        { provide: SessionStore, useValue: { currentOrg: signal({ id: 'org1' }) } },
+        {
+          provide: SessionStore,
+          useValue: { currentOrg: signal({ id: 'org1' }), has: () => false },
+        },
       ],
     });
   });

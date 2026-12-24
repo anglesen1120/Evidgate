@@ -20,6 +20,8 @@ export interface AuditFilters {
   readonly actorType: AuditActorFilter;
   readonly action: string;
   readonly objectType: string;
+  /** A project of the current organization, or `''` for every project. */
+  readonly projectId: string;
   readonly from: string;
   readonly to: string;
 }
@@ -29,6 +31,7 @@ export const EMPTY_AUDIT_FILTERS: AuditFilters = {
   actorType: '',
   action: '',
   objectType: '',
+  projectId: '',
   from: '',
   to: '',
 };
@@ -95,6 +98,9 @@ function toQuery(filters: AuditFilters, limit: number): AuditListQuery {
   }
   if (filters.objectType !== '') {
     query.object_type = filters.objectType;
+  }
+  if (filters.projectId !== '') {
+    query.project_id = filters.projectId;
   }
   if (filters.from !== '') {
     query.from = filters.from;

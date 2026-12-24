@@ -27,6 +27,8 @@ export interface Selection {
   /** Where Playwright resolves attachment paths, and where it writes them. */
   readonly rootDir: string;
   readonly outputDirs: readonly string[];
+  /** The selected spec files, absolute and each once. */
+  readonly files: readonly string[];
 }
 
 export interface SelectionContext {
@@ -180,5 +182,6 @@ export async function selectTests(context: SelectionContext): Promise<Selection>
     tests: parseTests(listing),
     rootDir: listing.rootDir,
     outputDirs: listing.outputDirs,
+    files: [...new Set(listing.files)],
   };
 }

@@ -28,6 +28,8 @@ interface FixtureAuditRow {
   readonly seq: number;
   readonly actor_type: string;
   readonly actor_id: string;
+  readonly object_id?: string | null;
+  readonly request_id?: string | null;
   readonly action: string;
   readonly created_at: string;
   readonly metadata: Readonly<Record<string, unknown>> | null;

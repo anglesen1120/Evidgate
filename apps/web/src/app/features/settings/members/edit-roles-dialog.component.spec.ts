@@ -1,72 +1,30 @@
 import { InteractivityChecker } from '@angular/cdk/a11y';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import type { MembershipView, RoleView } from '@evidgate/sdk';
 import type { ApiError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
 import { EditRolesDialogComponent } from './edit-roles-dialog.component';
-import { MembersStore, type MutationState, type RoleChange } from './members.store';
+import { MembersStore } from './members.store';
 import { MEMBERS_DESKTOP } from './members-page.test-fixtures';
-
-const admin: RoleView = {
-  id: 'admin',
-  code: 'tenant_admin',
-  name: 'Organization administrator',
-  is_builtin: true,
-  created_at: '2026-10-25T00:00:00Z',
-  version: 1,
-};
-const viewer: RoleView = { ...admin, id: 'viewer', code: 'viewer', name: 'Viewer' };
-const auditor: RoleView = { ...admin, id: 'auditor', code: 'auditor', name: 'Auditor' };
-const membership: MembershipView = {
-  id: 'member1',
-  org_id: 'org1',
-  invited_email: 'member@example.test',
-  status: 'active',
-  roles: [admin],
-  created_at: '2026-10-25T00:00:00Z',
-  updated_at: '2026-10-25T00:00:00Z',
-  version: 1,
-};
-const lastAdmin: ApiError = {
-  kind: 'conflict',
-  status: 409,
-  code: 'last_admin',
-  message: 'Server refusal: <strong>keep the final administrator</strong>.',
-  requestId: 'request1',
-  retryable: false,
-  retryAfterSeconds: null,
-  details: [],
-};
-type Applied = Pick<RoleChange, 'kind' | 'roleId'>;
-
-class FakeMembersStore {
-  readonly roles = signal<readonly RoleView[]>([admin, viewer, auditor]);
-  readonly members = signal<readonly MembershipView[]>([membership]);
-  readonly editState = signal<MutationState>({ phase: 'idle', error: null });
-  readonly editApplied = signal<readonly Applied[]>([]);
-  readonly inviteState = signal<MutationState>({ phase: 'idle', error: null });
-  readonly removeState = signal<MutationState>({ phase: 'idle', error: null });
-  readonly memberById = (id: string) => this.members().find((value) => value.id === id);
-  readonly changeRoles = vi.fn<(id: string, changes: readonly RoleChange[]) => Promise<boolean>>(
-    () => Promise.resolve(true),
-  );
-  resetMutations(): void {
-    this.editState.set({ phase: 'idle', error: null });
-    this.editApplied.set([]);
-  }
-}
+import {
+  FakeEditRolesStore,
+  admin,
+  auditor,
+  lastAdmin,
+  membership,
+  viewer,
+} from './edit-roles-dialog.test-fixtures';
 
 describe('EditRolesDialogComponent (09.7.1 F6)', () => {
   let fixture: ComponentFixture<EditRolesDialogComponent>;
-  let store: FakeMembersStore;
+  let store: FakeEditRolesStore;
   let root: HTMLElement;
   let opener: HTMLButtonElement;
   const canWrite = signal(true);
 
   beforeEach(() => {
     canWrite.set(true);
-    store = new FakeMembersStore();
+    store = new FakeEditRolesStore();
     TestBed.configureTestingModule({
       imports: [EditRolesDialogComponent],
       providers: [
@@ -113,9 +71,21 @@ describe('EditRolesDialogComponent (09.7.1 F6)', () => {
   function cancelControl(): HTMLButtonElement {
     return root.querySelector<HTMLButtonElement>('footer button:not([data-members-submit])')!;
   }
+  /** Save, then confirm when roles are removed. */
   async function submit(): Promise<void> {
+    const first = root.querySelector('#members-edit-confirm') === null;
     save().click();
     await fixture.whenStable();
+    fixture.detectChanges();
+    if (first && root.querySelector('#members-edit-confirm')) {
+      save().click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+  }
+  /** An unsaved draft asks before closing. */
+  function discard(): void {
+    root.querySelector<HTMLButtonElement>('[data-members-discard]')!.click();
     fixture.detectChanges();
   }
 
@@ -203,6 +173,7 @@ describe('EditRolesDialogComponent (09.7.1 F6)', () => {
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
     );
     fixture.detectChanges();
+    discard();
     await fixture.whenStable();
     await open();
     select(admin.id, false);
@@ -394,6 +365,7 @@ describe('EditRolesDialogComponent (09.7.1 F6)', () => {
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
     );
     fixture.detectChanges();
+    discard();
     expect(dialog.isConnected && dialog.getAttribute('data-state') === 'open').toBe(false);
     expect(document.activeElement).toBe(opener);
   });
@@ -439,6 +411,9 @@ describe('EditRolesDialogComponent (09.7.1 F6)', () => {
     });
     const dialog = await open();
     select(admin.id, false);
+    save().click();
+    await fixture.whenStable();
+    fixture.detectChanges();
     save().focus();
     save().click();
     fixture.detectChanges();

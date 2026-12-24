@@ -19,7 +19,7 @@ import { HlmButton } from '@evidgate/ui/button';
     <brn-popover
       [id]="panelId()"
       [align]="'end'"
-      [sideOffset]="4"
+      [sideOffset]="0"
       [role]="null"
       [aria-modal]="false"
     >
@@ -40,7 +40,7 @@ import { HlmButton } from '@evidgate/ui/button';
         *brnPopoverContent
         role="dialog"
         [attr.aria-label]="label()"
-        class="grid w-72 max-w-[calc(100vw-2rem)] gap-3 rounded-(--eg-radius-md) border border-border bg-popover p-4 text-popover-foreground shadow-(--eg-elevation-overlay)"
+        class="my-1 grid w-72 max-w-[calc(100vw-2rem)] gap-3 overflow-y-auto overscroll-contain rounded-(--eg-radius-md) border border-border bg-popover p-4 text-popover-foreground shadow-(--eg-elevation-overlay)"
       >
         <ng-container [ngTemplateOutlet]="content()" />
       </div>

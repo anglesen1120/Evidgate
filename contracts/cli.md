@@ -29,6 +29,8 @@ holds only the process-level contract.
   Playwright spec against one approved environment, and adds the five local
   refusal codes `seed_unreadable`, `playwright_unavailable`, `origin_not_allowed`,
   `exploration_failed` and `locator_policy_violation` to §5.
+- 13.5.1-T5.2 adds §18 (`scripts pull`, `scripts verify`); 13.5.1-T5.3 adds the
+  `--origin` / `--scripts` flags of §9 and the pins of §15.
 - `manifests build` adds §14: build a manifest from a suite revision's execution
   plan and a Playwright list report, before `manifests upload` sends it.
 - 03.4.3-T1 adds §17: `catalog push` registers customer-owned tests and suites
@@ -324,6 +326,15 @@ position (`#n`) rather than by value, is the server contract (05.1.1, openapi
 | `origin_not_allowed`                    | 3    | `generate` refused a navigation, redirect, request, seed start or emitted URL outside the approved environment origin(s); nothing is written or registered                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `exploration_failed`                    | 3    | the exploration session exceeded a cap, the seed threw at runtime, or the binder returned an unusable step set; nothing is written or registered                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `locator_policy_violation`              | 3    | `generate` bound or received a locator outside the policy (XPath, `nth`, positional CSS, selector-engine prefix) or a malformed binding, or the emitted script failed the lint; nothing is written or registered                                                                                                                                                                                                                                                                                                                                                                                  |
+| `script_download_invalid`               | 3    | `scripts pull`: an answer is not a revision, its text does not match its hash or does not carry exactly its own marker line, or the script list does not parse; nothing is written (§18)                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `script_local_change`                   | 3    | `scripts pull` without `--force` would replace a file that holds neither the new nor the previously listed text, or is not a regular file; nothing is written (§18)                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `script_list_invalid`                   | 3    | `evidgate-scripts.json` is missing where required, unreadable, too large or not the closed shape of §18                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `script_changed`                        | 3    | a listed script file differs from its listed hash (§9, §15, §18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `script_line_endings`                   | 3    | a listed script file differs only by CRLF line endings (§18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `script_missing`                        | 3    | a listed script file is absent (§18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `script_unlisted`                       | 3    | a script file of the directory carries a marker line and is not listed (§18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `script_unreadable`                     | 3    | the script directory, or a script file the list does not name, cannot be read; only its name is printed (§18)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `script_limit`                          | 3    | more than 200 scripts to pull or selected to pin (§15, §18); a list file with more than 200 entries is `script_list_invalid`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `catalog_tree_refused`                  | 3    | `catalog push` refused the local tree before any token or request: a selected file is unreadable, not valid UTF-8, holds a NUL or is over a cap; a sidecar or suite manifest is not valid YAML or lacks its `cases`/`suites` list; or the body would exceed 16 MiB (§17). The message names the escaped relative path, never an absolute path, file body or token                                                                                                                                                                                                                                 |
 | `catalog_conflict`                      | 3    | `catalog push` received a 200 report with one or more case conflicts; the complete report is printed first, then the command exits 3 with this code. Other cases and suites in that request were still processed (§17)                                                                                                                                                                                                                                                                                                                                                                            |
 | `internal_error`                        | 3    | an unexpected exception; the message is redacted, and the stack is printed only under `--verbose` (also redacted)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -639,19 +650,25 @@ refused too. The manifest content is never echoed, not even under `--verbose`.
 
 `evidgate runs create --manifest-id <uuid> --manifest-hash <sha256:64hex>
 [--release <name>] [--ci-ref <ref>] [--idempotency-key <k>]
-[--capture-config-out <path>] [--json]`
+[--capture-config-out <path>] [--origin <ci|local>] [--scripts <dir>] [--json]`
 (04.2.2-T2) creates one run for an already-uploaded manifest at
 `POST /v1/projects/{p}/runs` (openapi `createRun`, 00 §9.3, 05.2.1) and prints the
 `run_id`, the manifest hash and the returned state.
 
-| Flag                             | Required | Sent as                                                    | Validation                                                                 |
-| -------------------------------- | -------- | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `--manifest-id <uuid>`           | yes      | body `manifest_id`                                         | a UUID                                                                     |
-| `--manifest-hash <sha256:64hex>` | yes      | not sent — the derived key and `manifest_hash` output only | `^sha256:[0-9a-f]{64}$`                                                    |
-| `--release <name>`               | no       | body `release`                                             | trimmed, 1..128 code points                                                |
-| `--ci-ref <ref>`                 | no       | body `ref`                                                 | a full git ref (below)                                                     |
-| `--idempotency-key <k>`          | no       | header `Idempotency-Key`                                   | 1..128 printable ASCII (0x21–0x7E)                                         |
-| `--capture-config-out <path>`    | no       | not sent — validates and writes the 201 `config` member    | a non-empty path with no control character; replaced atomically, mode 0600 |
+| Flag                             | Required | Sent as                                                    | Validation                                                                                                  |
+| -------------------------------- | -------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `--manifest-id <uuid>`           | yes      | body `manifest_id`                                         | a UUID                                                                                                      |
+| `--manifest-hash <sha256:64hex>` | yes      | not sent — the derived key and `manifest_hash` output only | `^sha256:[0-9a-f]{64}$`                                                                                     |
+| `--release <name>`               | no       | body `release`                                             | trimmed, 1..128 code points                                                                                 |
+| `--ci-ref <ref>`                 | no       | body `ref`                                                 | a full git ref (below)                                                                                      |
+| `--idempotency-key <k>`          | no       | header `Idempotency-Key`                                   | 1..128 printable ASCII (0x21–0x7E)                                                                          |
+| `--capture-config-out <path>`    | no       | not sent — validates and writes the 201 `config` member    | a non-empty path with no control character; replaced atomically, mode 0600                                  |
+| `--origin <ci\|local>`           | no       | body `origin`                                              | `ci` or `local`                                                                                             |
+| `--scripts <dir>`                | no       | body `script_revisions`                                    | needs `--origin`; the directory passes `scripts verify` (§18); omitted from the body when the list is empty |
+
+`--scripts` pins **every** script of the directory's list, so the caller passes it only when the
+job runs all of them. `origin` and the hashes are the caller's statement: the server checks that
+each pin is an approved revision and stores it, and does not verify what ran.
 
 The route requires an `Idempotency-Key` header (00 §9.1): the CLI sends its own
 or a derived one (below), so a retried step replays the stored 201 instead of
@@ -674,13 +691,17 @@ Order of operations (observable):
      no whitespace or control), else exit 3 `usage`.
    - `--capture-config-out` must be a non-empty path with no control character,
      else exit 3 `usage`; the path is not touched until the 201 is accepted.
+   - `--origin` other than `ci` or `local`, or `--scripts` without `--origin`, is
+     exit 3 `usage`. The `--scripts` directory is then checked as `scripts verify`
+     does (§18); a refusal exits 3 with its code before any request.
    - Every option may be given only once: a repeated option (e.g. `--release`
      twice) is exit 3 `usage` with `--<flag> may be given only once`, before any
      request.
 2. `getToken()` (04.2.1) supplies the bearer and `createApiClient` builds the
    redirect-refusing client; the generated `createRun` operation is called with
    that client explicitly (§6). The request carries `{p: <project>}`, the
-   `Idempotency-Key` header and the body `{manifest_id, release?, ref?}` —
+   `Idempotency-Key` header and the body
+   `{manifest_id, release?, ref?, origin?, script_revisions?}` —
    absent members are omitted and `manifest_hash`, `purpose`, `components` and
    `replay_grant_id` are never sent. `--manifest-hash` feeds only the derived
    key and the output. The call has a 30 s timeout
@@ -743,6 +764,11 @@ array, in this fixed order:
   every value the CLI sends in the body feeds the key, so a different body
   never reuses a key; the key is stable across invocations and process
   restarts;
+- with `--origin`, two elements are appended: the origin, then the pins as
+  `[[<script_id>, <content_hash>], …]` in script id order (`[]` without `--scripts`);
+  without `--origin` the pre-image and the request body are byte-identical to earlier versions;
+- three CI runs of one build need three different `--idempotency-key` values, or they are one
+  run;
 - `deriveRunIdempotencyKey(input)` is exported from the command module, so a
   unit test pins the format.
 
@@ -1858,7 +1884,7 @@ server**; these examples do not claim that live validation.
 
 Run the developer's Playwright tests and deliver them as one run. The command composes §14
 (manifest of the selected tests only), §8 (upload), §9 (create), §11 (spool, send, finalize) and
-§12 (attachments); it adds no route and no request member. User guide:
+§12 (attachments); it adds no route. User guide:
 [`docs/quickstart/local-runs.md`](../docs/quickstart/local-runs.md).
 
 ```text
@@ -1875,6 +1901,20 @@ always states `selected=N/M`, with `(subset)` when `N < M`; `--json` carries `se
 `planned` and `subset`. Such a result must not be read as a regression verdict. The command sends
 no `release` and no `ref`.
 
+The create request carries `origin: local` and, when a selected spec file is listed in the
+`evidgate-scripts.json` beside it (§18), `script_revisions`. A file is matched to a list entry by
+its name and by its marker id:
+
+- listed and equal: pinned;
+- listed and different: `script_changed` or `script_line_endings` before any request;
+- not listed but carrying a marker: it runs unpinned and stderr names it once
+  (`evidgate: <file> is not an approved script; it runs without a pin`), so a draft can be run;
+- more than 200 pins: `script_limit`.
+
+The pins are recomputed immediately before the Playwright process starts; a difference is
+`script_changed` and no test runs. A file that the tests themselves import or generate is not
+covered, and `origin` and the hashes remain the caller's statement.
+
 ### 15.2 Test process and attachments
 
 - The test process receives an allow-listed environment and no token, there or over IPC. `--add-reporter` keeps
@@ -1890,11 +1930,12 @@ no `release` and no `ref`.
 
 ### 15.3 State, resume and exit code
 
-- One pointer file per server and project under the spool directory (mode `0600`, written
-  atomically) holds the manifest, the idempotency key and a digest of the selection flags, written
-  before the create request. The same command after an interruption reaches the same run; recorded
-  results are sent without running the tests again. A command with a different selection is
-  refused with `run_mismatch` while such results exist. `run_closed` removes the pointer.
+- One pointer file per server and project under the spool directory (mode `0600`, written atomically) holds the manifest, the idempotency key, `origin`, the pins and a digest
+  of the selection flags, written before the create request. The same command after an
+  interruption reaches the same run; recorded results are sent without running the tests again. A
+  command with a different selection is refused with `run_mismatch` while such results exist.
+  With nothing recorded, other pins (or a pointer written before pins existed) start a new run,
+  so a key is never reused with another body. `run_closed` removes the pointer.
 - Results are test events. A spool that holds only run notes (a failed global setup or web server,
   or an interruption before the first test) is discarded, and the tests run again.
 - Exit `0` once the results are delivered, **including when tests failed**; exit `3` on every
@@ -2061,3 +2102,76 @@ suite_revision_id=<id>` line plus `suite_warning <slug> <warning>` lines;
   2, with `evidgate: error <closed code>:` on stderr. Help (`--help`) names
   commit order and the `case:write` / `suite:write` scopes in the command
   summary.
+
+## 18. Scripts pull and verify
+
+`evidgate scripts pull --out <dir> [--script <uuid>]... [--force] [--json]`
+`evidgate scripts verify --dir <dir> [--json]`
+
+(13.5.1-T5.2) delivers the approved Playwright scripts of a project and checks a delivered
+directory. User guide: [`docs/quickstart/local-runs.md`](../docs/quickstart/local-runs.md).
+
+### 18.1 The list file
+
+`evidgate-scripts.json` sits beside the scripts and is closed: unknown members are refused.
+
+```json
+{
+  "version": 1,
+  "scripts": [
+    {
+      "script_id": "22222222-2222-4222-8222-222222222222",
+      "file": "22222222-2222-4222-8222-222222222222.spec.ts",
+      "content_hash": "sha256:<64 lowercase hex>"
+    }
+  ]
+}
+```
+
+`file` is always `<script_id>.spec.ts`, so an entry cannot name a path. Entries are sorted by
+script id, one per script, at most 200; there is no timestamp, so the same set gives the same
+bytes. A file that is larger than 64 KiB or does not have this shape is `script_list_invalid`.
+
+### 18.2 `scripts pull`
+
+- **Credential.** `EVIDGATE_API_TOKEN` (a project API token with `authoring:read`);
+  `EVIDGATE_PROJECT` must be a UUID. Missing token: `missing_config`.
+- **Reads.** Without `--script`, the script list filtered to `revision_state=approved`
+  (`listGeneratedScripts`), skipping retired scripts; then `getGeneratedScriptRevision`
+  (`GET /v1/projects/{p}/generated-scripts/{s}/revision`) per script. Every request is a GET.
+  A server refusal keeps its `error.code` and names the script id.
+- **Checks.** `--out` must be an existing directory and not a symlink (`write_failed`), and an
+  existing list must parse, before any request. Each answer must carry a hash equal to the
+  SHA-256 of its text, the script's own marker on the first line and no second marker
+  (`script_download_invalid`). All downloads pass before anything is written.
+- **Writes.** A file that already holds the approved text is left untouched. A file holding the
+  previously listed text is replaced. Anything else at that name is `script_local_change` unless
+  `--force`. Files are replaced atomically, the list last. No file is ever deleted.
+- **List.** Without `--script` the list becomes exactly the approved set; dropped entries are
+  printed and their files kept. With `--script` the named entries are merged into the list.
+  More than 200 is `script_limit`.
+- **Output.** `no_longer_approved file=<name>` per dropped entry, then
+  `pulled=<n> written=<n> unchanged=<n> no_longer_approved=<k>`; `--json` prints
+  `{"pulled":n,"written":n,"unchanged":n,"no_longer_approved":["<file>"]}`. No script text,
+  hash, token or directory path is printed.
+
+### 18.3 `scripts verify`
+
+Local only: no token and no request (the configuration of §3 is still resolved). The list must
+exist. Every listed file is compared with its hash, and every other script file directly in the
+directory (not in its subdirectories) whose first 20 lines carry a marker is reported. A script that
+is no longer approved keeps its file after `scripts pull`: delete or move it. Output is `verified=<n>` (`--json`
+`{"verified":n}`). A failure exits 3 with the first problem's code and one `detail:` line per
+problem:
+
+| Code                  | Meaning                                         |
+| --------------------- | ----------------------------------------------- |
+| `script_changed`      | a listed file differs, or cannot be read        |
+| `script_line_endings` | a listed file differs only by CRLF line endings |
+| `script_missing`      | a listed file is absent                         |
+| `script_unlisted`     | a file carries a marker and is not listed       |
+| `script_unreadable`   | the directory or an unlisted file is unreadable |
+
+The list only shows that a directory matches what was pulled. It is not signed: whoever can edit
+the files can edit the list, and the server's check of the pinned hash (§9, §15) is the one that
+counts.

@@ -22,6 +22,8 @@ namespace Evidgate.Modules.Healing.Application;
 /// <param name="Version">The row version.</param>
 /// <param name="ErrorClass">The failure's class, or null while no context was captured.</param>
 /// <param name="LocatorStrategy">How the failed locator was written, or null when none was captured.</param>
+/// <param name="Fingerprint">The hash that names this break, or null while none was made or nothing identifies it.</param>
+/// <param name="FingerprintVersion">The version of the fingerprint rules, or null while none was made.</param>
 internal sealed record IncidentListItem(
     Guid Id,
     Guid ProjectId,
@@ -38,7 +40,9 @@ internal sealed record IncidentListItem(
     DateTimeOffset UpdatedAt,
     int Version,
     string? ErrorClass,
-    string? LocatorStrategy);
+    string? LocatorStrategy,
+    string? Fingerprint,
+    string? FingerprintVersion);
 
 /// <summary>One incident as the detail answers it: the list members plus the captured context. Every context member is null for an incident without one.</summary>
 /// <param name="Id">The incident id.</param>
@@ -57,6 +61,8 @@ internal sealed record IncidentListItem(
 /// <param name="Version">The row version.</param>
 /// <param name="ErrorClass">The failure's class.</param>
 /// <param name="LocatorStrategy">How the failed locator was written.</param>
+/// <param name="Fingerprint">The hash that names this break.</param>
+/// <param name="FingerprintVersion">The version of the fingerprint rules.</param>
 /// <param name="ErrorText">The masked first error text, cut at 8192 bytes.</param>
 /// <param name="ErrorTextTruncated">Whether the error text was cut.</param>
 /// <param name="OldLocator">The masked failed locator value.</param>
@@ -83,6 +89,8 @@ internal sealed record Incident(
     int Version,
     string? ErrorClass,
     string? LocatorStrategy,
+    string? Fingerprint,
+    string? FingerprintVersion,
     string? ErrorText,
     bool? ErrorTextTruncated,
     string? OldLocator,
@@ -156,7 +164,7 @@ internal static class IncidentSql
         id, project_id, run_id, attempt_id, case_id, case_revision_id, execution_key, engine, state, context_state,
         (1 + (select count(*) from public.incident_attempt a
                where a.org_id = incident.org_id and a.incident_id = incident.id))::integer as attempt_count,
-        created_at, updated_at, version, error_class, locator_strategy
+        created_at, updated_at, version, error_class, locator_strategy, fingerprint, fingerprint_version
         """;
 
     // The jsonb array of codes becomes text[] in the statement itself, in stored order; a null column stays null.

@@ -88,7 +88,7 @@ DEFINER_AUDIT_EXEMPT = {
         "staff session, asked before a secret is sent to an outside check; the act that follows writes the audit row"
     ),
     "evidgate.purge_expired_agent_token_issue": (
-        "created 0194_identity_service_identity.sql (integer): bounded retention sweep of spent assertion ids "
+        "created 0195_identity_service_identity.sql (integer): bounded retention sweep of spent assertion ids "
         "24 hours past their expiry across every org, like purge_expired_idempotency; the scheduled task row "
         "is where the fire and its row count are observed, and an audit row per call would have to pick one org "
         "for a cross-tenant delete"

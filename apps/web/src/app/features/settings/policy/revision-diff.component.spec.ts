@@ -290,6 +290,27 @@ describe('RevisionDiffComponent', { timeout: 15_000 }, () => {
     expect(label).toContain('…');
     expect(label).not.toContain(longKey);
   });
+  it('offers line breaks only after separators, keeping the path text unchanged', async () => {
+    store.loadBody.mockImplementation((id: string) =>
+      Promise.resolve(
+        id === 'a'
+          ? { ...previous, body: { collection_timeout_minutes: 1 } }
+          : { ...head, body: { collection_timeout_minutes: 2 } },
+      ),
+    );
+
+    const { root } = await render();
+
+    const code = root.querySelector('[data-diff-row] code');
+    expect(code?.textContent?.trim()).toBe('/collection_timeout_minutes');
+    expect([...(code?.querySelectorAll('span') ?? [])].map((part) => part.textContent)).toEqual([
+      '/',
+      'collection_',
+      'timeout_',
+      'minutes',
+    ]);
+    expect(code?.querySelectorAll('wbr')).toHaveLength(4);
+  });
   it('marks loading and ignores a response after destruction', async () => {
     let resolveBody: ((body: PolicyRevisionDto) => void) | undefined;
     store.loadBody.mockImplementation(
