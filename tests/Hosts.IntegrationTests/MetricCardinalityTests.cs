@@ -75,6 +75,7 @@ public sealed class MetricCardinalityTests
         "gate",
         "template",
         "result",
+        "revision_state",
     };
 
     /// <summary>Id-shaped key names that must never become a label (they would be one series per row).</summary>

@@ -112,6 +112,7 @@ public sealed record GeneratedScriptCaseRefDto(Guid Id, string Code, int Version
 /// <param name="NotApplicableCount">Not-applicable steps.</param>
 /// <param name="LintState">One of <c>passed</c>, <c>failed</c>, <c>unavailable</c>.</param>
 /// <param name="CreatedAt">When the row was stored.</param>
+/// <param name="RevisionState">One of <c>none</c> or <c>approved</c>.</param>
 public sealed record GeneratedScriptListItemDto(
     Guid ScriptId,
     GeneratedScriptCaseRefDto ManualCase,
@@ -121,7 +122,8 @@ public sealed record GeneratedScriptListItemDto(
     int UnboundCount,
     int NotApplicableCount,
     string LintState,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string RevisionState);
 
 /// <summary>One keyset page of generated scripts, newest first.</summary>
 /// <param name="Items">The rows of this page.</param>
@@ -141,6 +143,7 @@ public sealed record GeneratedScriptListResponse(
 /// <param name="LintState">One of <c>passed</c>, <c>failed</c>, <c>unavailable</c>.</param>
 /// <param name="Steps">The step bindings in step order.</param>
 /// <param name="CreatedAt">When the row was stored.</param>
+/// <param name="Revision">The script's approved revision, or <c>none</c>.</param>
 public sealed record GeneratedScriptDetailDto(
     Guid ScriptId,
     GeneratedScriptCaseRefDto ManualCase,
@@ -151,7 +154,8 @@ public sealed record GeneratedScriptDetailDto(
     string ContentHash,
     string LintState,
     IReadOnlyList<ScriptStepBindingDto> Steps,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    ScriptRevisionSummaryDto Revision);
 
 /// <summary>The body of <c>POST /v1/projects/{p}/generated-scripts/context</c>: the approved case and environment key.</summary>
 /// <param name="ManualTestCaseId">The approved manual test case.</param>

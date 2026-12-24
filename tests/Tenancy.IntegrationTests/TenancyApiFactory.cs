@@ -62,8 +62,11 @@ internal sealed class TenancyApiFactory : WebApplicationFactory<Program>
     /// <see cref="RealResolver"/> plus CI authentication: signing key and peppers configured, the real
     /// <c>ci_producer</c> authenticator in place.
     /// </summary>
-    public static TenancyApiFactory Ci(string appConnectionString, IReadOnlyDictionary<string, string?>? overrides = null) =>
-        new(appConnectionString, realEvaluator: true, realResolver: true, ci: true) { _overrides = overrides };
+    public static TenancyApiFactory Ci(
+        string appConnectionString,
+        IReadOnlyDictionary<string, string?>? overrides = null,
+        Action<IServiceCollection>? services = null) =>
+        new(appConnectionString, realEvaluator: true, realResolver: true, ci: true) { _overrides = overrides, _extraServices = services };
 
     private IReadOnlyDictionary<string, string?>? _overrides;
 

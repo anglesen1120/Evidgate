@@ -1,8 +1,10 @@
 // One `evidgate generate` run, with every side effect injected so tests can drive it without
 // a browser, a network or a real directory. Order is fixed: the server resolves the case,
 // environment and caps BEFORE any browser starts; a refused context therefore opens nothing.
-// The script file is written before registration, so a failed register leaves the file and
-// surfaces the server's error code; registration is never retried here or by the caller.
+// The exact bytes to be written are linted first: a refused script is neither written nor
+// registered. The file is written before registration, so a failed register leaves the file
+// and surfaces the server's error code; registration is never retried here or by the caller.
+import type { LintResult } from '@evidgate/healing-validator';
 import type { RegisterGeneratedScriptRequest, ScriptStepBindingDto } from '@evidgate/sdk';
 
 import { CliError } from '../errors.js';
@@ -20,6 +22,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const revisionHashPattern = /^sha256:[0-9a-f]{64}$/;
 const maxSteps = 200;
 const maxOrigins = 32;
+const maxReportedFindings = 20;
 
 export interface GenerationContext {
   readonly orgId: string;
@@ -298,6 +301,33 @@ async function explore<Playwright>(
   return boundSteps;
 }
 
+function lintRefusal(message: string, details: readonly string[] = []): CliError {
+  return new CliError(`${message}; nothing was written or registered`, {
+    code: 'locator_policy_violation',
+    details,
+  });
+}
+
+/** Refuses a script the lint does not accept, naming ids and positions only. */
+async function requireLintedScript(source: string): Promise<void> {
+  let result: LintResult;
+  try {
+    // Imported here, not at the top, so that no other command loads the TypeScript compiler.
+    const { lintScript } = await import('@evidgate/healing-validator');
+    result = lintScript(source);
+  } catch {
+    throw lintRefusal('the generated script could not be linted');
+  }
+  if (result.verdict === 'accept') return;
+  throw lintRefusal(
+    'the generated script failed lint',
+    result.findings.slice(0, maxReportedFindings).map((finding) => {
+      const step = finding.step === undefined ? '' : ` step=${finding.step}`;
+      return `rule=${finding.rule_id} reason=${finding.reason_code} line=${finding.line} column=${finding.column}${step}`;
+    }),
+  );
+}
+
 function registrationRequest<Playwright>(
   context: GenerationContext,
   identity: { readonly content: string; readonly contentHash: string },
@@ -311,6 +341,8 @@ function registrationRequest<Playwright>(
     environment_revision_hash: context.revisionHash,
     content: identity.content,
     content_hash: identity.contentHash,
+    // Only a script that passed gets here. The server does not take the client's word for it.
+    lint_state: 'passed',
     steps: boundSteps.map((step) => deps.toStepBinding(step)),
   };
 }
@@ -336,6 +368,7 @@ export async function runGenerate<Playwright>(
     environmentRevisionHash: context.revisionHash,
     body,
   });
+  await requireLintedScript(identity.content);
   const file = await writeGeneratedScript(input.outDir, identity.scriptId, identity.content);
   const answer = await deps.register(
     registrationRequest(context, identity, boundSteps, deps),

@@ -133,21 +133,7 @@ internal static class AuthoringEndpointSupport
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        version = 0;
-        var raw = Unquote(context.Request.Headers.IfMatch.ToString());
-
-        if (raw.Length == 0)
-        {
-            return Error.Invalid(
-                "If-Match is required: send the ETag of the entity you read (00 §9.1)",
-                [new ErrorDetail("/If-Match", "required")]);
-        }
-
-        return int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out version) && version >= 1
-            ? null
-            : Error.Invalid(
-                "If-Match must be the ETag this endpoint issued: the entity's version (00 §9.1)",
-                [new ErrorDetail("/If-Match", "invalid")]);
+        return Application.AuthoringRequestScope.IfMatchVersion(context.Request.Headers.IfMatch.ToString(), out version);
     }
 
     /// <summary>
@@ -163,7 +149,7 @@ internal static class AuthoringEndpointSupport
         ArgumentNullException.ThrowIfNull(context);
 
         orderHash = string.Empty;
-        var raw = Unquote(context.Request.Headers.IfMatch.ToString());
+        var raw = Application.AuthoringRequestScope.Unquote(context.Request.Headers.IfMatch.ToString());
 
         if (raw.Length == 0)
         {
@@ -338,20 +324,6 @@ internal static class AuthoringEndpointSupport
     /// <typeparam name="T">The success value's type.</typeparam>
     /// <param name="refusal">The refusal to map.</param>
     internal static Result<T> Failure<T>(AuthoringRefusal refusal) => Result.Failure<T>(ToError(refusal));
-
-    /// <summary>Strips a weak prefix and the surrounding quotes from an <c>If-Match</c> value.</summary>
-    /// <param name="raw">The header value.</param>
-    private static string Unquote(string raw)
-    {
-        var value = raw.Trim();
-
-        if (value.StartsWith("W/", StringComparison.OrdinalIgnoreCase))
-        {
-            value = value[2..].TrimStart();
-        }
-
-        return value.Trim('"');
-    }
 
     /// <summary>
     /// The strict, capped body read shared by both entry points: a JSON <b>object</b> only, its tree proven storable (no

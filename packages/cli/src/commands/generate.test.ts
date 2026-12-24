@@ -5,13 +5,25 @@ import { mkdtemp, readdir, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { startFixtureApp, type FixtureApp } from '../generate/fixtureApp.testing.js';
 import { main } from '../main.js';
 import { resetSecrets } from '../redact.js';
 
 import { capture, jsonResponse, stubFetch } from './cliSpec.testing.js';
+
+import type * as Emitter from '../generate/emitter.js';
+
+// Lets one test stand in for a faulty emitter; every other test runs the real one.
+const overrides = vi.hoisted((): { emit?: (() => string) | undefined } => ({}));
+vi.mock('../generate/emitter.js', async (importOriginal) => {
+  const real = await importOriginal<typeof Emitter>();
+  return {
+    ...real,
+    emitScriptBody: (input: Emitter.EmitInput) => overrides.emit?.() ?? real.emitScriptBody(input),
+  };
+});
 
 const project = '00000000-0000-7000-8000-000000000001';
 const orgId = '00000000-0000-7000-8000-000000000009';
@@ -95,6 +107,7 @@ describe('generate command', () => {
   });
 
   afterEach(async () => {
+    delete overrides.emit;
     await app.close();
     await rm(outDir, { recursive: true, force: true });
   });
@@ -168,6 +181,26 @@ describe('generate command', () => {
     );
     expect(await readdir(outDir)).toEqual([]);
   });
+
+  it('exits 3 without writing or registering a script that fails lint, printing ids only', async () => {
+    const stub = stubFetch(() =>
+      jsonResponse(200, contextBody(app.origin, [{ no: 1, action: 'Click Save', expected: 'ok' }])),
+    );
+    overrides.emit = () => 'test.skip("secret-title-sentinel", async () => {});\n';
+    const out = capture();
+
+    expect(await main(argv(), baseEnv(app.origin), out.io, { fetch: stub.fetchImpl })).toBe(3);
+
+    expect(stub.calls.map((call) => call.url)).toEqual([
+      `${app.origin}/v1/projects/${project}/generated-scripts/context`,
+    ]);
+    expect(await readdir(outDir)).toEqual([]);
+    expect(out.stdout.join('')).toBe('');
+    const stderr = out.stderr.join('');
+    expect(stderr).toContain('evidgate: error locator_policy_violation:');
+    expect(stderr).toContain('rule=skip_fixme reason=skip_fixme_injected line=2 column=1');
+    expect(stderr).not.toContain('sentinel');
+  }, 60_000);
 
   it('keeps a 401 server code as the error code', async () => {
     const stub = stubFetch(() =>

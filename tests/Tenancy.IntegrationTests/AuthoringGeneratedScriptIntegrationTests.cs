@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.Modules.Authoring.Domain;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -196,10 +197,10 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
         GeneratedScriptIdentityRules.Derive(
             world.Org, world.Project, caseId, versionNo, environmentKey, revisionHash, "// evidgate.script: x\n" + body).ScriptId;
 
-    private async Task<World> StartAsync()
+    private async Task<World> StartAsync(Action<IServiceCollection>? services = null)
     {
         var database = await _fixture.SharedDatabaseAsync();
-        var api = TenancyApiFactory.Ci(_fixture.AppConnectionString(database));
+        var api = TenancyApiFactory.Ci(_fixture.AppConnectionString(database), services: services);
         var client = api.CreateClient();
         var user = Guid.CreateVersion7();
         var org = await CreateOrgAsync(client, user, Unique.Slug("scripts"));
@@ -224,7 +225,8 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
         return item.Id("item_id");
     }
 
-    private async Task<Guid> SeedCaseAsync(World world, Guid item, string code, string state, string? stepsJson = null)
+    private async Task<Guid> SeedCaseAsync(
+        World world, Guid item, string code, string state, string? stepsJson = null, string title = "Cart case")
     {
         var id = Guid.CreateVersion7();
         var steps = stepsJson
@@ -233,7 +235,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
             world.Database,
             $$"""
             insert into public.manual_test_case (id, org_id, project_id, checklist_item_id, code, title, steps, priority, state, source)
-            values ('{{id:D}}', '{{world.Org:D}}', '{{world.Project:D}}', '{{item:D}}', '{{code}}', 'Cart case',
+            values ('{{id:D}}', '{{world.Org:D}}', '{{world.Project:D}}', '{{item:D}}', '{{code}}', '{{title}}',
                     '{{steps}}'::jsonb,
                     'high', '{{state}}', 'manual')
             """);
