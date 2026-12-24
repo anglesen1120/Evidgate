@@ -2282,6 +2282,8 @@ export type ServiceIdentityCreatedResponse = {
     bundle: EnrolmentBundleV1;
 };
 
+export type EnrolmentBundle = EnrolmentBundleV1;
+
 /**
  * The metadata of an agent identity; no key material.
  */

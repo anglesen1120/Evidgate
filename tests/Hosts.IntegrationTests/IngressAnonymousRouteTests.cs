@@ -69,6 +69,7 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
         new("PATCH", "/v1/orgs/{o}/memberships/{m}"),
         new("POST", "/v1/orgs/{o}/memberships/{m}/roles"),
         new("POST", "/v1/orgs/{o}/projects"),
+        new("POST", "/v1/orgs/{o}/service-identities"),
         new("PATCH", "/v1/projects/{p}"),
         new("POST", "/v1/projects/{p}/api-tokens"),
         new("PUT", "/v1/projects/{p:guid}/artifact-kind-policy/{kind}"),

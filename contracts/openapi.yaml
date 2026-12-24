@@ -19743,7 +19743,9 @@ components:
           type: string
           format: date-time
         bundle:
-          $ref: './agent/enrolment-bundle.v1.json'
+          $ref: '#/components/schemas/EnrolmentBundle'
+    EnrolmentBundle:
+      $ref: './agent/enrolment-bundle.v1.json'
     ServiceIdentityView:
       type: object
       description: The metadata of an agent identity; no key material.

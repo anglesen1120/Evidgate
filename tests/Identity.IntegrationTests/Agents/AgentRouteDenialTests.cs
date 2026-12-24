@@ -176,6 +176,8 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
         {
             "{o}" => org.ToString("D"),
             "{p}" => project.ToString("D"),
+            // An integer segment: a guid would not match the route, and a 404 proves nothing about the agent.
+            "{version_no}" => "1",
             _ => Guid.CreateVersion7().ToString("D"),
         });
 

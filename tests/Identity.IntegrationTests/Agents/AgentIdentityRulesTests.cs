@@ -200,9 +200,9 @@ public sealed class AgentIdentityRulesTests(DatabaseFixture fixture) : Catalogue
             """,
             Token, ("org", org), ("id", identity));
 
-        await using (var connection = new NpgsqlConnection(Fixture.OwnerConnectionString))
+        var database = new NpgsqlConnectionStringBuilder(Fixture.AppConnectionString).Database!;
+        await using (var connection = await Fixture.OpenSuperuserAsync(database, Token))
         {
-            await connection.OpenAsync(Token);
             await using var role = new NpgsqlCommand("set role evidgate_worker_sched", connection);
             await role.ExecuteNonQueryAsync(Token);
             await using var purge = new NpgsqlCommand("select evidgate.purge_expired_agent_token_issue(10000)", connection);

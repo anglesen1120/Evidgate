@@ -123,6 +123,8 @@ create table if not exists public.agent_token_issue (
   assertion_id text not null,
   expires_at timestamptz not null,
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  version integer not null default 1,
   -- One token for each assertion id of an identity, also when two requests arrive together.
   constraint agent_token_issue_pkey primary key (org_id, service_identity_id, assertion_id),
   constraint agent_token_issue_org_id_key unique (org_id, id),
@@ -132,6 +134,12 @@ create table if not exists public.agent_token_issue (
 );
 
 create index if not exists agent_token_issue_expires_idx on public.agent_token_issue (expires_at);
+
+drop trigger if exists agent_token_issue_set_updated_at_and_version on public.agent_token_issue;
+create trigger agent_token_issue_set_updated_at_and_version
+  before update on public.agent_token_issue
+  for each row
+  execute function public.set_updated_at_and_version();
 
 alter table public.agent_token_issue enable row level security;
 alter table public.agent_token_issue force row level security;
