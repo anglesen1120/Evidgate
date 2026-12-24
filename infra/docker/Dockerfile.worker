@@ -30,10 +30,11 @@
 # runner adds no environment override (ChildEnvironment).
 #
 # Carried by 08.4.1-T3.3 (ruling T36): the pinned Node runtime that
-# packages/healing-validator needs. That package does not exist yet, so this
-# image deliberately carries no Node layer — a layer with no consumer could not
-# be verified (no spawn path, nothing to run), and 08.4.1-T3.3 owns the pin.
-# Add it there, next to these pins, in the runtime stage below.
+# packages/healing-validator needs. Only the customer-side CLI runs that package
+# today; the worker has no spawn path for it, so this image deliberately carries
+# no Node layer — a layer with no consumer could not be verified, and
+# 08.4.1-T3.3 owns the pin. Add it there, next to these pins, in the runtime
+# stage below.
 
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.100@sha256:c7445f141c04f1a6b454181bd098dcfa606c61ba0bd213d0a702489e5bd4cd71 AS build
 

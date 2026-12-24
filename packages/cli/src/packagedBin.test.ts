@@ -8,7 +8,7 @@ import { cp, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -27,6 +27,17 @@ const producer = 'pw-shard-0';
 const apiUrl = 'http://127.0.0.1:8080';
 /** A dev token, assembled so no token-looking literal is stored. */
 const devToken = ['dev', 'token', 'packaged'].join('-');
+
+/** Preloaded into a child process: prints a marker when any file of the compiler is loaded. */
+const compilerProbe = `
+import { registerHooks } from 'node:module';
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.includes('/node_modules/typescript/')) process.stderr.write('loaded-typescript\\n');
+    return nextLoad(url, context);
+  },
+});
+`;
 
 /** One schema-valid 00 §9.4 envelope, as the reporter writes it. */
 function validEnvelope(): Record<string, unknown> {
@@ -155,6 +166,39 @@ describe('evidgate package build', () => {
   it('leaves the committed schema module byte-identical when it regenerates it', () => {
     expect(generatedBefore.length).toBeGreaterThan(0);
     expect(generatedAfter).toBe(generatedBefore);
+  });
+});
+
+describe('evidgate start-up', () => {
+  async function probe(args: readonly string[]): Promise<string> {
+    const file = join(stagingRoot, 'probe.mjs');
+    await writeFile(file, compilerProbe, 'utf8');
+    const child = spawnSync(process.execPath, ['--import', pathToFileURL(file).href, ...args], {
+      cwd: appDirectory,
+      encoding: 'utf8',
+      timeout: stagedRunTimeoutMs,
+    });
+    if (child.error !== undefined) {
+      throw child.error;
+    }
+    return child.stderr;
+  }
+
+  // Only `generate` lints, so no other command may pay for the compiler behind the lint.
+  it.each([['--help'], ['run']])('does not load the TypeScript compiler for %s', async (word) => {
+    expect(await probe([join(appDirectory, 'dist', 'bin.js'), word])).not.toContain(
+      'loaded-typescript',
+    );
+  });
+
+  it('sees the compiler once the validator is imported, so the probe can fail', async () => {
+    const stderr = await probe([
+      '--input-type=module',
+      '--eval',
+      "await import('@evidgate/healing-validator');",
+    ]);
+
+    expect(stderr).toContain('loaded-typescript');
   });
 });
 
