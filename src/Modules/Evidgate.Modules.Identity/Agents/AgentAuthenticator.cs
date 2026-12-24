@@ -10,8 +10,8 @@ namespace Evidgate.Modules.Identity.Agents;
 
 /// <summary>
 /// The <c>Bearer</c> agent token of tenant routes. A valid token is not enough: the identity's row is read on every
-/// request, so a revocation or an expiry binds the next request and not only the next exchange. No route is open to
-/// an agent yet, so a live token is refused after that check; the job routes open theirs when they ship.
+/// request, so a revocation or an expiry binds the next request and not only the next exchange. A live token is still
+/// refused on every route that does not open itself to agents.
 /// </summary>
 internal sealed class AgentAuthenticator(
     IHttpContextAccessor accessor,
@@ -55,13 +55,14 @@ internal sealed class AgentAuthenticator(
         var claims = ApiTokenFormat.IsApiToken(token)
             ? null
             : await tokens.ValidateAsync(token).ConfigureAwait(false);
-        var verdict = claims is null ? null : await JudgeAsync(claims, cancellationToken).ConfigureAwait(false);
+        var open = http.GetEndpoint()?.Metadata.GetMetadata<AgentRouteMetadata>() is not null;
+        var verdict = claims is null ? null : await JudgeAsync(claims, open, cancellationToken).ConfigureAwait(false);
         http.Items[VerdictKey] = verdict;
 
         return verdict;
     }
 
-    private async ValueTask<Verdict> JudgeAsync(AgentClaims claims, CancellationToken cancellationToken)
+    private async ValueTask<Verdict> JudgeAsync(AgentClaims claims, bool routeOpen, CancellationToken cancellationToken)
     {
         var row = await store.ReadAsync(claims.OrgId, claims.IdentityId, cancellationToken).ConfigureAwait(false);
         if (row is null || !row.OrgActive || row.PoolId != claims.PoolId)
@@ -77,9 +78,9 @@ internal sealed class AgentAuthenticator(
                 new AuthenticatedCaller(
                     RequestPrincipal.Agent(claims.IdentityId, claims.PoolId, claims.Permissions),
                     claims.OrgId),
-                AgentErrors.NoRoute),
+                routeOpen ? null : AgentErrors.NoRoute),
         };
     }
 
-    private sealed record Verdict(AuthenticatedCaller? Caller, Error Refusal);
+    private sealed record Verdict(AuthenticatedCaller? Caller, Error? Refusal);
 }

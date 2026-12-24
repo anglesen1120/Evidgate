@@ -127,7 +127,7 @@ The owner policy permits this cross-tenant scan; the app is tenant-scoped, the o
 
 ## 4. Lease and epoch inspection (00 §5.3)
 
-The implemented lease here is the task queue lease. Runner `job`/`job_lease` and per-lease epoch remain V2 (`plans/00-overview.md`, §5.3); see the **Not possible yet:** block in §7 for enabling tasks.
+Two leases exist: the task queue lease of server work (§§4.1–4.3) and the agent job lease (§4.4). Nothing creates an agent job yet (shard planning does that later), so §4.4 returns no rows until then.
 
 **Run has no lease, epoch or heartbeat column.** Its final columns include `0031_orchestration_run`, the pointer in `0036_orchestration_run_state_grant`, identity fields in `0037_run_identity`, and `completed_at` in `0114_run_completed_at`. State, deadline and update time are inspection signals, not an executor heartbeat.
 
@@ -208,6 +208,38 @@ commit;
 No rows warrants a platform investigation of registration, scheduler/database access, lookback and retention; it does not identify the failed component. Schedule fires enqueue directly through `TaskQueueWriter`, not through the outbox dispatcher. Actual cadence and component health remain drill-pending.
 
 The stuck-run sweep (`task_type = 'stuck_run_sweep'`) is queried the same way; it fires on the same `*/10 * * * *` cadence (§5.4).
+
+### 4.4 The agent job and its leases
+
+```sql
+-- Role: evidgate_app; job, job_lease and their tenant policies: 0196_orchestration_job_lease.
+start transaction read only;
+select set_config('evidgate.org_id', :'org_id', true);
+select j.id as job_id,
+       j.shard_id,
+       j.state,
+       j.epoch,
+       j.side_effecting,
+       j.execution_timeout_at,
+       l.id as lease_id,
+       l.service_identity_id,
+       l.epoch as lease_epoch,
+       l.outcome,
+       l.heartbeat_at,
+       l.expires_at,
+       l.expires_at <= now() and l.outcome = 'active' as expired
+  from public.job j
+  left join public.job_lease l on l.org_id = j.org_id and l.job_id = j.id
+ where j.run_id = :'run_id'
+ order by j.shard_id, l.epoch;
+commit;
+```
+
+How to read it.
+
+- An `expired` lease changes only when an agent of the same pool claims again: no sweeper frees it. A pool with no polling agent keeps its expired jobs.
+- `lost` is final: the job had side effects, or used every lease it may (`EVIDGATE__JOBS__LEASE__MAXLEASES`). `unschedulable` means its stored document could not be read.
+- Never edit a job or lease row by hand; canceling the run ends its open jobs.
 
 ## 5. Reconcile-or-cancel decision
 
@@ -334,7 +366,6 @@ Escalate any outcome the platform cannot honestly produce.
 **Not possible yet:**
 
 - **Audited on-call run reader / operator HTTP replay.** `StaffSessionOperatorGate` refuses tenant-scoped operator routes (401/403; only the staff-session class is open); run/evidence still have no operator read policy. `plans/features/02-identity-tenancy/02.8.1-time-boxed-operator-access.md`, **02.8.1-T1** handover requires the tenant-scoped operator path; **02.8.1-T2.1** supplies the grant-scoped connection/context/audit path. Do not substitute a raw service credential. Until the intended reader is implemented, §3.2 is explicitly an owner-role emergency action, not ordinary operator access.
-- **Runner job lease/epoch inspection.** No job/job_lease migration exists. `plans/features/05-runs-orchestration/05.7.2-leasing-with-epoch-fencing.md`, **05.7.2-T1.1–T1.3**, supplies the tables, claims and heartbeat endpoints. Inspect only task leases today (§4).
 - **Physical executor stop from cancel.** The request and killed-stage task exist, but no job-killing channel connects them to execution. The remaining execution-side portion of **05.4.1-T2.1** in `plans/features/05-runs-orchestration/05.4.1-durable-cancel.md` and process-group kill/abort integration in **05.7.4-T2.3** of `plans/features/05-runs-orchestration/05.7.4-evidgate-agent-executor.md` are required; bookkeeping is not termination proof.
 - **Follow a deployed stuck-run/incomplete-rate alert link.** `infra/alerts/` is absent. `plans/features/10-operations/10.3.1-telemetry-and-alerting.md`, **10.3.1-T5.1/T5.2**, creates rules and runbook links; **10.7.1-T2.1** in `plans/features/10-operations/10.7.1-operable-by-a-second-person.md` remains partial until linked. The existing `evidgate_run_incomplete_total` instrument (`EvidgateTelemetry.RunIncompleteMetricName`) is not an alert rule.
 - **Manually force reconcile/state/verdict through a dedicated recovery route, or create a fourth automatic deadline attempt.** No such route exists and the automatic bound is three. The relevant **10.7.1-T2.1** procedure requires escalation, not a new command. No enabling implementation task for a force-reconcile route or larger bound was identified in the checked plans; an owner-defined task is needed before promising either. Do not invent a route, key or task ID.
@@ -352,6 +383,7 @@ Migration names below are stable names under `migrations/`. Column lists are gro
 | Identifier | Kind | Source |
 |---|---|---|
 | public.run | table | `0031_orchestration_run` |
+| public.job, public.job_lease | tables + columns used in §4.4 | `0196_orchestration_job_lease` |
 | run.state, run_state_check; seven states | column + CHECK | `0031_orchestration_run`; `RunStates`, `RunStateMachine` |
 | run.collection_deadline_at | NOT NULL column | `0031_orchestration_run` |
 | run.version, run.updated_at | columns + shared update trigger | `0031_orchestration_run` |

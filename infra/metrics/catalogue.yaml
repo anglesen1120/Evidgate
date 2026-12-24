@@ -696,3 +696,31 @@ entries:
     description: Partitions the in-process request limiter holds in this process (organizations, callers and hashed address buckets).
     labels: []
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Ingress.cs
+
+  # --- agent job leases --------------------------------------------------------------------
+  - id: job_claims_total
+    instrument: evidgate_job_claims_total
+    meter: evidgate
+    kind: counter
+    unit: '{claim}'
+    description: Job claims by result (claimed, empty); never an organization, pool, job or agent.
+    labels: [result]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.JobLeases.cs
+
+  - id: job_leases_expired_total
+    instrument: evidgate_job_leases_expired_total
+    meter: evidgate
+    kind: counter
+    unit: '{lease}'
+    description: Expired job leases by the state the job moved to (queued, lost).
+    labels: [state]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.JobLeases.cs
+
+  - id: job_claim_duration_seconds
+    instrument: evidgate_job_claim_duration_seconds
+    meter: evidgate
+    kind: histogram
+    unit: s
+    description: Seconds one job claim took inside its handler.
+    labels: []
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.JobLeases.cs

@@ -5896,8 +5896,8 @@ paths:
         header are accepted. An unknown identity, a wrong key, a malformed, expired or replayed assertion are
         one identical 401 `unauthenticated`; only a holder of the key hears 401 `identity_revoked` or
         `identity_expired`. The token carries the organization, the pool and the identity and exactly
-        `job:claim` and `job:execute`; the identity's status is read again on every request that presents it,
-        and no route is open to it yet (403 `permission_denied`). Throttled by caller address and identity id.
+        `job:claim` and `job:execute`; the identity's status is read again on every request that presents it.
+        It opens the job claim and heartbeat routes and nothing else (403 `permission_denied` elsewhere). Throttled by caller address and identity id.
         Every exchange mints a new token, so no `Idempotency-Key` applies (README). The request body is capped
         at 4096 bytes.
       x-permission: none
@@ -7960,7 +7960,7 @@ paths:
         `capability` is a `capability.v1` document (`contracts/adapter/capability.v1.json`, at most 16384 bytes): one
         that fails the schema, or is `ingest_only`, is 422 `capability_invalid` with the failing JSON Pointer and never
         the value; an unserved protocol major is 422 `unsupported_protocol_major`. An organization holds at most 50
-        pools, disabled ones included. `concurrency_cap` is stored now and takes effect when jobs are claimed.
+        pools, disabled ones included. `concurrency_cap` is stored now; the job claim does not enforce it yet.
         Idempotency-Key required.
       x-permission: agent_pool:write
       x-version: v1
@@ -8099,37 +8099,39 @@ paths:
     post:
       operationId: claimJob
       tags: [jobs]
-      summary: Pool + capability match → lease, epoch, deadline (V2)
+      summary: Lease the oldest queued job of the agent's pool (V2)
+      description: >-
+        No request body: the pool comes from the agent token. `job` is null when the pool has nothing to do or is
+        disabled, and a job whose run is closed or canceled is never handed out. A claim first frees up to 10
+        expired leases of its pool: a job with `side_effecting` true, or one that has used its 5 leases, becomes
+        `lost` and is never handed out again; every other job is queued again. A queued job whose stored document
+        cannot be read becomes `unschedulable` and the claim goes on to the next one. `Idempotency-Key` is
+        required and is scoped to the calling identity: a replay answers the same lease, so use a new key for every
+        poll. Nothing creates jobs yet; shard planning does that later.
       x-permission: job:claim
       x-version: v2
       security:
         - bearerToken: []
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [pool, capability]
-              properties:
-                pool:
-                  type: string
-                capability:
-                  $ref: './adapter/capability.v1.json'
       responses:
         '200':
-          description: Lease issued (job, lease, epoch, deadline)
+          description: The lease, or `job` null
           headers:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobClaimDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/Unprocessable'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
@@ -8138,11 +8140,15 @@ paths:
     post:
       operationId: heartbeatJob
       tags: [jobs]
-      summary: Extend the lease for the current epoch only (V2)
+      summary: Extend the live lease and report that the job runs or finished (V2)
       description: >-
-        Idempotency-Key exempt: replay is naturally idempotent — the server
-        extends only when the presented epoch is current (00 §9.3; README
-        exemption list).
+        Only the identity that holds the lease, at the job's current epoch and before `expires_at` by the database
+        clock, changes anything. An ended lease, another identity, another lease or another epoch answers 409
+        `stale_lease`, also when nobody has claimed the job since; a finished or canceled job answers 409
+        `job_finished`. A job of another pool or organization answers 404. An extension never passes the job's
+        execution timeout. `finished` says only that the agent stopped: it decides nothing about the run; the same
+        lease may repeat it. Idempotency-Key exempt: a replay extends again or answers the same (00 §9.3; README
+        exemption list). The request body is capped at 1024 bytes.
       x-permission: job:execute
       x-version: v2
       security:
@@ -8154,17 +8160,19 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [epoch]
-              properties:
-                epoch:
-                  type: integer
+              $ref: '#/components/schemas/JobHeartbeatRequest'
       responses:
         '200':
-          description: Lease extended
+          description: The lease after the heartbeat
           headers:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobHeartbeatDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -8173,6 +8181,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
@@ -19872,6 +19884,47 @@ components:
         pool_id:
           type: string
           format: uuid
+    JobClaimDto:
+      type: object
+      required: [job]
+      properties:
+        job:
+          description: The job now leased to the caller, or null when its pool has nothing to do.
+          oneOf:
+            - $ref: '#/components/schemas/ClaimedJobDto'
+            - type: 'null'
+    ClaimedJobDto:
+      type: object
+      required: [job_id, lease_id, epoch, expires_at, heartbeat_interval_seconds, job_spec]
+      properties:
+        job_id: { type: string, format: uuid }
+        lease_id: { type: string, format: uuid }
+        epoch:
+          { type: integer, minimum: 1, description: A later claim of the job has a higher epoch. }
+        expires_at: { type: string, format: date-time }
+        heartbeat_interval_seconds: { type: integer, minimum: 1 }
+        job_spec:
+          $ref: './schemas/jobspec.v1.json'
+    JobHeartbeatRequest:
+      type: object
+      additionalProperties: false
+      required: [lease_id, epoch]
+      properties:
+        lease_id: { type: string, format: uuid }
+        epoch: { type: integer, minimum: 1 }
+        status:
+          type: string
+          enum: [running, finished]
+          description: Absent only extends the lease.
+    JobHeartbeatDto:
+      type: object
+      required: [job_id, lease_id, epoch, state, expires_at]
+      properties:
+        job_id: { type: string, format: uuid }
+        lease_id: { type: string, format: uuid }
+        epoch: { type: integer, minimum: 1 }
+        state: { type: string, enum: [leased, running, finished] }
+        expires_at: { type: string, format: date-time }
     ApiTokenView:
       type: object
       description: The metadata of an API token; never the secret or its HMAC.
@@ -20871,7 +20924,7 @@ components:
           type: integer
           minimum: 1
           maximum: 100
-          description: Jobs the pool may run at once; it takes effect when jobs are claimed.
+          description: Jobs the pool may run at once; the job claim does not enforce it yet.
         capability: { type: object }
         state: { type: string, enum: [active, disabled] }
         version: { type: integer, minimum: 1 }
@@ -20888,7 +20941,7 @@ components:
           type: integer
           minimum: 1
           maximum: 100
-          description: Stored now; it takes effect when jobs are claimed.
+          description: Stored now; the job claim does not enforce it yet.
         capability: { type: object }
     AgentPoolPatchRequest:
       type: object

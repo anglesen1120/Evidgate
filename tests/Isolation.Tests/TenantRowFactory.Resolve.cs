@@ -313,7 +313,7 @@ internal sealed partial class TenantRowFactory
                 values["input_text"] = "probe";
             }
         }
-        await KeepStepKeyDistinctAsync(table, org, corruptedForeignKey, values, cancellationToken);
+        await KeepUniqueKeyDistinctAsync(table, org, corruptedForeignKey, values, cancellationToken);
         // The suite addresses every tenant row by `id`: set one where it has a database default or is not the key.
         if (table is "public.support_grant" or "public.platform_operator" or "public.invite_mail_secret"
             or "public.notification_preference" or "public.invite_mail_admission"

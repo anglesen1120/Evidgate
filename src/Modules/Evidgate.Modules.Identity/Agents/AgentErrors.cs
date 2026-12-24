@@ -34,7 +34,7 @@ internal static class AgentErrors
         StatusCodes.Status503ServiceUnavailable,
         Retryable: true);
 
-    /// <summary>A live agent token presented to a route: none is open to an agent.</summary>
+    /// <summary>A live agent token presented to a route that is not open to agents.</summary>
     public static Error NoRoute { get; } = Error.Denied(
         ApiErrorCode.PermissionDenied,
         "this route is not open to an agent");

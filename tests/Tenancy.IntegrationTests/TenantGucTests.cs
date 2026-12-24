@@ -671,6 +671,31 @@ public sealed partial class TenantGucTests
             """,
             ("org_id", orgId),
             ("service_identity_id", serviceIdentityId));
+        // The job tables (0196): one queued job of that run and pool and one lease held by that identity, so both
+        // newly discovered tenant tables are populated for the fail-closed-zero read.
+        var jobId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.job
+                (id, org_id, run_id, shard_id, pool_id, capability_requirement, job_spec_hash, side_effecting,
+                 run_namespace)
+            values (@id, @org_id, @run_id, 'shard-1', @pool_id, '{}'::jsonb, @job_spec_hash, false, 'probe')
+            """,
+            ("id", jobId),
+            ("org_id", orgId),
+            ("run_id", runId),
+            ("pool_id", poolId),
+            ("job_spec_hash", "sha256:" + new string('e', 64)));
+        await scope.ExecuteAsync(
+            """
+            insert into public.job_lease
+                (id, org_id, job_id, service_identity_id, epoch, leased_at, heartbeat_at, expires_at)
+            values (@id, @org_id, @job_id, @service_identity_id, 1, now(), now(), now() + interval '90 seconds')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("job_id", jobId),
+            ("service_identity_id", serviceIdentityId));
         var artifactId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """

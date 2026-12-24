@@ -731,6 +731,12 @@ internal static class RouteRequests
         // ---- Agent token exchange (0195, pre-tenant): the signed assertion is its credential ------------------
         Add("POST", "/v1/agents/token", _ => new(HttpMethod.Post, "/v1/agents/token", new JsonObject { ["assertion"] = "probe" }));
 
+        // ---- Agent job routes (0196): only an agent token holds their permissions, so every caller here is
+        // refused before a job or a lease is looked up.
+        Add("POST", "/v1/agents/jobs/claim", _ => new(HttpMethod.Post, "/v1/agents/jobs/claim", IdempotencyKey: Key()));
+        Add("POST", "/v1/jobs/{j}/heartbeat", _ => new(HttpMethod.Post, $"/v1/jobs/{Guid.CreateVersion7()}/heartbeat",
+            new JsonObject { ["lease_id"] = Guid.CreateVersion7().ToString("D"), ["epoch"] = 1 }));
+
         // ---- Federated login (LoginEndpoints.cs, 02.3.1-T1.1: pre-tenant, x-permission 'none') ---------------
         // This host configures no provider credential and no public base URL, so both routes answer the typed
         // 503 `unavailable`; the builders only have to be shape-valid: `google` is a registered route value and
