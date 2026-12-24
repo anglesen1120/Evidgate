@@ -9,7 +9,8 @@ namespace Tenancy.IntegrationTests;
 /// <summary>
 /// AC7 over the real child: every parse-driven and complete-media manifest row and the generated memory and nesting
 /// shapes run through <c>Evidgate.Parser.dll</c> via <see cref="ChildProcessParseRunner"/> with the production default
-/// runner options (only the child path and a private temp root differ) and the production raw-report byte cap. Each
+/// runner options (the child path and a private temp root differ; the two attribute shapes also get longer time
+/// limits) and the production raw-report byte cap. Each
 /// rejection is the mapped reason. Child teardown, an empty temp root and a generous worker working-set growth bound are
 /// asserted per case; the worker pid and start time are only printed.
 /// </summary>
@@ -18,6 +19,11 @@ namespace Tenancy.IntegrationTests;
 public sealed class HostileRealChildParseTests(GeneratedHostileFixtures generated) : IClassFixture<GeneratedHostileFixtures>
 {
     private const long MaxWorkerGrowthBytes = 256L * 1024 * 1024;
+
+    // A slow host spends the default CPU seconds on the attribute shapes before they fill the heap. Those rows are
+    // about the memory limit, so their time limits are widened until time cannot decide them.
+    private const int MemoryDecidesCpuSeconds = 120;
+    private const int MemoryDecidesWallClockSeconds = 150;
 
     private static string ChildPath => ParseChildAssembly.Locate();
 
@@ -125,8 +131,9 @@ public sealed class HostileRealChildParseTests(GeneratedHostileFixtures generate
     {
         var profile = Enum.Parse<ParseRunnerProfile>(profileName);
         var path = generated.PathOf(file);
+        var memoryDecides = file is HostileGeneratedShapes.DenseAttributesFile or HostileGeneratedShapes.HugeAttributesFile;
 
-        var result = await RunObservedAsync(profile, mediaType: null, path, file);
+        var result = await RunObservedAsync(profile, mediaType: null, path, file, memoryDecides);
 
         FailureReason(result).ShouldBe(expected, $"{file} must end as the documented limit rejection");
     }
@@ -188,12 +195,19 @@ public sealed class HostileRealChildParseTests(GeneratedHostileFixtures generate
         ParseRunnerProfile profile,
         string? mediaType,
         string path,
-        string file)
+        string file,
+        bool memoryDecides = false)
     {
         var tempRoot = Path.Combine(Path.GetTempPath(), "evidgate-parse-root-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempRoot);
         var observation = new HostileChildObservation(ChildPath);
         var options = new ParseRunnerOptions { ChildPath = ChildPath, TempRoot = tempRoot };
+        if (memoryDecides)
+        {
+            options.CpuSeconds = MemoryDecidesCpuSeconds;
+            options.WallClockSeconds = MemoryDecidesWallClockSeconds;
+        }
+
         using var self = Process.GetCurrentProcess();
         using var runner = new ChildProcessParseRunner(options, ChildCommandLine.ForOptions)
         {
