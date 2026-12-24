@@ -278,6 +278,35 @@ describe('filing a manual result', () => {
     expect(primary().getAttribute('aria-describedby')).toBeNull();
   });
 
+  it('keeps focus in the dialog when a throttled status read is retried', async () => {
+    const { root, data } = await open();
+    const reserved = {
+      ...LINKED,
+      state: 'reserved',
+      issue_key: null,
+      tracker_item_id: null,
+    } as const;
+    data.create.mockResolvedValueOnce(reserved);
+    data.read.mockRejectedValueOnce(
+      failure({ kind: 'rate_limited', status: 429, retryAfterSeconds: 1 }),
+    );
+    await pressFileBug(root);
+    activate(primary());
+    const retry = await vi.waitFor(
+      () => {
+        const button = query('app-retry-after button', dialog());
+        expect(button.hasAttribute('disabled')).toBe(false);
+        return button;
+      },
+      { timeout: 10_000, interval: 100 },
+    );
+    data.read.mockReturnValueOnce(new Promise(() => undefined));
+    activate(retry);
+    await settle();
+    expect(dialog().contains(document.activeElement)).toBe(true);
+    expect(data.read).toHaveBeenCalledTimes(2);
+  }, 20_000);
+
   it('asks for a new confirmation of a preview that changed', async () => {
     const env = await open();
     env.data.create.mockRejectedValueOnce(

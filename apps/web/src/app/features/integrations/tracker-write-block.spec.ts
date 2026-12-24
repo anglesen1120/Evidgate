@@ -322,4 +322,16 @@ describe('tracker card: withdraw issue creation', () => {
       ).toBeNull();
     },
   );
+
+  it('drops the changed sentence at the next press on the card', async () => {
+    const { harness, card, withdrawWrite } = await setup({ lists: withdrawn });
+    withdrawWrite.mockRejectedValueOnce(refused('conflict', 409, 'tracker_reauth_required'));
+    await press(await card('[data-tracker-withdraw]'));
+    await (await harness.dialogConfirm()).click();
+    await vi.waitFor(async () => expect(await harness.dialog()).toBeNull());
+    expect(document.querySelector('[data-tracker-changed]')).not.toBeNull();
+
+    await press(await card('[data-tracker-disconnect]'));
+    await vi.waitFor(() => expect(document.querySelector('[data-tracker-changed]')).toBeNull());
+  });
 });

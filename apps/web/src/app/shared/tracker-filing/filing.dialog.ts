@@ -336,8 +336,13 @@ class FilingDialog {
   }
 
   protected retry(): void {
-    if (this.kind() === 'preview_failed') this.store.reloadPreview();
-    else void this.store.retry();
+    if (this.kind() === 'preview_failed') {
+      this.store.reloadPreview();
+      return;
+    }
+    // A status-read retry removes its panel, and the focused button with it.
+    if (this.kind() === 'result') this.message()?.nativeElement.focus();
+    void this.store.retry();
   }
 
   /** A create call in flight keeps the dialog: its answer is the only record of what happened. */

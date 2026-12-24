@@ -174,6 +174,10 @@ export const TrackerWriteStore = signalStore(
     return { _set: set, _setChanged: setChanged, _resetBusy: resetBusy };
   }),
   withMethods((store) => ({
+    /** A press on the card supersedes the sentence about its earlier withdraw. */
+    clearChanged(provider: TrackerProviderId): void {
+      store._setChanged(provider, null);
+    },
     /** Starts the write consent for the provider's active connection and follows its URL. */
     async allow(provider: TrackerProviderId): Promise<void> {
       const projectId = store.projectId();

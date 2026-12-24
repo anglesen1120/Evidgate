@@ -239,7 +239,10 @@ describe('FilingStore poll and close', () => {
     expect(phase.kind).toBe('result');
     if (phase.kind !== 'result') return;
     expect(phase.refusal).toEqual({ kind: 'throttled', retryAfterSeconds: 5 });
-    expect(filingView(phase, 'linear', store.unanswered()).retryAfter).toEqual({ seconds: 5 });
+    const throttled = filingView(phase, 'linear', store.unanswered());
+    expect(throttled.retryAfter).toEqual({ seconds: 5 });
+    expect(throttled.notice).not.toBeNull();
+    expect(throttled.action).toBeNull();
     expect(store.retryReady()).toBe(false);
     await vi.advanceTimersByTimeAsync(2000);
     await store.retry();

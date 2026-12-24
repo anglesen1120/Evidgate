@@ -167,10 +167,10 @@ function refusedByServer(reason: string | null, provider: Provider): FilingView 
 }
 
 /** A status read refused after the filing was reserved: its own words, never "nothing was filed". */
-function readFailed(refusal: FilingRefusal, provider: Provider): FilingView {
-  if (refusal.kind === 'throttled') {
-    return { ...SILENT, retryAfter: { seconds: refusal.retryAfterSeconds } };
-  }
+function readFailed(
+  refusal: Exclude<FilingRefusal, { kind: 'throttled' }>,
+  provider: Provider,
+): FilingView {
   const name = copy.FILING_PROVIDER_NAMES[provider];
   const words = refusalWords(refusal, provider, true);
   const detail = refusal.kind === 'lost' ? copy.answerLostText(name) : null;
@@ -189,7 +189,12 @@ function answered(
   unanswered: boolean,
   refusal: FilingRefusal | null = null,
 ): FilingView {
-  if (refusal !== null) return readFailed(refusal, provider);
+  if (refusal !== null) {
+    if (refusal.kind !== 'throttled') return readFailed(refusal, provider);
+    // The request is still with the server: keep saying so beside the wait.
+    const kept = answered(filing, false, provider, unanswered);
+    return { ...kept, action: null, retryAfter: { seconds: refusal.retryAfterSeconds } };
+  }
   const name = copy.FILING_PROVIDER_NAMES[provider];
   const key = filing.issueKey === null ? null : escapeInvisibleChars(filing.issueKey, false);
   const exists = (tone: InlineFeedbackTone, detail: string, action: FilingCommand | null) => {
