@@ -10,8 +10,8 @@ namespace Tenancy.IntegrationTests;
 /// AC7 over the real child: every parse-driven and complete-media manifest row and the generated memory and nesting
 /// shapes run through <c>Evidgate.Parser.dll</c> via <see cref="ChildProcessParseRunner"/> with the production default
 /// runner options (only the child path and a private temp root differ) and the production raw-report byte cap. Each
-/// rejection is the mapped reason, while the worker pid/start time, child teardown, empty temp root and a generous
-/// worker working-set growth bound are asserted per case.
+/// rejection is the mapped reason. Child teardown, an empty temp root and a generous worker working-set growth bound are
+/// asserted per case; the worker pid and start time are only printed.
 /// </summary>
 [Collection(ExclusiveTenancySuite.Name)]
 [Trait("Category", "Hostile")]
