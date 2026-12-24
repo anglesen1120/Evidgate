@@ -13,7 +13,7 @@
 --   |                        | platform_setting_publish (kept)                   |
 --   | evidgate_app           | mail_diagnostic_read, mail_diagnostic_finish      |
 -- Retention: none; the rate caps the table at 72 rows a day and no row holds personal data.
--- Order: after 0171 and its siblings; the migrator refuses a gap in the numbering.
+-- Order: 0177 follows 0176; the migrator refuses a gap in the numbering.
 -- Lock: a new table and new functions lock nothing existing; create or replace of the publish function takes no
 --   table lock; lock_timeout 5 s stops a deploy that queues behind a writer.
 -- Rollback: drop the four functions and the guard, drop public.mail_diagnostic, and create or replace

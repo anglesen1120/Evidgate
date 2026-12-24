@@ -100,7 +100,7 @@ internal sealed class AggregateReleaseDecisionCommandHandler(
 
     private async Task<ReleaseAggregate> AggregateAsync(
         ReleaseAggregationInputs inputs,
-        IReadOnlyList<(string Key, string Digest)> components,
+        IReadOnlyList<(string Key, string? Digest)> components,
         Guid orgId,
         CancellationToken cancellationToken)
     {

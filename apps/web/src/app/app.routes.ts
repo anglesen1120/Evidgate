@@ -6,6 +6,7 @@
 // Shape (Q4 — the URL mirrors the API paths):
 //
 //   /login, /auth/callback                  → sign-in flow, outside the shell (09.1.1-T5)
+//   /sign-in/magic, /invite                 → mailed links, outside the shell, no guard
 //   /orgs/:orgId                            → shell; org scope guards
 //   /orgs/:orgId/<segment>                  → one org-scope entry
 //   /orgs/:orgId/projects/:projectId        → project scope guards; '' redirects to `overview`

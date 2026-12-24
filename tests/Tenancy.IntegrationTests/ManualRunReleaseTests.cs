@@ -145,9 +145,25 @@ public sealed partial class ManualRunReleaseTests : IClassFixture<TenancyHostPoo
             string.Create(CultureInfo.InvariantCulture, $"append-first: close waited, append={(int)appended.Status} rows=1 state=closed"));
     }
 
+    // 0176 closes a run only together with the revision that freezes it: one statement writes both, at one instant.
     private static string CloseSql(Guid runId) => string.Create(
         CultureInfo.InvariantCulture,
-        $"update public.manual_run set state = 'closed', closed_at = now() where id = '{runId:D}'");
+        $$"""
+        with revision as (
+            insert into public.manual_evidence_revision
+                (id, org_id, project_id, manual_run_id, release_id, release_components_hash, results, content_hash)
+            select gen_random_uuid(), r.org_id, r.project_id, r.id, r.release_id,
+                   case when r.release_id is null then null else 'sha256:' || repeat('d', 64) end,
+                   '[{"manual_test_case_id":"018f0000-0000-7000-8000-000000000001","authoring_version_id":"018f0000-0000-7000-8000-000000000002","run_case_id":"018f0000-0000-7000-8000-000000000003","result_id":null,"status":null,"executed_at":null}]'::jsonb,
+                   'sha256:' || repeat('c', 64)
+              from public.manual_run r
+             where r.id = '{{runId:D}}'
+            returning org_id, manual_run_id, closed_at, release_components_hash)
+        update public.manual_run r
+           set state = 'closed', closed_at = v.closed_at, release_components_hash = v.release_components_hash
+          from revision v
+         where r.org_id = v.org_id and r.id = v.manual_run_id
+        """);
 
     private static Task<long> ResultCountAsync(ManualRunWorld world, Guid runId) => world.ScalarAsync<long>(
         string.Create(CultureInfo.InvariantCulture, $"select count(*) from public.manual_result where manual_run_id = '{runId:D}'"));

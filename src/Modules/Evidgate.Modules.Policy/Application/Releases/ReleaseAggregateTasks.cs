@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,6 +19,9 @@ internal static class ReleaseAggregateContract
 
     /// <summary>The delivery task this module's subscription creates for each release bind.</summary>
     internal const string BoundTaskType = "policy.release_aggregate.bound";
+
+    /// <summary>The delivery task this module's subscription creates for each closed, release-bound manual run.</summary>
+    internal const string ManualClosedTaskType = "policy.release_aggregate.manual_closed";
 
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
@@ -44,6 +48,12 @@ internal sealed record EvaluationCreatedPayload(Guid OrgId, Guid RunId, Guid Eva
 /// <param name="ReleaseId">The release that was bound.</param>
 /// <param name="RunId">The run that was bound.</param>
 internal sealed record ReleaseBoundPayload(Guid ReleaseId, Guid RunId);
+
+/// <summary>The members of an <c>authoring.manual_run.closed</c> row this module reads; the rest is ignored.</summary>
+/// <param name="ReleaseId">The release the closed run was bound to.</param>
+/// <param name="ManualRunId">The run that was closed.</param>
+/// <param name="ManualEvidenceRevisionId">The revision that froze it.</param>
+internal sealed record ManualRunClosedPayload(Guid ReleaseId, Guid ManualRunId, Guid ManualEvidenceRevisionId);
 
 /// <summary>
 /// Aggregates every release a freshly evaluated run is bound to. The tenant is the task's scope, and a payload naming
@@ -89,6 +99,28 @@ internal sealed class ReleaseAggregateOnBindTaskHandler(IServiceScopeFactory ser
         if (scope is null)
         {
             throw new InvalidOperationException("the release bind aggregation task ran without a tenant scope");
+        }
+
+        await using var services = serviceScopes.CreateAsyncScope();
+        var aggregate = services.ServiceProvider.GetRequiredService<AggregateReleaseDecisionCommandHandler>();
+        await aggregate.Handle(new AggregateReleaseDecisionCommand(payload.ReleaseId), cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>Aggregates the release of a closed manual run, so frozen manual evidence reaches the decision.</summary>
+internal sealed class ReleaseAggregateOnManualClosedTaskHandler(IServiceScopeFactory serviceScopes)
+    : ITaskHandler<ManualRunClosedPayload>
+{
+    /// <inheritdoc />
+    public string TaskType => ReleaseAggregateContract.ManualClosedTaskType;
+
+    /// <inheritdoc />
+    public async ValueTask HandleAsync(ManualRunClosedPayload payload, ITenantScope? scope, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        if (scope is null)
+        {
+            throw new InvalidOperationException("the manual run close aggregation task ran without a tenant scope");
         }
 
         await using var services = serviceScopes.CreateAsyncScope();

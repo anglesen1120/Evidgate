@@ -64,6 +64,7 @@ public sealed class PolicyEvaluator : IPolicyEvaluator
         ArgumentNullException.ThrowIfNull(evidence.Missing);
         ArgumentNullException.ThrowIfNull(evidence.Results);
         ArgumentNullException.ThrowIfNull(evidence.Attempts);
+        ArgumentNullException.ThrowIfNull(evidence.Suite);
         ArgumentNullException.ThrowIfNull(policy.RequiredCaseKeys);
         ArgumentNullException.ThrowIfNull(policy.RequiredSuiteKeys);
         ArgumentNullException.ThrowIfNull(policy.CriticalCaseIds);

@@ -53,10 +53,10 @@ public sealed partial class ReconcileRunTests
     }
 
     [Fact]
-    public async Task Frozen_Evaluation_SuiteHasMoreMembersThanPlanned_CompletesAndPasses()
+    public async Task Frozen_Evaluation_SuiteHasMoreMembersThanPlanned_CompletesAsInconclusiveSuiteNotCovered()
     {
-        // Pins today's behaviour: nothing compares the plan with the suite's members, so a run that plans two of the
-        // suite's three cases, and passes both, is complete and meets the policy's required suite.
+        // The run is complete (everything it planned reported), but it planned two of the suite's three required
+        // cases: a policy that demands the suite may not call that PASS, so the verdict is INCONCLUSIVE.
         await using var owned = await _fixture.CreateDedicatedDatabaseAsync();
         // The manifest declares what an upload would: the two executions it lists.
         await using var world = await StartWithQueueAsync(database: owned.Name, suiteMemberCount: 3, plannedCount: 2);
@@ -89,7 +89,10 @@ public sealed partial class ReconcileRunTests
         (await EvaluationRowsAsync(world)).ShouldBe(1);
         (await world.ScalarAsync<string>(
             $"select completeness || '|' || decision from public.evaluation where org_id = '{world.Org:D}' and run_id = '{runId:D}'"))
-            .ShouldBe("complete|PASS");
+            .ShouldBe("complete|INCONCLUSIVE");
+        (await world.ScalarAsync<string>(
+            $"select array_to_string(reasons, ',') from public.evaluation where org_id = '{world.Org:D}' and run_id = '{runId:D}'"))
+            .ShouldContain("suite_not_covered");
     }
 
     [Fact]

@@ -8,8 +8,9 @@ Mail is off in every environment. While it is off, notification rows stay `pendi
 
 ## Before turning it on
 
-- [ ] ⚠️ The web app must serve the invite accept page at `/invite` (it reads `#invite_token=…` and posts it to `POST /v1/auth/invite-token`). **It does not exist yet: an invite mail sent today links to a page that cannot accept it.**
-- [ ] A Resend account with a verified sending domain (SPF, DKIM, DMARC) and an API key limited to sending.
+- [ ] The deployed web build serves the invite page (`/invite`) and the sign-in link page (`/sign-in/magic`). Both read their token from the URL fragment, so a locale redirect in front of them must not drop or rewrite the fragment.
+- [ ] ⚠️ After turning mail on, sign in once from a real sign-in mail and accept one real invite: neither has been done in a browser against the real API.
+- [ ] A Resend account with a verified sending domain (SPF, DKIM, DMARC) and an API key. A key limited to sending is enough for the deployment setting; a key that staff [publish](#provider-settings-published-by-staff) needs Full access.
 - [ ] ⚠️ Open and click tracking are off on the sending domain: click tracking rewrites the sign-in link through the provider and can record the token.
 - [ ] `EVIDGATE__LOGIN__PUBLICBASEURL` holds the public origin of the web app. Links are built from it and from nothing else.
 - [ ] The [provider webhook](#provider-webhook) is registered, so bounces and complaints stop further mail.

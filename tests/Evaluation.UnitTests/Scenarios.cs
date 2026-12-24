@@ -17,6 +17,10 @@ internal static class Scenarios
 
     public const string TraceKind = "trace";
 
+    public static readonly SuiteCoverageInput Covered = new(SmokeSuite, 3, 3);
+
+    public static readonly SuiteCoverageInput Narrow = new(SmokeSuite, 3, 1);
+
     public static PolicyRevisionInput Policy(
         IReadOnlyList<string>? requiredCaseKeys = null,
         IReadOnlyList<string>? requiredSuiteKeys = null,
@@ -39,11 +43,13 @@ internal static class Scenarios
         int expectedExecutionCount = 1,
         bool suiteDeclaredEmpty = false,
         bool advisoryOnly = false,
-        bool subsetRerun = false) => new(
+        bool subsetRerun = false,
+        SuiteCoverageInput? suite = null) => new(
             expectedExecutionCount,
             suiteDeclaredEmpty,
             missing ?? [],
-            results ?? [Result(CaseStatus.Passed)])
+            results ?? [Result(CaseStatus.Passed)],
+            suite ?? Covered)
         {
             AdvisoryOnly = advisoryOnly,
             SubsetRerun = subsetRerun,

@@ -100,10 +100,8 @@ internal static class MagicLinkEndpoints
         }
 
         // One 503 for every address while the configuration is incomplete, before the body is read.
-        if (publicBase is null
-            || !secrets.CanHash
-            || context.RequestServices.GetService<IMagicLinkMail>() is not { } mail
-            || !await mail.IsAvailableAsync(cancellationToken).ConfigureAwait(false))
+        if (await RequestConfigurationAsync(context.RequestServices, secrets, login, cancellationToken)
+                .ConfigureAwait(false) is not var (configuredBase, mail))
         {
             return Result.Failure(MagicLinkErrors.Unavailable(context, login));
         }
@@ -124,9 +122,33 @@ internal static class MagicLinkEndpoints
             Activity.Current?.GetBaggageItem(AuditTrail.RequestIdBaggage),
             Activity.Current?.TraceId.ToString());
 
-        return await AnswerRequestAsync(context, handler, command, mail, publicBase, login, cancellationToken)
+        return await AnswerRequestAsync(context, handler, command, mail, configuredBase, login, cancellationToken)
             .ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Whether <c>POST /v1/auth/magic-link/request</c> would get past its configuration check: a usable public
+    /// base URL, a pepper and an available mail seam. It reads at most the mail settings this process has not
+    /// applied yet, makes no outbound call, and names no missing piece, so the sign-in page's provider list can
+    /// offer the form without learning why it is off.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="secrets">The magic-link pepper holder.</param>
+    /// <param name="login">The login options.</param>
+    /// <param name="cancellationToken">The request's cancellation.</param>
+    /// <returns>True when the request route would not answer 503 for configuration.</returns>
+    internal static async ValueTask<bool> IsRequestConfiguredAsync(
+        IServiceProvider services, MagicLinkSecrets secrets, LoginOptions login, CancellationToken cancellationToken) =>
+        await RequestConfigurationAsync(services, secrets, login, cancellationToken).ConfigureAwait(false) is not null;
+
+    private static async ValueTask<(Uri PublicBase, IMagicLinkMail Mail)?> RequestConfigurationAsync(
+        IServiceProvider services, MagicLinkSecrets secrets, LoginOptions login, CancellationToken cancellationToken) =>
+        OriginCheck.PublicBaseUri(login) is { } publicBase
+        && secrets.CanHash
+        && services.GetService<IMagicLinkMail>() is { } mail
+        && await mail.IsAvailableAsync(cancellationToken).ConfigureAwait(false)
+            ? (publicBase, mail)
+            : null;
 
     private static async Task<Error?> ThrottleRequestAsync(
         HttpContext context,

@@ -66,7 +66,7 @@ internal sealed class ReleaseAggregationReader(ITenantDb db, ITenantScopeAccesso
     {
         public string ComponentKey { get; set; } = string.Empty;
 
-        public string Digest { get; set; } = string.Empty;
+        public string? Digest { get; set; }
     }
 
     private sealed class BindingRow

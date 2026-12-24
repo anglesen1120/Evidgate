@@ -1,9 +1,9 @@
 namespace Evidgate.Modules.Orchestrator.Contracts;
 
-/// <summary>One component a release declares: its key and the build digest the release requires for it.</summary>
+/// <summary>One component a release declares: its key and the build digest the release requires for it, if any.</summary>
 /// <param name="ComponentKey">The component's key inside its release.</param>
-/// <param name="Digest">The <c>sha256:</c> digest the release requires.</param>
-public sealed record ReleaseAggregationComponent(string ComponentKey, string Digest);
+/// <param name="Digest">The <c>sha256:</c> digest the release requires, or null for a component that names only a label: no run can match it.</param>
+public sealed record ReleaseAggregationComponent(string ComponentKey, string? Digest);
 
 /// <summary>
 /// One stored binding of a run to a release component, with the facts the aggregation needs from the run row.
