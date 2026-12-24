@@ -50,8 +50,21 @@ test.describe('W4 — resume at step 3, Back into step 2, health panel and quick
       await expectKeyboardFocus(page, stepButton(page, step), `later step ${step}`);
       await expect(stepButton(page, step)).not.toHaveAttribute('aria-disabled', 'true');
     }
+    // Step 3 adds two stops before Back: the run commands and their Copy.
     await pressTab(page);
-    await expectKeyboardFocus(page, backButton(page), 'Back after the step-3 placeholder');
+    await expectKeyboardFocus(
+      page,
+      page.getByTestId('onboarding-sample-commands').locator('pre'),
+      'the sample run commands',
+    );
+    await pressTab(page);
+    await expectKeyboardFocus(
+      page,
+      page.getByTestId('onboarding-sample-copy'),
+      'Copy run commands',
+    );
+    await pressTab(page);
+    await expectKeyboardFocus(page, backButton(page), 'Back after the step-3 commands');
 
     // 2. Enter steps back: the heading and the connect page follow.
     await page.keyboard.press('Enter');

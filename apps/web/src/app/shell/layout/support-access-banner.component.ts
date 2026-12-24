@@ -1,27 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  InjectionToken,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
-import { SessionStore } from '../../core/session/session.store';
 import { ActiveSupportStore } from '../../features/settings/support-access/active-support.store';
-import { isSettingsTabAvailable, SETTINGS_TABS } from '../../features/settings/settings-tabs';
 import { AbsoluteTimeComponent } from '../../shared/time/absolute-time.component';
 import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.component';
-import type { ProductPhase } from '../nav/nav.models';
-import { isPhaseActive } from '../nav/product-phase';
-
-/** The phase test the tab's route guard applies; a spec replaces it to reach a later phase. */
-export const SUPPORT_TAB_PHASE_REACHED = new InjectionToken<(phase: ProductPhase) => boolean>(
-  'evidgate.support-tab-phase',
-  { providedIn: 'root', factory: () => isPhaseActive },
-);
-
-const SUPPORT_TAB = SETTINGS_TABS.find((tab) => tab.id === 'support-access');
+import { ENTRY_ACTIVE } from '../nav/entry-active';
 
 /**
  * Says that Evidgate support can currently access this organization. It cannot be dismissed. It
@@ -45,7 +28,7 @@ const SUPPORT_TAB = SETTINGS_TABS.find((tab) => tab.id === 'support-access');
           <span i18n="@@shell.support-banner.ends">Access ends</span>&ngsp;
           <app-absolute-time [value]="end" />
         </p>
-        @if (linked()) {
+        @if (linked) {
           <a
             hlmBtn
             feedbackAction
@@ -62,15 +45,10 @@ const SUPPORT_TAB = SETTINGS_TABS.find((tab) => tab.id === 'support-access');
   `,
 })
 export class SupportAccessBannerComponent {
-  private readonly session = inject(SessionStore);
-  private readonly phaseReached = inject(SUPPORT_TAB_PHASE_REACHED);
+  private readonly entryActive = inject(ENTRY_ACTIVE);
   protected readonly store = inject(ActiveSupportStore);
   protected readonly title = $localize`:@@shell.support-banner.title:Evidgate support has access to this organization`;
-  protected readonly linked = computed(
-    () =>
-      SUPPORT_TAB !== undefined &&
-      isSettingsTabAvailable(SUPPORT_TAB, (code) => this.session.has(code), this.phaseReached),
-  );
+  protected readonly linked = this.entryActive('support');
   /** When the last of the open grants ends. */
   protected readonly endsAt = computed(() => {
     let latest: string | null = null;

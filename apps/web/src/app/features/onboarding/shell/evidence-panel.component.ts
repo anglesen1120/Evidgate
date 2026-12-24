@@ -61,7 +61,10 @@ interface LedgerRow {
         @if (progress(); as resources) {
           @if (resources.project; as createdProject) {
             <div hlmTableContainer class="min-w-0 max-w-full">
-              <table hlmTable class="[&_th]:whitespace-normal [&_td]:whitespace-normal">
+              <table
+                hlmTable
+                class="[&_th]:whitespace-normal [&_th]:wrap-normal [&_td]:whitespace-normal"
+              >
                 <caption hlmCaption class="caption-top text-start">
                   {{
                     title

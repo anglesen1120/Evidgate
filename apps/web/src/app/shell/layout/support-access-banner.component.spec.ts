@@ -17,10 +17,8 @@ import {
   type FakeSupportSession,
 } from '../../features/settings/support-access/support-access.test-support';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
-import {
-  SUPPORT_TAB_PHASE_REACHED,
-  SupportAccessBannerComponent,
-} from './support-access-banner.component';
+import { ENTRY_ACTIVE } from '../nav/entry-active';
+import { SupportAccessBannerComponent } from './support-access-banner.component';
 
 provideLayoutTestStubs();
 
@@ -81,7 +79,7 @@ describe('SupportAccessBannerComponent', () => {
   });
 
   it('announces open access with its end time, a link to the tab and no dismissal', async () => {
-    TestBed.overrideProvider(SUPPORT_TAB_PHASE_REACHED, { useValue: () => true });
+    TestBed.overrideProvider(ENTRY_ACTIVE, { useValue: () => true });
     const banner = await render();
     expect(await banner.role()).toBe('status');
     expect(await banner.text()).toContain(TITLE);

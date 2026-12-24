@@ -4,7 +4,7 @@ import { NumberValueComponent } from '../../../shared/ui/values/number-value.com
 import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 import type { ManifestSummary } from './manifest-summary';
-import { RUN_DETAIL_NOT_PROVIDED } from './run-value-label';
+import { RUN_DETAIL_NOT_PROVIDED } from '../../../shared/run/run-value-label';
 
 @Component({
   selector: 'app-manifest-panel',

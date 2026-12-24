@@ -24,7 +24,7 @@ The short "is the product usable" gate for the six core flows, against the fixtu
   (`apps/web/src/app/features/runs/detail/evidence/evidence-panel.component.html:109-143`); its
   only link handling qualifies fragment anchors (`evidence-panel.component.ts:160-170`). The
   attempts table shows an artifact count, never a link
-  (`apps/web/src/app/features/runs/detail/attempts/attempts-table.component.html:155-164`), and
+  (`apps/web/src/app/shared/ui/run/attempts/attempts-table.component.html`), and
   `download-url` occurs only as an API path template
   (`apps/web/src/app/core/telemetry/api-path-template.ts:54`).
 

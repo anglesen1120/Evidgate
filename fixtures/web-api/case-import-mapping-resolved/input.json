@@ -1,0 +1,23 @@
+{
+  "operation_id": "resolveCaseImportMapping",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000abf56"
+  },
+  "latency_ms": 0,
+  "body": {
+    "id": "018f0000-0000-7000-8000-0000000ab001",
+    "project_id": "018f0000-0000-7000-8000-000000000011",
+    "producer_id": "playwright",
+    "suite_key": "tests/checkout.spec.ts",
+    "name": "Checkout totals include tax",
+    "state": "mapped",
+    "case_id": "018f0000-0000-7000-8000-00000000ca01",
+    "proposed_case_id": "018f0000-0000-7000-8000-00000000ca01",
+    "dismissed": false,
+    "first_seen_run_id": "018f0000-0000-7000-8000-0000000abe01",
+    "resolved_at": "2026-10-27T09:00:00Z",
+    "created_at": "2026-10-21T08:00:00Z"
+  }
+}

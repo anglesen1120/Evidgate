@@ -26,8 +26,8 @@ import { ApiTokensPage } from '../../features/settings/api-tokens/api-tokens.pag
 import { SuiteCompositionComponent } from '../../features/suites/composition/suite-composition.component';
 // eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the review-only route loads the real security view; production core never imports it.
 import { SecurityEventsPage } from '../../features/settings/security/security-events.page';
-// eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the real review-only catalog page.
-import { CaseListPage } from '../../features/catalog/case-list.page';
+// eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the real review-only catalog table.
+import { routes as catalogRoutes } from '../../features/catalog/catalog.routes';
 // eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the real review-only authoring page.
 import { AuthoringPage } from '../../features/authoring/authoring.page';
 // eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the review-only route loads the real support access page.
@@ -202,9 +202,10 @@ describe('dev routes (review only)', () => {
     expect(project?.path).toBe('projects/:projectId');
     expect(project?.canMatch?.[0]).toBe(projectScopeGuard);
     expect(project?.canMatch).toHaveLength(2);
-    const load = project?.loadComponent;
+    // The product catalog table itself, so its screens keep their relative addresses.
+    const load = project?.loadChildren;
     if (!load) throw new Error('No lazy catalog review route');
-    expect(await load()).toBe(CaseListPage);
+    expect(await load()).toBe(catalogRoutes);
   });
   it('mounts the authoring tree under authenticated org, project and read gates', async () => {
     const route = devRoutes().find((entry) => entry.path === 'dev/authoring-tree');

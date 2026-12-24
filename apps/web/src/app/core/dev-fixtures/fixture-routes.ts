@@ -75,6 +75,7 @@
 import { API_BASE_PATH } from '../http/api-origin';
 import { GENERATION_ROUTES } from './fixture-generation-routes';
 import { ROLE_PROFILE_ROUTES } from './fixture-role-profile-routes';
+import { CASE_MAPPING_ROUTES } from './fixture-case-mapping-routes';
 import { TRACKER_ROUTES } from './fixture-tracker-routes';
 import { SUPPORT_ROUTES } from './fixture-support-routes';
 
@@ -374,6 +375,7 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
   // The authoring generation flow; rows live in their own module.
   ...GENERATION_ROUTES,
   ...ROLE_PROFILE_ROUTES,
+  ...CASE_MAPPING_ROUTES,
   // The tracker-connection scenario (Jira Cloud / Linear); rows live in their own module.
   ...TRACKER_ROUTES,
   ...SUPPORT_ROUTES,

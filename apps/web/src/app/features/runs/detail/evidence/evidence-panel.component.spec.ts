@@ -6,7 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import type { EvidenceRevision } from '@evidgate/sdk';
 import { EMPTY } from 'rxjs';
 import type { ApiError } from '../../../../core/http/api-error';
-import type { DecisionViewModel } from '../decision/decision-view-model';
+import type { DecisionViewModel } from '../../../../shared/run/decision-view-model';
 import type { RevisionsStatus } from '../revision-walk';
 import { EvidencePanelComponent } from './evidence-panel.component';
 import type { ConfirmedMissingTarget } from './missing-reasons';
