@@ -104,5 +104,12 @@ public static partial class AuditMetadata
         "lint_state",
         // The evidence revision a close froze the run into.
         "manual_evidence_revision_id",
+        // A script stability record names the closed states it moved between, the signal code, the green run count
+        // and how many evidence rows it projected: states, codes and counts only, never content or a locator.
+        "from_state",
+        "to_state",
+        "signal",
+        "greens",
+        "projected",
     };
 }

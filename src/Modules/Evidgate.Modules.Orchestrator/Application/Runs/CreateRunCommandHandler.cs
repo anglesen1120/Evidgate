@@ -69,7 +69,8 @@ internal sealed partial class CreateRunCommandHandler(
     Lazy<ContractSchemaSet> schemas,
     IOptions<RunsOptions> options,
     IOptions<IngestionLimits> ingestionLimits,
-    IAuditTrail audit)
+    IAuditTrail audit,
+    IRunScriptPins runPins)
     : ICommandHandler<CreateRunCommand, Result<RunCreateOutcome>>
 {
     /// <summary>The largest serialised <c>components</c> object accepted (stricter than the column's 64 KiB CHECK).</summary>
@@ -77,6 +78,9 @@ internal sealed partial class CreateRunCommandHandler(
 
     /// <summary>The longest <c>release</c> name, in code points (Postgres <c>char_length</c> semantics).</summary>
     internal const int MaxReleaseRunes = 128;
+
+    /// <summary>The most <c>script_revisions</c> entries a run may pin.</summary>
+    internal const int MaxScriptPins = 200;
 
     /// <summary>
     /// The largest absolute decimal exponent a numeric literal in <c>components</c> may carry. PostgreSQL stores
@@ -139,7 +143,7 @@ internal sealed partial class CreateRunCommandHandler(
 
         foreach (var member in body.EnumerateObject())
         {
-            if (member.Name is not ("manifest_id" or "release" or "release_id" or "components" or "purpose" or "replay_grant_id" or "ref"))
+            if (member.Name is not ("manifest_id" or "release" or "release_id" or "components" or "purpose" or "replay_grant_id" or "ref" or "origin" or "script_revisions"))
             {
                 return BodyInvalid("the request body carries an unknown field", [new ErrorDetail(RequestMemberPath.ForUnknown(member.Name), "additional_properties")]);
             }
@@ -208,6 +212,20 @@ internal sealed partial class CreateRunCommandHandler(
         {
             // A grant id is meaningful only for a replay run.
             return BodyInvalid("replay_grant_id is only valid for a replay run", [new ErrorDetail("/replay_grant_id", InvalidValue)]);
+        }
+
+        // (1b3) the caller-declared origin and the script revisions the run pins: shape only here, before the
+        // database reads. An origin other than ci or local is refused; approval of each pin is decided below.
+        var (origin, originRefusal) = ParseOrigin(body);
+        if (originRefusal is not null)
+        {
+            return Result.Failure<RunCreateOutcome>(originRefusal);
+        }
+
+        var (scriptPins, pinsRefusal) = ParseScriptRevisions(body);
+        if (pinsRefusal is not null)
+        {
+            return Result.Failure<RunCreateOutcome>(pinsRefusal);
         }
 
         var (components, componentsRefusal) = ParseComponents(body);
@@ -330,6 +348,19 @@ internal sealed partial class CreateRunCommandHandler(
             return Result.Failure<RunCreateOutcome>(releaseError);
         }
 
+        // (5e) every pinned script must name this project's approved revision with exactly that hash, checked before
+        // the first write so a refused pin leaves no run, pin, pending row or usage.
+        if (scriptPins.Count > 0)
+        {
+            var fault = await runPins.FindFaultAsync(command.ProjectId, scriptPins, cancellationToken).ConfigureAwait(false);
+            if (fault is not null)
+            {
+                return BodyInvalid(
+                    "a pinned script revision is not approved with that content hash",
+                    [new ErrorDetail($"/script_revisions/{fault.Index}", fault.Reason)]);
+            }
+        }
+
         // (6) the writes, all inside the one C2 tenant transaction.
         var runId = Guid.CreateVersion7();
 
@@ -358,7 +389,8 @@ internal sealed partial class CreateRunCommandHandler(
             collectionTimeout,
             lateWindowMinutes,
             identity,
-            captureConfig);
+            captureConfig,
+            Origin: origin);
 
         async ValueTask<Result<IReadOnlyList<int>>> WriteExecutionsAsync(CancellationToken token)
         {
@@ -385,22 +417,31 @@ internal sealed partial class CreateRunCommandHandler(
         // The binding writes its own audit row and outbox event, in this transaction: a run create that pinned a
         // release changed the same rows an explicit bind would, so the chain must say so either way. A replayed
         // Idempotency-Key never reaches here (the idempotency stage answers the stored response).
-        Func<CancellationToken, ValueTask>? bindRelease = bindReleaseId is { } boundReleaseId
-            ? token => RunReleaseBinding.BindAsync(
-                boundReleaseId,
-                command.ProjectId,
-                runId,
-                orgId,
-                components,
-                db,
-                outbox,
-                audit,
-                AuditActorResolver.From(principals.Current),
-                token)
-            : null;
+        async ValueTask AfterSlotsAsync(CancellationToken token)
+        {
+            if (scriptPins.Count > 0)
+            {
+                await runPins.PinAsync(command.ProjectId, runId, scriptPins, token).ConfigureAwait(false);
+            }
+
+            if (bindReleaseId is { } boundReleaseId)
+            {
+                await RunReleaseBinding.BindAsync(
+                    boundReleaseId,
+                    command.ProjectId,
+                    runId,
+                    orgId,
+                    components,
+                    db,
+                    outbox,
+                    audit,
+                    AuditActorResolver.From(principals.Current),
+                    token).ConfigureAwait(false);
+            }
+        }
 
         var written = await writer
-            .WriteAsync(run, WriteExecutionsAsync, bindRelease, cancellationToken)
+            .WriteAsync(run, WriteExecutionsAsync, AfterSlotsAsync, cancellationToken)
             .ConfigureAwait(false);
         if (!written.IsSuccess)
         {

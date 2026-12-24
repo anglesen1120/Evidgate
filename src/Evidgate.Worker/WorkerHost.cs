@@ -7,6 +7,7 @@ using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Pipeline;
 using Evidgate.Modules.Authoring;
+using Evidgate.Modules.Authoring.Application.GeneratedScripts;
 using Evidgate.Modules.Authoring.Infrastructure.Generation;
 using Evidgate.Modules.Authoring.Infrastructure.Intake.Jobs;
 using Evidgate.Modules.Authoring.Infrastructure.Reports;
@@ -120,6 +121,8 @@ public static class WorkerHost
         // The report snapshot build handler: it claims `authoring_test_report_build` tasks, so only the Worker composes it.
         builder.Services.AddAuthoringReportJobs();
         builder.Services.AddAuthoringTrackerJobs();
+        // The hourly script stability sweep: it reads pending pins across tenants, so only the Worker composes it.
+        builder.Services.AddAuthoringScriptStabilitySweep();
         // The generation run handler: it claims `authoring_generation_run` tasks, so only the Worker composes it.
         builder.Services.AddAuthoringGenerationJobs();
 

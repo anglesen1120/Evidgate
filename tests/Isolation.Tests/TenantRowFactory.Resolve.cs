@@ -160,6 +160,19 @@ internal sealed partial class TenantRowFactory
             values[second] = await SiblingVersionAsync(version);
         }
 
+        // generated_script_run's evidence key is (org_id, script_id, run_id, evidence_revision_id): a second row,
+        // valid or corrupt, whose pin is not the key under test reuses the first row's script, run and revision and
+        // would answer 23505; a sibling pin of its own org keeps both unique keys distinct.
+        // This runs before the deferred corruption so moving the project key still reaches the foreign key.
+        if (string.Equals(table, "public.generated_script_run", StringComparison.Ordinal)
+            && corruptedForeignKey is not ("generated_script_run_pin_fk" or "generated_script_run_revision_fk"))
+        {
+            var ownPin = await CreateBesideCacheAsync("public.script_run_pin", org, cancellationToken);
+            values["project_id"] = ownPin.Values["project_id"];
+            values["run_id"] = ownPin.Values["run_id"];
+            values["script_id"] = ownPin.Values["script_id"];
+        }
+
         if (corruption is { } deferred)
         {
             // The corruption takes only the columns no other key filled, so the keys it shares a column
@@ -304,6 +317,7 @@ internal sealed partial class TenantRowFactory
         // The suite addresses every tenant row by `id`: set one where it has a database default or is not the key.
         if (table is "public.support_grant" or "public.platform_operator" or "public.invite_mail_secret"
             or "public.notification_preference" or "public.invite_mail_admission"
+            or "public.script_run_pin" or "public.script_run_pending" or "public.generated_script_run"
             && !values.ContainsKey(TenantFkScan.TenantKeyColumn))
         {
             values[TenantFkScan.TenantKeyColumn] = forcedId ?? Guid.CreateVersion7();

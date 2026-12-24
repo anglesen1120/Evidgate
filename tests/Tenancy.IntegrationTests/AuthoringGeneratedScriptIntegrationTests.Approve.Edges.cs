@@ -226,7 +226,13 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
 
         var bad = await ApproveAsync(world, script.ScriptId, "sha256:" + new string('d', 64));
         bad.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, bad.ErrorMessage);
-        bad.Body.GetRawText().ShouldNotContain(Canary);
+        var stale = await ApproveAsync(world, script.ScriptId, script.ContentHash, ifMatch: "\"9\"");
+        stale.Status.ShouldBe(HttpStatusCode.PreconditionFailed, stale.ErrorMessage);
+        foreach (var forbidden in new[] { Canary, titleCanary, locatorCanary })
+        {
+            bad.Body.GetRawText().ShouldNotContain(forbidden);
+            stale.Body.GetRawText().ShouldNotContain(forbidden);
+        }
 
         var stored = await ApproveAsync(world, script.ScriptId, script.ContentHash);
         stored.Status.ShouldBe(HttpStatusCode.Created, stored.ErrorMessage);
