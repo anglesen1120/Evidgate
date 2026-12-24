@@ -76,37 +76,42 @@ internal static class ParseRunnerServiceCollectionExtensions
             // a host without a process-spawn capability can claim or run an `ingest.reprocess_report` row.
             services.AddTransactionlessTaskHandler<ReprocessReportPayload, ReprocessReportHandler>();
 
-            services.TryAddSingleton(provider => new ParseQueueSettings(
-                provider.GetRequiredService<IOptions<ParseRunnerOptions>>().Value.PerOrgConcurrency));
-
-            // The three parse types get a route of their own, and only of their own: a deployment route that sends one
-            // elsewhere stays, and is refused by the validator below rather than silently dropping the per-org cap.
-            // The parse queue takes this worker's slot count instead of the default queue's concurrency.
-            services
-                .AddOptions<TasksOptions>()
-                .PostConfigure<IOptions<ParseRunnerOptions>>((options, parse) =>
-                {
-                    foreach (var taskType in ParseTaskTypes)
-                    {
-                        if (options.QueueRoutes.All(route =>
-                            !string.Equals(route.TaskType, taskType, StringComparison.Ordinal)))
-                        {
-                            options.QueueRoutes.Add(new QueueRouteOptions { TaskType = taskType, Queue = ParseQueueSettings.QueueName });
-                        }
-                    }
-
-                    options.Queues.RemoveAll(queue =>
-                        string.Equals(queue.Name, ParseQueueSettings.QueueName, StringComparison.Ordinal));
-                    options.Queues.Add(new QueueOptions { Name = ParseQueueSettings.QueueName, Concurrency = parse.Value.Slots });
-                })
-                .Validate(
-                    options => ParseTaskTypes.All(taskType => string.Equals(
-                        TaskQueueRouting.QueueFor(options, taskType),
-                        ParseQueueSettings.QueueName,
-                        StringComparison.Ordinal)),
-                    "EVIDGATE__TASKS__QUEUEROUTES must route artifact_parse, raw_report_parse and ingest.reprocess_report to the parse queue");
+            AddParseQueue(services);
         }
 
         return services;
+    }
+
+    private static void AddParseQueue(IServiceCollection services)
+    {
+        services.TryAddSingleton(provider => new ParseQueueSettings(
+            provider.GetRequiredService<IOptions<ParseRunnerOptions>>().Value.PerOrgConcurrency));
+
+        // The three parse types get a route of their own, and only of their own: a deployment route that sends one
+        // elsewhere stays, and is refused by the validator below rather than silently dropping the per-org cap.
+        // The parse queue takes this worker's slot count instead of the default queue's concurrency.
+        services
+            .AddOptions<TasksOptions>()
+            .PostConfigure<IOptions<ParseRunnerOptions>>((options, parse) =>
+            {
+                foreach (var taskType in ParseTaskTypes)
+                {
+                    if (options.QueueRoutes.All(route =>
+                        !string.Equals(route.TaskType, taskType, StringComparison.Ordinal)))
+                    {
+                        options.QueueRoutes.Add(new QueueRouteOptions { TaskType = taskType, Queue = ParseQueueSettings.QueueName });
+                    }
+                }
+
+                options.Queues.RemoveAll(queue =>
+                    string.Equals(queue.Name, ParseQueueSettings.QueueName, StringComparison.Ordinal));
+                options.Queues.Add(new QueueOptions { Name = ParseQueueSettings.QueueName, Concurrency = parse.Value.Slots });
+            })
+            .Validate(
+                options => ParseTaskTypes.All(taskType => string.Equals(
+                    TaskQueueRouting.QueueFor(options, taskType),
+                    ParseQueueSettings.QueueName,
+                    StringComparison.Ordinal)),
+                "EVIDGATE__TASKS__QUEUEROUTES must route artifact_parse, raw_report_parse and ingest.reprocess_report to the parse queue");
     }
 }

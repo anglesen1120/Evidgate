@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using System.Globalization;
 using System.Text;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Testing;
@@ -14,7 +15,7 @@ namespace Tenancy.IntegrationTests;
 /// <summary>
 /// AC9: a canary planted in a hostile XML report passed through the real parse queue, handler and out-of-process
 /// child never reaches logs, activity tags/status traces, metric tags, the task's <c>last_error</c>, the artifact row
-/// or any thrown message. The artifact is rejected by the child's DTD guard before its content is parsed.
+/// or any thrown message. One file is refused by the DTD guard, one only after its content has been read.
 /// </summary>
 [Collection(ExclusiveTenancySuite.Name)]
 [Trait("Category", "Docker")]
@@ -23,12 +24,13 @@ public sealed class HostileCanarySecrecyTests(PostgresTenancyFixture fixture, Se
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task CanaryInHostileFile_NeverLeavesTheArtifactBytes()
+    [Theory]
+    [InlineData("<!DOCTYPE report [<!ENTITY leak \"{0}\">]><report><value>&leak;</value><!--{0}--></report>", "dtd_prohibited")]
+    [InlineData("<report><testcase name=\"{0}\" outcome=\"passed\">{0}</testcase><{0}", "malformed")]
+    public async Task CanaryInHostileFile_NeverLeavesTheArtifactBytes(string shape, string failureCode)
     {
         var canary = "EVIDGATE-CANARY-" + Guid.NewGuid().ToString("N");
-        var body = Encoding.UTF8.GetBytes(
-            $"<!DOCTYPE report [<!ENTITY leak \"{canary}\">]><report><value>&leak;</value><!--{canary}--></report>");
+        var body = Encoding.UTF8.GetBytes(string.Format(CultureInfo.InvariantCulture, shape, canary));
         var logs = new CapturingLoggerProvider();
         await using var world = await HostileParseWorld.StartAsync(
             fixture,
@@ -67,7 +69,7 @@ public sealed class HostileCanarySecrecyTests(PostgresTenancyFixture fixture, Se
         (await world.ScalarAsync<string>($"select state from public.artifact where id = '{artifactId:D}'"))
             .ShouldBe("rejected");
         (await world.ScalarAsync<string>($"select failure_code from public.artifact where id = '{artifactId:D}'"))
-            .ShouldBe("dtd_prohibited");
+            .ShouldBe(failureCode);
         (await world.ScalarAsync<string>($"select state from public.task where id = '{taskId:D}'")).ShouldBe("done");
 
         var lastError = await world.ScalarAsync<string>(
@@ -80,11 +82,23 @@ public sealed class HostileCanarySecrecyTests(PostgresTenancyFixture fixture, Se
             $"select row_to_json(a)::text from public.artifact a where a.id = '{artifactId:D}'");
         artifactRow.ShouldNotContain(canary, Case.Sensitive);
 
+        logs.Entries.ShouldNotBeEmpty("the handler logs the rejection");
         string.Join("\n", logs.Entries.SelectMany(entry => entry.Texts))
             .ShouldNotContain(canary, Case.Sensitive, "no log line or exception may carry the hostile content");
         activityTexts.ShouldNotBeEmpty("the consumer emits task activities to the trace");
         string.Join("\n", activityTexts).ShouldNotContain(canary, Case.Sensitive, "no activity tag or status may carry the hostile content");
-        string.Join("\n", metricTexts).ShouldNotContain(canary, Case.Sensitive, "no metric tag may carry the hostile content");
+        meterListener.RecordObservableInstruments();
+        var metrics = string.Join("\n", metricTexts);
+        metrics.ShouldContain(TaskQueueMetrics.ParseWaitHistogramName, Case.Sensitive, "the parse claim was measured");
+        metrics.ShouldContain(TaskQueueMetrics.ParseSlotsInUseGaugeName, Case.Sensitive);
+        metrics.ShouldNotContain(canary, Case.Sensitive, "no metric tag may carry the hostile content");
+
+        // No label may name the customer or the file, so none of the ids of this attempt may be a tag value.
+        foreach (var id in new[] { world.Org, world.OtherOrg, artifactId, taskId })
+        {
+            metrics.ShouldNotContain(id.ToString("D"), Case.Insensitive);
+            metrics.ShouldNotContain(id.ToString("N"), Case.Insensitive);
+        }
     }
 
     private static ActivityListener ListenToActivities(ConcurrentQueue<string> texts)
@@ -133,10 +147,10 @@ public sealed class HostileCanarySecrecyTests(PostgresTenancyFixture fixture, Se
             yield return activity.StatusDescription;
         }
 
-        foreach (var tag in activity.Tags)
+        foreach (var tag in activity.TagObjects)
         {
             yield return tag.Key;
-            yield return tag.Value ?? string.Empty;
+            yield return tag.Value?.ToString() ?? string.Empty;
         }
 
         foreach (var pair in activity.Baggage)
@@ -161,6 +175,8 @@ public sealed class HostileCanarySecrecyTests(PostgresTenancyFixture fixture, Se
         Instrument instrument,
         ReadOnlySpan<KeyValuePair<string, object?>> tags)
     {
+        // An unlabelled measurement is listed too, so an empty capture cannot pass for a clean one.
+        target.Enqueue($"{instrument.Meter.Name}/{instrument.Name}");
         foreach (var tag in tags)
         {
             target.Enqueue($"{instrument.Meter.Name}/{instrument.Name}:{tag.Key}={tag.Value}");

@@ -29,15 +29,32 @@ of the org that was claimed before, so finishing a parse also moves the org to t
 
 Let **N** be the number of orgs with due parse work, **C** the per-org cap and **S** the total slots. A waiting org
 below its cap can be moved back at most C-1 times by its own running parses finishing, so its next claim comes
-after at most **C x (N-1)** claims of other orgs, and its wait is at most
+after at most **C x (N-1)** claims of other orgs. An org with nothing running is not moved back, so for it the
+bound is **N-1** claims. Its wait also includes the parses already holding the slots:
 
 ```
-ceil(C x (N - 1) / S) x 30 s + 1 s
+ceil((C x (N - 1) + 1) / S) x T + 1 s
 ```
 
-where 30 s is the child's default wall clock (`EVIDGATE__PARSE__WALLCLOCKSECONDS`) and 1 s is the poll cadence.
-An org with nothing running is not moved back, so for it the bound is **N-1** claims.
-A slot that finishes a parse row polls again immediately, so the 1 s applies only when the queue was empty.
+**T** is the time one attempt holds a slot: object download, the child (at most
+`EVIDGATE__PARSE__WALLCLOCKSECONDS`, default 30 s) and the writes of the result. It is usually seconds; its upper
+limit is the lease, `EVIDGATE__TASKS__VISIBILITYTIMEOUTSECONDS` (default 300 s). The 1 s is the poll cadence and
+applies only when the queue was empty, because a slot that finishes a parse row polls again immediately.
+With the defaults (C=2, S=1) even a single org waits T for its own running parse.
+
+Each claim probes every org that has waiting rows, so its cost grows with the number of such orgs (tested with 51).
+
+## Rolling back
+
+A Worker from before the `parse` queue does not poll it, so rows left there never run. After the new Workers have
+stopped, move the waiting rows back, and repeat once the leases of rows still `active` have expired:
+
+```sql
+update public.task
+set queue = 'default', state = case when state = 'active' then 'queued' else state end
+where queue = 'parse'
+  and (state in ('queued', 'retry') or (state = 'active' and locked_until < now()));
+```
 
 ## Upgrade drain
 

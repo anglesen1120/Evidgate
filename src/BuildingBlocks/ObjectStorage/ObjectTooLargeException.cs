@@ -5,7 +5,7 @@ namespace Evidgate.BuildingBlocks.ObjectStorage;
 /// read is a different document. It is the only condition that read reports this way, so a caller can tell "this
 /// object is too big, retrying cannot change that" from a host fault (a disposed store, a bad argument) by type.
 /// It derives from <see cref="InvalidOperationException"/> so a caller written before this type existed still sees
-/// the same failure. The message names the cap and never the key (00 §5.7 S3).
+/// the same failure. The message names the cap and never the key.
 /// </summary>
 public sealed class ObjectTooLargeException : InvalidOperationException
 {

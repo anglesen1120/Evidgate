@@ -47,7 +47,6 @@ internal sealed class HostileChildObservation : IAsyncDisposable
         OperatingSystem.IsLinux() && Directory.Exists("/proc") ? "proc-vmhwm" : "not-observable";
 
     /// <summary>Finds the child that was just started and begins sampling its peak RSS when observable.</summary>
-    /// <param name="childStarted">The runner hook that announces the started child.</param>
     internal void Capture()
     {
         var pid = LocateChild(_marker);

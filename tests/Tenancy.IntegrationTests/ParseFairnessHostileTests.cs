@@ -28,11 +28,8 @@ public sealed class ParseFairnessHostileTests(PostgresTenancyFixture fixture, Se
     [Fact]
     public async Task FairClaim_ServesOrgB_WhileOrgASlowFilesRemainUnfinished()
     {
-        var settings = new Dictionary<string, string?>
-        {
-            ["EVIDGATE:PARSE:WALLCLOCKSECONDS"] = "1",
-        };
-        await using var world = await HostileParseWorld.StartAsync(fixture, store, hosts, settings);
+        // The default wall clock: the bound is an order of claims, so no child here may depend on host speed.
+        await using var world = await HostileParseWorld.StartAsync(fixture, store, hosts);
 
         var slowTaskIds = new List<Guid>();
         for (var index = 0; index < SlowFileCount; index++)
@@ -52,7 +49,9 @@ public sealed class ParseFairnessHostileTests(PostgresTenancyFixture fixture, Se
 
         var bState = "queued";
         long unfinishedAtBTerminal = -1;
-        while (!Token.IsCancellationRequested)
+        // Far above any healthy run: a fairness regression must fail here instead of hanging the suite.
+        var deadline = DateTime.UtcNow.AddMinutes(3);
+        while (DateTime.UtcNow < deadline && !Token.IsCancellationRequested)
         {
             bState = await world.ScalarAsync<string>(
                 $"select state from public.task where id = '{normalTaskId:D}'");

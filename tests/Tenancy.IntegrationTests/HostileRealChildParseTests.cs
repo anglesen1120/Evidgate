@@ -199,8 +199,8 @@ public sealed class HostileRealChildParseTests(GeneratedHostileFixtures generate
         {
             ChildStarted = observation.Capture,
         };
-        var pidBefore = self.Id;
-        var startBefore = self.StartTime;
+        // This test process is the Worker: a run that returns here is the proof it survived. Pid and start time are
+        // printed for the record; comparing them with themselves would prove nothing.
         var workingSetBefore = self.WorkingSet64;
 
         try
@@ -210,9 +210,9 @@ public sealed class HostileRealChildParseTests(GeneratedHostileFixtures generate
                 new ParseRunRequest(profile, RawReportCap, mediaType, input),
                 Token);
 
+            // Process caches its figures until refreshed.
+            self.Refresh();
             var workingSetAfter = self.WorkingSet64;
-            self.Id.ShouldBe(pidBefore);
-            self.StartTime.ShouldBe(startBefore, "the worker process must be the same instance");
             observation.Pid.ShouldNotBeNull("the runner hook must have captured the child pid");
             observation.IsAlive().ShouldBeFalse($"child pid {observation.Pid} must be gone after the run");
             Directory.EnumerateFileSystemEntries(tempRoot).ShouldBeEmpty("the child temp root must be cleaned");
@@ -228,7 +228,8 @@ public sealed class HostileRealChildParseTests(GeneratedHostileFixtures generate
                 $"{file}: worker working set grew by {growth} bytes (before {workingSetBefore}, after {workingSetAfter})");
 
             TestContext.Current.TestOutputHelper?.WriteLine(
-                $"{file}: pid={observation.Pid} childPeakRss={observation.PeakRssBytes} source={observation.Source} " +
+                $"{file}: childPid={observation.Pid} childPeakRss={observation.PeakRssBytes} source={observation.Source} " +
+                $"workerPid={self.Id} workerStarted={self.StartTime:O} " +
                 $"workerWsBefore={workingSetBefore} workerWsAfter={workingSetAfter} growth={growth}");
             return result;
         }

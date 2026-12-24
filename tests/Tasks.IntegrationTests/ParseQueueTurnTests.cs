@@ -70,6 +70,50 @@ public sealed partial class ParseQueueClaimTests
     }
 
     [Fact]
+    public async Task Claim_OwnParseFinishing_MovesTheOrgBackOnce_WithinCapTimesOtherOrgs()
+    {
+        const int cap = 2;
+        const int others = 3;
+        var database = await _fixture.CreateDatabaseAsync();
+        var owner = _fixture.OwnerConnectionString(database);
+        var waiting = Guid.CreateVersion7();
+        var baseTime = DateTime.UtcNow.AddDays(-1);
+        await SeedRowsAsync(owner, ParseQueueSettings.QueueName, waiting, 2, "w", baseTime);
+        for (var index = 0; index < others; index++)
+        {
+            await SeedRowsAsync(owner, ParseQueueSettings.QueueName, Guid.CreateVersion7(), 5, $"o{index}", baseTime.AddHours(1 + index));
+        }
+
+        await using var host = TasksTestHost.Start(
+            _fixture,
+            database,
+            services: services => services.AddSingleton(new ParseQueueSettings(cap)));
+
+        async Task<TaskClaim> ClaimOneAsync() =>
+            (await host.Claimer.ClaimAsync(ParseQueueSettings.QueueName, ParseTypes, batchSize: 50, Token)).ShouldHaveSingleItem();
+
+        var first = await ClaimOneAsync();
+        first.OrgId.ShouldBe(waiting);
+
+        // The never-served orgs take their turn first; then the waiting org's own parse finishes.
+        for (var index = 0; index < others; index++)
+        {
+            (await ClaimOneAsync()).OrgId.ShouldNotBe(waiting);
+        }
+
+        await TaskSql.ExecuteAsync(owner, "update public.task set state = 'done', locked_until = null where id = @id", ("id", first.Id));
+
+        var claimsOfOthers = others;
+        while ((await ClaimOneAsync()).OrgId != waiting)
+        {
+            claimsOfOthers++;
+            claimsOfOthers.ShouldBeLessThanOrEqualTo(cap * others);
+        }
+
+        claimsOfOthers.ShouldBe(cap * others, "one finished parse moves the org behind one more round, never further");
+    }
+
+    [Fact]
     public async Task Claim_MixedOutcomes_GiveTheSlotBack_NoLeakAfter200()
     {
         const int total = 200;

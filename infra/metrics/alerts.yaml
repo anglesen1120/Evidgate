@@ -63,8 +63,9 @@ rules:
 
   - id: parse-crash-rate-high
     description: >-
-      Parse attempts that ended as parse_crashed (the child died or broke the output protocol) stayed
-      above the threshold across two consecutive hourly windows.
+      artifact_parse attempts that ended as parse_crashed (the child died or broke the output protocol)
+      stayed above the threshold across two consecutive hourly windows. raw_report_parse and
+      ingest.reprocess_report do not record this metric.
     metric: evidgate_artifact_failure_total
     selection: stage="parse",reason="parse_crashed"
     statistic: sum

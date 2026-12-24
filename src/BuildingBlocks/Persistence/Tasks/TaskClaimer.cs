@@ -163,44 +163,9 @@ public sealed partial class TaskClaimer : ITaskClaimer
         var reclaim = await ReclaimAsync(connection, transaction, queue, cancellationToken).ConfigureAwait(false);
 
         var fair = _parseQueue is not null && string.Equals(queue, ParseQueueSettings.QueueName, StringComparison.Ordinal);
-
-        IEnumerable<TaskClaim> rows;
-        if (fair)
-        {
-            // The lock is its own statement so the fair claim that follows takes a snapshot after this transaction
-            // waited: the count of live leases it reads is the one the previous holder committed, not a stale one.
-            // The cap is enforced across every worker by this lock; without it two claimers both see a free slot.
-            await connection.ExecuteAsync(new CommandDefinition(
-                ParseQueueSql.AdvisoryLock,
-                new { queue },
-                transaction,
-                cancellationToken: cancellationToken)).ConfigureAwait(false);
-
-            rows = await connection.QueryAsync<TaskClaim>(new CommandDefinition(
-                ParseQueueSql.FairClaim,
-                new
-                {
-                    task_types = new TextArrayParameter(types),
-                    per_org_cap = _parseQueue!.PerOrgConcurrency,
-                    visibility_timeout = _visibilityTimeoutSeconds,
-                },
-                transaction,
-                cancellationToken: cancellationToken)).ConfigureAwait(false);
-        }
-        else
-        {
-            rows = await connection.QueryAsync<TaskClaim>(new CommandDefinition(
-                TaskQueueSql.ClaimBatch,
-                new
-                {
-                    queue,
-                    task_types = new TextArrayParameter(types),
-                    batch_size = batchSize,
-                    visibility_timeout = _visibilityTimeoutSeconds,
-                },
-                transaction,
-                cancellationToken: cancellationToken)).ConfigureAwait(false);
-        }
+        var rows = fair
+            ? await ClaimFairAsync(connection, transaction, queue, types, cancellationToken).ConfigureAwait(false)
+            : await ClaimBatchAsync(connection, transaction, queue, types, batchSize, cancellationToken).ConfigureAwait(false);
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -244,6 +209,52 @@ public sealed partial class TaskClaimer : ITaskClaimer
 
         return claimed;
     }
+
+    private async Task<IEnumerable<TaskClaim>> ClaimFairAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        string queue,
+        string[] types,
+        CancellationToken cancellationToken)
+    {
+        // The lock is its own statement so the fair claim that follows takes a snapshot after this transaction
+        // waited. The cap holds across every worker only through this lock.
+        await connection.ExecuteAsync(new CommandDefinition(
+            ParseQueueSql.AdvisoryLock,
+            new { queue },
+            transaction,
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+        return await connection.QueryAsync<TaskClaim>(new CommandDefinition(
+            ParseQueueSql.FairClaim,
+            new
+            {
+                task_types = new TextArrayParameter(types),
+                per_org_cap = _parseQueue!.PerOrgConcurrency,
+                visibility_timeout = _visibilityTimeoutSeconds,
+            },
+            transaction,
+            cancellationToken: cancellationToken)).ConfigureAwait(false);
+    }
+
+    private Task<IEnumerable<TaskClaim>> ClaimBatchAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        string queue,
+        string[] types,
+        int batchSize,
+        CancellationToken cancellationToken) =>
+        connection.QueryAsync<TaskClaim>(new CommandDefinition(
+            TaskQueueSql.ClaimBatch,
+            new
+            {
+                queue,
+                task_types = new TextArrayParameter(types),
+                batch_size = batchSize,
+                visibility_timeout = _visibilityTimeoutSeconds,
+            },
+            transaction,
+            cancellationToken: cancellationToken));
 
     /// <inheritdoc />
     public async Task<int> ReclaimExpiredAsync(string queue, CancellationToken cancellationToken = default)

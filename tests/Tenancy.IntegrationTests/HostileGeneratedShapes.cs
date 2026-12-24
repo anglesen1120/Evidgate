@@ -5,9 +5,9 @@ using System.Text;
 namespace Tenancy.IntegrationTests;
 
 /// <summary>
-/// The generated memory and nesting shapes the real child is driven with: token-dense JSON. It is never committed
-/// because its size is the attack, like <c>zipbomb.zip</c> and <c>oversized.bin</c>. Each builder writes deterministically
-/// into the class fixture's temp directory.
+/// The generated memory and nesting shapes the real child is driven with: token-dense JSON, attribute-heavy XML and
+/// nested archives. They are never committed because their size is the attack, like <c>zipbomb.zip</c> and
+/// <c>oversized.bin</c>. Each builder writes deterministically into the class fixture's temp directory.
 /// </summary>
 internal static class HostileGeneratedShapes
 {
@@ -30,7 +30,7 @@ internal static class HostileGeneratedShapes
 
     internal const int HugeAttributeValueLength = 16;
 
-    /// <summary>Measured between the 5 s and 14.6 s attribute points: enough to outlive a short wall clock.</summary>
+    /// <summary>Takes seconds to parse, so a backlog of these outlasts another org's small report.</summary>
     internal const int SlowAttributeCount = 600_000;
 
     /// <summary>More than <c>ParsingLimits.MaxDepth</c> nested elements, so the XML profile refuses by depth.</summary>
