@@ -90,11 +90,17 @@ public sealed class CompositeFkTests : HarnessTest
     /// A composite key whose corrupt row the BEFORE row trigger refuses with 23514 before the foreign key is reached:
     /// <c>manual_result_artifact_matches</c> (0179) demands an artifact row of the same org, project, run case, ready
     /// state and checksum as <c>manual_result_artifact.sha256</c>, which no row naming another org's artifact id can
-    /// satisfy. The key's composite shape is still checked structurally, and the row's own schema tests exercise the
-    /// match guard.
+    /// satisfy. <c>script_revision_guard</c> (0186) demands the row's project, script, manual case and catalogue case
+    /// equal the script it names in the same org, so a row pointing at another org's copy of any of them is refused
+    /// before the composite key; the approval membership key is not named by the guard and is generated. The keys'
+    /// composite shapes are still checked structurally, and the row's own schema tests exercise the guards.
     /// </summary>
     private static readonly HashSet<(string Table, string Constraint)> RowTriggerRefusedNotGeneratable =
-        [("public.manual_result_artifact", "manual_result_artifact_artifact_fk")];
+        [("public.manual_result_artifact", "manual_result_artifact_artifact_fk"),
+         ("public.script_revision", "script_revision_project_fk"),
+         ("public.script_revision", "script_revision_script_fk"),
+         ("public.script_revision", "script_revision_manual_case_fk"),
+         ("public.script_revision", "script_revision_test_case_fk")];
 
     private readonly ITestOutputHelper _output;
 

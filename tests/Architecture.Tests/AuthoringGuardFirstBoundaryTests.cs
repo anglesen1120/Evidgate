@@ -34,6 +34,7 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringChecklistEndpoints.CreateAsync",
         "AuthoringChecklistEndpoints.UpdateAsync",
         "AuthoringChecklistEndpoints.DeleteAsync",
+        "AuthoringGeneratedScriptEndpoints.ApproveAsync",
         "AuthoringGeneratedScriptEndpoints.ContextAsync",
         "AuthoringGeneratedScriptEndpoints.RegisterAsync",
         "AuthoringGenerationEndpoints.AcceptAsync",

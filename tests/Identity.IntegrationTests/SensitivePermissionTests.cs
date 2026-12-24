@@ -108,6 +108,8 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // tests own those rows), so the scan would see the 404. The list is scanned; its isolation cases are in the
         // isolation world.
         "/v1/projects/{p}/generated-scripts/{s}",
+        // The script content read has the same row requirement as the detail above and returns the script source.
+        "/v1/projects/{p}/generated-scripts/{s}/content",
 
         // 08.6.3-T1's kill switch read: it needs `healing:triage`, which the member this suite signs in as does not hold
         // (403 `forbidden`), and its body is modes, timestamps and a redacted system row — no secret value or secret-named
@@ -600,6 +602,8 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/manual-cases"] = $"/v1/projects/{project}/authoring/manual-cases",
             ["/v1/projects/{p}/authoring/requirements"] = $"/v1/projects/{project}/authoring/requirements",
             ["/v1/projects/{p}/generated-scripts"] = $"/v1/projects/{project}/generated-scripts",
+            // A project with no snapshot answers 200 with a null score, zero counts and no measured_at — no secret.
+            ["/v1/projects/{p}/testability"] = $"/v1/projects/{project}/testability",
             ["/v1/projects/{p}/tracker-bugs"] = $"/v1/projects/{project}/tracker-bugs?limit=1",
             ["/v1/projects/{p}/case-import-mappings"] = $"/v1/projects/{project}/case-import-mappings",
             ["/v1/projects/{p}/authoring/reports"] = $"/v1/projects/{project}/authoring/reports",

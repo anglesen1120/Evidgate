@@ -31531,732 +31531,760 @@
           <context context-type="linenumber">355</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="review.generated-scripts.testability.no-evidence" datatype="html">
+        <source>No evidence yet. Approve a case and register a script with element steps to measure a score.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.generated-scripts.testability.measured-at" datatype="html">
+        <source>Measured at</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.generated-scripts.revision.none" datatype="html">
+        <source>Not approved</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="review.generated-scripts.revision.approved" datatype="html">
+        <source>Approved revision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="review.generated-scripts.title" datatype="html">
         <source>Generated scripts</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">2</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.intro" datatype="html">
         <source>Inspect generated Playwright scripts, their evidence and pull requests.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">3</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.as-of" datatype="html">
         <source>As of</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">4</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.inventory" datatype="html">
         <source>Script inventory</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">5</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.inventory-help" datatype="html">
         <source>Select a script to inspect its binding, stability attempts and repository delivery.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">6</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.scope" datatype="html">
         <source>Illustrative · storefront-web</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">7</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.find" datatype="html">
         <source>Find script or case</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">8</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.status-filter" datatype="html">
         <source>Script status</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">9</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.pr-filter" datatype="html">
         <source>PR state</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">10</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.all-statuses" datatype="html">
         <source>All statuses</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">11</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.all-prs" datatype="html">
         <source>All pull requests</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.reset" datatype="html">
         <source>Reset</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.script" datatype="html">
         <source>Script</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.actions" datatype="html">
         <source>Actions</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.view" datatype="html">
         <source>View</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.details" datatype="html">
         <source>Script details</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.showing" datatype="html">
         <source>Showing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.sorted-by" datatype="html">
         <source>Sorted by</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.manual" datatype="html">
         <source>Manual case</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.automated" datatype="html">
         <source>Automated identity</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.status" datatype="html">
         <source>Status</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.stability" datatype="html">
         <source>Stability / build</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.pr" datatype="html">
         <source>Pull request</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.not-linked" datatype="html">
         <source>Not linked</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.active" datatype="html">
         <source>Active</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.draft" datatype="html">
         <source>Draft</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.flaky" datatype="html">
         <source>Flaky</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.merged" datatype="html">
         <source>Merged</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.open" datatype="html">
         <source>Open</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.closed" datatype="html">
         <source>Closed</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.not-created" datatype="html">
         <source>Not created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.previous" datatype="html">
         <source>Previous</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.next" datatype="html">
         <source>Next</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.count" datatype="html">
         <source>of</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.cursor" datatype="html">
         <source>scripts · no further cursor</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">53</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.customer" datatype="html">
         <source>Customer-side generation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.requires" datatype="html">
         <source>Requires an approved case, environment URL and seed test. Missing seed halts generation.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.ci" datatype="html">
         <source>CI evidence</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.local" datatype="html">
         <source>Local evidence</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.local-run" datatype="html">
         <source>run-1843 · evidgate run · Linh’s laptop</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.repository" datatype="html">
         <source>Repository delivery</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.pr-only" datatype="html">
         <source>Pull request only. No hosted execution.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.source" datatype="html">
         <source>Generated source · read-only</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.copy" datatype="html">
         <source>Copy</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.download" datatype="html">
         <source>Download</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.export-hint" datatype="html">
         <source>Copy and download are unavailable in this review.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.close" datatype="html">
         <source>Close</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.bindings" datatype="html">
         <source>Bindings by step</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.lint" datatype="html">
         <source>Locator-policy lint</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.attempts" datatype="html">
         <source>Original stability attempts and retries</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.approved" datatype="html">
         <source>Approved manual case</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.run-evidence" datatype="html">
         <source>Run / evidence</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.annotation" datatype="html">
         <source>Annotation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.not-supplied" datatype="html">
         <source>Not supplied</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.retry" datatype="html">
         <source>Retry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.reload" datatype="html">
         <source>Reload linked version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">57</context>
+          <context context-type="linenumber">74</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.clear" datatype="html">
         <source>Clear filters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.unavailable" datatype="html">
         <source>Unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.mixed-build" datatype="html">
         <source>1 green on b-317; 2 green on b-318</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.not-one-build" datatype="html">
         <source>Not 3/3 on one build</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.no-measure" datatype="html">
         <source>No measurement supplied</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.no-build" datatype="html">
         <source>Not run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.policy" datatype="html">
         <source>Prefer role, label or test id, then text, then CSS. Reject absolute XPath, nth(), force: true, skip/fixme and catch-and-ignore.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.preview" datatype="html">
         <source>Illustrative project data. Changes stay in this preview.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.locator" datatype="html">
         <source>Binding</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.step" datatype="html">
         <source>Step / action</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.rule" datatype="html">
         <source>Rule</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.result" datatype="html">
         <source>Result</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.attempt" datatype="html">
         <source>Attempt</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.build" datatype="html">
         <source>Build</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.original" datatype="html">
         <source>Original detail</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.reason" datatype="html">
         <source>Supplied reason</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">73</context>
+          <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.sign-in" datatype="html">
         <source>Sign in again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.testability" datatype="html">
         <source>Testability</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.measured" datatype="html">
         <source>Measured 2026-10-21T09:20:00Z</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.same-build" datatype="html">
         <source>3/3 green on one build</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.unbound" datatype="html">
         <source>Unbound steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">95</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.unbound-detail" datatype="html">
         <source>gs-0043 · draft</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.retained" datatype="html">
         <source>Original failure retained</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.checkout" datatype="html">
         <source>Confirm order shows the total</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">81</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.address" datatype="html">
         <source>Required delivery address</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">82</context>
+          <context context-type="linenumber">99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.discount" datatype="html">
         <source>Apply a discount code</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">83</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.stable" datatype="html">
         <source>3/3 green · b-318</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">84</context>
+          <context context-type="linenumber">101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.unbound-count" datatype="html">
         <source>2 unbound steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.retry-build" datatype="html">
         <source>1/3 green on retry · b-318</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">86</context>
+          <context context-type="linenumber">103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.open-checkout" datatype="html">
         <source>Open checkout</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.place" datatype="html">
         <source>Place order</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">105</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.confirm" datatype="html">
         <source>Confirm heading</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.fill" datatype="html">
         <source>Fill delivery address</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.apply" datatype="html">
         <source>Apply discount code</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.total" datatype="html">
         <source>Confirm total</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.bound" datatype="html">
         <source>Bound</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">93</context>
+          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.not-bound" datatype="html">
         <source>Unbound</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">111</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.no-locator" datatype="html">
         <source>No stable locator supplied.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">112</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.no-binding" datatype="html">
         <source>Locator binding not supplied.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">113</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.green" datatype="html">
         <source>Pass</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">114</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.ok" datatype="html">
         <source>No assertion failure recorded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">115</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.not-eligible" datatype="html">
         <source>Draft with unbound steps is not eligible for stability attempts.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">99</context>
+          <context context-type="linenumber">116</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.retry-ok" datatype="html">
         <source>No assertion failure on retry.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">100</context>
+          <context context-type="linenumber">117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.stale-subtotal" datatype="html">
         <source>Expected total; received stale subtotal.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">101</context>
+          <context context-type="linenumber">118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.missing-attempt" datatype="html">
         <source>Original attempt detail not supplied.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">119</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.rejected-lint" datatype="html">
         <source>Lint rejected</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">120</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.no-matches" datatype="html">
         <source>No matching scripts</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">104</context>
+          <context context-type="linenumber">121</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.no-matches-detail" datatype="html">
         <source>Clear the filters to inspect all three scripts.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">105</context>
+          <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.generated-scripts.requested-record" datatype="html">

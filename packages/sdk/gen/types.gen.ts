@@ -119,6 +119,7 @@ export type GeneratedScriptListItemDto = {
     unbound_count: number;
     not_applicable_count: number;
     lint_state: 'passed' | 'failed' | 'unavailable';
+    revision_state: ScriptRevisionState;
     created_at: string;
 };
 
@@ -136,8 +137,77 @@ export type GeneratedScriptDetailDto = {
     version: number;
     content_hash: string;
     lint_state: 'passed' | 'failed' | 'unavailable';
+    revision: ScriptRevisionSummaryDto;
     steps: Array<ScriptStepBindingDto>;
     created_at: string;
+};
+
+/**
+ * Whether an approved, immutable revision of the script exists.
+ */
+export type ScriptRevisionState = 'none' | 'approved';
+
+/**
+ * The approved revision of a script; only `state` is present while there is none.
+ */
+export type ScriptRevisionSummaryDto = {
+    state: ScriptRevisionState;
+    content_hash?: string;
+    approved_at?: string;
+    lint_state?: 'passed' | 'unavailable';
+};
+
+export type GeneratedScriptContentDto = {
+    script_id: string;
+    content_hash: string;
+    content: string;
+};
+
+/**
+ * The body of `POST /v1/projects/{p}/generated-scripts/{s}/approve`.
+ */
+export type ApproveGeneratedScriptRequest = {
+    /**
+     * The hash of the source the person read; it must equal the stored hash.
+     */
+    content_hash: string;
+};
+
+export type ApproveGeneratedScriptResponse = {
+    script_id: string;
+    revision_id: string;
+    content_hash: string;
+    lint_state: 'passed' | 'unavailable';
+    approved_by: string;
+    approved_at: string;
+};
+
+/**
+ * What the score was measured from: step counts summed over the newest script of every approved case, and the case counts.
+ */
+export type TestabilityEvidenceCountsDto = {
+    bound: number;
+    not_applicable: number;
+    unbound: number;
+    /**
+     * Cases inside the mean.
+     */
+    cases: number;
+    /**
+     * Cases with a script but no step that names an element; left out of the mean.
+     */
+    cases_without_element_steps: number;
+};
+
+export type ProjectTestabilityDto = {
+    /**
+     * Whole percent; `null` (never 0) when there is no evidence.
+     */
+    score: number | null;
+    measured_at?: string;
+    formula_version: number;
+    evidence_counts: TestabilityEvidenceCountsDto;
+    unavailable_reason?: 'no_evidence';
 };
 
 /**
@@ -6083,6 +6153,11 @@ export type GeneratedScriptStateFilter = 'draft' | 'active' | 'flaky' | 'retired
  * The manual test case the scripts were generated from.
  */
 export type GeneratedScriptCaseFilter = string;
+
+/**
+ * Only scripts with (`approved`) or without (`none`) an approved revision; any other value is 422.
+ */
+export type GeneratedScriptRevisionStateFilter = ScriptRevisionState;
 
 export type GeneratedScriptLimit = number;
 
@@ -21777,6 +21852,10 @@ export type ListGeneratedScriptsData = {
          */
         case?: string;
         /**
+         * Only scripts with (`approved`) or without (`none`) an approved revision; any other value is 422.
+         */
+        revision_state?: ScriptRevisionState;
+        /**
          * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
          */
         cursor?: string;
@@ -21939,3 +22018,172 @@ export type GetGeneratedScriptResponses = {
 };
 
 export type GetGeneratedScriptResponse = GetGeneratedScriptResponses[keyof GetGeneratedScriptResponses];
+
+export type GetGeneratedScriptContentData = {
+    body?: never;
+    path: {
+        p: string;
+        s: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/{s}/content';
+};
+
+export type GetGeneratedScriptContentErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetGeneratedScriptContentError = GetGeneratedScriptContentErrors[keyof GetGeneratedScriptContentErrors];
+
+export type GetGeneratedScriptContentResponses = {
+    /**
+     * The script source and its content hash
+     */
+    200: GeneratedScriptContentDto;
+};
+
+export type GetGeneratedScriptContentResponse = GetGeneratedScriptContentResponses[keyof GetGeneratedScriptContentResponses];
+
+export type ApproveGeneratedScriptData = {
+    body: ApproveGeneratedScriptRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         */
+        'If-Match': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        s: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/{s}/approve';
+};
+
+export type ApproveGeneratedScriptErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ApproveGeneratedScriptError = ApproveGeneratedScriptErrors[keyof ApproveGeneratedScriptErrors];
+
+export type ApproveGeneratedScriptResponses = {
+    /**
+     * The revision an earlier approval stored, unchanged
+     */
+    200: ApproveGeneratedScriptResponse;
+    /**
+     * The revision this call stored
+     */
+    201: ApproveGeneratedScriptResponse;
+};
+
+export type ApproveGeneratedScriptResponse2 = ApproveGeneratedScriptResponses[keyof ApproveGeneratedScriptResponses];
+
+export type GetProjectTestabilityData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/testability';
+};
+
+export type GetProjectTestabilityErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetProjectTestabilityError = GetProjectTestabilityErrors[keyof GetProjectTestabilityErrors];
+
+export type GetProjectTestabilityResponses = {
+    /**
+     * The latest measurement, or the no-evidence answer
+     */
+    200: ProjectTestabilityDto;
+};
+
+export type GetProjectTestabilityResponse = GetProjectTestabilityResponses[keyof GetProjectTestabilityResponses];

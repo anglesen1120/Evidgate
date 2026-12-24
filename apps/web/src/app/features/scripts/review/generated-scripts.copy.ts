@@ -1,3 +1,20 @@
+import type { ProjectTestabilityDto, ScriptRevisionState } from '@evidgate/sdk';
+
+/** The server code that says why no testability score exists yet. */
+export type TestabilityUnavailableReason = NonNullable<ProjectTestabilityDto['unavailable_reason']>;
+
+export const TESTABILITY_UNAVAILABLE_REASON_LABELS: Readonly<Record<TestabilityUnavailableReason, string>> = {
+  no_evidence: $localize`:@@review.generated-scripts.testability.no-evidence:No evidence yet. Approve a case and register a script with element steps to measure a score.`,
+};
+
+/** Goes before the instant the server measured the score at; the caller formats that instant. */
+export const TESTABILITY_MEASURED_AT_LABEL = $localize`:@@review.generated-scripts.testability.measured-at:Measured at`;
+
+export const SCRIPT_REVISION_STATE_LABELS: Readonly<Record<ScriptRevisionState, string>> = {
+  none: $localize`:@@review.generated-scripts.revision.none:Not approved`,
+  approved: $localize`:@@review.generated-scripts.revision.approved:Approved revision`,
+};
+
 export const scriptCopy = {
   title: $localize`:@@review.generated-scripts.title:Generated scripts`,
   intro: $localize`:@@review.generated-scripts.intro:Inspect generated Playwright scripts, their evidence and pull requests.`,

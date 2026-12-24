@@ -10,12 +10,13 @@ internal sealed partial class TenantRowFactory
             or ("public.release_component", "release_component_environment_revision_fk");
 
     // Nullable columns a CHECK still demands of the generated row: notification.recipient_email while the row is open
-    // (0166), an unbound script step's reason (0174), and release_component.digest, which a row without a build label
-    // must have (0176).
+    // (0166), an unbound script step's reason (0174), release_component.digest, which a row without a build label must
+    // have (0176), and project_testability_snapshot.score, which a row without unavailable_reason must have (0187).
     private static bool IsRequiredColumnByCheck(string table, string column) =>
         (table, column) is ("public.notification", "recipient_email")
             or ("public.generated_script_step", "reason")
-            or ("public.release_component", "digest");
+            or ("public.release_component", "digest")
+            or ("public.project_testability_snapshot", "score");
 
     // The pin tables hold one row per run (0145, 0163): a corrupt row whose run key is not the key under test needs a
     // run of its own, or it duplicates the valid row's (org_id, ai_run_id) key (23505) before its foreign key is
