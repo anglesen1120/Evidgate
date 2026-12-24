@@ -147,6 +147,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'rotate',
   'runs',
   'security-events',
+  'service-identities',
   'session',
   'sessions',
   'shared-report',

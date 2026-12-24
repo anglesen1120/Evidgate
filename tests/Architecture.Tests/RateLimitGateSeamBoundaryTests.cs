@@ -44,6 +44,7 @@ public sealed class RateLimitGateSeamBoundaryTests
     private static readonly string[] LimiterCallers =
     [
         "src/Evidgate.Api/Endpoints/ReportShareEndpointFilter.cs",
+        "src/Modules/Evidgate.Modules.Identity/Endpoints/AgentTokenEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/CiTokenEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/InviteTokenEndpoints.cs",
         "src/Modules/Evidgate.Modules.Identity/Endpoints/LinkEndpoints.cs",

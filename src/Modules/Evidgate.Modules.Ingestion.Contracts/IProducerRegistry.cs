@@ -144,7 +144,7 @@ public static class ProducerSlotLimits
     public const int MaxOwnerIdLength = 256;
 
     /// <summary>
-    /// The one value <c>producer_slot.stopped_by</c> accepts (migration 0195): the CLI stopped the shard at its
+    /// The one value <c>producer_slot.stopped_by</c> accepts (migration 0196): the CLI stopped the shard at its
     /// own time limit before its tests ended. A slot closed without it says nothing about why the shard stopped.
     /// </summary>
     public const string ShardTimeoutStopReason = "shard_timeout";
@@ -192,7 +192,7 @@ public sealed record ProducerSlotClosure(
 /// <param name="DeclaredLastSequence">The declared high-water mark <c>CloseSlotAsync</c> stored (T68); null while open.</param>
 /// <param name="DeclaredCount">The declared count <c>CloseSlotAsync</c> stored (T68); null while open.</param>
 /// <param name="StoppedBy">
-/// The stop reason <c>CloseSlotAsync</c> stored with the close (migration 0195); null while open or when the shard
+/// The stop reason <c>CloseSlotAsync</c> stored with the close (migration 0196); null while open or when the shard
 /// ran to its end.
 /// </param>
 public sealed record ProducerSlotView(

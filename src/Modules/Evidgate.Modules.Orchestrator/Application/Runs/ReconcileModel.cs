@@ -54,7 +54,7 @@ internal static class ReconcileMissingCodes
     /// <summary>
     /// A closed shard whose slot carries <c>stopped_by = shard_timeout</c>: the CLI stopped it at its time limit before
     /// its tests ended, so the shard cannot count as run whatever its events say. One entry per such shard, added beside
-    /// every other reason the shard names (<c>migrations/0195</c>).
+    /// every other reason the shard names (<c>migrations/0196</c>).
     /// </summary>
     public const string ShardTimeout = "shard_timeout";
 }

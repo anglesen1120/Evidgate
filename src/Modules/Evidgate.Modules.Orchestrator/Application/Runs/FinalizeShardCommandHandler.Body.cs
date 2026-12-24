@@ -140,7 +140,7 @@ internal sealed partial class FinalizeShardCommandHandler
                 [new ErrorDetail("/manifest_hash", InvalidValue)]);
         }
 
-        // Optional, closed one-token list (migration 0195): absent means the shard ran to its end; present null or any
+        // Optional, closed one-token list (migration 0196): absent means the shard ran to its end; present null or any
         // other value is refused at its pointer, never stored.
         string? stoppedBy = null;
         if (root.TryGetProperty("stopped_by", out var stoppedElement))

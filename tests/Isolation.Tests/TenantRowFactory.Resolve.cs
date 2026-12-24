@@ -318,6 +318,7 @@ internal sealed partial class TenantRowFactory
         if (table is "public.support_grant" or "public.platform_operator" or "public.invite_mail_secret"
             or "public.notification_preference" or "public.invite_mail_admission"
             or "public.script_run_pin" or "public.script_run_pending" or "public.generated_script_run"
+            or "public.agent_token_issue"
             && !values.ContainsKey(TenantFkScan.TenantKeyColumn))
         {
             values[TenantFkScan.TenantKeyColumn] = forcedId ?? Guid.CreateVersion7();
