@@ -96,6 +96,10 @@ public sealed partial class PlatformSettingsGroup
     /// <param name="awaitsSecret">
     /// The stored fields apply only once a secret has been published; until then the configuration stays in use.
     /// </param>
+    /// <param name="requiresRecentSignIn">
+    /// Every publish needs a recent sign-in, not only one that submits a secret. The publish function holds the
+    /// matching list of group names.
+    /// </param>
     public PlatformSettingsGroup(
         string name,
         int schemaVersion,
@@ -103,7 +107,8 @@ public sealed partial class PlatformSettingsGroup
         IReadOnlyDictionary<string, object> baseline,
         IReadOnlyList<PlatformSecretSlot>? secretSlots = null,
         Func<PlatformSettingsCandidate, CancellationToken, ValueTask<Error?>>? check = null,
-        bool awaitsSecret = false)
+        bool awaitsSecret = false,
+        bool requiresRecentSignIn = false)
     {
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(fields);
@@ -127,6 +132,7 @@ public sealed partial class PlatformSettingsGroup
         Baseline = baseline;
         Check = check;
         AwaitsSecret = awaitsSecret;
+        RequiresRecentSignIn = requiresRecentSignIn;
     }
 
     /// <summary>Stable group name.</summary>
@@ -149,6 +155,9 @@ public sealed partial class PlatformSettingsGroup
 
     /// <summary>Whether the stored fields are inert until a secret slot has a version.</summary>
     public bool AwaitsSecret { get; }
+
+    /// <summary>Whether every publish needs a recent sign-in.</summary>
+    public bool RequiresRecentSignIn { get; }
 
     /// <summary>The reasons <paramref name="fields"/> is not a complete, valid value set; empty when it is.</summary>
     public IReadOnlyList<ErrorDetail> Validate(JsonElement fields)

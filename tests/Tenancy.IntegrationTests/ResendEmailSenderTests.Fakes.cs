@@ -32,9 +32,11 @@ public sealed partial class ResendEmailSenderTests
             Secrets = new StubSecrets(key);
             Http = new HttpClient(Handler) { Timeout = clientTimeout ?? ResendEmailSender.RequestTimeout };
             var options = Options.Create(new NotificationOptions { EmailEnabled = enabled, From = from });
+            var resolver = new DeploymentMailSenderResolver(
+                options, Secrets, HealingLlmTestConfiguration.Host(Environments.Production));
             Sender = responseReadTimeout is { } read
-                ? new ResendEmailSender(Http, Secrets, options, Clock, read)
-                : new ResendEmailSender(Http, Secrets, options, Clock);
+                ? new ResendEmailSender(Http, resolver, options, Clock, read)
+                : new ResendEmailSender(Http, resolver, options, Clock);
         }
         public StubHandler Handler { get; }
         public StubSecrets Secrets { get; }
@@ -42,6 +44,28 @@ public sealed partial class ResendEmailSenderTests
         public HttpClient Http { get; }
         public ResendEmailSender Sender { get; }
         public void Dispose() => Http.Dispose();
+    }
+
+    private sealed class FixedResolver(MailSenderResolution resolution) : IMailSenderResolver
+    {
+        public Guid? LastPinned { get; private set; }
+
+        public ValueTask<MailSenderResolution> ResolveAsync(Guid? pinnedRevision, CancellationToken cancellationToken)
+        {
+            LastPinned = pinnedRevision;
+            return ValueTask.FromResult(resolution);
+        }
+
+        public ValueTask<bool> IsConfiguredAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult(resolution.Binding is not null);
+    }
+
+    private sealed class NullResolver : IMailSenderResolver
+    {
+        public ValueTask<MailSenderResolution> ResolveAsync(Guid? pinnedRevision, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(MailSenderResolution.Refused("provider_not_configured"));
+
+        public ValueTask<bool> IsConfiguredAsync(CancellationToken cancellationToken) => ValueTask.FromResult(false);
     }
 
     private sealed class StubHandler(Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond)
