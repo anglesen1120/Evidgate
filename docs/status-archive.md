@@ -2443,3 +2443,9 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | Title | Detail | Receiver |
 |---|---|---|
 | Frozen manual evidence counts in no release decision yet (13.10.2-T5, S765) | Close writes `manual_evidence_revision` and wakes release aggregation, which reads no manual input. The revision has no `.Contracts` reader and no HTTP read; the close receipt carries only its id and hash. The component-set hash it pins comes from `IReleaseComponentSetReader` / `ReleaseComponentSet.Hash`, which aggregation must call to recompute, never re-implement. | receiver: 07.5.5-T3 |
+
+## Carried rows closed by S775 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Onboarding step 4 renders a not-available-yet panel (09.2.1-T1 hand-over, S71; step 3 built by 09.2.1-T3, S772) | `features/onboarding/shell/step-pending.component.ts` still stands in for step 4 (report comparison). | receiver: 09.2.1-T4 |

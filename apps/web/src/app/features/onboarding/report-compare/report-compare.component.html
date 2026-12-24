@@ -1,0 +1,230 @@
+<div
+  #root
+  tabindex="-1"
+  class="grid min-w-0 gap-(--eg-space-5) text-(length:--eg-text-sm) focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset) [&_p]:m-0"
+  data-testid="onboarding-report-compare"
+  (focusin)="rememberFocus($event)"
+>
+  <p class="sr-only" role="status" data-testid="onboarding-compare-announcement">
+    {{ announcement() }}
+  </p>
+
+  @if (store.phase() === 'loading') {
+    <app-loading-pattern [label]="copy.loading" [announceProgress]="false" />
+  } @else if (store.phase() === 'failed') {
+    @if (store.loadError(); as error) {
+      <app-report-failure
+        [error]="error"
+        [waiting]="store.waiting()"
+        (retry)="store.checkNow()"
+        data-testid="onboarding-compare-failure"
+      />
+    }
+  } @else {
+    @if (stepState() === 'reports') {
+      <section
+        hlmCard
+        class="min-w-0 gap-(--eg-space-4) p-(--eg-space-5) shadow-none"
+        aria-labelledby="onboarding-compare-reports-title"
+        data-testid="onboarding-compare-reports"
+      >
+        <h3 hlmCardTitle [size]="subsectionSize" id="onboarding-compare-reports-title" class="m-0">
+          {{ copy.reportsTitle }}
+        </h3>
+        @if (choices().length > 1) {
+          <div class="grid min-w-0 gap-(--eg-space-2)">
+            <label class="font-medium" [for]="selectId">{{ copy.reportSelect }}</label>
+            <hlm-select
+              [value]="store.selectedId()"
+              [itemToString]="choiceLabel"
+              (valueChange)="choose($event)"
+            >
+              <hlm-select-trigger
+                class="min-h-(--eg-control-touch) w-full max-w-xl"
+                [buttonId]="selectId"
+              >
+                <hlm-select-value />
+              </hlm-select-trigger>
+              <hlm-select-content
+                *hlmSelectPortal
+                class="overflow-y-hidden [&>[role=listbox]]:min-h-0 [&>[role=listbox]]:overflow-y-auto"
+                [aria-label]="copy.reportSelect"
+              >
+                @for (choice of choices(); track choice.id) {
+                  <hlm-select-item [value]="choice.id">
+                    <bdi class="wrap-anywhere">{{ choice.label }}</bdi>
+                  </hlm-select-item>
+                }
+              </hlm-select-content>
+            </hlm-select>
+          </div>
+        }
+        @if (store.selected(); as report) {
+          <dl
+            class="m-0 grid min-w-0 gap-(--eg-space-3) sm:grid-cols-3 [&>div]:min-w-0 [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:text-xs [&_dt]:text-muted-foreground"
+            data-testid="onboarding-compare-report-facts"
+          >
+            <div>
+              <dt>{{ copy.producer }}</dt>
+              <dd>
+                <bdi class="font-mono">{{ display(report.producer_kind) }}</bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ copy.parser }}</dt>
+              <dd>
+                @if (report.parser_id; as parser) {
+                  <bdi class="font-mono"
+                    >{{ display(parser) }} {{ display(report.parser_version ?? '') }}</bdi
+                  >
+                } @else {
+                  {{ copy.noParser }}
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>{{ copy.received }}</dt>
+              <dd>{{ received() }}</dd>
+            </div>
+          </dl>
+          @if (report.reprocessed) {
+            <p class="text-muted-foreground">{{ copy.reprocessed }}</p>
+          }
+          <app-report-download [artifactId]="report.raw_report_artifact_id" />
+        }
+        @if (store.reportsError(); as error) {
+          <p class="text-(--eg-danger-fg)" role="alert">{{ error.message }}</p>
+        }
+        @if (store.reportsCapped()) {
+          <p class="text-muted-foreground">{{ copy.reportsCapped }}</p>
+        }
+        @if (store.reportsCursor() !== null) {
+          <button
+            type="button"
+            hlmBtn
+            [variant]="'outline'"
+            class="h-auto min-h-(--eg-control-touch) max-w-full justify-self-start whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+            [attr.aria-disabled]="store.loadingReports() || store.waiting()"
+            [attr.aria-busy]="store.loadingReports()"
+            (click)="store.loadMoreReports()"
+            data-testid="onboarding-compare-more-reports"
+          >
+            {{ store.loadingReports() ? copy.loadingMoreReports : copy.moreReports }}
+          </button>
+        }
+      </section>
+
+      @if (store.comparison(); as comparison) {
+        @if (comparison.body; as body) {
+          <app-report-comparison
+            [orgId]="orgId()"
+            [projectId]="projectId()"
+            [body]="body"
+            [state]="comparison"
+            [waiting]="store.waiting()"
+            (loadMore)="store.loadMoreCases()"
+          />
+        } @else if (comparison.status === 'error' && comparison.error) {
+          <app-report-failure
+            [error]="comparison.error"
+            [waiting]="store.waiting()"
+            (retry)="store.retryComparison()"
+          />
+        } @else {
+          <app-loading-pattern [label]="copy.loadingComparison" [announceProgress]="false" />
+        }
+      }
+    } @else {
+      <section
+        hlmCard
+        class="min-w-0 gap-(--eg-space-3) p-(--eg-space-5) shadow-none"
+        aria-labelledby="onboarding-compare-empty-title"
+        data-testid="onboarding-compare-empty"
+        [attr.data-state]="stepState()"
+      >
+        <h3 hlmCardTitle [size]="subsectionSize" id="onboarding-compare-empty-title" class="m-0">
+          @switch (stepState()) {
+            @case ('no-run') {
+              {{ copy.noRunTitle }}
+            }
+            @case ('waiting') {
+              {{ copy.waitingTitle }}
+            }
+            @default {
+              {{ copy.noReportTitle }}
+            }
+          }
+        </h3>
+        <p class="max-w-prose">
+          @switch (stepState()) {
+            @case ('no-run') {
+              {{ copy.noRun }}
+            }
+            @case ('waiting') {
+              {{ copy.waiting }}
+            }
+            @default {
+              {{ copy.noReport }}
+            }
+          }
+        </p>
+      </section>
+    }
+
+    @if (store.run(); as run) {
+      <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+        <span class="text-xs text-muted-foreground">{{ copy.runId }}</span>
+        <bdi class="min-w-0 font-mono text-xs wrap-anywhere">{{ run.run_id }}</bdi>
+        <app-copy-value-button [value]="run.run_id" [label]="copy.runId" [iconOnly]="true" />
+        @if (runLink(); as link) {
+          <a
+            hlmBtn
+            [variant]="'outline'"
+            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+            [routerLink]="link"
+            data-testid="onboarding-compare-open-run"
+            >{{ copy.openRun }}</a
+          >
+        }
+      </div>
+    }
+    @if (store.pollError(); as error) {
+      <div
+        hlmAlert
+        role="note"
+        class="grid min-w-0 gap-(--eg-space-1) border-(--eg-danger-fg) bg-(--eg-danger-bg) text-(--eg-text)"
+        data-testid="onboarding-compare-poll-error"
+      >
+        <p>{{ copy.pollFailed }}</p>
+        @if (error.requestId) {
+          <p class="text-xs">
+            {{ copy.requestId }}: <bdi class="font-mono wrap-anywhere">{{ error.requestId }}</bdi>
+          </p>
+        }
+      </div>
+    }
+    @if (!store.settled() && !store.stopped() && !checking()) {
+      <p class="text-xs text-muted-foreground" data-testid="onboarding-compare-checking">
+        {{ copy.checking }}
+      </p>
+    } @else if (store.stopped() || checking()) {
+      <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+        <p class="min-w-0 flex-1 text-muted-foreground">
+          {{ store.stopped() ? copy.stopped : copy.checking }}
+        </p>
+        <button
+          type="button"
+          hlmBtn
+          [variant]="'outline'"
+          class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+          [attr.aria-disabled]="store.waiting() || checking()"
+          [attr.aria-busy]="checking()"
+          (click)="store.checkNow()"
+          data-testid="onboarding-compare-check"
+        >
+          {{ checking() ? copy.checkingNow : copy.checkNow }}
+        </button>
+      </div>
+    }
+  }
+</div>
