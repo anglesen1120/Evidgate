@@ -112,6 +112,7 @@ describe('RunDetailPage evidence and decision tabs', () => {
     loadTranslations({
       'runs.detail.decision-tab-compact': 'Quyết định',
       'runs.decision.title': 'Quyết định trực tiếp mới nhất',
+      'shared.run.decision.title': 'Quyết định trực tiếp mới nhất',
     });
     const { decision, root } = await open('decision');
     expect(decision.textContent?.trim()).toBe('Quyết định');

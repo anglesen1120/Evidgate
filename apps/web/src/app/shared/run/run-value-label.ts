@@ -1,6 +1,6 @@
 import { escapeFormatChars } from '../ui/values/ref-name-display';
 
-export const RUN_DETAIL_NOT_PROVIDED = $localize`:@@runs.detail.not-provided:Not provided`;
+export const RUN_DETAIL_NOT_PROVIDED = $localize`:@@shared.run.not-provided:Not provided`;
 
 export type RunValueKind = 'purpose' | 'attempt' | 'identity' | 'producer' | 'decision' | 'mode';
 
@@ -8,37 +8,37 @@ export type RunValueKind = 'purpose' | 'attempt' | 'identity' | 'producer' | 'de
 export function runValueLabel(kind: RunValueKind, value: string): string {
   switch (`${kind}:${value}`) {
     case 'purpose:regular':
-      return $localize`:@@runs.value.purpose-regular:Regular run`;
+      return $localize`:@@shared.run.value.purpose-regular:Regular run`;
     case 'purpose:replay':
-      return $localize`:@@runs.value.purpose-replay:Replay`;
+      return $localize`:@@shared.run.value.purpose-replay:Replay`;
     case 'attempt:passed':
-      return $localize`:@@runs.value.status-passed:Passed`;
+      return $localize`:@@shared.run.value.status-passed:Passed`;
     case 'attempt:failed':
-      return $localize`:@@runs.value.status-failed:Failed`;
+      return $localize`:@@shared.run.value.status-failed:Failed`;
     case 'attempt:skipped':
-      return $localize`:@@runs.value.status-skipped:Skipped`;
+      return $localize`:@@shared.run.value.status-skipped:Skipped`;
     case 'attempt:timed_out':
-      return $localize`:@@runs.value.status-timed-out:Timed out`;
+      return $localize`:@@shared.run.value.status-timed-out:Timed out`;
     case 'attempt:error':
-      return $localize`:@@runs.value.status-error:Error`;
+      return $localize`:@@shared.run.value.status-error:Error`;
     case 'attempt:blocked':
-      return $localize`:@@runs.value.status-blocked:Blocked`;
+      return $localize`:@@shared.run.value.status-blocked:Blocked`;
     case 'identity:bound':
-      return $localize`:@@runs.value.identity-bound:Bound`;
+      return $localize`:@@shared.run.value.identity-bound:Bound`;
     case 'identity:unbound':
-      return $localize`:@@runs.value.identity-unbound:Unbound`;
+      return $localize`:@@shared.run.value.identity-unbound:Unbound`;
     case 'producer:open':
-      return $localize`:@@runs.value.producer-open:Open`;
+      return $localize`:@@shared.run.value.producer-open:Open`;
     case 'producer:finalized':
-      return $localize`:@@runs.value.producer-finalized:Finalized`;
+      return $localize`:@@shared.run.value.producer-finalized:Finalized`;
     case 'decision:evaluated':
-      return $localize`:@@runs.value.decision-evaluated:Evaluated`;
+      return $localize`:@@shared.run.value.decision-evaluated:Evaluated`;
     case 'decision:pending':
-      return $localize`:@@runs.value.decision-pending:Not evaluated`;
+      return $localize`:@@shared.run.value.decision-pending:Not evaluated`;
     case 'decision:unavailable':
-      return $localize`:@@runs.value.decision-unavailable:Unavailable`;
+      return $localize`:@@shared.run.value.decision-unavailable:Unavailable`;
     case 'mode:live':
-      return $localize`:@@runs.value.decision-live:Live evaluation`;
+      return $localize`:@@shared.run.value.decision-live:Live evaluation`;
     default:
       return escapeFormatChars(value);
   }

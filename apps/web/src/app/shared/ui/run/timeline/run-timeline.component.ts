@@ -69,22 +69,22 @@ export class RunTimelineComponent {
   };
 
   protected readonly statusLabels: Readonly<Record<TimelineStepStatus, string>> = {
-    reached: $localize`:@@runs.detail.timeline.reached:Reached`,
-    current: $localize`:@@runs.detail.timeline.current:Current step`,
-    upcoming: $localize`:@@runs.detail.timeline.upcoming:Not reached yet`,
-    'not-reached': $localize`:@@runs.detail.timeline.not-reached:Not reached`,
-    unrecorded: $localize`:@@runs.detail.timeline.unrecorded:Not recorded`,
+    reached: $localize`:@@shared.run.timeline.reached:Reached`,
+    current: $localize`:@@shared.run.timeline.current:Current step`,
+    upcoming: $localize`:@@shared.run.timeline.upcoming:Not reached yet`,
+    'not-reached': $localize`:@@shared.run.timeline.not-reached:Not reached`,
+    unrecorded: $localize`:@@shared.run.timeline.unrecorded:Not recorded`,
   };
 
   protected readonly copy = {
-    title: $localize`:@@runs.detail.timeline:Run state timeline`,
+    title: $localize`:@@shared.run.timeline:Run state timeline`,
     notProvided: RUN_DETAIL_NOT_PROVIDED,
-    historyUnavailable: $localize`:@@runs.detail.timeline.history-unavailable:History unavailable for this run`,
-    historyEmpty: $localize`:@@runs.detail.timeline.history-empty:No state changes recorded yet`,
-    elapsed: $localize`:@@runs.detail.timeline.since-previous:Since the previous transition:`,
-    afterCancelNote: $localize`:@@runs.detail.timeline.after-cancel-note:Events that arrive after cancel are kept as evidence and never complete the run.`,
-    afterCancelEvents: $localize`:@@runs.detail.timeline.after-cancel-events:After-cancel events`,
-    afterCancelNone: $localize`:@@runs.detail.timeline.after-cancel-none:No events after cancel`,
+    historyUnavailable: $localize`:@@shared.run.timeline.history-unavailable:History unavailable for this run`,
+    historyEmpty: $localize`:@@shared.run.timeline.history-empty:No state changes recorded yet`,
+    elapsed: $localize`:@@shared.run.timeline.since-previous:Since the previous transition:`,
+    afterCancelNote: $localize`:@@shared.run.timeline.after-cancel-note:Events that arrive after cancel are kept as evidence and never complete the run.`,
+    afterCancelEvents: $localize`:@@shared.run.timeline.after-cancel-events:After-cancel events`,
+    afterCancelNone: $localize`:@@shared.run.timeline.after-cancel-none:No events after cancel`,
   };
 
   protected readonly afterCancelLabel = computed(() => {
@@ -92,9 +92,9 @@ export class RunTimelineComponent {
     if (count === null) return null;
     if (count <= 0) return this.copy.afterCancelNone;
     if (count === 1) {
-      return $localize`:@@runs.detail.timeline.after-cancel-one:1 event arrived after cancel (informational)`;
+      return $localize`:@@shared.run.timeline.after-cancel-one:1 event arrived after cancel (informational)`;
     }
-    return $localize`:@@runs.detail.timeline.after-cancel-count:${count}:count: events arrived after cancel (informational)`;
+    return $localize`:@@shared.run.timeline.after-cancel-count:${count}:count: events arrived after cancel (informational)`;
   });
 
   protected stepLabel(state: RunState): string {

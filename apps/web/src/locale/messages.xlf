@@ -26505,354 +26505,6 @@
           <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="runs.detail.attempts.inspector" datatype="html">
-        <source>Attempt details</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.execution" datatype="html">
-        <source>Execution</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">68</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">168</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.attempt" datatype="html">
-        <source>Attempt</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">69</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">169</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.raw" datatype="html">
-        <source>Raw status</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">70</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">170</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.normalised" datatype="html">
-        <source>Normalised status</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">71</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">171</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.retry-chain" datatype="html">
-        <source>Retry chain on this page</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">72</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.pre-healing" datatype="html">
-        <source>Pre-healing failure</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">73</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.candidate" datatype="html">
-        <source>Healing candidate</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">74</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.shadow" datatype="html">
-        <source>Shadow evaluation</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">75</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.official" datatype="html">
-        <source>Official evaluation</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempt-inspector.dialog.ts</context>
-          <context context-type="linenumber">76</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.view" datatype="html">
-        <source>View attempt <x id="number" equiv-text="attempt.attemptNo"/>: <x id="execution" equiv-text="this.display(attempt.executionKey)"/></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">160</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.title" datatype="html">
-        <source>Attempts</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">165</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">254</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.scroll-region" datatype="html">
-        <source>Attempts table</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">166</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.server-order" datatype="html">
-        <source>Server order: execution key ascending, then attempt number ascending.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">167</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.duration" datatype="html">
-        <source>Duration</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">172</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.artifacts" datatype="html">
-        <source>Artifacts</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">173</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.healing-candidates" datatype="html">
-        <source>Healing candidates</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">174</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.page-loading" datatype="html">
-        <source>Loading attempts page</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">176</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.page-loaded" datatype="html">
-        <source>Attempts page loaded</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">177</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.empty" datatype="html">
-        <source>No attempts recorded</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">178</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.attempts.actions" datatype="html">
-        <source>Actions</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/attempts/attempts-table.component.ts</context>
-          <context context-type="linenumber">179</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.title" datatype="html">
-        <source>Latest live decision</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">74</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">250</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.evidence-completeness" datatype="html">
-        <source>Evidence completeness</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">75</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-header.component.ts</context>
-          <context context-type="linenumber">86</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.test-outcome" datatype="html">
-        <source>Test outcome</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">76</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-header.component.ts</context>
-          <context context-type="linenumber">87</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.stored-decision" datatype="html">
-        <source>Stored run decision</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">77</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-header.component.ts</context>
-          <context context-type="linenumber">88</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.loading" datatype="html">
-        <source>Loading live decision</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">78</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-header.component.ts</context>
-          <context context-type="linenumber">90</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.updating" datatype="html">
-        <source>Updating decision</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">79</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.pending-description" datatype="html">
-        <source>No live evaluation is available yet.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">80</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.unavailable" datatype="html">
-        <source>Live decision unavailable</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">81</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.refresh-failed" datatype="html">
-        <source>Decision refresh failed. Previously loaded decision retained.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">82</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.shadow-ignored" datatype="html">
-        <source>Shadow evaluation ignored</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">83</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.shadow-description" datatype="html">
-        <source>A shadow evaluation does not replace the live decision.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">84</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reasons-title" datatype="html">
-        <source>Decision reasons</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">85</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.no-reasons" datatype="html">
-        <source>No decision reasons reported</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">86</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.status" datatype="html">
-        <source>Evaluation status</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">87</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.evidence-revision" datatype="html">
-        <source>Decision evidence revision</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">88</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.evaluation-id" datatype="html">
-        <source>Evaluation ID</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">89</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.policy-hash" datatype="html">
-        <source>Policy hash</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">90</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.manifest-hash" datatype="html">
-        <source>Manifest hash</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">91</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.evaluator-version" datatype="html">
-        <source>Evaluator version</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">92</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.mode" datatype="html">
-        <source>Evaluation mode</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">93</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.revision-mismatch" datatype="html">
-        <source>This decision was evaluated at evidence revision <x id="DECISION" equiv-text="decisionRevision"/> while the selected evidence revision is <x id="SELECTED" equiv-text="selectedRevision"/>.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">95</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.view-evidence" datatype="html">
-        <source>View decision evidence</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">96</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.updated-announcement" datatype="html">
-        <source>Live decision updated for evidence revision <x id="REVISION" equiv-text="revision"/></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/decision/decision-view.component.ts</context>
-          <context context-type="linenumber">163</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="runs.evidence.title" datatype="html">
         <source>Evidence</source>
         <context-group purpose="location">
@@ -26861,7 +26513,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">249</context>
+          <context context-type="linenumber">252</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.evidence.loading" datatype="html">
@@ -26960,7 +26612,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">207</context>
+          <context context-type="linenumber">210</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.evidence.newer-description" datatype="html">
@@ -27264,139 +26916,6 @@
           <context context-type="linenumber">266</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="runs.evidence.reason.missing-shard" datatype="html">
-        <source>Shard evidence is missing.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">7</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.evidence.reason.count-mismatch" datatype="html">
-        <source>Collected and expected counts do not match.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">9</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.evidence.reason.artifact-missing" datatype="html">
-        <source>A required artifact is missing.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">11</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.evidence.reason.build-mismatch" datatype="html">
-        <source>The reported build does not match the manifest.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">13</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.evidence.reason.unknown-status" datatype="html">
-        <source>A reported result status is not recognized.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.evidence.reason.setup-error" datatype="html">
-        <source>Test setup reported an error.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">17</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.evidence.reason.stale-epoch" datatype="html">
-        <source>Evidence belongs to a stale producer epoch.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.evidence.reason.missing-result" datatype="html">
-        <source>An expected test result is missing.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">21</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.scope-build-policy-pinned" datatype="html">
-        <source>The pinned scope, build and policy passed evaluation.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">30</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.required-assertion-failed" datatype="html">
-        <source>A required assertion failed.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">32</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.stale-epoch-only" datatype="html">
-        <source>Only evidence from stale producer epochs was received.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">34</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.expected-count-zero" datatype="html">
-        <source>The required scope expects no tests, and the policy does not allow an empty suite.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">36</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.empty-suite-allowed" datatype="html">
-        <source>The suite is empty, as permitted by the policy.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">38</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.critical-not-executed" datatype="html">
-        <source>A test required by the policy was skipped or blocked.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">40</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.unknown-required-artifact-kind" datatype="html">
-        <source>The policy requires an unrecognized artifact kind.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">42</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.flaky-budget-exceeded" datatype="html">
-        <source>Non-critical retry changes exceeded the policy&apos;s flaky-test budget.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">44</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.advisory-only-run" datatype="html">
-        <source>This fork run is advisory only and cannot produce a passing decision.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">46</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.subset-rerun" datatype="html">
-        <source>This rerun re-executed only part of the plan and cannot produce a passing decision.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">48</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.decision.reason.suite-not-covered" datatype="html">
-        <source>This run did not plan every case and variant its suite requires, and the policy demands the whole suite, so it cannot produce a passing decision. Run the whole suite.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/reason-explanation.ts</context>
-          <context context-type="linenumber">50</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="runs.detail.release.title" datatype="html">
         <source>Release</source>
         <context-group purpose="location">
@@ -27645,28 +27164,28 @@
         <source>Version <x id="version" equiv-text="version"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">190</context>
+          <context context-type="linenumber">193</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.evidence.announcement-selected" datatype="html">
         <source>Viewing evidence revision <x id="SELECTED" equiv-text="state.selected"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">238</context>
+          <context context-type="linenumber">241</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.evidence.announcement-newer" datatype="html">
         <source>Viewing evidence revision <x id="SELECTED" equiv-text="state.selected"/>. Newer revision <x id="NEWER" equiv-text="state.newer"/> is available.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">239</context>
+          <context context-type="linenumber">242</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.title" datatype="html">
         <source>Run detail</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">246</context>
+          <context context-type="linenumber">249</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/list/run-list-table.component.ts</context>
@@ -27677,28 +27196,42 @@
         <source>Run sections</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">247</context>
+          <context context-type="linenumber">250</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.back" datatype="html">
         <source>Back to runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">248</context>
+          <context context-type="linenumber">251</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="runs.decision.title" datatype="html">
+        <source>Latest live decision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
+          <context context-type="linenumber">253</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.decision-tab-compact" datatype="html">
         <source>Live decision</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">251</context>
+          <context context-type="linenumber">254</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="runs.detail.attempts.title" datatype="html">
+        <source>Attempts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
+          <context context-type="linenumber">257</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.context-tab" datatype="html">
         <source>Context</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-detail.page.ts</context>
-          <context context-type="linenumber">257</context>
+          <context context-type="linenumber">260</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.id" datatype="html">
@@ -27743,330 +27276,39 @@
           <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="runs.detail.evidence-completeness" datatype="html">
+        <source>Evidence completeness</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/detail/run-header.component.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="runs.detail.test-outcome" datatype="html">
+        <source>Test outcome</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/detail/run-header.component.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="runs.detail.stored-decision" datatype="html">
+        <source>Stored run decision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/detail/run-header.component.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="runs.value.decision-unavailable" datatype="html">
         <source>Unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-header.component.ts</context>
           <context context-type="linenumber">89</context>
         </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">39</context>
-        </context-group>
       </trans-unit>
-      <trans-unit id="runs.detail.not-provided" datatype="html">
-        <source>Not provided</source>
+      <trans-unit id="runs.decision.loading" datatype="html">
+        <source>Loading live decision</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">3</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.purpose-regular" datatype="html">
-        <source>Regular run</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">11</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.purpose-replay" datatype="html">
-        <source>Replay</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">13</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.status-passed" datatype="html">
-        <source>Passed</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.status-failed" datatype="html">
-        <source>Failed</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">17</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.status-skipped" datatype="html">
-        <source>Skipped</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.status-timed-out" datatype="html">
-        <source>Timed out</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">21</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.status-error" datatype="html">
-        <source>Error</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">23</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.status-blocked" datatype="html">
-        <source>Blocked</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">25</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.identity-bound" datatype="html">
-        <source>Bound</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">27</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.identity-unbound" datatype="html">
-        <source>Unbound</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">29</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.producer-open" datatype="html">
-        <source>Open</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">31</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.producer-finalized" datatype="html">
-        <source>Finalized</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">33</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.decision-evaluated" datatype="html">
-        <source>Evaluated</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">35</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.decision-pending" datatype="html">
-        <source>Not evaluated</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">37</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.value.decision-live" datatype="html">
-        <source>Live evaluation</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/run-value-label.ts</context>
-          <context context-type="linenumber">41</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.run-state.created" datatype="html">
-        <source>Created</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">61</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
-          <context context-type="linenumber">127</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
-          <context context-type="linenumber">18</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.run-state.queued" datatype="html">
-        <source>Queued</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">62</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
-          <context context-type="linenumber">128</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.run-state.running" datatype="html">
-        <source>Running</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">63</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
-          <context context-type="linenumber">129</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
-          <context context-type="linenumber">20</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.run-state.collecting" datatype="html">
-        <source>Collecting</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">64</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
-          <context context-type="linenumber">130</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
-          <context context-type="linenumber">21</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.run-state.complete" datatype="html">
-        <source>Complete</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">65</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
-          <context context-type="linenumber">131</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
-          <context context-type="linenumber">22</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.run-state.incomplete" datatype="html">
-        <source>Incomplete</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">66</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
-          <context context-type="linenumber">132</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
-          <context context-type="linenumber">23</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="shared.run-state.canceled" datatype="html">
-        <source>Canceled</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">67</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
-          <context context-type="linenumber">133</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
-          <context context-type="linenumber">24</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.reached" datatype="html">
-        <source>Reached</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">71</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.current" datatype="html">
-        <source>Current step</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">72</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.upcoming" datatype="html">
-        <source>Not reached yet</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">73</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.not-reached" datatype="html">
-        <source>Not reached</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">74</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.unrecorded" datatype="html">
-        <source>Not recorded</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">75</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline" datatype="html">
-        <source>Run state timeline</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">79</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.history-unavailable" datatype="html">
-        <source>History unavailable for this run</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">81</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.history-empty" datatype="html">
-        <source>No state changes recorded yet</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">82</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.since-previous" datatype="html">
-        <source>Since the previous transition:</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">83</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.after-cancel-note" datatype="html">
-        <source>Events that arrive after cancel are kept as evidence and never complete the run.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">84</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.after-cancel-events" datatype="html">
-        <source>After-cancel events</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">85</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.after-cancel-none" datatype="html">
-        <source>No events after cancel</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">86</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.after-cancel-one" datatype="html">
-        <source>1 event arrived after cancel (informational)</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">94</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="runs.detail.timeline.after-cancel-count" datatype="html">
-        <source><x id="count" equiv-text="count"/> events arrived after cancel (informational)</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/runs/detail/timeline/run-timeline.component.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="sourcefile">src/app/features/runs/detail/run-header.component.ts</context>
+          <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.list.view-run" datatype="html">
@@ -28319,6 +27561,111 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
           <context context-type="linenumber">125</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run-state.created" datatype="html">
+        <source>Created</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run-state.queued" datatype="html">
+        <source>Queued</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run-state.running" datatype="html">
+        <source>Running</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">129</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run-state.collecting" datatype="html">
+        <source>Collecting</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">130</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run-state.complete" datatype="html">
+        <source>Complete</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run-state.incomplete" datatype="html">
+        <source>Incomplete</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">132</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run-state.canceled" datatype="html">
+        <source>Canceled</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">133</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/chips/run-state-pill.component.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.list.filter-toggle" datatype="html">
@@ -39111,6 +38458,258 @@
           <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="shared.run.evidence.reason.missing-shard" datatype="html">
+        <source>Shard evidence is missing.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.evidence.reason.count-mismatch" datatype="html">
+        <source>Collected and expected counts do not match.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.evidence.reason.artifact-missing" datatype="html">
+        <source>A required artifact is missing.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.evidence.reason.build-mismatch" datatype="html">
+        <source>The reported build does not match the manifest.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.evidence.reason.unknown-status" datatype="html">
+        <source>A reported result status is not recognized.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.evidence.reason.setup-error" datatype="html">
+        <source>Test setup reported an error.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.evidence.reason.stale-epoch" datatype="html">
+        <source>Evidence belongs to a stale producer epoch.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.evidence.reason.missing-result" datatype="html">
+        <source>An expected test result is missing.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.scope-build-policy-pinned" datatype="html">
+        <source>The pinned scope, build and policy passed evaluation.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.required-assertion-failed" datatype="html">
+        <source>A required assertion failed.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.stale-epoch-only" datatype="html">
+        <source>Only evidence from stale producer epochs was received.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.expected-count-zero" datatype="html">
+        <source>The required scope expects no tests, and the policy does not allow an empty suite.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.empty-suite-allowed" datatype="html">
+        <source>The suite is empty, as permitted by the policy.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.critical-not-executed" datatype="html">
+        <source>A test required by the policy was skipped or blocked.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.unknown-required-artifact-kind" datatype="html">
+        <source>The policy requires an unrecognized artifact kind.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.flaky-budget-exceeded" datatype="html">
+        <source>Non-critical retry changes exceeded the policy&apos;s flaky-test budget.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.advisory-only-run" datatype="html">
+        <source>This fork run is advisory only and cannot produce a passing decision.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.subset-rerun" datatype="html">
+        <source>This rerun re-executed only part of the plan and cannot produce a passing decision.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reason.suite-not-covered" datatype="html">
+        <source>This run did not plan every case and variant its suite requires, and the policy demands the whole suite, so it cannot produce a passing decision. Run the whole suite.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/reason-explanation.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.not-provided" datatype="html">
+        <source>Not provided</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.purpose-regular" datatype="html">
+        <source>Regular run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.purpose-replay" datatype="html">
+        <source>Replay</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.status-passed" datatype="html">
+        <source>Passed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.status-failed" datatype="html">
+        <source>Failed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.status-skipped" datatype="html">
+        <source>Skipped</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.status-timed-out" datatype="html">
+        <source>Timed out</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.status-error" datatype="html">
+        <source>Error</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.status-blocked" datatype="html">
+        <source>Blocked</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.identity-bound" datatype="html">
+        <source>Bound</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.identity-unbound" datatype="html">
+        <source>Unbound</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.producer-open" datatype="html">
+        <source>Open</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.producer-finalized" datatype="html">
+        <source>Finalized</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.decision-evaluated" datatype="html">
+        <source>Evaluated</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.decision-pending" datatype="html">
+        <source>Not evaluated</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.decision-unavailable" datatype="html">
+        <source>Unavailable</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.value.decision-live" datatype="html">
+        <source>Live evaluation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run/run-value-label.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="shared.values.utc" datatype="html">
         <source>UTC</source>
         <context-group purpose="location">
@@ -42462,6 +42061,428 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/report-document/report-document.copy.ts</context>
           <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.inspector" datatype="html">
+        <source>Attempt details</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.execution" datatype="html">
+        <source>Execution</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">162</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.attempt" datatype="html">
+        <source>Attempt</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">163</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.raw" datatype="html">
+        <source>Raw status</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">164</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.normalised" datatype="html">
+        <source>Normalised status</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">165</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.retry-chain" datatype="html">
+        <source>Retry chain on this page</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.pre-healing" datatype="html">
+        <source>Pre-healing failure</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.candidate" datatype="html">
+        <source>Healing candidate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.shadow" datatype="html">
+        <source>Shadow evaluation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.official" datatype="html">
+        <source>Official evaluation</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.view" datatype="html">
+        <source>View attempt <x id="number" equiv-text="attempt.attemptNo"/>: <x id="execution" equiv-text="this.display(attempt.executionKey)"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">154</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.title" datatype="html">
+        <source>Attempts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.scroll-region" datatype="html">
+        <source>Attempts table</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">160</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.server-order" datatype="html">
+        <source>Server order: execution key ascending, then attempt number ascending.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.duration" datatype="html">
+        <source>Duration</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">166</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.artifacts" datatype="html">
+        <source>Artifacts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">167</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.healing-candidates" datatype="html">
+        <source>Healing candidates</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">168</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.page-loading" datatype="html">
+        <source>Loading attempts page</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.page-loaded" datatype="html">
+        <source>Attempts page loaded</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">171</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.empty" datatype="html">
+        <source>No attempts recorded</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">172</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.actions" datatype="html">
+        <source>Actions</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">173</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.title" datatype="html">
+        <source>Latest live decision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.evidence-completeness" datatype="html">
+        <source>Evidence completeness</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.test-outcome" datatype="html">
+        <source>Test outcome</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.stored-decision" datatype="html">
+        <source>Stored run decision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.loading" datatype="html">
+        <source>Loading live decision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.updating" datatype="html">
+        <source>Updating decision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.pending-description" datatype="html">
+        <source>No live evaluation is available yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.unavailable" datatype="html">
+        <source>Live decision unavailable</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.refresh-failed" datatype="html">
+        <source>Decision refresh failed. Previously loaded decision retained.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.shadow-ignored" datatype="html">
+        <source>Shadow evaluation ignored</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.shadow-description" datatype="html">
+        <source>A shadow evaluation does not replace the live decision.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.reasons-title" datatype="html">
+        <source>Decision reasons</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.no-reasons" datatype="html">
+        <source>No decision reasons reported</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.status" datatype="html">
+        <source>Evaluation status</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.evidence-revision" datatype="html">
+        <source>Decision evidence revision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.evaluation-id" datatype="html">
+        <source>Evaluation ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.policy-hash" datatype="html">
+        <source>Policy hash</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.manifest-hash" datatype="html">
+        <source>Manifest hash</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.evaluator-version" datatype="html">
+        <source>Evaluator version</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.mode" datatype="html">
+        <source>Evaluation mode</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.revision-mismatch" datatype="html">
+        <source>This decision was evaluated at evidence revision <x id="DECISION" equiv-text="decisionRevision"/> while the selected evidence revision is <x id="SELECTED" equiv-text="selectedRevision"/>.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.view-evidence" datatype="html">
+        <source>View decision evidence</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.decision.updated-announcement" datatype="html">
+        <source>Live decision updated for evidence revision <x id="REVISION" equiv-text="revision"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/decision/decision-view.component.ts</context>
+          <context context-type="linenumber">163</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.reached" datatype="html">
+        <source>Reached</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.current" datatype="html">
+        <source>Current step</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.upcoming" datatype="html">
+        <source>Not reached yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.not-reached" datatype="html">
+        <source>Not reached</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.unrecorded" datatype="html">
+        <source>Not recorded</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline" datatype="html">
+        <source>Run state timeline</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.history-unavailable" datatype="html">
+        <source>History unavailable for this run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.history-empty" datatype="html">
+        <source>No state changes recorded yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.since-previous" datatype="html">
+        <source>Since the previous transition:</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.after-cancel-note" datatype="html">
+        <source>Events that arrive after cancel are kept as evidence and never complete the run.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.after-cancel-events" datatype="html">
+        <source>After-cancel events</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.after-cancel-none" datatype="html">
+        <source>No events after cancel</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.after-cancel-one" datatype="html">
+        <source>1 event arrived after cancel (informational)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.timeline.after-cancel-count" datatype="html">
+        <source><x id="count" equiv-text="count"/> events arrived after cancel (informational)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/timeline/run-timeline.component.ts</context>
+          <context context-type="linenumber">97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.states.error.request-id" datatype="html">

@@ -44,7 +44,7 @@ describe('decisionReasonExplanation', () => {
 
   it('shares translated evidence text with Decision without a second mapping', () => {
     loadTranslations({
-      'runs.evidence.reason.missing-result': 'Thiếu một kết quả kiểm thử dự kiến.',
+      'shared.run.evidence.reason.missing-result': 'Thiếu một kết quả kiểm thử dự kiến.',
     });
     expect(missingReasonExplanation('missing_result')).toBe('Thiếu một kết quả kiểm thử dự kiến.');
     expect(decisionReasonExplanation('missing_result')).toBe('Thiếu một kết quả kiểm thử dự kiến.');

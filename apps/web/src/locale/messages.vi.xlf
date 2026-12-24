@@ -3141,28 +3141,31 @@
 <trans-unit id="runs.detail.producers.after-cancel-one" datatype="html"><source>1 after-cancel event</source><target>1 sự kiện sau khi hủy</target></trans-unit>
 <trans-unit id="runs.detail.producers.run-after-cancel-one" datatype="html"><source>1 after-cancel event for this run</source><target>1 sự kiện sau khi hủy của lượt chạy này</target></trans-unit>
 <trans-unit id="runs.detail.producers.run-after-cancel" datatype="html"><source><x id="count" equiv-text="count"/> after-cancel events for this run</source><target><x id="count"/> sự kiện sau khi hủy của lượt chạy này</target></trans-unit>
-<trans-unit id="runs.detail.timeline.after-cancel-one" datatype="html"><source>1 event arrived after cancel (informational)</source><target>1 sự kiện đến sau khi hủy (chỉ mang tính thông tin)</target></trans-unit>
-<trans-unit id="runs.detail.timeline" datatype="html"><source>Run state timeline</source><target>Dòng thời gian trạng thái lượt chạy</target></trans-unit>
-<trans-unit id="runs.detail.timeline.reached" datatype="html"><source>Reached</source><target>Đã qua</target></trans-unit>
-<trans-unit id="runs.detail.timeline.current" datatype="html"><source>Current step</source><target>Bước hiện tại</target></trans-unit>
-<trans-unit id="runs.detail.timeline.upcoming" datatype="html"><source>Not reached yet</source><target>Chưa tới bước này</target></trans-unit>
-<trans-unit id="runs.detail.timeline.not-reached" datatype="html"><source>Not reached</source><target>Không đạt tới</target></trans-unit>
-<trans-unit id="runs.detail.timeline.unrecorded" datatype="html"><source>Not recorded</source><target>Không được ghi nhận</target></trans-unit>
-<trans-unit id="runs.detail.timeline.history-unavailable" datatype="html"><source>History unavailable for this run</source><target>Không có lịch sử cho lượt chạy này</target></trans-unit>
-<trans-unit id="runs.detail.timeline.history-empty" datatype="html"><source>No state changes recorded yet</source><target>Chưa ghi nhận thay đổi trạng thái nào</target></trans-unit>
-<trans-unit id="runs.detail.timeline.after-cancel-note" datatype="html"><source>Events that arrive after cancel are kept as evidence and never complete the run.</source><target>Các sự kiện đến sau khi hủy vẫn được giữ làm bằng chứng và không bao giờ làm lượt chạy hoàn tất.</target></trans-unit>
-<trans-unit id="runs.detail.timeline.after-cancel-events" datatype="html"><source>After-cancel events</source><target>Sự kiện sau khi hủy</target></trans-unit>
-<trans-unit id="runs.detail.timeline.after-cancel-none" datatype="html"><source>No events after cancel</source><target>Không có sự kiện nào sau khi hủy</target></trans-unit>
-<trans-unit id="runs.detail.timeline.after-cancel-count" datatype="html"><source><x id="count" equiv-text="count"/> events arrived after cancel (informational)</source><target><x id="count"/> sự kiện đến sau khi hủy (chỉ mang tính thông tin)</target></trans-unit>
+<trans-unit id="shared.run.timeline.after-cancel-one" datatype="html"><source>1 event arrived after cancel (informational)</source><target>1 sự kiện đến sau khi hủy (chỉ mang tính thông tin)</target></trans-unit>
+<trans-unit id="shared.run.timeline" datatype="html"><source>Run state timeline</source><target>Dòng thời gian trạng thái lượt chạy</target></trans-unit>
+<trans-unit id="shared.run.timeline.reached" datatype="html"><source>Reached</source><target>Đã qua</target></trans-unit>
+<trans-unit id="shared.run.timeline.current" datatype="html"><source>Current step</source><target>Bước hiện tại</target></trans-unit>
+<trans-unit id="shared.run.timeline.upcoming" datatype="html"><source>Not reached yet</source><target>Chưa tới bước này</target></trans-unit>
+<trans-unit id="shared.run.timeline.not-reached" datatype="html"><source>Not reached</source><target>Không đạt tới</target></trans-unit>
+<trans-unit id="shared.run.timeline.unrecorded" datatype="html"><source>Not recorded</source><target>Không được ghi nhận</target></trans-unit>
+<trans-unit id="shared.run.timeline.history-unavailable" datatype="html"><source>History unavailable for this run</source><target>Không có lịch sử cho lượt chạy này</target></trans-unit>
+<trans-unit id="shared.run.timeline.history-empty" datatype="html"><source>No state changes recorded yet</source><target>Chưa ghi nhận thay đổi trạng thái nào</target></trans-unit>
+<trans-unit id="shared.run.timeline.after-cancel-note" datatype="html"><source>Events that arrive after cancel are kept as evidence and never complete the run.</source><target>Các sự kiện đến sau khi hủy vẫn được giữ làm bằng chứng và không bao giờ làm lượt chạy hoàn tất.</target></trans-unit>
+<trans-unit id="shared.run.timeline.after-cancel-events" datatype="html"><source>After-cancel events</source><target>Sự kiện sau khi hủy</target></trans-unit>
+<trans-unit id="shared.run.timeline.after-cancel-none" datatype="html"><source>No events after cancel</source><target>Không có sự kiện nào sau khi hủy</target></trans-unit>
+<trans-unit id="shared.run.timeline.after-cancel-count" datatype="html"><source><x id="count" equiv-text="count"/> events arrived after cancel (informational)</source><target><x id="count"/> sự kiện đến sau khi hủy (chỉ mang tính thông tin)</target></trans-unit>
 <trans-unit id="runs.detail.test-outcome" datatype="html"><source>Test outcome</source><target>Kết quả kiểm thử</target></trans-unit>
+<trans-unit id="shared.run.test-outcome" datatype="html"><source>Test outcome</source><target>Kết quả kiểm thử</target></trans-unit>
 <trans-unit id="runs.detail.stored-decision" datatype="html"><source>Stored run decision</source><target>Quyết định đã lưu của lượt chạy</target></trans-unit>
+<trans-unit id="shared.run.stored-decision" datatype="html"><source>Stored run decision</source><target>Quyết định đã lưu của lượt chạy</target></trans-unit>
 <trans-unit id="runs.detail.attempts.title" datatype="html"><source>Attempts</source><target>Các lần thử</target></trans-unit>
-<trans-unit id="runs.detail.attempts.scroll-region" datatype="html"><source>Attempts table</source><target>Bảng các lần thử</target></trans-unit>
-<trans-unit id="runs.detail.attempts.execution" datatype="html"><source>Execution</source><target>Lượt thực thi</target></trans-unit>
-<trans-unit id="runs.detail.attempts.attempt" datatype="html"><source>Attempt</source><target>Lần thử</target></trans-unit>
-<trans-unit id="runs.detail.attempts.raw" datatype="html"><source>Raw status</source><target>Trạng thái gốc</target></trans-unit>
-<trans-unit id="runs.detail.attempts.normalised" datatype="html"><source>Normalised status</source><target>Trạng thái chuẩn hóa</target></trans-unit>
-      <trans-unit id="runs.detail.attempts.retry-chain" datatype="html">
+<trans-unit id="shared.run.attempts.title" datatype="html"><source>Attempts</source><target>Các lần thử</target></trans-unit>
+<trans-unit id="shared.run.attempts.scroll-region" datatype="html"><source>Attempts table</source><target>Bảng các lần thử</target></trans-unit>
+<trans-unit id="shared.run.attempts.execution" datatype="html"><source>Execution</source><target>Lượt thực thi</target></trans-unit>
+<trans-unit id="shared.run.attempts.attempt" datatype="html"><source>Attempt</source><target>Lần thử</target></trans-unit>
+<trans-unit id="shared.run.attempts.raw" datatype="html"><source>Raw status</source><target>Trạng thái gốc</target></trans-unit>
+<trans-unit id="shared.run.attempts.normalised" datatype="html"><source>Normalised status</source><target>Trạng thái chuẩn hóa</target></trans-unit>
+      <trans-unit id="shared.run.attempts.retry-chain" datatype="html">
         <source>Retry chain on this page</source>
         <target>Chuỗi lần thử trên trang này</target>
         <context-group purpose="location">
@@ -3170,8 +3173,8 @@
           <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
-<trans-unit id="runs.detail.attempts.duration" datatype="html"><source>Duration</source><target>Thời lượng</target></trans-unit>
-      <trans-unit id="runs.detail.attempts.artifacts" datatype="html">
+<trans-unit id="shared.run.attempts.duration" datatype="html"><source>Duration</source><target>Thời lượng</target></trans-unit>
+      <trans-unit id="shared.run.attempts.artifacts" datatype="html">
         <source>Artifacts</source>
         <target>Hiện vật</target>
         <context-group purpose="location">
@@ -3180,8 +3183,8 @@
         </context-group>
       </trans-unit>
         <target>Xem lần thử <x id="number" equiv-text="attempt.attemptNo"/>: <x id="execution" equiv-text="this.display(attempt.executionKey)"/></target>
-<trans-unit id="runs.detail.attempts.empty" datatype="html"><source>No attempts recorded</source><target>Chưa ghi nhận lần thử nào</target></trans-unit>
-      <trans-unit id="runs.detail.attempts.actions" datatype="html">
+<trans-unit id="shared.run.attempts.empty" datatype="html"><source>No attempts recorded</source><target>Chưa ghi nhận lần thử nào</target></trans-unit>
+      <trans-unit id="shared.run.attempts.actions" datatype="html">
         <source>Actions</source>
         <target>Hành động</target>
         <context-group purpose="location">
@@ -3189,11 +3192,11 @@
           <context context-type="linenumber">178</context>
         </context-group>
       </trans-unit>
-<trans-unit id="runs.detail.attempts.pre-healing" datatype="html"><source>Pre-healing failure</source><target>Lỗi trước khi tự sửa</target></trans-unit>
-<trans-unit id="runs.detail.attempts.candidate" datatype="html"><source>Healing candidate</source><target>Ứng viên tự sửa</target></trans-unit>
-<trans-unit id="runs.detail.attempts.shadow" datatype="html"><source>Shadow evaluation</source><target>Đánh giá đối chứng</target></trans-unit>
-<trans-unit id="runs.detail.attempts.official" datatype="html"><source>Official evaluation</source><target>Đánh giá chính thức</target></trans-unit>
-      <trans-unit id="runs.detail.attempts.view" datatype="html">
+<trans-unit id="shared.run.attempts.pre-healing" datatype="html"><source>Pre-healing failure</source><target>Lỗi trước khi tự sửa</target></trans-unit>
+<trans-unit id="shared.run.attempts.candidate" datatype="html"><source>Healing candidate</source><target>Ứng viên tự sửa</target></trans-unit>
+<trans-unit id="shared.run.attempts.shadow" datatype="html"><source>Shadow evaluation</source><target>Đánh giá đối chứng</target></trans-unit>
+<trans-unit id="shared.run.attempts.official" datatype="html"><source>Official evaluation</source><target>Đánh giá chính thức</target></trans-unit>
+      <trans-unit id="shared.run.attempts.view" datatype="html">
         <source>View attempt <x id="number" equiv-text="attempt.attemptNo"/>: <x id="execution" equiv-text="this.display(attempt.executionKey)"/></source>
         <target>Xem lần thử <x id="number" equiv-text="number"/>: <x id="execution" equiv-text="execution"/></target>
         <context-group purpose="location">
@@ -3201,10 +3204,10 @@
           <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
-<trans-unit id="runs.detail.attempts.healing-candidates" datatype="html"><source>Healing candidates</source><target>Ứng viên tự sửa</target></trans-unit>
-<trans-unit id="runs.detail.attempts.server-order" datatype="html"><source>Server order: execution key ascending, then attempt number ascending.</source><target>Thứ tự máy chủ: khóa lượt thực thi tăng dần, sau đó số lần thử tăng dần.</target></trans-unit>
-<trans-unit id="runs.detail.attempts.page-loading" datatype="html"><source>Loading attempts page</source><target>Đang tải trang lượt chạy</target></trans-unit>
-<trans-unit id="runs.detail.attempts.page-loaded" datatype="html"><source>Attempts page loaded</source><target>Đã tải trang lượt chạy</target></trans-unit>
+<trans-unit id="shared.run.attempts.healing-candidates" datatype="html"><source>Healing candidates</source><target>Ứng viên tự sửa</target></trans-unit>
+<trans-unit id="shared.run.attempts.server-order" datatype="html"><source>Server order: execution key ascending, then attempt number ascending.</source><target>Thứ tự máy chủ: khóa lượt thực thi tăng dần, sau đó số lần thử tăng dần.</target></trans-unit>
+<trans-unit id="shared.run.attempts.page-loading" datatype="html"><source>Loading attempts page</source><target>Đang tải trang lượt chạy</target></trans-unit>
+<trans-unit id="shared.run.attempts.page-loaded" datatype="html"><source>Attempts page loaded</source><target>Đã tải trang lượt chạy</target></trans-unit>
 <trans-unit id="suites.composition.suite-composition" datatype="html"><source>Suite composition</source><target>Thành phần bộ kiểm thử</target></trans-unit>
 <trans-unit id="suites.composition.revision" datatype="html"><source>Revision</source><target>Bản sửa đổi</target></trans-unit>
 <trans-unit id="suites.composition.status" datatype="html"><source>Status</source><target>Trạng thái</target></trans-unit>
@@ -3353,35 +3356,35 @@
         <source>View attempt <x id="ATTEMPT" equiv-text="target.attemptNo"/> for <x id="EXECUTION_KEY" equiv-text="executionKey"/></source>
         <target>Xem lần thử <x id="ATTEMPT"/> của <x id="EXECUTION_KEY"/></target>
       </trans-unit>
-<trans-unit id="runs.evidence.reason.missing-shard" datatype="html">
+<trans-unit id="shared.run.evidence.reason.missing-shard" datatype="html">
         <source>Shard evidence is missing.</source>
         <target>Thiếu bằng chứng từ phân đoạn.</target>
       </trans-unit>
-<trans-unit id="runs.evidence.reason.count-mismatch" datatype="html">
+<trans-unit id="shared.run.evidence.reason.count-mismatch" datatype="html">
         <source>Collected and expected counts do not match.</source>
         <target>Số lượng đã thu thập không khớp với số lượng dự kiến.</target>
       </trans-unit>
-<trans-unit id="runs.evidence.reason.artifact-missing" datatype="html">
+<trans-unit id="shared.run.evidence.reason.artifact-missing" datatype="html">
         <source>A required artifact is missing.</source>
         <target>Thiếu tệp bằng chứng bắt buộc.</target>
       </trans-unit>
-<trans-unit id="runs.evidence.reason.build-mismatch" datatype="html">
+<trans-unit id="shared.run.evidence.reason.build-mismatch" datatype="html">
         <source>The reported build does not match the manifest.</source>
         <target>Bản dựng được báo cáo không khớp với bản kê.</target>
       </trans-unit>
-<trans-unit id="runs.evidence.reason.unknown-status" datatype="html">
+<trans-unit id="shared.run.evidence.reason.unknown-status" datatype="html">
         <source>A reported result status is not recognized.</source>
         <target>Không nhận diện được trạng thái kết quả đã báo cáo.</target>
       </trans-unit>
-<trans-unit id="runs.evidence.reason.setup-error" datatype="html">
+<trans-unit id="shared.run.evidence.reason.setup-error" datatype="html">
         <source>Test setup reported an error.</source>
         <target>Quá trình thiết lập kiểm thử báo lỗi.</target>
       </trans-unit>
-<trans-unit id="runs.evidence.reason.stale-epoch" datatype="html">
+<trans-unit id="shared.run.evidence.reason.stale-epoch" datatype="html">
         <source>Evidence belongs to a stale producer epoch.</source>
         <target>Bằng chứng thuộc thế hệ nguồn gửi đã cũ.</target>
       </trans-unit>
-<trans-unit id="runs.evidence.reason.missing-result" datatype="html">
+<trans-unit id="shared.run.evidence.reason.missing-result" datatype="html">
         <source>An expected test result is missing.</source>
         <target>Thiếu kết quả kiểm thử dự kiến.</target>
       </trans-unit>
@@ -3401,79 +3404,87 @@
         <source>Latest live decision</source>
         <target>Quyết định hiện hành mới nhất</target>
       </trans-unit>
+<trans-unit id="shared.run.decision.title" datatype="html">
+        <source>Latest live decision</source>
+        <target>Quyết định hiện hành mới nhất</target>
+      </trans-unit>
 <trans-unit id="runs.decision.loading" datatype="html">
         <source>Loading live decision</source>
         <target>Đang tải quyết định hiện hành</target>
       </trans-unit>
-<trans-unit id="runs.decision.updating" datatype="html">
+<trans-unit id="shared.run.decision.loading" datatype="html">
+        <source>Loading live decision</source>
+        <target>Đang tải quyết định hiện hành</target>
+      </trans-unit>
+<trans-unit id="shared.run.decision.updating" datatype="html">
         <source>Updating decision</source>
         <target>Đang cập nhật quyết định</target>
       </trans-unit>
-<trans-unit id="runs.decision.pending-description" datatype="html">
+<trans-unit id="shared.run.decision.pending-description" datatype="html">
         <source>No live evaluation is available yet.</source>
         <target>Chưa có đánh giá hiện hành.</target>
       </trans-unit>
-<trans-unit id="runs.decision.unavailable" datatype="html">
+<trans-unit id="shared.run.decision.unavailable" datatype="html">
         <source>Live decision unavailable</source>
         <target>Không có quyết định hiện hành</target>
       </trans-unit>
-<trans-unit id="runs.decision.refresh-failed" datatype="html">
+<trans-unit id="shared.run.decision.refresh-failed" datatype="html">
         <source>Decision refresh failed. Previously loaded decision retained.</source>
         <target>Không thể làm mới quyết định. Vẫn giữ quyết định đã tải trước đó.</target>
       </trans-unit>
-<trans-unit id="runs.decision.shadow-ignored" datatype="html">
+<trans-unit id="shared.run.decision.shadow-ignored" datatype="html">
         <source>Shadow evaluation ignored</source>
         <target>Đã bỏ qua đánh giá đối chứng</target>
       </trans-unit>
-<trans-unit id="runs.decision.shadow-description" datatype="html">
+<trans-unit id="shared.run.decision.shadow-description" datatype="html">
         <source>A shadow evaluation does not replace the live decision.</source>
         <target>Đánh giá đối chứng không thay thế quyết định hiện hành.</target>
       </trans-unit>
-<trans-unit id="runs.decision.reasons-title" datatype="html">
+<trans-unit id="shared.run.decision.reasons-title" datatype="html">
         <source>Decision reasons</source>
         <target>Lý do quyết định</target>
       </trans-unit>
-<trans-unit id="runs.decision.no-reasons" datatype="html">
+<trans-unit id="shared.run.decision.no-reasons" datatype="html">
         <source>No decision reasons reported</source>
         <target>Không có lý do quyết định được báo cáo</target>
       </trans-unit>
-<trans-unit id="runs.decision.status" datatype="html">
+<trans-unit id="shared.run.decision.status" datatype="html">
         <source>Evaluation status</source>
         <target>Trạng thái đánh giá</target>
       </trans-unit>
-<trans-unit id="runs.decision.evidence-revision" datatype="html">
+<trans-unit id="shared.run.decision.evidence-revision" datatype="html">
         <source>Decision evidence revision</source>
         <target>Phiên bản bằng chứng của quyết định</target>
       </trans-unit>
-<trans-unit id="runs.decision.policy-hash" datatype="html">
+<trans-unit id="shared.run.decision.policy-hash" datatype="html">
         <source>Policy hash</source>
         <target>Mã băm chính sách</target>
       </trans-unit>
-<trans-unit id="runs.decision.manifest-hash" datatype="html">
+<trans-unit id="shared.run.decision.manifest-hash" datatype="html">
         <source>Manifest hash</source>
         <target>Mã băm bản kê</target>
       </trans-unit>
-<trans-unit id="runs.decision.evaluator-version" datatype="html">
+<trans-unit id="shared.run.decision.evaluator-version" datatype="html">
         <source>Evaluator version</source>
         <target>Phiên bản bộ đánh giá</target>
       </trans-unit>
-<trans-unit id="runs.decision.mode" datatype="html">
+<trans-unit id="shared.run.decision.mode" datatype="html">
         <source>Evaluation mode</source>
         <target>Chế độ đánh giá</target>
       </trans-unit>
-<trans-unit id="runs.decision.evaluation-id" datatype="html">
+<trans-unit id="shared.run.decision.evaluation-id" datatype="html">
         <source>Evaluation ID</source>
         <target>Mã đánh giá</target>
       </trans-unit>
-<trans-unit id="runs.decision.updated-announcement" datatype="html">
+<trans-unit id="shared.run.decision.updated-announcement" datatype="html">
         <source>Live decision updated for evidence revision <x id="REVISION" equiv-text="revision"/></source>
         <target>Đã cập nhật quyết định hiện hành cho phiên bản bằng chứng <x id="REVISION"/></target>
       </trans-unit>
-<trans-unit id="runs.decision.revision-mismatch" datatype="html">
+<trans-unit id="shared.run.decision.revision-mismatch" datatype="html">
         <source>This decision was evaluated at evidence revision <x id="DECISION" equiv-text="decisionRevision"/> while the selected evidence revision is <x id="SELECTED" equiv-text="selectedRevision"/>.</source>
         <target>Quyết định này được đánh giá ở phiên bản bằng chứng <x id="DECISION"/> trong khi phiên bản bằng chứng đang chọn là <x id="SELECTED"/>.</target>
       </trans-unit>
-<trans-unit id="runs.decision.view-evidence" datatype="html">
+<trans-unit id="shared.run.decision.view-evidence" datatype="html">
         <source>View decision evidence</source>
         <target>Xem bằng chứng của quyết định</target>
       </trans-unit>
@@ -3487,6 +3498,7 @@
 <trans-unit id="runs.detail.incomplete-summary" datatype="html"><source>Collection is incomplete. Review the evidence panel for recorded missing reasons.</source><target>Thu thập chưa đầy đủ. Xem bảng bằng chứng để biết các lý do thiếu đã được ghi nhận.</target></trans-unit>
 <trans-unit id="runs.detail.view-evidence" datatype="html"><source>View evidence</source><target>Xem bằng chứng</target></trans-unit>
 <trans-unit id="runs.detail.evidence-completeness" datatype="html"><source>Evidence completeness</source><target>Độ đầy đủ của bằng chứng</target></trans-unit>
+<trans-unit id="shared.run.evidence-completeness" datatype="html"><source>Evidence completeness</source><target>Độ đầy đủ của bằng chứng</target></trans-unit>
 <trans-unit id="ui.close" datatype="html"><source>Close</source><target>Đóng</target></trans-unit>
 <trans-unit id="quota.metric.results" datatype="html"><source>Results</source><target>Kết quả</target></trans-unit>
 <trans-unit id="quota.metric.artifact-gb-month" datatype="html"><source>Artifact storage (GB-month)</source><target>Lưu trữ hiện vật (GB-tháng)</target></trans-unit>
@@ -3786,35 +3798,36 @@
 <trans-unit id="onboarding.pending.summary-title" datatype="html"><source>Recorded setup progress</source><target>Tiến trình thiết lập đã ghi nhận</target></trans-unit>
 <trans-unit id="onboarding.shell.open-project" datatype="html"><source>Open project</source><target>Mở dự án</target></trans-unit>
 <trans-unit id="quota.panel.not-measured" datatype="html"><source>Not measured yet.</source><target>Chưa có số liệu đo lường.</target></trans-unit>
-<trans-unit id="runs.decision.reason.advisory-only-run" datatype="html"><source>This fork run is advisory only and cannot produce a passing decision.</source><target>Lượt chạy từ fork này chỉ có giá trị tham khảo và không thể đưa ra quyết định đạt.</target></trans-unit>
-<trans-unit id="runs.decision.reason.critical-not-executed" datatype="html"><source>A test required by the policy was skipped or blocked.</source><target>Một kiểm thử bắt buộc theo chính sách đã bị bỏ qua hoặc bị chặn.</target></trans-unit>
-<trans-unit id="runs.decision.reason.empty-suite-allowed" datatype="html"><source>The suite is empty, as permitted by the policy.</source><target>Bộ kiểm thử rỗng và được chính sách cho phép.</target></trans-unit>
-<trans-unit id="runs.decision.reason.expected-count-zero" datatype="html"><source>The required scope expects no tests, and the policy does not allow an empty suite.</source><target>Phạm vi bắt buộc không có kiểm thử nào, nhưng chính sách không cho phép bộ kiểm thử rỗng.</target></trans-unit>
-<trans-unit id="runs.decision.reason.flaky-budget-exceeded" datatype="html"><source>Non-critical retry changes exceeded the policy&apos;s flaky-test budget.</source><target>Số lần kết quả thay đổi khi chạy lại các kiểm thử không trọng yếu đã vượt mức cho phép của chính sách.</target></trans-unit>
-<trans-unit id="runs.decision.reason.required-assertion-failed" datatype="html"><source>A required assertion failed.</source><target>Một điều kiện kiểm tra bắt buộc không đạt.</target></trans-unit>
-<trans-unit id="runs.decision.reason.scope-build-policy-pinned" datatype="html"><source>The pinned scope, build and policy passed evaluation.</source><target>Phạm vi, bản dựng và chính sách đã ghim đều đạt yêu cầu đánh giá.</target></trans-unit>
-<trans-unit id="runs.decision.reason.stale-epoch-only" datatype="html"><source>Only evidence from stale producer epochs was received.</source><target>Chỉ nhận được bằng chứng thuộc các kỳ producer đã cũ.</target></trans-unit>
-<trans-unit id="runs.decision.reason.subset-rerun" datatype="html"><source>This rerun re-executed only part of the plan and cannot produce a passing decision.</source><target>Lượt chạy lại này chỉ chạy lại một phần kế hoạch và không thể đưa ra quyết định đạt.</target></trans-unit>
-<trans-unit id="runs.decision.reason.suite-not-covered" datatype="html"><source>This run did not plan every case and variant its suite requires, and the policy demands the whole suite, so it cannot produce a passing decision. Run the whole suite.</source><target>Lượt chạy này không lên kế hoạch đủ mọi ca và biến thể mà bộ kiểm thử yêu cầu, trong khi chính sách đòi hỏi chạy toàn bộ bộ kiểm thử, nên không thể đưa ra quyết định đạt. Hãy chạy toàn bộ bộ kiểm thử.</target></trans-unit>
-<trans-unit id="runs.decision.reason.unknown-required-artifact-kind" datatype="html"><source>The policy requires an unrecognized artifact kind.</source><target>Chính sách yêu cầu một loại artifact không được nhận diện.</target></trans-unit>
-<trans-unit id="runs.detail.not-provided" datatype="html"><source>Not provided</source><target>Chưa được cung cấp</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.advisory-only-run" datatype="html"><source>This fork run is advisory only and cannot produce a passing decision.</source><target>Lượt chạy từ fork này chỉ có giá trị tham khảo và không thể đưa ra quyết định đạt.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.critical-not-executed" datatype="html"><source>A test required by the policy was skipped or blocked.</source><target>Một kiểm thử bắt buộc theo chính sách đã bị bỏ qua hoặc bị chặn.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.empty-suite-allowed" datatype="html"><source>The suite is empty, as permitted by the policy.</source><target>Bộ kiểm thử rỗng và được chính sách cho phép.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.expected-count-zero" datatype="html"><source>The required scope expects no tests, and the policy does not allow an empty suite.</source><target>Phạm vi bắt buộc không có kiểm thử nào, nhưng chính sách không cho phép bộ kiểm thử rỗng.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.flaky-budget-exceeded" datatype="html"><source>Non-critical retry changes exceeded the policy&apos;s flaky-test budget.</source><target>Số lần kết quả thay đổi khi chạy lại các kiểm thử không trọng yếu đã vượt mức cho phép của chính sách.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.required-assertion-failed" datatype="html"><source>A required assertion failed.</source><target>Một điều kiện kiểm tra bắt buộc không đạt.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.scope-build-policy-pinned" datatype="html"><source>The pinned scope, build and policy passed evaluation.</source><target>Phạm vi, bản dựng và chính sách đã ghim đều đạt yêu cầu đánh giá.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.stale-epoch-only" datatype="html"><source>Only evidence from stale producer epochs was received.</source><target>Chỉ nhận được bằng chứng thuộc các kỳ producer đã cũ.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.subset-rerun" datatype="html"><source>This rerun re-executed only part of the plan and cannot produce a passing decision.</source><target>Lượt chạy lại này chỉ chạy lại một phần kế hoạch và không thể đưa ra quyết định đạt.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.suite-not-covered" datatype="html"><source>This run did not plan every case and variant its suite requires, and the policy demands the whole suite, so it cannot produce a passing decision. Run the whole suite.</source><target>Lượt chạy này không lên kế hoạch đủ mọi ca và biến thể mà bộ kiểm thử yêu cầu, trong khi chính sách đòi hỏi chạy toàn bộ bộ kiểm thử, nên không thể đưa ra quyết định đạt. Hãy chạy toàn bộ bộ kiểm thử.</target></trans-unit>
+<trans-unit id="shared.run.decision.reason.unknown-required-artifact-kind" datatype="html"><source>The policy requires an unrecognized artifact kind.</source><target>Chính sách yêu cầu một loại artifact không được nhận diện.</target></trans-unit>
+<trans-unit id="shared.run.not-provided" datatype="html"><source>Not provided</source><target>Chưa được cung cấp</target></trans-unit>
 <trans-unit id="runs.list.evidence-hint" datatype="html"><source>Open the run for evidence completeness.</source><target>Mở lượt chạy để xem độ đầy đủ của bằng chứng.</target></trans-unit>
-<trans-unit id="runs.value.decision-evaluated" datatype="html"><source>Evaluated</source><target>Đã đánh giá</target></trans-unit>
-<trans-unit id="runs.value.decision-live" datatype="html"><source>Live evaluation</source><target>Đánh giá trực tiếp</target></trans-unit>
-<trans-unit id="runs.value.decision-pending" datatype="html"><source>Not evaluated</source><target>Chưa đánh giá</target></trans-unit>
+<trans-unit id="shared.run.value.decision-evaluated" datatype="html"><source>Evaluated</source><target>Đã đánh giá</target></trans-unit>
+<trans-unit id="shared.run.value.decision-live" datatype="html"><source>Live evaluation</source><target>Đánh giá trực tiếp</target></trans-unit>
+<trans-unit id="shared.run.value.decision-pending" datatype="html"><source>Not evaluated</source><target>Chưa đánh giá</target></trans-unit>
 <trans-unit id="runs.value.decision-unavailable" datatype="html"><source>Unavailable</source><target>Chưa có thông tin</target></trans-unit>
-<trans-unit id="runs.value.identity-bound" datatype="html"><source>Bound</source><target>Đã liên kết</target></trans-unit>
-<trans-unit id="runs.value.identity-unbound" datatype="html"><source>Unbound</source><target>Chưa liên kết</target></trans-unit>
-<trans-unit id="runs.value.producer-finalized" datatype="html"><source>Finalized</source><target>Đã chốt</target></trans-unit>
-<trans-unit id="runs.value.producer-open" datatype="html"><source>Open</source><target>Đang mở</target></trans-unit>
-<trans-unit id="runs.value.purpose-regular" datatype="html"><source>Regular run</source><target>Lượt chạy thông thường</target></trans-unit>
-<trans-unit id="runs.value.purpose-replay" datatype="html"><source>Replay</source><target>Chạy lại từ dữ liệu</target></trans-unit>
-<trans-unit id="runs.value.status-blocked" datatype="html"><source>Blocked</source><target>Bị chặn</target></trans-unit>
-<trans-unit id="runs.value.status-error" datatype="html"><source>Error</source><target>Lỗi</target></trans-unit>
-<trans-unit id="runs.value.status-failed" datatype="html"><source>Failed</source><target>Không đạt</target></trans-unit>
-<trans-unit id="runs.value.status-passed" datatype="html"><source>Passed</source><target>Đạt</target></trans-unit>
-<trans-unit id="runs.value.status-skipped" datatype="html"><source>Skipped</source><target>Đã bỏ qua</target></trans-unit>
-<trans-unit id="runs.value.status-timed-out" datatype="html"><source>Timed out</source><target>Quá thời gian</target></trans-unit>
+<trans-unit id="shared.run.value.decision-unavailable" datatype="html"><source>Unavailable</source><target>Chưa có thông tin</target></trans-unit>
+<trans-unit id="shared.run.value.identity-bound" datatype="html"><source>Bound</source><target>Đã liên kết</target></trans-unit>
+<trans-unit id="shared.run.value.identity-unbound" datatype="html"><source>Unbound</source><target>Chưa liên kết</target></trans-unit>
+<trans-unit id="shared.run.value.producer-finalized" datatype="html"><source>Finalized</source><target>Đã chốt</target></trans-unit>
+<trans-unit id="shared.run.value.producer-open" datatype="html"><source>Open</source><target>Đang mở</target></trans-unit>
+<trans-unit id="shared.run.value.purpose-regular" datatype="html"><source>Regular run</source><target>Lượt chạy thông thường</target></trans-unit>
+<trans-unit id="shared.run.value.purpose-replay" datatype="html"><source>Replay</source><target>Chạy lại từ dữ liệu</target></trans-unit>
+<trans-unit id="shared.run.value.status-blocked" datatype="html"><source>Blocked</source><target>Bị chặn</target></trans-unit>
+<trans-unit id="shared.run.value.status-error" datatype="html"><source>Error</source><target>Lỗi</target></trans-unit>
+<trans-unit id="shared.run.value.status-failed" datatype="html"><source>Failed</source><target>Không đạt</target></trans-unit>
+<trans-unit id="shared.run.value.status-passed" datatype="html"><source>Passed</source><target>Đạt</target></trans-unit>
+<trans-unit id="shared.run.value.status-skipped" datatype="html"><source>Skipped</source><target>Đã bỏ qua</target></trans-unit>
+<trans-unit id="shared.run.value.status-timed-out" datatype="html"><source>Timed out</source><target>Quá thời gian</target></trans-unit>
 <trans-unit id="settings.audit.action-hint" datatype="html"><source>Use the exact action code, for example auth.login or run.create.</source><target>Nhập đúng mã hành động, ví dụ auth.login hoặc run.create.</target></trans-unit>
 <trans-unit id="settings.audit.details" datatype="html"><source>Event details</source><target>Chi tiết sự kiện</target></trans-unit>
 <trans-unit id="settings.audit.export-any" datatype="html"><source>Any</source><target>Tất cả</target></trans-unit>
@@ -4632,7 +4645,7 @@
       <trans-unit id="runs.actions.create.invalid" datatype="html"><source>Review the fields identified below and correct the request.</source><target>Kiểm tra các trường được chỉ ra bên dưới và sửa yêu cầu.</target></trans-unit>
       <trans-unit id="runs.actions.create.cap" datatype="html"><source>The manifest exceeds an ingestion limit. Reduce its executions or variants and upload a corrected manifest.</source><target>Manifest vượt giới hạn tiếp nhận. Giảm số lượt thực thi hoặc biến thể rồi tải lên manifest đã sửa.</target></trans-unit>
       <trans-unit id="runs.actions.create.uncertain" datatype="html"><source>The response was not received. Retry without changing the inputs to reuse the same key and avoid a duplicate run.</source><target>Chưa nhận được phản hồi. Thử lại mà không đổi dữ liệu để dùng lại cùng khoá và tránh tạo lượt chạy trùng.</target></trans-unit>
-      <trans-unit id="runs.detail.attempts.inspector" datatype="html">
+      <trans-unit id="shared.run.attempts.inspector" datatype="html">
         <source>Attempt details</source>
         <target>Chi tiết lần thử</target>
         <context-group purpose="location">
@@ -28766,7 +28779,7 @@
 <trans-unit id="runs.list.filter-toggle" datatype="html"><source>Filters</source><target>Bộ lọc</target></trans-unit>
 <trans-unit id="runs.detail.context-details" datatype="html"><source>Additional execution context</source><target>Thông tin thực thi bổ sung</target></trans-unit>
 <trans-unit id="runs.detail.run-version" datatype="html"><source>Run version</source><target>Phiên bản lượt chạy</target></trans-unit>
-<trans-unit id="runs.detail.timeline.since-previous" datatype="html"><source>Since the previous transition:</source><target>Kể từ lần chuyển trạng thái trước:</target></trans-unit>
+<trans-unit id="shared.run.timeline.since-previous" datatype="html"><source>Since the previous transition:</source><target>Kể từ lần chuyển trạng thái trước:</target></trans-unit>
 <trans-unit id="shared.decision-chip.short-pending" datatype="html"><source>Pending</source><target>Chờ đánh giá</target></trans-unit>
 <trans-unit id="shared.decision-chip.compact-name" datatype="html"><source>Decision: <x id="value" equiv-text="this.compactLabel()"/></source><target>Quyết định: <x id="value" equiv-text="this.compactLabel()"/></target></trans-unit>
 <trans-unit id="shared.evidence-badge.compact-name" datatype="html"><source>Completeness: <x id="value" equiv-text="this.compactLabel()"/></source><target>Độ đầy đủ: <x id="value" equiv-text="this.compactLabel()"/></target></trans-unit>

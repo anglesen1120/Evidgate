@@ -38,12 +38,12 @@ describe('runValueLabel', () => {
 
   it('uses translated labels for application enums without translating the raw fallback', () => {
     loadTranslations({
-      'runs.value.purpose-regular': 'Lượt chạy thông thường',
-      'runs.value.status-passed': 'Đạt',
-      'runs.value.identity-bound': 'Đã liên kết',
-      'runs.value.producer-finalized': 'Đã chốt',
-      'runs.value.decision-evaluated': 'Đã đánh giá',
-      'runs.value.decision-live': 'Đánh giá trực tiếp',
+      'shared.run.value.purpose-regular': 'Lượt chạy thông thường',
+      'shared.run.value.status-passed': 'Đạt',
+      'shared.run.value.identity-bound': 'Đã liên kết',
+      'shared.run.value.producer-finalized': 'Đã chốt',
+      'shared.run.value.decision-evaluated': 'Đã đánh giá',
+      'shared.run.value.decision-live': 'Đánh giá trực tiếp',
     });
     expect(runValueLabel('purpose', 'regular')).toBe('Lượt chạy thông thường');
     expect(runValueLabel('attempt', 'passed')).toBe('Đạt');

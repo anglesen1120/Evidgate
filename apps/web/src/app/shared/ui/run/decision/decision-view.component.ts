@@ -71,29 +71,29 @@ export class DecisionViewComponent {
   protected readonly reasonExplanation = decisionReasonExplanation;
 
   protected readonly copy = {
-    title: $localize`:@@runs.decision.title:Latest live decision`,
-    completeness: $localize`:@@runs.detail.evidence-completeness:Evidence completeness`,
-    outcome: $localize`:@@runs.detail.test-outcome:Test outcome`,
-    decision: $localize`:@@runs.detail.stored-decision:Stored run decision`,
-    loading: $localize`:@@runs.decision.loading:Loading live decision`,
-    updating: $localize`:@@runs.decision.updating:Updating decision`,
-    pending: $localize`:@@runs.decision.pending-description:No live evaluation is available yet.`,
-    unavailable: $localize`:@@runs.decision.unavailable:Live decision unavailable`,
-    refreshFailed: $localize`:@@runs.decision.refresh-failed:Decision refresh failed. Previously loaded decision retained.`,
-    shadowIgnoredTitle: $localize`:@@runs.decision.shadow-ignored:Shadow evaluation ignored`,
-    shadowIgnoredDescription: $localize`:@@runs.decision.shadow-description:A shadow evaluation does not replace the live decision.`,
-    reasons: $localize`:@@runs.decision.reasons-title:Decision reasons`,
-    noReasons: $localize`:@@runs.decision.no-reasons:No decision reasons reported`,
-    status: $localize`:@@runs.decision.status:Evaluation status`,
-    evidenceRevision: $localize`:@@runs.decision.evidence-revision:Decision evidence revision`,
-    evaluationId: $localize`:@@runs.decision.evaluation-id:Evaluation ID`,
-    policyHash: $localize`:@@runs.decision.policy-hash:Policy hash`,
-    manifestHash: $localize`:@@runs.decision.manifest-hash:Manifest hash`,
-    evaluatorVersion: $localize`:@@runs.decision.evaluator-version:Evaluator version`,
-    mode: $localize`:@@runs.decision.mode:Evaluation mode`,
+    title: $localize`:@@shared.run.decision.title:Latest live decision`,
+    completeness: $localize`:@@shared.run.evidence-completeness:Evidence completeness`,
+    outcome: $localize`:@@shared.run.test-outcome:Test outcome`,
+    decision: $localize`:@@shared.run.stored-decision:Stored run decision`,
+    loading: $localize`:@@shared.run.decision.loading:Loading live decision`,
+    updating: $localize`:@@shared.run.decision.updating:Updating decision`,
+    pending: $localize`:@@shared.run.decision.pending-description:No live evaluation is available yet.`,
+    unavailable: $localize`:@@shared.run.decision.unavailable:Live decision unavailable`,
+    refreshFailed: $localize`:@@shared.run.decision.refresh-failed:Decision refresh failed. Previously loaded decision retained.`,
+    shadowIgnoredTitle: $localize`:@@shared.run.decision.shadow-ignored:Shadow evaluation ignored`,
+    shadowIgnoredDescription: $localize`:@@shared.run.decision.shadow-description:A shadow evaluation does not replace the live decision.`,
+    reasons: $localize`:@@shared.run.decision.reasons-title:Decision reasons`,
+    noReasons: $localize`:@@shared.run.decision.no-reasons:No decision reasons reported`,
+    status: $localize`:@@shared.run.decision.status:Evaluation status`,
+    evidenceRevision: $localize`:@@shared.run.decision.evidence-revision:Decision evidence revision`,
+    evaluationId: $localize`:@@shared.run.decision.evaluation-id:Evaluation ID`,
+    policyHash: $localize`:@@shared.run.decision.policy-hash:Policy hash`,
+    manifestHash: $localize`:@@shared.run.decision.manifest-hash:Manifest hash`,
+    evaluatorVersion: $localize`:@@shared.run.decision.evaluator-version:Evaluator version`,
+    mode: $localize`:@@shared.run.decision.mode:Evaluation mode`,
     revisionMismatch: (decisionRevision: number, selectedRevision: number) =>
-      $localize`:@@runs.decision.revision-mismatch:This decision was evaluated at evidence revision ${decisionRevision}:DECISION: while the selected evidence revision is ${selectedRevision}:SELECTED:.`,
-    viewEvidence: $localize`:@@runs.decision.view-evidence:View decision evidence`,
+      $localize`:@@shared.run.decision.revision-mismatch:This decision was evaluated at evidence revision ${decisionRevision}:DECISION: while the selected evidence revision is ${selectedRevision}:SELECTED:.`,
+    viewEvidence: $localize`:@@shared.run.decision.view-evidence:View decision evidence`,
   };
 
   protected viewEvidence(): void {
@@ -160,7 +160,7 @@ export class DecisionViewComponent {
     const revision = this.announcedRevision();
     return revision === null
       ? null
-      : $localize`:@@runs.decision.updated-announcement:Live decision updated for evidence revision ${revision}:REVISION:`;
+      : $localize`:@@shared.run.decision.updated-announcement:Live decision updated for evidence revision ${revision}:REVISION:`;
   });
 
   protected requestRetry(): void {

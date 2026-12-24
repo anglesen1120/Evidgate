@@ -12,7 +12,7 @@ interface AttemptInspectorInput {
   readonly attempts: readonly AttemptRow[];
 }
 
-const TITLE = $localize`:@@runs.detail.attempts.inspector:Attempt details`;
+const TITLE = $localize`:@@shared.run.attempts.inspector:Attempt details`;
 
 export function openAttemptInspector(
   dialogs: HlmDialogService,
@@ -65,14 +65,14 @@ class AttemptInspectorDialog {
   protected readonly statusLabel = runValueLabel;
   protected readonly copy = {
     title: TITLE,
-    execution: $localize`:@@runs.detail.attempts.execution:Execution`,
-    attempt: $localize`:@@runs.detail.attempts.attempt:Attempt`,
-    raw: $localize`:@@runs.detail.attempts.raw:Raw status`,
-    normalised: $localize`:@@runs.detail.attempts.normalised:Normalised status`,
-    chain: $localize`:@@runs.detail.attempts.retry-chain:Retry chain on this page`,
-    preHealing: $localize`:@@runs.detail.attempts.pre-healing:Pre-healing failure`,
-    candidate: $localize`:@@runs.detail.attempts.candidate:Healing candidate`,
-    shadow: $localize`:@@runs.detail.attempts.shadow:Shadow evaluation`,
-    official: $localize`:@@runs.detail.attempts.official:Official evaluation`,
+    execution: $localize`:@@shared.run.attempts.execution:Execution`,
+    attempt: $localize`:@@shared.run.attempts.attempt:Attempt`,
+    raw: $localize`:@@shared.run.attempts.raw:Raw status`,
+    normalised: $localize`:@@shared.run.attempts.normalised:Normalised status`,
+    chain: $localize`:@@shared.run.attempts.retry-chain:Retry chain on this page`,
+    preHealing: $localize`:@@shared.run.attempts.pre-healing:Pre-healing failure`,
+    candidate: $localize`:@@shared.run.attempts.candidate:Healing candidate`,
+    shadow: $localize`:@@shared.run.attempts.shadow:Shadow evaluation`,
+    official: $localize`:@@shared.run.attempts.official:Official evaluation`,
   };
 }
