@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "run_namespace": "run-0123456789abcdef0123456789abcdef",
+  "side_effecting": false,
+  "repo": "https://git.example.com/org/repo",
+  "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "suite_revision_id": "0192f0c1-0000-7000-8000-000000000001",
+  "app_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "environment_revision_id": "0192f0c1-0000-7000-8000-000000000002",
+  "engine": {
+    "family": "playwright",
+    "version": "1.57.0",
+    "image_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "queue_timeout_s": 600,
+  "execution_timeout_s": 3600,
+  "limits": {
+    "memory_mb": 2048,
+    "wall_clock_s": 3600
+  },
+  "secret_refs": [],
+  "artifact_policy": {
+    "allow_paths": ["bad;id"],
+    "max_bytes": 1048576,
+    "kinds": [],
+    "default_sensitivity": "normal"
+  },
+  "prepare": [
+    {
+      "operation": "install_dependencies",
+      "params": {
+        "directory": "bad;id"
+      }
+    }
+  ],
+  "execute": [
+    {
+      "operation": "run_tests",
+      "params": {
+        "selectors": ["bad;id"]
+      }
+    }
+  ],
+  "collect": [],
+  "cleanup": []
+}

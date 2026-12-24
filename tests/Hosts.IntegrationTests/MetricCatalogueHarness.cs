@@ -241,9 +241,11 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             // The classes that own the remaining instruments create them in a static constructor.
             RuntimeHelpers.RunClassConstructor(AlertNotifierType().TypeHandle);
             RuntimeHelpers.RunClassConstructor(typeof(TaskClaimer).TypeHandle);
+            RuntimeHelpers.RunClassConstructor(typeof(TaskConsumer).TypeHandle);
 
             RecordOneMeasurement(TaskQueueMetrics.MeterName, TaskQueueMetrics.DeadLetterCounterName);
             RecordOneMeasurement(TaskQueueMetrics.MeterName, TaskQueueMetrics.LeaseLostCounterName);
+            RecordOneMeasurement(TaskQueueMetrics.MeterName, TaskQueueMetrics.ParseWaitHistogramName);
             RecordOneMeasurement(OutboxDispatchMetrics.MeterName, OutboxDispatchMetrics.DispatchLagHistogramName);
 
             // A real command: Npgsql records the operation duration only when an operation runs.

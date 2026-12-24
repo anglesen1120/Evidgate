@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -30,6 +31,13 @@ public static partial class SecretShape
         "x-amz-signature", "x-amz-credential", "sig=", "token ", "bearer ",
     ];
 
+    // The characters one token can be made of; anything else ends a run inside a path or a URL.
+    private static readonly SearchValues<char> TokenRunCharacters =
+        SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+=_-");
+
+    // Prefixes that also start ordinary names (sk- is a locale, npm_ and pypi- are tools).
+    private static readonly string[] NameLikePrefixes = ["sk-", "npm_", "pypi-"];
+
     // The markers that assign a value, for the prose rule, which judges a short or spaced value too.
     private static readonly string[] AssignmentMarkers = [.. EmbeddedMarkers.Where(marker => marker.EndsWith('='))];
 
@@ -47,15 +55,133 @@ public static partial class SecretShape
             return true;
         }
 
-        foreach (var prefix in TokenPrefixes)
+        return HasTokenPrefix(name) || (name.Length >= 16 && !name.Contains('_', StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// True when a file name, path or URL carries a secret. Each run of token characters is judged on its own, so a
+    /// token next to <c>@</c>, <c>~</c>, a word or an extension is seen: a vendor prefix, an encoded JWT part, a long
+    /// hex part, or a random part or run. Words, numbers and camel-case words are not taken for random text, so a key
+    /// with no prefix that happens to read as words, or is cut into very short parts, is missed.
+    /// </summary>
+    /// <param name="name">The file name, path, selector or URL.</param>
+    public static bool NameHasSecretRun(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var rest = name.AsSpan();
+        while (!rest.IsEmpty)
         {
-            if (name.StartsWith(prefix, StringComparison.Ordinal) && name.Length >= prefix.Length + 8)
+            var end = rest.IndexOfAnyExcept(TokenRunCharacters);
+            var run = (end < 0 ? rest : rest[..end]).ToString();
+            rest = end < 0 ? [] : rest[(end + 1)..];
+
+            if (RunHasTokenPrefix(run) || RunHasSecretPart(run))
             {
                 return true;
             }
         }
 
-        return name.Length >= 16 && !name.Contains('_', StringComparison.Ordinal);
+        return false;
+    }
+
+    private static bool RunHasSecretPart(string run)
+    {
+        var random = new StringBuilder();
+        foreach (var part in run.Split('-', '_'))
+        {
+            var words = ReadsAsWords(part);
+            if ((part.Length >= 20 && part.StartsWith("eyJ", StringComparison.Ordinal))
+                || (part.Length >= 32 && HexRun().IsMatch(part))
+                || (!words && ValueLooksSecret(part)))
+            {
+                return true;
+            }
+
+            if (!words)
+            {
+                random.Append(part);
+            }
+        }
+
+        // A key that carries '-' or '_' itself: its parts that are not words are judged together.
+        return ValueLooksSecret(random.ToString());
+    }
+
+    // A prefix after a joiner counts only with a digit behind it, so "east-ASIApacific" stays a name.
+    private static bool RunHasTokenPrefix(string run)
+    {
+        for (var start = 0; start < run.Length; start++)
+        {
+            if (start > 0 && run[start - 1] is not ('-' or '_' or '+' or '='))
+            {
+                continue;
+            }
+
+            var tail = run[start..];
+            if (HasTokenPrefix(tail) && (start == 0 || tail.AsSpan().ContainsAnyInRange('0', '9')) && !IsNameAfterPrefix(tail))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsNameAfterPrefix(string text)
+    {
+        foreach (var prefix in NameLikePrefixes)
+        {
+            if (text.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                // No name part is as long as a token body, however much that body reads as words.
+                return text[prefix.Length..].Split('-', '_').All(part => part.Length < 20 && ReadsAsWords(part));
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasTokenPrefix(string text)
+    {
+        foreach (var prefix in TokenPrefixes)
+        {
+            if (text.StartsWith(prefix, StringComparison.Ordinal) && text.Length >= prefix.Length + 8)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A short tag, a number, or words and camel-case words (OAuth2LoginTest): random text changes between digits, lower
+    // and upper case far more often, holds more digit groups, or has no lower-case letter at all.
+    private static bool ReadsAsWords(string text)
+    {
+        if (text.Length <= 5 || !text.AsSpan().ContainsAnyExceptInRange('0', '9'))
+        {
+            return true;
+        }
+
+        var chunks = 1;
+        var digitGroups = char.IsAsciiDigit(text[0]) ? 1 : 0;
+        var lower = char.IsAsciiLetterLower(text[0]);
+        for (var index = 1; index < text.Length; index++)
+        {
+            var (previous, current) = (text[index - 1], text[index]);
+            var digitStarts = char.IsAsciiDigit(current) && !char.IsAsciiDigit(previous);
+            digitGroups += digitStarts ? 1 : 0;
+            lower |= char.IsAsciiLetterLower(current);
+            if (digitStarts
+                || (char.IsAsciiDigit(previous) && !char.IsAsciiDigit(current))
+                || (char.IsAsciiLetterLower(previous) && char.IsAsciiLetterUpper(current)))
+            {
+                chunks++;
+            }
+        }
+
+        return lower && digitGroups <= 2 && text.Length >= chunks * 3;
     }
 
     /// <summary>True when the key names a secret (<c>api_token</c>, <c>apiKey</c>, <c>Password</c>, <c>client-secret</c>).</summary>
@@ -150,12 +276,9 @@ public static partial class SecretShape
             return true;
         }
 
-        foreach (var prefix in TokenPrefixes)
+        if (HasTokenPrefix(trimmed))
         {
-            if (trimmed.StartsWith(prefix, StringComparison.Ordinal) && trimmed.Length >= prefix.Length + 8)
-            {
-                return true;
-            }
+            return true;
         }
 
         if (Test(match, ref running, SecretPattern.Jwt, trimmed) || Test(match, ref running, SecretPattern.UrlCredentials, trimmed))

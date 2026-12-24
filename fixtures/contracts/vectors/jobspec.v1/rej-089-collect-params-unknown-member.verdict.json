@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/collect/0/params/command",
+      "reason": "additional_properties"
+    }
+  ],
+  "comment": "collect-params-unknown-member"
+}

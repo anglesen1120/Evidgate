@@ -74,7 +74,7 @@ public sealed class ObjectStorageReadTests(SeaweedFsFixture fixture) : IDisposab
 
         var key = await SeedFinalObjectAsync(adapter, body);
 
-        var exception = await Should.ThrowAsync<InvalidOperationException>(
+        var exception = await Should.ThrowAsync<ObjectTooLargeException>(
             () => adapter.GetAsync(key, 1024, CancellationToken.None));
 
         exception.Message.ShouldContain("1024", Case.Sensitive, "the message names the cap it refused");

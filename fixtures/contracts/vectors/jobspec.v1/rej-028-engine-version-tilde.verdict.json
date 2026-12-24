@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/engine/version",
+      "reason": "pattern"
+    }
+  ],
+  "comment": "engine version '~1.2.3' is not one exact version"
+}

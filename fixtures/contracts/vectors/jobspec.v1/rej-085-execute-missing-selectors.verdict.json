@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/execute/0/params/selectors",
+      "reason": "required"
+    }
+  ],
+  "comment": "execute-missing-selectors"
+}

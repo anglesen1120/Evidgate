@@ -371,6 +371,12 @@ internal sealed partial class TenantRowFactory
                 + "\"run_case_id\":\"018f0000-0000-7000-8000-000000000003\","
                 + "\"result_id\":null,\"status\":null,\"executed_at\":null}]",
             ("public.manual_evidence_revision", "content_hash") => "sha256:" + new string('c', 64),
+            // job_spec (0189) holds one row per (org, hash) and closes the hash to the sha256 grammar;
+            // a fresh hash per generated row keeps the corrupt sibling from colliding on that key, and
+            // the generic '{}' jsonb document satisfies the object check.
+            ("public.job_spec", "job_spec_hash") =>
+                "sha256:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
+                    + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
             _ => (object?)null,
         };
 

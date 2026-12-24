@@ -1,0 +1,17 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/environment_revision_id",
+      "reason": "max_length"
+    },
+    {
+      "index": null,
+      "path": "/environment_revision_id",
+      "reason": "pattern"
+    }
+  ],
+  "comment": "environment-revision-id-trailing-newline"
+}

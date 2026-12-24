@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/limits/wall_clock_s",
+      "reason": "type"
+    }
+  ],
+  "comment": "limits-wall-clock-s-string"
+}
