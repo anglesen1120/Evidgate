@@ -93,6 +93,14 @@ internal sealed class ApproveGeneratedScriptCommandHandler(
                 Error.NotFound("the generated script does not exist in this project"));
         }
 
+        if (string.Equals(script.State, "retired", StringComparison.Ordinal)
+            && await ReadRevisionAsync(orgId, command.ScriptId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            // A retire that committed first leaves the loser a 409 whatever If-Match the caller sent; a retired
+            // script that already has a revision still replays it below.
+            return Result.Failure<ApproveGeneratedScriptResponse>(Refused("script_retired"));
+        }
+
         if (script.Version != expectedVersion)
         {
             return Result.Failure<ApproveGeneratedScriptResponse>(AuthoringRequestScope.Stale("generated script", script.Version));

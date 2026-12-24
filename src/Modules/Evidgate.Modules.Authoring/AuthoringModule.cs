@@ -17,6 +17,7 @@ using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Healing.Contracts;
+using Evidgate.Modules.Orchestrator.Contracts;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -134,6 +135,8 @@ internal static class AuthoringModule
 
         // The release decision's manual evidence read: the revisions bound to a release and a selector's live cases.
         services.TryAddScoped<IManualEvidenceReader, ManualEvidenceReader>();
+        services.TryAddScoped<IRunScriptPins, RunScriptPins>();
+        services.TryAddScoped<ScriptStabilityEvaluator>();
 
         return services;
     }

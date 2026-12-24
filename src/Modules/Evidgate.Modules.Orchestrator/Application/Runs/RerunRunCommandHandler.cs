@@ -39,7 +39,8 @@ internal sealed class RerunRunCommandHandler(
     RunWriter writer,
     ICaptureOptionsReader captureOptionsReader,
     Lazy<ContractSchemaSet> schemas,
-    IOptions<IngestionLimits> ingestionLimits)
+    IOptions<IngestionLimits> ingestionLimits,
+    IRunScriptPins runPins)
     : ICommandHandler<RerunRunCommand, Result<RunRerunOutcome>>
 {
     private const string ScopeMember = "rerun_scope";
@@ -100,7 +101,7 @@ internal sealed class RerunRunCommandHandler(
                 token => planned is null
                     ? InsertFailedSubsetAsync(parent, runId, token)
                     : InsertPlannedAsync(parent.OrgId, runId, planned, token),
-                afterSlots: null,
+                afterSlots: async token => await runPins.CopyAsync(parent.ProjectId, parent.Id, runId, token).ConfigureAwait(false),
                 cancellationToken)
             .ConfigureAwait(false);
         if (!written.IsSuccess)
@@ -161,7 +162,8 @@ internal sealed class RerunRunCommandHandler(
             parent.Id,
             rerunScope,
             parent.CurrentEvidenceRevisionId,
-            BuildAuditMetadata(parent.Id, rerunScope, parent.CurrentEvidenceRevisionId));
+            BuildAuditMetadata(parent.Id, rerunScope, parent.CurrentEvidenceRevisionId),
+            parent.Origin);
 
     private async ValueTask<Result<IReadOnlyList<int>>> InsertPlannedAsync(
         Guid orgId,

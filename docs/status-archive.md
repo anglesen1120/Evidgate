@@ -2501,3 +2501,9 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | Item | Blocker | Owner |
 |---|---|---|
 | Hostile corpus memory shapes (06.3.2, from S42) | Add memory assertions/streaming or incremental validation for large hostile JSON/archive shapes; the timed mutation corpus alone does not prove a memory bound. | receiver: 06.3.6-T3.1; hand-over Notes: `plans/features/06-evidence-artifacts/06.3.6-parsers-run-in-a-resource-limited-child.md:128` |
+
+## Carried rows closed by S786 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Script approval reads the parent script without a row lock (13.5.1-T5.1, S784) | Approve reads `generated_script.state` and `lint_state` unlocked and `script_revision_guard` checks neither `retired` nor case approval; safe only while the app role cannot update a script. The first route that does (server lint, activate, retire) must lock the row in approve or add the check to the guard | 13.5.1-T4 (activate, retire) and 13.5.1-T2 (server lint), whichever writes the script row first |

@@ -209,6 +209,7 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordCatalogPushSize(1, 1);
             EvidgateTelemetry.RecordAuthoringApply("applied");
             EvidgateTelemetry.RecordScriptRevisionApproved("approved");
+            EvidgateTelemetry.RecordScriptStability("stable");
             EvidgateTelemetry.RecordRoleTextRefused("name", "too_long");
             EvidgateTelemetry.RecordApiTokenAuth("accepted");
             EvidgateTelemetry.RecordInjectionEventsLost(1);

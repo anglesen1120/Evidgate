@@ -315,6 +315,12 @@ public sealed class CompositeFkTests : HarnessTest
             // A filing shares its project id with the connection and the manual result it names.
             ("public.tracker_issue_operation", "tracker_issue_operation_project_fk") =>
                 [corrupted, "tracker_issue_operation_connection_fk", "tracker_issue_operation_manual_result_fk"],
+            // A script pin shares its project id with the run and revision keys; moving the project breaks them too.
+            ("public.script_run_pin", "script_run_pin_project_fk") =>
+                [corrupted, "script_run_pin_run_fk", "script_run_pin_revision_fk"],
+            // A script run evidence row shares its project id with the pin key; moving the project breaks it too.
+            ("public.generated_script_run", "generated_script_run_project_fk") =>
+                [corrupted, "generated_script_run_pin_fk"],
             _ => [corrupted],
         };
 

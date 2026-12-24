@@ -351,6 +351,12 @@ internal sealed partial class TenantRowFactory
             // three tokens; the counts and the case version are inside their CHECKs at the generic 1. The
             // revision guard (0186) demands unbound_count = 0, so the valid row has none unbound (sum 1 + 0 + 1).
             ("public.generated_script", "environment_url_hash" or "content_hash") => "sha256:" + new string('a', 64),
+            // generated_script_run (0191) is born excluded so its build CHECK passes without a whole build: an
+            // excluded row carries a reason, and the evidence row of one revision is one row per script and run.
+            ("public.generated_script_run", "outcome") => "excluded",
+            ("public.generated_script_run", "reason") => "origin_not_ci",
+            ("public.generated_script_run", "run_origin") => "unknown",
+            ("public.generated_script_run", "revision_no") => Interlocked.Increment(ref _scriptRunRevisionNo),
             ("public.generated_script", "lint_state") => "unavailable",
             ("public.generated_script", "unbound_count") => 0,
             // generated_script_step's unbound shape carries a closed reason and no locator; the reason is set

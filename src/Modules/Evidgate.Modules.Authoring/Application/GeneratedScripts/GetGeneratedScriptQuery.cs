@@ -22,12 +22,14 @@ internal sealed record GetGeneratedScriptQuery(Guid ProjectId, Guid ScriptId) : 
 /// <param name="scopes">The open tenant scope.</param>
 /// <param name="principals">The caller, whose credential may be narrowed to one project.</param>
 /// <param name="tenant">The request's own tenant context.</param>
+/// <param name="stability">The stability read of the script.</param>
 [Permission(Permissions.Authoring.Read)]
 internal sealed class GetGeneratedScriptQueryHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
-    IRequestTenantContextAccessor tenant) : IQueryHandler<GetGeneratedScriptQuery, Result<GeneratedScriptDetailDto>>
+    IRequestTenantContextAccessor tenant,
+    ScriptStabilityEvaluator stability) : IQueryHandler<GetGeneratedScriptQuery, Result<GeneratedScriptDetailDto>>
 {
     private static readonly ScriptPreActionCheckDto BoundCheck = new(true, true, true, true);
 
@@ -65,6 +67,7 @@ internal sealed class GetGeneratedScriptQueryHandler(
             GeneratedScriptSql.ScriptSteps,
             new { org_id = orgId, project_id = query.ProjectId, script_id = query.ScriptId },
             cancellationToken).ConfigureAwait(false);
+        var runs = await stability.DetailAsync(query.ScriptId, cancellationToken).ConfigureAwait(false);
 
         return Result.Success(new GeneratedScriptDetailDto(
             row.ScriptId,
@@ -77,7 +80,11 @@ internal sealed class GetGeneratedScriptQueryHandler(
             row.LintState,
             [.. steps.Select(ToStep)],
             row.CreatedAt,
-            ToRevision(row)));
+            ToRevision(row),
+            runs,
+            row.ActivatedAt,
+            row.RetiredAt,
+            row.RetireReason));
     }
 
     private static ScriptRevisionSummaryDto ToRevision(GeneratedScriptRow row) =>
