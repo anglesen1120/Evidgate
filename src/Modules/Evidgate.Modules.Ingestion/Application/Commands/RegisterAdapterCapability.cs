@@ -136,10 +136,7 @@ internal sealed class AdapterCapabilityRegistrar(
                 negotiation.RejectionCode!,
                 binding.Document.Protocol.Major);
 
-            return Result.Failure<AdapterCapabilityRegistered>(Error.Unprocessable(
-                negotiation.RejectionCode!,
-                "the adapter's protocol major is not one this server supports",
-                [.. negotiation.Details.Select(detail => new ErrorDetail(detail.Path, detail.Reason))]));
+            return Result.Failure<AdapterCapabilityRegistered>(CapabilityBody.Rejected(negotiation));
         }
 
         var registered = await store.RegisterAsync(adapterName, binding, cancellationToken).ConfigureAwait(false);

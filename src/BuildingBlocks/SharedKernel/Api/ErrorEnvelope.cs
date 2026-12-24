@@ -326,6 +326,9 @@ public static class ApiErrorCode
     /// <summary>409: a deploy target with that name (compared case-insensitively) already exists in the project.</summary>
     public const string TargetExists = "target_exists";
 
+    /// <summary>409: the organization already has an agent pool with that key, active or disabled.</summary>
+    public const string AgentPoolExists = "agent_pool_exists";
+
     /// <summary>422: the mint command carried a client-supplied object key; keys are server-chosen only (06.1.1 AC1, FR-06-1).</summary>
     public const string ObjectKeyNotAllowed = "object_key_not_allowed";
 

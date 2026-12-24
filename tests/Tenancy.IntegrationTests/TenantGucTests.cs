@@ -642,6 +642,13 @@ public sealed partial class TenantGucTests
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
             ("project_id", projectId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.agent_pool (id, org_id, pool_key, concurrency_cap, capability)
+            values (@id, @org_id, 'probe', 1, '{}'::jsonb)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId));
         var artifactId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """

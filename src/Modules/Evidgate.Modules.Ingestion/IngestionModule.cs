@@ -30,6 +30,9 @@ internal static class IngestionModule
         // the 05.7.x claim path.
         services.AddSingleton<IProtocolNegotiator, ProtocolNegotiator>();
 
+        // Another module's way to accept a capability document by the registration rules.
+        services.TryAddSingleton<ICapabilityReader, CapabilityReader>();
+
         // 04.7.1-T2.2/T2.3: the capability store and the registration path shared by both entries.
         services.TryAddScoped<AdapterCapabilityStore>();
         services.TryAddScoped<AdapterCapabilityRegistrar>();

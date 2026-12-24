@@ -7754,6 +7754,182 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /orgs/{o}/agent-pools:
+    get:
+      operationId: listAgentPools
+      tags: [jobs]
+      summary: The organization's agent pools, oldest first
+      description: >-
+        Requires `agent_pool:read`. A user session only: an API, CI or ingest token is refused. Disabled pools are
+        listed with their `state`. Another organization's id is 404.
+      x-permission: agent_pool:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of pools
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentPoolPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: createAgentPool
+      tags: [jobs]
+      summary: Create an agent pool; a second pool with the same key is 409 agent_pool_exists
+      description: >-
+        Requires `agent_pool:write`. A user session only. `pool_key` is unique in the organization and never changes.
+        `capability` is a `capability.v1` document (`contracts/adapter/capability.v1.json`, at most 16384 bytes): one
+        that fails the schema, or is `ingest_only`, is 422 `capability_invalid` with the failing JSON Pointer and never
+        the value; an unserved protocol major is 422 `unsupported_protocol_major`. An organization holds at most 50
+        pools, disabled ones included. `concurrency_cap` is stored now and takes effect when jobs are claimed.
+        Idempotency-Key required.
+      x-permission: agent_pool:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentPoolCreateRequest'
+      responses:
+        '201':
+          description: Pool created
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentPoolDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /orgs/{o}/agent-pools/{pool}:
+    get:
+      operationId: getAgentPool
+      tags: [jobs]
+      summary: One agent pool, its version in the ETag
+      description: >-
+        Requires `agent_pool:read`. A user session only. A pool of another organization is 404.
+      x-permission: agent_pool:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/AgentPoolId'
+      responses:
+        '200':
+          description: The pool
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentPoolDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    patch:
+      operationId: updateAgentPool
+      tags: [jobs]
+      summary: Change, disable or enable an agent pool; a stale If-Match is 412
+      description: >-
+        Requires `agent_pool:write`. A user session only. `If-Match` is required and carries the `ETag` of the pool
+        the client read: absent or unparsable is 422, a version that is no longer current is 412
+        `precondition_failed` (details `If-Match`, `version`). The body names the members to change
+        (`concurrency_cap`, `capability`, `state`); `pool_key` never changes, so naming it, any other member or
+        nothing is 422. `capability` is validated as on create. There is no delete: `state: disabled` retires a pool
+        and `active` brings it back. Idempotency-Key required.
+      x-permission: agent_pool:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/AgentPoolId'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentPoolPatchRequest'
+      responses:
+        '200':
+          description: The pool in its new state, its new version in the ETag
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentPoolDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /agents/jobs/claim:
     post:
       operationId: claimJob
@@ -14782,6 +14958,13 @@ components:
       schema:
         type: string
         format: uuid
+    AgentPoolId:
+      name: pool
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     DeployTargetId:
       name: t
       in: path
@@ -19939,6 +20122,57 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/QuarantineEntry' }
+        next_cursor: { type: [string, 'null'] }
+    AgentPoolDto:
+      type: object
+      description: >-
+        One pool of a tenant's own agents. `capability` is the stored `capability.v1` document. `version` is also the
+        `ETag`.
+      required: [id, pool_key, concurrency_cap, capability, state, version, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        pool_key: { type: string, pattern: '^[a-z0-9-]{1,64}$' }
+        concurrency_cap:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Jobs the pool may run at once; it takes effect when jobs are claimed.
+        capability: { type: object }
+        state: { type: string, enum: [active, disabled] }
+        version: { type: integer, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    AgentPoolCreateRequest:
+      type: object
+      description: Body of `POST /v1/orgs/{o}/agent-pools`.
+      required: [pool_key, concurrency_cap, capability]
+      additionalProperties: false
+      properties:
+        pool_key: { type: string, pattern: '^[a-z0-9-]{1,64}$' }
+        concurrency_cap:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Stored now; it takes effect when jobs are claimed.
+        capability: { type: object }
+    AgentPoolPatchRequest:
+      type: object
+      description: >-
+        Body of `PATCH /v1/orgs/{o}/agent-pools/{pool}`: at least one member; an absent member is unchanged.
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        concurrency_cap: { type: integer, minimum: 1, maximum: 100 }
+        capability: { type: object }
+        state: { type: string, enum: [active, disabled] }
+    AgentPoolPage:
+      type: object
+      description: 00 §9.1 cursor page of `AgentPoolDto`, keyset-ordered on `(created_at, id)` ascending.
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AgentPoolDto' }
         next_cursor: { type: [string, 'null'] }
     DeployTargetDto:
       type: object

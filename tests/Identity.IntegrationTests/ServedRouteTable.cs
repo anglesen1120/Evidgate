@@ -912,6 +912,15 @@ internal static class RouteRequests
         Add("DELETE", "/v1/quarantine/{q}", ctx => new(HttpMethod.Delete, $"/v1/quarantine/{ctx.QuarantineId}", IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/quarantine", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/quarantine"));
 
+        // ---- Agent pools -------------------------------------------------------------------------------------
+        // A denied caller never reaches a lookup or the body, so the pool id is a fresh one and the bodies are small.
+        Add("GET", "/v1/orgs/{o}/agent-pools", ctx => new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}/agent-pools"));
+        Add("POST", "/v1/orgs/{o}/agent-pools", ctx => new(HttpMethod.Post, $"/v1/orgs/{ctx.OrgId}/agent-pools",
+            new JsonObject { ["pool_key"] = "probe", ["concurrency_cap"] = 1 }, IdempotencyKey: Key()));
+        Add("GET", "/v1/orgs/{o}/agent-pools/{pool}", ctx => new(HttpMethod.Get, $"/v1/orgs/{ctx.OrgId}/agent-pools/{Guid.CreateVersion7()}"));
+        Add("PATCH", "/v1/orgs/{o}/agent-pools/{pool}", ctx => new(HttpMethod.Patch, $"/v1/orgs/{ctx.OrgId}/agent-pools/{Guid.CreateVersion7()}",
+            new JsonObject { ["state"] = "disabled" }, IfMatch: "\"1\"", IdempotencyKey: Key()));
+
         // ---- Deploy targets ----------------------------------------------------------------------------------
         // A denied caller never reaches a lookup, so the target id is a fresh one and the PATCH body names one field.
         Add("GET", "/v1/projects/{p}/deploy-targets", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/deploy-targets"));

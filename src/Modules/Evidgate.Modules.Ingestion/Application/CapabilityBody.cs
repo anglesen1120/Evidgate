@@ -3,6 +3,7 @@ using System.Text.Json;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Ingestion.Domain;
 
 namespace Evidgate.Modules.Ingestion.Application;
@@ -114,6 +115,14 @@ internal static class CapabilityBody
             ? null
             : Invalid("the capability document does not match capability.v1", Details(verdict, pathPrefix));
     }
+
+    /// <summary>The 422 of a refused negotiation, naming both protocol majors and nothing else of the document.</summary>
+    /// <param name="negotiation">A verdict that was not accepted.</param>
+    /// <param name="pathPrefix">The JSON pointer of the capability document inside the request body.</param>
+    internal static Error Rejected(NegotiationResult negotiation, string pathPrefix = "") => Error.Unprocessable(
+        negotiation.RejectionCode!,
+        "the adapter's protocol major is not one this server supports",
+        [.. negotiation.Details.Select(detail => new ErrorDetail(pathPrefix + detail.Path, detail.Reason))]);
 
     /// <summary>The 422 <c>capability_invalid</c> envelope (00 §9.2, contracts/adapter/README.md).</summary>
     /// <param name="message">Secret-free summary.</param>
