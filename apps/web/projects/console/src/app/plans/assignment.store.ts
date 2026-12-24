@@ -178,7 +178,7 @@ export const AssignmentStore = signalStore(
       resent: boolean,
     ): Promise<void> => {
       // An answered refusal settles its key, unless it is a resend refused before the key was looked
-      // up: the first send is then as unknown as before.
+      // up: the outcome of the first send is then still unknown.
       const open = failure.unconfirmed || (resent && BEFORE_THE_KEY.has(error.status));
       if (!open) patchState(store, { intent: null });
       if (error.code === 'no_support_grant') {
