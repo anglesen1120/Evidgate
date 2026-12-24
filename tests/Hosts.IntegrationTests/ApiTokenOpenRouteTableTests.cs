@@ -149,7 +149,7 @@ public sealed class ApiTokenOpenRouteTableTests
 
         var expected = PinnedOpenRoutes.OrderBy(value => value, StringComparer.Ordinal).ToList();
         var observed = actual.OrderBy(value => value, StringComparer.Ordinal).ToList();
-        expected.Count.ShouldBe(70);
+        expected.Count.ShouldBe(71);
 
         var added = observed.Except(expected, StringComparer.Ordinal).ToList();
         var removed = expected.Except(observed, StringComparer.Ordinal).ToList();
