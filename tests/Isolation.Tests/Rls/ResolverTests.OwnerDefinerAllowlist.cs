@@ -90,5 +90,7 @@ public sealed partial class ResolverTests
         ["evidgate.operator_organization_directory"] = "0182_identity_tenant_directory.sql",
         ["evidgate.operator_grant_usage_org"] = "0182_identity_tenant_directory.sql",
         ["evidgate.script_stability_due"] = "0191_authoring_script_stability.sql",
+        ["evidgate.incident_fingerprint_due"] = "0194_healing_incident_fingerprint.sql",
+        ["evidgate.purge_expired_agent_token_issue"] = "0195_identity_service_identity.sql",
     };
 }

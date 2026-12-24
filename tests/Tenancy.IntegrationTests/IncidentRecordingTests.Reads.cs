@@ -139,14 +139,14 @@ public sealed partial class IncidentRecordingTests
     private const string PlanVariantHash = "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
     /// <summary>The same world as <c>StartAsync</c> in a database of its own, so the planner statistics are this test's alone.</summary>
-    private async Task<World> StartDedicatedAsync(string database)
+    private async Task<World> StartDedicatedAsync(string database, int executions = 1)
     {
         var api = hosts.RealResolver(database);
         var client = api.CreateClient();
         var user = Guid.CreateVersion7();
         var org = await CreateOrgAsync(client, user, Unique.Slug("incident"));
         var project = await CreateProjectAsync(client, user, org, "incident-probe");
-        var plan = await EvaluationPlanSeeder.SeedAsync(fixture, database, org, 1);
+        var plan = await EvaluationPlanSeeder.SeedAsync(fixture, database, org, executions);
         return new World(api, client, database, org, project, plan);
     }
 

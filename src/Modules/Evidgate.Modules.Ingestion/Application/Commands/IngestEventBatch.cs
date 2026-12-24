@@ -182,7 +182,7 @@ internal sealed class IngestEventBatchHandler(
         // A producer credential names the one project it writes for. Without that claim the batch
         // cannot be attributed to a project, so it is refused in the handler, before any read or
         // write, instead of by the burst limiter, which has no partition to charge such a caller.
-        if (principal.Kind == PrincipalKind.ServicePrincipal && principal.ProjectScope is null)
+        if (principal.Kind is PrincipalKind.ServicePrincipal or PrincipalKind.Agent && principal.ProjectScope is null)
         {
             return Result.Failure<BatchAckResult>(Error.Forbidden(
                 "the events route requires a project-scoped producer token"));

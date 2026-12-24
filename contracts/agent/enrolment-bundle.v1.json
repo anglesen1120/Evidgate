@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "enrolment-bundle.v1.json",
+  "title": "EnrolmentBundle v1",
+  "description": "Everything a hosted agent needs to authenticate as one service identity of one pool. The server answers it once, when the identity is created, and keeps only the public half of the key: keep the file as a secret. The agent signs an ES256 JWT (header alg ES256 and no key header; iss and sub the identity_id; aud urn:evidgate:agents:token; a random jti; iat; exp at most 60 seconds after iat) and sends it as {\"assertion\": \"...\"} to POST /v1/agents/token, which answers a token that lives 15 minutes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "identity_id",
+    "pool_id",
+    "pool_key",
+    "private_key",
+    "public_key_fingerprint"
+  ],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "identity_id": { "type": "string", "format": "uuid" },
+    "pool_id": { "type": "string", "format": "uuid" },
+    "pool_key": { "type": "string" },
+    "private_key": {
+      "type": "string",
+      "description": "ECDSA P-256 private key, PKCS#8 PEM."
+    },
+    "public_key_fingerprint": {
+      "type": "string",
+      "description": "sha256: followed by the lowercase hex SHA-256 of the DER SubjectPublicKeyInfo.",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "api_base_url": {
+      "type": ["string", "null"],
+      "description": "The deployment's public address, when one is configured."
+    }
+  }
+}

@@ -74,6 +74,8 @@ public sealed class ViewerDenyMatrixTests(DatabaseFixture fixture) : CatalogueTe
                 "x-permission is 'none' (an org admin ends every live session of one member; the membership:write it needs is checked inside the definer against the org the header names)",
             [("POST", "/v1/ci/token")] =
                 "x-permission is 'none' (pre-tenant credential exchange, 02.4.1)",
+            [("POST", "/v1/agents/token")] =
+                "x-permission is 'none' (pre-tenant agent credential exchange: the signed assertion is the credential)",
             [("POST", "/v1/orgs")] =
                 "x-permission is 'authenticated' (the org creator is any authenticated caller, 02.1.1 §5)",
             [("POST", "/v1/webhooks/email-provider")] =

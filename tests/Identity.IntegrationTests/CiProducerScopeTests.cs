@@ -91,6 +91,7 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
             [("POST", "/v1/auth/users/{u}/sessions/revoke-all")] =
                 "x-permission is 'none' (an org admin ends every live session of one member; the membership:write it needs is checked inside the definer against the org the header names, so no catalogue permission reaches a service token)",
             [("POST", "/v1/ci/token")] = "x-permission is 'none' (the pre-tenant credential exchange itself, 02.4.1)",
+            [("POST", "/v1/agents/token")] = "x-permission is 'none' (the pre-tenant agent credential exchange itself)",
             [("POST", "/v1/webhooks/email-provider")] = "x-permission is 'none' (anonymous provider callback, signed; no session or tenant)",
         };
 
@@ -333,16 +334,15 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
     }
 
     /// <summary>
-    /// 02.6.2 AC6 / §12 finding 1: the service-claim bound is the UNION of the
-    /// <c>kind: service</c> roles (<c>PermissionEvaluator.ServiceRoleCeiling</c>, pinned to
-    /// <c>contracts/permissions.json</c>), not the minting role's own set. The agent codes
-    /// <c>job:claim</c> / <c>job:execute</c> are inside that ceiling, so a token claiming
-    /// them alongside <c>run:create</c> is NOT malformed and the request it covers is
-    /// granted — while the same token plus a staff code holds nothing. Both halves are
-    /// asserted, so the boundary is pinned rather than assumed.
+    /// 02.6.2 AC6 / §12 finding 1: the service-claim bound is the <c>ci_producer</c> role
+    /// (<c>PermissionEvaluator.ServiceRoleCeiling</c>, pinned to <c>contracts/permissions.json</c>),
+    /// not the union with the <c>agent</c> role. The agent codes <c>job:claim</c> / <c>job:execute</c>
+    /// are outside that ceiling, so a CI token claiming them beside <c>run:create</c> is malformed
+    /// and the request it covers is refused — while the same token without them is admitted. Both
+    /// halves are asserted, so the boundary is pinned rather than assumed.
     /// </summary>
     [Fact]
-    public async Task AgentCodes_AreInsideTheServiceCeiling_SoRunCreateStillHolds()
+    public async Task AgentCodes_AreOutsideTheCiProducerCeiling_SoRunCreateIsRefused()
     {
         var (org, project) = await Fixture.SeedProjectAsync(cancellationToken: Token);
         var matrix = RoleMatrixFixture.Load();
@@ -352,18 +352,26 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
         await using var factory = ServicePrincipalProbeFactory.Start(Fixture, org, project);
         using var client = factory.CreateClient();
 
-        // Inside the ceiling: the token is well formed, so run:create still counts.
-        using var inside = await RouteProbe.SendAsync(
+        // Positive control: the ci_producer claim set alone is well formed, so run:create counts.
+        using var control = await RouteProbe.SendAsync(
+            client,
+            RouteRequests.Build(ManifestUpload, context) with { Claims = [.. held] },
+            Token);
+        (await RouteProbe.NotForbiddenViolationAsync(ManifestUpload, control, Token)).ShouldBeNull(
+            "the ci_producer claim set covers run:create, so the manifest route must not deny");
+
+        // Agent codes below the union with the agent role: the token is malformed, so run:create no longer counts.
+        using var agentCodes = await RouteProbe.SendAsync(
             client,
             RouteRequests.Build(ManifestUpload, context) with { Claims = [.. held, "job:claim", "job:execute"] },
             Token);
-        (await RouteProbe.NotForbiddenViolationAsync(ManifestUpload, inside, Token)).ShouldBeNull(
-            "job:claim and job:execute are agent codes inside the service ceiling, so the token is not malformed");
+        (await RouteProbe.ForbiddenViolationAsync(ManifestUpload, agentCodes, Token)).ShouldBeNull(
+            "job:claim and job:execute are outside the ci_producer ceiling, so the token holds nothing");
 
         // Outside it: one staff code makes the whole claim set hold nothing.
         using var outside = await RouteProbe.SendAsync(
             client,
-            RouteRequests.Build(ManifestUpload, context) with { Claims = [.. held, "job:claim", "billing:read"] },
+            RouteRequests.Build(ManifestUpload, context) with { Claims = [.. held, "billing:read"] },
             Token);
         (await RouteProbe.ForbiddenViolationAsync(ManifestUpload, outside, Token)).ShouldBeNull(
             "billing:read is outside the service ceiling, so the token holds nothing");

@@ -155,7 +155,7 @@ internal sealed class CiProducerTokens(IOptions<CiAuthOptions> options, CiSecret
     }
 }
 
-/// <summary>The permissions a service token may carry: the union of the catalogue's service roles.</summary>
+/// <summary>The permissions a CI producer token may carry: the catalogue's <c>ci_producer</c> role.</summary>
 internal static class PermissionEvaluatorCeiling
 {
     public static bool Contains(string permission) => Authorization.PermissionEvaluator.ServiceRoleCeiling.Contains(permission);

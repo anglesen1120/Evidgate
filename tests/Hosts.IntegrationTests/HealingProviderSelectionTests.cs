@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.Persistence.Tasks;
+using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
 using Evidgate.Modules.Healing;
 using Evidgate.Modules.Healing.Application;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using Shouldly;
 using Xunit;
 
@@ -148,6 +150,10 @@ public sealed class HealingProviderSelectionTests
 
         // The HTTP adapter's request handler resolves its key through this seam; no case here sends a request.
         services.AddSingleton<ISecretProvider, StubSecretProvider>();
+
+        // Every host registers tenant scopes, and a module task that opens one is built with them; nothing connects.
+        services.AddSingleton(NpgsqlDataSource.Create("Host=composition.invalid"));
+        services.AddEvidgateTenancy();
         services.AddHealingModule(configuration, environment);
 
         return services;

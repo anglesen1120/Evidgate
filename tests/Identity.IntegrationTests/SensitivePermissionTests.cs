@@ -561,6 +561,9 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/orgs/{o}/usage/summary"] = $"/v1/orgs/{org}/usage/summary",
             ["/v1/orgs/{o}/ai-credit"] = $"/v1/orgs/{org}/ai-credit",
             ["/v1/orgs/{o}/agent-pools"] = $"/v1/orgs/{org}/agent-pools",
+            // The agent identities list: this fixture creates none, so the scan reads an empty page; a row is ids,
+            // a name, the pool id and instants — no key material ever leaves the server after create.
+            ["/v1/orgs/{o}/service-identities"] = $"/v1/orgs/{org}/service-identities",
 
             // 11.5.1-T5.2: the security-events page. Scanned like the audit list: its items are ids, a closed
             // type/severity pair, an actor `{kind, id}` and details restricted to ids, hashes and counts, and this

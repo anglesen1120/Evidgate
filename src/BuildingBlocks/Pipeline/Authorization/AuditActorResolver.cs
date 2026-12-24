@@ -16,6 +16,7 @@ public static class AuditActorResolver
             service.CredentialId ?? (service.ProjectScope is { } project ? $"project:{project:D}" : "unbound")),
         { Kind: PrincipalKind.Operator } => new AuditActor(AuditActorTypes.PlatformOperator, "operator"),
         { Kind: PrincipalKind.ApiToken, CredentialId: { } token } => new AuditActor(AuditActorTypes.ApiToken, token),
+        { Kind: PrincipalKind.Agent, CredentialId: { } identity } => new AuditActor(AuditActorTypes.Agent, identity),
         _ => new AuditActor(AuditActorTypes.System, "system"),
     };
 }
