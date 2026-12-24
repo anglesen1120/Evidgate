@@ -123,6 +123,19 @@ public sealed class ManualResultFilesBoundaryTests(PostgresTenancyFixture fixtur
     }
 
     [Fact]
+    public async Task Append_EmptyArtifactList_Is201_WithNoLink()
+    {
+        await using var world = await ManualRunWorld.StartAsync(fixture, hosts, configuration: store.Configuration());
+        var (runId, runCases) = await ManualResultFilesApi.CreateRunAsync(world, 1);
+
+        var appended = await ManualResultFilesApi.AppendAsync(world, runId, runCases[0], []);
+
+        appended.Status.ShouldBe(HttpStatusCode.Created, appended.ErrorMessage);
+        (await ResultCountAsync(world, runId)).ShouldBe(1);
+        (await LinkCountAsync(world, runId)).ShouldBe(0);
+    }
+
+    [Fact]
     public async Task PendingFlaggedRejectedExpiredAndForeignFiles_GiveNoLink_CleanAttachedFileDownloads()
     {
         await using var world = await ManualRunWorld.StartAsync(fixture, hosts, configuration: store.Configuration());

@@ -121,4 +121,32 @@ public sealed class ManualEvidenceDownloadTests(PostgresTenancyFixture fixture, 
         flaggedMetadata.Body.GetProperty("content_gated").GetBoolean().ShouldBeTrue();
         (await world.DownloadAsync(flagged)).Status.ShouldBe(HttpStatusCode.Conflict);
     }
+
+    [Fact]
+    public async Task MemberWithoutAuthoringRead_GetsForbiddenForAPendingFile_NotItsScanState()
+    {
+        await using var world = await ManualEvidenceUploadWorld.StartAsync(fixture, hosts, store);
+        var (artifact, _) = await world.UploadAsync(AuthoringInputUploadWorld.Png());
+        var user = Guid.CreateVersion7();
+        var role = Guid.CreateVersion7();
+        var email = $"artifact-reader-{user:N}@example.test";
+        await world.ExecuteAsync(
+            $"""
+             insert into public."user" (id, email) values ('{user}', '{email}');
+             insert into public.membership (id, org_id, user_id, invited_email, status)
+             values (gen_random_uuid(), '{world.Org}', '{user}', '{email}', 'active');
+             insert into public.role (id, org_id, code, name, is_builtin, kind)
+             values ('{role}', '{world.Org}', 'artifact_reader_{role:N}', 'Artifact reader', false, 'member');
+             insert into public.role_permission (id, org_id, role_id, permission_code)
+             values (gen_random_uuid(), '{world.Org}', '{role}', 'artifact:read');
+             insert into public.membership_role (id, org_id, membership_id, role_id)
+             select gen_random_uuid(), '{world.Org}', m.id, '{role}'
+               from public.membership m
+              where m.org_id = '{world.Org}' and m.user_id = '{user}';
+             """);
+
+        var answer = await world.DownloadAsync(artifact, world.As(user));
+
+        answer.Status.ShouldBe(HttpStatusCode.Forbidden, answer.ErrorMessage);
+    }
 }
