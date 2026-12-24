@@ -30,6 +30,20 @@ internal static class UsageQuotaGateSql
     private const string ResolvedMonth = $"(select {ResolvedPeriod})";
 
     /// <summary>
+    /// What counter <c>c</c> may hold: the stricter of its operator cap and, on the organization-wide counter, the
+    /// assigned plan's ceiling. <c>least</c> skips a null, so a scope with neither has no limit. The ceiling is read
+    /// for each call and never written into the counter.
+    /// </summary>
+    private const string EffectiveLimit =
+        "least(c.quota_limit, case when c.project_id is null then @plan_limit::bigint end)";
+
+    /// <summary>
+    /// The current plan ceiling of an org's results, or null without an assignment. The function takes the shared
+    /// plan lock before it reads and holds it to commit, so an assignment never splits one call across two revisions.
+    /// </summary>
+    internal const string PlanLimit = "select evidgate.usage_plan_results_limit(@org_id)";
+
+    /// <summary>
     /// The UTC month stamped on rows created in the caller's transaction, beside the instant that month is measured
     /// from, so a reader of both names the month the transaction is in.
     /// </summary>
@@ -48,14 +62,14 @@ internal static class UsageQuotaGateSql
     /// </summary>
     internal const string Peek = $"""
         select coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid) as scope_key,
-               c.used, c.quota_limit, transaction_timestamp() as database_now, c.period,
+               c.used, {EffectiveLimit} as quota_limit, transaction_timestamp() as database_now, c.period,
                bool_or(c.blocked_at is null) over () as unstamped
         from public.quota_counter as c
         where c.org_id = @org_id
           and c.period = {ResolvedMonth}
           and c.metric = @metric
           and coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid) = any(@scope_keys)
-          and c.used + @quantity > c.quota_limit
+          and c.used + @quantity > {EffectiveLimit}
         order by array_position(@scope_keys, coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid))
         limit 1
         """;
@@ -80,9 +94,11 @@ internal static class UsageQuotaGateSql
     /// </summary>
     internal const string Reserve = $"""
         with missing as materialized (
-            select p.id, k.scope_key, p.quota_limit, p.warn_ratio
+            select coalesce(p.id, '00000000-0000-0000-0000-000000000000'::uuid) as id, k.scope_key,
+                coalesce(p.quota_limit, @plan_limit::bigint, 0) as quota_limit,
+                coalesce(p.warn_ratio, 0.8) as warn_ratio
             from unnest(@scope_keys) as k(scope_key)
-            cross join lateral (
+            left join lateral (
                 select c.id, c.quota_limit, c.warn_ratio
                 from public.quota_counter as c
                 where c.org_id = @org_id
@@ -91,8 +107,11 @@ internal static class UsageQuotaGateSql
                   and c.period < {ResolvedMonth}
                 order by c.period desc
                 limit 1
-            ) as p
-            where not exists (
+            ) as p on true
+            -- A planned organization's own counter is missing even with no earlier month: it never counts nowhere.
+            where (p.id is not null
+                   or (k.scope_key = '00000000-0000-0000-0000-000000000000'::uuid and @plan_limit::bigint is not null))
+              and not exists (
                 select 1
                 from public.quota_counter as c
                 where c.org_id = @org_id
@@ -103,7 +122,7 @@ internal static class UsageQuotaGateSql
             order by array_position(@scope_keys, k.scope_key)
         ),
         targets as materialized (
-            select c.id, c.used, c.quota_limit, c.warn_ratio,
+            select c.id, c.used, {EffectiveLimit} as quota_limit, c.warn_ratio,
                 coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid) as scope_key
             from public.quota_counter as c
             where not exists (select 1 from missing as m)
@@ -122,14 +141,14 @@ internal static class UsageQuotaGateSql
             update public.quota_counter as c
             set used = c.used + @quantity,
                 warned_at = case
-                    when c.warned_at is null and c.used + @quantity >= c.quota_limit * c.warn_ratio
+                    when c.warned_at is null and c.used + @quantity >= {EffectiveLimit} * c.warn_ratio
                         then now()
                     else c.warned_at
                 end
             from decided as d
             where d.room
               and c.id in (select t.id from targets as t)
-            returning c.id, c.used, c.quota_limit, c.warn_ratio,
+            returning c.id, c.used, {EffectiveLimit} as quota_limit, c.warn_ratio,
                 coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid) as scope_key,
                 true as reserved,
                 old.warned_at is null and c.warned_at is not null as warned_now
@@ -160,10 +179,10 @@ internal static class UsageQuotaGateSql
         insert into public.quota_counter (id, org_id, project_id, period, metric, used, quota_limit, warn_ratio)
         select uuidv7(), @org_id,
             nullif(k.scope_key, '00000000-0000-0000-0000-000000000000'::uuid),
-            @period, @metric, 0, p.quota_limit, p.warn_ratio
+            @period, @metric, 0, p.quota_limit, coalesce(p.warn_ratio, 0.8)
         from unnest(@scope_keys) as k(scope_key)
-        cross join lateral (
-            select c.quota_limit, c.warn_ratio
+        left join lateral (
+            select c.id, c.quota_limit, c.warn_ratio
             from public.quota_counter as c
             where c.org_id = @org_id
               and coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid) = k.scope_key
@@ -171,8 +190,10 @@ internal static class UsageQuotaGateSql
               and c.period < @period
             order by c.period desc
             limit 1
-        ) as p
-        where not exists (
+        ) as p on true
+        where (p.id is not null
+               or (k.scope_key = '00000000-0000-0000-0000-000000000000'::uuid and @plan_limit::bigint is not null))
+          and not exists (
             select 1
             from public.quota_counter as c
             where c.org_id = @org_id
@@ -204,9 +225,9 @@ internal static class UsageQuotaGateSql
     /// until the next period from the same clock as the month it refuses in rather than from a host's clock.
     /// </para>
     /// </summary>
-    internal const string Settle = """
+    internal const string Settle = $"""
         with targets as materialized (
-            select c.id, c.used, c.quota_limit, c.warn_ratio,
+            select c.id, c.used, {EffectiveLimit} as quota_limit, c.warn_ratio,
                 coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid) as scope_key
             from public.quota_counter as c
             where c.org_id = @org_id
@@ -224,20 +245,20 @@ internal static class UsageQuotaGateSql
             update public.quota_counter as c
             set used = case when d.fits then c.used + @quantity else c.used end,
                 warned_at = case
-                    when d.fits and c.warned_at is null and c.used + @quantity >= c.quota_limit * c.warn_ratio
+                    when d.fits and c.warned_at is null and c.used + @quantity >= {EffectiveLimit} * c.warn_ratio
                         then now()
                     else c.warned_at
                 end,
                 blocked_at = case
-                    when c.used + @quantity > c.quota_limit then coalesce(c.blocked_at, now())
+                    when c.used + @quantity > {EffectiveLimit} then coalesce(c.blocked_at, now())
                     else c.blocked_at
                 end
             from decided as d
             where c.id in (select t.id from targets as t)
-              and (d.fits or (c.used + @quantity > c.quota_limit and c.blocked_at is null))
-            returning c.id, c.used, c.quota_limit, c.warn_ratio,
+              and (d.fits or (c.used + @quantity > {EffectiveLimit} and c.blocked_at is null))
+            returning c.id, c.used, {EffectiveLimit} as quota_limit, c.warn_ratio,
                 coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid) as scope_key,
-                old.used + @quantity > old.quota_limit as blocked,
+                old.used + @quantity > {EffectiveLimit} as blocked,
                 old.warned_at is null and c.warned_at is not null as warned_now
         )
         select s.id, s.scope_key, s.used, s.quota_limit, s.warn_ratio, s.blocked, s.warned_now,
@@ -260,7 +281,7 @@ internal static class UsageQuotaGateSql
     /// so a stamp at the first call of a period is two statements; only this one is a write, and it writes no row when
     /// the counters are already stamped.
     /// </summary>
-    internal const string StampBlocked = """
+    internal const string StampBlocked = $"""
         with blocked as materialized (
             select c.id
             from public.quota_counter as c
@@ -268,7 +289,7 @@ internal static class UsageQuotaGateSql
               and c.period = @period
               and c.metric = @metric
               and coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid) = any(@scope_keys)
-              and c.used + @quantity > c.quota_limit
+              and c.used + @quantity > {EffectiveLimit}
               and c.blocked_at is null
             order by array_position(@scope_keys, coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid))
             for update
@@ -283,7 +304,7 @@ internal static class UsageQuotaGateSql
     /// <summary>
     /// The raise: one upsert on the scope's unique key. A scope with no counter gains one holding no
     /// usage; an existing one moves only upwards, so a raise can never put the limit below what the period
-    /// already used. Clearing <c>blocked_at</c> is the counter's state transition; <c>warned_at</c> stays,
+    /// already used; a planned organization's counter with no cap yet gains one. Clearing <c>blocked_at</c> is the counter's state transition; <c>warned_at</c> stays,
     /// so a scope that once warned still says so.
     /// </summary>
     internal const string Raise = """
@@ -294,7 +315,7 @@ internal static class UsageQuotaGateSql
         do update set
             quota_limit = excluded.quota_limit,
             blocked_at = case when excluded.quota_limit > c.used then null else c.blocked_at end
-        where excluded.quota_limit > c.quota_limit
+        where c.quota_limit is null or excluded.quota_limit > c.quota_limit
         returning c.id, c.used, c.quota_limit
         """;
 }

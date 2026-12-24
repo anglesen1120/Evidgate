@@ -168,7 +168,7 @@ internal sealed partial class TenantRowFactory
     /// (02.9.1 §8 T1), so the generated row needs a platform identity parent only the owner can write.
     /// <c>tracker_oauth_state</c> (0139) is the third, for the same reason: its <c>user_id</c> references the same table.
     /// The app role may not name the resolution columns of <c>ai_transfer_intent</c>, so its corrupt rows exist only on
-    /// the owner path.
+    /// the owner path. <c>usage_plan_assignment</c> is written only by its definer; the app role holds SELECT.
     /// </remarks>
     internal static readonly IReadOnlySet<string> OwnerProvisionedTables =
         new HashSet<string>(StringComparer.Ordinal)
@@ -177,6 +177,7 @@ internal sealed partial class TenantRowFactory
             "public.healing_llm_budget",
             "public.support_grant",
             "public.tracker_oauth_state",
+            "public.usage_plan_assignment",
         };
 
     /// <summary>

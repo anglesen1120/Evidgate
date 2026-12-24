@@ -246,6 +246,7 @@ public sealed partial class UsageQuotaSchemaTests
             Value = (object?)period ?? DBNull.Value,
         });
         command.Parameters.AddWithValue("metric", metric);
+        command.Parameters.Add(new NpgsqlParameter("plan_limit", NpgsqlDbType.Bigint) { Value = DBNull.Value });
 
         if (quantity is { } value)
         {
