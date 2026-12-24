@@ -183,6 +183,7 @@ internal sealed partial class TenantRowFactory
         }
 
         await GivePinItsOwnRunAsync(table, org, corruptedForeignKey, values, cancellationToken);
+        await GiveManualResultArtifactItsFileAsync(org, table, corruptedForeignKey, values);
 
         // checklist_item_lineage's two item keys resolve to the org's one cached item and its not-self CHECK (0150)
         // would refuse the row before any composite foreign key under test: the second key takes a sibling item.

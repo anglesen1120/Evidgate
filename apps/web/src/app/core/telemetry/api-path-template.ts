@@ -73,6 +73,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'evidence-revisions',
   'execution-plan',
   'export',
+  'files',
   'finalize',
   'fixtures',
   'head',

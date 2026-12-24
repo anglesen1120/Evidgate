@@ -86,6 +86,16 @@ public sealed class CompositeFkTests : HarnessTest
          ("public.authoring_generation", "authoring_generation_accepted_by_fk"),
          ("public.case_import_identity", "case_import_identity_case_fk")];
 
+    /// <summary>
+    /// A composite key whose corrupt row the BEFORE row trigger refuses with 23514 before the foreign key is reached:
+    /// <c>manual_result_artifact_matches</c> (0179) demands an artifact row of the same org, project, run case, ready
+    /// state and checksum as <c>manual_result_artifact.sha256</c>, which no row naming another org's artifact id can
+    /// satisfy. The key's composite shape is still checked structurally, and the row's own schema tests exercise the
+    /// match guard.
+    /// </summary>
+    private static readonly HashSet<(string Table, string Constraint)> RowTriggerRefusedNotGeneratable =
+        [("public.manual_result_artifact", "manual_result_artifact_artifact_fk")];
+
     private readonly ITestOutputHelper _output;
 
     /// <summary>Binds the test to the shared harness fixture (container, migrations, Respawn).</summary>
@@ -167,6 +177,7 @@ public sealed class CompositeFkTests : HarnessTest
                     || (TenantFkScan.HasCrossOrgGuard(table, foreignKey.Name)
                         && !GuardedCatalogueNotGeneratable.Contains((table, foreignKey.Name))))
                 .Where(foreignKey => !InsertGuardedNotGeneratable.Contains((table, foreignKey.Name)))
+                .Where(foreignKey => !RowTriggerRefusedNotGeneratable.Contains((table, foreignKey.Name)))
                 // A key carried by a generated column cannot be written by the corrupt-row builder (PostgreSQL refuses
                 // a value for it); its composite shape is still checked above, and the generated columns themselves
                 // are exercised by the owning module's integration tests.

@@ -68,7 +68,77 @@ public static partial class IsolationRouteCases
             (_, _) => [],
             own: p => new(HttpMethod.Post, $"/v1/manual-runs/{p.ManualRunIds[1]:D}/close"),
             ownStatus: 200);
+
+        yield return ObjectCaseWith("GET", "/v1/manual-runs/{r}/summary", p => [("manual run", p.ManualRunId)],
+            (id, _) => new(HttpMethod.Get, $"/v1/manual-runs/{id}/summary"), (_, _) => [],
+            own: p => new(HttpMethod.Get, $"/v1/manual-runs/{p.ManualRunId}/summary"));
+
+        // No own 200 control on upload-url: this host configures no object storage, and the body is shape-valid so a
+        // denied caller is refused by the permission stage while a foreign run or run case is refused as unknown.
+        yield return ObjectCaseWith("POST", "/v1/manual-runs/{r}/cases/{c}/files/upload-url",
+            p => [("manual run", p.ManualRunId)],
+            (id, p) => ManualEvidenceUploadRequest(id, p.ManualRunCaseId),
+            (route, w) =>
+            {
+                var own = w.Acme2.Projects[0];
+                return
+                [
+                    Pair(route, "org A run case under own run", ProbeExpect.NotFound, OrgBAdmin(w),
+                        ManualEvidenceUploadRequest(own.ManualRunId, w.Acme.Projects[0].ManualRunCaseId),
+                        ManualEvidenceUploadRequest(own.ManualRunId, Guid.CreateVersion7())),
+                    Pair(route, "sibling project's own run case under own run", ProbeExpect.NotFound, OrgBAdmin(w),
+                        ManualEvidenceUploadRequest(own.ManualRunId, w.Acme2.Projects[1].ManualRunCaseId),
+                        ManualEvidenceUploadRequest(own.ManualRunId, Guid.CreateVersion7())),
+                ];
+            });
+
+        yield return Case(
+            "POST",
+            "/v1/manual-runs/{r}/cases/{c}/files/{a}/complete",
+            (route, w) =>
+            {
+                var orgA = w.Acme.Projects[0];
+                var own = w.Acme2.Projects[0];
+                var sibling = w.Acme2.Projects[1];
+                return
+                [
+                    Pair(route, "org A run case and file under own run", ProbeExpect.NotFound, OrgBAdmin(w),
+                        CompleteManualEvidenceUpload(own.ManualRunId, orgA.ManualRunCaseId, orgA.ManualEvidenceArtifactId),
+                        CompleteManualEvidenceUpload(own.ManualRunId, Guid.CreateVersion7(), Guid.CreateVersion7())),
+                    Pair(route, "sibling project's own file under own run", ProbeExpect.NotFound, OrgBAdmin(w),
+                        CompleteManualEvidenceUpload(own.ManualRunId, sibling.ManualRunCaseId, sibling.ManualEvidenceArtifactId),
+                        CompleteManualEvidenceUpload(own.ManualRunId, Guid.CreateVersion7(), Guid.CreateVersion7())),
+                    new(route, "X-Evidgate-Org: A with an org-A id", runner => runner.CallerPairAsync(
+                        route, "X-Evidgate-Org: A with an org-A id", ForeignHeaderCaller(w), RandomHeaderCaller(w),
+                        CompleteManualEvidenceUpload(orgA.ManualRunId, orgA.ManualRunCaseId, orgA.ManualEvidenceArtifactId))),
+                    OwnObject(route, "own file answers 200", OrgBAdmin(w),
+                        CompleteManualEvidenceUpload(own.ManualRunId, own.ManualRunCaseId, own.ManualEvidenceArtifactId)),
+                ];
+            },
+            (route, w) =>
+            {
+                var orgA = w.Acme.Projects[0];
+                return
+                [
+                    Pair(route, "org A run case and file", ProbeExpect.ServiceRefused, OrgBService(w),
+                        CompleteManualEvidenceUpload(orgA.ManualRunId, orgA.ManualRunCaseId, orgA.ManualEvidenceArtifactId),
+                        CompleteManualEvidenceUpload(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7())),
+                ];
+            });
     }
+
+    private static ProbeRequest ManualEvidenceUploadRequest(Guid run, Guid runCase) =>
+        new(HttpMethod.Post, $"/v1/manual-runs/{run}/cases/{runCase}/files/upload-url", new JsonObject
+        {
+            ["kind"] = "screenshot",
+            ["media_type"] = "image/png",
+            ["bytes"] = 1024,
+            ["sha256"] = "sha256:" + new string('e', 64),
+            ["file_name"] = "isolation screenshot.png",
+        });
+
+    private static ProbeRequest CompleteManualEvidenceUpload(Guid run, Guid runCase, Guid artifact) =>
+        new(HttpMethod.Post, $"/v1/manual-runs/{run}/cases/{runCase}/files/{artifact}/complete");
 
     private static JsonObject CreateManualRunBody(Guid caseId) => new()
     {
