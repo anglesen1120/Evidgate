@@ -28,8 +28,13 @@ export interface ScriptIdentity {
   readonly contentHash: string;
 }
 
-function sha256Hex(text: string): string {
-  return createHash('sha256').update(text, 'utf8').digest('hex');
+function sha256Hex(data: string | Uint8Array): string {
+  return createHash('sha256').update(data).digest('hex');
+}
+
+/** `sha256:` plus the lowercase hex SHA-256 of the bytes (a string counts as UTF-8). */
+export function contentHashOf(data: string | Uint8Array): string {
+  return `sha256:${sha256Hex(data)}`;
 }
 
 /** The id is the first 16 hash bytes as a version-8, variant-10 UUID (big-endian). */
@@ -61,5 +66,5 @@ export function deriveScriptIdentity(input: ScriptIdentityInput): ScriptIdentity
   const fingerprint = sha256Hex(preimage);
   const scriptId = uuidFromFingerprint(fingerprint);
   const content = `${headerPrefix}${scriptId}\n${input.body}`;
-  return { fingerprint, scriptId, content, contentHash: `sha256:${sha256Hex(content)}` };
+  return { fingerprint, scriptId, content, contentHash: contentHashOf(content) };
 }
