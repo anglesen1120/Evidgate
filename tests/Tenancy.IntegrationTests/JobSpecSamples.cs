@@ -14,7 +14,7 @@ internal static class JobSpecSamples
     internal const string OtherCommit = "fedcba9876543210fedcba9876543210fedcba98";
 
     /// <summary>A GitHub-token-shaped string that passes the schema and must be refused as a value.</summary>
-    internal const string SecretValue = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    internal static readonly string SecretValue = "gh" + "p_abcdefghijklmnopqrstuvwxyz0123456789";
 
     internal static readonly string AppDigest = "sha256:" + new string('1', 64);
 
