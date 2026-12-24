@@ -88,6 +88,23 @@ internal static class TenantDirectoryTestSupport
             """,
             ("user", Guid.CreateVersion7()), ("id", Guid.CreateVersion7()), ("org", org), ("email", email));
 
+    /// <summary>One stored evidence file in a project of <paramref name="org"/> with a chosen file name.</summary>
+    internal static async Task SeedEvidenceAsync(OperatorHttpTestHost host, Guid org, string fileName) =>
+        await host.ExecuteOwnerSqlAsync(
+            """
+            insert into public.artifact
+                (id, org_id, project_id, kind, object_key, media_type, checksum, sensitivity, scan_state, state,
+                 bytes, owner_credential_id, file_name)
+            select @id, p.org_id, p.id, 'requirement_document',
+                   'org/' || p.org_id::text || '/project/' || p.id::text || '/input/' || @id::text,
+                   'application/pdf', 'sha256:' || repeat('d', 64), 'sensitive', 'clean', 'ready', 512,
+                   'user:' || @id::text, @file
+              from public.project p
+             where p.org_id = @org
+             limit 1
+            """,
+            ("id", Guid.CreateVersion7()), ("org", org), ("file", fileName));
+
     internal static async Task SeedProjectAsync(OperatorHttpTestHost host, Guid org, string name, string slug) =>
         await host.ExecuteOwnerSqlAsync(
             "insert into public.project (id, org_id, name, slug) values (@id, @org, @name, @slug)",

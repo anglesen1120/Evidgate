@@ -42,6 +42,7 @@ public sealed class TenantDirectoryReadTests(DatabaseFixture fixture)
         await SeedProjectAsync(host, ActiveId, $"SENTINEL PROJECT {sentinel}", $"{sentinel}-project-a");
         await SeedProjectAsync(host, DeletedId, $"SENTINEL PROJECT {sentinel}-c", $"{sentinel}-project-c");
         await SeedContactAsync(host, ActiveId, $"{sentinel}@contact.example.test");
+        await SeedEvidenceAsync(host, ActiveId, $"{sentinel}-evidence.pdf");
 
         var subject = "op-dir-read-" + Guid.CreateVersion7().ToString("N");
         var (client, signed) = await OperatorHttpSupportHelpers.SignInOperatorAsync(host, subject);
