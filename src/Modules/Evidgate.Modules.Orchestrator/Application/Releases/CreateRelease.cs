@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
@@ -39,7 +40,8 @@ internal sealed record CreateReleaseCommand(
 /// <summary>
 /// The one write path of a release: validate the closed body, resolve the environment revision inside the project,
 /// then insert the release and its components in one tenant transaction with the audit row, moving it to
-/// <c>active</c> when asked. No outbox row: a release declares digests, it triggers no work.
+/// <c>active</c> when asked. A release that becomes active enqueues one <see cref="ReleaseActivatedContract.OutboxTaskType"/>
+/// row in that same transaction, so consumers see the activation with the commit; a draft writes none.
 /// </summary>
 [AuditedAction("release.create")]
 [Permission(Permissions.Run.Create)]
@@ -48,6 +50,7 @@ internal sealed class CreateReleaseCommandHandler(
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
+    IOutboxWriter outbox,
     IAuditTrail audit)
     : ICommandHandler<CreateReleaseCommand, Result<ReleaseCreated>>
 {
@@ -103,6 +106,15 @@ internal sealed class CreateReleaseCommandHandler(
         if (request.State == ReleaseStates.Active)
         {
             await db.ExecuteAsync(ReleaseSql.Activate, new { release_id = releaseId }, cancellationToken).ConfigureAwait(false);
+
+            // The release id is new, so the key can never collide: one activation is one row, rolled back with a failed create.
+            await outbox.EnqueueAsync(
+                ReleaseActivatedContract.OutboxTaskType,
+                JsonSerializer.Serialize(new { release_id = releaseId }),
+                "release",
+                releaseId,
+                $"orchestrator:release:{releaseId:D}:activated",
+                cancellationToken).ConfigureAwait(false);
         }
 
         // The metadata carries the two bounded facts of the declaration — how many components it has and the state it
