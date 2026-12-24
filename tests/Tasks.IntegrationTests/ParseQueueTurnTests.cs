@@ -59,8 +59,8 @@ public sealed partial class ParseQueueClaimTests
             orgClaims[0].AvailableAt.ShouldBeLessThan(orgClaims[1].AvailableAt, "due order inside one org");
         }
 
-        // Bound: with N = 10 orgs holding due work, the next claim of a waiting eligible org follows after at most
-        // N - 1 = 9 claims of others.
+        // Bound: with N = 10 orgs holding due work and nothing finishing between claims, the next claim of a waiting
+        // eligible org follows after at most N - 1 = 9 claims of others.
         foreach (var orgIndex in Enumerable.Range(0, orgs))
         {
             var positions = Enumerable.Range(0, order.Length).Where(position => order[position] == orgIndex).ToArray();

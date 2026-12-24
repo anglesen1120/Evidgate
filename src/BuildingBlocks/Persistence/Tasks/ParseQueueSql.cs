@@ -14,7 +14,8 @@ public static class ParseQueueSql
     ///
     /// <para>
     /// Orgs with waiting rows are found by a loose index scan (one probe per org on <c>task_parse_waiting_idx</c>),
-    /// so the cost follows the number of orgs, never the size of one org's backlog. An org's turn is decided by
+    /// so the cost follows the number of orgs, never the size of one org's backlog. The probe orders by the whole
+    /// index key, so no narrower index over other queues' open rows can serve it. An org's turn is decided by
     /// how long ago it was last served: the newest <c>updated_at</c> among its rows that have ever been claimed or
     /// leased (<c>version &gt; 1</c>, <c>task_parse_served_idx</c>), never-served orgs first, then the org with the
     /// oldest due row. Inside the org the row is the oldest due one. Live leases are read from
@@ -32,7 +33,7 @@ public static class ParseQueueSql
              from public.task t
             where t.queue = 'parse'
               and t.state in ('queued', 'retry')
-            order by t.org_id
+            order by t.org_id, t.available_at, t.id
             limit 1)
           union all
           select (select t.org_id
@@ -40,7 +41,7 @@ public static class ParseQueueSql
                    where t.queue = 'parse'
                      and t.state in ('queued', 'retry')
                      and t.org_id > waiting_org.org_id
-                   order by t.org_id
+                   order by t.org_id, t.available_at, t.id
                    limit 1)
             from waiting_org
            where waiting_org.org_id is not null),

@@ -50,6 +50,20 @@ public sealed partial class ParseQueueClaimTests
             ("task_type", ParseType));
         small.ShouldBe(50);
 
+        // Another queue's open rows of the same org must cost the parse claim nothing.
+        var otherQueue = await TaskSql.ExecuteAsync(
+            ownerConnection,
+            """
+            insert into public.task
+              (id, org_id, queue, task_type, payload, idempotency_key, state, attempts, max_attempts, available_at)
+            select gen_random_uuid(), @big_org, 'default', @task_type, '{}'::jsonb, 'bulk-other-' || g, 'queued', 0, 8,
+                   now() - interval '1 hour'
+              from generate_series(1, 100000) as g
+            """,
+            ("big_org", bigOrg),
+            ("task_type", ParseType));
+        otherQueue.ShouldBe(100_000);
+
         await TaskSql.ExecuteAsync(ownerConnection, "analyze public.task");
 
         await using var workerConnection = new NpgsqlConnection(_fixture.WorkerConnectionString(database));
@@ -135,7 +149,7 @@ public sealed partial class ParseQueueClaimTests
         }
 
         var text = new StringBuilder();
-        var buffers = 0L;
+        long? buffers = null;
 
         await using (var reader = await command.ExecuteReaderAsync(Token))
         {
@@ -143,12 +157,17 @@ public sealed partial class ParseQueueClaimTests
             {
                 var line = reader.GetString(0);
                 text.AppendLine(line);
-                buffers += SharedBuffers(line);
+
+                // The top node's line comes first and already includes every child node.
+                if (buffers is null && SharedBuffers(line) is > 0 and var top)
+                {
+                    buffers = top;
+                }
             }
         }
 
         await transaction.RollbackAsync(Token);
-        return (text.ToString(), buffers);
+        return (text.ToString(), buffers.ShouldNotBeNull("explain reports no buffers"));
     }
 
     /// <summary>Shared hit and read buffers a plan line reports; dirtied and written are already counted by hit.</summary>

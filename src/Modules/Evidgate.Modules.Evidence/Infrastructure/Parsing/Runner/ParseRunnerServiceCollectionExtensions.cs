@@ -84,7 +84,7 @@ internal static class ParseRunnerServiceCollectionExtensions
             // The parse queue takes this worker's slot count instead of the default queue's concurrency.
             services
                 .AddOptions<TasksOptions>()
-                .PostConfigure<ParseRunnerOptions>((options, parse) =>
+                .PostConfigure<IOptions<ParseRunnerOptions>>((options, parse) =>
                 {
                     foreach (var taskType in ParseTaskTypes)
                     {
@@ -97,7 +97,7 @@ internal static class ParseRunnerServiceCollectionExtensions
 
                     options.Queues.RemoveAll(queue =>
                         string.Equals(queue.Name, ParseQueueSettings.QueueName, StringComparison.Ordinal));
-                    options.Queues.Add(new QueueOptions { Name = ParseQueueSettings.QueueName, Concurrency = parse.Slots });
+                    options.Queues.Add(new QueueOptions { Name = ParseQueueSettings.QueueName, Concurrency = parse.Value.Slots });
                 })
                 .Validate(
                     options => ParseTaskTypes.All(taskType => string.Equals(
