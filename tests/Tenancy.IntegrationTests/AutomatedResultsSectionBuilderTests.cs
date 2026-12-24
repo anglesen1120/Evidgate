@@ -245,7 +245,8 @@ public sealed class AutomatedResultsSectionBuilderTests
     {
         AutomatedResultsSectionBuilder.RowCount(Rows(TestReportLimits.MaxTraceRows)).ShouldBe(TestReportLimits.MaxTraceRows);
         var over = Rows(TestReportLimits.MaxTraceRows + 1);
-        AutomatedResultsSectionBuilder.RowCount(over).ShouldBe(TestReportLimits.MaxTraceRows + 1);
+        Should.Throw<ReportBuildException>(() => AutomatedResultsSectionBuilder.RowCount(over))
+            .Message.ShouldStartWith(ReportBuildException.TooLarge);
 
         var failure = Should.Throw<ReportBuildException>(() => _builder.Build(over));
         failure.Message.ShouldStartWith(ReportBuildException.TooLarge);

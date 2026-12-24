@@ -57,8 +57,8 @@ public sealed class ReleaseReportRefusalTests : IClassFixture<TenancyHostPool>
         Refused(sibling, "/selected_ids", "unknown_selection");
         Refused(foreign, "/selected_ids", "unknown_selection");
         Refused(random, "/selected_ids", "unknown_selection");
-        sibling.Body.GetRawText().ShouldBe(random.Body.GetRawText());
-        foreign.Body.GetRawText().ShouldBe(random.Body.GetRawText());
+        CancelRunTestData.Envelope(sibling).ShouldBe(CancelRunTestData.Envelope(random));
+        CancelRunTestData.Envelope(foreign).ShouldBe(CancelRunTestData.Envelope(random));
         (await ReleaseReportDriver.QueuedCountAsync(world)).ShouldBe(queued);
     }
 
@@ -80,7 +80,7 @@ public sealed class ReleaseReportRefusalTests : IClassFixture<TenancyHostPool>
         existing.ErrorCode.ShouldBe("forbidden");
         random.Status.ShouldBe(HttpStatusCode.Forbidden, random.ErrorMessage);
         random.ErrorCode.ShouldBe("forbidden");
-        random.Body.GetRawText().ShouldBe(existing.Body.GetRawText());
+        CancelRunTestData.Envelope(random).ShouldBe(CancelRunTestData.Envelope(existing));
         (await ReleaseReportDriver.QueuedCountAsync(world)).ShouldBe(queued);
     }
 

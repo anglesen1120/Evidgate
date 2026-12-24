@@ -53,6 +53,9 @@ internal static class ReleaseReportDriver
     /// <summary>The automated results section alone.</summary>
     internal static readonly string[] AutomatedSections = [ReportSectionIds.AutomatedResults];
 
+    /// <summary>The execution section (it carries the release decision) and the automated results section.</summary>
+    internal static readonly string[] ExecutionAndAutomatedSections = [ReportSectionIds.Execution, ReportSectionIds.AutomatedResults];
+
     /// <summary>A world whose host also composes the report build job and the release source reader.</summary>
     internal static Task<ManualRunWorld> StartAsync(PostgresTenancyFixture fixture, TenancyHostPool hosts) =>
         ManualRunWorld.StartAsync(fixture, hosts, services: services =>

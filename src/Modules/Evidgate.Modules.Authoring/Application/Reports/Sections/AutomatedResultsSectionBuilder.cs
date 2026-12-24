@@ -19,10 +19,7 @@ internal sealed class AutomatedResultsSectionBuilder : IReportSectionBuilder
 
         var labels = ReportLabels.For(source.Request.Language);
         var links = new CaseRequirements(source, TraceabilityMatrix.For(source));
-        if (CountRows(source, links) > TestReportLimits.MaxTraceRows)
-        {
-            throw new ReportBuildException(ReportBuildException.TooLarge, "the automated results expand to more rows than one report may hold");
-        }
+        CountRows(source, links);
 
         var section = new JsonObject
         {
@@ -59,7 +56,8 @@ internal sealed class AutomatedResultsSectionBuilder : IReportSectionBuilder
         return CountRows(source, new CaseRequirements(source, TraceabilityMatrix.For(source)));
     }
 
-    // The count is taken before any row exists, so an oversize source allocates none of them.
+    // Counted before any row exists, and refused at the first case that crosses the cap, so the requirement lists an
+    // oversize source would expand to are never all held at once.
     private static long CountRows(ReportSource source, CaseRequirements links)
     {
         long rows = 0;
@@ -69,6 +67,10 @@ internal sealed class AutomatedResultsSectionBuilder : IReportSectionBuilder
             {
                 RequireKnownOutcome(testCase);
                 rows += Math.Max(1, links.Of(testCase.CaseId).Count);
+                if (rows > TestReportLimits.MaxTraceRows)
+                {
+                    throw new ReportBuildException(ReportBuildException.TooLarge, "the automated results expand to more rows than one report may hold");
+                }
             }
         }
 

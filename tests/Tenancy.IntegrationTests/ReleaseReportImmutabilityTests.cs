@@ -26,7 +26,7 @@ public sealed class ReleaseReportImmutabilityTests : IClassFixture<TenancyHostPo
     {
         await using var world = await ReleaseReportDriver.StartAsync(_fixture, _hosts);
         var tenant = ReportTenant.Of(world);
-        var release = await ReleaseReportSeed.SeedReleaseAsync(world, tenant, "v1.0.0", ["api"]);
+        var release = await ReleaseReportSeed.SeedReleaseAsync(world, tenant, "v-snapshot", ["api"]);
         var run = await ReleaseReportSeed.SeedRunAsync(world, tenant, "checkout", 2, ["passed", "failed"]);
         var firstManual = await world.CreateCaseAsync(world.Item, "Pay by card");
         var firstRequirement = await ReleaseReportSeed.SeedRequirementAsync(world, world.Project, "First requirement", firstManual);
@@ -47,6 +47,12 @@ public sealed class ReleaseReportImmutabilityTests : IClassFixture<TenancyHostPo
 
         await ReleaseReportSeed.AddAttemptAsync(world, run, 2, 2, "passed");
         await AssertUnchangedAsync(world, report, originalPayload, originalDetail);
+
+        var beforeRevision = await ReleaseReportDriver.BuildAsync(world, release, ReleaseReportDriver.AutomatedSections);
+        var staleApi = beforeRevision.AutomatedResults.GetProperty("components").EnumerateArray().Single();
+        staleApi.GetProperty("run").GetProperty("evidence_revision").GetInt32().ShouldBe(1);
+        var staleCases = staleApi.GetProperty("groups").EnumerateArray().SelectMany(group => group.GetProperty("cases").EnumerateArray());
+        staleCases.Single(item => item.GetProperty("name").GetString() == run.Name(2)).GetProperty("outcome").GetString().ShouldBe("failed");
 
         var revision = await ReleaseReportSeed.AddRevisionAsync(world, run.RunId, TimeSpan.FromSeconds(3));
         revision.ShouldBe(2);

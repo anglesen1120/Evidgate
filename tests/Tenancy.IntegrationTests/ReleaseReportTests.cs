@@ -31,7 +31,7 @@ public sealed class ReleaseReportTests : IClassFixture<TenancyHostPool>
     {
         await using var world = await ReleaseReportDriver.StartAsync(_fixture, _hosts);
         var tenant = ReportTenant.Of(world);
-        var release = await ReleaseReportSeed.SeedReleaseAsync(world, tenant, "v1.0.0", ["api", "web", "worker"]);
+        var release = await ReleaseReportSeed.SeedReleaseAsync(world, tenant, "v-mixed", ["api", "web", "worker"]);
         var apiRun = await ReleaseReportSeed.SeedRunAsync(world, tenant, "api", 4, ["passed", "failed", "none", "flaky"]);
         var webRun = await ReleaseReportSeed.SeedRunAsync(
             world, tenant, "web", 5, ["timed_out", "error", "blocked", "skipped", "passed"]);
@@ -116,8 +116,7 @@ public sealed class ReleaseReportTests : IClassFixture<TenancyHostPool>
         Component(hosted, "api").GetProperty("run").GetProperty("run_id").GetString().ShouldBe(hostedRun.RunId.ToString("D"));
 
         Normalized(ci, ciRun).ShouldBe(Normalized(hosted, hostedRun));
-        Component(ci, "api").GetProperty("groups").EnumerateArray().Single().GetProperty("requirement")
-            .GetProperty("id").GetString().ShouldBe(requirement.ToString("D"));
+        GroupOf([.. Component(ci, "api").GetProperty("groups").EnumerateArray()], requirement).GetProperty("count").GetInt32().ShouldBe(1);
     }
 
     [Fact]
@@ -154,7 +153,7 @@ public sealed class ReleaseReportTests : IClassFixture<TenancyHostPool>
         await using var world = await ReleaseReportDriver.StartAsync(_fixture, _hosts);
         var release = await ReleaseReportSeed.SeedReleaseAsync(world, ReportTenant.Of(world), "v-pending", ["api", "web"]);
 
-        var report = await ReleaseReportDriver.BuildAsync(world, release, ReleaseReportDriver.AutomatedSections);
+        var report = await ReleaseReportDriver.BuildAsync(world, release, ReleaseReportDriver.ExecutionAndAutomatedSections);
         var execution = report.Section(ReportSectionIds.Execution).GetProperty("release_decision");
         execution.GetProperty("state").GetString().ShouldBe("absent");
         execution.TryGetProperty("decision", out _).ShouldBeFalse();
@@ -169,7 +168,8 @@ public sealed class ReleaseReportTests : IClassFixture<TenancyHostPool>
                 .GetProperty("count").GetInt32().ShouldBe(0);
         }
 
-        report.AutomatedResults.GetRawText().ShouldNotContain("\"state\":\"counted\"");
+        report.AutomatedResults.GetProperty("components").EnumerateArray()
+            .ShouldAllBe(component => component.GetProperty("run").GetProperty("state").GetString() == "none");
     }
 
     [Fact]
@@ -222,7 +222,7 @@ public sealed class ReleaseReportTests : IClassFixture<TenancyHostPool>
         var ownRequirement = await ReleaseReportSeed.SeedRequirementAsync(world, world.Project, "Own requirement", ownManual);
         await ReleaseReportSeed.LinkAsync(world, world.Project, ownManual, ownRun.CaseId(1));
         await ReleaseReportSeed.SeedRequirementAsync(world, world.SiblingProject, "Sibling requirement", world.SiblingCase);
-        await ReleaseReportSeed.LinkAsync(world, world.SiblingProject, world.SiblingCase, ownRun.CaseId(2));
+        await ReleaseReportSeed.LinkAsync(world, world.SiblingProject, world.SiblingCase, siblingRun.CaseId(1));
 
         var ownPolicy = await ReleaseReportSeed.SeedPolicyAsync(world, world.Project);
         var t0 = DateTimeOffset.UtcNow;
@@ -232,7 +232,7 @@ public sealed class ReleaseReportTests : IClassFixture<TenancyHostPool>
         await ReleaseReportSeed.SeedDecisionAsync(
             world, release, siblingPolicy, "FAIL", ["component_failed"], [Judged("api", siblingRun, "FAIL", "component_failed")], t0.AddMinutes(1));
 
-        var report = await ReleaseReportDriver.BuildAsync(world, release, ReleaseReportDriver.AutomatedSections);
+        var report = await ReleaseReportDriver.BuildAsync(world, release, ReleaseReportDriver.ExecutionAndAutomatedSections);
         var data = report.AutomatedResults;
         var execution = report.Section(ReportSectionIds.Execution).GetProperty("release_decision");
         execution.GetProperty("decision").GetString().ShouldBe("PASS");
@@ -284,7 +284,7 @@ public sealed class ReleaseReportTests : IClassFixture<TenancyHostPool>
         var policy = await ReleaseReportSeed.SeedPolicyAsync(world, world.Project);
         var decisionId = await ReleaseReportSeed.SeedDecisionAsync(
             world, release, policy, decision, reasons, evaluations, DateTimeOffset.UtcNow, manual);
-        return (await ReleaseReportDriver.BuildAsync(world, release, ReleaseReportDriver.AutomatedSections), decisionId);
+        return (await ReleaseReportDriver.BuildAsync(world, release, ReleaseReportDriver.ExecutionAndAutomatedSections), decisionId);
     }
 
     private static JsonElement Component(JsonElement data, string key) =>
