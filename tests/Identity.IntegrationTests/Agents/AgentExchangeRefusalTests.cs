@@ -76,6 +76,12 @@ public sealed class AgentExchangeRefusalTests(DatabaseFixture fixture) : Catalog
         var first = await AgentTestHarness.TokenAsync(client, firstAssertion, Token);
         first.Token.ShouldNotBeNullOrWhiteSpace();
 
+        // Replaying the exact same assertion bytes spends the same one-use proof.
+        using var replay = await AgentTestHarness.ExchangeAsync(client, firstAssertion, cancellationToken: Token);
+        var replayRefusal = await AgentTestHarness.RefusalAsync(replay, Token);
+        replayRefusal.Status.ShouldBe(HttpStatusCode.Unauthorized);
+        replayRefusal.Code.ShouldBe("unauthenticated");
+
         // A fresh assertion (new iat/exp window, same jti) is still the same one-use proof.
         world.Clock.Advance(TimeSpan.FromSeconds(5));
         var secondAssertion = AgentTestHarness.SignAssertion(world.Key, world.Created.Id, world.Clock.GetUtcNow(), jti);

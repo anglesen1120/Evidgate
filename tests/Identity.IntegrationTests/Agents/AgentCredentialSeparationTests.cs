@@ -2,8 +2,12 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Tenancy;
+using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.Modules.Identity.Agents;
+using Evidgate.Modules.Identity.Authorization;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Identity.Options;
 using Evidgate.Testing;
@@ -83,6 +87,50 @@ public sealed class AgentCredentialSeparationTests(DatabaseFixture fixture) : Ca
             client, HttpMethod.Get, $"/v1/orgs/{org:D}/service-identities?limit=1",
             bearer: overReaching, cancellationToken: Token);
         forgedCall.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Evaluator_KeepsTheAgentAndCiProducerClaimsApart()
+    {
+        var org = Guid.CreateVersion7();
+        var context = new RequestTenantContext(org, null);
+        var evaluator = new PermissionEvaluator(Fixture.Db);
+
+        // An agent principal claiming a code outside the agent token set is malformed and holds nothing.
+        var overReachingAgent = RequestPrincipal.Agent(
+            Guid.CreateVersion7(), Guid.CreateVersion7(),
+            [Permissions.Job.Claim, Permissions.Event.Write]);
+        (await evaluator.EvaluateAsync(Permissions.Job.Claim, overReachingAgent, context, Token))
+            .DenyCode.ShouldBe(ApiErrorCode.Forbidden);
+        (await evaluator.EvaluateAsync(Permissions.Event.Write, overReachingAgent, context, Token))
+            .DenyCode.ShouldBe(ApiErrorCode.Forbidden);
+        (await evaluator.ResolveAsync(org, overReachingAgent, Token)).Codes.ShouldBeEmpty();
+
+        // A well-formed agent principal holds only job:claim and job:execute.
+        var agent = RequestPrincipal.Agent(
+            Guid.CreateVersion7(), Guid.CreateVersion7(),
+            [Permissions.Job.Claim, Permissions.Job.Execute]);
+        (await evaluator.EvaluateAsync(Permissions.Job.Claim, agent, context, Token)).IsGranted.ShouldBeTrue();
+        (await evaluator.EvaluateAsync(Permissions.Job.Execute, agent, context, Token)).IsGranted.ShouldBeTrue();
+        (await evaluator.EvaluateAsync(Permissions.Event.Write, agent, context, Token)).DenyCode.ShouldBe(ApiErrorCode.Forbidden);
+
+        // A CI service principal claiming either job code is malformed and holds none of its other claims.
+        foreach (var code in new[] { Permissions.Job.Claim, Permissions.Job.Execute })
+        {
+            var alone = RequestPrincipal.Service(projectScope: null, [code]);
+            (await evaluator.EvaluateAsync(code, alone, context, Token)).DenyCode.ShouldBe(ApiErrorCode.Forbidden);
+            (await evaluator.ResolveAsync(org, alone, Token)).Codes.ShouldBeEmpty();
+
+            var mixed = RequestPrincipal.Service(projectScope: null, [Permissions.Run.Create, code]);
+            (await evaluator.EvaluateAsync(code, mixed, context, Token)).DenyCode.ShouldBe(ApiErrorCode.Forbidden);
+            (await evaluator.EvaluateAsync(Permissions.Run.Create, mixed, context, Token))
+                .DenyCode.ShouldBe(ApiErrorCode.Forbidden);
+            (await evaluator.ResolveAsync(org, mixed, Token)).Codes.ShouldBeEmpty();
+        }
+
+        // Control: a service principal limited to the CI producer's codes still holds them.
+        var producer = RequestPrincipal.Service(projectScope: null, [Permissions.Run.Create]);
+        (await evaluator.EvaluateAsync(Permissions.Run.Create, producer, context, Token)).IsGranted.ShouldBeTrue();
     }
 
     private static string Forge(

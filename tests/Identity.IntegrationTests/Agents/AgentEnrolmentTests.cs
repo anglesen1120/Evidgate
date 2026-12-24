@@ -73,6 +73,27 @@ public sealed class AgentEnrolmentTests(DatabaseFixture fixture) : CatalogueTest
             Fixture, "select count(*) from public.idempotency_record where org_id = @org", Token, ("org", org));
         idempotencyAfter.ShouldBe(idempotencyBefore, "create writes no idempotency record");
 
+        // A later read of the list still names both identities and carries no key material.
+        using var secondList = await AgentTestHarness.SendAsync(
+            client, HttpMethod.Get, $"/v1/orgs/{org:D}/service-identities?limit=50", cancellationToken: Token);
+        var secondListBody = await secondList.Content.ReadAsStringAsync(Token);
+        secondList.StatusCode.ShouldBe(HttpStatusCode.OK, secondListBody);
+        var secondListed = JsonSerializer.Deserialize<ServiceIdentityListResponse>(secondListBody, AgentTestHarness.Json)!;
+        secondListed.Items.Select(item => item.Id).ShouldContain(created.Id);
+        secondListed.Items.Select(item => item.Id).ShouldContain(second.Id);
+        secondListBody.ShouldNotContain("PRIVATE KEY", Case.Sensitive);
+        secondListBody.ShouldNotContain(AgentTestHarness.KeySlice(created.Bundle.PrivateKey));
+        secondListBody.ShouldNotContain(AgentTestHarness.KeySlice(second.Bundle.PrivateKey));
+
+        // The row stores only the public half of the created key.
+        var storedPublicKey = await AgentTestHarness.ScalarAsync<long>(
+            Fixture,
+            "select count(*) from public.service_identity where id = @id and public_key = @key",
+            Token,
+            ("id", created.Id),
+            ("key", key.ExportSubjectPublicKeyInfo()));
+        storedPublicKey.ShouldBe(1, "only the public key is persisted");
+
         // The audit trail names the action and object, never the key.
         var createdAudit = await AgentTestHarness.ScalarAsync<long>(
             Fixture,
@@ -81,13 +102,21 @@ public sealed class AgentEnrolmentTests(DatabaseFixture fixture) : CatalogueTest
         createdAudit.ShouldBe(2, "one audit row per created identity");
         var leakedAudit = await AgentTestHarness.ScalarAsync<long>(
             Fixture,
-            "select count(*) from public.audit_log where org_id = @org and metadata::text like '%' || @slice || '%'",
-            Token, ("org", org), ("slice", AgentTestHarness.KeySlice(created.Bundle.PrivateKey)));
+            """
+            select count(*) from public.audit_log
+             where org_id = @org
+               and (metadata::text like '%' || @first_slice || '%' or metadata::text like '%' || @second_slice || '%')
+            """,
+            Token,
+            ("org", org),
+            ("first_slice", AgentTestHarness.KeySlice(created.Bundle.PrivateKey)),
+            ("second_slice", AgentTestHarness.KeySlice(second.Bundle.PrivateKey)));
         leakedAudit.ShouldBe(0);
 
         // No captured log line, rendered or structured, holds the key body.
         logs.Entries.SelectMany(entry => entry.Texts)
             .Any(text => text.Contains(AgentTestHarness.KeySlice(created.Bundle.PrivateKey), StringComparison.Ordinal)
+                || text.Contains(AgentTestHarness.KeySlice(second.Bundle.PrivateKey), StringComparison.Ordinal)
                 || text.Contains("BEGIN " + "PRIVATE KEY", StringComparison.Ordinal))
             .ShouldBeFalse("no log line may carry the private key");
     }
@@ -110,7 +139,7 @@ public sealed class AgentEnrolmentTests(DatabaseFixture fixture) : CatalogueTest
         token.PoolId.ShouldBe(pool);
         token.ExpiresAt.ShouldBe(AgentTestHarness.FixedNow.AddMinutes(15), "the token lives exactly fifteen minutes of the server clock");
 
-        var payload = Payload(token.Token);
+        var payload = AgentTestHarness.Payload(token.Token);
         payload.GetProperty("token_use").GetString().ShouldBe("agent");
         payload.GetProperty("sub").GetString().ShouldBe("agent:" + created.Id.ToString("D"));
         payload.GetProperty("org_id").GetString().ShouldBe(org.ToString("D"));
@@ -137,11 +166,36 @@ public sealed class AgentEnrolmentTests(DatabaseFixture fixture) : CatalogueTest
         listed.Items.Single(item => item.Id == created.Id).LastSeenAt.ShouldBe(AgentTestHarness.FixedNow);
     }
 
-    private static JsonElement Payload(string jwt)
+    [Fact]
+    public async Task AgentToken_StopsAuthenticatingAfterFifteenMinutes_OnTheFixedClock()
     {
-        var segment = jwt.Split('.')[1].Replace('-', '+').Replace('_', '/');
-        segment = segment.PadRight(segment.Length + ((4 - (segment.Length % 4)) % 4), '=');
-        using var document = JsonDocument.Parse(Convert.FromBase64String(segment));
-        return document.RootElement.Clone();
+        var (org, project) = await Fixture.SeedProjectAsync(cancellationToken: Token);
+        var (admin, _) = await AgentTestHarness.SeedAdminAsync(Fixture, org, Token);
+        var pool = await AgentTestHarness.SeedPoolAsync(Fixture, org, Token);
+        var clock = AgentTestHarness.Clock();
+        await using var host = AgentTestHarness.Host(Fixture, Keys, org, project, admin, clock);
+        using var client = host.CreateClient();
+
+        var created = await AgentTestHarness.CreateIdentityAsync(client, org, pool, cancellationToken: Token);
+        using var key = AgentTestHarness.ImportKey(created.Bundle);
+        var token = await AgentTestHarness.TokenAsync(
+            client, AgentTestHarness.SignAssertion(key, created.Id, clock.GetUtcNow()), Token);
+        var payload = AgentTestHarness.Payload(token.Token);
+        payload.GetProperty("iat").GetInt64().ShouldBe(AgentTestHarness.FixedNow.ToUnixTimeSeconds());
+        payload.GetProperty("exp").GetInt64().ShouldBe(AgentTestHarness.FixedNow.AddMinutes(15).ToUnixTimeSeconds());
+
+        clock.Advance(TimeSpan.FromMinutes(14));
+        using var inside = await AgentTestHarness.SendAsync(
+            client, HttpMethod.Get, $"/v1/orgs/{org:D}/service-identities?limit=1", bearer: token.Token, cancellationToken: Token);
+        var insideRefusal = await AgentTestHarness.RefusalAsync(inside, Token);
+        insideRefusal.Status.ShouldBe(HttpStatusCode.Forbidden, "inside its fifteen minutes the token is still an agent");
+        insideRefusal.Code.ShouldBe("permission_denied");
+
+        clock.Advance(TimeSpan.FromMinutes(2));
+        using var expired = await AgentTestHarness.SendAsync(
+            client, HttpMethod.Get, $"/v1/orgs/{org:D}/service-identities?limit=1", bearer: token.Token, cancellationToken: Token);
+        var expiredRefusal = await AgentTestHarness.RefusalAsync(expired, Token);
+        expiredRefusal.Status.ShouldBe(HttpStatusCode.Unauthorized, "after fifteen minutes the token no longer authenticates");
+        expiredRefusal.Code.ShouldBe("unauthenticated");
     }
 }

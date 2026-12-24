@@ -93,4 +93,52 @@ public sealed class AgentTenantIsolationTests(DatabaseFixture fixture) : Catalog
         _ = orgB;
         _ = projectB;
     }
+
+    [Fact]
+    public async Task AnotherOrgsAgentToken_IsBoundToItsOwnOrg_AndCannotActOnThisOrgsRoutes()
+    {
+        var (orgA, projectA) = await Fixture.SeedProjectAsync(cancellationToken: Token);
+        var (orgB, projectB) = await Fixture.SeedProjectAsync(cancellationToken: Token);
+        var (adminA, _) = await AgentTestHarness.SeedAdminAsync(Fixture, orgA, Token);
+        var (adminB, _) = await AgentTestHarness.SeedAdminAsync(Fixture, orgB, Token);
+        var poolA = await AgentTestHarness.SeedPoolAsync(Fixture, orgA, Token);
+        var poolB = await AgentTestHarness.SeedPoolAsync(Fixture, orgB, Token);
+        var clock = AgentTestHarness.Clock();
+        await using var hostA = AgentTestHarness.Host(Fixture, Keys, orgA, projectA, adminA, clock);
+        await using var hostB = AgentTestHarness.Host(Fixture, Keys, orgB, projectB, adminB, clock);
+        using var clientA = hostA.CreateClient();
+        using var clientB = hostB.CreateClient();
+
+        var mine = await AgentTestHarness.CreateIdentityAsync(clientA, orgA, poolA, "org-a identity", cancellationToken: Token);
+        var theirs = await AgentTestHarness.CreateIdentityAsync(clientB, orgB, poolB, "org-b identity", cancellationToken: Token);
+        using var theirKey = AgentTestHarness.ImportKey(theirs.Bundle);
+
+        // The exchange is pre-tenant, but the token it mints carries the assertion identity's organization only.
+        var theirToken = await AgentTestHarness.TokenAsync(
+            clientA, AgentTestHarness.SignAssertion(theirKey, theirs.Id, clock.GetUtcNow()), Token);
+        var payload = AgentTestHarness.Payload(theirToken.Token);
+        payload.GetProperty("org_id").GetString().ShouldBe(orgB.ToString("D"));
+        payload.GetProperty("pool_id").GetString().ShouldBe(poolB.ToString("D"));
+        payload.GetProperty("service_identity_id").GetString().ShouldBe(theirs.Id.ToString("D"));
+        payload.GetProperty("sub").GetString().ShouldBe("agent:" + theirs.Id.ToString("D"));
+
+        // Presented to this host, the other organization's token gets the agent refusal and no list of either org.
+        using var call = await AgentTestHarness.SendAsync(
+            clientA, HttpMethod.Get, $"/v1/orgs/{orgA:D}/service-identities?limit=50",
+            bearer: theirToken.Token, cancellationToken: Token);
+        var refusal = await AgentTestHarness.RefusalAsync(call, Token);
+        refusal.Status.ShouldBe(HttpStatusCode.Forbidden);
+        refusal.Code.ShouldBe("permission_denied");
+        refusal.Body.ShouldContain("this route is not open to an agent", Case.Sensitive);
+        refusal.Body.ShouldNotContain(mine.Id.ToString("D"), Case.Sensitive);
+        refusal.Body.ShouldNotContain(theirs.Id.ToString("D"), Case.Sensitive);
+
+        // Org A's list still shows only org A's identity after the other organization's token was presented.
+        using var list = await AgentTestHarness.SendAsync(
+            clientA, HttpMethod.Get, $"/v1/orgs/{orgA:D}/service-identities?limit=50", cancellationToken: Token);
+        var listBody = await list.Content.ReadAsStringAsync(Token);
+        list.StatusCode.ShouldBe(HttpStatusCode.OK, listBody);
+        listBody.ShouldContain(mine.Id.ToString("D"), Case.Sensitive);
+        listBody.ShouldNotContain(theirs.Id.ToString("D"), Case.Sensitive);
+    }
 }

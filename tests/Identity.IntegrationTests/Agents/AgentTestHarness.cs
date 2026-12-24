@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
@@ -45,8 +46,11 @@ internal static class AgentTestHarness
         Guid project,
         Guid adminUserId,
         TimeProvider? clock = null,
-        ILoggerProvider? logs = null) =>
-        CiProducerJwtFactory.Start(fixture, keys, org, project, adminUserId, "admin@example.test", clock, logs);
+        ILoggerProvider? logs = null,
+        IReadOnlyDictionary<string, string?>? settings = null,
+        Action<IServiceCollection>? configureServices = null) =>
+        CiProducerJwtFactory.Start(
+            fixture, keys, org, project, adminUserId, "admin@example.test", clock, logs, settings, configureServices);
 
     /// <summary>Seeds an active <c>tenant_admin</c> and returns its user id and membership id.</summary>
     internal static async Task<(Guid UserId, Guid MembershipId)> SeedAdminAsync(
@@ -285,6 +289,15 @@ internal static class AgentTestHarness
         body.Length.ShouldBeGreaterThan(80);
 
         return body.Substring(body.Length / 2, 32);
+    }
+
+    /// <summary>The claims segment of a signed JWT, read without verifying its signature.</summary>
+    internal static JsonElement Payload(string jwt)
+    {
+        var segment = jwt.Split('.')[1].Replace('-', '+').Replace('_', '/');
+        segment = segment.PadRight(segment.Length + ((4 - (segment.Length % 4)) % 4), '=');
+        using var document = JsonDocument.Parse(Convert.FromBase64String(segment));
+        return document.RootElement.Clone();
     }
 
     /// <summary>Executes one owner statement.</summary>

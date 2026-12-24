@@ -59,6 +59,8 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
     private readonly string _email;
     private readonly TimeProvider? _clock;
     private readonly ILoggerProvider? _logs;
+    private readonly IReadOnlyDictionary<string, string?>? _settings;
+    private readonly Action<IServiceCollection>? _configureServices;
 
     private CiProducerJwtFactory(
         string connectionString,
@@ -68,7 +70,9 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
         Guid userId,
         string email,
         TimeProvider? clock,
-        ILoggerProvider? logs)
+        ILoggerProvider? logs,
+        IReadOnlyDictionary<string, string?>? settings,
+        Action<IServiceCollection>? configureServices)
     {
         _connectionString = connectionString;
         _keys = keys;
@@ -78,6 +82,8 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
         _email = email;
         _clock = clock;
         _logs = logs;
+        _settings = settings;
+        _configureServices = configureServices;
     }
 
     /// <summary>A host over <paramref name="fixture"/>'s database, configured for CI authentication.</summary>
@@ -89,12 +95,15 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
         Guid userId,
         string email,
         TimeProvider? clock = null,
-        ILoggerProvider? logs = null)
+        ILoggerProvider? logs = null,
+        IReadOnlyDictionary<string, string?>? settings = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         ArgumentNullException.ThrowIfNull(keys);
 
-        return new CiProducerJwtFactory(fixture.AppConnectionString, keys, orgId, projectId, userId, email, clock, logs);
+        return new CiProducerJwtFactory(
+            fixture.AppConnectionString, keys, orgId, projectId, userId, email, clock, logs, settings, configureServices);
     }
 
     /// <summary>
@@ -121,7 +130,8 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Production");
         builder.ConfigureAppConfiguration((_, configuration) =>
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
             {
                 ["EVIDGATE:Database:ConnectionString"] = _connectionString,
                 ["EVIDGATE:Runs:Cancel:SoftStopDelay"] = "00:00:30",
@@ -133,7 +143,17 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
                 ["EVIDGATE:Ci:Pepper"] = _keys.Pepper,
                 ["EVIDGATE:Ci:PepperVersion"] = "2",
                 ["EVIDGATE:Identity:RateLimits:CiExchangeLimit"] = "1000",
-            }));
+            };
+            if (_settings is not null)
+            {
+                foreach (var (key, value) in _settings)
+                {
+                    settings[key] = value;
+                }
+            }
+
+            configuration.AddInMemoryCollection(settings);
+        });
 
         builder.ConfigureTestServices(services =>
         {
@@ -147,6 +167,8 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
             {
                 services.AddSingleton<ILoggerProvider>(_logs);
             }
+
+            _configureServices?.Invoke(services);
         });
     }
 

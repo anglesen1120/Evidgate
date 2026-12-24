@@ -25,8 +25,10 @@ public sealed class AgentIdentityRulesTests(DatabaseFixture fixture) : Catalogue
         var (admin, membership) = await AgentTestHarness.SeedAdminAsync(Fixture, org, Token);
         var pool = await AgentTestHarness.SeedPoolAsync(Fixture, org, Token);
         var otherPool = await AgentTestHarness.SeedPoolAsync(Fixture, org, Token);
+        var activePublicKey = new byte[91];
+        var activeExpires = DateTimeOffset.UtcNow.AddDays(30);
         var active = await AgentTestHarness.SeedIdentityAsync(
-            Fixture, org, pool, membership, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(30), cancellationToken: Token);
+            Fixture, org, pool, membership, DateTimeOffset.UtcNow, activeExpires, cancellationToken: Token);
         var revoked = await AgentTestHarness.SeedIdentityAsync(
             Fixture, org, pool, membership, DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(28),
             DateTimeOffset.UtcNow.AddHours(-1), Token);
@@ -48,21 +50,40 @@ public sealed class AgentIdentityRulesTests(DatabaseFixture fixture) : Catalogue
             "update public.service_identity set revoked_at = null where id = @id",
             [("id", revoked)], "service_identity_revoked_final");
 
-        // The same un-revoke through the app role under the identity's tenant setting is refused by the same guard.
-        await using var app = new NpgsqlConnection(Fixture.AppConnectionString);
-        await app.OpenAsync(Token);
-        await using var transaction = await app.BeginTransactionAsync(Token);
-        await using (var scope = new NpgsqlCommand("select set_config('evidgate.org_id', @org, true)", app, transaction))
+        // The app role's own un-revoke hits the same guard, and its column grants refuse key, pool, organization
+        // and expiry rewrites; neither path changes a seed row.
+        await ShouldRefuseAsAppAsync(
+            org, revoked, "revoked_at = null", null, "23514", "service_identity_revoked_final");
+        foreach (var (column, value) in new (string Column, object Value)[]
         {
-            scope.Parameters.AddWithValue("org", org.ToString("D"));
-            await scope.ExecuteScalarAsync(Token);
+            ("public_key", Enumerable.Repeat((byte)2, 91).ToArray()),
+            ("pool_id", otherPool),
+            ("org_id", Guid.CreateVersion7()),
+            ("expires_at", DateTimeOffset.UtcNow.AddDays(100)),
+        })
+        {
+            await ShouldRefuseAsAppAsync(org, active, column + " = @value", value, null, null);
         }
 
-        await using var unRevoke = new NpgsqlCommand("update public.service_identity set revoked_at = null where id = @id", app, transaction);
-        unRevoke.Parameters.AddWithValue("id", revoked);
-        var appException = await Should.ThrowAsync<PostgresException>(() => unRevoke.ExecuteNonQueryAsync(Token));
-        appException.SqlState.ShouldBe("23514");
-        appException.MessageText.ShouldContain("service_identity_revoked_final");
+        var activeUnchanged = await AgentTestHarness.ScalarAsync<long>(
+            Fixture,
+            """
+            select count(*) from public.service_identity
+             where id = @id and public_key = @key and pool_id = @pool and org_id = @org
+               and revoked_at is null and expires_at = @expires
+            """,
+            Token,
+            ("id", active),
+            ("key", activePublicKey),
+            ("pool", pool),
+            ("org", org),
+            ("expires", activeExpires));
+        activeUnchanged.ShouldBe(1, "refused rewrites leave the active identity unchanged");
+        var stillRevoked = await AgentTestHarness.ScalarAsync<long>(
+            Fixture,
+            "select count(*) from public.service_identity where id = @id and revoked_at is not null",
+            Token, ("id", revoked));
+        stillRevoked.ShouldBe(1, "the refused un-revoke leaves the identity revoked");
         _ = project;
     }
 
@@ -234,6 +255,48 @@ public sealed class AgentIdentityRulesTests(DatabaseFixture fixture) : Catalogue
             AgentTestHarness.ExecuteAsync(Fixture, sql, Token, values));
         exception.SqlState.ShouldBe("23514");
         exception.MessageText.ShouldContain(expectedText);
+    }
+
+    private async Task ShouldRefuseAsAppAsync(
+        Guid org,
+        Guid identityId,
+        string assignment,
+        object? value,
+        string? expectedSqlState,
+        string? expectedText)
+    {
+        await using var app = new NpgsqlConnection(Fixture.AppConnectionString);
+        await app.OpenAsync(Token);
+        await using var transaction = await app.BeginTransactionAsync(Token);
+        await using (var scope = new NpgsqlCommand("select set_config('evidgate.org_id', @org, true)", app, transaction))
+        {
+            scope.Parameters.AddWithValue("org", org.ToString("D"));
+            await scope.ExecuteScalarAsync(Token);
+        }
+
+        await using var update = new NpgsqlCommand(
+            $"update public.service_identity set {assignment} where id = @id", app, transaction);
+        update.Parameters.AddWithValue("id", identityId);
+        if (value is not null)
+        {
+            update.Parameters.AddWithValue("value", value);
+        }
+
+        var exception = await Should.ThrowAsync<PostgresException>(() => update.ExecuteNonQueryAsync(Token));
+        if (expectedSqlState is not null)
+        {
+            exception.SqlState.ShouldBe(expectedSqlState);
+        }
+        else
+        {
+            (exception.SqlState is "42501" or "23514").ShouldBeTrue(
+                $"the app role refused the rewrite ({exception.SqlState})");
+        }
+
+        if (expectedText is not null)
+        {
+            exception.MessageText.ShouldContain(expectedText);
+        }
     }
 
     private async Task<(Guid Org, Guid Project, Guid Admin, Guid Membership, Guid Pool)> SeedOrgAsync()
