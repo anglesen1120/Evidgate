@@ -42,6 +42,23 @@ public sealed partial class NotificationTemplateTests
     }
 
     [Fact]
+    public void SupportGrantRequested_UsageReadIsNamedInWords_ViAndEn()
+    {
+        var parameters = Parameters(NotificationTemplates.SupportGrantRequested);
+        parameters[NotificationParameters.Scopes] = "usage:read";
+
+        var en = NotificationTemplateCatalog.Render(
+            NotificationTemplates.SupportGrantRequested, "en", parameters, null);
+        var vi = NotificationTemplateCatalog.Render(
+            NotificationTemplates.SupportGrantRequested, "vi", parameters, null);
+
+        en.Text.ShouldContain(SupportGrantScopes.EnglishUsageRead);
+        vi.Text.ShouldContain(SupportGrantScopes.VietnameseUsageRead);
+        en.Text.ShouldNotContain("unrecognized scope");
+        vi.Text.ShouldNotContain(SupportGrantScopes.UsageRead);
+    }
+
+    [Fact]
     public void SupportGrantRequested_UnknownScopeIsKeptRawWithAWarning_ViAndEn()
     {
         var parameters = Parameters(NotificationTemplates.SupportGrantRequested);

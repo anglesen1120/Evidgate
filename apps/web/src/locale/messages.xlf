@@ -35916,60 +35916,67 @@
           <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="settings.support.scope.usage-read" datatype="html">
+        <source>Evidgate support can read your organization&apos;s usage totals</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/support-access/support-access.copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="settings.support.scope.unknown" datatype="html">
         <source>Unrecognized permission. Do not approve unless you know what it allows.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/support-access/support-access.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.support.error.not-admin" datatype="html">
         <source>Only an administrator of this organization can approve support access.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/support-access/support-access.copy.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.support.error.not-requested" datatype="html">
         <source>This request is no longer waiting for approval. Reload to see its current state.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/support-access/support-access.copy.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.support.error.already-revoked" datatype="html">
         <source>This access has already been revoked. Reload to see its current state.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/support-access/support-access.copy.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">71</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.support.error.idempotency" datatype="html">
         <source>This action collided with an earlier attempt. Reload, check the state, then try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/support-access/support-access.copy.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.support.error.approver-differs" datatype="html">
         <source>The person who asked for access cannot approve it. Another administrator must approve.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/support-access/support-access.copy.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.support.error.precondition" datatype="html">
         <source>This request changed while you were reviewing it. Reload and review it again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/support-access/support-access.copy.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.support.error.unavailable" datatype="html">
         <source>The service is temporarily unavailable. Nothing is confirmed; try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/support-access/support-access.copy.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.support.requests" datatype="html">
@@ -43895,21 +43902,21 @@
         <source>Access ends</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/support-access-banner.component.ts</context>
-          <context context-type="linenumber">45,49</context>
+          <context context-type="linenumber">28,32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.support-banner.review" datatype="html">
         <source>Review support access</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/support-access-banner.component.ts</context>
-          <context context-type="linenumber">57,64</context>
+          <context context-type="linenumber">40,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.support-banner.title" datatype="html">
         <source>Evidgate support has access to this organization</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/layout/support-access-banner.component.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shell.nav.group.workspace" datatype="html">
