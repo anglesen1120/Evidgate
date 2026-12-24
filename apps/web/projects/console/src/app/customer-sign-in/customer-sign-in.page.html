@@ -19,19 +19,32 @@
     <div
       class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-(--eg-space-5)"
     >
-      @for (store of stores; track store.group.id) { @switch (store.screen().status) { @case
-      ('loading') {
-      <app-loading-pattern [layout]="'form'" [busy]="true" />
-      } @case ('failed') { @if (failureOf(store); as error) {
-      <ops-load-failure
-        [error]="error"
-        [context]="store.group.context"
-        (retry)="store.load()"
-        (back)="leave()"
-      />
-      } } @case ('ready') {
-      <ops-current-value-form [store]="store" [headingLevel]="3" />
-      } } }
+      @for (store of providers; track store.group.id) {
+      <ops-group-card [store]="store" (back)="leave()" />
+      }
+    </div>
+  </section>
+  <section class="grid gap-(--eg-space-4)" aria-labelledby="sign-in-magic-link-title">
+    <h2
+      id="sign-in-magic-link-title"
+      class="m-0 text-lg font-semibold"
+      i18n="@@console.magic-link.context"
+    >
+      Email sign-in link default
+    </h2>
+    <ops-group-card [store]="magicLink" (back)="leave()" />
+  </section>
+  <section class="grid gap-(--eg-space-4)" aria-labelledby="sign-in-mail-title">
+    <h2 id="sign-in-mail-title" class="m-0 text-lg font-semibold" i18n="@@console.mail.title">
+      Outgoing mail
+    </h2>
+    <div
+      class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-(--eg-space-5)"
+    >
+      <ops-group-card [store]="mail" (back)="leave()" />
+      @if (canTest()) {
+      <ops-mail-test [mail]="mail" />
+      }
     </div>
   </section>
   @for (store of stores; track store.group.id) { @if (store.current(); as current) {

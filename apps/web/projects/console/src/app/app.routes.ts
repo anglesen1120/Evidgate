@@ -28,7 +28,7 @@ export const routes: Routes = [
       },
       {
         path: 'customer-sign-in',
-        title: $localize`:@@console.sign-in-settings.title:Customer sign-in`,
+        title: $localize`:@@console.sign-in-settings.heading:Customer sign-in and mail`,
         loadComponent: () =>
           import('./customer-sign-in/customer-sign-in.page').then((m) => m.CustomerSignInPage),
       },

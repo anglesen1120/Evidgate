@@ -6,6 +6,7 @@ import historyWire from '../../../../fixtures/operator-console/settings-history.
 import settingsWire from '../../../../fixtures/operator-console/settings.json';
 import sessionWire from '../../../../fixtures/operator-console/session.json';
 import { type AiGroup, AiMock } from './ai-mock';
+import { isMail, MAIL_ENDPOINTS, type MailEndpoint, MailMock } from './mail-mock';
 import { type Provider, SignInMock } from './sign-in-mock';
 
 /** The page's clock: the prototype's example afternoon. */
@@ -26,7 +27,8 @@ type AiEndpoint =
   | 'aiCapHistory'
   | 'aiCapPublish'
   | 'aiSwitch';
-export type Endpoint = TokenEndpoint | AiEndpoint | `${Provider}-${SignInAction}`;
+export type Endpoint =
+  TokenEndpoint | AiEndpoint | MailEndpoint | `${Provider}-${SignInAction}`;
 
 export interface Refusal {
   readonly kind: 'refuse';
@@ -80,6 +82,7 @@ export class OperatorMock {
   pageSize = 20;
   readonly signIn = new SignInMock();
   readonly ai = new AiMock();
+  readonly mail = new MailMock();
   /** False once the sign-in is too old for a secret or a platform command. */
   recentSignIn = true;
   private readonly scripted = new Map<Endpoint, Answer>();
@@ -146,6 +149,7 @@ export class OperatorMock {
     if (!this.signedIn) return this.refused(route, refuse(401, 'unauthenticated'));
     if (isSignIn(endpoint)) return this.signInAnswer(route, request, endpoint);
     if (isAi(endpoint)) return this.aiAnswer(route, request, endpoint);
+    if (isMail(endpoint)) return this.mailAnswer(route, request, endpoint);
     switch (endpoint) {
       case 'session':
         return this.json(route, this.session());
@@ -190,6 +194,18 @@ export class OperatorMock {
       this.ai.publish(group, request.postDataJSON(), NOW);
     }
     return this.json(route, this.ai.view(group), { etag: this.ai.etag(group) });
+  }
+
+  private mailAnswer(route: Route, request: Request, endpoint: MailEndpoint): Promise<void> {
+    const sent = {
+      ifMatch: request.headers()['if-match'],
+      body: (): unknown => request.postDataJSON(),
+    };
+    const reply = this.mail.answer(endpoint, sent, NOW);
+    if (reply === null) return this.refused(route, refuse(412, 'precondition_failed'));
+    const { status, body, etag } = reply;
+    const headers = this.headers(etag === undefined ? {} : { etag });
+    return route.fulfill({ status, json: body, headers });
   }
 
   private switched(route: Route, request: Request): Promise<void> {
@@ -282,6 +298,7 @@ export class OperatorMock {
 }
 
 function isSignIn(endpoint: Endpoint): endpoint is `${Provider}-${SignInAction}` {
+  // The mail endpoints carry no hyphen.
   return endpoint.includes('-');
 }
 
@@ -314,6 +331,7 @@ function endpointOf(method: string, path: string): Endpoint | null {
   const known: Record<string, Endpoint> = {
     ...signInEndpoints('google'),
     ...signInEndpoints('entra'),
+    ...MAIL_ENDPOINTS,
     ...AI_ENDPOINTS,
     'GET /internal/operator/session': 'session',
     'POST /internal/operator/session/sign-out': 'signOut',

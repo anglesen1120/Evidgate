@@ -470,10 +470,6 @@
         <source>Read the current values</source>
         <target state="translated">Đọc giá trị hiện tại</target>
       </trans-unit>
-      <trans-unit id="console.sign-in-settings.title" datatype="html">
-        <source>Customer sign-in</source>
-        <target state="translated">Đăng nhập khách hàng</target>
-      </trans-unit>
       <trans-unit id="console.sign-in-settings.oidc" datatype="html">
         <source>OpenID Connect sign-in</source>
         <target state="translated">Đăng nhập OpenID Connect</target>
@@ -977,6 +973,330 @@
       <trans-unit id="console.sign-in-settings.consent-google" datatype="html">
         <source>Use a new Google client secret?</source>
         <target state="translated">Dùng khoá bí mật Google mới?</target>
+      </trans-unit>
+      <trans-unit id="console.sign-in-settings.heading" datatype="html">
+        <source>Customer sign-in and mail</source>
+        <target state="translated">Đăng nhập khách hàng và thư</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.title" datatype="html">
+        <source>Email sign-in link</source>
+        <target state="translated">Liên kết đăng nhập qua email</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.context" datatype="html">
+        <source>Email sign-in link default</source>
+        <target state="translated">Liên kết đăng nhập qua email</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.form-title" datatype="html">
+        <source>Default for new organizations</source>
+        <target state="translated">Mặc định cho tổ chức mới</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.publish" datatype="html">
+        <source>Publish default</source>
+        <target state="translated">Công bố mặc định</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.change-column" datatype="html">
+        <source>Change (link for new organizations)</source>
+        <target state="translated">Thay đổi (liên kết cho tổ chức mới)</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.label" datatype="html">
+        <source>New organizations start with the email sign-in link turned on</source>
+        <target state="translated">Tổ chức mới bắt đầu với liên kết đăng nhập qua email được bật</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.hint" datatype="html">
+        <source>Applies only to organizations created after publishing. Existing organizations do not change.</source>
+        <target state="translated">Chỉ áp dụng cho tổ chức tạo sau khi công bố. Tổ chức đã có không đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.invalid" datatype="html">
+        <source>The server did not accept this value. Nothing was saved.</source>
+        <target state="translated">Máy chủ không chấp nhận giá trị này. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.on" datatype="html">
+        <source>On</source>
+        <target state="translated">Bật</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.off" datatype="html">
+        <source>Off</source>
+        <target state="translated">Tắt</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.published" datatype="html">
+        <source>Default published</source>
+        <target state="translated">Đã công bố mặc định</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.published-on" datatype="html">
+        <source>Organizations created from now on start with the email sign-in link turned on. Existing organizations did not change.</source>
+        <target state="translated">Tổ chức tạo từ giờ trở đi bắt đầu với liên kết đăng nhập qua email được bật. Tổ chức đã có không đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.magic-link.published-off" datatype="html">
+        <source>Organizations created from now on start with the email sign-in link turned off. Existing organizations did not change.</source>
+        <target state="translated">Tổ chức tạo từ giờ trở đi bắt đầu với liên kết đăng nhập qua email được tắt. Tổ chức đã có không đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.title" datatype="html">
+        <source>Outgoing mail</source>
+        <target state="translated">Gửi thư</target>
+      </trans-unit>
+      <trans-unit id="console.mail.form-title" datatype="html">
+        <source>Provider and sender</source>
+        <target state="translated">Nhà cung cấp và người gửi</target>
+      </trans-unit>
+      <trans-unit id="console.mail.publish" datatype="html">
+        <source>Publish mail settings</source>
+        <target state="translated">Công bố cấu hình thư</target>
+      </trans-unit>
+      <trans-unit id="console.mail.change-column" datatype="html">
+        <source>Change (sender)</source>
+        <target state="translated">Thay đổi (người gửi)</target>
+      </trans-unit>
+      <trans-unit id="console.mail.footnote" datatype="html">
+        <source>Publishing does not turn outgoing mail on; the deployment does that. Resend needs a Full access key. Until a key is published here, the deployment's sender and key stay in use.</source>
+        <target state="translated">Công bố không bật việc gửi thư; bản triển khai quyết định việc đó. Resend cần khoá Full access. Cho đến khi một khoá được công bố ở đây, người gửi và khoá của bản triển khai vẫn được dùng.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.provider" datatype="html">
+        <source>Provider</source>
+        <target state="translated">Nhà cung cấp</target>
+      </trans-unit>
+      <trans-unit id="console.mail.provider-fixed" datatype="html">
+        <source>Resend (fixed)</source>
+        <target state="translated">Resend (cố định)</target>
+      </trans-unit>
+      <trans-unit id="console.mail.provider-invalid" datatype="html">
+        <source>The server accepts only Resend as the provider. Nothing was saved.</source>
+        <target state="translated">Máy chủ chỉ chấp nhận nhà cung cấp Resend. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.sender" datatype="html">
+        <source>Verified sender address</source>
+        <target state="translated">Địa chỉ người gửi đã xác minh</target>
+      </trans-unit>
+      <trans-unit id="console.mail.sender-hint" datatype="html">
+        <source>An address, or a name followed by the address in angle brackets.</source>
+        <target state="translated">Một địa chỉ, hoặc tên kèm địa chỉ trong dấu ngoặc nhọn.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.sender-invalid" datatype="html">
+        <source>Enter one sender: an address, or a name followed by the address in angle brackets. Nothing was saved.</source>
+        <target state="translated">Hãy nhập một người gửi: một địa chỉ, hoặc tên kèm địa chỉ trong dấu ngoặc nhọn. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.sender-required" datatype="html">
+        <source>Enter the sender address. Nothing was saved.</source>
+        <target state="translated">Hãy nhập địa chỉ người gửi. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.sender-domain" datatype="html">
+        <source>This deployment does not allow sending from that domain. Nothing was saved.</source>
+        <target state="translated">Bản triển khai này không cho phép gửi từ tên miền đó. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.sender-unverified" datatype="html">
+        <source>Resend has not verified this sender's domain. Verify it with Resend, then publish again. Nothing was saved.</source>
+        <target state="translated">Resend chưa xác minh tên miền của người gửi này. Hãy xác minh với Resend rồi công bố lại. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.sender-long" datatype="html">
+        <source>The sender is too long: at most 400 characters. Nothing was saved.</source>
+        <target state="translated">Người gửi quá dài: tối đa 400 ký tự. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.sender-secret" datatype="html">
+        <source>This looks like a key. Type a key only in the key field. Nothing was saved.</source>
+        <target state="translated">Nội dung này giống một khoá. Chỉ nhập khoá vào ô khoá. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.key" datatype="html">
+        <source>Mail API key</source>
+        <target state="translated">Khoá API gửi thư</target>
+      </trans-unit>
+      <trans-unit id="console.mail.key-required" datatype="html">
+        <source>Enter the API key. The first publish needs it, even if the deployment supplies one. Nothing was saved.</source>
+        <target state="translated">Hãy nhập khoá API. Lần công bố đầu tiên cần khoá này, kể cả khi bản triển khai đã cung cấp một khoá. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.consent-title" datatype="html">
+        <source>Use a new mail API key?</source>
+        <target state="translated">Dùng khoá API gửi thư mới?</target>
+      </trans-unit>
+      <trans-unit id="console.mail.consent-body" datatype="html">
+        <source>From the next message, the platform sends all outgoing mail with this key and the sender in the form. The key in use now is no longer used.</source>
+        <target state="translated">Từ thư tiếp theo, nền tảng gửi mọi thư bằng khoá này và người gửi trong biểu mẫu. Khoá đang dùng sẽ không còn được dùng.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.key-required-server" datatype="html">
+        <source>Type the API key. The first publish needs it. Nothing was saved.</source>
+        <target state="translated">Hãy nhập khoá API. Lần công bố đầu tiên cần khoá này. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.key-invalid" datatype="html">
+        <source>Resend rejected the key. Nothing was saved; what was in use still is.</source>
+        <target state="translated">Resend từ chối khoá này. Chưa có gì được lưu; cấu hình đang dùng vẫn giữ nguyên.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.key-send-only" datatype="html">
+        <source>This key can only send. Use a Full access key, which also lets the sender domain be checked. Nothing was saved.</source>
+        <target state="translated">Khoá này chỉ gửi được thư. Hãy dùng khoá Full access để còn kiểm tra được tên miền người gửi. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.key-timeout" datatype="html">
+        <source>Resend did not answer in time. Nothing was saved. Publish again to retry.</source>
+        <target state="translated">Resend không trả lời kịp. Chưa có gì được lưu. Công bố lại để thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.key-unchecked" datatype="html">
+        <source>The key and sender could not be checked. Nothing was saved. Publish again to retry.</source>
+        <target state="translated">Không kiểm tra được khoá và người gửi. Chưa có gì được lưu. Công bố lại để thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.key-long" datatype="html">
+        <source>The key is too long: at most 512 characters. Nothing was saved.</source>
+        <target state="translated">Khoá quá dài: tối đa 512 ký tự. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail.published" datatype="html">
+        <source>Mail settings published</source>
+        <target state="translated">Đã công bố cấu hình thư</target>
+      </trans-unit>
+      <trans-unit id="console.mail.published-body" datatype="html">
+        <source>The change is saved. Any secret you typed has been cleared. Publishing does not turn outgoing mail on.</source>
+        <target state="translated">Thay đổi đã được lưu. Khoá bí mật bạn đã nhập (nếu có) đã được xoá trống. Công bố không bật việc gửi thư.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.title" datatype="html">
+        <source>Send a test message</source>
+        <target state="translated">Gửi thư thử</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.about" datatype="html">
+        <source>Sends the fixed test message to the operations mailbox set by the deployment. The recipient is not shown or editable here. It is sent with the published settings, not with unsaved values.</source>
+        <target state="translated">Gửi thư mẫu cố định đến hộp thư vận hành do bản triển khai cấu hình. Người nhận không hiển thị và không sửa được ở đây. Thư được gửi theo cấu hình đã công bố, không theo giá trị chưa lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code" datatype="html">
+        <source>Code</source>
+        <target state="translated">Mã</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.outdated" datatype="html">
+        <source>This result is for an earlier revision of the mail settings.</source>
+        <target state="translated">Kết quả này thuộc một bản sửa đổi cũ hơn của cấu hình thư.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.check-now" datatype="html">
+        <source>Check now</source>
+        <target state="translated">Kiểm tra ngay</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.check" datatype="html">
+        <source>Check status</source>
+        <target state="translated">Kiểm tra trạng thái</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.send" datatype="html">
+        <source>Send test message</source>
+        <target state="translated">Gửi thư thử</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.unconfigured" datatype="html">
+        <source>Configure mail before sending a test.</source>
+        <target state="translated">Hãy cấu hình thư trước khi gửi thử.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.unread-title" datatype="html">
+        <source>The result could not be read</source>
+        <target state="translated">Không đọc được kết quả</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.unread" datatype="html">
+        <source>The test was queued, but its result could not be read. Check again.</source>
+        <target state="translated">Thư thử đã vào hàng đợi nhưng không đọc được kết quả. Hãy kiểm tra lại.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.not-sent-title" datatype="html">
+        <source>The test was not sent</source>
+        <target state="translated">Chưa gửi thư thử</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.unconfirmed-title" datatype="html">
+        <source>The test may not have been sent</source>
+        <target state="translated">Có thể thư thử chưa được gửi</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.unconfirmed" datatype="html">
+        <source>The server did not confirm the request, so a test may or may not be queued. Look in the operations mailbox before sending another: each request counts toward the hourly limit.</source>
+        <target state="translated">Máy chủ không xác nhận yêu cầu, nên thư thử có thể đã hoặc chưa vào hàng đợi. Hãy xem hộp thư vận hành trước khi gửi thêm: mỗi yêu cầu đều tính vào giới hạn theo giờ.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.no-recipient" datatype="html">
+        <source>This deployment has no test recipient configured, so nothing was sent. It is set in the deployment configuration, not here.</source>
+        <target state="translated">Bản triển khai này chưa cấu hình người nhận thư thử nên không gửi gì. Người nhận được đặt trong cấu hình triển khai, không phải ở đây.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.mail-off" datatype="html">
+        <source>Outgoing mail is turned off in this deployment, so nothing was sent. Publishing settings does not turn it on.</source>
+        <target state="translated">Việc gửi thư đang tắt trong bản triển khai này nên không gửi gì. Công bố cấu hình không bật nó.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.stale" datatype="html">
+        <source>The mail settings changed after this screen read them, so nothing was sent. The screen has read them again: check them, then send the test again.</source>
+        <target state="translated">Cấu hình thư đã thay đổi sau khi màn hình này đọc, nên không gửi gì. Màn hình đã đọc lại: hãy kiểm tra rồi gửi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.forbidden" datatype="html">
+        <source>This account may not send a test message. Nothing was sent.</source>
+        <target state="translated">Tài khoản này không được phép gửi thư thử. Chưa gửi gì.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.csrf" datatype="html">
+        <source>The request could not be verified and nothing was sent. Sign in again.</source>
+        <target state="translated">Không xác minh được yêu cầu và chưa gửi gì. Hãy đăng nhập lại.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.unavailable" datatype="html">
+        <source>The operator service is not available right now. Nothing was sent. Try again shortly.</source>
+        <target state="translated">Dịch vụ vận hành hiện không sẵn sàng. Chưa gửi gì. Hãy thử lại sau ít phút.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.refused" datatype="html">
+        <source>The server did not accept the request. Nothing was sent.</source>
+        <target state="translated">Máy chủ không chấp nhận yêu cầu. Chưa gửi gì.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.limited" datatype="html">
+        <source>Test sends are limited to three per hour for the whole platform. Nothing was sent. Try again later.</source>
+        <target state="translated">Cả nền tảng chỉ được gửi thử ba lần mỗi giờ. Chưa gửi gì. Hãy thử lại sau.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.limited-wait" datatype="html">
+        <source>Test sends are limited to three per hour for the whole platform. Nothing was sent. Wait about <x id="minutes" equiv-text="minutes"/> min, then try again.</source>
+        <target state="translated">Cả nền tảng chỉ được gửi thử ba lần mỗi giờ. Chưa gửi gì. Hãy đợi khoảng <x id="minutes" equiv-text="minutes"/> phút rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.queued-title" datatype="html">
+        <source>Queued</source>
+        <target state="translated">Đang chờ gửi</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.queued-stopped" datatype="html">
+        <source>There is no result yet, and this screen stopped checking by itself.</source>
+        <target state="translated">Chưa có kết quả và màn hình đã ngừng tự kiểm tra.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.queued" datatype="html">
+        <source>The request is in the queue. There is no result yet. This screen checks again every few seconds.</source>
+        <target state="translated">Yêu cầu đã vào hàng đợi. Chưa có kết quả. Màn hình tự kiểm tra lại sau vài giây.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.accepted-title" datatype="html">
+        <source>Accepted by the provider</source>
+        <target state="translated">Nhà cung cấp đã nhận</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.accepted" datatype="html">
+        <source>Accepted does not mean delivered to the mailbox.</source>
+        <target state="translated">Được nhận không có nghĩa là đã đến hộp thư.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.failed-title" datatype="html">
+        <source>The test message failed</source>
+        <target state="translated">Không gửi được thư thử</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.suppressed-title" datatype="html">
+        <source>The test message was suppressed</source>
+        <target state="translated">Thư thử bị chặn</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-disabled" datatype="html">
+        <source>Outgoing mail was turned off before the message could be sent.</source>
+        <target state="translated">Việc gửi thư đã bị tắt trước khi thư được gửi.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-recipient" datatype="html">
+        <source>The deployment has no test recipient configured.</source>
+        <target state="translated">Bản triển khai chưa cấu hình người nhận thư thử.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-changed" datatype="html">
+        <source>The mail settings changed before the message was sent. Send the test again.</source>
+        <target state="translated">Cấu hình thư đã thay đổi trước khi thư được gửi. Hãy gửi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-suppression" datatype="html">
+        <source>The suppression list could not be read, so the message was not sent.</source>
+        <target state="translated">Không đọc được danh sách chặn nên thư không được gửi.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-suppressed" datatype="html">
+        <source>The test recipient is on the suppression list, so the message was not sent.</source>
+        <target state="translated">Người nhận thư thử nằm trong danh sách chặn nên thư không được gửi.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-exhausted" datatype="html">
+        <source>Every attempt failed and the server stopped trying.</source>
+        <target state="translated">Mọi lần thử đều không thành công và máy chủ đã ngừng thử.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-send" datatype="html">
+        <source>Sending the message failed.</source>
+        <target state="translated">Gửi thư không thành công.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-unreachable" datatype="html">
+        <source>The mail provider could not be reached.</source>
+        <target state="translated">Không kết nối được với nhà cung cấp thư.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-refused" datatype="html">
+        <source>The mail provider refused the message.</source>
+        <target state="translated">Nhà cung cấp thư từ chối thư này.</target>
+      </trans-unit>
+      <trans-unit id="console.mail-test.code-other" datatype="html">
+        <source>The message was not sent. The server gave a reason this screen does not know.</source>
+        <target state="translated">Thư không được gửi. Máy chủ đưa ra lý do mà màn hình này chưa biết.</target>
       </trans-unit>
     </body>
   </file>
