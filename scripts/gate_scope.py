@@ -129,6 +129,8 @@ DOCS_FULL_PATHS = frozenset(
         "docs/research/role-prompts-github-review.md",
         "docs/research/role-prompts-seed-checklist-v1.md",
         "docs/research/role-prompts-seed-library-v1.md",
+        "docs/runbooks/orphan-artifact.md",
+        "docs/runbooks/parse-queue.md",
     }
 )
 # ADR pages are resolved by the licence and dependency scans, which read the

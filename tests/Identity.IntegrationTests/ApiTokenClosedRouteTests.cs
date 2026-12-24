@@ -40,9 +40,9 @@ public sealed class ApiTokenClosedRouteTests
         var nonTenant = mutating.Where(route => IsOutsideTenantFilter(route.Template)).ToList();
         var tenantRoutes = mutating.Where(route => !IsOutsideTenantFilter(route.Template)).ToList();
 
-        mutating.Count.ShouldBe(144);
+        mutating.Count.ShouldBe(146);
         nonTenant.Count.ShouldBe(12);
-        tenantRoutes.Count.ShouldBe(132);
+        tenantRoutes.Count.ShouldBe(134);
 
         var beforeRoutes = await OrgRowCounter.CountAsync(_fixture, world.Org, Token);
         var beforeAudit = await AuditTotalAsync(world.Org);
@@ -196,6 +196,28 @@ public sealed class ApiTokenClosedRouteTests
 
         using var still = await SendAsync(world.Client, HttpMethod.Get, $"/v1/projects/{world.Project:D}/runs", world.Token);
         still.StatusCode.ShouldBe(HttpStatusCode.OK, "positive control: the token still reads its own project");
+    }
+
+    [Fact]
+    public async Task AgentPoolRoutes_Refuse_A_Valid_Token()
+    {
+        await using var world = await StartWorldAsync();
+        var pools = $"/v1/orgs/{world.Org:D}/agent-pools";
+        var pool = $"{pools}/{Guid.CreateVersion7():D}";
+
+        (HttpMethod Method, string Path, object? Body)[] attempts =
+        [
+            (HttpMethod.Get, pools, null),
+            (HttpMethod.Get, pool, null),
+            (HttpMethod.Post, pools, new { pool_key = "refused", concurrency_cap = 1 }),
+            (HttpMethod.Patch, pool, new { state = "disabled" }),
+        ];
+        foreach (var attempt in attempts)
+        {
+            using var response = await SendAsync(world.Client, attempt.Method, attempt.Path, world.Token, body: attempt.Body);
+            response.StatusCode.ShouldBe(HttpStatusCode.Forbidden, $"{attempt.Method} {attempt.Path}");
+            (await RouteProbe.CodeAsync(response, Token)).ShouldBe(ApiErrorCode.PermissionDenied, $"{attempt.Method} {attempt.Path}");
+        }
     }
 
     private async Task<World> StartWorldAsync()

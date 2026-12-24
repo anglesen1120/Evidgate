@@ -1702,3 +1702,8 @@ environment revisions, memberships and project they reference.
 
 - `0188` adds two partial indexes on `public.task` for `queue = 'parse'` rows only: `task_parse_waiting_idx` and `task_parse_served_idx`. No column, grant or policy changes, so the running version is unaffected (expand only).
 - Locks: `create index` (not `CONCURRENTLY`, DbUp runs it in a transaction) takes SHARE on `public.task` and blocks writes while each index scans the table once; `lock_timeout` 5 s.
+
+## Notes on agent pools (`0193`)
+
+- `0193` creates `public.agent_pool` (FORCE RLS; app role: select, column-limited insert and update, no delete) with `evidgate.agent_pool_guard()`, and clears `reserved` on `agent_pool:read` and `agent_pool:write`. A new table, so the running version is unaffected (expand only).
+- Locks: the foreign key takes SHARE ROW EXCLUSIVE on `public.organization` until commit; `lock_timeout` 5 s. Numbering: apply only on a tree that holds every number below `0193`. Deploy: the migrator before the API of this change. Rollback: roll the API back first, then as the file header lists.
