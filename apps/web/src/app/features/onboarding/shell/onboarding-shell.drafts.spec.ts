@@ -15,12 +15,14 @@ import { ConnectCiPage } from '../steps/connect-ci.page';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
 import { requiredElement } from '../steps/step-controls.testing';
+import { OnboardingReportCompareComponent } from '../report-compare/report-compare.component';
 import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingShellComponent } from './onboarding-shell.component';
 import {
   NO_TRACKER_CONNECTIONS,
   CreateProjectStub,
   EnableCollectionStub,
+  ReportCompareStub,
   SampleRunStub,
   ShellRouterLinkStub,
   finishedRouter,
@@ -83,11 +85,18 @@ describe('onboarding session connection drafts', () => {
             CreateProjectPage,
             EnableCollectionPage,
             OnboardingSampleRunComponent,
+            OnboardingReportCompareComponent,
             RouterLink,
           ],
         },
         add: {
-          imports: [CreateProjectStub, EnableCollectionStub, SampleRunStub, ShellRouterLinkStub],
+          imports: [
+            CreateProjectStub,
+            EnableCollectionStub,
+            SampleRunStub,
+            ReportCompareStub,
+            ShellRouterLinkStub,
+          ],
         },
       })
       .compileComponents();

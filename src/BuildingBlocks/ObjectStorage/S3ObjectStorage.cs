@@ -126,6 +126,9 @@ internal sealed partial class S3ObjectStorage : IObjectStorage, IDisposable
             Protocol = ProtocolFor(options.Endpoint),
         };
 
+        // A stored report or page is customer content: the signed read saves it, the storage origin never renders it.
+        presign.ResponseHeaderOverrides.ContentDisposition = "attachment";
+
         var client = _client.Value;
 
         // Signed against the same skew-corrected clock as PresignPut, so the signed lifetime is exactly the

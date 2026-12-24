@@ -56,7 +56,7 @@ import {
   nextSummary,
   viewedSummary,
 } from './onboarding-summaries';
-import { StepPendingComponent } from './step-pending.component';
+import { OnboardingReportCompareComponent } from '../report-compare/report-compare.component';
 import { revealViewedStep } from './viewed-step-scroll';
 
 @Component({
@@ -74,7 +74,7 @@ import { revealViewedStep } from './viewed-step-scroll';
     EnableCollectionPage,
     EvidencePanelComponent,
     OnboardingRecordDialogComponent,
-    StepPendingComponent,
+    OnboardingReportCompareComponent,
     OnboardingSampleRunComponent,
     ErrorPatternComponent,
     ForbiddenPatternComponent,

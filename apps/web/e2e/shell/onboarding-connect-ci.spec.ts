@@ -68,7 +68,7 @@ test.describe("step 2's optional CI section offers the credential page (plan §1
     await expect(shell(page)).toBeVisible();
     await openConnectStep(page);
 
-    await expect(page.locator('[data-testid="onboarding-step-pending"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="onboarding-report-compare"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="connect-token-panel"]')).toBeVisible();
     await expect(page.locator('[data-testid="connect-oidc-panel"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="connect-oidc-submit"]')).toHaveCount(0);

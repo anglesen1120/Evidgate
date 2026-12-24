@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.ExceptionServices;
@@ -70,19 +71,20 @@ public static partial class ContainerStart
         options ??= ContainerStartOptions.Default;
         log ??= static message => Console.Error.WriteLine(message);
 
-        var deadline = DateTime.UtcNow + options.Budget;
+        // Monotonic: the wall clock can step, and can lag the timer below by a few milliseconds.
+        var clock = Stopwatch.StartNew();
         ExceptionDispatchInfo? failure = null;
         for (var attempt = 1; ; attempt++)
         {
             // A delay that overshoots the deadline must surface the Docker failure, not a negative timeout.
-            var remaining = deadline - DateTime.UtcNow;
+            var remaining = options.Budget - clock.Elapsed;
             if (remaining <= TimeSpan.Zero)
             {
                 failure?.Throw();
             }
 
-            using var attemptTimeout = new CancellationTokenSource(
-                remaining < options.AttemptTimeout ? remaining : options.AttemptTimeout);
+            var budgetBound = remaining <= options.AttemptTimeout;
+            using var attemptTimeout = new CancellationTokenSource(budgetBound ? remaining : options.AttemptTimeout);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, attemptTimeout.Token);
 
             var container = create();
@@ -93,7 +95,7 @@ public static partial class ContainerStart
             }
             catch (Exception exception)
             {
-                var cleanupBudget = deadline - DateTime.UtcNow;
+                var cleanupBudget = options.Budget - clock.Elapsed;
                 var cleanupTimeout = cleanupBudget < options.DisposeTimeout ? cleanupBudget : options.DisposeTimeout;
                 await DisposeQuietlyAsync(
                     container,
@@ -101,7 +103,10 @@ public static partial class ContainerStart
                     cleanupTimeout > TimeSpan.Zero ? cleanupTimeout : TimeSpan.Zero,
                     log).ConfigureAwait(false);
 
-                var last = attempt >= options.MaxAttempts || deadline - DateTime.UtcNow <= options.Delay;
+                // A timer set to the rest of the budget spends it, even if it fired a hair early.
+                var last = attempt >= options.MaxAttempts
+                    || (budgetBound && attemptTimeout.IsCancellationRequested)
+                    || options.Budget - clock.Elapsed <= options.Delay;
                 if (last || cancellationToken.IsCancellationRequested || !IsTransient(exception))
                 {
                     throw;

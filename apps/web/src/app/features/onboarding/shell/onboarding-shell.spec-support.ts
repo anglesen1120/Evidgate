@@ -30,12 +30,12 @@ import { canSelectStep, type StepNumber } from '../data/step-derivation';
 import type { OnboardingProgress } from '../data/onboarding-progress.service';
 import { OnboardingViewport } from '../onboarding-viewport.testing';
 import { OnboardingStore } from '../onboarding.store';
+import { OnboardingReportCompareComponent } from '../report-compare/report-compare.component';
 import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
 import { OnboardingShellComponent } from './onboarding-shell.component';
-import { StepPendingComponent } from './step-pending.component';
 
 /** The scope a stub store reports as the one-shot create marker. */
 export interface StubScope {
@@ -183,6 +183,17 @@ export class EnableCollectionStub {
 }
 
 @Component({
+  selector: 'app-onboarding-report-compare',
+  template: '<div data-testid="report-compare-step">{{ orgId() }} {{ projectId() }}</div>',
+})
+export class ReportCompareStub {
+  readonly orgId = input.required<string>();
+  readonly projectId = input.required<string>();
+  readonly sampleRun = input<RunStateDto | null>(null);
+  readonly runObserved = output<RunStateDto | null>();
+}
+
+@Component({
   selector: 'app-onboarding-sample-run',
   template: '<div data-testid="sample-run-step">{{ orgId() }} {{ projectId() }}</div>',
 })
@@ -278,6 +289,7 @@ export async function mountShell(options: MountOptions = {}): Promise<MountedShe
           ConnectCiPage,
           EnableCollectionPage,
           OnboardingSampleRunComponent,
+          OnboardingReportCompareComponent,
           RouterLink,
         ],
       },
@@ -287,13 +299,10 @@ export async function mountShell(options: MountOptions = {}): Promise<MountedShe
           ConnectCiStub,
           EnableCollectionStub,
           SampleRunStub,
+          ReportCompareStub,
           ShellRouterLinkStub,
         ],
       },
-    })
-    .overrideComponent(StepPendingComponent, {
-      remove: { imports: [RouterLink] },
-      add: { imports: [ShellRouterLinkStub] },
     })
     .compileComponents();
   const fixture = TestBed.createComponent(OnboardingShellComponent);

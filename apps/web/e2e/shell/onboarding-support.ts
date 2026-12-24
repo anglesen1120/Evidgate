@@ -287,8 +287,7 @@ export function stepItem(page: Page, step: StepNumber) {
 
 /**
  * Every stepper item, scoped to the stepper itself: `[data-testid^="onboarding-step-"]` alone would
- * also match the pending panel (`onboarding-step-pending`) that step 4, which no page owns yet,
- * renders.
+ * also match the step toggle of the narrow layout.
  */
 export function stepperItems(page: Page) {
   return page.locator('[data-testid="onboarding-stepper"] [data-testid^="onboarding-step-"]');
