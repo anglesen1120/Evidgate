@@ -16376,6 +16376,19 @@ components:
             type: object
         next_cursor:
           type: [string, 'null']
+    IncidentLabelSummary:
+      type: object
+      additionalProperties: false
+      description: The current triage label of an incident.
+      required: [value, source, rule_id, created_at]
+      properties:
+        value:
+          { type: string, enum: [product_defect, test_drift, environment, data_issue, unknown] }
+        source: { type: string, enum: [rule, model, human] }
+        rule_id:
+          type: [string, 'null']
+          description: The rule that gave the label, set only when `source` is `rule`.
+        created_at: { type: string, format: date-time }
     IncidentListItem:
       type: object
       additionalProperties: false
@@ -16450,6 +16463,13 @@ components:
         fingerprint_version:
           type: [string, 'null']
           description: The version of the fingerprint rules (`fp1`), or null while no fingerprint was made.
+        label:
+          oneOf:
+            - $ref: '#/components/schemas/IncidentLabelSummary'
+            - type: 'null'
+          description: >-
+            The current triage label, or null while the incident has none (incidents captured before the rules
+            have none). A label is a hypothesis, never ground truth.
     Incident:
       type: object
       additionalProperties: false
@@ -16524,6 +16544,13 @@ components:
         fingerprint_version:
           type: [string, 'null']
           description: The version of the fingerprint rules (`fp1`), or null while no fingerprint was made.
+        label:
+          oneOf:
+            - $ref: '#/components/schemas/IncidentLabelSummary'
+            - type: 'null'
+          description: >-
+            The current triage label, or null while the incident has none (incidents captured before the rules
+            have none). A label is a hypothesis, never ground truth.
         error_text:
           type: [string, 'null']
           description: The masked first error text, cut at 8192 UTF-8 bytes on a rune boundary.

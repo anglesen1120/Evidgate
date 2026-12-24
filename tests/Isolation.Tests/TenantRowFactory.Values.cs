@@ -242,6 +242,9 @@ internal sealed partial class TenantRowFactory
             // a fresh value per generated row keeps the corrupt sibling from colliding on that key first.
             ("public.incident", "execution_key") =>
                 Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture) + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
+            ("public.incident_label", "label") => "unknown", // closed CHECKs; a model row leaves rule and author null
+            ("public.incident_label", "label_source") => "model",
+            ("public.incident_label", "evidence_refs") => "[]", // the generic '{}' is not an array
             ("public.incident_attempt", "result") => "failed",
             // event's execution_key is the 00 §7 sha256 hex (0034 CHECK ^[0-9a-f]{64}$), its type is the
             // envelope's dotted lower_snake shape and its payload_hash is the 00 §7 RFC 8785 content

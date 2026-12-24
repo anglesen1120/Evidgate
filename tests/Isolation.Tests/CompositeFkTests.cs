@@ -84,6 +84,8 @@ public sealed class CompositeFkTests : HarnessTest
     /// 23514 before the foreign key; the filing's own tests drive the item through the store.
     /// The 0192 guard refuses every incident context column on insert, so a corrupt context key answers 23514 first;
     /// <c>IncidentRlsTests</c> drives those five keys by update.
+    /// A label is inserted current only, so a corrupt <c>superseded_by</c> answers 23514 first; the labels' own tests
+    /// drive that key by update.
     /// </summary>
     private static readonly HashSet<(string Table, string Constraint)> InsertGuardedNotGeneratable =
         [("public.authoring_generation", "authoring_generation_ai_run_fk"),
@@ -94,7 +96,8 @@ public sealed class CompositeFkTests : HarnessTest
          ("public.incident", "incident_a11y_artifact_fk"),
          ("public.incident", "incident_trace_artifact_fk"),
          ("public.incident", "incident_suite_revision_fk"),
-         ("public.incident", "incident_environment_revision_fk")];
+         ("public.incident", "incident_environment_revision_fk"),
+         ("public.incident_label", "incident_label_superseded_by_fk")];
 
     /// <summary>
     /// A composite key whose corrupt row the BEFORE row trigger refuses with 23514 before the foreign key is reached:
