@@ -53,25 +53,7 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
 
         var creates = world.Provider.Requests.Where(world.Provider.IsCreate).ToList();
         creates.Count.ShouldBe(1);
-        var createBody = JsonDocument.Parse(creates[0].Body).RootElement;
-        if (provider == TrackerProvider.JiraCloud)
-        {
-            var fields = createBody.GetProperty("fields");
-            fields.GetProperty("summary").GetString().ShouldBe(preview.Text("title"));
-            var sentDescription = fields.GetProperty("description");
-            var sent = sentDescription.ValueKind == JsonValueKind.String
-                ? sentDescription.GetString()
-                : sentDescription.GetRawText();
-            sent.ShouldBe(preview.Text("description"));
-            fields.GetProperty("labels").EnumerateArray().Select(x => x.GetString()!)
-                .ShouldContain(label => label.StartsWith("evidgate-", StringComparison.Ordinal));
-        }
-        else
-        {
-            var input = createBody.GetProperty("variables").GetProperty("input");
-            input.GetProperty("title").GetString().ShouldBe(preview.Text("title"));
-            input.GetProperty("description").GetString().ShouldBe(preview.Text("description")!);
-        }
+        AssertSentBytes(provider, creates[0].Body, preview);
 
         var link = provider == TrackerProvider.JiraCloud
             ? world.Provider.Requests.Single(r => r.Method == "POST" && r.Url.Contains("/remotelink", StringComparison.Ordinal))
@@ -120,7 +102,7 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         filed.Text("state").ShouldBe("linked");
         var itemId = filed.Body.GetProperty("tracker_item_id").GetGuid();
 
-        world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(1);
+        AssertSentBytes(provider, world.Provider.Requests.Single(world.Provider.IsCreate).Body, preview);
         var link = provider == TrackerProvider.JiraCloud
             ? world.Provider.Requests.Single(r => r.Method == "POST" && r.Url.Contains("/remotelink", StringComparison.Ordinal))
             : world.Provider.Requests.Single(r => r.Method == "POST" && r.Body.Contains("attachmentCreate(", StringComparison.Ordinal));
@@ -130,6 +112,7 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
             : linkBody.RootElement.GetProperty("variables").GetProperty("input").GetProperty("url").GetString();
         linkedUrl.ShouldBe(preview.Text("evidence_url"));
         (await world.CountAsync("tracker_item", $"id = '{itemId:D}' and kind = 'bug'")).ShouldBe(1);
+        (await world.CountAsync("tracker_item", "kind = 'bug'")).ShouldBe(1);
         (await world.CountAsync("tracker_item_link", $"tracker_item_id = '{itemId:D}' and test_case_id is not null")).ShouldBe(1);
         (await world.ScalarAsync<long>(
             $"select count(*) from public.audit_log where org_id = '{world.Org:D}' and action = 'tracker.issue.created'")).ShouldBe(1);
@@ -149,11 +132,12 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         preview.Status.ShouldBe(HttpStatusCode.OK, preview.ErrorMessage);
         var hash = preview.Text("content_hash")!;
 
-        var first = await world.FileManualAsync(connection, resultId, hash, NewKey());
+        var key = NewKey();
+        var first = await world.FileManualAsync(connection, resultId, hash, key);
         first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
         first.Text("state").ShouldBe("linked");
 
-        var sameKey = await world.FileManualAsync(connection, resultId, hash, NewKey());
+        var sameKey = await world.FileManualAsync(connection, resultId, hash, key);
         sameKey.Status.ShouldBe(HttpStatusCode.OK, sameKey.ErrorMessage);
         sameKey.Text("state").ShouldBe("linked");
         sameKey.Id("id").ShouldBe(first.Id("id"));
@@ -406,5 +390,28 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         filed.Text("state").ShouldBe("unknown");
         world.Provider.Requests.ShouldAllBe(r => !r.Url.Contains("evil.example.test", StringComparison.Ordinal));
         world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(1);
+    }
+
+    private static void AssertSentBytes(TrackerProvider provider, string createBody, ApiAnswer preview)
+    {
+        using var document = JsonDocument.Parse(createBody);
+        if (provider == TrackerProvider.JiraCloud)
+        {
+            var fields = document.RootElement.GetProperty("fields");
+            fields.GetProperty("summary").GetString().ShouldBe(preview.Text("title"));
+            var sentDescription = fields.GetProperty("description");
+            var sent = sentDescription.ValueKind == JsonValueKind.String
+                ? sentDescription.GetString()
+                : sentDescription.GetRawText();
+            sent.ShouldBe(preview.Text("description"));
+            fields.GetProperty("labels").EnumerateArray().Select(x => x.GetString()!)
+                .ShouldContain(label => label.StartsWith("evidgate-", StringComparison.Ordinal));
+        }
+        else
+        {
+            var input = document.RootElement.GetProperty("variables").GetProperty("input");
+            input.GetProperty("title").GetString().ShouldBe(preview.Text("title"));
+            input.GetProperty("description").GetString().ShouldBe(preview.Text("description")!);
+        }
     }
 }

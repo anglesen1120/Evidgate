@@ -66,40 +66,48 @@ public sealed class TrackerWriteConsentTests : IClassFixture<TenancyHostPool>
         await using (var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts))
         {
             var connection = await world.ConnectAsync(provider, write: false);
+            var tokens = await TokensAsync(world, connection);
             var state = await world.StartWriteConsentAsync(connection);
             var denied = await world.CallbackAsync(wire, state, providerError: "access_denied");
             denied.Status.ShouldBe(HttpStatusCode.BadRequest);
             (await EnabledCountAsync(world, connection)).ShouldBe(0);
+            (await TokensAsync(world, connection)).ShouldBe(tokens);
 
             var replay = await world.CallbackAsync(wire, state);
             replay.Status.ShouldBe(HttpStatusCode.BadRequest);
             (await EnabledCountAsync(world, connection)).ShouldBe(0);
+            (await TokensAsync(world, connection)).ShouldBe(tokens);
         }
 
         await using (var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts))
         {
             var connection = await world.ConnectAsync(provider, write: false);
+            var tokens = await TokensAsync(world, connection);
             world.Provider.WriteScopes = true;
             world.Provider.NarrowWriteScope = true;
             var state = await world.StartWriteConsentAsync(connection);
             var narrowed = await world.CallbackAsync(wire, state);
             narrowed.Status.ShouldBe(HttpStatusCode.BadRequest);
             (await EnabledCountAsync(world, connection)).ShouldBe(0);
+            (await TokensAsync(world, connection)).ShouldBe(tokens);
         }
 
         await using (var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts))
         {
             var connection = await world.ConnectAsync(provider, write: false);
+            var tokens = await TokensAsync(world, connection);
             var state = await world.StartWriteConsentAsync(connection);
             var otherUser = await world.World.AddMemberAsync("qa_engineer");
             var foreign = await world.CallbackAsync(wire, state, user: otherUser);
             foreign.Status.ShouldBeOneOf(HttpStatusCode.Forbidden, HttpStatusCode.BadRequest);
             (await EnabledCountAsync(world, connection)).ShouldBe(0);
+            (await TokensAsync(world, connection)).ShouldBe(tokens);
         }
 
         await using (var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts))
         {
             var connection = await world.ConnectAsync(provider, write: false);
+            var tokens = await TokensAsync(world, connection);
             world.Provider.WriteScopes = true;
             if (provider == TrackerProvider.Linear)
             {
@@ -116,6 +124,7 @@ public sealed class TrackerWriteConsentTests : IClassFixture<TenancyHostPool>
             var otherSite = await world.CallbackAsync(wire, state);
             otherSite.Status.ShouldBe(HttpStatusCode.BadRequest);
             (await EnabledCountAsync(world, connection)).ShouldBe(0);
+            (await TokensAsync(world, connection)).ShouldBe(tokens);
         }
     }
 
@@ -149,6 +158,10 @@ public sealed class TrackerWriteConsentTests : IClassFixture<TenancyHostPool>
         world.Provider.WriteScopes = true;
         return await world.CallbackAsync(TrackerProviders.ToWire(provider), state);
     }
+
+    private static Task<string> TokensAsync(TrackerFilingWorld world, Guid connection) =>
+        world.ScalarAsync<string>(
+            $"select access_token_cipher || '|' || coalesce(refresh_token_cipher, '') from public.tracker_connection where id = '{connection:D}'");
 
     private static Task<long> EnabledCountAsync(TrackerFilingWorld world, Guid connection) =>
         world.ScalarAsync<long>(

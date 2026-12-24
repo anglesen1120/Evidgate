@@ -324,8 +324,8 @@ public sealed class TrackerFilingRefusalTests : IClassFixture<TenancyHostPool>
         await using var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts);
         var connection = await world.ConnectWriteAsync(TrackerProvider.Linear);
         await world.SeedSelectionAsync(connection);
-        await world.CreateFailedManualResultAsync("Ordinary failure", "Failure evidence");
         world.Provider.ResetRequests();
+        await world.CreateFailedManualResultAsync("Ordinary failure", "Failure evidence");
 
         var import = await world.ImportAsync(connection, "team-1");
         import.Status.ShouldBe(HttpStatusCode.OK, import.ErrorMessage);
