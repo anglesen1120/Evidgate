@@ -2485,3 +2485,9 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | A console assignment resent across a grant end can read "not assigned" (13.12.4-T3.2, S773) | The outcome after a grant end comes from the last answer only: an unanswered first assignment that was applied, resent and refused `no_support_grant`, reads "not assigned"; with nothing in flight the unconfirmed banner is dropped with the grant. The catalog and the tenant's audit still hold the truth. | receiver: 13.12.5-T3 |
 | "Read the assignment" loses keyboard focus (13.12.4-T3.2, S773) | Both buttons of that name are removed by the read they start, so focus falls to the page body. | receiver: 13.12.5-T3 |
 | The usage read audit row names no period (13.12.5-T1, S776) | `GET /internal/operator/orgs/{o}/usage` writes `support.read` with the grant id, organization and time; the task file asks for grant id, target and period. The route serves the current month only, so the time gives it. A named field needs a change to `support_read_record`. | receiver: 13.12.5-T3 |
+
+## Carried rows closed by S786 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Script approval reads the parent script without a row lock (13.5.1-T5.1, S784) | Approve reads `generated_script.state` and `lint_state` unlocked and `script_revision_guard` checks neither `retired` nor case approval; safe only while the app role cannot update a script. The first route that does (server lint, activate, retire) must lock the row in approve or add the check to the guard | 13.5.1-T4 (activate, retire) and 13.5.1-T2 (server lint), whichever writes the script row first |
