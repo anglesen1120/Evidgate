@@ -20,7 +20,7 @@ Toolchain pins:
 |---|---|---|
 | .NET SDK | `global.json` `10.0.100` + `rollForward: latestFeature`, `allowPrerelease: false` | resolves to installed 10.0.401; any 10.0.x accepted, 11.x rejected |
 | Node | `.nvmrc` `26`, `engines.node >=26 <27`, `.npmrc engine-strict=true` | Node 26 LTS (DECISIONS §4.3) |
-| TypeScript | `typescript` `6.0.3` exact (root devDependency) | latest 6.0.x on the registry; 7.x forbidden until Angular/`typescript-eslint` peers allow it (DECISIONS §4.2, 01.1.1-T4) |
+| TypeScript | `typescript` `6.0.3` exact (root devDependency; runtime dependency of `packages/healing-validator`, so of the CLI) | latest 6.0.x on the registry; 7.x forbidden until Angular/`typescript-eslint` peers allow it (DECISIONS §4.2, 01.1.1-T4) |
 | NuGet source | `nuget.config`: `<clear/>` + nuget.org v3 + `packageSourceMapping` `*` → nuget.org | T40 dependency-confusion defence |
 | npm source | `.npmrc` `registry=https://registry.npmjs.org/` | T40 |
 
@@ -119,6 +119,7 @@ npm packages (direct dependencies/devDependencies, root + workspaces):
 | @evidgate/cli | 0.0.0 | first-party workspace (private) | First-party (unpublished) | `packages/cli` — the `evidgate` CLI (04.2.1) and its Ajv 8 contract validator (01.3.2-T2); listed because `packages/test-fixtures` depends on it for the 04.7.1-T3 protocol matrix spec, and `packages/adapter-playwright` depends on it for the 04.3.3-T2 attachment upload facade (`createAttachmentUploader`, which wraps `uploadFile()`) — one lazy dynamic `import()` in `src/attach.ts`, type-only imports elsewhere, and never the reverse direction; its third-party dependencies have their own rows |
 | @evidgate/test-fixtures | 0.0.0 | first-party workspace (private) | First-party (unpublished) | `packages/test-fixtures` — `fixtures/` loaders + golden-file helper (01.6.1-T3); dependencies: `canonicalize` (row above) and the first-party `@evidgate/cli` (04.7.1-T3 protocol matrix spec, row above) |
 | @evidgate/variant | 0.0.0 | first-party workspace (private) | First-party (unpublished) | `packages/variant` — the variant-params normaliser shared by `packages/cli` and `packages/adapter-playwright` (one implementation of the hash input); dependency: `canonicalize` (row above) |
+| @evidgate/healing-validator | 0.0.0 | first-party workspace (private) | First-party (unpublished) | `packages/healing-validator` — the lint of a generated Playwright script, run by `packages/cli` before a script is written or registered; dependency: `typescript` `6.0.3` (row above), loaded only when a script is linted |
 | @spartan-ng/brain | 1.9.0 | no engines field; Angular/CDK peers `>=21 <23`, covers pinned Angular 22.3 / CDK 22.3 | MIT | ✅ https://registry.npmjs.org/@spartan-ng/brain/1.9.0 — headless primitives; ADR-0011 |
 | clsx | 2.1.1 | `engines.node >=6` | MIT | ✅ https://registry.npmjs.org/clsx/2.1.1 — Brain peer and Helm class composition; ADR-0011 |
 | class-variance-authority | 0.7.1 | no engines field | Apache-2.0 | ✅ https://registry.npmjs.org/class-variance-authority/0.7.1 — copied Helm variant definitions; ADR-0011 |

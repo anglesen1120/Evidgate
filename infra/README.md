@@ -382,10 +382,11 @@ libraries into the runtime stage.
 
 ## Worker Node runtime (ruling T36) — carried
 
-`packages/healing-validator` (the TypeScript AST validator / Playwright healer)
-does not exist yet, so `Dockerfile.worker` carries **no** Node layer: 08.4.1-T3.3
-owns that pin and the spawn path, and a layer with no consumer could not be
-verified (nothing to run, nothing to assert). Add `node:26` (digest-pinned) to the
+`packages/healing-validator` (the TypeScript AST validator) is used by the
+customer-side CLI only; the worker has no path that runs it, so
+`Dockerfile.worker` carries **no** Node layer: 08.4.1-T3.3 owns that pin and the
+spawn path, and a layer with no consumer could not be verified (nothing to run,
+nothing to assert). Add `node:26` (digest-pinned) to the
 worker's runtime stage there, next to these pins.
 
 ## Pilot-0 review deployment
