@@ -80,7 +80,9 @@ describe('LoginPage axe acceptance', () => {
           { provide: LOCATION_NAVIGATE, useValue: vi.fn() },
           {
             provide: LoginProvidersDataService,
-            useValue: { list: () => Promise.resolve([...providers]) },
+            useValue: {
+              list: () => Promise.resolve({ providers: [...providers], magic_link: false }),
+            },
           },
           ...(locale === 'vi' ? [{ provide: LOCALE_ID, useValue: 'vi' }] : []),
         ],

@@ -48,7 +48,7 @@ describe('Login notice boundaries with the real auth flow', () => {
         { provide: LOGIN_EXTENSION_LOADER, useValue: () => Promise.resolve(null) },
         {
           provide: LoginProvidersDataService,
-          useValue: { list: () => Promise.resolve(['google']) },
+          useValue: { list: () => Promise.resolve({ providers: ['google'], magic_link: false }) },
         },
       ],
     }).compileComponents();

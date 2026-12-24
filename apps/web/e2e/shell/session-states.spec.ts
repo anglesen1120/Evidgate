@@ -39,7 +39,7 @@ test.describe('no usable session (AC5)', () => {
     // card that offers the provider button its flow has (D-S98-Q3) and no password field.
     await expect(page.locator('main h1')).toHaveText('Sign in to Evidgate');
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
-    await expect(page.locator('main input')).toHaveCount(0);
+    await expect(page.locator('main input[type="password"]')).toHaveCount(0);
     // No notice: nothing happened to this tab yet.
     await expect(page.locator('.login-notice')).toHaveText('');
     // The card links nowhere: every route an anonymous visitor can reach ends back here (the `/`

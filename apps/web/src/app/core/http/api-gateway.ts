@@ -49,10 +49,13 @@ export type SdkSuccess<TResult extends SdkResult> = Exclude<TResult['data'], und
 /**
  * Per-call switches that do not change the classification. `reportQuota` is `false` for the
  * usage-summary read itself: its own refusal must not ask for the reload the refusal triggers,
- * or a failing read would keep asking for the next one.
+ * or a failing read would keep asking for the next one. `reportUnauthenticated` is `false` for
+ * a sign-out call made outside the shell (the link pages): a 401 there means the session is
+ * already gone, not that the current page should be navigated away from and its token dropped.
  */
 export interface CallOptions {
   readonly reportQuota?: boolean;
+  readonly reportUnauthenticated?: boolean;
 }
 
 /**
@@ -219,7 +222,7 @@ export class ApiGateway {
       // 09.1.1-T5.2: a refusal that says the session is gone is reported before it is thrown, so the
       // store can offer a sign-in that returns to this route. Reported for every operation, because
       // any read can be the first one to notice an expired session.
-      if (refusal.error.kind === 'unauthenticated') {
+      if (options.reportUnauthenticated !== false && refusal.error.kind === 'unauthenticated') {
         this.unauthenticated.notify(null);
       }
       // A write refused as over quota is the moment the counters the badge shows are stale. The

@@ -2389,6 +2389,13 @@ Moved verbatim from `docs/status-carried.md`. Body limits are declared per route
 |---|---|---|
 | A manifest narrower than its suite can pass (13.5.2-T1, S764) | Reconciliation and evaluation count only the executions a manifest declares (`ReconcileSql.cs`, `CoreEvaluation.cs`, `RequiredScope.cs`), so any producer token can upload part of a suite and get `PASS`. `evidgate run` states `selected=N/M`, sends no release, and calls a subset run not a regression verdict. | receiver: 07 evaluator; check point: before the pilot |
 
+## Carried rows closed by S768 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Invite accept page is missing; mail stays off (02.10.1-T2, S752) | An invite mail links to `{PublicBaseUrl}/invite#invite_token=…`. The web app serves no `/invite` page, so `notifications.email_enabled` must stay false until it exists. While it is off no token is stored: an invite made then ends `failed` `secret_unavailable` once mail is on, and an admin resends it. | receiver: 02.10.1-T4 with 02.1.2; runbook precondition |
+| Magic-link sign-in screens are not built (02.3.4-T4) | The link mail is sent once mail is on, but no web screen asks for a link or serves the page the link opens, so AC11 is open and a mailed link leads nowhere in the web app. Keep mail off until both pages exist. | receiver: 02.3.4-T4; runbook precondition |
+
 ## Moved from STATUS.md section 1 by S765 recount (moved verbatim)
 
 - Head: `wave/2026-11-27a` frozen at `0e6d8b86c` (#1515, S715 wave gate, PRs #1316–#1515). Develop receives this wave in a later PR. Migrations `0001`–`0140` are contiguous; the next free number is `0142` (`0141` is taken by lane S716).

@@ -1,0 +1,69 @@
+<app-link-page-frame
+  #frame
+  [link]="link"
+  [icon]="'users'"
+  [heading]="heading()"
+  [signedInNote]="signedInNote"
+  [announcement]="announcement()"
+>
+  @let stage = link.stage();
+  @switch (stage) {
+    @case ('invalid') {
+      <app-inline-feedback [tone]="'destructive'" [title]="invalidBody" [announcement]="'off'" />
+      <a
+        hlmBtn
+        [variant]="'outline'"
+        routerLink="/login"
+        class="to-sign-in h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+        >{{ toSignInLabel }}</a
+      >
+    }
+    @case ('none') {
+      <app-inline-feedback [title]="noneBody" [announcement]="'off'" />
+      <a
+        hlmBtn
+        [variant]="'outline'"
+        routerLink="/login"
+        class="to-sign-in h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+        >{{ toSignInLabel }}</a
+      >
+    }
+    @case ('malformed') {
+      <app-inline-feedback [tone]="'warning'" [title]="invalidBody" [announcement]="'off'" />
+      <a
+        hlmBtn
+        [variant]="'outline'"
+        routerLink="/login"
+        class="to-sign-in h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+        >{{ toSignInLabel }}</a
+      >
+    }
+    @default {
+      <p class="m-0">{{ addressRule }}</p>
+      @if (stage === 'rate-limited' || stage === 'unavailable') {
+        <app-retry-after
+          [kind]="stage === 'unavailable' ? 'unavailable' : 'rate_limited'"
+          [retryAfterSeconds]="link.retryAfterSeconds()"
+          [retryEligible]="link.retryEligible()"
+          (retry)="frame.focusHeading(); link.send()"
+        />
+      } @else {
+        <p class="m-0">{{ limitRule }}</p>
+        @if (stage === 'failed') {
+          <app-inline-feedback [tone]="'destructive'" [title]="failedText" [announcement]="'off'" />
+        }
+        @let leaving = stage === 'sending' || stage === 'accepted';
+        <button
+          hlmBtn
+          type="button"
+          class="submit h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+          [disabled]="leaving"
+          [attr.aria-busy]="leaving"
+          (click)="frame.focusHeading(); link.send()"
+        >
+          {{ leaving ? sendingText : submitLabel }}
+        </button>
+      }
+    }
+  }
+</app-link-page-frame>

@@ -4056,13 +4056,17 @@ export type LinkStartResponse = {
 };
 
 /**
- * The 200 body of `GET /v1/auth/providers` (02.3.1): the sign-in providers this deployment has configured. A closed list of names — never a tenant id, client id, URL or reason.
+ * The 200 body of `GET /v1/auth/providers` (02.3.1) plus whether the e-mailed sign-in link can be requested. A closed list of names and one configuration fact — never a tenant id, client id, URL or reason.
  */
 export type LoginProvidersResponse = {
     /**
      * Configured providers in a fixed order (`google` before `entra`); empty when none is configured.
      */
     providers: Array<'google' | 'entra'>;
+    /**
+     * True exactly when `POST /auth/magic-link/request` would not answer 503 for configuration: a usable public base URL, a magic-link pepper and an available mail seam. Names no reason and reads no state beyond configuration.
+     */
+    magic_link: boolean;
 };
 
 /**

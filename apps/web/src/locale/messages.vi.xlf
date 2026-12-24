@@ -7,7 +7,7 @@
         <target>Báo cáo kiểm thử được chia sẻ · Evidgate</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.reports.download.too-large" datatype="html">
@@ -40,6 +40,198 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/callback/callback.page.ts</context>
           <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.to-sign-in" datatype="html">
+        <source>Go to sign-in</source>
+        <target>Về trang đăng nhập</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.html</context>
+          <context context-type="linenumber">19,23</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.html</context>
+          <context context-type="linenumber">30,34</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.html</context>
+          <context context-type="linenumber">41,46</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.html</context>
+          <context context-type="linenumber">28,32</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.html</context>
+          <context context-type="linenumber">38,42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.signed-in-note" datatype="html">
+        <source>The invitation has not been accepted. To use it, sign out, then sign in with the invited address.</source>
+        <target>Lời mời chưa được chấp nhận. Để dùng lời mời, hãy đăng xuất rồi đăng nhập bằng địa chỉ được mời.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.rule-address" datatype="html">
+        <source>You accept by signing in with the email address that was invited.</source>
+        <target>Bạn chấp nhận lời mời bằng cách đăng nhập với đúng địa chỉ email được mời.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.rule-limit" datatype="html">
+        <source>After you press Continue you have 10 minutes and one sign-in attempt.</source>
+        <target>Sau khi nhấn Tiếp tục, bạn có 10 phút và một lần đăng nhập.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.submit" datatype="html">
+        <source>Continue</source>
+        <target>Tiếp tục</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.sending" datatype="html">
+        <source>Preparing sign-in…</source>
+        <target>Đang chuẩn bị đăng nhập…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.invalid-body" datatype="html">
+        <source>Open the invite link in your email again, or ask the person who invited you for a new one.</source>
+        <target>Hãy mở lại liên kết mời trong email, hoặc nhờ người mời gửi liên kết mới.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.failed" datatype="html">
+        <source>Could not continue. Try again.</source>
+        <target>Chưa tiếp tục được. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.none-body" datatype="html">
+        <source>Open the invite link in your email again. This page does not keep the link after a reload.</source>
+        <target>Hãy mở lại liên kết mời trong email. Trang này không giữ liên kết sau khi tải lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.unavailable" datatype="html">
+        <source>Invitations cannot be processed right now.</source>
+        <target>Hiện chưa thể xử lý lời mời.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.invalid-title" datatype="html">
+        <source>This link is not valid</source>
+        <target>Liên kết không hợp lệ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.none-title" datatype="html">
+        <source>No invitation here</source>
+        <target>Không có lời mời</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.malformed-title" datatype="html">
+        <source>This invite link is incomplete</source>
+        <target>Liên kết mời không đầy đủ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.invite.heading" datatype="html">
+        <source>Your invitation</source>
+        <target>Lời mời tham gia</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/invite/invite.page.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.continue" datatype="html">
+        <source> Continue to your workspace </source>
+        <target>Tiếp tục vào không gian làm việc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">102,106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.sign-out" datatype="html">
+        <source>Sign out</source>
+        <target>Đăng xuất</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.signing-out" datatype="html">
+        <source>Signing out…</source>
+        <target>Đang đăng xuất…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">136</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.sign-out-failed" datatype="html">
+        <source>Sign-out did not work. You are still signed in. Try again.</source>
+        <target>Chưa đăng xuất được. Bạn vẫn đang đăng nhập. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">137</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.rate-limited" datatype="html">
+        <source>Too many attempts. Wait, then try again.</source>
+        <target>Quá nhiều lần thử. Hãy đợi rồi thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">138</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.unchecked" datatype="html">
+        <source>Your session could not be checked. Retry to continue.</source>
+        <target>Không kiểm tra được phiên của bạn. Hãy thử lại để tiếp tục.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.signed-in-unknown" datatype="html">
+        <source>You are already signed in on this browser.</source>
+        <target>Bạn đã đăng nhập trên trình duyệt này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">144</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.signed-in" datatype="html">
+        <source>You are signed in as <x id="email" equiv-text="email"/>.</source>
+        <target>Bạn đang đăng nhập với <x id="email" equiv-text="email"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/link-page-frame.component.ts</context>
+          <context context-type="linenumber">145</context>
         </context-group>
       </trans-unit>
 <trans-unit id="auth.login.switch-language" datatype="html">
@@ -104,6 +296,290 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/auth/login/login.page.ts</context>
           <context context-type="linenumber">161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.login.invite" datatype="html">
+        <source>Sign in with the invited address to accept</source>
+        <target>Đăng nhập bằng địa chỉ được mời để chấp nhận</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/login.page.ts</context>
+          <context context-type="linenumber">157</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.login.invite-detail" datatype="html">
+        <source>The invitation is held for 10 minutes and one sign-in attempt. If that fails, open the invite link again.</source>
+        <target>Lời mời được giữ trong 10 phút, cho một lần đăng nhập. Nếu không thành công, hãy mở lại liên kết mời.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/login.page.ts</context>
+          <context context-type="linenumber">158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.back" datatype="html">
+        <source> Back to the form </source>
+        <target>Quay lại biểu mẫu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">72,77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.heading" datatype="html">
+        <source> Or get a sign-in link by email </source>
+        <target>Hoặc nhận liên kết đăng nhập qua email</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">88,90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.help" datatype="html">
+        <source> The link works once, in this browser only. </source>
+        <target>Liên kết chỉ dùng được một lần, trong trình duyệt này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">91,94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.label" datatype="html">
+        <source>Email address</source>
+        <target>Địa chỉ email</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">156</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.submit" datatype="html">
+        <source>Send sign-in link</source>
+        <target>Gửi liên kết đăng nhập</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">157</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.sending" datatype="html">
+        <source>Sending…</source>
+        <target>Đang gửi…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.sent-title" datatype="html">
+        <source>Check your inbox</source>
+        <target>Kiểm tra hộp thư của bạn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.sent-body" datatype="html">
+        <source>If this address can sign in by email, a link is on its way. It is valid for 15 minutes, works once, and must be opened in this browser.</source>
+        <target>Nếu địa chỉ này đăng nhập được bằng email, một liên kết đang được gửi đến. Liên kết có hiệu lực 15 phút, dùng một lần, và phải mở trong trình duyệt này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">160</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.sent-hint" datatype="html">
+        <source>No mail? Check spam, or wait a few minutes and ask again.</source>
+        <target>Không thấy thư? Kiểm tra thư rác hoặc đợi vài phút rồi gửi lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.failed" datatype="html">
+        <source>The request did not go through. Try again.</source>
+        <target>Không gửi được yêu cầu. Hãy thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">162</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.invalid" datatype="html">
+        <source>Enter a valid email address.</source>
+        <target>Nhập một địa chỉ email hợp lệ.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">163</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.rate-limited" datatype="html">
+        <source>Too many requests. Wait, then try again.</source>
+        <target>Quá nhiều yêu cầu. Hãy đợi rồi thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">164</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.mail.unavailable" datatype="html">
+        <source>Email links are not available right now.</source>
+        <target>Hiện không gửi được liên kết qua email.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/login/mail-link-form.component.ts</context>
+          <context context-type="linenumber">165</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.link.new-link" datatype="html">
+        <source>Send a new link</source>
+        <target>Gửi liên kết mới</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.html</context>
+          <context context-type="linenumber">18,22</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.html</context>
+          <context context-type="linenumber">51,55</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.html</context>
+          <context context-type="linenumber">61,66</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.html</context>
+          <context context-type="linenumber">94,101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.signed-in-note" datatype="html">
+        <source>This link has not been used. To use it, sign out first.</source>
+        <target>Liên kết này chưa được dùng. Để dùng liên kết, hãy đăng xuất trước.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.ready" datatype="html">
+        <source>Press the button to sign in with this link. It works once, in the browser you asked from.</source>
+        <target>Nhấn nút để đăng nhập bằng liên kết này. Liên kết chỉ dùng được một lần, trong trình duyệt bạn đã dùng để yêu cầu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.submit" datatype="html">
+        <source>Sign in</source>
+        <target>Đăng nhập</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.sending" datatype="html">
+        <source>Signing in…</source>
+        <target>Đang đăng nhập…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.success" datatype="html">
+        <source>Signed in. Taking you to your workspace…</source>
+        <target>Đã đăng nhập. Đang đưa bạn vào không gian làm việc…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.invalid-body" datatype="html">
+        <source>It may have been opened in a different browser (including a mail app&apos;s built-in one), be older than 15 minutes, have been used already, or not be recognised. Ask for a new link and open it in the same browser.</source>
+        <target>Có thể liên kết được mở ở trình duyệt khác (kể cả trình duyệt trong ứng dụng thư), đã quá 15 phút, đã được dùng, hoặc không được nhận diện. Hãy yêu cầu liên kết mới và mở nó trong cùng trình duyệt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.disabled-body" datatype="html">
+        <source>Ask your organization&apos;s administrator to restore access.</source>
+        <target>Hãy liên hệ quản trị viên tổ chức của bạn để khôi phục quyền truy cập.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.no-membership-body" datatype="html">
+        <source>This account has no active membership in an organization that allows email link sign-in. Ask your organization&apos;s administrator, or use another sign-in option.</source>
+        <target>Tài khoản này không là thành viên đang hoạt động của tổ chức nào cho phép đăng nhập bằng liên kết email. Hãy hỏi quản trị viên tổ chức hoặc chọn cách đăng nhập khác.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.failed" datatype="html">
+        <source>Sign-in did not finish. Try again, or ask for a new link.</source>
+        <target>Chưa đăng nhập được. Hãy thử lại, hoặc yêu cầu liên kết mới.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.none-body" datatype="html">
+        <source>Open the link in your email again, or ask for a new one. This page does not keep the link after a reload.</source>
+        <target>Hãy mở lại liên kết trong email hoặc yêu cầu liên kết mới. Trang này không giữ liên kết sau khi tải lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.malformed-body" datatype="html">
+        <source>Part of the link address is missing or was changed. Ask for a new link.</source>
+        <target>Địa chỉ liên kết bị thiếu hoặc đã bị thay đổi. Hãy yêu cầu liên kết mới.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.unavailable" datatype="html">
+        <source>Sign-in with this link is not available right now.</source>
+        <target>Hiện chưa thể đăng nhập bằng liên kết này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.invalid-title" datatype="html">
+        <source>This link cannot be used</source>
+        <target>Không dùng được liên kết này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.disabled-title" datatype="html">
+        <source>Your account is disabled</source>
+        <target>Tài khoản đã bị vô hiệu hóa</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.no-membership-title" datatype="html">
+        <source>You cannot sign in this way</source>
+        <target>Không thể đăng nhập theo cách này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.none-title" datatype="html">
+        <source>No sign-in link here</source>
+        <target>Không có liên kết đăng nhập</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.malformed-title" datatype="html">
+        <source>This link is incomplete</source>
+        <target>Liên kết không đầy đủ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="auth.magic.heading" datatype="html">
+        <source>Confirm sign-in</source>
+        <target>Xác nhận đăng nhập</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/auth/magic-link/magic-link.page.ts</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
 <trans-unit id="auth.login.redirecting" datatype="html">

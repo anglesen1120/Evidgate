@@ -69,6 +69,9 @@ const REPLACES_HISTORY: Readonly<Record<string, true>> = { CallbackPage: true };
 const READY: Readonly<Record<string, string>> = {
   LoginPage: 'app-login-page',
   CallbackPage: 'app-login-page',
+  // Both link pages render the shared frame's heading for every state, including no-fragment.
+  MagicLinkPage: 'app-magic-link-page #link-page-heading',
+  InvitePage: 'app-invite-page #link-page-heading',
   ProjectOverviewPage: 'app-project-overview',
   OrgOverviewPage: 'app-org-overview',
   RouteStubPage: 'app-route-stub',
