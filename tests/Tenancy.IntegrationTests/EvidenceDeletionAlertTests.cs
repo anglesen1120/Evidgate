@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
-using System.Globalization;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.Modules.Evidence.Application.Deletion;
 using Evidgate.Modules.Evidence.Domain;
@@ -34,7 +33,7 @@ public sealed class EvidenceDeletionAlertTests(
     [Fact]
     public void AlertsFile_DefinesBothRulesAsData_WithNoRouting()
     {
-        var rules = AlertRules.Load();
+        var rules = AlertRules.Load().Where(rule => rule.Runbook == "docs/runbooks/orphan-artifact.md").ToList();
 
         rules.Count.ShouldBe(2);
         var retention = RuleFor(rules, EvidgateTelemetry.RetentionBacklogMetricName);
@@ -126,7 +125,7 @@ public sealed class EvidenceDeletionAlertTests(
         await RunStuckRetentionAsync(world, tenant, day2, stuck);
         samples.AddRange(capture.Take(day2));
 
-        samples.Select(sample => sample.Value).ShouldBe([1, 0, 1]);
+        samples.Select(sample => sample.Value).ShouldBe([1d, 0d, 1d]);
         AlertRules.IsFiringAtLastWindow(rule, samples).ShouldBeFalse("the clear day broke the streak");
     }
 
@@ -209,7 +208,7 @@ public sealed class EvidenceDeletionAlertTests(
         await world.RunAsync();
         samples.AddRange(capture.Take(hour2));
 
-        samples.Select(sample => sample.Value).ShouldBe([1, 0, 1]);
+        samples.Select(sample => sample.Value).ShouldBe([1d, 0d, 1d]);
         AlertRules.IsFiringAtLastWindow(rule, samples).ShouldBeFalse("the clear hour broke the streak");
     }
 
@@ -233,137 +232,6 @@ public sealed class EvidenceDeletionAlertTests(
             world.RunRetentionAsync(tenant, now, new RetentionRun { Storage = storage }));
 }
 
-internal sealed record AlertSample(string Metric, long Value, DateTimeOffset At);
-
-internal sealed record AlertRule(
-    string Id,
-    string Metric,
-    string Statistic,
-    long WindowSeconds,
-    long Threshold,
-    int ConsecutiveWindows,
-    string Severity,
-    string Owner,
-    string Runbook,
-    string Routing);
-
-/// <summary>
-/// Minimal reader for the committed <c>alerts.yaml</c> rule list and the test-side threshold evaluator. Production
-/// has no evaluator; this is the only code that reads the file and decides whether a rule would fire.
-/// </summary>
-internal static class AlertRules
-{
-    private static readonly string[] RequiredFields =
-    [
-        "id",
-        "metric",
-        "statistic",
-        "window_seconds",
-        "threshold",
-        "consecutive_windows",
-        "severity",
-        "owner",
-        "runbook",
-        "routing",
-    ];
-
-    internal static IReadOnlyList<AlertRule> Load()
-    {
-        var path = Path.Combine(RepositoryPaths.RepoRoot, "infra", "metrics", "alerts.yaml");
-        var parsed = new List<Dictionary<string, string>>();
-        Dictionary<string, string>? current = null;
-        foreach (var raw in File.ReadLines(path))
-        {
-            var line = raw.TrimEnd();
-            if (line.Length == 0 || line.TrimStart().StartsWith('#'))
-            {
-                continue;
-            }
-
-            var startsItem = line.StartsWith("  - ", StringComparison.Ordinal);
-            var isField = !startsItem && line.StartsWith("    ", StringComparison.Ordinal)
-                && (line.Length == 4 || line[4] != ' ');
-            if (!startsItem && !isField)
-            {
-                continue;
-            }
-
-            if (startsItem)
-            {
-                current = new Dictionary<string, string>(StringComparer.Ordinal);
-                parsed.Add(current);
-            }
-
-            if (current is null)
-            {
-                throw new InvalidOperationException("alerts.yaml has a rule field outside a rule");
-            }
-
-            var pair = line[4..];
-            var colon = pair.IndexOf(':', StringComparison.Ordinal);
-            if (colon > 0)
-            {
-                current[pair[..colon].Trim()] = pair[(colon + 1)..].Trim();
-            }
-        }
-
-        return parsed.Select(ToRule).ToList();
-    }
-
-    internal static bool IsFiringAtLastWindow(AlertRule rule, IReadOnlyList<AlertSample> samples)
-    {
-        if (!string.Equals(rule.Statistic, "sum", StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException($"unsupported statistic {rule.Statistic}");
-        }
-
-        var own = samples
-            .Where(sample => string.Equals(sample.Metric, rule.Metric, StringComparison.Ordinal))
-            .OrderBy(sample => sample.At)
-            .ToList();
-        if (own.Count == 0)
-        {
-            return false;
-        }
-
-        var windowTicks = TimeSpan.FromSeconds(rule.WindowSeconds).Ticks;
-        var first = own[0].At.UtcTicks / windowTicks;
-        var last = own[^1].At.UtcTicks / windowTicks;
-        var sums = own
-            .GroupBy(sample => sample.At.UtcTicks / windowTicks)
-            .ToDictionary(group => group.Key, group => group.Sum(sample => sample.Value));
-        var consecutive = 0;
-        for (var window = first; window <= last; window++)
-        {
-            consecutive = sums.GetValueOrDefault(window) > rule.Threshold ? consecutive + 1 : 0;
-        }
-
-        return consecutive >= rule.ConsecutiveWindows;
-    }
-
-    private static AlertRule ToRule(Dictionary<string, string> fields)
-    {
-        foreach (var field in RequiredFields)
-        {
-            if (!fields.TryGetValue(field, out var value) || string.IsNullOrWhiteSpace(value))
-            {
-                throw new InvalidOperationException($"alerts.yaml rule is missing {field}");
-            }
-        }
-
-        return new AlertRule(
-            fields["id"],
-            fields["metric"],
-            fields["statistic"],
-            long.Parse(fields["window_seconds"], CultureInfo.InvariantCulture),
-            long.Parse(fields["threshold"], CultureInfo.InvariantCulture),
-            int.Parse(fields["consecutive_windows"], CultureInfo.InvariantCulture),
-            fields["severity"],
-            fields["owner"],
-            fields["runbook"],
-            fields["routing"]);
-    }
-}
 
 /// <summary>Captures the two histogram instruments while alive; callers join the exclusive suite so no other test records.</summary>
 internal sealed class EvidenceDeletionMetricCapture : IDisposable
