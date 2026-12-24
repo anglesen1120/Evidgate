@@ -17,10 +17,12 @@
 -- WHAT EACH ROLE GAINS. evidgate_operator_auth: EXECUTE on evidgate.support_grant_relinquish. Nothing else
 -- changes: support_read_record keeps its signature, its owner and its single grantee (evidgate_operator).
 --
--- LOCKS. The grant row is locked FOR UPDATE before the org's audit chain advisory lock, the order the
--- tenant's revoke takes, so the two cannot deadlock; `lock_timeout` bounds each wait and the caller maps
--- lock-not-available to the audit-busy answer. A second concurrent call waits for the row, then reads the
--- ended grant and writes nothing. `create or replace` takes no lock on a table.
+-- LOCKS. The grant row is locked FOR NO KEY UPDATE before the org's audit chain advisory lock, the order
+-- the tenant's revoke takes. FOR NO KEY UPDATE does not conflict with the FOR KEY SHARE a plan-assignment
+-- insert takes on the grant while it holds the same audit advisory lock, so the two cannot deadlock;
+-- `lock_timeout` bounds each wait and the caller maps lock-not-available to the audit-busy answer. A
+-- second concurrent call waits for the row, then reads the ended grant and writes nothing. `create or
+-- replace` takes no lock on a table.
 --
 -- ROLLBACK (application first): drop evidgate.support_grant_relinquish(bytea[], uuid, text, text) and
 -- re-run 0158's evidgate.support_read_record body (without the `period` key).
@@ -105,11 +107,12 @@ begin
   end if;
 
   -- The requester is the session's operator and nobody else: a foreign or unknown id selects no row.
-  -- The row lock comes before the audit chain's advisory lock, the order the tenant's revoke takes.
+  -- FOR NO KEY UPDATE (not FOR UPDATE) so a plan assignment holding the same audit chain lock can still
+  -- insert its grant FK (FOR KEY SHARE) without waiting on this row.
   select g.* into v_grant
     from public.support_grant g
    where g.id = p_grant_id and g.operator_user_id = v_operator
-     for update;
+     for no key update;
 
   if v_grant.id is null then
     return query select 'not_found'::text;

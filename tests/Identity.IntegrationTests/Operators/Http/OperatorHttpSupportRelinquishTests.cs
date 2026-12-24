@@ -134,6 +134,78 @@ public sealed class OperatorHttpSupportRelinquishTests(DatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task RelinquishWhileAPlanAssignmentHoldsTheAuditLock_DoesNotDeadlock()
+    {
+        using var host = CreateHost(fixture);
+        var org = await SeedOrgAsync(host, "relinq-lock");
+        var project = await SeedProjectAsync(host, org, "relinq-lock-project");
+        var subject = "op-relinq-lock-" + Guid.CreateVersion7().ToString("N");
+        var (client, signed) = await SignInOperatorAsync(host, subject);
+        var operatorId = await host.OperatorIdAsync(subject);
+        var grant = await SeedGrantAsync(host, org, operatorId, [project], "approved");
+
+        // A plan assignment under the same billing:write grant holds the org audit chain lock, then takes
+        // FOR KEY SHARE on the grant through its FK insert.
+        await using var holder = new NpgsqlConnection(fixture.OwnerConnectionString);
+        await holder.OpenAsync(Token);
+        await using var holding = await holder.BeginTransactionAsync(Token);
+        await using (var lockCommand = holder.CreateCommand())
+        {
+            lockCommand.Transaction = holding;
+            lockCommand.CommandText = "select pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('audit:' || @org))";
+            lockCommand.Parameters.AddWithValue("org", org.ToString("D"));
+            await lockCommand.ExecuteNonQueryAsync(Token);
+        }
+
+        var pending = RelinquishAsync(client, signed, grant);
+
+        // Wait until the give-back holds its row lock and is blocked on the org audit chain lock.
+        var blocked = false;
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (!blocked && DateTime.UtcNow < deadline)
+        {
+            await using var probe = holder.CreateCommand();
+            probe.Transaction = holding;
+            probe.CommandText =
+                """
+                select count(*) from pg_catalog.pg_stat_activity a
+                  join pg_catalog.pg_locks l on l.pid = a.pid
+                 where a.datname = current_database()
+                   and a.query ilike '%support_grant_relinquish%'
+                   and a.state = 'active'
+                   and l.locktype = 'advisory' and not l.granted
+                """;
+            blocked = (long)(await probe.ExecuteScalarAsync(Token))! > 0;
+            if (!blocked)
+            {
+                await Task.Delay(20, Token);
+            }
+        }
+
+        blocked.ShouldBeTrue("the give-back must be waiting on the audit chain lock");
+        await using (var timeoutCommand = holder.CreateCommand())
+        {
+            timeoutCommand.Transaction = holding;
+            timeoutCommand.CommandText = "set local lock_timeout = '2s'";
+            await timeoutCommand.ExecuteNonQueryAsync(Token);
+        }
+
+        await using (var keyShare = holder.CreateCommand())
+        {
+            keyShare.Transaction = holding;
+            keyShare.CommandText = "select 1 from public.support_grant where id = @grant for key share";
+            keyShare.Parameters.AddWithValue("grant", grant);
+            await keyShare.ExecuteNonQueryAsync(Token);
+        }
+
+        await holding.CommitAsync(Token);
+        var answer = await pending;
+        answer.Status.ShouldBe(HttpStatusCode.OK, answer.Body);
+        answer.State.ShouldBe("revoked");
+        (await RevokeAuditAsync(org, grant)).ShouldBe(1L);
+    }
+
+    [Fact]
     public async Task RepeatedRelinquish_AnswersTheEndedStateAndWritesOneAuditRow()
     {
         using var host = CreateHost(fixture);
