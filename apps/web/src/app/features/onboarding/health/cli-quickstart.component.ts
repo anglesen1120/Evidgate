@@ -1,20 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  effect,
-  inject,
-  input,
-  signal,
-  viewChild,
-  type ElementRef,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { IngestTokenView } from '@evidgate/sdk';
-import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 
 import cliManifest from '../../../../../../../packages/cli/package.json';
+import { CommandSnippetComponent } from '../command-snippet.component';
 
 interface QuickstartInput {
   projectRef: string | null;
@@ -64,7 +53,7 @@ let nextQuickstartId = 0;
 
 @Component({
   selector: 'app-cli-quickstart',
-  imports: [HlmButton, HlmCardImports],
+  imports: [HlmCardImports, CommandSnippetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'data-testid': 'cli-quickstart', class: 'block min-w-0' },
   template: `
@@ -79,51 +68,28 @@ let nextQuickstartId = 0;
         </h3>
         <p hlmCardDescription class="m-0 text-sm" [id]="hintId">{{ hint }}</p>
       </header>
-      <pre
-        #snippetControl
-        class="m-0 min-w-0 max-w-full rounded-(--eg-radius-md) border border-border bg-muted p-(--eg-space-4) font-mono text-xs whitespace-pre-wrap wrap-anywhere text-foreground focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset)"
-        tabindex="0"
-        [attr.aria-labelledby]="headingId"
-        [attr.aria-describedby]="hintId"
-      ><code data-testid="cli-quickstart-snippet">{{ snippet() }}</code></pre>
-      <div class="flex flex-wrap justify-end gap-(--eg-space-3)">
-        <button
-          type="button"
-          hlmBtn
-          [variant]="outlineVariant"
-          class="max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:border-border aria-disabled:bg-muted aria-disabled:text-muted-foreground"
-          data-testid="cli-quickstart-copy"
-          [attr.aria-disabled]="copying()"
-          [attr.aria-busy]="copying()"
-          (click)="copy()"
-        >
-          {{ copyLabel }}
-        </button>
-      </div>
-      <p
-        class="m-0 text-sm text-muted-foreground"
-        [class.sr-only]="!copyStatus()"
-        data-testid="cli-quickstart-copy-status"
-        role="status"
-        [attr.aria-live]="'polite'"
-        aria-atomic="true"
-      >
-        {{ copyStatus() }}
-      </p>
+      <app-command-snippet
+        [testId]="'cli-quickstart'"
+        [snippet]="snippet()"
+        [copyLabel]="copyLabel"
+        [copiedMessage]="copiedMessage"
+        [failedMessage]="failedMessage"
+        [labelledBy]="headingId"
+        [describedBy]="hintId"
+      />
     </section>
   `,
 })
 export class CliQuickstartComponent {
-  private readonly destroyRef = inject(DestroyRef);
-
   readonly projectRef = input<string | null>(null);
   readonly token = input<QuickstartInput['token']>(null);
 
-  protected readonly outlineVariant = 'outline';
   protected readonly subsectionHeadingSize = 'subsection' as const;
   protected readonly heading = $localize`:@@onboarding.quickstart.title:CLI quickstart`;
   protected readonly hint = $localize`:@@onboarding.quickstart.hint:Replace the API URL placeholder with your API root, without /v1. Run these commands with your CI variables and credentials injected. This snippet contains metadata only, not credentials.`;
   protected readonly copyLabel = $localize`:@@onboarding.quickstart.copy:Copy CLI quickstart commands`;
+  protected readonly copiedMessage = $localize`:@@onboarding.quickstart.copied:CLI quickstart commands copied.`;
+  protected readonly failedMessage = $localize`:@@onboarding.quickstart.copy-failed:Copy was unavailable. Select the commands above and copy them manually.`;
   protected readonly headingId = `cli-quickstart-heading-${++nextQuickstartId}`;
   protected readonly hintId = `${this.headingId}-hint`;
   protected readonly snippet = computed(() =>
@@ -132,42 +98,4 @@ export class CliQuickstartComponent {
       token: this.token(),
     }),
   );
-  protected readonly copying = signal(false);
-  protected readonly copyStatus = signal('');
-  private readonly snippetControl = viewChild<ElementRef<HTMLElement>>('snippetControl');
-  private attempt = 0;
-
-  constructor() {
-    effect(() => {
-      this.snippet();
-      this.attempt++;
-      this.copying.set(false);
-      this.copyStatus.set('');
-    });
-  }
-
-  protected async copy(): Promise<void> {
-    if (this.copying()) return;
-    const attempt = ++this.attempt;
-    const snippet = this.snippet();
-    this.copying.set(true);
-    this.copyStatus.set('');
-    try {
-      await navigator.clipboard.writeText(snippet);
-      if (this.destroyRef.destroyed || attempt !== this.attempt || snippet !== this.snippet())
-        return;
-      this.copyStatus.set(
-        $localize`:@@onboarding.quickstart.copied:CLI quickstart commands copied.`,
-      );
-    } catch {
-      if (this.destroyRef.destroyed || attempt !== this.attempt || snippet !== this.snippet())
-        return;
-      this.snippetControl()?.nativeElement.focus();
-      this.copyStatus.set(
-        $localize`:@@onboarding.quickstart.copy-failed:Copy was unavailable. Select the commands above and copy them manually.`,
-      );
-    } finally {
-      if (!this.destroyRef.destroyed && attempt === this.attempt) this.copying.set(false);
-    }
-  }
 }

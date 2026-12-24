@@ -1,0 +1,168 @@
+// Wizard step 3: shows the first run that was not canceled, as the server reports it. It does not
+// start a run and never moves the wizard on; the shell's own Next does that once it has finished.
+
+import { DOCUMENT } from '@angular/common';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { RunStateDto } from '@evidgate/sdk';
+import { HlmAlertImports } from '@evidgate/ui/alert';
+import { HlmButton } from '@evidgate/ui/button';
+import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
+import { HlmDialogService } from '@evidgate/ui/dialog';
+
+import type { AttemptRow } from '../../../shared/run/attempt-summary';
+import { RunStatePillComponent } from '../../../shared/ui/chips/run-state-pill.component';
+import { AttemptInspectorHandle } from '../../../shared/ui/run/attempts/attempt-inspector.dialog';
+import { AttemptsTableComponent } from '../../../shared/ui/run/attempts/attempts-table.component';
+import { DecisionViewComponent } from '../../../shared/ui/run/decision/decision-view.component';
+import { RunTimelineComponent } from '../../../shared/ui/run/timeline/run-timeline.component';
+import {
+  ErrorPatternComponent,
+  ForbiddenPatternComponent,
+  LoadingPatternComponent,
+  NotFoundPatternComponent,
+  patternForError,
+} from '../../../shared/ui/states';
+import { CopyValueButtonComponent } from '../../../shared/ui/values/copy-value-button.component';
+import { CommandSnippetComponent } from '../command-snippet.component';
+import { buildSampleRunCommands } from './sample-run-commands';
+import {
+  SAMPLE_COPY,
+  SAMPLE_STAGE_MESSAGES,
+  SAMPLE_STAGE_TITLES,
+  type SampleStage,
+} from './sample-run.copy';
+import { SampleRunStore } from './sample-run.store';
+
+@Component({
+  selector: 'app-onboarding-sample-run',
+  imports: [
+    RouterLink,
+    HlmAlertImports,
+    HlmButton,
+    HlmCard,
+    HlmCardTitle,
+    RunStatePillComponent,
+    RunTimelineComponent,
+    DecisionViewComponent,
+    AttemptsTableComponent,
+    ErrorPatternComponent,
+    ForbiddenPatternComponent,
+    LoadingPatternComponent,
+    NotFoundPatternComponent,
+    CopyValueButtonComponent,
+    CommandSnippetComponent,
+  ],
+  providers: [SampleRunStore],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './sample-run.component.html',
+  host: { class: 'block min-w-0' },
+})
+export class OnboardingSampleRunComponent {
+  protected readonly store = inject(SampleRunStore);
+
+  private readonly document = inject(DOCUMENT);
+  private readonly dialog = inject(HlmDialogService);
+
+  readonly orgId = input.required<string>();
+  readonly projectId = input.required<string>();
+  /** The run each time it changes, `null` once canceled, so the wizard's marks follow it. */
+  readonly runObserved = output<RunStateDto | null>();
+
+  protected readonly copy = SAMPLE_COPY;
+  protected readonly subsectionSize = 'subsection' as const;
+  protected readonly stage = computed<SampleStage>(() => {
+    const state = this.store.run()?.state;
+    return state === undefined || state === 'canceled' ? 'waiting' : state;
+  });
+  protected readonly title = computed(() => SAMPLE_STAGE_TITLES[this.stage()]);
+  protected readonly message = computed(() => SAMPLE_STAGE_MESSAGES[this.stage()]);
+  protected readonly commands = computed(() => buildSampleRunCommands(this.projectId()));
+  protected readonly decisionPending = computed(
+    () => this.store.terminal() && this.store.decision()?.kind === 'pending',
+  );
+  /** Changes on a state change, a failed check or the end of checking; never on a repeat read. */
+  protected readonly announcement = computed(() => {
+    if (this.store.phase() !== 'ready') return '';
+    if (this.store.pollError()) return this.copy.pollFailed;
+    const title = this.store.canceled()
+      ? `${this.copy.canceledTitle}. ${this.title()}`
+      : this.title();
+    return this.store.stopped() ? `${title}. ${this.copy.stopped}` : title;
+  });
+  protected readonly loadPattern = computed(() => {
+    const error = this.store.loadError();
+    return error === null ? null : patternForError(error);
+  });
+  protected readonly runLink = computed(() => {
+    const run = this.store.run();
+    return run === null
+      ? null
+      : ['/orgs', this.orgId(), 'projects', this.projectId(), 'runs', run.run_id];
+  });
+  protected readonly runsLink = computed(() => [
+    '/orgs',
+    this.orgId(),
+    'projects',
+    this.projectId(),
+    'runs',
+  ]);
+
+  private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
+  private readonly inspector = new AttemptInspectorHandle(this.dialog);
+  private focused: Element | null = null;
+  private observed = '';
+
+  constructor() {
+    effect(() => {
+      const projectId = this.projectId();
+      untracked(() => this.store.start(projectId));
+    });
+    effect(() => {
+      const run = this.store.run();
+      if (run === null && !this.store.canceled()) return;
+      const key =
+        run === null
+          ? 'canceled'
+          : `${run.run_id}|${run.state}|${run.current_evidence_revision_id}`;
+      if (key === this.observed) return;
+      this.observed = key;
+      untracked(() => this.runObserved.emit(run));
+    });
+    // A new answer can remove the focused control; keep the visitor's place in the step.
+    afterRenderEffect(() => {
+      this.stage();
+      this.store.canceled();
+      this.store.phase();
+      this.store.stopped();
+      this.decisionPending();
+      const focused = this.focused;
+      if (focused === null || focused.isConnected) return;
+      this.focused = null;
+      const active = this.document.activeElement;
+      if (active === null || active === this.document.body) this.root().nativeElement.focus();
+    });
+    inject(DestroyRef).onDestroy(() => this.inspector.close());
+  }
+
+  protected rememberFocus(event: FocusEvent): void {
+    this.focused = event.target instanceof Element ? event.target : null;
+  }
+
+  protected inspect(attempt: AttemptRow): void {
+    this.inspector.open({ attempt, attempts: this.store.attempts() ?? [] });
+  }
+}

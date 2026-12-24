@@ -65,6 +65,7 @@ import {
 import { findRetentionFixture } from './fixture-retention';
 import { findHealingSwitchFixture, seededHealingSwitches } from './fixture-healing-switch';
 import { RunCancelFixtureScenario } from './fixture-run-cancel';
+import { SampleRunFixtureScenario } from './fixture-onboarding-sample-run';
 import {
   apiRelativePath,
   matchFixtureRoute,
@@ -137,6 +138,7 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly healingSwitches = seededHealingSwitches();
   private readonly runCancellation = new RunCancelFixtureScenario();
   private readonly authoring = new AuthoringTreeFixtureScenario();
+  private readonly sampleRun = new SampleRunFixtureScenario();
   private readonly authoringCases = new AuthoringCasesFixtureScenario();
   private readonly authoringItems = new AuthoringItemsFixtureScenario();
   private readonly aiSettings = new AiSettingsFixtureScenario();
@@ -277,6 +279,12 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor('getRun'),
       this.toggles.variantFor('cancelRun'),
     );
+    const sampled = this.sampleRun.entry(
+      request,
+      relativePath,
+      this.toggles.variantFor('listRuns'),
+    );
+    if (sampled !== undefined) return sampled;
     if (cancellation !== undefined) return cancellation;
     const retention = /^\/projects\/([^/]+)\/retention$/.exec(relativePath);
     if (retention?.[1] && (request.method === 'GET' || request.method === 'PUT')) {

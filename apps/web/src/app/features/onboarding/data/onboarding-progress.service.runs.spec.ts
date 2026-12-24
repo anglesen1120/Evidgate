@@ -54,14 +54,29 @@ describe('OnboardingProgressService (09.2.1-T1.2)', () => {
     expect(progress.currentStep).toBe(4);
   });
 
-  it('does not complete step 3 for a canceled run', async () => {
+  it('keeps step 3 open while every run is canceled', async () => {
     data.projectsById.set('p-1', PROJECT);
     data.runs = runPage([runSummary('r-1', '2026-10-21T09:00:00Z', 'canceled')]);
-    data.runStates.set('r-1', runState('r-1', 'canceled'));
 
     const progress = await service.load('o-1', 'p-1');
 
+    expect(progress.sampleRun).toBeNull();
+    expect(data.runIds).toEqual([]);
     expect(progress.done[3]).toBe(false);
     expect(progress.currentStep).toBe(3);
+  });
+
+  it('completes step 3 with the run that followed a canceled one', async () => {
+    data.projectsById.set('p-1', PROJECT);
+    data.runs = runPage([
+      runSummary('r-1', '2026-10-21T09:00:00Z', 'canceled'),
+      runSummary('r-2', '2026-10-22T09:00:00Z', 'complete'),
+    ]);
+    data.runStates.set('r-2', runState('r-2', 'complete'));
+
+    const progress = await service.load('o-1', 'p-1');
+
+    expect(progress.sampleRun?.run_id).toBe('r-2');
+    expect(progress.done[3]).toBe(true);
   });
 });

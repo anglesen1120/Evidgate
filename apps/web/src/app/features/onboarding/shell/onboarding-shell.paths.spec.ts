@@ -23,11 +23,13 @@ import { provideDesktopOnboardingViewport } from '../onboarding-viewport.testing
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
+import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingShellComponent } from './onboarding-shell.component';
 import {
   ConnectCiStub,
   CreateProjectStub,
   EnableCollectionStub,
+  SampleRunStub,
   ShellRouterLinkStub,
   finishedRouter,
 } from './onboarding-shell.spec-support';
@@ -74,9 +76,23 @@ describe('onboarding documents-only path', () => {
     })
       .overrideDirective(ShellRouterLinkStub, { set: { selector: '[routerLink]' } })
       .overrideComponent(OnboardingShellComponent, {
-        remove: { imports: [CreateProjectPage, ConnectCiPage, EnableCollectionPage, RouterLink] },
+        remove: {
+          imports: [
+            CreateProjectPage,
+            ConnectCiPage,
+            EnableCollectionPage,
+            OnboardingSampleRunComponent,
+            RouterLink,
+          ],
+        },
         add: {
-          imports: [CreateProjectStub, ConnectCiStub, EnableCollectionStub, ShellRouterLinkStub],
+          imports: [
+            CreateProjectStub,
+            ConnectCiStub,
+            EnableCollectionStub,
+            SampleRunStub,
+            ShellRouterLinkStub,
+          ],
         },
       })
       .overrideComponent(StepPendingComponent, {

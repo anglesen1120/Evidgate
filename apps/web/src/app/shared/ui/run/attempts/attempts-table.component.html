@@ -63,16 +63,18 @@
     @if (error(); as failure) {
       <app-error-pattern [error]="failure" [headingLevel]="3" (retry)="requestFollowUpRetry()" />
     }
-    <app-data-table-pager
-      [page]="page()"
-      [pageSize]="pageSize()"
-      [count]="attempts()?.length ?? 0"
-      [hasNext]="hasMore()"
-      [busy]="loadingMore()"
-      (previous)="requestPage(false)"
-      (next)="requestPage(true)"
-      (pageSizeChange)="pageSizeChange.emit($event)"
-    />
+    @if (paging()) {
+      <app-data-table-pager
+        [page]="page()"
+        [pageSize]="pageSize()"
+        [count]="attempts()?.length ?? 0"
+        [hasNext]="hasMore()"
+        [busy]="loadingMore()"
+        (previous)="requestPage(false)"
+        (next)="requestPage(true)"
+        (pageSizeChange)="pageSizeChange.emit($event)"
+      />
+    }
   }
   <!-- Keep announcements outside the busy region so assistive technology does not defer them. -->
   <p class="text-muted-foreground empty:hidden" role="status" data-attempts-status>

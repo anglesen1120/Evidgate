@@ -20,6 +20,7 @@ import { OnboardingStore } from '../onboarding.store';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
+import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingShellComponent } from './onboarding-shell.component';
 import {
   ConnectCiStub,
@@ -29,6 +30,7 @@ import {
   finishedRouter,
   ShellRouterLinkStub,
   mountShell,
+  SampleRunStub,
   shellStore,
   type MountOptions,
   type ShellStore,
@@ -244,17 +246,14 @@ describe('OnboardingShellComponent', () => {
     );
   });
 
-  it.each([3, 4] as const)(
-    'keeps step %s truthful without inventing a report body',
-    async (step) => {
-      store.viewStep.set(step);
-      await fixture.whenStable();
-      expect(root.querySelector('[data-testid="onboarding-step-pending"]')).not.toBeNull();
-      expect(
-        root.querySelector('[data-testid="connect-ci-page"]')?.closest('[hidden]'),
-      ).not.toBeNull();
-    },
-  );
+  it('keeps step 4 truthful without inventing a report body', async () => {
+    store.viewStep.set(4);
+    await fixture.whenStable();
+    expect(root.querySelector('[data-testid="onboarding-step-pending"]')).not.toBeNull();
+    expect(
+      root.querySelector('[data-testid="connect-ci-page"]')?.closest('[hidden]'),
+    ).not.toBeNull();
+  });
 
   it('renders the enable step at step 5 with the wizard scope', async () => {
     store.done.set({ 1: true, 2: true, 3: true, 4: true, 5: false });
@@ -384,9 +383,23 @@ describe('OnboardingShellComponent over the real store', () => {
     })
       .overrideDirective(ShellRouterLinkStub, { set: { selector: '[routerLink]' } })
       .overrideComponent(OnboardingShellComponent, {
-        remove: { imports: [CreateProjectPage, ConnectCiPage, EnableCollectionPage, RouterLink] },
+        remove: {
+          imports: [
+            CreateProjectPage,
+            ConnectCiPage,
+            EnableCollectionPage,
+            OnboardingSampleRunComponent,
+            RouterLink,
+          ],
+        },
         add: {
-          imports: [CreateProjectStub, ConnectCiStub, EnableCollectionStub, ShellRouterLinkStub],
+          imports: [
+            CreateProjectStub,
+            ConnectCiStub,
+            EnableCollectionStub,
+            SampleRunStub,
+            ShellRouterLinkStub,
+          ],
         },
       })
       .overrideComponent(StepPendingComponent, {

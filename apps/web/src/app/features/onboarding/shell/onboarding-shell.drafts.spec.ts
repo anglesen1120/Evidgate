@@ -15,11 +15,13 @@ import { ConnectCiPage } from '../steps/connect-ci.page';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
 import { requiredElement } from '../steps/step-controls.testing';
+import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingShellComponent } from './onboarding-shell.component';
 import {
   NO_TRACKER_CONNECTIONS,
   CreateProjectStub,
   EnableCollectionStub,
+  SampleRunStub,
   ShellRouterLinkStub,
   finishedRouter,
   shellStore,
@@ -76,8 +78,17 @@ describe('onboarding session connection drafts', () => {
     })
       .overrideDirective(ShellRouterLinkStub, { set: { selector: '[routerLink]' } })
       .overrideComponent(OnboardingShellComponent, {
-        remove: { imports: [CreateProjectPage, EnableCollectionPage, RouterLink] },
-        add: { imports: [CreateProjectStub, EnableCollectionStub, ShellRouterLinkStub] },
+        remove: {
+          imports: [
+            CreateProjectPage,
+            EnableCollectionPage,
+            OnboardingSampleRunComponent,
+            RouterLink,
+          ],
+        },
+        add: {
+          imports: [CreateProjectStub, EnableCollectionStub, SampleRunStub, ShellRouterLinkStub],
+        },
       })
       .compileComponents();
     fixture = TestBed.createComponent(OnboardingShellComponent);

@@ -74,6 +74,8 @@ export class AttemptsTableComponent {
   readonly error = input<ApiError | null>(null);
   /** True while `next_cursor` names a further page of the keyset. */
   readonly hasMore = input(false);
+  /** False for a caller that shows the first page only and links to the rest. */
+  readonly paging = input(true);
   readonly loadingMore = input(false);
   readonly page = input(1);
   readonly pageSize = input(20);

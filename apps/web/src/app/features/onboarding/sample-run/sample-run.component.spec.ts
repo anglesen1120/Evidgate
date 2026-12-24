@@ -1,0 +1,190 @@
+import { ComponentHarness } from '@angular/cdk/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { provideZonelessChangeDetection } from '@angular/core';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import type { RunStateDto } from '@evidgate/sdk';
+
+import { RunsDataService } from '../../../core/data/runs-data.service';
+import { POLL_FAST_MS } from '../../../shared/time/poll-cadence';
+import { runSummary } from '../onboarding.store.test-support';
+import { OnboardingSampleRunComponent } from './sample-run.component';
+import {
+  attemptPage,
+  failure,
+  FAILED_DECISION,
+  PENDING_DECISION,
+  runIn,
+} from './sample-run.testing';
+
+class SampleRunHarness extends ComponentHarness {
+  static hostSelector = 'app-onboarding-sample-run';
+  readonly card = this.locatorForOptional('[data-testid="onboarding-sample-status"]');
+  readonly commands = this.locatorForOptional('[data-testid="onboarding-sample-snippet"]');
+  readonly announcement = this.locatorFor('[data-testid="onboarding-sample-announcement"]');
+  readonly runsLink = this.locatorForOptional('[data-testid="onboarding-sample-open-runs"]');
+  readonly canceledNote = this.locatorForOptional('[data-testid="onboarding-sample-canceled"]');
+  readonly check = this.locatorForOptional('[data-testid="onboarding-sample-check"]');
+  readonly checking = this.locatorForOptional('[data-testid="onboarding-sample-checking"]');
+  readonly pollError = this.locatorForOptional('[data-testid="onboarding-sample-poll-error"]');
+  readonly moreAttempts = this.locatorForOptional(
+    '[data-testid="onboarding-sample-more-attempts"]',
+  );
+  readonly forbidden = this.locatorForOptional('app-forbidden-pattern');
+  readonly notFound = this.locatorForOptional('app-not-found-pattern');
+  readonly loadError = this.locatorForOptional('app-error-pattern');
+  readonly all = this.locatorFor('[data-testid="onboarding-sample-run"]');
+
+  async stage(): Promise<string | null> {
+    return (await this.card())?.getAttribute('data-stage') ?? null;
+  }
+}
+
+describe('OnboardingSampleRunComponent', () => {
+  const list = vi.fn<RunsDataService['list']>();
+  const get = vi.fn<RunsDataService['get']>();
+  const listAttempts = vi.fn<RunsDataService['listAttempts']>();
+  const getDecision = vi.fn<RunsDataService['getDecision']>();
+  let fixture: ComponentFixture<OnboardingSampleRunComponent>;
+  let observed: (RunStateDto | null)[];
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    for (const mock of [list, get, listAttempts, getDecision]) mock.mockReset();
+    list.mockResolvedValue({ items: [runSummary('r-1', 'running')], next_cursor: null });
+    get.mockResolvedValue(runIn('running'));
+    listAttempts.mockResolvedValue(attemptPage());
+    getDecision.mockResolvedValue(PENDING_DECISION);
+    await TestBed.configureTestingModule({
+      imports: [OnboardingSampleRunComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: RunsDataService, useValue: { list, get, listAttempts, getDecision } },
+      ],
+    }).compileComponents();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const tick = async (milliseconds = 0): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(milliseconds);
+    fixture.detectChanges();
+  };
+
+  async function render(): Promise<SampleRunHarness> {
+    fixture = TestBed.createComponent(OnboardingSampleRunComponent);
+    fixture.componentRef.setInput('orgId', 'o-1');
+    fixture.componentRef.setInput('projectId', 'p-1');
+    observed = [];
+    fixture.componentInstance.runObserved.subscribe((run) => observed.push(run));
+    fixture.detectChanges();
+    await tick();
+    return TestbedHarnessEnvironment.harnessForFixture(fixture, SampleRunHarness);
+  }
+
+  const text = async (harness: SampleRunHarness) => (await harness.all()).text();
+
+  it('shows the commands and waits while the project has no run', async () => {
+    list.mockResolvedValue({ items: [], next_cursor: null });
+    const harness = await render();
+    expect(await harness.stage()).toBe('waiting');
+    expect(await (await harness.commands())?.text()).toContain('p-1');
+    expect(await harness.checking()).not.toBeNull();
+    expect(observed).toEqual([]);
+  });
+
+  it('follows the run and reports each change once', async () => {
+    get.mockResolvedValue(runIn('created'));
+    const harness = await render();
+    expect(await harness.stage()).toBe('created');
+    const first = await (await harness.announcement()).text();
+    await tick(POLL_FAST_MS);
+    expect(await (await harness.announcement()).text()).toBe(first);
+    expect(observed).toHaveLength(1);
+
+    for (const state of ['queued', 'running', 'collecting'] as const) {
+      get.mockResolvedValue(runIn(state));
+      await tick(POLL_FAST_MS);
+      expect(await harness.stage()).toBe(state);
+    }
+    expect(await (await harness.announcement()).text()).not.toBe(first);
+    expect(await harness.commands()).toBeNull();
+    expect(observed.map((run) => run?.state)).toEqual([
+      'created',
+      'queued',
+      'running',
+      'collecting',
+    ]);
+  });
+
+  it('computes no verdict for a finished run with failures and a pending decision', async () => {
+    get.mockResolvedValue(runIn('complete'));
+    const harness = await render();
+    const shown = await text(harness);
+    expect(shown).not.toMatch(/\bPASS\b|\bFAIL\b|\bpassed the\b/);
+    expect(await harness.check()).not.toBeNull();
+    expect(await harness.checking()).toBeNull();
+  });
+
+  it('shows the server verdict for missing evidence', async () => {
+    get.mockResolvedValue(runIn('incomplete'));
+    getDecision.mockResolvedValue(FAILED_DECISION);
+    const harness = await render();
+    expect(await harness.stage()).toBe('incomplete');
+    expect(await text(harness)).toContain('FAIL');
+    expect(await harness.check()).toBeNull();
+  });
+
+  it('waits again with the commands after the followed run is canceled', async () => {
+    const harness = await render();
+    get.mockResolvedValue(runIn('canceled'));
+    await tick(POLL_FAST_MS);
+
+    expect(await harness.stage()).toBe('waiting');
+    expect(await (await harness.canceledNote())?.text()).toContain(
+      'first run that was not canceled',
+    );
+    expect(await harness.commands()).not.toBeNull();
+    expect(await harness.runsLink()).not.toBeNull();
+    expect(await harness.checking()).not.toBeNull();
+    expect(await (await harness.announcement()).text()).toContain('Run canceled');
+    expect(observed.at(-1)).toBeNull();
+  });
+
+  it('keeps the last answer and says so when a later read fails', async () => {
+    const harness = await render();
+    get.mockRejectedValue(failure('unavailable', 503));
+    await tick(POLL_FAST_MS);
+    expect(await harness.stage()).toBe('running');
+    expect(await (await harness.pollError())?.text()).toContain('req-1');
+  });
+
+  it.each([
+    ['forbidden', 403, 'forbidden'],
+    ['not_found', 404, 'notFound'],
+    ['unavailable', 503, 'loadError'],
+  ] as const)('shows the %s state when the first read fails', async (kind, status, shown) => {
+    list.mockRejectedValue(failure(kind, status));
+    const harness = await render();
+    expect(await harness[shown]()).not.toBeNull();
+    expect(await harness.card()).toBeNull();
+  });
+
+  it('points to the run when the attempts do not fit one page', async () => {
+    listAttempts.mockResolvedValue({ ...attemptPage(), next_cursor: 'next' });
+    const harness = await render();
+    const note = await harness.moreAttempts();
+    expect(note).not.toBeNull();
+    expect(await note?.text()).toContain('Open this run');
+  });
+
+  it('stops reading when it leaves the page', async () => {
+    await render();
+    fixture.destroy();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+});
