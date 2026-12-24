@@ -48,7 +48,7 @@ export const LOGIN_PROVIDERS: readonly LoginProvider[] = ['google', 'entra'];
  * the `?reason=` parameter the store or the callback page set, and an unknown value is `none` rather
  * than a free-form string a translation or a template would have to trust.
  */
-export type LoginReason = 'none' | 'expired' | 'signed-out' | 'unavailable' | 'failed';
+export type LoginReason = 'none' | 'expired' | 'signed-out' | 'unavailable' | 'failed' | 'invite';
 
 /** The app route the API's callback redirects to, as the router spells it (no base href). */
 export const AUTH_CALLBACK_ROUTE = '/auth/callback';
@@ -63,6 +63,7 @@ const LOGIN_REASONS: readonly LoginReason[] = [
   'signed-out',
   'unavailable',
   'failed',
+  'invite',
 ];
 
 /** Where the browser goes. One function, so a spec replaces the page unload with a recorder. */
@@ -80,6 +81,20 @@ export const LOCATION_NAVIGATE = new InjectionToken<LocationNavigate>(
       const document = inject(DOCUMENT);
       return (url: string): void => {
         document.defaultView?.location.assign(url);
+      };
+    },
+  },
+);
+
+/** Like {@link LOCATION_NAVIGATE}, but the current URL leaves the browser history. */
+export const LOCATION_REPLACE = new InjectionToken<LocationNavigate>(
+  'evidgate.auth.location-replace',
+  {
+    providedIn: 'root',
+    factory: (): LocationNavigate => {
+      const document = inject(DOCUMENT);
+      return (url: string): void => {
+        document.defaultView?.location.replace(url);
       };
     },
   },

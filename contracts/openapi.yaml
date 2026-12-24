@@ -130,7 +130,9 @@ paths:
         The body lists the providers the deployment has **configured**, in a fixed order, each one of the
         closed set `google`, `entra` — nothing else: no tenant id, client id, URL or reason, and no
         provider that is switched off (an Entra deployment without its client credential is simply not
-        listed, and its routes answer 404 `not_found` as for an unknown provider). The list is computed
+        listed, and its routes answer 404 `not_found` as for an unknown provider). `magic_link` tells
+        the page whether `POST /auth/magic-link/request` would not answer 503 for configuration (a
+        usable public base URL, a pepper and an available mail seam). Both fields are computed
         from configuration alone: no database read and no outbound call. Every response carries
         `Cache-Control: no-store`, and the route spends the unauthenticated login budget of the
         per-client limiter under a prefix of its own (429 `rate_limited` with `Retry-After`; a
@@ -21050,9 +21052,10 @@ components:
     LoginProvidersResponse:
       type: object
       description: >-
-        The 200 body of `GET /v1/auth/providers` (02.3.1): the sign-in providers this deployment has
-        configured. A closed list of names — never a tenant id, client id, URL or reason.
-      required: [providers]
+        The 200 body of `GET /v1/auth/providers` (02.3.1) plus whether the e-mailed sign-in link can
+        be requested. A closed list of names and one configuration fact — never a tenant id, client
+        id, URL or reason.
+      required: [providers, magic_link]
       properties:
         providers:
           type: array
@@ -21060,6 +21063,12 @@ components:
           items:
             type: string
             enum: [google, entra]
+        magic_link:
+          type: boolean
+          description: >-
+            True exactly when `POST /auth/magic-link/request` would not answer 503 for configuration:
+            a usable public base URL, a magic-link pepper and an available mail seam. Names no reason
+            and reads no state beyond configuration.
     LinkPendingResponse:
       type: object
       description: >-

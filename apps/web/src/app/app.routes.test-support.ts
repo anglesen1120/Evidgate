@@ -27,7 +27,9 @@ import { ProjectDashboardDataService } from './core/data/project-dashboard-data.
 import { ApiRequestError, type ApiError } from './core/http/api-error';
 import { EffectivePermissionsSource } from './core/session/effective-permissions.source';
 import { CallbackPage } from './features/auth/callback/callback.page';
+import { InvitePage } from './features/auth/invite/invite.page';
 import { LoginPage } from './features/auth/login/login.page';
+import { MagicLinkPage } from './features/auth/magic-link/magic-link.page';
 import { SettingsNoTabsPage } from './features/settings/settings-no-tabs.page';
 import { SettingsShellPage } from './features/settings/settings-shell.page';
 import { SettingsTabPlaceholderPage } from './features/settings/settings-tab-placeholder.page';
@@ -96,6 +98,24 @@ class UnavailableStub {
 })
 export class LoginStub {
   readonly marker = 'login-stub';
+}
+
+@Component({
+  selector: 'app-spec-magic-link',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<p class="marker">{{ marker }}</p>',
+})
+class MagicLinkStub {
+  readonly marker = 'magic-link-stub';
+}
+
+@Component({
+  selector: 'app-spec-invite',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<p class="marker">{{ marker }}</p>',
+})
+class InviteStub {
+  readonly marker = 'invite-stub';
 }
 
 /** The Settings shell without its strip: the tab routes render into this outlet. */
@@ -167,6 +187,8 @@ const COMPONENT_STUBS = new Map<unknown, Type<unknown>>([
   [ServiceUnavailablePage, UnavailableStub],
   [LoginPage, LoginStub],
   [CallbackPage, LoginStub],
+  [MagicLinkPage, MagicLinkStub],
+  [InvitePage, InviteStub],
   [SettingsShellPage, SettingsShellStub],
   [SettingsTabPlaceholderPage, SettingsTabStub],
   [SettingsNoTabsPage, SettingsNoTabsStub],

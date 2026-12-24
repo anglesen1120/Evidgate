@@ -100,9 +100,7 @@ internal static class MagicLinkEndpoints
         }
 
         // One 503 for every address while the configuration is incomplete, before the body is read.
-        if (publicBase is null
-            || !secrets.CanHash
-            || context.RequestServices.GetService<IMagicLinkMail>() is not { IsAvailable: true } mail)
+        if (!TryGetRequestConfiguration(context.RequestServices, secrets, login, out var configuredBase, out var mail))
         {
             return Result.Failure(MagicLinkErrors.Unavailable(context, login));
         }
@@ -123,8 +121,33 @@ internal static class MagicLinkEndpoints
             Activity.Current?.GetBaggageItem(AuditTrail.RequestIdBaggage),
             Activity.Current?.TraceId.ToString());
 
-        return await AnswerRequestAsync(context, handler, command, mail, publicBase, login, cancellationToken)
+        return await AnswerRequestAsync(context, handler, command, mail, configuredBase, login, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Whether <c>POST /v1/auth/magic-link/request</c> would get past its configuration check: a usable public
+    /// base URL, a pepper and an available mail seam. It reads no database and makes no outbound call, and it names
+    /// no missing piece, so the sign-in page's provider list can offer the form without learning why it is off.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="secrets">The magic-link pepper holder.</param>
+    /// <param name="login">The login options.</param>
+    /// <returns>True when the request route would not answer 503 for configuration.</returns>
+    internal static bool IsRequestConfigured(IServiceProvider services, MagicLinkSecrets secrets, LoginOptions login) =>
+        TryGetRequestConfiguration(services, secrets, login, out _, out _);
+
+    private static bool TryGetRequestConfiguration(
+        IServiceProvider services,
+        MagicLinkSecrets secrets,
+        LoginOptions login,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Uri? publicBase,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IMagicLinkMail? mail)
+    {
+        publicBase = OriginCheck.PublicBaseUri(login);
+        mail = services.GetService<IMagicLinkMail>();
+
+        return publicBase is not null && secrets.CanHash && mail is { IsAvailable: true };
     }
 
     private static async Task<Error?> ThrottleRequestAsync(

@@ -1,0 +1,98 @@
+<app-link-page-frame
+  #frame
+  [link]="link"
+  [icon]="'shield'"
+  [heading]="heading()"
+  [signedInNote]="signedInNote"
+  [announcement]="announcement()"
+>
+  @let stage = link.stage();
+  @switch (stage) {
+    @case ('invalid') {
+      <app-inline-feedback [tone]="'destructive'" [title]="invalidBody" [announcement]="'off'" />
+      <a
+        hlmBtn
+        routerLink="/login"
+        class="new-link h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+        >{{ newLinkLabel }}</a
+      >
+    }
+    @case ('disabled') {
+      <app-inline-feedback [tone]="'destructive'" [title]="disabledBody" [announcement]="'off'" />
+      <a
+        hlmBtn
+        routerLink="/login"
+        class="to-sign-in h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+        >{{ toSignInLabel }}</a
+      >
+    }
+    @case ('no-membership') {
+      <app-inline-feedback
+        [tone]="'destructive'"
+        [title]="noMembershipBody"
+        [announcement]="'off'"
+      />
+      <a
+        hlmBtn
+        routerLink="/login"
+        class="to-sign-in h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+        >{{ toSignInLabel }}</a
+      >
+    }
+    @case ('accepted') {
+      <app-loading-pattern [bare]="true" [label]="successText" />
+    }
+    @case ('none') {
+      <app-inline-feedback [title]="noneBody" [announcement]="'off'" />
+      <a
+        hlmBtn
+        routerLink="/login"
+        class="new-link h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+        >{{ newLinkLabel }}</a
+      >
+    }
+    @case ('malformed') {
+      <app-inline-feedback [tone]="'warning'" [title]="malformedBody" [announcement]="'off'" />
+      <a
+        hlmBtn
+        routerLink="/login"
+        class="new-link h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+        >{{ newLinkLabel }}</a
+      >
+    }
+    @default {
+      @if (stage === 'rate-limited' || stage === 'unavailable') {
+        <app-retry-after
+          [kind]="stage === 'unavailable' ? 'unavailable' : 'rate_limited'"
+          [retryAfterSeconds]="link.retryAfterSeconds()"
+          [retryEligible]="link.retryEligible()"
+          (retry)="frame.focusHeading(); link.send()"
+        />
+      } @else {
+        <p class="m-0">{{ readyText }}</p>
+        @if (stage === 'failed') {
+          <app-inline-feedback [tone]="'destructive'" [title]="failedText" [announcement]="'off'" />
+        }
+        <button
+          hlmBtn
+          type="button"
+          class="submit h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+          [disabled]="stage === 'sending'"
+          [attr.aria-busy]="stage === 'sending'"
+          (click)="frame.focusHeading(); link.send()"
+        >
+          {{ stage === 'sending' ? sendingText : submitLabel }}
+        </button>
+        @if (stage === 'failed') {
+          <a
+            hlmBtn
+            [variant]="'outline'"
+            routerLink="/login"
+            class="new-link h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+            >{{ newLinkLabel }}</a
+          >
+        }
+      }
+    }
+  }
+</app-link-page-frame>

@@ -117,6 +117,22 @@ describe('App routes (09.1.1-T4.1)', () => {
     expect(renderedMarker()).toBe('login-stub');
   });
 
+  it.each([
+    { path: '/sign-in/magic', session: 'anonymous', marker: 'magic-link-stub' },
+    { path: '/sign-in/magic', session: 'signed-in', marker: 'magic-link-stub' },
+    { path: '/invite', session: 'anonymous', marker: 'invite-stub' },
+    { path: '/invite', session: 'signed-in', marker: 'invite-stub' },
+  ])('keeps $path on its URL for a $session session', async ({ path, session, marker }) => {
+    const identity = new FakeIdentityData();
+    identity.signedIn = session === 'signed-in';
+    const { harness } = await setUp(identity);
+
+    await harness.navigateByUrl(path);
+
+    expect(TestBed.inject(Router).url).toBe(path);
+    expect(renderedMarker()).toBe(marker);
+  });
+
   it('opens the generation screen for a reader who cannot generate', async () => {
     TestBed.overrideProvider(AuthoringGenerationDataService, { useValue: {} });
     TestBed.overrideProvider(AuthoringAttachmentDataService, { useValue: {} });

@@ -12,12 +12,12 @@ export class LoginProvidersDataService {
   private readonly gateway = inject(ApiGateway);
 
   /** Rejects on any answer that is not a provider list, so the caller has one failure path. */
-  async list(signal: AbortSignal): Promise<ListLoginProvidersResponse['providers']> {
+  async list(signal: AbortSignal): Promise<ListLoginProvidersResponse> {
     const view = await this.gateway.call((client) => listLoginProviders({ client, signal }));
     // A proxy or static host can answer an unknown `/v1` path with its HTML page and a 200.
-    if (!Array.isArray(view.providers)) {
+    if (!Array.isArray(view.providers) || typeof view.magic_link !== 'boolean') {
       throw new TypeError('The answer is not a list of sign-in providers.');
     }
-    return view.providers;
+    return { providers: view.providers, magic_link: view.magic_link };
   }
 }
