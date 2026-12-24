@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using Evidgate.BuildingBlocks.ObjectStorage;
 using Microsoft.Extensions.Options;
@@ -78,6 +79,39 @@ public sealed class ObjectStorageReadTests(SeaweedFsFixture fixture) : IDisposab
 
         exception.Message.ShouldContain("1024", Case.Sensitive, "the message names the cap it refused");
         exception.Message.ShouldNotContain(key, Case.Sensitive, "no key ever reaches a message (00 §5.7 S3)");
+    }
+
+    /// <summary>A signed read is saved by a browser, never rendered on the storage origin.</summary>
+    [Fact]
+    public async Task A_Signed_Read_Is_Answered_As_An_Attachment()
+    {
+        var body = "<html><script>alert(1)</script></html>"u8.ToArray();
+        using var adapter = Adapter();
+        var key = await SeedFinalObjectAsync(adapter, body);
+
+        using var response = await _http.GetAsync(adapter.PresignGet(key).Url, TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.ShouldBeTrue($"the signed GET must be accepted; status={(int)response.StatusCode}");
+        response.Content.Headers.ContentDisposition.ShouldNotBeNull().ToString().ShouldBe("attachment");
+        (await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken)).ShouldBe(body);
+    }
+
+    /// <summary>The attachment answer is part of the signature: a holder of the link cannot turn rendering back on.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("response-content-disposition=inline")]
+    public async Task A_Signed_Read_Whose_Disposition_Was_Removed_Or_Changed_Is_Refused(string replacement)
+    {
+        const string signed = "response-content-disposition=attachment";
+        using var adapter = Adapter();
+        var key = await SeedFinalObjectAsync(adapter, "stored"u8.ToArray());
+        var url = adapter.PresignGet(key).Url.AbsoluteUri;
+        url.ShouldContain(signed);
+        var tampered = url.Replace(signed, replacement, StringComparison.Ordinal).Replace("?&", "?").Replace("&&", "&");
+
+        using var response = await _http.GetAsync(new Uri(tampered), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     /// <summary>A missing key is an outcome, not an exception — the same rule as <c>HEAD</c>.</summary>

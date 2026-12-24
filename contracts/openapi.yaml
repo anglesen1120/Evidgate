@@ -2871,6 +2871,56 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /runs/{r}/reports:
+    get:
+      operationId: listRunReports
+      tags: [reports]
+      summary: Cursor list of a run's stored raw reports (newest first)
+      description: >-
+        Cursor list (00 §9.1) of one run's rows of `raw_report` (0078), newest
+        first (`created_at`, then `id`, both descending), so a client learns the
+        `report_id` that `GET /v1/runs/{r}/reports/{report_id}/comparison` takes.
+        A report parsed again is a new row with `reprocessed` `true` beside the
+        original one. No item carries a checksum, an object key, a file name or a
+        byte of the report: `raw_report_artifact_id` is resolved by
+        `download-url` under `artifact:read` and its sensitivity gate. An unknown
+        run, another tenant's run and, for a project-scoped credential, a sibling
+        project's run are the one 404 `not_found` envelope (00 §5.4, no existence
+        oracle); `403` comes only from the permission stage. A run with no stored
+        report answers 200 with `items: []`. A cursor this endpoint did not issue
+        is 422 `request_invalid` (`details[].path` = `cursor`), as is an integer
+        `limit` outside 1–200 (`limit`); a `limit` that is not the canonical
+        spelling of an integer is 400 `request_invalid`.
+      x-permission: run:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+        - $ref: '#/components/parameters/RunReportCursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of the run's stored reports, newest first
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunReportPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /runs/{r}/reports/{report_id}/comparison:
     get:
       operationId: getReportComparison
@@ -3385,7 +3435,8 @@ paths:
         caller: pending, flagged, unknown, rejected, expired and foreign states give no bytes and no URL. An unknown id, another tenant's id, or an id of a project
         other than the one the request is narrowed to is the one `404 artifact_not_found`; a member's request carries
         no project, so a member of the org reads every project of it. A read that records an audit row, so no
-        `Idempotency-Key`.
+        `Idempotency-Key`. The issued link always downloads: the store answers it `Content-Disposition: attachment`,
+        fixed and part of the signature, so the bytes are never rendered.
       x-permission: artifact:read
       x-version: v1
       parameters:
@@ -13938,6 +13989,17 @@ components:
         `request_invalid`.
       schema:
         type: string
+    RunReportCursor:
+      name: cursor
+      in: query
+      required: false
+      description: >-
+        Opaque cursor from `next_cursor` of `GET /v1/runs/{r}/reports`; ordering
+        `(created_at, id)` descending (00 §9.1). The query scopes it to the run
+        named in the path. A value this endpoint did not issue is 422
+        `request_invalid` (`details[].path` = `cursor`).
+      schema:
+        type: string
     ReportComparisonCursor:
       name: cursor
       in: query
@@ -15986,6 +16048,7 @@ components:
         - parser_version
         - reason
         - discrepancies
+        - discrepancy_counts
         - summary
         - cases
         - next_cursor
@@ -16034,8 +16097,7 @@ components:
             codes (`count_mismatch`, `unmapped_case`, `duplicate_case`,
             `status_mismatch`, `identity_dropped`). `identity_dropped` says that an
             unmapped testcase's identity was not recorded for mapping, because its
-            text cannot be stored or a recording bound was reached. The per-code
-            counts are stored on the row and are not served here.
+            text cannot be stored or a recording bound was reached.
           items:
             type: string
             enum:
@@ -16045,6 +16107,16 @@ components:
               - duplicate_case
               - status_mismatch
               - identity_dropped
+        discrepancy_counts:
+          type: array
+          description: >-
+            How often each stored discrepancy code occurred, in the order of
+            `discrepancies`. A code that is derived rather than stored has no
+            entry: a malformed report answers `[]`, so a client never reads a
+            count the row does not hold. The count is per report; which case
+            caused a code is not stored.
+          items:
+            $ref: '#/components/schemas/ReportDiscrepancyCount'
         summary:
           $ref: '#/components/schemas/ReportComparisonSummary'
         cases:
@@ -16061,6 +16133,92 @@ components:
             The opaque cursor of the next page, or `null` on the last page. It
             is the canonical decimal of the last returned event `sequence`,
             bound to this report by the query rather than carried in the value.
+    ReportDiscrepancyCount:
+      type: object
+      additionalProperties: false
+      description: One stored discrepancy code of a report and how often it occurred.
+      required:
+        - code
+        - count
+      properties:
+        code:
+          type: string
+          description: >-
+            The stored code word, one of the values of
+            `ReportComparison.discrepancies`; a later parser release may add
+            words.
+        count:
+          type: integer
+          minimum: 1
+          description: The stored occurrence count of the code.
+    RunReportPage:
+      type: object
+      additionalProperties: false
+      description: One page of `GET /v1/runs/{r}/reports`.
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/RunReport'
+        next_cursor:
+          type: [string, 'null']
+          description: The opaque cursor of the next page, or `null` on the last page.
+    RunReport:
+      type: object
+      additionalProperties: false
+      description: >-
+        One stored `raw_report` row (0078) of the run, without its counters,
+        which the comparison route serves.
+      required:
+        - report_id
+        - raw_report_artifact_id
+        - producer_kind
+        - parser_id
+        - parser_version
+        - outcome
+        - reason
+        - reprocessed
+        - created_at
+      properties:
+        report_id:
+          type: string
+          format: uuid
+          description: '`raw_report.id`, the `report_id` of the comparison route.'
+        raw_report_artifact_id:
+          type: string
+          format: uuid
+          description: The `artifact.id` that holds the uploaded report bytes.
+        producer_kind:
+          type: string
+          description: '`raw_report.producer_kind`.'
+        parser_id:
+          type: [string, 'null']
+          description: '`raw_report.parser_id`, or `null` when no parser was resolved.'
+        parser_version:
+          type: [string, 'null']
+          description: '`raw_report.parser_version`, or `null` while no parser version is stored.'
+        outcome:
+          type: string
+          enum:
+            - mapped
+            - partial
+            - malformed
+            - unsupported
+          description: '`raw_report.outcome`.'
+        reason:
+          type: [string, 'null']
+          description: The closed parsing-failure reason of a refused row, else `null`.
+        reprocessed:
+          type: boolean
+          description: '`true` when a reprocess request wrote the row.'
+        created_at:
+          type: string
+          format: date-time
+          description: '`raw_report.created_at`.'
     ReportComparisonSummary:
       type: object
       additionalProperties: false
@@ -19380,7 +19538,8 @@ components:
       type: object
       description: >-
         The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned
-        once and never logged or audited.
+        once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is
+        never rendered inline.
       additionalProperties: false
       required: [artifact_id, download_url, expires_at]
       properties:

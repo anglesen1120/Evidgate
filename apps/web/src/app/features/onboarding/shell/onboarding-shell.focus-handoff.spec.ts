@@ -26,10 +26,12 @@ import { OnboardingStore } from '../onboarding.store';
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
+import { OnboardingReportCompareComponent } from '../report-compare/report-compare.component';
 import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingShellComponent } from './onboarding-shell.component';
 import {
   NO_TRACKER_CONNECTIONS,
+  ReportCompareStub,
   SampleRunStub,
   shellStore,
   type ShellStore,
@@ -176,10 +178,17 @@ describe('OnboardingShellComponent focus handoff', () => {
             ConnectCiPage,
             EnableCollectionPage,
             OnboardingSampleRunComponent,
+            OnboardingReportCompareComponent,
           ],
         },
         add: {
-          imports: [CreateProjectStub, ConnectCiStub, EnableCollectionStub, SampleRunStub],
+          imports: [
+            CreateProjectStub,
+            ConnectCiStub,
+            EnableCollectionStub,
+            SampleRunStub,
+            ReportCompareStub,
+          ],
         },
       })
       .compileComponents();

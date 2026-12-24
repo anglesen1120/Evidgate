@@ -20,6 +20,7 @@ import { OnboardingStore } from '../onboarding.store';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
+import { OnboardingReportCompareComponent } from '../report-compare/report-compare.component';
 import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingShellComponent } from './onboarding-shell.component';
 import {
@@ -30,12 +31,12 @@ import {
   finishedRouter,
   ShellRouterLinkStub,
   mountShell,
+  ReportCompareStub,
   SampleRunStub,
   shellStore,
   type MountOptions,
   type ShellStore,
 } from './onboarding-shell.spec-support';
-import { StepPendingComponent } from './step-pending.component';
 
 describe('OnboardingShellComponent', () => {
   let fixture: ComponentFixture<OnboardingShellComponent>;
@@ -80,7 +81,7 @@ describe('OnboardingShellComponent', () => {
     await fixture.whenStable();
     expect(store.viewStep()).toBe(2);
     expect(root.querySelector('[data-testid="connect-ci-page"]')).not.toBeNull();
-    expect(root.querySelector('[data-testid="onboarding-step-pending"]')).toBeNull();
+    expect(root.querySelector('[data-testid="report-compare-step"]')).toBeNull();
   });
 
   it('leaves focus alone on the first ready render of a page load', () => {
@@ -246,10 +247,12 @@ describe('OnboardingShellComponent', () => {
     );
   });
 
-  it('keeps step 4 truthful without inventing a report body', async () => {
+  it('shows the report comparison at step 4 with the wizard scope', async () => {
     store.viewStep.set(4);
     await fixture.whenStable();
-    expect(root.querySelector('[data-testid="onboarding-step-pending"]')).not.toBeNull();
+    expect(root.querySelector('[data-testid="report-compare-step"]')?.textContent).toContain(
+      'org-1 project-1',
+    );
     expect(
       root.querySelector('[data-testid="connect-ci-page"]')?.closest('[hidden]'),
     ).not.toBeNull();
@@ -259,8 +262,7 @@ describe('OnboardingShellComponent', () => {
     store.done.set({ 1: true, 2: true, 3: true, 4: true, 5: false });
     store.viewStep.set(5);
     await fixture.whenStable();
-    // The receiving page replaced the placeholder for this step only.
-    expect(root.querySelector('[data-testid="onboarding-step-pending"]')).toBeNull();
+    expect(root.querySelector('[data-testid="report-compare-step"]')).toBeNull();
     expect(root.querySelector('[data-testid="enable-collection-page"]')?.textContent).toContain(
       'org-1 project-1',
     );
@@ -389,6 +391,7 @@ describe('OnboardingShellComponent over the real store', () => {
             ConnectCiPage,
             EnableCollectionPage,
             OnboardingSampleRunComponent,
+            OnboardingReportCompareComponent,
             RouterLink,
           ],
         },
@@ -398,13 +401,10 @@ describe('OnboardingShellComponent over the real store', () => {
             ConnectCiStub,
             EnableCollectionStub,
             SampleRunStub,
+            ReportCompareStub,
             ShellRouterLinkStub,
           ],
         },
-      })
-      .overrideComponent(StepPendingComponent, {
-        remove: { imports: [RouterLink] },
-        add: { imports: [ShellRouterLinkStub] },
       })
       .compileComponents();
     const activate = async (): Promise<ComponentFixture<OnboardingShellComponent>> => {

@@ -1,0 +1,174 @@
+<section
+  hlmCard
+  class="min-w-0 gap-(--eg-space-4) p-(--eg-space-5) shadow-none"
+  aria-labelledby="onboarding-compare-counts-title"
+  data-testid="onboarding-compare-verdict"
+>
+  <h3 hlmCardTitle [size]="subsectionSize" id="onboarding-compare-counts-title" class="m-0">
+    {{ copy.comparisonTitle }}
+  </h3>
+  <app-inline-feedback
+    [tone]="verdict().tone"
+    [title]="verdict().title"
+    [description]="verdict().text"
+    [announcement]="'off'"
+  >
+    @if (reason(); as why) {
+      <p class="m-0" data-testid="onboarding-compare-reason">
+        {{ copy.reason }}:
+        @if (why.text) {
+          {{ why.text }}
+        }
+        <bdi class="font-mono text-xs wrap-anywhere">{{ display(why.word) }}</bdi>
+      </p>
+    }
+  </app-inline-feedback>
+  @if (!refused()) {
+    <div hlmTableContainer class="min-w-0 max-w-full">
+      <table
+        hlmTable
+        class="[&_td]:wrap-normal [&_td]:px-(--eg-space-2) [&_td]:whitespace-normal [&_th]:wrap-normal [&_th]:px-(--eg-space-2) [&_th]:whitespace-normal"
+        data-testid="onboarding-compare-counts"
+      >
+        <caption hlmCaption class="sr-only">
+          {{
+            copy.countsCaption
+          }}
+        </caption>
+        <thead hlmTHead>
+          <tr hlmTr>
+            <th hlmTh scope="col">{{ copy.countColumn }}</th>
+            <th hlmTh scope="col">{{ copy.declaredColumn }}</th>
+            <th hlmTh scope="col">{{ copy.observedColumn }}</th>
+            <th hlmTh scope="col">{{ copy.agreementColumn }}</th>
+          </tr>
+        </thead>
+        <tbody hlmTBody>
+          @for (row of counts(); track row.kind) {
+            <tr hlmTr [attr.data-count]="row.kind">
+              <th hlmTh scope="row">{{ countLabels[row.kind] }}</th>
+              <td hlmTd>
+                @if (row.declared === null) {
+                  <span class="text-muted-foreground">{{ copy.notStated }}</span>
+                } @else {
+                  {{ row.declared }}
+                }
+              </td>
+              <td hlmTd>{{ row.observed }}</td>
+              <td hlmTd>{{ row.agreement }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (!refused() || differences().length > 0) {
+  <section
+    hlmCard
+    class="min-w-0 gap-(--eg-space-4) p-(--eg-space-5) shadow-none"
+    aria-labelledby="onboarding-compare-differences-title"
+    data-testid="onboarding-compare-differences"
+  >
+    <h3 hlmCardTitle [size]="subsectionSize" id="onboarding-compare-differences-title" class="m-0">
+      {{ copy.differencesTitle }}
+    </h3>
+    @if (differences().length === 0) {
+      <p class="text-muted-foreground">{{ copy.noDifferences }}</p>
+    } @else {
+      <ul class="m-0 grid min-w-0 list-none gap-(--eg-space-3) p-0">
+        @for (difference of differences(); track difference.code) {
+          <li class="grid min-w-0 gap-(--eg-space-1)" [attr.data-code]="difference.code">
+            <p class="flex min-w-0 flex-wrap items-baseline gap-(--eg-space-3)">
+              <bdi class="font-mono font-semibold wrap-anywhere">{{
+                display(difference.code)
+              }}</bdi>
+              @if (difference.count; as count) {
+                <span>{{ count }}</span>
+              }
+            </p>
+            <p class="max-w-prose">{{ difference.text }}</p>
+          </li>
+        }
+      </ul>
+      @if (!refused()) {
+        <p class="max-w-prose text-muted-foreground" data-testid="onboarding-compare-attribution">
+          {{ copy.attribution }}
+        </p>
+      }
+      @if (mappingsLink(); as link) {
+        <a
+          hlmBtn
+          [variant]="'outline'"
+          class="h-auto min-h-(--eg-control-touch) max-w-full justify-self-start whitespace-normal"
+          [routerLink]="link"
+          data-testid="onboarding-compare-mappings"
+          >{{ copy.mapCases }}</a
+        >
+      }
+    }
+  </section>
+}
+
+@if (!refused()) {
+  <section
+    hlmCard
+    class="min-w-0 gap-(--eg-space-4) p-(--eg-space-5) shadow-none"
+    aria-labelledby="onboarding-compare-cases-title"
+    data-testid="onboarding-compare-cases"
+  >
+    <h3
+      #casesHeading
+      hlmCardTitle
+      [size]="subsectionSize"
+      id="onboarding-compare-cases-title"
+      tabindex="-1"
+      class="m-0"
+    >
+      {{ copy.casesTitle }}
+    </h3>
+    @if (state().cases.length === 0) {
+      <p class="text-muted-foreground">{{ copy.noCases }}</p>
+    } @else {
+      <app-data-table
+        [columns]="columns"
+        [rows]="state().cases"
+        [rowId]="caseId"
+        [caption]="copy.casesCaption"
+      />
+    }
+    @if (state().error; as error) {
+      <div
+        hlmAlert
+        role="alert"
+        class="grid min-w-0 gap-(--eg-space-1) border-(--eg-danger-fg) bg-(--eg-danger-bg) text-(--eg-text)"
+        data-testid="onboarding-compare-cases-error"
+      >
+        <p>{{ error.message }}</p>
+        @if (error.requestId) {
+          <p class="text-xs">
+            {{ copy.requestId }}: <bdi class="font-mono wrap-anywhere">{{ error.requestId }}</bdi>
+          </p>
+        }
+      </div>
+    }
+    @if (state().capped) {
+      <p class="text-muted-foreground">{{ copy.casesCapped }}</p>
+    }
+    @if (state().nextCursor !== null) {
+      <button
+        type="button"
+        hlmBtn
+        [variant]="'outline'"
+        class="h-auto min-h-(--eg-control-touch) max-w-full justify-self-start whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+        [attr.aria-disabled]="state().loadingMore || waiting()"
+        [attr.aria-busy]="state().loadingMore"
+        (click)="requestMore()"
+        data-testid="onboarding-compare-more-cases"
+      >
+        {{ state().loadingMore ? copy.loadingMoreCases : copy.moreCases }}
+      </button>
+    }
+  </section>
+}

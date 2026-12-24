@@ -276,15 +276,12 @@
               <app-onboarding-create-project [orgId]="orgId()" />
             }
           } @else if (store.viewStep() === 5) {
-            <!-- Keep an explicit unavailable state when no confirmed project exists. -->
             @if (store.project(); as project) {
               <app-onboarding-enable-collection
                 [orgId]="orgId()"
                 [projectId]="project.id"
                 (activationConfirmed)="store.recordActivation(orgId(), $event)"
               />
-            } @else {
-              <app-onboarding-step-pending />
             }
           } @else if (store.viewStep() === 3) {
             @if (store.project(); as project) {
@@ -295,7 +292,14 @@
               />
             }
           } @else if (store.viewStep() === 4) {
-            <app-onboarding-step-pending [orgId]="orgId()" [progress]="store.progress()" />
+            @if (store.project(); as project) {
+              <app-onboarding-report-compare
+                [orgId]="orgId()"
+                [projectId]="project.id"
+                [sampleRun]="store.progress()?.sampleRun ?? null"
+                (runObserved)="store.recordSampleRun(orgId(), project.id, $event)"
+              />
+            }
           }
         </div>
         <footer

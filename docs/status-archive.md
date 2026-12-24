@@ -2452,3 +2452,9 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | No tenant screen shows a support grant's scopes (13.12.4-T2.1, S770) | A tenant admin approves a `billing:write` grant through the API. An approval screen must show the scope in plain words in vi and en ("change the organization's plan"). | receiver: the support grant approval screen task; check point: before the first pilot assignment |
 | Support grant and quota warning mails have no caller (02.10.1-T2, S752) | Both templates render in vi and en and `INotificationRequester` accepts them; nothing requests them yet. | receiver: 02.10.1-T4 |
 | Support grant requests send no notification (S735) | A filed request is visible only in the tenant grant list; no mail or webhook reaches the approver, so the approval notification of 02.8.1 is in-product only. | receiver: 02.8.1 with a notification channel |
+
+## Carried rows closed by S775 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Onboarding step 4 renders a not-available-yet panel (09.2.1-T1 hand-over, S71; step 3 built by 09.2.1-T3, S772) | `features/onboarding/shell/step-pending.component.ts` still stands in for step 4 (report comparison). | receiver: 09.2.1-T4 |

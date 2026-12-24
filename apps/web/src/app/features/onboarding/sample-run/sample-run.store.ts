@@ -102,7 +102,7 @@ export function hasRunResults(run: RunStateDto | null): boolean {
   return run !== null && run.state !== 'created' && run.state !== 'queued';
 }
 
-function isTransient(error: ApiError): boolean {
+export function isTransient(error: ApiError): boolean {
   return (
     error.retryable ||
     error.kind === 'rate_limited' ||
@@ -112,7 +112,7 @@ function isTransient(error: ApiError): boolean {
   );
 }
 
-function apiErrorOf(cause: unknown): ApiError {
+export function apiErrorOf(cause: unknown): ApiError {
   if (!isApiRequestError(cause)) throw cause;
   return cause.error;
 }

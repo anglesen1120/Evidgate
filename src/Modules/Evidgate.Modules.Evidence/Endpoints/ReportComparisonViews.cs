@@ -11,6 +11,7 @@ namespace Evidgate.Modules.Evidence.Endpoints;
 /// <param name="ParserVersion">The parser release.</param>
 /// <param name="Reason">The stored refusal reason.</param>
 /// <param name="Discrepancies">Distinct effective report discrepancy codes, in canonical order.</param>
+/// <param name="DiscrepancyCounts">The stored occurrences of those codes; a derived code has none.</param>
 /// <param name="Summary">The stored counters and outcome.</param>
 /// <param name="Cases">One sequence-ordered page of mapped cases.</param>
 /// <param name="NextCursor">The last returned sequence when another page exists.</param>
@@ -23,9 +24,45 @@ public sealed record ReportComparison(
     [property: JsonPropertyName("parser_version")] string? ParserVersion,
     [property: JsonPropertyName("reason")] string? Reason,
     [property: JsonPropertyName("discrepancies")] string[] Discrepancies,
+    [property: JsonPropertyName("discrepancy_counts")] ReportDiscrepancyCount[] DiscrepancyCounts,
     [property: JsonPropertyName("summary")] ReportComparisonSummary Summary,
     [property: JsonPropertyName("cases")] ReportComparisonCase[] Cases,
     [property: JsonPropertyName("next_cursor")] string? NextCursor);
+
+/// <summary>How often one stored discrepancy code occurred in a report.</summary>
+/// <param name="Code">The stored code word.</param>
+/// <param name="Count">Its stored occurrence count.</param>
+public sealed record ReportDiscrepancyCount(
+    [property: JsonPropertyName("code")] string Code,
+    [property: JsonPropertyName("count")] int Count);
+
+/// <summary>One page of a run's stored reports, newest first.</summary>
+/// <param name="Items">The reports of the page.</param>
+/// <param name="NextCursor">The last returned position when another page exists.</param>
+public sealed record RunReportPage(
+    [property: JsonPropertyName("items")] RunReport[] Items,
+    [property: JsonPropertyName("next_cursor")] string? NextCursor);
+
+/// <summary>One stored report of a run, without its bytes or anything that locates them.</summary>
+/// <param name="ReportId">The id the comparison route takes.</param>
+/// <param name="RawReportArtifactId">The artifact that supplied the report.</param>
+/// <param name="ProducerKind">The producer's declared kind.</param>
+/// <param name="ParserId">The resolved parser, when one exists.</param>
+/// <param name="ParserVersion">The parser release.</param>
+/// <param name="Outcome">The stored report outcome.</param>
+/// <param name="Reason">The stored refusal reason.</param>
+/// <param name="Reprocessed">Whether a reprocess request wrote the row.</param>
+/// <param name="CreatedAt">When the row was stored.</param>
+public sealed record RunReport(
+    [property: JsonPropertyName("report_id")] Guid ReportId,
+    [property: JsonPropertyName("raw_report_artifact_id")] Guid RawReportArtifactId,
+    [property: JsonPropertyName("producer_kind")] string ProducerKind,
+    [property: JsonPropertyName("parser_id")] string? ParserId,
+    [property: JsonPropertyName("parser_version")] string? ParserVersion,
+    [property: JsonPropertyName("outcome")] string Outcome,
+    [property: JsonPropertyName("reason")] string? Reason,
+    [property: JsonPropertyName("reprocessed")] bool Reprocessed,
+    [property: JsonPropertyName("created_at")] DateTimeOffset CreatedAt);
 
 /// <summary>The document's counters beside the parser's observed counters and stored outcome.</summary>
 /// <param name="DeclaredTests">Declared tests, or null when absent.</param>
