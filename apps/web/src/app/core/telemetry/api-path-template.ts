@@ -88,6 +88,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'inputs',
   'intakes',
   'invite-token',
+  'issues',
   'item',
   'jobs',
   'label',
@@ -110,6 +111,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'permissions',
   'policies',
   'policy-activation',
+  'preview',
   'projects',
   'providers',
   'pull-request',
@@ -154,6 +156,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'sync',
   'templates',
   'token',
+  'tracker',
   'tracker-bugs',
   'tracker-connections',
   'tracker-item-links',
@@ -168,6 +171,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'webhook-deliveries',
   'webhook-endpoints',
   'webhooks',
+  'write-consent',
 ]);
 
 /**
