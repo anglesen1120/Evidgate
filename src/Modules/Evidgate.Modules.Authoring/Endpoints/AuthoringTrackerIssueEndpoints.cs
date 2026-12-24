@@ -1,5 +1,6 @@
 using System.Globalization;
 using Evidgate.BuildingBlocks.Contracts.Validation;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -53,6 +54,7 @@ internal static class AuthoringTrackerIssueEndpoints
             .WithSummary("File one bug from a failed result, or continue the filing that already holds it");
 
         v1.MapGet("/projects/{p}/tracker/issues/{operationId}", ReadAsync)
+            .DenyApiToken()
             .Produces<TrackerIssueOperationDto>(StatusCodes.Status200OK)
             .WithSummary("One filing as it stands; calls no tracker");
     }

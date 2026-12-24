@@ -13,12 +13,10 @@ internal static class FailureFactsSql
                  limit 1) as failure_message,
                env.name as environment_name,
                coalesce(
-                   (select l.name
+                   (select string_agg(distinct l.name, ', ' order by l.name)
                       from public.release_run b
                       join public.release l on l.org_id = b.org_id and l.id = b.release_id
-                     where b.org_id = r.org_id and b.run_id = r.id and l.project_id = r.project_id
-                     order by b.created_at desc, b.id desc
-                     limit 1),
+                     where b.org_id = r.org_id and b.run_id = r.id and l.project_id = r.project_id),
                    r.test_commit) as build_label
           from public.case_attempt a
           join public.run r on r.org_id = a.org_id and r.id = a.run_id

@@ -6,7 +6,7 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 /// <param name="CaseName">The case's name.</param>
 /// <param name="FailureMessage">The producer's error summary of the finished attempt, or null. Untrusted text.</param>
 /// <param name="EnvironmentName">The environment the run was pinned to, or null.</param>
-/// <param name="BuildLabel">The release the run is bound to, else the tested commit, or null.</param>
+/// <param name="BuildLabel">Every release the run is bound to, else the tested commit, or null.</param>
 public sealed record FailedAttemptFacts(
     bool Failed,
     Guid TestCaseId,
