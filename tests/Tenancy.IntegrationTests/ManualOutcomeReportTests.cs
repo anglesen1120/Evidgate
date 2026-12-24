@@ -29,7 +29,7 @@ public sealed class ManualOutcomeReportTests : IClassFixture<TenancyHostPool>
         var (openRun, _) = await CreateRunAsync(world, "Still open", caseA);
         var (siblingRun, _) = await world.SeedRunAsync(world.Org, world.SiblingProject, world.SiblingCase);
         var (foreignRun, _) = await world.SeedRunAsync(world.ForeignOrg, world.ForeignProject, world.ForeignCase);
-        var outboxBefore = await world.ScalarAsync<long>($"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}'");
+        var outboxBefore = await world.ScalarAsync<long>($"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}' and org_id = '{world.Org:D}'");
 
         Refused(await ReportCreateAsync(world, "manual_run", [runId, Guid.CreateVersion7()], ["execution"]), "/selected_ids", "out_of_range");
         Refused(await ReportCreateAsync(world, "manual_run", [Guid.CreateVersion7()], ["execution"]), "/selected_ids", "unknown_selection");
@@ -37,7 +37,7 @@ public sealed class ManualOutcomeReportTests : IClassFixture<TenancyHostPool>
         Refused(await ReportCreateAsync(world, "manual_run", [siblingRun], ["execution"]), "/selected_ids", "unknown_selection");
         Refused(await ReportCreateAsync(world, "manual_run", [foreignRun], ["execution"]), "/selected_ids", "unknown_selection");
         Refused(await ReportCreateAsync(world, "manual_run", [runId], ["execution"], project: world.SiblingProject), "/selected_ids", "unknown_selection");
-        (await world.ScalarAsync<long>($"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}'")).ShouldBe(outboxBefore);
+        (await world.ScalarAsync<long>($"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}' and org_id = '{world.Org:D}'")).ShouldBe(outboxBefore);
 
         await world.ExecuteAsync(string.Create(CultureInfo.InvariantCulture,
             $"update public.manual_test_case set title = 'Edited after the run' where id = '{caseA:D}';"));

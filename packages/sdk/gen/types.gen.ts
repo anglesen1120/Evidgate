@@ -3695,7 +3695,12 @@ export type ManualRunSummaryDto = {
     environment_revision_id: string | null;
     release_id: string | null;
     case_count: number;
+    /**
+     * Cases per latest result in this run, open or closed; `total` equals `case_count`.
+     */
+    counts: ManualOutcomeCountsDto;
     created_at: string;
+    closed_at: string | null;
 };
 
 /**
@@ -3765,7 +3770,20 @@ export type ManualRunDetailDto = {
     environment_revision_id: string | null;
     release_id: string | null;
     case_count: number;
+    /**
+     * Cases per latest result in this run, open or closed; `total` equals `case_count`.
+     */
+    counts: ManualOutcomeCountsDto;
     created_at: string;
+    closed_at: string | null;
+    /**
+     * The frozen evidence revision of a closed run; null while the run is open.
+     */
+    manual_evidence_revision_id: string | null;
+    /**
+     * `sha256:<hex>` of that revision, the one `closeManualRun` answered; null while open.
+     */
+    content_hash: string | null;
     cases: Array<ManualRunCaseDto>;
     next_cursor: string | null;
 };

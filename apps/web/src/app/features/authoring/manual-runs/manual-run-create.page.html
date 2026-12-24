@@ -1,0 +1,211 @@
+<header class="flex min-w-0 items-start gap-(--eg-space-4)">
+  <span
+    aria-hidden="true"
+    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
+  >
+    <app-shell-icon [name]="'folder'" class="size-(--eg-space-6)" />
+  </span>
+  <app-page-header class="min-w-0" [title]="copy.title" />
+</header>
+@if (!route.canRead()) {
+  <app-forbidden-pattern />
+} @else if (!route.canWrite()) {
+  <p class="m-0 font-medium" data-refused>{{ copy.refused }}</p>
+  <app-forbidden-pattern />
+} @else {
+  <app-form-error-summary [summaryId]="'manual-run-errors'" [feedback]="feedback" />
+  <form class="grid min-w-0 gap-(--eg-space-5)" novalidate (submit)="submit($event)">
+    <section hlmCard aria-labelledby="manual-run-run-title">
+      <app-section-header
+        hlmCardHeader
+        class="border-b border-border"
+        [titleId]="'manual-run-run-title'"
+        [title]="copy.sectionRun"
+        [size]="'subsection'"
+      />
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+        <div class="grid min-w-0 gap-(--eg-space-2)">
+          <label hlmLabel [for]="ids.name">{{ shared.name }}</label>
+          <input
+            hlmInput
+            type="text"
+            autocomplete="off"
+            required
+            class="min-h-(--eg-control-touch) w-full"
+            [id]="ids.name"
+            [value]="store.draft().name"
+            [readOnly]="store.busy()"
+            [forceInvalid]="fields.name.invalid()"
+            [attr.aria-invalid]="fields.name.ariaInvalid()"
+            [aria-describedby]="fields.name.describedBy()"
+            (input)="typed('name', $event)"
+            (blur)="fields.name.blur()"
+          />
+          <app-field-feedback [field]="fields.name" />
+        </div>
+        <div class="grid min-w-0 gap-(--eg-space-2)">
+          <label hlmLabel [for]="ids.buildLabel">{{ shared.build }}</label>
+          <input
+            hlmInput
+            type="text"
+            autocomplete="off"
+            required
+            class="min-h-(--eg-control-touch) w-full"
+            [id]="ids.buildLabel"
+            [value]="store.draft().buildLabel"
+            [readOnly]="store.busy()"
+            [forceInvalid]="fields.buildLabel.invalid()"
+            [attr.aria-invalid]="fields.buildLabel.ariaInvalid()"
+            [aria-describedby]="fields.buildLabel.describedBy()"
+            (input)="typed('buildLabel', $event)"
+            (blur)="fields.buildLabel.blur()"
+          />
+          <app-field-feedback [field]="fields.buildLabel" />
+        </div>
+      </div>
+    </section>
+
+    <section hlmCard aria-labelledby="manual-run-cases-title">
+      <app-section-header
+        hlmCardHeader
+        class="border-b border-border"
+        [titleId]="'manual-run-cases-title'"
+        [title]="copy.sectionCases"
+        [size]="'subsection'"
+      />
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+        @if (store.prefillError(); as problem) {
+          <app-inline-feedback
+            data-prefill-error
+            [tone]="'warning'"
+            [title]="problem === 'not-found' ? copy.prefillMissing : copy.prefillFailed"
+          />
+        }
+        @if (prefill(); as chosen) {
+          <p class="m-0 text-sm wrap-anywhere" data-prefill-path>
+            @if (chosen.label; as label) {
+              {{ label }}:
+            }
+            <bdi>{{ chosen.path }}</bdi>
+          </p>
+        }
+        <app-manual-run-selection
+          [mode]="store.draft().mode"
+          [groupId]="ids.selection"
+          [locked]="store.busy()"
+          [error]="selectionMessage()"
+          (modeChange)="chooseMode($event)"
+          (changed)="selectionChanged()"
+        >
+          <app-manual-run-case-picker
+            [items]="store.caseItems()"
+            [selected]="store.selectedCaseIds()"
+            [status]="store.caseStatus()"
+            [hasMore]="store.caseHasMore()"
+            [busy]="store.caseStatus() === 'loading'"
+            [locked]="store.busy()"
+            [query]="store.caseQuery()"
+            [error]="store.caseError()?.message ?? null"
+            (queryChange)="store.setQuery($event)"
+            (toggled)="toggleCase($event)"
+            (selectShown)="selectShown()"
+            (clear)="clearCases()"
+            (loadMore)="loadMoreCases()"
+            (retry)="store.loadCases()"
+          />
+        </app-manual-run-selection>
+      </div>
+    </section>
+
+    <section hlmCard aria-labelledby="manual-run-optional-title">
+      <app-section-header
+        hlmCardHeader
+        class="border-b border-border"
+        [titleId]="'manual-run-optional-title'"
+        [title]="copy.sectionOptional"
+        [size]="'subsection'"
+      />
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+        <app-manual-run-reference-field
+          [inputId]="ids.environment"
+          [label]="copy.environmentId"
+          [value]="store.draft().environmentId"
+          [check]="store.environmentCheck()"
+          [error]="fields.environment.correction()"
+          [readOnly]="store.busy()"
+          (valueChange)="store.patch({ environmentId: $event })"
+          (checkRequested)="checkEnvironment()"
+        />
+        <app-manual-run-reference-field
+          [inputId]="ids.release"
+          [label]="copy.releaseId"
+          [value]="store.draft().releaseId"
+          [check]="store.releaseCheck()"
+          [error]="fields.release.correction()"
+          [readOnly]="store.busy()"
+          (valueChange)="store.patch({ releaseId: $event })"
+          (checkRequested)="checkRelease()"
+        />
+      </div>
+    </section>
+
+    @if (formFailure(); as refusal) {
+      <div id="manual-run-failure" tabindex="-1" data-failure>
+        <app-inline-feedback
+          [tone]="'destructive'"
+          [title]="refusal.title"
+          [description]="refusal.failure.error.message"
+        />
+      </div>
+    }
+    @if (store.submitState() === 'unknown') {
+      <app-inline-feedback data-unknown [tone]="'warning'" [title]="copy.unknown">
+        <button
+          hlmBtn
+          feedbackAction
+          type="submit"
+          id="manual-run-unknown-retry"
+          [variant]="'outline'"
+          class="min-h-(--eg-control-touch)"
+        >
+          {{ shared.retry }}
+        </button>
+      </app-inline-feedback>
+    }
+    @if (store.mustCheckList()) {
+      <app-inline-feedback data-check-list [tone]="'warning'" [title]="copy.checkList">
+        @if (route.commands('manual-runs'); as list) {
+          <a [routerLink]="list" class="text-primary underline underline-offset-4">{{
+            copy.goList
+          }}</a>
+        }
+      </app-inline-feedback>
+    }
+
+    <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+      <!-- A press must not blur the ID field: the blur would start the check this press has to wait for. -->
+      <button
+        hlmBtn
+        type="submit"
+        data-start
+        (mousedown)="$event.preventDefault()"
+        class="min-h-(--eg-control-touch) max-sm:w-full"
+        [attr.aria-busy]="store.busy()"
+        [attr.aria-disabled]="store.busy()"
+      >
+        {{ store.busy() ? copy.starting : copy.submit }}
+      </button>
+      @if (route.commands('manual-runs'); as list) {
+        <a
+          hlmBtn
+          data-cancel
+          [variant]="'outline'"
+          [routerLink]="list"
+          class="min-h-(--eg-control-touch) max-sm:w-full"
+          >{{ copy.cancel }}</a
+        >
+      }
+    </div>
+  </form>
+}
+<app-live-status [text]="announcement()" />

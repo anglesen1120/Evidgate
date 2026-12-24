@@ -102,6 +102,7 @@ import {
 import { RequirementsFixtureScenario } from './fixture-requirements';
 import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
 import { ReportsFixtureScenario } from './fixture-reports';
+import { ManualRunsFixtureScenario, manualRunPermissions } from './fixture-manual-run-scenario';
 import { TrackerFixtureScenario } from './fixture-tracker';
 import { SupportGrantsFixtureScenario } from './fixture-support';
 import { ReportSharesFixtureScenario } from './fixture-report-shares';
@@ -163,6 +164,7 @@ export class FixtureHttpBackend implements HttpBackend {
   );
   private readonly cursorPaging = new CursorPagingFixtureScenario();
   private readonly caseMappings = new CaseMappingsFixtureScenario();
+  private readonly manualRuns = new ManualRunsFixtureScenario();
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     const relativePath = apiRelativePath(request.url);
@@ -236,6 +238,10 @@ export class FixtureHttpBackend implements HttpBackend {
       request.urlWithParams,
     );
     if (dashboard !== undefined) return dashboard;
+    const manualRun = this.manualRuns.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (manualRun !== undefined) return manualRun;
     const capped = findBrowseCapFixture(
       request.method,
       relativePath,
@@ -390,6 +396,7 @@ export class FixtureHttpBackend implements HttpBackend {
       aiSettingsPermissions(variant) ??
       roleProfilePermissions(variant) ??
       authoringEditorPermissions(variant) ??
+      manualRunPermissions(variant) ??
       findSettingsRetentionWriteFixture(variant) ??
       findCatalogOwnerPermissionsFixture(variant) ??
       findHealingPermissionsFixture(variant) ??
