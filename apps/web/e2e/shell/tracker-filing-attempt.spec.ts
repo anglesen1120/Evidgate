@@ -2,6 +2,7 @@
 // failed attempt only, the inspector closes before the filing dialog opens, and focus returns to
 // the row that opened it.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectNoA11yViolations } from '../a11y/axe-scan';
 import runDetail from '../../../../fixtures/web-api/run-detail/input.json';
 import {
   announcer,
@@ -27,6 +28,11 @@ const STATUS: Readonly<Record<ShellLocale, { failed: string; passed: string }>> 
   en: { failed: 'Failed', passed: 'Passed' },
   vi: { failed: 'Không đạt', passed: 'Đạt' },
 };
+
+// Whatever state a test ends in is one a person can be left in, so it is scanned too.
+test.afterEach(async ({ page }) => {
+  await expectNoA11yViolations(page, test.info().title);
+});
 
 async function openAttempts(page: Page, locale: ShellLocale, grants: string): Promise<void> {
   const path = localePath(

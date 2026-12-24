@@ -1,6 +1,7 @@
 // Every refusal and every server state of a filing says its own words, in both locales: what was
 // refused, whether anything was filed, the one action offered, and what is announced.
 import { expect, test } from '@playwright/test';
+import { expectNoA11yViolations } from '../a11y/axe-scan';
 import {
   announcer,
   createCount,
@@ -108,6 +109,13 @@ const CREATE_REFUSALS: readonly Refusal[] = [
   { variant: 'bad-key', words: UNKNOWN },
   { variant: 'unknown-code', words: UNKNOWN },
 ];
+
+// Whatever state a test ends in is one a person can be left in, so it is scanned too.
+test.afterEach(async ({ page }) => {
+  // A tall window keeps the sticky result bar off controls a reader would scroll to.
+  await page.setViewportSize({ width: 1280, height: 1600 });
+  await expectNoA11yViolations(page, test.info().title);
+});
 
 async function expectRefusal(
   page: Parameters<typeof dialog>[0],
@@ -387,6 +395,8 @@ for (const locale of LOCALES) {
     expect((await filingCalls(page)).reads).toHaveLength(10);
     await page.clock.runFor(30_000);
     expect((await filingCalls(page)).reads).toHaveLength(10);
+    // The scan needs real frames.
+    await page.clock.resume();
   });
 }
 

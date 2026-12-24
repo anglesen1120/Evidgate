@@ -2,6 +2,7 @@
 // full, one create call per confirmed press, a changed preview, the permission and connection gates,
 // and nothing of the issue left behind in the browser.
 import { expect, test, type ConsoleMessage, type Page } from '@playwright/test';
+import { expectNoA11yViolations } from '../a11y/axe-scan';
 import { grant } from './manual-runs.support';
 import {
   announcer,
@@ -105,6 +106,13 @@ for (const locale of LOCALES) {
     await expect(entry(page)).toBeFocused();
   });
 }
+
+// Whatever state a test ends in is one a person can be left in, so it is scanned too.
+test.afterEach(async ({ page }) => {
+  // A tall window keeps the sticky result bar off controls a reader would scroll to.
+  await page.setViewportSize({ width: 1280, height: 1600 });
+  await expectNoA11yViolations(page, test.info().title);
+});
 
 test('the preview shows every block of the document, in order, before anything is sent', async ({
   page,
