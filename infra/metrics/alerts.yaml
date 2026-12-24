@@ -66,7 +66,7 @@ rules:
       Parse attempts that ended as parse_crashed (the child died or broke the output protocol) stayed
       above the threshold across two consecutive hourly windows.
     metric: evidgate_artifact_failure_total
-    selection: 'stage="parse",reason="parse_crashed"'
+    selection: stage="parse",reason="parse_crashed"
     statistic: sum
     window_seconds: 3600
     threshold: 10

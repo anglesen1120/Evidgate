@@ -24,15 +24,19 @@ claim at the same time.
 ## Fair claim and starvation bound
 
 Each claim pass returns one due row of the org served longest ago (never-served first, ties by oldest due row),
-skipping an org that already holds its cap of live leases in this queue. Let **N** be the number of orgs with due
-parse work. A waiting, eligible org's next claim comes after at most **N-1** claims of other orgs. With total slots
-**S**, its wait is at most
+skipping an org that already holds its cap of live leases in this queue. "Served" is the newest change of any row
+of the org that was claimed before, so finishing a parse also moves the org to the back.
+
+Let **N** be the number of orgs with due parse work, **C** the per-org cap and **S** the total slots. A waiting org
+below its cap can be moved back at most C-1 times by its own running parses finishing, so its next claim comes
+after at most **C x (N-1)** claims of other orgs, and its wait is at most
 
 ```
-ceil((N - 1) / S) x 30 s + 1 s
+ceil(C x (N - 1) / S) x 30 s + 1 s
 ```
 
 where 30 s is the child's default wall clock (`EVIDGATE__PARSE__WALLCLOCKSECONDS`) and 1 s is the poll cadence.
+An org with nothing running is not moved back, so for it the bound is **N-1** claims.
 A slot that finishes a parse row polls again immediately, so the 1 s applies only when the queue was empty.
 
 ## Upgrade drain
