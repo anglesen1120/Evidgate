@@ -148,7 +148,7 @@ public sealed class AutomatedResultsSectionBuilderTests
     [InlineData("component_failed", "A component failed", "Thành phần không đạt")]
     [InlineData("component_inconclusive", "A component's result is inconclusive", "Kết quả của thành phần chưa kết luận")]
     [InlineData("mixed_policy_revisions", "Components were judged under different policy revisions", "Các thành phần được đánh giá theo các phiên bản chính sách khác nhau")]
-    [InlineData("aggregation_bound_exceeded", "The release has more bindings than one aggregation reads", "Bản phát hành có nhiều liên kết hơn số một lần tổng hợp đọc được")]
+    [InlineData("aggregation_bound_exceeded", "The release has more bindings than one aggregation reads", "Bản phát hành có quá nhiều liên kết để tổng hợp trong một lần")]
     public void Build_EveryRecordedReasonCode_ShowsItsWordsAndCodeInBothLanguages(string code, string english, string vietnamese)
     {
         foreach (var (language, words) in new[] { ("en", english), ("vi", vietnamese) })
