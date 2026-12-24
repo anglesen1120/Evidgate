@@ -6,8 +6,8 @@ namespace Evidgate.Modules.Orchestrator.Application.Releases;
 
 /// <summary>One component of a release as the match compares it: the key and the digest the release requires.</summary>
 /// <param name="ComponentKey">The component's key inside its release.</param>
-/// <param name="Digest">The digest the release requires for that key.</param>
-internal sealed record ReleaseComponentDigest(string ComponentKey, string Digest);
+/// <param name="Digest">The digest the release requires for that key, or null for a label-only component that no run matches.</param>
+internal sealed record ReleaseComponentDigest(string ComponentKey, string? Digest);
 
 /// <summary>The outcome of comparing one release with one run's recorded components.</summary>
 /// <param name="Bound">The components whose digests agree, in release component-key order.</param>
@@ -53,6 +53,13 @@ internal static class ReleaseMatch
 
         foreach (var component in components)
         {
+            // A component that names no digest binds no run: there is nothing for a run's build to equal.
+            if (component.Digest is null)
+            {
+                mismatched.Add(new ReleaseMismatch(component.ComponentKey, ComponentMissing, null, null));
+                continue;
+            }
+
             if (!runDigests.TryGetValue(component.ComponentKey, out var actual))
             {
                 mismatched.Add(new ReleaseMismatch(component.ComponentKey, ComponentMissing, component.Digest, null));

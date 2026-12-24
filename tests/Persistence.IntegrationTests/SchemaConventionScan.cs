@@ -274,6 +274,10 @@ internal static class SchemaConventionScan
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only script step bindings (migration 0174): the app role holds SELECT + INSERT, UPDATE/DELETE are revoked and `generated_script_step_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a step keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs (project, script) and RLS are NOT exempt."),
         new SchemaExemption(
+            "public.manual_evidence_revision",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Immutable manual evidence revisions (migration 0176): the app role holds SELECT + INSERT and the manual_run_record_immutable trigger refuses UPDATE for every role and DELETE for every role but evidgate_owner, so a revision keeps closed_at only — no created_at/updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
             "public.usage_plan_revision",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only plan catalogue (migration 0179): rows are inserted by the publish function and `usage_plan_revision_guard` refuses every UPDATE and DELETE, so a revision keeps created_at only — no updated_at/version and no version trigger. The table carries no org_id and is listed as `platform` in contracts/rls-exceptions.txt; its RLS flags are NOT exempt."),

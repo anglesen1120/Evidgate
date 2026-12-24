@@ -155,6 +155,7 @@ internal static class RawBodyWriteRoutes
         new("authoring.manual-run-create", HttpMethod.Post, $"/v1/projects/{Project}/manual-runs", 64 * 1024, PipelineUnauthenticated, """{"name":"Manual run","build_label":"build-1","selection":{"case_ids":["018f0000-0000-7000-8000-00000000a006"]}}"""),
         new("authoring.manual-run-result", HttpMethod.Post, $"/v1/manual-runs/{ManualRun}/results", 64 * 1024, PipelineUnauthenticated, """{"run_case_id":"018f0000-0000-7000-8000-00000000a00f","status":"passed"}"""),
         new("authoring.manual-run-release", HttpMethod.Post, $"/v1/manual-runs/{ManualRun}/release", 64 * 1024, PipelineUnauthenticated, """{"release_id":"018f0000-0000-7000-8000-00000000a003"}"""),
+        new("authoring.manual-run-close", HttpMethod.Post, $"/v1/manual-runs/{ManualRun}/close", 64 * 1024, PipelineUnauthenticated, """{}"""),
         new(
             "authoring.change-queue",
             HttpMethod.Post,

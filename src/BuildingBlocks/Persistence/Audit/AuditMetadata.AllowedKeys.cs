@@ -99,5 +99,7 @@ public static partial class AuditMetadata
         "bound_count",
         "unbound_count",
         "not_applicable_count",
+        // The evidence revision a close froze the run into.
+        "manual_evidence_revision_id",
     };
 }

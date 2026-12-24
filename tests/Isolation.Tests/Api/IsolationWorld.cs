@@ -225,6 +225,12 @@ public sealed class IsolationProject
     /// <summary>The approved manual test case the create route pins for a positive control.</summary>
     public required Guid ManualRunApprovedCaseId { get; init; }
 
+    /// <summary>The inputs the project's generated scripts were registered from, over <see cref="ManualRunApprovedCaseId"/>.</summary>
+    public required ScriptRegistration ScriptRegistration { get; init; }
+
+    /// <summary>Two registered generated scripts (<c>{s}</c>).</summary>
+    public required IReadOnlyList<Guid> GeneratedScriptIds { get; init; }
+
     /// <summary>The project's custom role profile (<c>{id}</c> of <c>…/role-profiles/{id}</c>), inserted by the owner connection.</summary>
     public required Guid RoleProfileId { get; init; }
 
@@ -1052,6 +1058,11 @@ public sealed class IsolationWorld
 
             // Seeded after the version read above: the restore control replays that newest version and drafts a case.
             var (manualRuns, manualRunCases, manualRunCase) = await SeedManualRunsAsync(project, org, admin, authoringItem).ConfigureAwait(false);
+            var (scriptRegistration, generatedScripts) = await GeneratedScriptSeed.SeedAsync(
+                (url, body, expected) => SendAsync(HttpMethod.Post, url, admin, org, body, expected),
+                org,
+                project,
+                manualRunCase).ConfigureAwait(false);
 
             // One queued comment per project, through the queue route like every other row here. The change
             // routes' isolation probes name it, so a scope that forgot the project would answer with this row
@@ -1175,6 +1186,8 @@ public sealed class IsolationWorld
                 ManualRunIds = manualRuns,
                 ManualRunCaseIds = manualRunCases,
                 ManualRunApprovedCaseId = manualRunCase,
+                ScriptRegistration = scriptRegistration,
+                GeneratedScriptIds = generatedScripts,
                 ReportId = reportId,
                 ReportJobId = reportJobId,
                 ReportShareId = reportShareId,

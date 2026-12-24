@@ -49,14 +49,16 @@ public sealed partial class ManualRunReleaseTests
         var holderPid = await PostgresTenancyFixture.ScalarAsync<int>(holder, "select pg_backend_pid()");
         var pendingBind = BindAsync(world, runId, world.ActiveRelease);
         var bindPid = await WaitForWaiterBlockedByAsync(world, holderPid);
-        var pendingClose = world.ExecuteAsync(CloseSql(runId));
+        var pendingClose = world.CloseRunAsync(runId);
         await WaitForWaiterBlockedByAsync(world, bindPid);
         pendingClose.IsCompleted.ShouldBeFalse("the close waits for the bind that holds the run lock");
         await stall.CommitAsync(TestContext.Current.CancellationToken);
 
         var bound = await pendingBind;
-        await pendingClose;
+        var closed = await pendingClose;
         bound.Status.ShouldBe(HttpStatusCode.OK, bound.ErrorMessage);
+        closed.Status.ShouldBe(HttpStatusCode.OK, closed.ErrorMessage);
+        closed.Body.GetProperty("release_id").GetGuid().ShouldBe(world.ActiveRelease, "the close saw the bind it waited for");
         (await world.ScalarAsync<string>($"select release_id::text from public.manual_run where id = '{runId:D}'"))
             .ShouldBe(world.ActiveRelease.ToString("D"));
         (await world.ScalarAsync<string>($"select state from public.manual_run where id = '{runId:D}'")).ShouldBe("closed");

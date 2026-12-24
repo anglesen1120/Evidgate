@@ -29,6 +29,7 @@ import { ForbiddenPatternComponent } from '../../../../shared/ui/states/forbidde
 import { LoadingPatternComponent } from '../../../../shared/ui/states/loading-pattern.component';
 import { NotFoundPatternComponent } from '../../../../shared/ui/states/not-found-pattern.component';
 import { escapeFormatChars } from '../../../../shared/ui/values/ref-name-display';
+import { RUN_DETAIL_NOT_PROVIDED } from '../run-value-label';
 import type {
   ReleaseComponentView,
   ReleaseDetailViewModel,
@@ -94,6 +95,8 @@ export class ReleasePanelComponent {
     active: $localize`:@@runs.detail.release.active:Active`,
     components: $localize`:@@runs.detail.release.components:Release components`,
     component: $localize`:@@runs.detail.release.component:Component`,
+    label: $localize`:@@runs.detail.release.label:Build label`,
+    notProvided: RUN_DETAIL_NOT_PROVIDED,
     digest: $localize`:@@runs.detail.release.digest:Digest`,
     environment: $localize`:@@runs.detail.release.environment:Environment revision`,
     bound: $localize`:@@runs.detail.release.bound:Bound`,
@@ -103,12 +106,30 @@ export class ReleasePanelComponent {
   protected readonly components = computed<readonly ReleaseComponentView[]>(
     () => this.release()?.components ?? [],
   );
+  /** The label column exists only for a release that declares at least one label. */
+  private readonly hasLabels = computed(() =>
+    this.components().some((component) => component.label !== null),
+  );
   protected readonly selectedReleaseLabel = computed(() => {
     const selected = this.releases().find(
       (binding) => binding.releaseId === this.selectedReleaseId(),
     );
     return selected ? this.releaseLabel(selected) : this.copy.selectLabel;
   });
+  private readonly labelColumn: DataTableColumn<ReleaseComponentView> = {
+    id: 'label',
+    header: this.copy.label,
+    cell: (component) => component.label ?? this.copy.notProvided,
+    role: 'text',
+    kind: 'name',
+    priority: 'secondary',
+    overflow: 'wrap',
+    width: {
+      min: 'calc(12ch + 2 * var(--eg-space-4))',
+      preferred: 'auto',
+      max: 'calc(32ch + 2 * var(--eg-space-4))',
+    },
+  };
   protected readonly columns = computed<readonly DataTableColumn<ReleaseComponentView>[]>(() => [
     {
       id: 'component',
@@ -125,10 +146,11 @@ export class ReleasePanelComponent {
       },
       cellTemplate: this.componentCell(),
     },
+    ...(this.hasLabels() ? [this.labelColumn] : []),
     {
       id: 'digest',
       header: this.copy.digest,
-      cell: (component) => this.display(component.digest),
+      cell: (component) => this.display(component.digest ?? this.copy.notProvided),
       role: 'identity',
       kind: 'identifier',
       priority: 'secondary',
@@ -143,7 +165,7 @@ export class ReleasePanelComponent {
     {
       id: 'environment',
       header: this.copy.environment,
-      cell: (component) => this.display(component.environmentRevisionId),
+      cell: (component) => this.display(component.environmentRevisionId ?? this.copy.notProvided),
       role: 'identity',
       kind: 'identifier',
       priority: 'secondary',

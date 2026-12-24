@@ -4,9 +4,10 @@ using Microsoft.AspNetCore.Http;
 namespace Isolation.Tests.Api;
 
 /// <summary>
-/// The manual run routes: create, list, one run, record a result and bind a release. Org-B callers naming org A's
-/// project, run, run case, case or release are refused identically to random ids; the caller's own open run is
-/// the positive control. Recording a result needs an Idempotency-Key, which every probe write carries.
+/// The manual run routes: create, list, one run, record a result, bind a release and close. Org-B callers naming
+/// org A's project, run, run case, case or release are refused identically to random ids; the caller's own open run
+/// is the positive control. Closing consumes the run, so its positive control closes the project's second seed run,
+/// which no other case touches.
 /// </summary>
 public static partial class IsolationRouteCases
 {
@@ -60,6 +61,12 @@ public static partial class IsolationRouteCases
                 ];
             },
             own: p => BindManualRunReleaseRequest(p.ManualRunId, p.ReleaseId),
+            ownStatus: 200);
+
+        yield return ObjectCaseWith("POST", "/v1/manual-runs/{r}/close", p => [("manual run", p.ManualRunId)],
+            (id, _) => new(HttpMethod.Post, $"/v1/manual-runs/{id}/close"),
+            (_, _) => [],
+            own: p => new(HttpMethod.Post, $"/v1/manual-runs/{p.ManualRunIds[1]:D}/close"),
             ownStatus: 200);
     }
 

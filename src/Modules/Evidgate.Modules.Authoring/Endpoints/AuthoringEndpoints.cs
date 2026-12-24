@@ -54,6 +54,7 @@ public static class AuthoringEndpoints
         AuthoringTrackerLinkEndpoints.MapAuthoringTrackerLinkEndpoints(group);
         ManualRunCreateReadEndpoints.MapManualRunCreateReadEndpoints(group);
         ManualRunResultEndpoints.MapManualRunResultEndpoints(group);
+        ManualRunCloseEndpoints.MapManualRunCloseEndpoints(group);
 
         AuthoringNodeEndpoints.MapAuthoringNodeEndpoints(authoring);
         AuthoringChecklistEndpoints.MapAuthoringChecklistEndpoints(authoring);

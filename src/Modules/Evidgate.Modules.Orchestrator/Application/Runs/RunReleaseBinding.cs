@@ -156,6 +156,6 @@ internal static class RunReleaseBinding
     {
         public string ComponentKey { get; set; } = string.Empty;
 
-        public string Digest { get; set; } = string.Empty;
+        public string? Digest { get; set; }
     }
 }

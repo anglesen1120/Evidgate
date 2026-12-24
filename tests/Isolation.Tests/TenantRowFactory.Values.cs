@@ -357,6 +357,13 @@ internal sealed partial class TenantRowFactory
             // candidate satisfies both bounds, and invite_version's generic 1 satisfies its floor.
             // manual_result (0172) closes its status in a CHECK the generic text cannot satisfy.
             ("public.manual_result", "status") => "passed",
+            // manual_evidence_revision (0176) bounds results to a non-empty array and hashes content as sha256.
+            ("public.manual_evidence_revision", "results") =>
+                "[{\"manual_test_case_id\":\"018f0000-0000-7000-8000-000000000001\","
+                + "\"authoring_version_id\":\"018f0000-0000-7000-8000-000000000002\","
+                + "\"run_case_id\":\"018f0000-0000-7000-8000-000000000003\","
+                + "\"result_id\":null,\"status\":null,\"executed_at\":null}]",
+            ("public.manual_evidence_revision", "content_hash") => "sha256:" + new string('c', 64),
             _ => (object?)null,
         };
 

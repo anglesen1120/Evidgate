@@ -102,6 +102,11 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         // rows), so the scan would see the 404. The list is scanned; its isolation cases are in the isolation world.
         "/v1/manual-runs/{r}",
 
+        // The generated script detail answers only for a registered script; this suite registers none (the tenancy
+        // tests own those rows), so the scan would see the 404. The list is scanned; its isolation cases are in the
+        // isolation world.
+        "/v1/projects/{p}/generated-scripts/{s}",
+
         // 08.6.3-T1's kill switch read: it needs `healing:triage`, which the member this suite signs in as does not hold
         // (403 `forbidden`), and its body is modes, timestamps and a redacted system row — no secret value or secret-named
         // member. Its shape, redaction and permission are asserted in Tenancy.IntegrationTests' HealingSwitchEndpointTests.
@@ -592,6 +597,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/checklist-items"] = $"/v1/projects/{project}/authoring/checklist-items",
             ["/v1/projects/{p}/authoring/manual-cases"] = $"/v1/projects/{project}/authoring/manual-cases",
             ["/v1/projects/{p}/authoring/requirements"] = $"/v1/projects/{project}/authoring/requirements",
+            ["/v1/projects/{p}/generated-scripts"] = $"/v1/projects/{project}/generated-scripts",
             ["/v1/projects/{p}/tracker-bugs"] = $"/v1/projects/{project}/tracker-bugs?limit=1",
             ["/v1/projects/{p}/case-import-mappings"] = $"/v1/projects/{project}/case-import-mappings",
             ["/v1/projects/{p}/authoring/reports"] = $"/v1/projects/{project}/authoring/reports",

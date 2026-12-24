@@ -3,11 +3,13 @@ import type { ReleaseDetail } from '@evidgate/sdk';
 /** Region state of the release read; `idle` is before the first request for this run. */
 export type ReleaseStatus = 'idle' | 'loading' | 'ready' | 'error' | 'not-found' | 'forbidden';
 
-/** One release component as served. */
+/** One release component as served; a member the server omitted is null. */
 export interface ReleaseComponentView {
   readonly componentKey: string;
-  readonly digest: string;
-  readonly environmentRevisionId: string;
+  /** The free build label the component declared. */
+  readonly label: string | null;
+  readonly digest: string | null;
+  readonly environmentRevisionId: string | null;
 }
 
 /** One `bound_runs` row: a release component bound to one run. */
@@ -42,8 +44,9 @@ export function releaseFromDetail(release: ReleaseDetail): ReleaseDetailViewMode
     version: release.version,
     components: release.components.map((component) => ({
       componentKey: component.component_key,
-      digest: component.digest,
-      environmentRevisionId: component.environment_revision_id,
+      label: component.label ?? null,
+      digest: component.digest ?? null,
+      environmentRevisionId: component.environment_revision_id ?? null,
     })),
     boundRuns: release.bound_runs.map((binding) => ({
       runId: binding.run_id,

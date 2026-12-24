@@ -142,23 +142,31 @@
   </div>
 </ng-template>
 <ng-template #digestCell let-component let-stacked="stacked">
-  <app-copyable-identifier
-    data-release-digest
-    [value]="component.digest"
-    [label]="digestLabel(component.componentKey)"
-    [copySize]="'lg'"
-    [iconOnlyCopy]="true"
-    [compact]="!stacked"
-    [truncate]="!stacked"
-  />
+  @if (component.digest !== null) {
+    <app-copyable-identifier
+      data-release-digest
+      [value]="component.digest"
+      [label]="digestLabel(component.componentKey)"
+      [copySize]="'lg'"
+      [iconOnlyCopy]="true"
+      [compact]="!stacked"
+      [truncate]="!stacked"
+    />
+  } @else {
+    <span data-release-digest>{{ copy.notProvided }}</span>
+  }
 </ng-template>
 <ng-template #environmentCell let-component let-stacked="stacked">
-  <app-copyable-identifier
-    data-release-environment
-    [value]="component.environmentRevisionId"
-    [label]="copy.environment"
-    [iconOnlyCopy]="true"
-    [compact]="!stacked"
-    [truncate]="!stacked"
-  />
+  @if (component.environmentRevisionId !== null) {
+    <app-copyable-identifier
+      data-release-environment
+      [value]="component.environmentRevisionId"
+      [label]="copy.environment"
+      [iconOnlyCopy]="true"
+      [compact]="!stacked"
+      [truncate]="!stacked"
+    />
+  } @else {
+    <span data-release-environment>{{ copy.notProvided }}</span>
+  }
 </ng-template>

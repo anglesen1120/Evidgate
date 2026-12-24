@@ -3,6 +3,7 @@ using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Evaluation;
+using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Policy.Application;
 using Evidgate.Modules.Policy.Application.Evaluation;
@@ -81,6 +82,8 @@ internal static class PolicyModule
         services.AddTaskHandler<EvaluationCreatedPayload, ReleaseAggregateOnEvaluationTaskHandler>();
         services.AddOutboxSubscription(ReleaseBoundContract.OutboxTaskType, ReleaseAggregateContract.BoundTaskType);
         services.AddTaskHandler<ReleaseBoundPayload, ReleaseAggregateOnBindTaskHandler>();
+        services.AddOutboxSubscription(ManualRunClosedContract.OutboxTaskType, ReleaseAggregateContract.ManualClosedTaskType);
+        services.AddTaskHandler<ManualRunClosedPayload, ReleaseAggregateOnManualClosedTaskHandler>();
 
         // The hourly expiry sweep: a platform task (the scan spans tenants) whose per-org writes run in tenant scopes.
         // Every Worker fires the schedule and the unique fire key elects one row; the Api composes the same module and
