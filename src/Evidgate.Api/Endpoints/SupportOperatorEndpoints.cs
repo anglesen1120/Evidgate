@@ -32,6 +32,7 @@ internal static class SupportOperatorEndpoints
         requests.MapPost("/support-grants", FileAsync)
             .WithMetadata(new RequestBodyLimitMetadata(16 * 1024, SchemaKey: null, HandlerOwned: false));
         requests.MapGet("/support-grants/mine", ListMineAsync);
+        requests.MapPost("/support-grants/{id:guid}/relinquish", RelinquishAsync).WithoutRequestBody();
 
         var tenant = app.MapGroup($"/internal/operator/orgs/{{{SupportOperatorRoutes.OrgParameter}:guid}}")
             .ExcludeFromDescription()
@@ -67,6 +68,10 @@ internal static class SupportOperatorEndpoints
                 .FileAsync(context, body, EdgeInputs.IdempotencyKey(context), context.RequestAborted)
                 .ConfigureAwait(false);
     }
+
+    private static async Task<Result<SupportGrantRelinquished>> RelinquishAsync(
+        Guid id, HttpContext context, SupportGrantRelinquish relinquish, CancellationToken cancellationToken) =>
+        await relinquish.RelinquishAsync(context, id, cancellationToken).ConfigureAwait(false);
 
     private static async Task<Result<SupportGrantList>> ListMineAsync(HttpContext context, SupportGrantRequests requests) =>
         EdgeInputs.LimitError(context.Request.Query["limit"], out var limit) is { } error
