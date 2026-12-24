@@ -82,22 +82,26 @@ public sealed partial class ReconcileRunTests
             $"select manifest_hash from public.manifest where id = "
             + $"(select manifest_id from public.run where id = '{runId:D}')");
 
-        var events = await IngestQaRequests.PostEventsAsync(
+        var firstEvents = await IngestQaRequests.PostEventsAsync(
             world.Client,
             runId,
-            IngestQaRequests.Batch(
-                IngestQaRequests.Event(
-                    Guid.CreateVersion7(),
-                    world.Plan.Executions[0].ExecutionKey,
-                    sequence: 1,
-                    producerId: Producer),
-                IngestQaRequests.Event(
-                    Guid.CreateVersion7(),
-                    world.Plan.Executions[1].ExecutionKey,
-                    sequence: 1,
-                    producerId: SecondProducer)));
-        events.Status.ShouldBe(HttpStatusCode.OK, events.ErrorMessage);
-        events.Body.GetProperty("accepted").GetInt32().ShouldBe(2);
+            IngestQaRequests.Batch(IngestQaRequests.Event(
+                Guid.CreateVersion7(),
+                world.Plan.Executions[0].ExecutionKey,
+                sequence: 1,
+                producerId: Producer)));
+        firstEvents.Status.ShouldBe(HttpStatusCode.OK, firstEvents.ErrorMessage);
+        firstEvents.Body.GetProperty("accepted").GetInt32().ShouldBe(1);
+        var secondEvents = await IngestQaRequests.PostEventsAsync(
+            world.Client,
+            runId,
+            IngestQaRequests.Batch(IngestQaRequests.Event(
+                Guid.CreateVersion7(),
+                world.Plan.Executions[1].ExecutionKey,
+                sequence: 1,
+                producerId: SecondProducer)));
+        secondEvents.Status.ShouldBe(HttpStatusCode.OK, secondEvents.ErrorMessage);
+        secondEvents.Body.GetProperty("accepted").GetInt32().ShouldBe(1);
 
         var first = await FinalizeOverHttpAsync(world, runId, Producer, shard: 1, hash!, stoppedBy: "shard_timeout");
         first.Status.ShouldBe(HttpStatusCode.Accepted, first.ErrorMessage);

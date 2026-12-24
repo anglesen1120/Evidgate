@@ -11,6 +11,7 @@ public sealed partial class RerunRunTests
     {
         await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
         var manifest = RunCreationTests.Manifest(world.SuiteRevision, world.Cases, variants: 1, shards: 2);
+        manifest["environment_revision_id"] = world.EnvironmentRevision.ToString();
         manifest["shard_plan"]!["shard_max_duration"] = 600;
         var manifestId = await RunCreationTests.UploadAsync(world.Client, world.Admin, world.Project, manifest);
         var parent = await CreateParentAsync(world, manifestId);

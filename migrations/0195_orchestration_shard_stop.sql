@@ -11,14 +11,15 @@
 --   * column grant: `evidgate_app` may update `stopped_by`, next to `closed_at` and the declared values (0035).
 --   * `evidgate.producer_slot_guard()` (0099) and its trigger column list now also freeze `stopped_by` once the
 --     slot is closed, like the declared values: a close is written once, with everything it says.
---   * `evidence_revision_missing_check` (0056) and `evaluation_reasons_check` (0175) gain the token `shard_timeout`.
---     Both are re-created byte-equal to their latest version apart from that token, in the CASE shape that runs the
---     dimension test first (`array_position` raises on a multi-dimensional array and CHECK term order is not
---     guaranteed).
+--   * `evidence_revision_missing_check` (0056), `evaluation_missing_check` (0059) and `evaluation_reasons_check`
+--     (0175) gain the token `shard_timeout`. All three are re-created byte-equal to their latest version apart from
+--     that token, in the CASE shape that runs the dimension test first (`array_position` raises on a
+--     multi-dimensional array and CHECK term order is not guaranteed).
 --
--- VALIDATION: the two list constraints are added `not valid` and then validated in their own statement, as 0056 and
--- 0175 did. Each change only ADDS a member, so the scan cannot fail on history; if it ever does, the file rolls back
--- and the database keeps the old constraint. The new column check holds trivially: every existing row has NULL.
+-- VALIDATION: the three list constraints are added `not valid` and then validated in their own statement, as 0056,
+-- 0059 and 0175 did. Each change only ADDS a member, so the scan cannot fail on history; if it ever does, the file
+-- rolls back and the database keeps the old constraint. The new column check holds trivially: every existing row has
+-- NULL.
 --
 -- LOCKS: `add column` and the constraint changes take ACCESS EXCLUSIVE on `producer_slot`, `evidence_revision` and
 -- `evaluation` for the rest of the transaction (one transaction per script), `validate` scans included. The column is
@@ -93,6 +94,21 @@ alter table public.evidence_revision
     end) not valid;
 
 alter table public.evidence_revision validate constraint evidence_revision_missing_check;
+
+alter table public.evaluation drop constraint if exists evaluation_missing_check;
+
+alter table public.evaluation
+  add constraint evaluation_missing_check check (
+    case
+      when array_ndims(missing) is null or array_ndims(missing) = 1 then
+        missing <@ array['missing_shard', 'count_mismatch', 'artifact_missing', 'build_mismatch',
+                         'unknown_status', 'setup_error', 'stale_epoch', 'missing_result',
+                         'shard_timeout']::text[]
+        and array_position(missing, null) is null
+      else false
+    end) not valid;
+
+alter table public.evaluation validate constraint evaluation_missing_check;
 
 alter table public.evaluation drop constraint if exists evaluation_reasons_check;
 
