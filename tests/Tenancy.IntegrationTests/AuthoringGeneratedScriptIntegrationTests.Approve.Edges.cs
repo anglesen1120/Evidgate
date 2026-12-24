@@ -181,9 +181,22 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         await using var world = await StartAsync();
         var approved = await SeedApprovedCaseWithEnvironmentAsync(world);
         var script = await RegisterBoundScriptAsync(world, approved, "body-cap");
-        var json = "{\"content_hash\":\"" + script.ContentHash + "\"}" + new string(' ', ApproveBodyCapBytes);
+        var json = "{\"content_hash\":\"" + script.ContentHash + "\"}";
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, ApproveUrl(world, script.ScriptId))
+        var over = await SendRawApprovalAsync(world, script.ScriptId, json.PadRight(ApproveBodyCapBytes + 1));
+        over.Status.ShouldBe(HttpStatusCode.RequestEntityTooLarge, "the approval body is capped at 4 KiB");
+        using var document = JsonDocument.Parse(over.Text);
+        document.RootElement.GetProperty("error").GetProperty("code").GetString().ShouldBe("payload_too_large");
+        (await ApprovalCountsAsync(world)).ShouldBe((0, 0));
+
+        var atCap = await SendRawApprovalAsync(world, script.ScriptId, json.PadRight(ApproveBodyCapBytes));
+        atCap.Status.ShouldBe(HttpStatusCode.Created, atCap.Text);
+        (await ApprovalCountsAsync(world)).ShouldBe((1, 1));
+    }
+
+    private static async Task<(HttpStatusCode Status, string Text)> SendRawApprovalAsync(World world, Guid scriptId, string json)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, ApproveUrl(world, scriptId))
         {
             Content = new StringContent(json, Encoding.UTF8, "application/json"),
         };
@@ -191,20 +204,21 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         request.Headers.Add("Idempotency-Key", NewKey());
         request.Headers.TryAddWithoutValidation("If-Match", "\"1\"");
         using var response = await world.Client.SendAsync(request, Token);
-        var text = await response.Content.ReadAsStringAsync(Token);
-        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge, "the approval body is capped at 4 KiB");
-        using var document = JsonDocument.Parse(text);
-        document.RootElement.GetProperty("error").GetProperty("code").GetString().ShouldBe("payload_too_large");
-        (await ApprovalCountsAsync(world)).ShouldBe((0, 0));
+        return (response.StatusCode, await response.Content.ReadAsStringAsync(Token));
     }
 
     [Fact]
     public async Task ApproveAndTestability_Canary_StaysOutOfTelemetryAuditAndResponses()
     {
-        using var telemetry = new TelemetryCapture();
         var logs = new CapturingLoggerProvider();
         await using var world = await StartAsync(services => services.AddLogging(logging => logging.AddProvider(logs)));
-        var approved = await SeedApprovedCaseWithEnvironmentAsync(world);
+        var item = await SeedChecklistItemAsync(world);
+        var steps = $$"""{"steps":[{"no":1,"action":"{{Canary}} step","expected":"Shown"},{"no":2,"action":"Click pay","expected":"Paid"}]}""";
+        var approved = await SeedCaseAsync(world, item, "GRS-001", "approved", steps);
+        await SeedEnvironmentAsync(world, "staging", """{"web":"http://localhost:3000"}""");
+
+        // Starts after the seed: the listener is process-wide and Npgsql spans carry the fixture's own SQL text.
+        using var telemetry = new TelemetryCapture();
         var script = await RegisterBoundScriptAsync(world, approved, "leak-" + Canary);
         script.Content.ShouldContain(Canary);
 
@@ -228,6 +242,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
             HttpMethod.Get, $"/v1/projects/{world.Project:D}/testability", world.As);
         testability.Status.ShouldBe(HttpStatusCode.OK, testability.ErrorMessage);
         testability.Body.GetRawText().ShouldNotContain(Canary);
+        var seen = telemetry.Values;
 
         var revision = await StoredRevisionAsync(world, script.ScriptId);
         revision.Content.ShouldBe(script.Content, "the revision stores the approved bytes as they are");
@@ -235,13 +250,15 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         (await CountAsync(
             world, "audit_log",
             $"org_id = '{world.Org:D}' and to_jsonb(audit_log)::text like '%{Canary}%'")).ShouldBe(0);
-        telemetry.Values.ShouldNotBeEmpty("the capture is the positive control for the leak assertions");
-        telemetry.Values.ShouldContain("ApproveGeneratedScriptCommand");
-        telemetry.Values.ShouldContain(EvidgateTelemetry.ScriptRevisionsMetricName);
-        telemetry.Values.ShouldNotContain(value => value.Contains(Canary, StringComparison.Ordinal));
-        logs.Entries.ShouldNotBeEmpty("the log capture is the positive control for the next line");
-        logs.Entries.SelectMany(entry => entry.Texts)
-            .ShouldNotContain(text => text.Contains(Canary, StringComparison.Ordinal));
+        seen.ShouldContain("ApproveGeneratedScriptCommand", "the capture is the positive control for the leak assertions");
+        seen.ShouldContain(EvidgateTelemetry.ScriptRevisionsMetricName);
+        seen.Where(value => value.Contains(Canary, StringComparison.Ordinal)).ShouldBeEmpty();
+        logs.Entries.ShouldNotBeEmpty("the log capture is the positive control for the leak assertions");
+        var logged = logs.Entries.SelectMany(entry => entry.Texts).ToArray();
+        foreach (var forbidden in new[] { Canary, "Cart case" })
+        {
+            logged.Where(text => text.Contains(forbidden, StringComparison.Ordinal)).ShouldBeEmpty(forbidden);
+        }
     }
 
     /// <summary>Keeps every Activity tag/event and every metric tag/name observed while it is alive.</summary>
