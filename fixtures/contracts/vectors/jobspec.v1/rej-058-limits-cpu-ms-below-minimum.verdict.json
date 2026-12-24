@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/limits/cpu_ms",
+      "reason": "minimum"
+    }
+  ],
+  "comment": "limits-cpu-ms-below-minimum"
+}

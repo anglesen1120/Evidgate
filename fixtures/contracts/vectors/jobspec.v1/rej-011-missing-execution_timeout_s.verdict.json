@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/execution_timeout_s",
+      "reason": "required"
+    }
+  ],
+  "comment": "missing-execution_timeout_s"
+}

@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/execute/0/operation",
+      "reason": "enum"
+    }
+  ],
+  "comment": "run_command is not one of the closed operations"
+}

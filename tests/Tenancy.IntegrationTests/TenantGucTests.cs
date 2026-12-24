@@ -488,6 +488,17 @@ public sealed partial class TenantGucTests
             ("manifest_id", manifestId),
             ("suite_revision_id", suiteRevisionId),
             ("environment_revision_id", environmentRevisionId));
+        // The immutable job document of that run (migration 0189): owner-seeded like the rest, so the fail-closed-zero
+        // read has a row to hide.
+        await scope.ExecuteAsync(
+            """
+            insert into public.job_spec (id, org_id, run_id, job_spec_hash, spec)
+            values (@id, @org_id, @run_id, @job_spec_hash, '{}'::jsonb)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("run_id", runId),
+            ("job_spec_hash", "sha256:" + new string('e', 64)));
         // The durable cancel table (migration 0069): the request row for the run seeded above, written as the owner
         // like the rest of this seed. `state` keeps its 'requested' default, `requested_at` its `now()` default, and
         // the two deadlines keep the table's `kill_at >= soft_stop_deadline_at >= requested_at` order.

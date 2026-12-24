@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/side_effecting",
+      "reason": "required"
+    }
+  ],
+  "comment": "missing-side_effecting"
+}

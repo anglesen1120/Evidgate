@@ -1,0 +1,5 @@
+{
+  "schema": "jobspec.v1",
+  "valid": true,
+  "comment": "required members only; optionals cpu_ms and directory absent, every array empty except execute (minItems 1)"
+}
