@@ -26,7 +26,7 @@ export interface GuardOptions {
   readonly runId: string;
   readonly apiUrl: string;
   /** The CI token, read per poll so an expired token is replaced by the normal cache path. */
-  readonly token: () => Promise<string>;
+  readonly token: (signal: AbortSignal) => Promise<string>;
   /** `shard_plan.shard_max_duration`, in seconds; absent means no limit. */
   readonly limitSeconds?: number;
   /** Called at most once, with the reason the shard must stop. */
@@ -179,7 +179,7 @@ async function readState(runtime: GuardRuntime): Promise<PollOutcome> {
   const { options, state } = runtime;
   let token: string;
   try {
-    token = await options.token();
+    token = await options.token(state.abort.signal);
   } catch (error) {
     // A token mint refused with 401/403 ends polling exactly like a refused poll.
     return isAuthRefusal(error) ? { kind: 'unauthorized' } : { kind: 'failed' };

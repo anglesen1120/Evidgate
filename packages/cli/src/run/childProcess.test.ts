@@ -68,9 +68,47 @@ describe('runChild', () => {
     await vi.waitFor(() => expect(pids.filter(processAlive)).toEqual([]));
   });
 
-  it('RunChild_SigtermIgnored_IsSigkilledAfterGraceWithItsGrandchild', async () => {
+  it('RunChild_GuardStop_SendsSigintSoTheChildCleansUp', async () => {
     const root = await mkdtemp(join(tmpdir(), 'evidgate-child-'));
-    const mark = join(root, 'term-received');
+    const cleanup = join(root, 'cleanup');
+    try {
+      const output: string[] = [];
+      const script = `
+        const { writeFileSync } = require('node:fs');
+        process.on('SIGTERM', () => {});
+        process.on('SIGINT', () => {
+          writeFileSync(${JSON.stringify(cleanup)}, 'clean');
+          process.exit(0);
+        });
+        process.stdout.write('ready\\n');
+        setInterval(() => {}, 1000);
+      `;
+      let stop: ((reason: GuardStopReason) => void) | undefined;
+      const running = runChild({
+        ...options(script, output),
+        env: { ...process.env },
+        graceMs: 250,
+        guard: (stopGuard) => {
+          stop = stopGuard;
+          return () => undefined;
+        },
+      });
+      await vi.waitFor(() => expect(output.join('')).toContain('ready'));
+
+      stop?.('canceled');
+      const result = await running;
+
+      expect(result.stoppedBy).toBe('canceled');
+      expect(result.code).toBe(0);
+      expect(await readFile(cleanup, 'utf8')).toBe('clean');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('RunChild_SigintIgnored_IsSigkilledAfterGraceWithItsGrandchild', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'evidgate-child-'));
+    const mark = join(root, 'int-received');
     try {
       const output: string[] = [];
       const script = `
@@ -78,10 +116,10 @@ describe('runChild', () => {
         const { spawn } = require('node:child_process');
         const other = spawn(process.execPath, [
           '-e',
-          "process.on('SIGTERM', () => {}); process.stdout.write('ready\\\\n'); setInterval(() => {}, 1000)",
+          "process.on('SIGINT', () => {}); setInterval(() => {}, 1000)",
         ], { stdio: 'ignore' });
-        process.on('SIGTERM', () => {
-          writeFileSync(${JSON.stringify(mark)}, 'term');
+        process.on('SIGINT', () => {
+          writeFileSync(${JSON.stringify(mark)}, 'int');
         });
         process.stdout.write('PIDS ' + process.pid + ' ' + other.pid + '\\n');
         setInterval(() => {}, 1000);
@@ -104,8 +142,53 @@ describe('runChild', () => {
       const result = await running;
 
       expect(result.stoppedBy).toBe('shard_timeout');
-      expect(await readFile(mark, 'utf8')).toBe('term');
+      expect(await readFile(mark, 'utf8')).toBe('int');
       await vi.waitFor(() => expect(pids.filter(processAlive)).toEqual([]));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('RunChild_WrapperExitsFirst_GrandchildKeepsGraceAndCleansUp', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'evidgate-child-'));
+    const ready = join(root, 'ready');
+    const cleanup = join(root, 'cleanup');
+    try {
+      const output: string[] = [];
+      const grandchild = `
+        const { writeFileSync } = require('node:fs');
+        process.on('SIGINT', () => {});
+        writeFileSync(${JSON.stringify(ready)}, 'ready');
+        setTimeout(() => {
+          writeFileSync(${JSON.stringify(cleanup)}, 'cleaned');
+          process.exit(0);
+        }, 1000);
+        setInterval(() => {}, 1000);
+      `;
+      const script = `
+        const { spawn } = require('node:child_process');
+        spawn(process.execPath, ['-e', ${JSON.stringify(grandchild)}], { stdio: 'ignore' });
+        process.on('SIGINT', () => process.exit(0));
+        process.stdout.write('wrapper\\n');
+        setInterval(() => {}, 1000);
+      `;
+      let stop: ((reason: GuardStopReason) => void) | undefined;
+      const running = runChild({
+        ...options(script, output),
+        env: { ...process.env },
+        graceMs: 3000,
+        guard: (stopGuard) => {
+          stop = stopGuard;
+          return () => undefined;
+        },
+      });
+      await vi.waitFor(async () => expect(await readFile(ready, 'utf8')).toBe('ready'));
+      stop?.('shard_timeout');
+
+      const result = await running;
+
+      expect(result.stoppedBy).toBe('shard_timeout');
+      expect(await readFile(cleanup, 'utf8')).toBe('cleaned');
     } finally {
       await rm(root, { recursive: true, force: true });
     }

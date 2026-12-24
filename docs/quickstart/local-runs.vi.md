@@ -176,7 +176,7 @@ Nếu chưa ghi được gì, test sẽ chạy cho run đó.
 ## Hủy và giới hạn thời gian của shard
 
 Trong lúc `evidgate run` chạy test, lệnh hỏi `GET /v1/runs/{id}/decision` khoảng mỗi 10 giây.
-`run_state: canceled` dừng tiến trình Playwright (SIGTERM, sau 30 giây SIGKILL), đóng broker tải
+`run_state: canceled` dừng tiến trình Playwright (SIGINT, sau 30 giây SIGKILL), đóng broker tải
 tệp đính kèm, không gửi thêm gì, xóa tệp pointer và thoát `4`. Một lần hỏi lỗi, `5xx`, `429` hay
 mất mạng không dừng run; `401`/`403` ngừng hỏi sau một dòng stderr.
 
@@ -197,8 +197,9 @@ hay khai báo phía máy chủ; việc giữ cả hai từ cùng một lần bui
 evidgate runs exec --run "$run_id" --shard 1 --manifest evidgate-manifest.json -- npx playwright test --shard=1/4
 ```
 
-Tiến trình con nhận biến môi trường của bạn cộng `EVIDGATE_RUN_ID`, không có token Evidgate và
-không qua shell. Dòng lệnh, tham số và giá trị biến môi trường không bao giờ được in. Không có
+Tiến trình con nhận biến môi trường của bạn như đang có, kể cả token Evidgate đặt ở đó
+(`EVIDGATE_INGEST_TOKEN`; reporter cần nó), cộng `EVIDGATE_RUN_ID`, và không qua shell. CLI
+không thêm token và không bao giờ in dòng lệnh, tham số hay giá trị biến môi trường. Không có
 manifest (hoặc manifest không có `shard_max_duration`) thì đúng một dòng stderr báo không áp giới
 hạn thời gian. Mã thoát là của tiến trình con, hoặc `128 + signal`; `4` khi bị hủy và `5` khi quá
 giờ, sau khi ghi `<spool_dir>/<run_id>/shard-<n>/stopped-by`. `runs exec` không gửi và không kết

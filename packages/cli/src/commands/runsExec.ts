@@ -1,6 +1,6 @@
 // `evidgate runs exec` — runs one shard command in a customer's CI under the run's cancel
-// poll and optional shard time limit. No shell, no credential added, the command line is
-// never printed, and the child's exit code passes through; the two stop reasons win.
+// poll and optional shard time limit. No shell, the CLI adds no credential, the command line
+// is never printed, and the child's exit code passes through; the two stop reasons win.
 import { constants as osConstants } from 'node:os';
 
 import { resolveSpoolDir } from '../config.js';
@@ -93,7 +93,7 @@ async function runExecChild(
       command: args.command,
       args: args.args,
       cwd: process.cwd(),
-      // The CI job's environment as is; only the run id is added, never a credential.
+      // The CI job's environment as is (including any token set there); only the run id is added.
       env: { ...context.env, EVIDGATE_RUN_ID: args.runId },
       output: (text) => io.stdout(text),
       errorOutput: (text) => io.stderr(text),
@@ -137,7 +137,8 @@ async function reportExecStop(
       });
     } catch {
       io.stderr(
-        'evidgate: warning: the shard time limit fired but its marker could not be written\n',
+        'evidgate: warning: the shard time limit fired but its marker could not be written; ' +
+          "run 'runs finalize' with --stopped-by shard_timeout\n",
       );
     }
   }

@@ -7,7 +7,7 @@ import { delimiter, join, resolve } from 'node:path';
 import { createAttachmentUploader } from '../attachmentUpload.js';
 import { CliError } from '../errors.js';
 import { listProducers, ProducerSpool } from '../spool.js';
-import { writeStoppedBy } from '../spoolStopMarker.js';
+import { readStoppedBy, writeStoppedBy } from '../spoolStopMarker.js';
 import { delegationEnvName } from '../uploadDelegation.js';
 import { envNames } from '../configEnv.js';
 
@@ -117,8 +117,12 @@ export async function keepRecorded(job: RunJob, runId: string): Promise<boolean>
   return await spool.withLock(
     async () => {
       if (await hasTestResults(spool)) return true;
+      const stopped = await readStoppedBy(spool.directory);
       await spool.purge();
-      return false;
+      if (stopped === undefined) return false;
+      // Notes alone are dropped, but a timed-out shard stays timed-out on resume.
+      await writeStoppedBy({ spoolDir: job.spoolDir, runId, producerId: localProducerId });
+      return true;
     },
     { requireNoLiveWriter: true },
   );
@@ -173,11 +177,9 @@ export async function executeRun(job: RunJob, opened: OpenedRun): Promise<Execut
       return { stoppedBy: 'canceled' };
     }
     if (result.stoppedBy === 'shard_timeout') {
-      // Run notes alone (global setup or web server, before any test) cannot be finalized;
-      // purge them first so the timeout finalizes 0/0 with stopped_by.
-      await keepRecorded(job, runId);
-      // Persisted so a resumed delivery still names the reason; the marker goes with the
-      // spool purge after finalize.
+      // Persisted first so a resumed delivery still names the reason; the marker goes with
+      // the spool purge after finalize. Run notes alone (global setup or web server, before
+      // any test) cannot be finalized, so keepRecorded then purges them and keeps the marker.
       try {
         await writeStoppedBy({
           spoolDir: job.spoolDir,
@@ -189,6 +191,7 @@ export async function executeRun(job: RunJob, opened: OpenedRun): Promise<Execut
           'evidgate: warning: the shard time limit fired but its marker could not be written\n',
         );
       }
+      await keepRecorded(job, runId);
       return { stoppedBy: 'shard_timeout' };
     }
     await checkRecorded(job, runId, result);

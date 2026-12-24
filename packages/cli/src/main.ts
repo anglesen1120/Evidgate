@@ -135,12 +135,18 @@ export async function main(
  */
 function parseGlobal(argv: readonly string[]): ParsedArguments {
   try {
-    const { values, positionals } = parseArgs({
+    const { values, tokens } = parseArgs({
       args: [...argv],
       options: globalOptions,
       allowPositionals: true,
       strict: false,
+      tokens: true,
     });
+    const separator = tokens.findIndex((token) => token.kind === 'option-terminator');
+    const leading = separator < 0 ? tokens : tokens.slice(0, separator);
+    const positionals = leading.flatMap((token) =>
+      token.kind === 'positional' ? [token.value] : [],
+    );
     return { values, positionals };
   } catch (error) {
     throw usageError(error);

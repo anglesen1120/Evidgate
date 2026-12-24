@@ -33,6 +33,8 @@ export interface CallApiDeps {
   readonly random?: () => number;
   /** Clock in milliseconds; it drives the one budget and an HTTP-date `Retry-After`. */
   readonly now?: () => number;
+  /** Aborts an in-flight request and any retry wait (the caller stopped the work). */
+  readonly signal?: AbortSignal;
 }
 
 export interface CallApiOptions {
@@ -72,6 +74,7 @@ export async function callApi<TResult extends ApiResult>(
   const now = options.deps?.now ?? Date.now;
   const random = options.deps?.random ?? Math.random;
   const sleep = options.deps?.sleep ?? ((milliseconds: number) => delay(milliseconds));
+  const stop = options.deps?.signal;
   const fallbackRetryAfterMs = Math.max(options.fallbackRetryAfterMs ?? 0, 0);
   const attempts = clampAttempts(options.maxAttempts);
   const deadlineAt = now() + clampBudget(options.budgetMs);
@@ -83,8 +86,9 @@ export async function callApi<TResult extends ApiResult>(
     if (last !== undefined && now() >= deadlineAt) {
       return last;
     }
-    // The signal bounds one attempt by both its own timeout and what is left of the budget.
-    const result = await operation(attemptSignal(deadlineAt, now()));
+    // The signal bounds one attempt by its timeout, the budget and the caller's own abort.
+    const bound = attemptSignal(deadlineAt, now());
+    const result = await operation(stop === undefined ? bound : AbortSignal.any([bound, stop]));
     last = result;
     const response = result.response;
     if (response !== undefined && response.ok) {
@@ -110,8 +114,38 @@ export async function callApi<TResult extends ApiResult>(
     if (now() + wait > deadlineAt) {
       return result;
     }
-    await sleep(wait);
+    if (stop?.aborted === true) {
+      return result;
+    }
+    if (!(await sleepUnlessAborted(sleep, wait, stop))) {
+      return result;
+    }
   }
+}
+
+/** Waits for a retry, or resolves false as soon as the caller aborts. */
+function sleepUnlessAborted(
+  sleep: (milliseconds: number) => Promise<void>,
+  milliseconds: number,
+  signal: AbortSignal | undefined,
+): Promise<boolean> {
+  if (signal === undefined) return sleep(milliseconds).then(() => true);
+  if (signal.aborted) return Promise.resolve(false);
+  return new Promise<boolean>((resolve, reject) => {
+    const onAbort = (): void => {
+      signal.removeEventListener('abort', onAbort);
+      resolve(false);
+    };
+    const finish = (): void => {
+      signal.removeEventListener('abort', onAbort);
+      resolve(true);
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    sleep(milliseconds).then(finish, (error: unknown) => {
+      signal.removeEventListener('abort', onAbort);
+      reject(error instanceof Error ? error : new Error(String(error)));
+    });
+  });
 }
 
 /** The wait before the next attempt, or `undefined` when this answer is not retryable. */

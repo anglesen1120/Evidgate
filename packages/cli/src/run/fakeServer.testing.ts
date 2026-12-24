@@ -47,6 +47,8 @@ export interface Faults {
   create?: 'invalid-body' | 'not-queued' | undefined;
   /** Runs when a run create arrives, after the run exists and before the answer. */
   onCreate?: (() => Promise<void>) | undefined;
+  /** Refuse every finalize with a non-retryable 500 until the spec clears it. */
+  finalize?: 'fail' | undefined;
 }
 
 export interface FakeServer {
@@ -191,6 +193,7 @@ async function route(state: State, seen: SeenRequest, response: ServerResponse):
   else if (method === 'GET' && path.endsWith('/decision')) {
     send(response, 200, { run_state: state.decision.runState });
   } else if (path.endsWith('/events')) answerEvents(state, run, seen, response);
+  else if (state.faults.finalize === 'fail') refuse(response, 500, 'internal_error');
   else {
     run.finalizeBodies.push(
       seen.body.length === 0

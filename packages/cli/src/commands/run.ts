@@ -1,13 +1,16 @@
 // `evidgate run` — a developer's local Playwright run, delivered as evidence: manifest, run,
 // tests, events, attachments and finalize in one command. It holds the credential; the test
 // process gets none. An unfinished run is resumed by the same command.
+import { join } from 'node:path';
+
 import { resolveSpoolDir, spoolDirMissingError } from '../config.js';
 import { ExitCode } from '../exitCodes.js';
 import { CliError } from '../errors.js';
+import { readStoppedBy } from '../spoolStopMarker.js';
 import { withSpoolLock } from '../spoolLockAcquire.js';
 
 import { deliverRun } from '../run/deliverRun.js';
-import { executeRun, keepRecorded } from '../run/executeRun.js';
+import { executeRun, keepRecorded, localProducerId } from '../run/executeRun.js';
 import { openRun } from '../run/openRun.js';
 import { readRunArgs, runOptions } from '../run/runArgs.js';
 import {
@@ -16,28 +19,45 @@ import {
   preparePointerDirectory,
   readPointer,
   selectionDigest,
+  type RunPointer,
 } from '../run/runPointer.js';
 
 import type { RunJob } from '../run/openRun.js';
 import type { CommandContext, CommandDefinition } from './index.js';
 
+const timeLimitLine = 'evidgate: the shard ran past its time limit; recorded results were sent\n';
+
+async function resumeRecorded(
+  job: RunJob,
+  previous: RunPointer | undefined,
+): Promise<ExitCode | undefined> {
+  if (previous === undefined || previous.runId === undefined) return undefined;
+  const runId = previous.runId;
+  // Recorded results are only sent: the tests never run twice for one run.
+  if (!(await keepRecorded(job, runId))) return undefined;
+  if (previous.selection !== selectionDigest(job.args, job.cwd)) {
+    throw new CliError(`the unfinished run ${runId} holds results of a different selection`, {
+      code: 'run_mismatch',
+      hint:
+        `run with the same flags to send them, or delete '${job.directory}/pointer.json' ` +
+        'to abandon that run',
+    });
+  }
+  const marker = await readStoppedBy(join(job.spoolDir, runId, localProducerId));
+  const stoppedBy = marker === 'shard_timeout' ? 'shard_timeout' : undefined;
+  await deliverRun(job, { ...previous, runId }, true, stoppedBy);
+  if (stoppedBy === 'shard_timeout') {
+    job.context.io.stderr(timeLimitLine);
+    return ExitCode.ShardTimeout;
+  }
+  return ExitCode.Ok;
+}
+
 async function resumeOrStart(job: RunJob): Promise<ExitCode> {
   const { io } = job.context;
   const previous = await readPointer(job.directory);
-  const runId = previous?.runId;
-  // Recorded results are only sent: the tests never run twice for one run.
-  if (previous !== undefined && runId !== undefined && (await keepRecorded(job, runId))) {
-    if (previous.selection !== selectionDigest(job.args, job.cwd)) {
-      throw new CliError(`the unfinished run ${runId} holds results of a different selection`, {
-        code: 'run_mismatch',
-        hint:
-          `run with the same flags to send them, or delete '${job.directory}/pointer.json' ` +
-          'to abandon that run',
-      });
-    }
-    await deliverRun(job, { ...previous, runId }, true);
-    return ExitCode.Ok;
-  }
+  const resumed = await resumeRecorded(job, previous);
+  if (resumed !== undefined) return resumed;
   const opened = await openRun(job, previous);
   const result = await executeRun(job, opened);
   if (result.stoppedBy === 'canceled') {
@@ -48,7 +68,7 @@ async function resumeOrStart(job: RunJob): Promise<ExitCode> {
   }
   await deliverRun(job, opened.pointer, opened.resumed, result.stoppedBy);
   if (result.stoppedBy === 'shard_timeout') {
-    io.stderr('evidgate: the shard ran past its time limit; recorded results were sent\n');
+    io.stderr(timeLimitLine);
     return ExitCode.ShardTimeout;
   }
   return ExitCode.Ok;

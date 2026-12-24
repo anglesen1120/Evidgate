@@ -23,7 +23,7 @@ export function startShardGuard(input: ShardGuardInput): Guard {
   return startGuard({
     runId: input.runId,
     apiUrl: config.apiUrl,
-    token: async () => (await getToken(config, deps)).token,
+    token: async (signal) => (await getToken(config, { ...deps, signal })).token,
     ...(input.limitSeconds === undefined ? {} : { limitSeconds: input.limitSeconds }),
     onStop: input.onStop,
     onNotice: (line) => io.stderr(line),

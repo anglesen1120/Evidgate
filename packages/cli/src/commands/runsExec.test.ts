@@ -278,6 +278,57 @@ describe('runs exec', () => {
     await expect(stat(markerDir)).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
+  it('RunsExec_MarkerWriteFails_WarnsToFinalizeWithStoppedBy', async () => {
+    const dir = await root();
+    const spool = join(dir, 'spool');
+    await writeFile(spool, 'not a directory');
+    const ready = join(dir, 'ready');
+    const manifest = await manifestWithLimit();
+    const schedule = new FakeSchedule();
+    const stub = decisionFetch(() => 'pending');
+    const out = capture();
+    const child = [
+      '-e',
+      `require('node:fs').writeFileSync(${JSON.stringify(ready)}, 'up'); setInterval(() => {}, 1000)`,
+    ];
+
+    const running = main(
+      [
+        'runs',
+        'exec',
+        '--run',
+        runId,
+        '--shard',
+        '1',
+        '--manifest',
+        manifest,
+        '--',
+        process.execPath,
+        ...child,
+      ],
+      env(dir, spool),
+      out.io,
+      {
+        fetch: stub.fetchImpl,
+        now: schedule.now,
+        setTimer: schedule.setTimer,
+        clearTimer: schedule.clearTimer,
+        pollIntervalMs: 10_000,
+        random: () => 0.5,
+      },
+    );
+    await vi.waitFor(async () => {
+      await expect(stat(ready)).resolves.toBeDefined();
+    });
+    await schedule.advance(60_000);
+    const code = await running;
+
+    expect(code).toBe(5);
+    const stderr = out.stderr.join('');
+    expect(stderr).toContain('its marker could not be written');
+    expect(stderr).toContain("run 'runs finalize' with --stopped-by shard_timeout");
+  });
+
   it('RunsExec_CanceledStopsChildAndGrandchild_AndWritesNoMarker', async () => {
     const dir = await root();
     const spool = join(dir, 'spool');

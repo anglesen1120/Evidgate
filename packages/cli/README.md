@@ -77,7 +77,7 @@ runs, the CLI polls the run's decision about every 10 s: a literal
 time limit stops it, writes `<spool_dir>/<run_id>/<producer>/stopped-by`
 (`shard_timeout`, 0600), sends the recorded results and exits **5**. A failed
 poll, `5xx`, `429` or a lost network never stops the run; a `401`/`403` stops
-polling with one stderr line. Stopping sends SIGTERM to the process group, then
+polling with one stderr line. Stopping sends SIGINT to the process group, then
 SIGKILL after 30 s.
 
 In CI that runs its own sharded command, wrap it:
@@ -86,9 +86,10 @@ In CI that runs its own sharded command, wrap it:
 evidgate runs exec --run <run_id> --shard <n> [--manifest <file>] -- <command> [args...]
 ```
 
-`-- <command>` is required and never goes through a shell; the child gets your
-environment plus `EVIDGATE_RUN_ID` and no Evidgate token, and the command line,
-arguments and environment values are never printed. `--manifest` must be the
+`-- <command>` is required and never goes through a shell; the child inherits your
+environment as it is, including any Evidgate token set there (`EVIDGATE_INGEST_TOKEN`);
+the reporter needs it. The CLI adds no token and never prints the command line,
+arguments or environment values. `--manifest` must be the
 exact manifest file the run was created with (the CLI reads it for the shard and
 the limit; it cannot prove it matches the uploaded manifest). Without a limit
 one stderr line says so. The exit code is the child's, `128 + signal`, or 4/5 on

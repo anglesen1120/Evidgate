@@ -182,7 +182,7 @@ does not run the tests twice. If nothing was recorded yet, the tests run for tha
 ## Cancel and shard time limit
 
 While `evidgate run` executes your tests, it polls `GET /v1/runs/{id}/decision` about every 10 s.
-A literal `run_state: canceled` stops the Playwright process (SIGTERM, then SIGKILL after 30 s),
+A literal `run_state: canceled` stops the Playwright process (SIGINT, then SIGKILL after 30 s),
 closes the upload broker, sends nothing more, deletes the pointer and exits `4`. A failed poll,
 `5xx`, `429` or a lost network never stops the run; a `401`/`403` stops polling after one stderr
 line.
@@ -204,8 +204,10 @@ run's server-side statement; keeping both from one build is your job.
 evidgate runs exec --run "$run_id" --shard 1 --manifest evidgate-manifest.json -- npx playwright test --shard=1/4
 ```
 
-The child gets your environment plus `EVIDGATE_RUN_ID`, no Evidgate token and no shell. The
-command line, its arguments and environment values are never printed. Without a manifest (or
+The child inherits your environment as it is, including any Evidgate token set there
+(`EVIDGATE_INGEST_TOKEN`; the reporter needs it), plus `EVIDGATE_RUN_ID`, and there is no shell.
+The CLI adds no token and never prints the command line, its arguments or environment values.
+Without a manifest (or
 one without `shard_max_duration`) exactly one stderr line says no time limit applies. Exit codes
 are the child's own, or `128 + signal`; `4` when canceled and `5` on timeout, after writing
 `<spool_dir>/<run_id>/shard-<n>/stopped-by`. `runs exec` does not send or finalize: run

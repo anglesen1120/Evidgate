@@ -1976,7 +1976,7 @@ covered, and `origin` and the hashes remain the caller's statement.
 - Exit `0` once the results are delivered, **including when tests failed**; exit `3` on every
   refusal, with `evidgate: error <code>: …` on stderr. The user guide lists the codes.
 - The same guard as `runs exec` (§15.5) runs for the whole Playwright process. A
-  literal `run_state: canceled` stops the tests (SIGTERM, then SIGKILL after 30 s),
+  literal `run_state: canceled` stops the tests (SIGINT, then SIGKILL after 30 s),
   closes the upload broker, sends nothing more, deletes the pointer and exits `4`.
   When the configured `shard_max_duration` elapses first, the tests are stopped,
   `stopped-by` (`shard_timeout`) is written to the `shard-1` producer directory,
@@ -2003,11 +2003,11 @@ evidgate runs exec --run <uuid> --shard <1..256> [--manifest <file>] -- <command
 
 Runs one shard's own command (for example `npx playwright test --shard=1/4`) in CI
 under the run's cancel poll and, when given, the shard time limit. It needs a
-token (`requireToken: true`) to poll, never passes that token to the command,
-adds no credential, and never prints the command line, its arguments or any
-environment value. The child receives the caller's environment plus
-`EVIDGATE_RUN_ID`. There is no shell: `<command>` is spawned directly with the
-arguments after `--` as typed.
+token (`requireToken: true`) to poll. The child inherits the caller's environment
+as it is, including any Evidgate token set there (`EVIDGATE_INGEST_TOKEN`; the
+reporter needs it), plus `EVIDGATE_RUN_ID`; the CLI adds no token and never
+prints the command line, its arguments or any environment value. There is no
+shell: `<command>` is spawned directly with the arguments after `--` as typed.
 
 - The flags are `--run`, `--shard` and optional `--manifest`; each may appear
   once. A literal `--` and a non-empty command after it are required, and no
@@ -2043,11 +2043,13 @@ arguments after `--` as typed.
   carrying `Retry-After` is honoured up to 60 s. The watchdog is independent of poll
   answers: after the configured limit the shard is stopped even when the
   server is unreachable.
-- Stopping sends SIGTERM to the child's process group on POSIX and, after a
+- Stopping sends SIGINT to the child's process group on POSIX and, after a
   30 s grace, SIGKILL to the group; on Windows, `taskkill /F /T /PID`. A child
-  that ignores SIGTERM and its grandchildren are gone after the grace. A child
-  that exits at the same moment is not a timeout: the guard stops only while
-  the child is still running.
+  that ignores SIGINT and its grandchildren are gone after the grace; when the
+  direct child exits first during a stop, the group keeps the rest of that grace
+  and is killed once it is empty or the grace ends. A child that exits at the
+  same moment is not a timeout: the guard stops only while the child is still
+  running.
 - Exit codes: `4` when canceled (stderr: `evidgate: the run was canceled; the
 shard was stopped`); `5` on the time limit, after writing the marker
   `<spool_dir>/<run_id>/shard-<n>/stopped-by` (mode 0600, atomic, content

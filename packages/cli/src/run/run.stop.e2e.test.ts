@@ -1,6 +1,6 @@
 // `evidgate run` stopped by the cancel poll (exit 4, nothing sent) and by the shard time
 // limit (exit 5, marker written, delivery finalized with `stopped_by`).
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFile, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -34,6 +34,51 @@ async function hangingProject(): Promise<Project> {
       ),
     ),
   });
+}
+
+async function beforeTestsProject(): Promise<Project> {
+  return createProject({
+    'playwright.config.mjs': `export default { testDir: './e2e', workers: 1, reporter: 'line', globalSetup: './global-setup.mjs' };`,
+    'global-setup.mjs': `export default async () => {
+  const { writeFileSync } = await import('node:fs');
+  const { spawn } = await import('node:child_process');
+  const other = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  writeFileSync('pids', process.pid + ' ' + other.pid);
+  await new Promise(() => {});
+};`,
+    'e2e/a.spec.mjs': spec(testBlock(1, 'never runs', 'expect(1).toBe(1);')),
+  });
+}
+
+async function partialProject(): Promise<Project> {
+  return createProject({
+    'playwright.config.mjs': `export default { testDir: './e2e', workers: 1, reporter: 'line' };`,
+    'e2e/a.spec.mjs': spec(
+      testBlock(1, 'passes', 'expect(1).toBe(1);'),
+      testBlock(
+        2,
+        'hangs',
+        `const { writeFileSync } = await import('node:fs');
+         const { spawn } = await import('node:child_process');
+         const other = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+         writeFileSync('pids', process.pid + ' ' + other.pid);
+         await new Promise(() => {});`,
+      ),
+    ),
+  });
+}
+
+async function spoolText(project: Project): Promise<string> {
+  const entries = await readdir(project.spoolDir, { recursive: true, withFileTypes: true }).catch(
+    () => [],
+  );
+  let text = '';
+  for (const entry of entries) {
+    if (entry.isFile() && entry.name.endsWith('.jsonl')) {
+      text += await readFile(join(entry.parentPath, entry.name), 'utf8');
+    }
+  }
+  return text;
 }
 
 interface Capture {
@@ -81,19 +126,6 @@ describe('run stop reasons', { timeout: 60_000 }, () => {
     }
   }
 
-  async function spoolBytes(): Promise<number> {
-    const entries = await readdir(project.spoolDir, { recursive: true, withFileTypes: true }).catch(
-      () => [],
-    );
-    let total = 0;
-    for (const entry of entries) {
-      if (entry.isFile() && entry.name.endsWith('.jsonl')) {
-        total += (await stat(join(entry.parentPath, entry.name))).size;
-      }
-    }
-    return total;
-  }
-
   async function waitPids(): Promise<number[]> {
     let pids: number[] = [];
     await vi.waitFor(
@@ -131,16 +163,85 @@ describe('run stop reasons', { timeout: 60_000 }, () => {
     expect(left.filter((path) => String(path).endsWith('pointer.json'))).toEqual([]);
   });
 
+  it('Run_TimeoutBeforeResults_FirstFinalizeFails_ResumeSendsStoppedByWithoutRerun', async () => {
+    server = await startFakeServer(1);
+    project = await beforeTestsProject();
+    server.faults.finalize = 'fail';
+    const schedule = new FakeSchedule();
+    const first = capture();
+
+    const running = startRun(['--shard-max-duration', '60'], schedule, first);
+    const pids = await waitPids();
+    await schedule.advance(60_000);
+    const firstCode = await running;
+
+    expect(firstCode).not.toBe(0);
+    await vi.waitFor(() => expect(pids.filter(processAlive)).toEqual([]));
+    expect(server.runs).toHaveLength(1);
+    const marker = join(project.spoolDir, server.runs[0]?.id ?? '', 'shard-1', 'stopped-by');
+    expect(await readFile(marker, 'utf8')).toBe('shard_timeout\n');
+
+    server.faults.finalize = undefined;
+    await rm(join(project.root, 'pids'), { force: true });
+    const second = capture();
+    const secondCode = await startRun(['--shard-max-duration', '60'], new FakeSchedule(), second);
+
+    expect(secondCode).toBe(5);
+    expect(second.stderr.join('')).toContain(
+      'the shard ran past its time limit; recorded results were sent',
+    );
+    await expect(stat(join(project.root, 'pids'))).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(server.runs).toHaveLength(1);
+    expect(server.runs[0]?.finalizeBodies).toEqual([
+      expect.objectContaining({ stopped_by: 'shard_timeout', count: 0, last_sequence: 0 }),
+    ]);
+  });
+
+  it('Run_TimeoutWithResults_FirstFinalizeFails_ResumeExitsFiveAndSendsStoppedBy', async () => {
+    server = await startFakeServer(2);
+    project = await partialProject();
+    server.faults.finalize = 'fail';
+    const schedule = new FakeSchedule();
+    const first = capture();
+
+    const running = startRun(['--shard-max-duration', '60'], schedule, first);
+    const pids = await waitPids();
+    await vi.waitFor(async () => expect(await spoolText(project)).toContain('test.finished'), {
+      timeout: 30_000,
+    });
+    await schedule.advance(60_000);
+    const firstCode = await running;
+
+    expect(firstCode).not.toBe(0);
+    await vi.waitFor(() => expect(pids.filter(processAlive)).toEqual([]));
+    const marker = join(project.spoolDir, server.runs[0]?.id ?? '', 'shard-1', 'stopped-by');
+    expect(await readFile(marker, 'utf8')).toBe('shard_timeout\n');
+
+    server.faults.finalize = undefined;
+    await rm(join(project.root, 'pids'), { force: true });
+    const second = capture();
+    const secondCode = await startRun(['--shard-max-duration', '60'], new FakeSchedule(), second);
+
+    expect(secondCode).toBe(5);
+    expect(second.stderr.join('')).toContain(
+      'the shard ran past its time limit; recorded results were sent',
+    );
+    await expect(stat(join(project.root, 'pids'))).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(server.runs).toHaveLength(1);
+    expect(server.runs[0]?.finalizeBodies).toEqual([
+      expect.objectContaining({ stopped_by: 'shard_timeout' }),
+    ]);
+  });
+
   it('Run_ShardTimeout_WritesMarkerDeliversStoppedByAndExitsFive', async () => {
     server = await startFakeServer(1);
-    project = await hangingProject();
+    project = await beforeTestsProject();
     const schedule = new FakeSchedule();
     const out = capture();
 
     const running = startRun(['--shard-max-duration', '60'], schedule, out);
     const pids = await waitPids();
-    // The reporter's run notes are already spooled; the timeout must purge them.
-    expect(await spoolBytes()).toBeGreaterThan(0);
+    expect(pids).toHaveLength(2);
     await schedule.advance(60_000);
     const code = await running;
 

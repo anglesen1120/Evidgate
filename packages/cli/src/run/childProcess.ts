@@ -13,6 +13,8 @@ const stopSignals: readonly NodeJS.Signals[] = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 export const stopGraceMs = 30_000;
 /** How long the output pipes are still read once the child itself has exited. */
 const pipeWaitMs = 5_000;
+/** How often a stopped child's group is checked for the rest of its grace. */
+const groupPollMs = 25;
 
 /** Starts the stop guard once the child exists; `stop` ends the child's group. */
 export type ChildGuardStart = (stop: (reason: GuardStopReason) => void) => (() => void) | void;
@@ -52,6 +54,7 @@ interface ChildState {
   interrupted: boolean;
   stoppedBy: GuardStopReason | undefined;
   grace: NodeJS.Timeout | undefined;
+  graceDeadlineAt: number | undefined;
   endGuard: (() => void) | undefined;
 }
 
@@ -94,7 +97,12 @@ function spawnChild(options: ChildRunOptions): { child: ChildProcess; posix: boo
   return { child, posix };
 }
 
-function observeChild(child: ChildProcess, state: ChildState, posix: boolean): ChildObservation {
+function observeChild(
+  child: ChildProcess,
+  state: ChildState,
+  posix: boolean,
+  graceMs: number,
+): ChildObservation {
   const ended = deferred<ChildExit>();
   const closed = deferred<void>();
   child.on('error', ended.reject);
@@ -103,11 +111,57 @@ function observeChild(child: ChildProcess, state: ChildState, posix: boolean): C
     state.exited = true;
     state.endGuard?.();
     state.endGuard = undefined;
-    if (posix) killTree(child, 'SIGKILL');
-    ended.resolve({ code, signal });
+    void settleExit(child, posix, state, graceMs).then(
+      () => ended.resolve({ code, signal }),
+      ended.reject,
+    );
   });
   child.on('close', () => closed.resolve());
   return { ended, closed };
+}
+
+function groupAlive(child: ChildProcess): boolean {
+  const { pid } = child;
+  if (pid === undefined) return false;
+  try {
+    process.kill(-pid, 0);
+    return true;
+  } catch (error) {
+    // The group is empty; macOS says EPERM when only exiting processes are left.
+    const code = error instanceof Error && 'code' in error ? error.code : undefined;
+    return code !== 'ESRCH' && code !== 'EPERM';
+  }
+}
+
+async function reapStoppedGroup(child: ChildProcess, deadlineAt: number): Promise<void> {
+  while (groupAlive(child)) {
+    const left = deadlineAt - Date.now();
+    if (left <= 0) {
+      killTree(child, 'SIGKILL');
+      return;
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, Math.min(groupPollMs, left)));
+  }
+}
+
+async function settleExit(
+  child: ChildProcess,
+  posix: boolean,
+  state: ChildState,
+  graceMs: number,
+): Promise<void> {
+  if (!posix) return;
+  if (!state.interrupted && state.stoppedBy === undefined) {
+    killTree(child, 'SIGKILL');
+    return;
+  }
+  // A stop already started: the direct child may exit first, but its group keeps the rest
+  // of the grace and is only killed once that grace runs out.
+  if (state.grace !== undefined) {
+    clearTimeout(state.grace);
+    state.grace = undefined;
+  }
+  await reapStoppedGroup(child, state.graceDeadlineAt ?? Date.now() + graceMs);
 }
 
 function wireChild(child: ChildProcess, options: ChildRunOptions): void {
@@ -125,6 +179,7 @@ function wireChild(child: ChildProcess, options: ChildRunOptions): void {
 
 function armKill(child: ChildProcess, state: ChildState, graceMs: number): void {
   if (state.grace !== undefined) return;
+  state.graceDeadlineAt = Date.now() + graceMs;
   state.grace = setTimeout(() => {
     state.grace = undefined;
     if (!state.exited) killTree(child, 'SIGKILL');
@@ -161,7 +216,8 @@ function applyGuardStop(
 ): void {
   if (state.stoppedBy !== undefined || !stillRunning(child, state)) return;
   state.stoppedBy = reason;
-  if (posix) killTree(child, 'SIGTERM');
+  // SIGINT is the signal Playwright handles, so it can stop its webServer and workers.
+  if (posix) killTree(child, 'SIGINT');
   else killTree(child, 'SIGKILL');
   armKill(child, state, graceMs);
 }
@@ -229,10 +285,11 @@ export async function runChild(options: ChildRunOptions): Promise<ChildRunResult
     interrupted: false,
     stoppedBy: undefined,
     grace: undefined,
+    graceDeadlineAt: undefined,
     endGuard: undefined,
   };
-  const { ended, closed } = observeChild(child, state, posix);
   const graceMs = options.graceMs ?? stopGraceMs;
+  const { ended, closed } = observeChild(child, state, posix, graceMs);
   const interrupt = (): void => interruptChild(child, posix, state, graceMs);
   for (const signal of stopSignals) process.on(signal, interrupt);
   try {
