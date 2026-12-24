@@ -20,6 +20,7 @@ import { combineLatest, map } from 'rxjs';
 
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
 import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
+import { isDecidable } from '../../../core/data/case-import-mappings-data.service';
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import {
   PageHeaderComponent,
@@ -85,6 +86,10 @@ export class CaseMappingPage {
   protected readonly emptyState = computed(() => EMPTY_STATES[this.store.state()]);
   protected readonly empty = computed(
     () => this.store.status() === 'ready' && this.store.rows().length === 0,
+  );
+  /** The narrow notice explains a missing control, so it shows only where a row would have one. */
+  protected readonly offersDecision = computed(
+    () => this.store.status() === 'ready' && this.store.rows().some(isDecidable),
   );
   protected readonly highlightMissing = computed(() => {
     const id = this.highlightId();

@@ -45,7 +45,7 @@ import { CasePickerStore } from './case-picker.store';
       </p>
     </div>
     <p role="status" class="eg-type-caption" data-testid="case-picker-count">
-      {{ store.loading() ? copy.loadingCases : countText() }}
+      {{ store.loading() ? copy.loadingCases : store.cases().length ? countText() : '' }}
     </p>
     @if (store.suggestedMissing()) {
       <p class="text-(--eg-text-muted)" data-testid="case-picker-suggested-missing">

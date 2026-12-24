@@ -18,6 +18,11 @@ export type CaseImportMappingQuery = NonNullable<ListCaseImportMappingsData['que
 export type MappingRefusal =
   'conflict' | 'case_not_found' | 'mapping_gone' | 'forbidden' | 'busy' | 'unconfirmed' | 'other';
 
+/** A bound identity is history; an unmapped, conflicted or dismissed one can still be decided. */
+export function isDecidable(row: CaseImportMappingDto): boolean {
+  return row.state !== 'mapped' || row.dismissed;
+}
+
 export function classifyMappingRefusal(error: ApiError): MappingRefusal {
   switch (error.kind) {
     case 'conflict':

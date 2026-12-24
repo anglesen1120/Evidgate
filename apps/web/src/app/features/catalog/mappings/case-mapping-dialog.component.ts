@@ -21,6 +21,7 @@ import { SessionStore } from '../../../core/session/session.store';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { StatusPillComponent } from '../../../shared/ui/chips/status-pill.component';
 import { RetryAfterComponent } from '../../../shared/ui/conflict/retry-after.component';
+import { isDecidable } from '../../../core/data/case-import-mappings-data.service';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
@@ -84,15 +85,17 @@ export class CaseMappingDialogComponent {
   protected readonly retryWait = createRetryAfterWait();
   private lastBody: ResolveCaseImportMappingRequest | null = null;
 
-  protected readonly canWrite = computed(() => this.session.has('case:write'));
-  protected readonly decidable = computed(
-    () => this.row().state !== 'mapped' || this.row().dismissed,
+  private readonly canWrite = computed(() => this.session.has('case:write'));
+  /** The server's refusal outranks the session's permission list, which can be out of date. */
+  protected readonly permitted = computed(
+    () => this.canWrite() && this.refused()?.refusal !== 'forbidden',
   );
+  protected readonly decidable = computed(() => isDecidable(this.row()));
   protected readonly gone = computed(
     () => this.stale() || this.refused()?.refusal === 'mapping_gone',
   );
   protected readonly blocked = computed(
-    () => !this.canWrite() || this.store.submitting() || this.gone() || !this.retryWait.ready(),
+    () => !this.permitted() || this.store.submitting() || this.gone() || !this.retryWait.ready(),
   );
   protected readonly title = computed(() => {
     if (this.confirming()) return this.copy.dismissQuestion;

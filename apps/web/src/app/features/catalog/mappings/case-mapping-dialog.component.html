@@ -118,7 +118,7 @@
             {{ copy.bindingNote }}
           </p>
           <app-desktop-required-notice />
-          @if (!canWrite()) {
+          @if (!permitted()) {
             <p id="mapping-no-write" data-testid="mapping-reason">{{ copy.noWrite }}</p>
           }
           <section
@@ -130,7 +130,7 @@
             <app-case-picker
               [projectId]="projectId()"
               [proposedId]="row().proposed_case_id"
-              [disabled]="!canWrite() || gone() || store.submitting()"
+              [disabled]="!permitted() || gone() || store.submitting()"
               [(selected)]="selected"
             />
             <p data-testid="mapping-selected">
@@ -143,11 +143,13 @@
           </section>
         }
       }
-      @if (store.submitting()) {
-        <p role="status" data-testid="mapping-submitting">{{ copy.submitting }}</p>
-      }
     </div>
     <footer hlmDialogFooter>
+      @if (store.submitting()) {
+        <p role="status" class="m-0 me-auto self-center" data-testid="mapping-submitting">
+          {{ copy.submitting }}
+        </p>
+      }
       @if (confirming()) {
         <button #keepAsk hlmBtn type="button" data-testid="mapping-keep" (click)="keep()">
           {{ copy.keep }}
@@ -184,7 +186,7 @@
               [variant]="'outline'"
               data-testid="mapping-dismiss"
               [disabled]="blocked()"
-              [attr.aria-describedby]="canWrite() ? null : 'mapping-no-write'"
+              [attr.aria-describedby]="permitted() ? null : 'mapping-no-write'"
               (click)="askDismiss()"
             >
               {{ copy.dismiss }}
@@ -197,7 +199,7 @@
             data-testid="mapping-bind"
             [disabled]="blocked() || !selected()"
             [attr.aria-busy]="store.submitting()"
-            [attr.aria-describedby]="canWrite() ? null : 'mapping-no-write'"
+            [attr.aria-describedby]="permitted() ? null : 'mapping-no-write'"
             (click)="bind()"
           >
             {{ copy.bind }}

@@ -21,7 +21,9 @@
 >
   {{ copy.bindingNote }}
 </p>
-<app-desktop-required-notice class="mb-(--eg-space-4)" />
+@if (offersDecision()) {
+  <app-desktop-required-notice class="mb-(--eg-space-4)" />
+}
 <p class="sr-only" role="status" data-testid="mapping-announcer">{{ notice()?.detail }}</p>
 @if (notice(); as done) {
   <div #noticeRegion tabindex="-1" class="mb-(--eg-space-4)" data-testid="mapping-notice">

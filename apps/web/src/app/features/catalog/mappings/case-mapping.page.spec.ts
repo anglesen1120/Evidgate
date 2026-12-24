@@ -80,6 +80,9 @@ function setup(options: { readonly canWrite?: boolean; readonly narrow?: boolean
   const resolve = vi.fn<CaseImportMappingsDataService['resolve']>(() =>
     Promise.resolve({ ...PENDING, state: 'mapped', case_id: CASE_A.id }),
   );
+  const cases = vi.fn<CaseListDataService['list']>(() =>
+    Promise.resolve({ items: [CASE_A, CASE_B], next_cursor: null }),
+  );
   const canMutate = signal(options.narrow !== true);
   TestBed.configureTestingModule({
     providers: [
@@ -88,7 +91,7 @@ function setup(options: { readonly canWrite?: boolean; readonly narrow?: boolean
       {
         provide: CaseListDataService,
         useValue: {
-          list: () => Promise.resolve({ items: [CASE_A, CASE_B], next_cursor: null }),
+          list: cases,
           get: (id: string) =>
             Promise.resolve({ row: id === CASE_B.id ? CASE_B : CASE_A, etag: '"1"' }),
         },
@@ -104,7 +107,7 @@ function setup(options: { readonly canWrite?: boolean; readonly narrow?: boolean
       },
     ],
   });
-  return { list, resolve };
+  return { list, resolve, cases };
 }
 
 async function open(url = '/projects/p-1/mappings') {
@@ -226,6 +229,8 @@ describe('CaseMappingPage', () => {
     await bind?.click();
     await bind?.click();
     expect(resolve).toHaveBeenCalledTimes(1);
+    // In the footer it cannot scroll out of sight under the dialog body.
+    expect(await (await page.footerStatus())?.text()).toContain('Sending');
     finish({ ...PENDING, state: 'mapped', case_id: CASE_A.id });
   });
 
@@ -240,9 +245,45 @@ describe('CaseMappingPage', () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
+  it('stops offering a decision, with the reason, once the server says forbidden', async () => {
+    const { resolve } = setup();
+    resolve.mockRejectedValueOnce(failure('forbidden', 403));
+    const { page } = await open();
+    await page.open();
+
+    await (await page.bind())?.click();
+
+    expect(await page.reason()).not.toBeNull();
+    expect(await (await page.bind())?.getProperty('disabled')).toBe(true);
+    expect(await (await page.dismiss())?.getProperty('disabled')).toBe(true);
+  });
+
+  it.each([
+    ['is empty', () => Promise.resolve({ items: [], next_cursor: null })],
+    ['cannot be read', () => Promise.reject(failure('unavailable', 503))],
+  ])('counts no cases when the case list %s', async (_name, answer) => {
+    const { cases } = setup();
+    cases.mockImplementation(answer);
+    const { page } = await open();
+    await page.open();
+
+    expect(await (await page.caseCount()).text()).toBe('');
+  });
+
+  it('explains the missing controls on a narrow screen only when a row could be decided', async () => {
+    const { list } = setup({ narrow: true });
+    list.mockResolvedValue({
+      items: [mapping('m-3', 'Bound', { state: 'mapped', case_id: CASE_A.id })],
+      next_cursor: null,
+    });
+    const { page } = await open();
+    expect(await page.narrowNotice()).toBeNull();
+  });
+
   it('offers no decision control on a narrow screen', async () => {
     setup({ narrow: true });
     const { page } = await open();
+    expect(await page.narrowNotice()).not.toBeNull();
     await page.open();
 
     expect(await page.dialog()).not.toBeNull();

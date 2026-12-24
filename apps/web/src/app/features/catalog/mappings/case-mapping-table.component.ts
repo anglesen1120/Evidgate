@@ -22,6 +22,7 @@ import { DataTableComponent } from '../../../shared/ui/data-table/data-table.com
 import { RowActionComponent } from '../../../shared/ui/data-table/row-action.component';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
+import { isDecidable } from '../../../core/data/case-import-mappings-data.service';
 import { MAPPING_COPY, reviewName, stateLabel, viewName } from './case-mapping.copy';
 
 type MappingCell = TemplateRef<DataTableCellContext<CaseImportMappingDto>>;
@@ -126,8 +127,7 @@ export class CaseMappingTableComponent {
   protected readonly display = escapeFormatChars;
   protected readonly stateOf = stateLabel;
   protected readonly rowId = (row: CaseImportMappingDto) => row.id;
-  protected readonly decidable = (row: CaseImportMappingDto) =>
-    row.state !== 'mapped' || row.dismissed;
+  protected readonly decidable = isDecidable;
   protected readonly actionName = (row: CaseImportMappingDto) =>
     this.decidable(row) ? reviewName(this.display(row.name)) : viewName(this.display(row.name));
   protected readonly columns = computed<readonly DataTableColumn<CaseImportMappingDto>[]>(() => [
@@ -175,7 +175,8 @@ export class CaseMappingTableComponent {
       header: this.copy.actions,
       cell: (row) => this.actionName(row),
       role: 'actions',
-      priority: 'primary',
+      // Records list primary facts first; this keeps the action at the end of each card.
+      priority: 'secondary',
       cellTemplate: this.actions(),
     },
   ]);

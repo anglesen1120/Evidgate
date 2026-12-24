@@ -14,7 +14,13 @@ export class CaseMappingPageHarness extends ComponentHarness {
   readonly next = this.locatorFor('app-data-table-pager [data-page="next"]');
   readonly openers = this.locatorForAll('[data-testid="mapping-open"]');
 
+  readonly narrowNotice = this.locatorForOptional('app-desktop-required-notice section');
+
   readonly dialog = this.overlay.locatorForOptional('[data-testid="mapping-dialog"]');
+  readonly footerStatus = this.overlay.locatorForOptional(
+    'footer [data-testid="mapping-submitting"]',
+  );
+  readonly caseCount = this.overlay.locatorFor('[data-testid="case-picker-count"]');
   readonly bind = this.overlay.locatorForOptional('[data-testid="mapping-bind"]');
   readonly dismiss = this.overlay.locatorForOptional('[data-testid="mapping-dismiss"]');
   readonly confirmDismiss = this.overlay.locatorFor('[data-testid="mapping-dismiss-confirm"]');

@@ -198,6 +198,24 @@ for (const width of [390, 1440])
     await hasNoHorizontalScroll(page);
   });
 
+for (const width of [390, 1440])
+  test(`paging keeps focus in the pager at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(mappings('en', '?fixture.variant.listCaseImportMappings=paged'));
+    await expect(page.locator(IDENTITIES)).toHaveCount(2);
+    await page.locator('app-data-table-pager [data-page="next"]').click();
+    await expect(page.locator(IDENTITIES)).toHaveCount(1);
+    await expect(page.locator('app-data-table-pager :focus')).toHaveCount(1);
+  });
+
+test('at 390 each record ends with its action', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(mappings('en'));
+  const action = await page.locator('[data-testid="mapping-open"]').first().boundingBox();
+  const producer = await page.getByText('playwright', { exact: true }).first().boundingBox();
+  expect(action!.y).toBeGreaterThan(producer!.y);
+});
+
 test('at 390 the queue is read only and does not scroll sideways', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(mappings('vi'));
