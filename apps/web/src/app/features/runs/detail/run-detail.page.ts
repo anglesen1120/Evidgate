@@ -49,6 +49,7 @@ import { RunContextComponent } from './run-context.component';
 import { NumberValueComponent } from '../../../shared/ui/values/number-value.component';
 import { RunBreadcrumbItem } from '../../../shell/layout/shell-breadcrumbs.run-item';
 import { AttemptInspectorHandle } from '../../../shared/ui/run/attempts/attempt-inspector.dialog';
+import { ATTEMPT_ACTION } from '../../../shared/ui/run/attempts/attempt-action';
 import type { AttemptRow } from '../../../shared/run/attempt-summary';
 import { observeVerdictHeight, revealSelectedTab } from './run-detail-layout';
 import { RunHeaderComponent } from './run-header.component';
@@ -94,17 +95,17 @@ export class RunDetailPage {
   protected readonly store = inject(RunDetailStore);
 
   private readonly route = inject(ActivatedRoute);
-
   private readonly router = inject(Router);
-
   private readonly document = inject(DOCUMENT);
-
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-
   private readonly injector = inject(Injector);
   private readonly locale = inject(LOCALE_ID);
 
-  private readonly attemptInspector = new AttemptInspectorHandle(inject(HlmDialogService));
+  private readonly attemptInspector = new AttemptInspectorHandle(inject(HlmDialogService), {
+    action: inject(ATTEMPT_ACTION, { optional: true }),
+    runId: () => this.runId,
+    refresh: () => void this.store.restartAttempts(),
+  });
   private readonly destroyRef = inject(DestroyRef);
   private readonly breadcrumb = inject(RunBreadcrumbItem);
   private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });

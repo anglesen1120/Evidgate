@@ -177,9 +177,10 @@ describe('CliQuickstartComponent', () => {
     expect(writeText).not.toHaveBeenCalled();
   });
 
-  it('uses an h3-named section and a descriptive, unique copy button name', () => {
+  it('uses an h4-named section and a descriptive, unique copy button name', () => {
     const section = root.querySelector('section')!;
-    const heading = root.querySelector('h3')!;
+    const heading = root.querySelector('h4')!;
+    expect(root.querySelector('h1, h2, h3')).toBeNull();
     expect(root.dataset['testid']).toBe('cli-quickstart');
     expect(section.getAttribute('aria-labelledby')).toBe(heading.id);
     expect(copy().textContent?.trim()).toBe('Copy CLI quickstart commands');

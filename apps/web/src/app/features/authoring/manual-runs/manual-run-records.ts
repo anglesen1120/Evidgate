@@ -85,6 +85,7 @@ function applySaved(host: RecordHost, view: ManualRunCaseView, result: ManualRes
   host.setDraft(view.runCaseId, null);
   host.files.clear(view.runCaseId);
   // A page read that started before this save must not put the older result back.
+  host.io.saveSeq += 1;
   host.io.refreshAbort?.abort();
   host.say({ kind: 'saved', status: result.status, notExecuted: counts.not_executed });
 }
@@ -193,6 +194,8 @@ async function reread(host: RecordHost): Promise<void> {
   if (intent?.state !== 'unknown' && !conflict) return;
   const ok = await host.refreshCurrentPage();
   if (!ok) return;
+  // A press made while the read was running owns its own retry key and intent.
+  if (host.draftStates()[view.runCaseId]?.intent !== intent) return;
   host.io.frozen.delete(view.runCaseId);
   host.setIntent(view.runCaseId, null);
 }

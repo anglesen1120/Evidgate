@@ -297,6 +297,7 @@ export const ManualRunStore = signalStore(
         store.io.pages = [];
         store.io.casePage.clear();
         store.io.waitingForAll = false;
+        store.io.saveSeq = 0;
         store.io.projectId = projectId;
         store.io.bindIntent.settle(null);
         store.files.bind(runId, filesHandlers());

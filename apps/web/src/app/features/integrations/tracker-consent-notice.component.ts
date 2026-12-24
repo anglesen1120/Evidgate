@@ -12,6 +12,8 @@ const TONES: Readonly<Record<TrackerConsentNotice['variant'], InlineFeedbackTone
   unconfirmed: 'warning',
   cancelled: 'info',
   failed: 'destructive',
+  write_enabled: 'success',
+  write_unchanged: 'info',
 };
 
 /** The one-time answer to coming back from a consent screen; the page announces its title. */

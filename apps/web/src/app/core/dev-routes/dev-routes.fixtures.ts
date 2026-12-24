@@ -47,6 +47,7 @@ import type { Routes } from '@angular/router';
 
 import { authGuard, orgScopeGuard, permissionGuard, projectScopeGuard } from '../guards';
 import { ShellComponent } from '../../shell/layout/shell.component';
+import { ATTEMPT_FILING_PROVIDER } from '../../shared/tracker-filing/attempt-filing.component';
 import { setupScriptsReviewRoutes } from './dev-routes.setup-scripts.fixtures';
 
 /**
@@ -209,6 +210,7 @@ export function devRoutes(): Routes {
                 {
                   path: ':runId',
                   data: { runBreadcrumb: true },
+                  providers: [ATTEMPT_FILING_PROVIDER],
                   loadComponent: () =>
                     // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only detail child makes relative product row links usable in G1 review.
                     import('../../features/runs/detail/run-detail.page').then(
@@ -286,6 +288,7 @@ export function devRoutes(): Routes {
                     {
                       path: ':runId',
                       data: { runBreadcrumb: true },
+                      providers: [ATTEMPT_FILING_PROVIDER],
                       loadComponent: () =>
                         // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only file replacement; real G2 detail, no product phase change.
                         import('../../features/runs/detail/run-detail.page').then(
