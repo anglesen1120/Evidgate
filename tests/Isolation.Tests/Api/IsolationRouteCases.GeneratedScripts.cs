@@ -51,6 +51,12 @@ public static partial class IsolationRouteCases
             ScriptUnderOwnProject(ScriptContentRequest),
             own: p => ScriptContentRequest(p, p.GeneratedScriptIds[0]));
 
+        yield return ObjectCaseWith("GET", "/v1/projects/{p}/generated-scripts/{s}/revision",
+            p => [("generated script", p.ApprovedScriptId)],
+            (id, p) => ScriptRevisionRequest(p, id),
+            ScriptUnderOwnProject(ScriptRevisionRequest),
+            own: p => ScriptRevisionRequest(p, p.ApprovedScriptId));
+
         yield return ObjectCaseWith("POST", "/v1/projects/{p}/generated-scripts/{s}/approve",
             p => [("generated script", p.ApprovableScriptId)],
             (id, p) => ApproveScriptRequest(p, id, p.ApprovableContentHash),
@@ -139,6 +145,9 @@ public static partial class IsolationRouteCases
 
     private static ProbeRequest ScriptContentRequest(IsolationProject p, Guid script) =>
         new(HttpMethod.Get, $"/v1/projects/{p.Id}/generated-scripts/{script}/content");
+
+    private static ProbeRequest ScriptRevisionRequest(IsolationProject p, Guid script) =>
+        new(HttpMethod.Get, $"/v1/projects/{p.Id}/generated-scripts/{script}/revision");
 
     private static ProbeRequest ApproveScriptRequest(IsolationProject p, Guid script, string contentHash) =>
         new(HttpMethod.Post, $"/v1/projects/{p.Id}/generated-scripts/{script}/approve",

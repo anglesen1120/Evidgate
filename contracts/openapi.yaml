@@ -13705,6 +13705,44 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/generated-scripts/{s}/revision:
+    get:
+      operationId: getGeneratedScriptRevision
+      tags: [authoring]
+      summary: The approved revision of one generated script, for a run that executes it (13.5.1-T5.2)
+      description: >-
+        `authoring:read`. Returns the text of the approved revision only, never a draft.
+        `Cache-Control: no-store`. A script without an approved revision, a retired script and an
+        absent, another project's or another organization's id all answer the same 404 `not_found`.
+        A project API token of this project may call this route.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GeneratedScriptId'
+      responses:
+        '200':
+          description: The approved source, its content hash and when it was approved
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              description: Always `no-store`; the body carries the script source.
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovedScriptRevisionDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/generated-scripts/{s}/approve:
     post:
       operationId: approveGeneratedScript
@@ -16040,6 +16078,13 @@ components:
       properties:
         script_id: { type: string, format: uuid }
         content_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        content: { type: string }
+    ApprovedScriptRevisionDto:
+      type: object
+      required: [content_hash, approved_at, content]
+      properties:
+        content_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        approved_at: { type: string, format: date-time }
         content: { type: string }
     ApproveGeneratedScriptRequest:
       type: object

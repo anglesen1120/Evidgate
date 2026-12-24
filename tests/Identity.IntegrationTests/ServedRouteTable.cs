@@ -1091,6 +1091,7 @@ internal static class RouteRequests
         Add("GET", "/v1/projects/{p}/generated-scripts", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts"));
         Add("GET", "/v1/projects/{p}/generated-scripts/{s}", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}"));
         Add("GET", "/v1/projects/{p}/generated-scripts/{s}/content", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/content"));
+        Add("GET", "/v1/projects/{p}/generated-scripts/{s}/revision", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/revision"));
         Add("POST", "/v1/projects/{p}/generated-scripts/{s}/approve", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/approve",
             new JsonObject { ["content_hash"] = "sha256:" + new string('a', 64) }, IfMatch: "\"1\"", IdempotencyKey: Key()));
         Add("POST", "/v1/projects/{p}/generated-scripts/{s}/stability-check", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/stability-check",

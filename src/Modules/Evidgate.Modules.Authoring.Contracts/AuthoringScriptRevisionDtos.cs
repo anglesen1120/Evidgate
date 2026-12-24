@@ -16,6 +16,15 @@ public sealed record GeneratedScriptContentDto(Guid ScriptId, string ContentHash
     public int Version { get; init; }
 }
 
+/// <summary>
+/// The approved revision of one generated script as a run reads it: the stored bytes, their content address and the
+/// approval time. A draft has none, so it is never served.
+/// </summary>
+/// <param name="ContentHash">The <c>sha256:&lt;64 lowercase hex&gt;</c> of <paramref name="Content"/>.</param>
+/// <param name="ApprovedAt">When the revision was stored.</param>
+/// <param name="Content">The approved Playwright script text, exactly as stored.</param>
+public sealed record ApprovedScriptRevisionDto(string ContentHash, DateTimeOffset ApprovedAt, string Content);
+
 /// <summary>The body of <c>POST /v1/projects/{p}/generated-scripts/{s}/approve</c>: the hash of the text the reviewer read.</summary>
 /// <param name="ContentHash">The <c>sha256:&lt;64 lowercase hex&gt;</c> of the script content.</param>
 public sealed record ApproveGeneratedScriptRequest(string ContentHash);
