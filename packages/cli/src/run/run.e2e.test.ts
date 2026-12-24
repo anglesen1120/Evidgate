@@ -99,9 +99,10 @@ describe('run end to end', { timeout: 60_000 }, () => {
     );
     expect(outcome.stdout).not.toContain('(subset)');
     const create = server.requests.find((request) => request.path.endsWith('/runs'));
-    expect(Object.keys(JSON.parse(create?.body.toString('utf8') ?? '{}') as object)).toEqual([
-      'manifest_id',
-    ]);
+    expect(JSON.parse(create?.body.toString('utf8') ?? '{}')).toEqual({
+      manifest_id: run?.manifestId,
+      origin: 'local',
+    });
     // Their reporter wrote its file next to ours.
     const own = await readFile(join(project.root, 'own-report.json'), 'utf8');
     expect(own).toContain('"flaky"');

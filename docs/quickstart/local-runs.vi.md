@@ -78,7 +78,59 @@ evidgate: run <id> tests=3 passed=2 failed=1 events=21 duplicates=0 artifacts=1 
 - Mã thoát `0`: kết quả đã được gửi — **kể cả khi có test lỗi**. Mã thoát không phải kết quả test.
 - Mã thoát `3`: lệnh từ chối hoặc không gửi được; stderr có `evidgate: error <mã>: …`.
 
-Run tại máy không gửi ref commit hay release; nó được ghi là `origin=local`.
+Run tại máy không gửi ref commit hay release. Run được tạo với `origin: local` và, với script đã
+duyệt (bên dưới), kèm mã và hash của từng script đã chạy. Cả hai là lời khai của bạn: máy chủ lưu
+lại và không xác minh thứ đã chạy trên máy bạn.
+
+## Script đã duyệt
+
+Tải các script Playwright đã duyệt của dự án vào một thư mục, bằng project API token có quyền
+`authoring:read`:
+
+```bash
+EVIDGATE_API_TOKEN=... evidgate scripts pull --out e2e/approved
+```
+
+Lệnh ghi `<script_id>.spec.ts` cho từng script đã duyệt và danh sách `evidgate-scripts.json` (mã
+script, tên tệp, hash nội dung). Không ghi gì nếu có bản tải nào không qua kiểm tra. Tệp bạn đã sửa
+không bị ghi đè nếu không có `--force`; không tệp nào bị xóa, script không còn được duyệt bị bỏ khỏi
+danh sách và được in ra. `--script <uuid>` (lặp được) chỉ tải các script đó và giữ các mục khác. Một
+thư mục chứa tối đa 200 script. `--out` phải là thư mục đã có, không phải symlink.
+
+Chặn Git đổi ký tự xuống dòng, nếu không hash sẽ lệch trên Windows: thêm dòng này vào
+`.gitattributes` trong thư mục đó.
+
+```text
+*.spec.ts text eol=lf
+```
+
+Kiểm tra thư mục trước khi dùng, ví dụ trong CI (không cần token và không gọi mạng; địa chỉ và dự
+án vẫn được đọc):
+
+```bash
+evidgate scripts verify --dir e2e/approved
+```
+
+Lệnh đạt, hoặc nêu từng tệp bị sửa, bị đổi ký tự xuống dòng, bị thiếu, hoặc mang dòng đánh dấu
+script mà không có trong danh sách.
+
+`evidgate run` đối chiếu từng tệp spec được chọn với danh sách trong cùng thư mục:
+
+- có trong danh sách và khớp: run ghi lại mã và hash;
+- có trong danh sách nhưng đã sửa: từ chối với `script_changed` hoặc `script_line_endings` trước khi
+  Playwright chạy;
+- không có trong danh sách nhưng mang dòng đánh dấu (bản nháp bạn đang sửa): vẫn chạy, không được
+  ghi lại, và stderr in một dòng cho biết.
+
+Với run CI do bạn tự tạo, `runs create` nhận cùng lời khai đó:
+
+```bash
+evidgate runs create --manifest-id <uuid> --manifest-hash sha256:<hex> --origin ci --scripts e2e/approved --idempotency-key "$CI_JOB_ID"
+```
+
+`--scripts` cần `--origin` và ghim **mọi** script trong danh sách, sau cùng các kiểm tra như
+`scripts verify`; chỉ truyền cờ này khi job chạy đủ các script đó. Đặt `--idempotency-key` riêng cho
+mỗi job CI, nếu không các run cùng manifest sẽ là một run.
 
 ## Tiến trình test thấy được gì
 
@@ -140,6 +192,15 @@ Nếu chưa ghi được gì, test sẽ chạy cho run đó.
 | `config_missing` | Không tìm thấy cấu hình Playwright. | Chạy cạnh tệp cấu hình hoặc truyền `--config`. |
 | `playwright_missing` | Thiếu Playwright hoặc reporter, hoặc Playwright cũ hơn 1.63.0. | Cài hoặc nâng cấp. |
 | `script_not_selected` | Không test nào khớp, mã script không khớp tệp nào, hoặc dòng đánh dấu mơ hồ. | Sửa `--grep`, `--script` hoặc dòng đánh dấu. |
+| `script_changed` | Script trong danh sách khác nội dung đã duyệt. | Khôi phục tệp, hoặc tải lại với `--force`. |
+| `script_line_endings` | Script trong danh sách chỉ khác ở ký tự xuống dòng CRLF. | Thêm dòng `.gitattributes` ở trên rồi check out lại tệp. |
+| `script_missing` | Thiếu tệp script có trong danh sách. | Tải lại. |
+| `script_unlisted` | Tệp mang dòng đánh dấu script nhưng không có trong danh sách (`scripts verify`, `--scripts`). | Chuyển bản nháp đi nơi khác, hoặc tải script đã duyệt. Xóa tệp của script không còn được duyệt. |
+| `script_unreadable` | Không đọc được thư mục script, hoặc một tệp script không có trong danh sách. | Kiểm tra quyền của thư mục và các tệp. |
+| `script_list_invalid` | Thiếu hoặc hỏng `evidgate-scripts.json`. | Xóa tệp đó rồi tải lại. |
+| `script_limit` | Quá 200 script. | Dùng `--script`, hoặc thu hẹp lựa chọn. |
+| `script_download_invalid` | Bản tải không qua kiểm tra; không ghi gì. | Tải lại; báo lỗi nếu lặp lại. |
+| `script_local_change` | `scripts pull` sẽ ghi đè tệp bạn đã sửa. | Chuyển tệp đi, hoặc dùng `--force`. |
 | `manifest_invalid_local` | Các test được chọn không tạo được manifest, ví dụ test thiếu `evidgate.id`. | Sửa thứ thông báo nêu. |
 | `manifest_plan_invalid` | Kế hoạch thực thi của suite không dùng được. | Kiểm tra suite revision. |
 | `manifest_invalid` | Máy chủ từ chối manifest. | Đọc thông báo. |

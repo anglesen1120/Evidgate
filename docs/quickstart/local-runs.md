@@ -81,7 +81,60 @@ evidgate: run <id> tests=3 passed=2 failed=1 events=21 duplicates=0 artifacts=1 
   result.
 - Exit `3`: the command refused or could not deliver; stderr has `evidgate: error <code>: …`.
 
-A local run sends no commit ref and no release; it is reported as `origin=local`.
+A local run sends no commit ref and no release. The run is created with `origin: local` and, for
+approved scripts (below), with the id and hash of each one that ran. Both are your statement: the
+server stores them and does not verify what ran on your machine.
+
+## Approved scripts
+
+Pull the project's approved Playwright scripts into a directory, with a project API token that
+holds `authoring:read`:
+
+```bash
+EVIDGATE_API_TOKEN=... evidgate scripts pull --out e2e/approved
+```
+
+It writes `<script_id>.spec.ts` for each approved script and the list `evidgate-scripts.json`
+(script id, file name, content hash). Nothing is written when any download fails its checks. A
+file you changed is not overwritten without `--force`; no file is ever deleted, and scripts that
+are no longer approved are dropped from the list and printed. `--script <uuid>` (repeatable) pulls
+only those and keeps the other entries. One directory holds at most 200 scripts. `--out` must be
+an existing directory, not a symlink.
+
+Keep Git from converting line endings, or the hashes stop matching on Windows: put this line in
+`.gitattributes` in that directory.
+
+```text
+*.spec.ts text eol=lf
+```
+
+Check the directory before you use it, for example in CI (no token and no network call; the URL
+and project settings are still read):
+
+```bash
+evidgate scripts verify --dir e2e/approved
+```
+
+It passes, or names each file that is changed, has converted line endings, is missing, or carries
+a script marker without being listed.
+
+`evidgate run` judges each selected spec file against the list in the same directory:
+
+- listed and equal: the run records its id and hash;
+- listed and changed: refused with `script_changed` or `script_line_endings` before Playwright
+  starts;
+- not listed but carrying a marker line (a draft you are working on): it runs, is not recorded,
+  and one line on stderr says so.
+
+For a CI run you create yourself, `runs create` takes the same statement:
+
+```bash
+evidgate runs create --manifest-id <uuid> --manifest-hash sha256:<hex> --origin ci --scripts e2e/approved --idempotency-key "$CI_JOB_ID"
+```
+
+`--scripts` needs `--origin` and pins **every** script of the list, after the same checks as
+`scripts verify`; pass it only when the job runs all of them. Give each CI job its own
+`--idempotency-key`, or runs of the same manifest are one run.
 
 ## What the test process can see
 
@@ -144,6 +197,15 @@ does not run the tests twice. If nothing was recorded yet, the tests run for tha
 | `config_missing` | No Playwright config found. | Run next to the config or pass `--config`. |
 | `playwright_missing` | Playwright or the reporter is missing, or Playwright is older than 1.63.0. | Install or upgrade. |
 | `script_not_selected` | No test matches, a script id matches no file, or markers are ambiguous. | Fix `--grep`, `--script` or the marker. |
+| `script_changed` | A listed script differs from its approved text. | Restore the file, or pull again with `--force`. |
+| `script_line_endings` | A listed script differs only by CRLF line endings. | Add the `.gitattributes` line above and check the file out again. |
+| `script_missing` | A listed script file is not there. | Pull again. |
+| `script_unlisted` | A file carries a script marker and is not in the list (`scripts verify`, `--scripts`). | Move a draft elsewhere or pull the approved script. Delete the file of a script that is no longer approved. |
+| `script_unreadable` | The script directory, or a script file not in the list, cannot be read. | Check the permissions of the directory and its files. |
+| `script_list_invalid` | `evidgate-scripts.json` is missing or damaged. | Delete it and pull again. |
+| `script_limit` | More than 200 scripts. | Use `--script`, or narrow the selection. |
+| `script_download_invalid` | A downloaded script failed its checks; nothing was written. | Pull again; report it if it repeats. |
+| `script_local_change` | `scripts pull` would overwrite a file you changed. | Move it aside, or use `--force`. |
 | `manifest_invalid_local` | The selected tests cannot form a manifest, for example a test without `evidgate.id`. | Fix what the message names. |
 | `manifest_plan_invalid` | The suite's execution plan is unusable. | Check the suite revision. |
 | `manifest_invalid` | The server refused the manifest. | Read the message. |

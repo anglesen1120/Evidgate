@@ -67,8 +67,9 @@ public sealed record ScriptRegistration(Guid Org, Guid Project, int VersionNo, s
 /// </summary>
 internal static class GeneratedScriptSeed
 {
-    internal static async Task<(ScriptRegistration Registration, IReadOnlyList<Guid> ScriptIds, Guid ApprovableScriptId, string ApprovableContentHash)> SeedAsync(
+    internal static async Task<(ScriptRegistration Registration, IReadOnlyList<Guid> ScriptIds, Guid ApprovableScriptId, string ApprovableContentHash, Guid ApprovedScriptId)> SeedAsync(
         Func<string, JsonObject, HttpStatusCode, Task<JsonElement>> post,
+        Func<Guid, string, Task<JsonElement>> approve,
         Guid org,
         Guid project,
         Guid caseId)
@@ -93,7 +94,12 @@ internal static class GeneratedScriptSeed
         var approvable = await post(route, approvableBody, HttpStatusCode.Created).ConfigureAwait(false);
         var approvableHash = approvableBody["content_hash"]!.GetValue<string>();
 
-        return (registration, ids, approvable.GetProperty("script_id").GetGuid(), approvableHash);
+        var approvedBody = registration.Body(caseId, "// isolation approved\n", bound: true);
+        var approved = await post(route, approvedBody, HttpStatusCode.Created).ConfigureAwait(false);
+        var approvedScript = approved.GetProperty("script_id").GetGuid();
+        await approve(approvedScript, approvedBody["content_hash"]!.GetValue<string>()).ConfigureAwait(false);
+
+        return (registration, ids, approvable.GetProperty("script_id").GetGuid(), approvableHash, approvedScript);
     }
 
     internal static JsonObject ContextBody(Guid caseId) => new()

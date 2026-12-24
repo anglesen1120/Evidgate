@@ -22,8 +22,12 @@
 // a 429 or a 5xx is retried a bounded number of times by `callApi` with the same key and
 // body unless the error envelope says `retryable: false`, and every other 4xx is final.
 import { createHash } from 'node:crypto';
-
-import { createRun, type CreateRunRequest, type RunRefRequest } from '@evidgate/sdk';
+import {
+  createRun,
+  type CreateRunRequest,
+  type RunRefRequest,
+  type ScriptRevisionPin,
+} from '@evidgate/sdk';
 
 import type { ExchangeDeps } from '../auth/exchange.js';
 import { getToken } from '../auth/getToken.js';
@@ -35,11 +39,10 @@ import { createApiClient } from '../client.js';
 import { CliError } from '../errors.js';
 import { ExitCode } from '../exitCodes.js';
 import { serverErrorFromResponse, transportError } from '../serverError.js';
+import { checkScriptsDir, toPins } from '../scripts/scriptCheck.js';
 import { writePrivateFileAtomic } from '../writePrivateFile.js';
-
 import { flagValue, requiredFlag } from './eventsSendArgs.js';
-
-import type { CommandDefinition } from './index.js';
+import type { CommandDefinition, ParsedValues } from './index.js';
 
 /**
  * The usage-error hint `main.ts` attaches to its parse-level usage errors (`helpHint`
@@ -92,7 +95,14 @@ export interface RunIdempotencyKeyInput {
   readonly release?: string | null | undefined;
   /** The raw `--ci-ref`, or `null`/absent when the flag is absent (same null rule). */
   readonly ciRef?: string | null | undefined;
+  /** The `--origin` value; absent makes the pre-image the one older invocations had. */
+  readonly origin?: RunOrigin | undefined;
+  /** The pins of `--scripts`, in script id order; read only when `origin` is given. */
+  readonly pins?: readonly ScriptRevisionPin[] | undefined;
 }
+
+/** What the caller declares a run is; never verified by the server. */
+export type RunOrigin = 'ci' | 'local';
 
 /**
  * The derived `Idempotency-Key`: the lowercase hex SHA-256 of the UTF-8 JSON array
@@ -106,14 +116,20 @@ export interface RunIdempotencyKeyInput {
  * feeds no secret is not sensitive; it is still never printed.
  */
 export function deriveRunIdempotencyKey(input: RunIdempotencyKeyInput): string {
-  const preImage = JSON.stringify([
+  const preImage: unknown[] = [
     runKeyVersion,
     input.manifestHash,
     input.manifestId,
     input.release ?? null,
     input.ciRef ?? null,
-  ]);
-  return createHash('sha256').update(preImage, 'utf8').digest('hex');
+  ];
+  if (input.origin !== undefined) {
+    preImage.push(
+      input.origin,
+      (input.pins ?? []).map((pin) => [pin.script_id, pin.content_hash]),
+    );
+  }
+  return createHash('sha256').update(JSON.stringify(preImage), 'utf8').digest('hex');
 }
 
 export const runsCreateCommand: CommandDefinition = {
@@ -131,50 +147,34 @@ export const runsCreateCommand: CommandDefinition = {
     'ci-ref': { type: 'string', multiple: true },
     'idempotency-key': { type: 'string', multiple: true },
     'capture-config-out': { type: 'string', multiple: true },
+    origin: { type: 'string', multiple: true },
+    scripts: { type: 'string', multiple: true },
   },
   run: async ({ config, io, values, deps }) => {
     // Flags first, token second: an invalid flag must not reach the network, and a
     // repeated flag (an array of two or more entries from `parseArgs`) is refused
     // rather than silently taking the last value.
-    const manifestId = requiredFlag(values, 'manifest-id');
-    if (!uuidPattern.test(manifestId)) {
-      throw usageError('--manifest-id must be a UUID');
-    }
-    const manifestHash = requiredFlag(values, 'manifest-hash');
-    if (!manifestHashPattern.test(manifestHash)) {
-      throw usageError('--manifest-hash must be sha256:<64 lowercase hex>');
-    }
-    const rawRelease = flagValue(values, 'release');
-    const release = rawRelease === undefined ? undefined : rawRelease.trim();
-    if (
-      release !== undefined &&
-      (release.length === 0 || codePointLength(release) > maxReleaseLength)
-    ) {
-      throw usageError(`--release must be 1..${maxReleaseLength} characters`);
-    }
-    const ciRef = flagValue(values, 'ci-ref');
-    const ref = ciRef === undefined ? undefined : parseCiRef(ciRef);
-    const rawKey = flagValue(values, 'idempotency-key');
-    if (rawKey !== undefined && !idempotencyKeyPattern.test(rawKey)) {
-      throw usageError(
-        `--idempotency-key must be 1..${maxIdempotencyKeyLength} printable ASCII characters`,
-      );
-    }
+    const flags = readCreateFlags(values);
+    const { manifestId, manifestHash, rawKey, captureConfigOut, origin, scriptDirectory } = flags;
+    const pins = scriptDirectory === undefined ? undefined : await readScriptPins(scriptDirectory);
     const idempotencyKey =
-      rawKey ?? deriveRunIdempotencyKey({ manifestId, manifestHash, release, ciRef });
-    const captureConfigOut = flagValue(values, 'capture-config-out');
-    if (
-      captureConfigOut !== undefined &&
-      (captureConfigOut.length === 0 || /[\p{Cc}\p{Cf}]/u.test(captureConfigOut))
-    ) {
-      throw usageError('--capture-config-out must be a non-empty path');
-    }
+      rawKey ??
+      deriveRunIdempotencyKey({
+        manifestId,
+        manifestHash,
+        release: flags.release,
+        ciRef: flags.ciRef,
+        origin,
+        pins,
+      });
 
     const { token } = await getToken(config, deps);
     const body: CreateRunRequest = {
       manifest_id: manifestId,
-      ...(release === undefined ? {} : { release }),
-      ...(ref === undefined ? {} : { ref }),
+      ...(flags.release === undefined ? {} : { release: flags.release }),
+      ...(flags.ref === undefined ? {} : { ref: flags.ref }),
+      ...(origin === undefined ? {} : { origin }),
+      ...(pins === undefined || pins.length === 0 ? {} : { script_revisions: pins }),
     };
     const created = await requestRun(config, token, body, idempotencyKey, deps);
     if (config.json) {
@@ -194,6 +194,69 @@ export const runsCreateCommand: CommandDefinition = {
     return ExitCode.Ok;
   },
 };
+
+interface CreateFlags {
+  readonly manifestId: string;
+  readonly manifestHash: string;
+  readonly release: string | undefined;
+  readonly ciRef: string | undefined;
+  readonly ref: RunRefRequest | undefined;
+  readonly rawKey: string | undefined;
+  readonly captureConfigOut: string | undefined;
+  readonly origin: RunOrigin | undefined;
+  readonly scriptDirectory: string | undefined;
+}
+
+/** Every flag check of `runs create`, in the documented order and before any token work. */
+function readCreateFlags(values: ParsedValues): CreateFlags {
+  const manifestId = requiredFlag(values, 'manifest-id');
+  if (!uuidPattern.test(manifestId)) {
+    throw usageError('--manifest-id must be a UUID');
+  }
+  const manifestHash = requiredFlag(values, 'manifest-hash');
+  if (!manifestHashPattern.test(manifestHash)) {
+    throw usageError('--manifest-hash must be sha256:<64 lowercase hex>');
+  }
+  const rawRelease = flagValue(values, 'release');
+  const release = rawRelease === undefined ? undefined : rawRelease.trim();
+  if (
+    release !== undefined &&
+    (release.length === 0 || codePointLength(release) > maxReleaseLength)
+  ) {
+    throw usageError(`--release must be 1..${maxReleaseLength} characters`);
+  }
+  const ciRef = flagValue(values, 'ci-ref');
+  const ref = ciRef === undefined ? undefined : parseCiRef(ciRef);
+  const rawKey = flagValue(values, 'idempotency-key');
+  if (rawKey !== undefined && !idempotencyKeyPattern.test(rawKey)) {
+    throw usageError(
+      `--idempotency-key must be 1..${maxIdempotencyKeyLength} printable ASCII characters`,
+    );
+  }
+  const origin = parseOrigin(flagValue(values, 'origin'));
+  const scriptDirectory = flagValue(values, 'scripts');
+  if (scriptDirectory !== undefined && origin === undefined) {
+    throw usageError('--scripts requires --origin');
+  }
+  const captureConfigOut = flagValue(values, 'capture-config-out');
+  if (
+    captureConfigOut !== undefined &&
+    (captureConfigOut.length === 0 || /[\p{Cc}\p{Cf}]/u.test(captureConfigOut))
+  ) {
+    throw usageError('--capture-config-out must be a non-empty path');
+  }
+  return {
+    manifestId,
+    manifestHash,
+    release,
+    ciRef,
+    ref,
+    rawKey,
+    captureConfigOut,
+    origin,
+    scriptDirectory,
+  };
+}
 
 /** `POST /v1/projects/{p}/runs`; `data` is the raw 201 body, for its capture configuration. */
 export async function requestRun(
@@ -242,6 +305,20 @@ export async function requestRun(
 
 function usageError(message: string): CliError {
   return new CliError(message, { code: 'usage', hint: helpHint });
+}
+
+function parseOrigin(value: string | undefined): RunOrigin | undefined {
+  if (value === undefined) return undefined;
+  if (value === 'ci' || value === 'local') return value;
+  throw usageError('--origin must be ci or local');
+}
+
+/** Checks the `--scripts` directory against its list; a refusal exits 3 before any request. */
+async function readScriptPins(directory: string): Promise<ScriptRevisionPin[]> {
+  if (directory.length === 0 || /[\p{Cc}\p{Cf}]/u.test(directory)) {
+    throw usageError('--scripts must be a non-empty directory path');
+  }
+  return toPins(await checkScriptsDir(directory));
 }
 
 /**

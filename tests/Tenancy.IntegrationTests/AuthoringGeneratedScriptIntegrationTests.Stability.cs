@@ -13,7 +13,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         await using var world = await StartStabilityWorldAsync(reader);
         var script = await SeedStabilityScriptAsync(world, "twice");
         await SetScriptStateAsync(world, script.ScriptId, "active");
-        _ = await QueueRunAsync(world, script, reader, passedFirst: 0);
+        var run = await QueueRunAsync(world, script, reader, passedFirst: 0);
 
         var first = (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull();
         first.PreviousState.ShouldBe("active");
@@ -32,6 +32,12 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         second.PreviousVersion.ShouldBe(3);
         second.Version.ShouldBe(3);
         second.Projected.ShouldBe(0);
+
+        // The same evidence revision queued again writes no second row and moves nothing.
+        await SeedPendingAsync(world, script.ScriptId, run);
+        var third = (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull();
+        third.State.ShouldBe("flaky");
+        third.Version.ShouldBe(3);
 
         (await StabilityEvidenceCountAsync(world, script.ScriptId)).ShouldBe(1);
         (await StabilityPendingCountAsync(world, script.ScriptId)).ShouldBe(0);

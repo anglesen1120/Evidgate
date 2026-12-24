@@ -15,6 +15,7 @@ import { buildChildEnv } from './childEnv.js';
 import { runChild } from './childProcess.js';
 import { childSettings } from './openRun.js';
 import { writeReporterShim } from './reporterShim.js';
+import { requireSentPins } from './runPins.js';
 
 import type { AttachmentUploader } from '../attachmentUpload.js';
 import type { ChildRunResult } from './childProcess.js';
@@ -140,6 +141,7 @@ export async function executeRun(job: RunJob, opened: OpenedRun): Promise<void> 
   const directory = await mkdtemp(join(tmpdir(), 'evidgate-run-'));
   try {
     const shim = await writeReporterShim(directory, opened.install.reporterPath);
+    await requireSentPins(opened.selection.files, opened.selection.rootDir, opened.pins);
     const result = await spawnTests(job, opened, shim);
     await checkRecorded(job, runId, result);
   } finally {

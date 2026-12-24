@@ -167,11 +167,15 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
     ];
 
     private static async Task<RegisteredScript> RegisterBoundScriptAsync(
-        World world, Guid caseId, string suffix, string locatorName = "Save")
+        World world,
+        Guid caseId,
+        string suffix,
+        string locatorName = "Save",
+        string environmentRevision = EnvironmentRevision)
     {
         var body = Body + "// " + suffix + "\n";
         var request = RegisterBody(
-            world, caseId, EnvironmentRevision, null, null, body: body, stepsOverride: AllBoundSteps(locatorName));
+            world, caseId, environmentRevision, null, null, body: body, stepsOverride: AllBoundSteps(locatorName));
         var created = await world.Client.SendAsync(HttpMethod.Post, world.Scripts, world.As, request, NewKey());
         created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
         var scriptId = created.Id("script_id");

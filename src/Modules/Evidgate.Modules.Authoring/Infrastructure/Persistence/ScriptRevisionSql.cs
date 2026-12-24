@@ -57,6 +57,23 @@ internal static class ScriptRevisionSql
         returning id, approved_at
         """;
 
+    /// <summary>
+    /// The approved text of one script in one statement, so an absent id, another project's or organization's id, a
+    /// retired script and a draft without a revision all return no row and cannot be told apart.
+    /// </summary>
+    internal const string ApprovedRevisionContent = """
+        select r.content_hash, r.approved_at, r.content
+          from public.generated_script g
+          join public.script_revision r
+            on r.org_id = g.org_id
+           and r.project_id = g.project_id
+           and r.script_id = g.id
+         where g.org_id = @org_id
+           and g.project_id = @project_id
+           and g.id = @script_id
+           and g.state <> 'retired'
+        """;
+
     /// <summary>The revision of a script, if one was approved.</summary>
     internal const string RevisionByScript = """
         select r.id as revision_id, r.script_id, r.content_hash, r.lint_state, r.approved_by, r.approved_at,
@@ -93,6 +110,16 @@ internal sealed class ScriptApprovalRow
     public int NotApplicableCount { get; set; }
 
     public int Version { get; set; }
+}
+
+/// <summary>The approved revision text of one script.</summary>
+internal sealed class ApprovedRevisionContentRow
+{
+    public string ContentHash { get; set; } = string.Empty;
+
+    public DateTimeOffset ApprovedAt { get; set; }
+
+    public string Content { get; set; } = string.Empty;
 }
 
 /// <summary>The id and approval time of the revision row an insert stored.</summary>

@@ -22,6 +22,8 @@ import { quickstartCommand } from './quickstart.js';
 import { runCommand } from './run.js';
 import { runsCreateCommand } from './runsCreate.js';
 import { runsFinalizeCommand } from './runsFinalize.js';
+import { scriptsPullCommand } from './scriptsPull.js';
+import { scriptsVerifyCommand } from './scriptsVerify.js';
 
 /** Values `node:util` `parseArgs` returns for the merged global + command options. */
 export type ParsedValues = Record<string, string | boolean | Array<string | boolean> | undefined>;
@@ -85,6 +87,9 @@ export const commandRegistry: Readonly<Record<string, CommandDefinition>> = {
   [generateCommand.name]: generateCommand,
   // `catalog push` registers customer-owned tests and suites from CI.
   [catalogPushCommand.name]: catalogPushCommand,
+  // `scripts pull` downloads the approved scripts and their list; `scripts verify` checks them.
+  [scriptsPullCommand.name]: scriptsPullCommand,
+  [scriptsVerifyCommand.name]: scriptsVerifyCommand,
 };
 
 export interface ResolvedCommand {
