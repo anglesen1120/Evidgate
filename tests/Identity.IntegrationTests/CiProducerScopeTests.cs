@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
-using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.Testing;
 using Shouldly;
 using Xunit;
@@ -400,9 +399,7 @@ public sealed class CiProducerScopeTests(DatabaseFixture fixture) : CatalogueTes
         // S1: a default token carries the ci_producer set minus case:write and suite:write, which are opt-in.
         CiProducerJwtFactory.PermissionClaim(jwt)
             .OrderBy(code => code, StringComparer.Ordinal)
-            .ShouldBe(matrix.PermissionsOf("ci_producer")
-                .Where(code => code is not (Permissions.Case.Write or Permissions.Suite.Write))
-                .OrderBy(code => code, StringComparer.Ordinal));
+            .ShouldBe(matrix.PermissionsOf("ci_producer").Except(["case:write", "suite:write"]));
 
         // The minted token calling membership:write is 403 forbidden.
         using var denied = await RouteProbe.SendAsync(
