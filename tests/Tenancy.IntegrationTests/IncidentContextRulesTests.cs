@@ -116,13 +116,13 @@ public sealed class IncidentContextRulesTests
                 [new(Guid.CreateVersion7(), "trace", "ready", 1, null, Hash('3'), now)], attempt, 1)
             .Missing.ShouldContain("trace_late");
         IncidentContextSelection.Select(
-                [new(Guid.CreateVersion7(), "trace", "uploaded", 1, null, Hash('3'), now)], attempt, 1)
+                [new(Guid.CreateVersion7(), "trace", "uploaded", 1, attempt, Hash('3'), now)], attempt, 1)
             .Missing.ShouldContain("trace_pending");
         IncidentContextSelection.Select(
-                [new(Guid.CreateVersion7(), "trace", "rejected", 1, null, Hash('3'), now)], attempt, 1)
+                [new(Guid.CreateVersion7(), "trace", "rejected", 1, attempt, Hash('3'), now)], attempt, 1)
             .Missing.ShouldContain("trace_rejected");
         IncidentContextSelection.Select(
-                [new(Guid.CreateVersion7(), "trace", "deleted", 1, null, Hash('3'), now)], attempt, 1)
+                [new(Guid.CreateVersion7(), "trace", "deleted", 1, attempt, Hash('3'), now)], attempt, 1)
             .Missing.ShouldContain("trace_deleted");
         IncidentContextSelection.Select(
                 [new(Guid.CreateVersion7(), "dom_snapshot", "ready", 2, otherAttempt, Hash('3'), now)], attempt, 1)

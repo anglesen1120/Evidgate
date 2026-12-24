@@ -68,9 +68,9 @@ public sealed partial class IncidentRecordingTests
         var linked = await SeedArtifactAsync(
             world, world.Org, world.Project, executions[0].ExecutionKey, 1, attempts[0], "trace", "ready");
         await SeedArtifactAsync(
-            world, world.Org, world.Project, executions[1].ExecutionKey, 1, null, "trace", "uploaded");
+            world, world.Org, world.Project, executions[1].ExecutionKey, 1, attempts[1], "trace", "uploaded");
         await SeedArtifactAsync(
-            world, world.Org, world.Project, executions[2].ExecutionKey, 1, null, "trace", "rejected");
+            world, world.Org, world.Project, executions[2].ExecutionKey, 1, attempts[2], "trace", "rejected");
         await SeedArtifactAsync(
             world, world.Org, world.Project, executions[3].ExecutionKey, 2, null, "trace", "ready");
         await SeedArtifactAsync(
