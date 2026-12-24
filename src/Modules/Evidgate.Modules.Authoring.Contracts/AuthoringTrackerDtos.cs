@@ -146,3 +146,25 @@ public sealed record TrackerIssueOperationDto(
     string? IssueKey,
     Guid? TrackerItemId,
     DateTimeOffset ReservedAt);
+
+/// <summary>What creating an issue answers: the filing, and whether it existed before this request reserved one.</summary>
+/// <param name="Id">The filing.</param>
+/// <param name="ConnectionId">The connection it files into.</param>
+/// <param name="State">One of <c>reserved</c>, <c>created</c>, <c>linked</c>, <c>link_failed</c>, <c>unknown</c>, <c>refused</c>.</param>
+/// <param name="RefusalReason">Why a refused filing sent or created nothing; null otherwise.</param>
+/// <param name="IssueKey">The tracker's issue key once it is known.</param>
+/// <param name="TrackerItemId">The stored bug item once the issue is known.</param>
+/// <param name="ReservedAt">When the filing was reserved.</param>
+/// <param name="AlreadyFiled">
+/// True when the filing for this connection and source already existed before this request: the request only continued
+/// it. False for the request that reserved it.
+/// </param>
+public sealed record TrackerIssueCreateResponse(
+    Guid Id,
+    Guid ConnectionId,
+    string State,
+    string? RefusalReason,
+    string? IssueKey,
+    Guid? TrackerItemId,
+    DateTimeOffset ReservedAt,
+    bool AlreadyFiled);

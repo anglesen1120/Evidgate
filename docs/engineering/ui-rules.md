@@ -236,6 +236,7 @@ Search here before writing UI. Paths are under `apps/web/src/app/`; test hosts a
 | Independent dashboard widgets, KPIs, decision bars, bounded meters and activity details | `app-dashboard-widget`, `app-dashboard-kpi`, `app-decision-trend`, `app-dashboard-meter`, `app-dashboard-activity` | `shared/ui/dashboard/` |
 | Compact list filters with an inline search, optional chips and a secondary filter popover | `app-filter-toolbar`, `hlm-popover` | `shared/ui/forms/`, `ui/popover/` |
 | Desktop-only mutation on a narrow viewport | `[appDesktopMutation]`, `app-desktop-required-notice` | `shared/ui/narrow/` |
+| Filing a failed result as a tracker issue (a store-injecting dialog and entry: they read `FilingAvailabilityStore`, which the hosting page provides) | `FilingDialog` with `openFilingDialog`, `app-filing-entry`, `app-manual-result-filing`, `app-attempt-filing` | `shared/tracker-filing/` |
 | One-time credential or value reveal with copy and dismiss | `app-connect-step-reveal` | `shared/ui/reveal/` |
 | Advisory field or filter help beside its label | `app-field-hint` | `shared/ui/forms/` |
 | Field feedback, form error summary, required-field note and marker | `app-field-feedback`, `app-form-error-summary`, `app-form-required-note`, `app-field-requirement` | `shared/forms/` |

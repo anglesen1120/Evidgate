@@ -194,6 +194,9 @@ describe('onboarding tracker step', () => {
   it('keeps the CI section collapsed until opened', async () => {
     mount();
     await answer([]);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('#onboarding-ci-title')?.tagName,
+    ).toBe('H3');
     const toggle = await (await harness()).ciToggle();
     expect(await toggle.getAttribute('aria-expanded')).toBe('false');
     expect(fixture.componentInstance.ciOpen()).toBe(false);

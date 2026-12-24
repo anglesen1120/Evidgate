@@ -312,15 +312,15 @@ describe('ConnectCiPage', () => {
       expect(error?.querySelector('[data-testid="error-request-id"]')?.textContent).toContain(
         'request-1',
       );
-      // The step shell owns the h2; the page's refusal heading sits below it and the pattern's
-      // title one level below that, outside every alert so it can take focus.
-      const pageHeading = error?.querySelector('h3.connect__failure-heading');
+      // The tracker step's CI panel owns the h3; the page's refusal heading sits below it and
+      // the pattern's title one level below that, outside every alert so it can take focus.
+      const pageHeading = error?.querySelector('h4.connect__failure-heading');
       expect(pageHeading).not.toBeNull();
       // The heading renders the class field's copy, never the template ref it is bound to.
       expect(pageHeading?.textContent?.trim()).toBe('The connection was not saved');
       expect(pageHeading?.closest('[role="alert"]')).toBeNull();
-      expect(error?.querySelector('h4.state-panel__title')).not.toBeNull();
-      expect(error?.querySelector('h2')).toBeNull();
+      expect(error?.querySelector('h5.state-panel__title')).not.toBeNull();
+      expect(error?.querySelector('h2, h3')).toBeNull();
       expect(error?.textContent).toContain('Token name: Exact field reason.');
       expect(error?.textContent).not.toContain('/name');
       expect(error?.textContent).toContain('Exact field reason.');

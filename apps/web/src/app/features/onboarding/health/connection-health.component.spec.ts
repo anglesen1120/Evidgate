@@ -54,7 +54,7 @@ describe.each(['en-US', 'vi'])('ConnectionHealthComponent (%s)', (locale) => {
   it('keeps the empty health card named, read-only and free of assertive announcements', () => {
     const panel = root.querySelector('section');
     expect(panel?.getAttribute('data-slot')).toBe('card');
-    expect(panel?.getAttribute('aria-labelledby')).toBe(root.querySelector('h3')?.id);
+    expect(panel?.getAttribute('aria-labelledby')).toBe(root.querySelector('h4')?.id);
     expect(root.textContent).toContain('No connection credentials are recorded.');
     expect(root.querySelector('button, a, [tabindex], [role="alert"]')).toBeNull();
   });
@@ -99,12 +99,12 @@ describe.each(['en-US', 'vi'])('ConnectionHealthComponent (%s)', (locale) => {
     expect(row.textContent).toContain('Not usable: the token has been revoked.');
   });
 
-  it('uses an h3 within a named section', () => {
+  it('uses an h4 within a named section', () => {
     const section = root.querySelector('section')!;
-    const heading = root.querySelector('h3')!;
+    const heading = root.querySelector('h4')!;
     expect(section.getAttribute('aria-labelledby')).toBe(heading.id);
     expect(heading.textContent).toBe('Connection health');
-    expect(root.querySelector('h1, h2, h4')).toBeNull();
+    expect(root.querySelector('h1, h2, h3')).toBeNull();
   });
 
   it('says not recorded without claiming no ingest occurred', async () => {

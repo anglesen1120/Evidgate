@@ -140,7 +140,18 @@
                 [downloadStarted]="files.downloadStarted()"
                 (download)="files.download($event)"
                 (refresh)="store.refreshCase()"
-              />
+              >
+                @if (filing.permitted()) {
+                  <app-manual-result-filing
+                    [resultId]="
+                      current.latestResult?.status === 'failed'
+                        ? current.latestResult.result_id
+                        : null
+                    "
+                    (refresh)="store.refreshCase()"
+                  />
+                }
+              </app-manual-run-latest-result>
               @if (store.canWrite()) {
                 @if (store.activeDraft(); as draft) {
                   <app-manual-run-record-panel

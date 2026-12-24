@@ -77,6 +77,7 @@ describe('ConnectCiPage Helm controls', () => {
     const panel = requiredElement<HTMLElement>(root, '[data-testid="connect-token-panel"]');
     expect(panel.getAttribute('data-slot')).toBe('card');
     expect(panel.getAttribute('aria-labelledby')).toBe('connect-token-heading');
+    expect(requiredElement(root, '#connect-token-heading').tagName).toBe('H4');
     const table = requiredElement<HTMLTableElement>(panel, 'table');
     expect(requiredElement(table, 'caption').textContent).toContain('Ingest tokens');
     expect(table.querySelectorAll('tbody > tr')).toHaveLength(1);

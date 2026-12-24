@@ -1,6 +1,8 @@
 // Validation of a tracker import or preview body against the connection's offered resources and
 // the fixture's cursor shape. The same checks answer both routes, as the contract says they do.
 import type { ErrorEnvelopeDetail, TrackerConnectionDto } from '@evidgate/sdk';
+import type { FixtureEntry } from './fixture-catalog';
+import { failureEntry, invalidEntry } from './fixture-tracker-state';
 
 export interface TrackerImportBody {
   readonly resourceId: string;
@@ -91,4 +93,34 @@ export function cursorIndex(cursor: string | null, length: number): number {
   const match = /^[a-z]+:(\d+)$/.exec(cursor);
   const index = match?.[1] === undefined ? -1 : Number(match[1]);
   return Number.isInteger(index) && index >= 0 && index < Math.max(length, 1) ? index : -1;
+}
+
+/** Refusals the import and preview bodies carry by variant token (not-offered, filter, cursor). */
+export function bodyRefusal(
+  operation: string,
+  variant: string,
+  request: { headers: { get(name: string): string | null } },
+): FixtureEntry | undefined {
+  if (variant === 'not-offered')
+    return invalidEntry(operation, request, '/resource_id', 'not_offered');
+  if (variant === 'invalid-filter')
+    return invalidEntry(operation, request, '/query', 'invalid_filter');
+  if (variant === 'invalid-cursor')
+    return invalidEntry(operation, request, 'cursor', 'invalid_cursor');
+  return undefined;
+}
+
+/** A body validation failure: 413 for the size cap, 422 request_invalid with the details otherwise. */
+export function bodyFailure(
+  operation: string,
+  request: { headers: { get(name: string): string | null } },
+  status: number,
+  details: readonly { path?: string; reason: string }[],
+): FixtureEntry {
+  if (status === 413) return failureEntry(operation, request, 413, 'payload_too_large');
+  const normalized = details.map((detail) => ({
+    ...(detail.path === undefined ? {} : { path: detail.path }),
+    reason: detail.reason,
+  }));
+  return failureEntry(operation, request, status, 'request_invalid', normalized);
 }

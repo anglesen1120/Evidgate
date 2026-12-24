@@ -28,6 +28,13 @@ import {
 import { isApiRequestError } from '../../core/http/api-error';
 import { createIntent, type Intent } from '../../core/http/intent';
 import { createRetryAfterWait } from '../../core/http/retry';
+import {
+  connectionStateOf,
+  consentNoticeStale,
+  consentVariant,
+  type ConsentOutcome,
+  type ConsentVariant,
+} from './tracker-consent-return';
 import { SessionStore } from '../../core/session/session.store';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
 import {
@@ -53,14 +60,17 @@ export const TRACKER_NAVIGATE = new InjectionToken<(url: string) => void>(
   },
 );
 
-type ConsentOutcome = 'connected' | 'cancelled' | 'failed';
 const CONSENT_OUTCOMES: readonly ConsentOutcome[] = ['connected', 'cancelled', 'failed'];
 
 export interface TrackerConsentNotice {
   readonly projectId: string;
   readonly provider: TrackerProviderId;
-  /** `unconfirmed`: the redirect said connected but the server's list does not. */
-  readonly variant: ConsentOutcome | 'unconfirmed';
+  /**
+   * `unconfirmed`: the redirect said connected but the server's list does not.
+   * `write_enabled`: the return turned issue creation on (an active connection now holds it).
+   * `write_unchanged`: a cancelled or failed write consent; reading still works.
+   */
+  readonly variant: ConsentVariant;
 }
 
 export type TrackerCardFailure =
@@ -150,8 +160,7 @@ function settleConsent(
     return;
   }
   const { provider, outcome } = pending;
-  const active = items.some((item) => item.provider === provider && item.state === 'active');
-  const variant = outcome === 'connected' && !active ? 'unconfirmed' : outcome;
+  const variant = consentVariant(outcome, connectionStateOf(items, provider));
   const text = TRACKER_CONSENT_COPY[variant].title(TRACKER_PROVIDER_NAMES[provider]);
   patchState(store, {
     pendingConsent: null,
@@ -289,12 +298,13 @@ export const TrackerConnectionsStore = signalStore(
       notice: computed(() => {
         const arrival = store.arrival();
         if (!arrival || arrival.projectId !== store.projectId()) return null;
-        // A success notice must not outlive the connection it announced.
-        const stale =
-          arrival.variant === 'connected' &&
-          !cards().some(
-            (card) => card.provider === arrival.provider && card.connection?.state === 'active',
-          );
+        // A success notice must not outlive what the connection announced.
+        const card = cards().find((item) => item.provider === arrival.provider);
+        const connection = card?.connection ?? null;
+        const stale = consentNoticeStale(arrival.variant, {
+          active: connection?.state === 'active',
+          createIssue: connection?.capabilities.create_issue === true,
+        });
         return stale ? null : arrival;
       }),
       announcement: computed(() => {

@@ -31,7 +31,8 @@ describe('TrackerIntegrationsPage boundaries', () => {
       lists: [[pageConnection('jira_cloud', 'active')]],
     });
 
-    expect(await (await harness.notice())?.text()).toContain('Jira Cloud connection cancelled.');
+    // Cancelled on an active connection is a write consent; the later `connected` is ignored.
+    expect(await (await harness.notice())?.text()).toContain('Jira Cloud: nothing was changed.');
     expect(await (await harness.notice())?.text()).not.toContain('Jira Cloud is connected.');
     expect(await harness.textOf('jira_cloud', '[data-tracker-state]')).toBe('Connected');
     expect(TestBed.inject(Router).url).toBe('/trackers');
