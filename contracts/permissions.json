@@ -219,7 +219,7 @@
       "action": "read",
       "description": "Read agent pool definitions and their capability match (V2, 05.7.3).",
       "sensitive": false,
-      "reserved": true,
+      "reserved": false,
       "tenant_assignable": true,
       "admin": false
     },
@@ -229,7 +229,7 @@
       "action": "write",
       "description": "Create or change an agent pool (V2, 05.7.3).",
       "sensitive": false,
-      "reserved": true,
+      "reserved": false,
       "tenant_assignable": true,
       "admin": false
     },

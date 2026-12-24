@@ -189,7 +189,7 @@ public sealed partial class JobSpecStoreTests
         var spec = JobSpecSamples.Valid(runId, world.SuiteRevision, world.EnvironmentRevision) with
         {
             Repo = "https://github.com/" + Marker + "/checkout",
-            Prepare = [new JobSpecStep<InstallDependenciesParams>("install_dependencies", new InstallDependenciesParams("packages/" + Marker))],
+            Prepare = [new JobSpecStep<InstallDependenciesParams>("install_dependencies", new InstallDependenciesParams("workspace/" + Marker))],
             Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams(["tests/" + Marker + "/login.spec.ts"]))],
             ArtifactPolicy = JobSpecSamples.Valid(runId, world.SuiteRevision, world.EnvironmentRevision).ArtifactPolicy with
             {
