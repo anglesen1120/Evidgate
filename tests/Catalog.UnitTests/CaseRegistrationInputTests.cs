@@ -74,6 +74,14 @@ public sealed class CaseRegistrationInputTests
         read.Error!.Details!.ShouldHaveSingleItem().Reason.ShouldBe("duplicate");
     }
 
+    [Fact]
+    public void Manifest_SlugWithATrailingNewline_Refused()
+    {
+        var read = Manifests.Read($"version: 1\nsuites:\n  - slug: |\n      smoke\n    name: n\n    members:\n      - evidgate.id: {Id}\n");
+
+        read.Error!.Details!.ShouldHaveSingleItem().Path.ShouldEndWith("/suites/0/slug");
+    }
+
     [Theory]
     [InlineData(7, true)]
     [InlineData(64, true)]

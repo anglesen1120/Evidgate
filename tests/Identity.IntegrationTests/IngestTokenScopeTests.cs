@@ -115,10 +115,17 @@ public sealed class IngestTokenScopeTests(DatabaseFixture fixture) : CatalogueTe
         (await TokenCountAsync(org)).ShouldBe(before + 1);
     }
 
+    // Minting a token needs the CI pepper; without it every create is 503 before the scope check.
+    private static readonly IReadOnlyDictionary<string, string?> CiPepper = new Dictionary<string, string?>(StringComparer.Ordinal)
+    {
+        ["EVIDGATE:Ci:Pepper"] = CiKeyMaterial.Create().Pepper,
+        ["EVIDGATE:Ci:PepperVersion"] = "2",
+    };
+
     private IdentityApiFactory Host(Guid org, Guid project, Guid userId) =>
         IdentityApiFactory.Start(
             Fixture,
-            new IdentityHostSetup(org, ProjectId: project, Principal: RequestPrincipal.Member(userId)));
+            new IdentityHostSetup(org, ProjectId: project, Principal: RequestPrincipal.Member(userId), Configuration: CiPepper));
 
     /// <summary>
     /// An active member holding <c>viewer</c> plus an org-scoped custom role with

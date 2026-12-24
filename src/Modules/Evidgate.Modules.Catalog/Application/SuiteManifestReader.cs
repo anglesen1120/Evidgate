@@ -2,6 +2,7 @@ using System.Text.Json;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Catalog.Domain;
 
 namespace Evidgate.Modules.Catalog.Application;
@@ -76,6 +77,12 @@ internal sealed class SuiteManifestReader(Lazy<ContractSchemaSet> schemaSet)
             if (read is null)
             {
                 return Refused(at, "invalid_value", "a suite name or an evidgate.id is not usable");
+            }
+
+            // The schema's `$` also matches before a final newline, which the database check then refuses.
+            if (!AsciiShape.IsMatch(read.Slug, 2, 63, AsciiShape.LowerAlnum, AsciiShape.LowerAlnumDash, AsciiShape.LowerAlnum))
+            {
+                return Refused(at + "/slug", "invalid_format", "a suite slug is lower-case letters, digits and inner hyphens");
             }
 
             if (!slugs.Add(read.Slug))

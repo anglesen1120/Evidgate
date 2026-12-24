@@ -143,6 +143,34 @@ describe('CatalogPush_IgnoresNonTestFiles', () => {
     expect(result.stderr).toContain('catalog_tree_refused');
   });
 
+  it('reads backslash escapes the way git does, so an escaped name stays ignored', async () => {
+    const root = await repo({
+      '.gitignore': '\\[id\\].test.ts\nprivate\\ tests/\n\\#notes.test.ts\nlast\\ \n',
+      '[id].test.ts': marker,
+      'i.test.ts': marker,
+      'private tests/secret.test.ts': marker,
+      '#notes.test.ts': marker,
+      'last /trailing.test.ts': marker,
+    });
+    const result = await runCli(['catalog', 'push', '--root', root, '--dry-run'], bareEnv());
+
+    expect(result.exit).toBe(0);
+    expect(result.stdout.split('\n').filter((line) => line.startsWith('file '))).toEqual([
+      expect.stringContaining('file i.test.ts '),
+    ]);
+  });
+
+  it.each(['[[:digit:]].test.ts', '[]a].test.ts', '[\\]].test.ts', 'dangling\\'])(
+    'refuses the tree on the pattern %s rather than guess',
+    async (pattern) => {
+      const root = await repo({ '.gitignore': `${pattern}\n`, 'a.test.ts': marker });
+      const result = await runCli(['catalog', 'push', '--root', root, '--dry-run'], bareEnv());
+
+      expect(result.exit).toBe(3);
+      expect(result.stderr).toContain('catalog_tree_refused');
+    },
+  );
+
   it('is deterministic across repeated dry-runs', async () => {
     const root = await repo({
       'z.test.ts': marker,

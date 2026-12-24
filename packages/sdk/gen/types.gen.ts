@@ -1369,6 +1369,9 @@ export type CaseSyncReport = {
     entries: Array<CaseSyncEntry>;
     registered: number;
     renamed: number;
+    /**
+     * Cases already registered at the same path; new content is counted in `revisions`.
+     */
     unchanged: number;
     conflicts: number;
     warnings: number;

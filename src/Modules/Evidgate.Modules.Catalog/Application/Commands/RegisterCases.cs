@@ -14,6 +14,7 @@ using Evidgate.Modules.Catalog.Domain;
 using FluentValidation;
 using FluentValidation.Results;
 using Mediator;
+using Npgsql;
 
 namespace Evidgate.Modules.Catalog.Application.Commands;
 
@@ -134,9 +135,7 @@ internal sealed class RegisterCasesCommandHandler(
             return Result.Failure<CaseRegistrationReport>(Refusal("empty_tree"));
         }
 
-        var applied = await registrar
-            .ApplyAsync(project, suites.Value!, outcome.Resolved ?? [], AuditActorResolver.From(principal), cancellationToken)
-            .ConfigureAwait(false);
+        var applied = await ApplySuitesAsync(project, suites.Value!, outcome, principal, cancellationToken).ConfigureAwait(false);
         if (!applied.IsSuccess)
         {
             return Result.Failure<CaseRegistrationReport>(applied.Error!);
@@ -153,6 +152,27 @@ internal sealed class RegisterCasesCommandHandler(
             var (framework, language) = SourceKind.Of(file.Path!, file.Content!);
             return new SourceFile(file.Path!, file.Content!, framework, language);
         })];
+
+    // One transaction holds several suite rows, so a save in the app can deadlock with it: retryable, not a fault.
+    private async Task<Result<IReadOnlyList<RegisteredSuite>>> ApplySuitesAsync(
+        Guid project,
+        IReadOnlyList<ManifestSuite> suites,
+        CaseSyncOutcome outcome,
+        IRequestPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await registrar
+                .ApplyAsync(project, suites, outcome.Resolved ?? [], AuditActorResolver.From(principal), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (PostgresException contention)
+            when (contention.SqlState is PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.DeadlockDetected)
+        {
+            return Result.Failure<IReadOnlyList<RegisteredSuite>>(Refusal("sync_busy"));
+        }
+    }
 
     // Declaring suites takes the second permission, checked before anything is read or written.
     private async Task<Result<IReadOnlyList<ManifestSuite>>> DeclaredSuitesAsync(

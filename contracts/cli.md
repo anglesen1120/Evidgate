@@ -2002,7 +2002,9 @@ access to the repository.
   `node_modules` entries. A `.gitignore` in each walked directory adds rules
   scoped to that directory and overrides its parents: comments and blank lines,
   `!` negation, trailing `/` for directory-only rules, leading `/` anchoring,
-  `*`, `?`, `**` and `[...]` classes are supported. An ignored directory is
+  `*`, `?`, `**`, backslash escapes and simple `[...]` classes are supported;
+  a POSIX class (`[[:digit:]]`), an escape inside a class, a class opening with
+  `]` or a trailing lone backslash refuses the tree. An ignored directory is
   not entered, so a negation inside it is never read. `.gitignore` files
   themselves are not selected unless a sidecar lists them.
 - **Local caps and refusals.** Before any token is read, a selected file is

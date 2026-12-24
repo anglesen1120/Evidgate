@@ -1,6 +1,6 @@
 // A small `.gitignore` matcher for `evidgate catalog push` discovery: no dependency beyond
 // Node. Supported: comments, blank lines, `!` negation, trailing `/` (directory only), a
-// leading `/` anchor, `*`, `?`, `**` and `[...]` character classes. Rules are evaluated in
+// leading `/` anchor, `*`, `?`, `**`, `\x` escapes and simple `[...]` character classes. Rules are evaluated in
 // file order and later groups (nested `.gitignore` files) override earlier ones. An ignored
 // directory is never entered, so a negation cannot re-include its descendants.
 
@@ -22,6 +22,11 @@ export interface IgnoreGroup {
 
 function escapeRegexCharacter(character: string): string {
   return /[\\^$.*+?()[\]{}|]/.test(character) ? `\\${character}` : character;
+}
+
+// A pattern this matcher cannot read as git does refuses the tree: guessing could send ignored files.
+function unreadable(): CliError {
+  return new CliError('a .gitignore pattern could not be read', { code: 'catalog_tree_refused' });
 }
 
 /** Translates the glob part of one rule into an anchored regular expression body. */
@@ -55,14 +60,26 @@ function globBody(pattern: string): string {
       index += 1;
       continue;
     }
+    if (character === '\\') {
+      const literal = pattern.charAt(index + 1);
+      if (literal.length === 0) {
+        throw unreadable();
+      }
+      out += escapeRegexCharacter(literal);
+      index += 2;
+      continue;
+    }
     if (character === '[') {
       const close = pattern.indexOf(']', index + 1);
-      if (close > index + 1) {
+      if (close !== -1) {
         const raw = pattern.slice(index + 1, close);
         const negated = raw.startsWith('!') || raw.startsWith('^');
         const body = negated ? raw.slice(1) : raw;
-        const safe = body.replaceAll('\\', '\\\\').replaceAll(']', '\\]');
-        out += `[${negated ? '^' : ''}${safe}]`;
+        // `[]a]`, `[[:digit:]]` and escapes inside a class mean something else to git than here.
+        if (body.length === 0 || body.includes('\\') || body.includes('[:')) {
+          throw unreadable();
+        }
+        out += `[${negated ? '^' : ''}${body}]`;
         index = close + 1;
         continue;
       }
@@ -78,15 +95,13 @@ export function parseGitignore(text: string): readonly IgnoreRule[] {
   const rules: IgnoreRule[] = [];
   for (const rawLine of text.split('\n')) {
     let line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
-    line = line.replace(/[ \t]+$/u, '');
+    line = line.replace(/(?<!\\)[ \t]+$/u, '');
     if (line.length === 0 || line.startsWith('#')) {
       continue;
     }
     let negated = false;
     if (line.startsWith('!')) {
       negated = true;
-      line = line.slice(1);
-    } else if (line.startsWith('\\!') || line.startsWith('\\#')) {
       line = line.slice(1);
     }
     if (line.length === 0) {
@@ -114,12 +129,11 @@ export function parseGitignore(text: string): readonly IgnoreRule[] {
   return rules;
 }
 
-// A pattern this matcher cannot compile refuses the tree: skipping it could send ignored files.
 function compile(body: string): RegExp {
   try {
     return new RegExp(`^${body}$`);
   } catch {
-    throw new CliError('a .gitignore pattern could not be read', { code: 'catalog_tree_refused' });
+    throw unreadable();
   }
 }
 

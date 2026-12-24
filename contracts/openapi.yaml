@@ -17441,7 +17441,9 @@ components:
           description: One row per file with something to say; an unchanged case has none.
         registered: { type: integer }
         renamed: { type: integer }
-        unchanged: { type: integer }
+        unchanged:
+          type: integer
+          description: Cases already registered at the same path; new content is counted in `revisions`.
         conflicts: { type: integer }
         warnings: { type: integer }
         missing: { type: integer }

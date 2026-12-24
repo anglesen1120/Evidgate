@@ -124,7 +124,8 @@ public sealed class CaseRegistrationTests(PostgresTenancyFixture fixture)
             ], [IdA, IdB]);
         changed.Status.ShouldBe(HttpStatusCode.OK, changed.ErrorMessage);
         Cases(changed).GetProperty("revisions").GetInt32().ShouldBe(1);
-        Cases(changed).GetProperty("unchanged").GetInt32().ShouldBe(1);
+        // `unchanged` counts case identity; new content shows up in `revisions`.
+        Cases(changed).GetProperty("unchanged").GetInt32().ShouldBe(2);
         Suite(changed).GetProperty("result").GetString().ShouldBe("updated");
         Suite(changed).GetProperty("revision_no").GetInt32().ShouldBe(2);
         var revision2 = Suite(changed).GetProperty("suite_revision_id").GetGuid();

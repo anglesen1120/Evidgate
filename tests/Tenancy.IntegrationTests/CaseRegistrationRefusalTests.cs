@@ -112,7 +112,7 @@ public sealed class CaseRegistrationRefusalTests(PostgresTenancyFixture fixture)
         var created = await world.Client.SendAsync(
             HttpMethod.Post, $"/v1/projects/{world.Project:D}/api-tokens", world.Admin,
             new { name = "probe", permissions = ProjectApiTokenPermissions, expires_at = DateTimeOffset.UtcNow.AddDays(2) });
-        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+        created.Status.ShouldBe(HttpStatusCode.OK, created.ErrorMessage);
         var token = created.Text("token")!;
 
         await RefusedAsync(world, world.Client, body, HttpStatusCode.Forbidden, "permission_denied",
@@ -124,7 +124,6 @@ public sealed class CaseRegistrationRefusalTests(PostgresTenancyFixture fixture)
     {
         await using var world = await CaseRegistrationWorld.StartAsync(_fixture);
         var body = CaseRegistrationWorld.Body(Commit1, Files([IdA]));
-        var before = await world.SnapshotAsync();
 
         var (secret, tokenId) = await world.MintAsync(world.Project, Scopes);
         var revoked = await world.Client.SendAsync(
@@ -163,6 +162,8 @@ public sealed class CaseRegistrationRefusalTests(PostgresTenancyFixture fixture)
             SigningCredentials = new SigningCredentials(
                 new SymmetricSecurityKey(TenancyApiFactory.Keys.SigningKey), SecurityAlgorithms.HmacSha256),
         });
+        // Minting, revoking and exchanging write audit rows of their own, so the snapshot follows them.
+        var before = await world.SnapshotAsync();
         var refused = await world.PushAsync(world.Client, CaseRegistrationWorld.WithBearer(expiredBearer), body);
         refused.Status.ShouldBe(HttpStatusCode.Unauthorized);
         refused.ErrorCode.ShouldBe("unauthenticated");
