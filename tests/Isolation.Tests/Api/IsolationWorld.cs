@@ -307,6 +307,15 @@ public sealed class IsolationOrg
     /// </summary>
     public required IReadOnlyList<Guid> SupportGrantIds { get; init; }
 
+    /// <summary>The org's one agent pool, parent of <see cref="ServiceIdentityIds"/>.</summary>
+    public required Guid AgentPoolId { get; init; }
+
+    /// <summary>
+    /// Two agent service identities of <see cref="AgentPoolId"/>, owner-seeded so the object-id probes and the list
+    /// walk have real rows. Nothing in this suite revokes one, so the list reads the same rows every run.
+    /// </summary>
+    public required IReadOnlyList<Guid> ServiceIdentityIds { get; init; }
+
     /// <summary>The role ids this org can name: the built-in catalogue (custom roles are off, see <see cref="IsolationWorld.CustomRoleId"/>).</summary>
     public required IReadOnlyDictionary<string, Guid> RoleIds { get; init; }
 
@@ -592,6 +601,7 @@ public sealed class IsolationWorld
             await SeedSecurityEventsAsync(org, projects[0]).ConfigureAwait(false);
             await SeedHealingOptInsAsync(org, admin.UserId).ConfigureAwait(false);
             var supportGrants = await SeedSupportGrantsAsync(org).ConfigureAwait(false);
+            var (agentPool, serviceIdentities) = await SeedServiceIdentitiesAsync(org, admin.MembershipId).ConfigureAwait(false);
 
             return new IsolationOrg
             {
@@ -604,6 +614,8 @@ public sealed class IsolationWorld
                 ExtraGrant = new IsolationRoleGrant(approver.MembershipId, roles["viewer"]),
                 Projects = seeded,
                 SupportGrantIds = supportGrants,
+                AgentPoolId = agentPool,
+                ServiceIdentityIds = serviceIdentities,
                 RoleIds = roles,
             };
         }
@@ -657,6 +669,46 @@ public sealed class IsolationWorld
             }
 
             return grants;
+        }
+
+        /// <summary>One agent pool and two of its service identities, seeded as the owner: no route can create an identity without answering its private key once.</summary>
+        private async Task<(Guid PoolId, IReadOnlyList<Guid> Identities)> SeedServiceIdentitiesAsync(Guid org, Guid createdBy)
+        {
+            var pool = Guid.CreateVersion7();
+            var identities = new List<Guid>();
+
+            await using var connection = await OpenOwnerAsync().ConfigureAwait(false);
+            await using (var insert = new NpgsqlCommand(
+                "insert into public.agent_pool (id, org_id, pool_key, concurrency_cap, capability) values (@id, @org, 'isolation-pool', 1, '{}'::jsonb)",
+                connection))
+            {
+                insert.Parameters.AddWithValue("id", pool);
+                insert.Parameters.AddWithValue("org", org);
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            foreach (var name in new[] { "isolation-probe-one", "isolation-probe-two" })
+            {
+                var id = Guid.CreateVersion7();
+                await using var insert = new NpgsqlCommand(
+                    """
+                    insert into public.service_identity
+                        (id, org_id, pool_id, name, public_key, expires_at, created_at, created_by)
+                    values (@id, @org, @pool, @name, @public_key, now() + interval '30 days', now(), @created_by)
+                    """,
+                    connection);
+                insert.Parameters.AddWithValue("id", id);
+                insert.Parameters.AddWithValue("org", org);
+                insert.Parameters.AddWithValue("pool", pool);
+                insert.Parameters.AddWithValue("name", name);
+                insert.Parameters.AddWithValue("public_key", new byte[91]);
+                insert.Parameters.AddWithValue("created_by", createdBy);
+                await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+                identities.Add(id);
+            }
+
+            return (pool, identities);
         }
 
         /// <summary>Two pending AI opt-in requests, so the list walk at <c>limit=1</c> has a cursor to carry across orgs.</summary>

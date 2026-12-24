@@ -383,6 +383,11 @@ internal sealed partial class TenantRowFactory
             ("public.job_spec", "job_spec_hash") =>
                 "sha256:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
                     + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
+            // service_identity (0194) holds a DER SubjectPublicKeyInfo of exactly 91 bytes and an expiry inside
+            // 8760 hours of creation: the generic 32 bytes and the 400-day timestamp are both refused.
+            ("public.service_identity", "public_key") => new byte[91],
+            ("public.service_identity", "expires_at") => DateTimeOffset.UtcNow.AddDays(30),
+            ("public.agent_token_issue", "expires_at") => DateTimeOffset.UtcNow.AddDays(30),
             _ => (object?)null,
         };
 

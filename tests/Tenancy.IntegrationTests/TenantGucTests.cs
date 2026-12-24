@@ -642,13 +642,35 @@ public sealed partial class TenantGucTests
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId),
             ("project_id", projectId));
+        var poolId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.agent_pool (id, org_id, pool_key, concurrency_cap, capability)
             values (@id, @org_id, 'probe', 1, '{}'::jsonb)
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", poolId),
             ("org_id", orgId));
+        // The agent identity tables (0194): one identity of that pool and one spent assertion id of it, so both
+        // newly discovered tenant tables are populated for the fail-closed-zero read.
+        var serviceIdentityId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.service_identity
+                (id, org_id, pool_id, name, public_key, expires_at, created_by)
+            values (@id, @org_id, @pool_id, 'probe', @public_key, now() + interval '30 days', @created_by)
+            """,
+            ("id", serviceIdentityId),
+            ("org_id", orgId),
+            ("pool_id", poolId),
+            ("public_key", new byte[91]),
+            ("created_by", membershipId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.agent_token_issue (org_id, service_identity_id, assertion_id, expires_at)
+            values (@org_id, @service_identity_id, 'probe-assertion', now() + interval '1 minute')
+            """,
+            ("org_id", orgId),
+            ("service_identity_id", serviceIdentityId));
         var artifactId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """

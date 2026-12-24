@@ -220,19 +220,34 @@ public sealed class EvaluatorTests : CatalogueTestBase
         counting.Statements.ShouldBe(0);
     }
 
-    /// <summary>The evaluator's service ceiling is exactly the union of the catalogue's service roles.</summary>
+    /// <summary>
+    /// The evaluator's service ceiling is exactly the catalogue's <c>ci_producer</c> role, and an agent token's
+    /// claim set is a strict subset of the catalogue's <c>agent</c> role that excludes the two codes only a
+    /// claimed job may hold.
+    /// </summary>
     [Fact]
     public void ServiceRoleCeiling_MatchesTheCatalogue()
     {
         var catalogue = PermissionCatalogueFile.Load().Document;
-        var union = catalogue.Roles
-            .Where(role => role.Kind == "service")
-            .SelectMany(role => role.Permissions)
+        var producer = catalogue.Roles
+            .Single(role => role.Code == "ci_producer")
+            .Permissions
             .Distinct()
             .Order(StringComparer.Ordinal)
             .ToList();
+        var agent = catalogue.Roles
+            .Single(role => role.Code == "agent")
+            .Permissions
+            .Distinct()
+            .ToHashSet(StringComparer.Ordinal);
 
-        PermissionEvaluator.ServiceRoleCeiling.Order(StringComparer.Ordinal).ToList().ShouldBe(union);
+        PermissionEvaluator.ServiceRoleCeiling.Order(StringComparer.Ordinal).ToList().ShouldBe(producer);
+
+        PermissionEvaluator.AgentTokenPermissions.ShouldBeSubsetOf(agent);
+        PermissionEvaluator.AgentTokenPermissions.ShouldNotContain(Permissions.Artifact.Write);
+        PermissionEvaluator.AgentTokenPermissions.ShouldNotContain(Permissions.Event.Write);
+        agent.ShouldContain(Permissions.Artifact.Write, "the catalogue agent role holds it, so the exclusion is the token's own rule");
+        agent.ShouldContain(Permissions.Event.Write, "the catalogue agent role holds it, so the exclusion is the token's own rule");
     }
 
     /// <summary>

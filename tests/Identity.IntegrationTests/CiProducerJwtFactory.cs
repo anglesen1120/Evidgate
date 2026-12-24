@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 
 namespace Identity.IntegrationTests;
@@ -56,6 +57,8 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
     private readonly Guid _projectId;
     private readonly Guid _userId;
     private readonly string _email;
+    private readonly TimeProvider? _clock;
+    private readonly ILoggerProvider? _logs;
 
     private CiProducerJwtFactory(
         string connectionString,
@@ -63,7 +66,9 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
         Guid orgId,
         Guid projectId,
         Guid userId,
-        string email)
+        string email,
+        TimeProvider? clock,
+        ILoggerProvider? logs)
     {
         _connectionString = connectionString;
         _keys = keys;
@@ -71,6 +76,8 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
         _projectId = projectId;
         _userId = userId;
         _email = email;
+        _clock = clock;
+        _logs = logs;
     }
 
     /// <summary>A host over <paramref name="fixture"/>'s database, configured for CI authentication.</summary>
@@ -80,12 +87,14 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
         Guid orgId,
         Guid projectId,
         Guid userId,
-        string email)
+        string email,
+        TimeProvider? clock = null,
+        ILoggerProvider? logs = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         ArgumentNullException.ThrowIfNull(keys);
 
-        return new CiProducerJwtFactory(fixture.AppConnectionString, keys, orgId, projectId, userId, email);
+        return new CiProducerJwtFactory(fixture.AppConnectionString, keys, orgId, projectId, userId, email, clock, logs);
     }
 
     /// <summary>
@@ -127,7 +136,18 @@ internal sealed class CiProducerJwtFactory : WebApplicationFactory<Program>
             }));
 
         builder.ConfigureTestServices(services =>
-            services.AddSingleton<IStartupFilter>(new StandInMemberFilter(_orgId, _projectId, _userId, _email)));
+        {
+            services.AddSingleton<IStartupFilter>(new StandInMemberFilter(_orgId, _projectId, _userId, _email));
+            if (_clock is not null)
+            {
+                services.AddSingleton<TimeProvider>(_clock);
+            }
+
+            if (_logs is not null)
+            {
+                services.AddSingleton<ILoggerProvider>(_logs);
+            }
+        });
     }
 
     /// <summary>Publishes a fixed tenant and member for requests without a bearer, then runs the app's pipeline.</summary>
