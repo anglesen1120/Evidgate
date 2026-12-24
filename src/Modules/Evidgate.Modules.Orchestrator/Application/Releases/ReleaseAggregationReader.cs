@@ -62,6 +62,21 @@ internal sealed class ReleaseAggregationReader(ITenantDb db, ITenantScopeAccesso
         return [.. ids];
     }
 
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<Guid>> GetActiveReleaseIdsAsync(
+        Guid projectId,
+        Guid? afterReleaseId,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        var ids = await db.QueryAsync<Guid>(
+            ReleaseAggregationSql.ActiveReleaseIds,
+            new { org_id = scopes.Require().OrgId, project_id = projectId, after_id = afterReleaseId, limit },
+            cancellationToken).ConfigureAwait(false);
+        return [.. ids];
+    }
+
     private sealed class ComponentRow
     {
         public string ComponentKey { get; set; } = string.Empty;

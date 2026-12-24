@@ -23,6 +23,12 @@ internal static class ReleaseAggregateContract
     /// <summary>The delivery task this module's subscription creates for each closed, release-bound manual run.</summary>
     internal const string ManualClosedTaskType = "policy.release_aggregate.manual_closed";
 
+    /// <summary>The delivery task for a release activation, and the task type a policy sweep enqueues per release.</summary>
+    internal const string ActivatedTaskType = "policy.release_aggregate.activated";
+
+    /// <summary>The outbox task type of one policy activation page sweep.</summary>
+    internal const string ManualSweepTaskType = "policy.release_manual_sweep";
+
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
     /// <summary>The outbox key of one evaluation: a function of the row it announces, so a repeat is one row.</summary>
@@ -54,6 +60,10 @@ internal sealed record ReleaseBoundPayload(Guid ReleaseId, Guid RunId);
 /// <param name="ManualRunId">The run that was closed.</param>
 /// <param name="ManualEvidenceRevisionId">The revision that froze it.</param>
 internal sealed record ManualRunClosedPayload(Guid ReleaseId, Guid ManualRunId, Guid ManualEvidenceRevisionId);
+
+/// <summary>The members of an <c>orchestrator.release.activated</c> row this module reads; the rest is ignored.</summary>
+/// <param name="ReleaseId">The release that became active.</param>
+internal sealed record ReleaseActivatedPayload(Guid ReleaseId);
 
 /// <summary>
 /// Aggregates every release a freshly evaluated run is bound to. The tenant is the task's scope, and a payload naming
@@ -126,5 +136,27 @@ internal sealed class ReleaseAggregateOnManualClosedTaskHandler(IServiceScopeFac
         await using var services = serviceScopes.CreateAsyncScope();
         var aggregate = services.ServiceProvider.GetRequiredService<AggregateReleaseDecisionCommandHandler>();
         await aggregate.Handle(new AggregateReleaseDecisionCommand(payload.ReleaseId), cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>Aggregates a release that became active, so a manual policy stores its first decision without any run.</summary>
+internal sealed class ReleaseAggregateOnActivatedTaskHandler(IServiceScopeFactory serviceScopes)
+    : ITaskHandler<ReleaseActivatedPayload>
+{
+    /// <inheritdoc />
+    public string TaskType => ReleaseAggregateContract.ActivatedTaskType;
+
+    /// <inheritdoc />
+    public async ValueTask HandleAsync(ReleaseActivatedPayload payload, ITenantScope? scope, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        if (scope is null)
+        {
+            throw new InvalidOperationException("the release activation aggregation task ran without a tenant scope");
+        }
+
+        await using var services = serviceScopes.CreateAsyncScope();
+        var aggregate = services.ServiceProvider.GetRequiredService<AggregateReleaseDecisionCommandHandler>();
+        await aggregate.HandleActivatedAsync(payload.ReleaseId, cancellationToken).ConfigureAwait(false);
     }
 }

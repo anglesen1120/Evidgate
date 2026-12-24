@@ -22,6 +22,17 @@ public interface IReleaseAggregationReader
     /// <param name="cancellationToken">Cancellation.</param>
     ValueTask<IReadOnlyList<Guid>> GetReleaseIdsBoundToRunAsync(Guid runId, CancellationToken cancellationToken);
 
+    /// <summary>One keyset page of the project's active releases, in ascending id order.</summary>
+    /// <param name="projectId">The project whose releases are listed.</param>
+    /// <param name="afterReleaseId">The last id of the previous page; null for the first.</param>
+    /// <param name="limit">The page size.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    ValueTask<IReadOnlyList<Guid>> GetActiveReleaseIdsAsync(
+        Guid projectId,
+        Guid? afterReleaseId,
+        int limit,
+        CancellationToken cancellationToken);
+
     /// <summary>The ceiling of <see cref="GetReleaseIdsBoundToRunAsync"/>, so one event fans out to a bounded set.</summary>
     const int MaxReleasesPerRun = 100;
 

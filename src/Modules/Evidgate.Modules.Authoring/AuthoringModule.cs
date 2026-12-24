@@ -12,6 +12,7 @@ using Evidgate.Modules.Authoring.Application.Reports.Sections;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Domain;
 using Evidgate.Modules.Authoring.Infrastructure.Generation;
+using Evidgate.Modules.Authoring.Infrastructure.ManualRuns;
 using Evidgate.Modules.Authoring.Infrastructure.Persistence;
 using Evidgate.Modules.Authoring.Trackers.Infrastructure;
 using Evidgate.Modules.Evidence.Contracts;
@@ -128,6 +129,9 @@ internal static class AuthoringModule
         // tenant scope, answered on demand by the operator snapshot job and the credit read.
         services.TryAddScoped<IAuthoringGateFactsReader, AuthoringGateFactsReader>();
         services.TryAddScoped<IAiActionUsageReader, AiActionUsageReader>();
+
+        // The release decision's manual evidence read: the revisions bound to a release and a selector's live cases.
+        services.TryAddScoped<IManualEvidenceReader, ManualEvidenceReader>();
 
         return services;
     }

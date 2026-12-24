@@ -51,7 +51,8 @@ internal sealed class ExecutionSectionBuilder : IReportSectionBuilder
             ["state"] = "recorded",
             ["decision"] = decision.Decision,
             ["reasons_label"] = labels.Reasons,
-            ["reasons"] = ReportJson.Array(decision.Reasons.Select(reason => (JsonNode?)reason)),
+            ["reasons"] = ReportJson.Array(decision.Reasons.Select(reason =>
+                (JsonNode?)(labels.ManualReason(reason) is { } text ? $"{text} ({reason})" : reason))),
         };
     }
 

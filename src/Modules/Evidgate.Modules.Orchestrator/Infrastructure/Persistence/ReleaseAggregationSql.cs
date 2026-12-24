@@ -27,6 +27,18 @@ internal static class ReleaseAggregationSql
          limit @limit
         """;
 
+    /// <summary>One keyset page of the project's active releases in id order; the org predicate backs up RLS.</summary>
+    internal const string ActiveReleaseIds = """
+        select r.id
+          from public.release r
+         where r.org_id = @org_id
+           and r.project_id = @project_id
+           and r.state = 'active'
+           and (@after_id::uuid is null or r.id > @after_id::uuid)
+         order by r.id
+         limit @limit
+        """;
+
     /// <summary>The distinct releases one run is bound to, served by the <c>(org_id, run_id)</c> binding index.</summary>
     internal const string ReleasesOfRun = """
         select rr.release_id

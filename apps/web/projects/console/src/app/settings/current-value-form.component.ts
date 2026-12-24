@@ -17,6 +17,7 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
+import { HlmCheckbox } from '@evidgate/ui/checkbox';
 import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
@@ -35,6 +36,7 @@ import {
   accepts,
   type Confirmation,
   draftValue,
+  editableFields,
   fieldDraft,
   fieldId,
   inForce,
@@ -53,6 +55,7 @@ const UNSTORED: SettingsSecretStatus = { configured: false, rotatedAt: null };
     FormErrorSummaryComponent,
     HlmButton,
     HlmCardImports,
+    HlmCheckbox,
     HlmInput,
     HlmLabel,
     HlmSelectImports,
@@ -76,6 +79,8 @@ export class CurrentValueFormComponent {
   /** Slots submitted with nothing but spaces, which the server would read as "keep the old one". */
   private readonly blank = signal<readonly string[]>([]);
   private readonly checking = signal(false);
+  /** Whether the last attempt carried a secret: the sign-in request says which it was. */
+  protected readonly wroteSecret = signal(false);
   /** The secrets of the publish waiting for an answer; dropped on any other way out. */
   private held: Readonly<Record<string, string>> | null = null;
   protected readonly asking = signal<Confirmation | null>(null);
@@ -121,7 +126,7 @@ export class CurrentValueFormComponent {
     const { group, current } = this.store();
     const view = current()?.view;
     return (
-      group.fields.every((field) => draftValue(field, inForce(view, field.name)) === '') &&
+      editableFields(group).every((field) => draftValue(field, inForce(view, field.name)) === '') &&
       (group.secrets ?? []).every((secret) => !this.status(secret.name).configured)
     );
   });
@@ -176,11 +181,16 @@ export class CurrentValueFormComponent {
     if (typeof value === 'string') this.store().edit(name, value);
   }
 
+  protected check(name: string, checked: boolean): void {
+    this.store().edit(name, String(checked));
+  }
+
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     const store = this.store();
     if (this.busy() || this.asking() !== null) return;
     const secrets = this.takeSecrets();
+    this.wroteSecret.set(Object.keys(secrets).length > 0);
     // A server refusal of the last attempt must not block this one.
     store.clearFailure();
     if (!this.form().feedback.submit()) return;
@@ -264,8 +274,9 @@ export class CurrentValueFormComponent {
 
   private fieldProblem(field: SettingsField): string | null {
     const store = this.store();
-    const refused = store.failure()?.reasons[`/fields/${field.name}`] !== undefined;
-    return !refused && accepts(field, store.draft()[field.name] ?? '') ? null : field.invalid;
+    const reason = store.failure()?.reasons[`/fields/${field.name}`];
+    if (reason !== undefined) return field.refusal?.(reason) ?? field.invalid;
+    return accepts(field, store.draft()[field.name] ?? '') ? null : field.invalid;
   }
 
   private secretProblem(secret: SettingsSecret): string | null {

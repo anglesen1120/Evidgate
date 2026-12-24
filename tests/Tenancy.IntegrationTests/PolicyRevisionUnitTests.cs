@@ -284,6 +284,34 @@ public sealed class PolicyRevisionUnitTests
         exception.InnerException.ShouldBeNull();
     }
 
+    // The addresses were computed by the build that had no release_evidence member.
+    [Theory]
+    [InlineData("{}", "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a")]
+    [InlineData(
+        """{"required_suites":["smoke"],"flaky_budget":1,"gating_refs":{"default_branch":true}}""",
+        "sha256:7bfe01d93ee8dfbcdbdd853e8db2b5ebd17cfbc2c7abf74d9212935b1d6400f9")]
+    public void ExistingHashes_Unchanged(string body, string hash)
+    {
+        var content = PolicyRevisionContent.Create(body, Hasher);
+
+        content.Hash.ShouldBe(hash);
+        content.Body.ShouldBe(body);
+    }
+
+    [Fact]
+    public void ExplicitAutomated_IsNotStored_AndHashesLikeAnAbsentMember()
+    {
+        var absent = PolicyRevisionContent.Create("""{"flaky_budget":1}""", Hasher);
+
+        var explicitDefault = PolicyRevisionContent.Create("""{"release_evidence":"automated","flaky_budget":1}""", Hasher);
+
+        explicitDefault.Hash.ShouldBe(absent.Hash);
+        explicitDefault.Body.ShouldNotContain("release_evidence");
+        PolicyRevisionContent.Create("""{"release_evidence":"manual","flaky_budget":1}""", Hasher).Hash.ShouldNotBe(absent.Hash);
+        Should.Throw<JsonCanonicalizationException>(() =>
+            PolicyRevisionContent.Create("""{"release_evidence":"automated","release_evidence":"automated"}""", Hasher));
+    }
+
     /// <summary>A file under the repository's <c>fixtures/</c> directory, resolved as the suite's fixture does.</summary>
     private static string Fixtures(string relativePath) =>
         Path.Combine(RlsExceptionFile.RepositoryRoot, "fixtures", relativePath);

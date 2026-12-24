@@ -82,6 +82,15 @@
             >
           </p>
         }
+        @if (access(); as access) {
+          <p class="m-0">
+            <span
+              class="inline-block rounded-(--eg-radius-sm) bg-(--eg-warning-bg) px-(--eg-space-3) py-(--eg-space-1) font-semibold wrap-anywhere text-(--eg-warning-fg)"
+              data-support-access
+              >{{ access }}</span
+            >
+          </p>
+        }
       </div>
 
       <div class="flex flex-wrap items-center gap-(--eg-space-3)">
