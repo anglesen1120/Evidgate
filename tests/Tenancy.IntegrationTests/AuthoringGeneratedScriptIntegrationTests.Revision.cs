@@ -49,7 +49,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         var readable = await RegisterBoundScriptAsync(world, approved, "revision-readable");
         var retiredApproval = await ApproveAsync(world, retired.ScriptId, retired.ContentHash);
         retiredApproval.Status.ShouldBe(HttpStatusCode.Created, retiredApproval.ErrorMessage);
-        await SetScriptStateAsync(world, retired.ScriptId, "retired");
+        await RetireScriptAsync(world, retired.ScriptId);
         var readableApproval = await ApproveAsync(world, readable.ScriptId, readable.ContentHash);
         readableApproval.Status.ShouldBe(HttpStatusCode.Created, readableApproval.ErrorMessage);
 
