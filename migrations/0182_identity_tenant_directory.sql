@@ -78,7 +78,7 @@ begin
 
   return query
     select 'listed'::text, listed.id, listed.status
-      from rows from (pg_catalog.unnest(v_ids), pg_catalog.unnest(v_statuses)) as listed(id, status)
+      from (select pg_catalog.unnest(v_ids) as id, pg_catalog.unnest(v_statuses) as status) as listed
      order by listed.id;
 end
 $$;
