@@ -7,6 +7,7 @@ import type { RunStateDto } from '@evidgate/sdk';
 
 import { RunsDataService } from '../../../core/data/runs-data.service';
 import { POLL_FAST_MS } from '../../../shared/time/poll-cadence';
+import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import { runSummary } from '../onboarding.store.test-support';
 import { OnboardingSampleRunComponent } from './sample-run.component';
 import {
@@ -51,8 +52,10 @@ describe('OnboardingSampleRunComponent', () => {
   const listEvidenceRevisions = vi.fn<RunsDataService['listEvidenceRevisions']>();
   let fixture: ComponentFixture<OnboardingSampleRunComponent>;
   let observed: (RunStateDto | null)[];
+  let openEntries: readonly string[];
 
   beforeEach(async () => {
+    openEntries = ['runs', 'suites'];
     vi.useFakeTimers({ shouldAdvanceTime: false });
     for (const mock of [list, get, listAttempts, getDecision, listEvidenceRevisions])
       mock.mockReset();
@@ -66,6 +69,7 @@ describe('OnboardingSampleRunComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
+        { provide: ENTRY_ACTIVE, useValue: (id: string) => openEntries.includes(id) },
         {
           provide: RunsDataService,
           useValue: { list, get, listAttempts, getDecision, listEvidenceRevisions },
@@ -234,6 +238,37 @@ describe('OnboardingSampleRunComponent', () => {
     const note = await harness.moreAttempts();
     expect(note).not.toBeNull();
     expect(await note?.text()).toContain('Open this run');
+  });
+
+  it('links to no run screen and names no suite page the build does not serve', async () => {
+    openEntries = [];
+    listAttempts.mockResolvedValue({ ...attemptPage(), next_cursor: 'next' });
+    const harness = await render();
+    const shown = await text(harness);
+    expect(shown).toContain('r-1');
+    expect(shown).toContain('Only the first attempts are shown here.');
+    expect(shown).not.toMatch(/Open this run|Open Runs|Open the run/);
+    expect(await (await harness.moreAttempts())?.text()).toBe(
+      'Only the first attempts are shown here.',
+    );
+
+    get.mockResolvedValue(runIn('canceled'));
+    await tick(POLL_FAST_MS);
+    expect(await harness.canceledNote()).not.toBeNull();
+    expect(await harness.runsLink()).toBeNull();
+    expect(await text(harness)).toContain('ask whoever set up the suite');
+    expect(await text(harness)).not.toContain('suite composition page');
+  });
+
+  it.each([
+    [['runs'], false],
+    [['runs', 'suites'], true],
+  ])('names the suite page only when served (%j)', async (entries, named) => {
+    openEntries = entries;
+    get.mockResolvedValue(runIn('canceled'));
+    const harness = await render();
+    expect(await harness.runsLink()).not.toBeNull();
+    expect((await text(harness)).includes('suite composition page')).toBe(named);
   });
 
   it('stops reading when it leaves the page', async () => {

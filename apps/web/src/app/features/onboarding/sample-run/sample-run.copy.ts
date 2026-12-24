@@ -57,6 +57,7 @@ export const SAMPLE_COPY = {
   pollFailed: $localize`:@@onboarding.sample.poll-failed:The run could not be checked. The last answer is still shown.`,
   requestId: $localize`:@@onboarding.sample.request-id:Request ID`,
   moreAttempts: $localize`:@@onboarding.sample.more-attempts:Only the first attempts are shown here. Open the run to see all of them.`,
+  moreAttemptsOnly: $localize`:@@onboarding.sample.more-attempts-only:Only the first attempts are shown here.`,
   commandsTitle: $localize`:@@onboarding.sample.commands-title:Run your tests from your machine`,
   commandsHint: $localize`:@@onboarding.sample.commands-hint:Replace the placeholders, then run these commands next to your Playwright config. They contain no credentials.`,
   commandsCopy: $localize`:@@onboarding.sample.commands-copy:Copy run commands`,
@@ -67,5 +68,6 @@ export const SAMPLE_COPY = {
   needsInstall: $localize`:@@onboarding.sample.needs-install:The Evidgate CLI and reporter are not published to a package registry yet. Build an Evidgate checkout with npm ci && npm run build, then link the reporter with npm link <checkout>/packages/adapter-playwright.`,
   needsCaseIds: $localize`:@@onboarding.sample.needs-case-ids:Every selected test carries its catalog case ID in an evidgate.id annotation.`,
   needsToken: $localize`:@@onboarding.sample.needs-token:An ingest token of this project, created in step 2 under "Send results from your CI".`,
-  needsRevisions: $localize`:@@onboarding.sample.needs-revisions:The suite revision ID and environment revision ID you test: ask whoever set up the suite and test environment. A suite composition page address ends with the suite revision ID.`,
+  needsRevisions: $localize`:@@onboarding.sample.needs-revisions:The suite revision ID and environment revision ID you test: ask whoever set up the suite and test environment.`,
+  needsRevisionsSuite: $localize`:@@onboarding.sample.needs-revisions-suite:A suite composition page address ends with the suite revision ID.`,
 } as const;

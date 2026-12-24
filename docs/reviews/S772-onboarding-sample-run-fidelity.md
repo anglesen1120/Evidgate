@@ -46,7 +46,7 @@ The shell rows belong to the wizard that was already there; step 3 did not chang
 | "Evidence completeness: incomplete" | "Run status: Incomplete" and "Collection incomplete" | match | `onboarding-missing-evidence-{w}` |
 | "Test outcome: has_failures" | "Test outcome: Has failures" | match | `onboarding-missing-evidence-{w}` |
 | "Stored run decision: FAIL" | "Stored run decision: FAIL" with its reasons and hashes | match | `onboarding-missing-evidence-{w}` |
-| "Inspect run-1842" | "Open this run" (the id is shown above it) | match | `onboarding-missing-evidence-{w}` |
+| "Inspect run-1842" | No link in the production build: the runs screens are phase G2, so it would end on Not found. The run id and its copy button stay. A build that serves them shows "Open this run" | another feature (runs screens, G2) | `onboarding-missing-evidence-{w}` |
 | (none) | Run state timeline | added | `onboarding-collecting-{w}` |
 | (none) | Attempt detail dialog from the shared table | added | `onboarding-attempt-detail-{w}` |
 
@@ -72,7 +72,7 @@ The prototype has no state before a run exists.
 | Prototype element | App | Class | Screenshot |
 | --- | --- | --- | --- |
 | A trigger that starts the sample run | No button; the step says it does not start a run and waits | deviation, D-S772-Q1 | `onboarding-waiting-{w}` |
-| (none) | "Before you run" list and the run commands | added | `onboarding-waiting-{w}` |
+| (none) | "Before you run" list and the run commands. The line about the suite composition page address shows only where that screen is served (phase G4) | added | `onboarding-waiting-{w}` |
 | (none) | Copy button with copied and copy-failed messages | added | `onboarding-commands-copied-{w}`, `onboarding-commands-copy-failed-{w}` |
 
 ## Prototype states
@@ -83,7 +83,7 @@ The prototype has no state before a run exists.
 | created, queued, running, collecting: title, "Pending evaluation" text, disabled "Next" | Title and message per state, run id, "Next" closed, decision "Not evaluated" | match | `onboarding-{created,queued,running,collecting}-{w}` |
 | The same states replace the whole page with one panel | The wizard stays; timeline and attempts show under the status card | system | `onboarding-running-{w}` |
 | cancelled: "Sample run canceled", "does not complete this step" | Back to waiting with a "Run canceled" note; Next stays closed; the next run that is not canceled is followed (D-S772-Q2) | match | `onboarding-canceled-{w}` |
-| cancelled: "Retry deliberately", "Review sample run" button | Run commands again and "Open Runs"; no retry button | deviation, D-S772-Q1 | `onboarding-canceled-{w}` |
+| cancelled: "Retry deliberately", "Review sample run" button | Run commands again; no retry button. "Open Runs" shows only where the runs screens are served | deviation, D-S772-Q1 | `onboarding-canceled-{w}` |
 | loading | Shared loading pattern "Loading the sample run" | system | `onboarding-loading-{w}` |
 | error: "Request failed", "Retry", request id | Shared error pattern with retry and request id | system | `onboarding-load-error-{w}` |
 | denied | Shared forbidden pattern | system | `onboarding-forbidden-{w}` |
@@ -143,6 +143,8 @@ The fixtures build cannot reach these, so none of them counts as passed here:
 
 - session expired (401) and rate limited (429);
 - a second page of attempts, with its "Only the first attempts are shown" line;
+- a build that serves the runs or suite screens: the fixtures build serves neither, as production, so the
+  run links and the suite page line are covered by the component spec only;
 - a failed decision or attempts read with its retry, a decision being updated, an ignored shadow decision,
   events after cancel;
 - a failed evidence revision read (note with request id and "Check now"; covered by the store spec);
@@ -161,6 +163,22 @@ Those 80 scans ran before the evidence revision line and the table wrapping fix.
 scans the waiting and incomplete states (the latter with the revision line) in English and Vietnamese, light
 and dark, with no violations. The screenshots were retaken, and for each full-page one a check found no page
 overflow and no resource table header or button word split across lines.
+
+## Links to later-phase screens
+
+`ENTRY_ACTIVE` (`shell/nav/entry-active.ts`) answers with the same predicate as the sidebar and the
+route guard. Checked every link and every screen named in the onboarding templates and copy:
+
+| Place | Screen | Phase | Result |
+| --- | --- | --- | --- |
+| Step 3: "Open this run", "Open Runs", the more-attempts line | Runs | G2 | Hidden while not served; the line has a variant that names no screen |
+| Step 4 panel: "Open Runs" and two texts saying "open Runs" | Runs | G2 | Hidden while not served; texts have plain variants |
+| Step 3: suite composition page sentence | Suites | G4 | Its own message, shown only when served |
+| Step 2: "Connect …", "Open Integrations", "Integrations page" | Trackers | G1 | Kept |
+| Step 5: "Open project" | Overview | G1 | Kept |
+| Step 1: move to the wizard of the new project | Onboarding | G1 | Kept |
+| "Created resources" link and its "View" dialogs | Same page | G1 | Kept |
+| "catalog case ID" in "Before you run" | Names data, no screen or link | n/a | Kept |
 
 ## UX best-practice lens (ui-ux-pro-max)
 

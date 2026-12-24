@@ -59,14 +59,16 @@
         >
           <p class="font-semibold">{{ copy.canceledTitle }}</p>
           <p class="max-w-prose">{{ copy.canceledNote }}</p>
-          <a
-            hlmBtn
-            [variant]="'outline'"
-            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
-            [routerLink]="runsLink()"
-            data-testid="onboarding-sample-open-runs"
-            >{{ copy.openRuns }}</a
-          >
+          @if (runsLink(); as link) {
+            <a
+              hlmBtn
+              [variant]="'outline'"
+              class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              [routerLink]="link"
+              data-testid="onboarding-sample-open-runs"
+              >{{ copy.openRuns }}</a
+            >
+          }
         </div>
       }
       @if (store.run(); as run) {
@@ -85,16 +87,18 @@
             <span class="wrap-anywhere" data-testid="onboarding-sample-revision">{{ frozen }}</span>
           </div>
         }
-        <div class="flex flex-wrap gap-(--eg-space-3)">
-          <a
-            hlmBtn
-            [variant]="'outline'"
-            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
-            [routerLink]="runLink()"
-            data-testid="onboarding-sample-open-run"
-            >{{ copy.openRun }}</a
-          >
-        </div>
+        @if (runLink(); as link) {
+          <div class="flex flex-wrap gap-(--eg-space-3)">
+            <a
+              hlmBtn
+              [variant]="'outline'"
+              class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              [routerLink]="link"
+              data-testid="onboarding-sample-open-run"
+              >{{ copy.openRun }}</a
+            >
+          </div>
+        }
       }
       @if (store.pollError(); as error) {
         <div
@@ -164,7 +168,7 @@
             <li>{{ copy.needsInstall }}</li>
             <li>{{ copy.needsCaseIds }}</li>
             <li>{{ copy.needsToken }}</li>
-            <li>{{ copy.needsRevisions }}</li>
+            <li>{{ needsRevisions }}</li>
           </ul>
         </div>
         <app-command-snippet
@@ -204,12 +208,14 @@
         />
         @if (store.moreAttempts()) {
           <p class="text-muted-foreground" data-testid="onboarding-sample-more-attempts">
-            {{ copy.moreAttempts }}
-            <a
-              class="inline-flex min-h-(--eg-control-touch) items-center text-primary underline"
-              [routerLink]="runLink()"
-              >{{ copy.openRun }}</a
-            >
+            {{ runLink() ? copy.moreAttempts : copy.moreAttemptsOnly }}
+            @if (runLink(); as link) {
+              <a
+                class="inline-flex min-h-(--eg-control-touch) items-center text-primary underline"
+                [routerLink]="link"
+                >{{ copy.openRun }}</a
+              >
+            }
           </p>
         }
       }

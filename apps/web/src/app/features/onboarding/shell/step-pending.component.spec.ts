@@ -1,6 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import type { OnboardingProgress } from '../data/onboarding-progress.service';
 import { PROJECT, runState } from '../onboarding.store.test-support';
 
@@ -29,11 +30,15 @@ describe('StepPendingComponent', () => {
     expect(root.querySelector('[tabindex]')).toBeNull();
   });
 
-  async function recorded(run = runState('run-1', 'evidence-1')) {
+  async function recorded(run = runState('run-1', 'evidence-1'), runsOpen = true) {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [StepPendingComponent],
-      providers: [provideZonelessChangeDetection(), provideRouter([])],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: ENTRY_ACTIVE, useValue: () => runsOpen },
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(StepPendingComponent);
     fixture.componentRef.setInput('orgId', PROJECT.org_id);
@@ -66,6 +71,17 @@ describe('StepPendingComponent', () => {
     expect(root.textContent).toContain('run-1');
     expect(root.textContent).not.toContain('Evidence revision ID');
     expect(root.querySelector('a')).not.toBeNull();
+  });
+
+  it.each([
+    ['evidence-1', 'has recorded an evidence revision'],
+    [null, 'No evidence revision is recorded'],
+  ])('names no Runs screen the build does not serve (revision %s)', async (revision, said) => {
+    const { root } = await recorded(runState('run-1', revision), false);
+    expect(root.textContent).toContain(said);
+    expect(root.textContent).toContain('run-1');
+    expect(root.textContent).not.toMatch(/open Runs/i);
+    expect(root.querySelector('a')).toBeNull();
   });
 
   it('does not tell the compare step to start a run when CI was skipped', async () => {

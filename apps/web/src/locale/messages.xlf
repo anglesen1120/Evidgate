@@ -20771,81 +20771,95 @@
           <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="onboarding.sample.more-attempts-only" datatype="html">
+        <source>Only the first attempts are shown here.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="onboarding.sample.commands-title" datatype="html">
         <source>Run your tests from your machine</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.commands-hint" datatype="html">
         <source>Replace the placeholders, then run these commands next to your Playwright config. They contain no credentials.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.commands-copy" datatype="html">
         <source>Copy run commands</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.commands-copied" datatype="html">
         <source>Run commands copied.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.commands-failed" datatype="html">
         <source>Copy was unavailable. Select the commands above and copy them manually.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-title" datatype="html">
         <source>Before you run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-runtime" datatype="html">
         <source>Node.js 22 or newer and @playwright/test 1.63.0 or newer next to your Playwright config.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-install" datatype="html">
         <source>The Evidgate CLI and reporter are not published to a package registry yet. Build an Evidgate checkout with npm ci &amp;&amp; npm run build, then link the reporter with npm link &lt;checkout&gt;/packages/adapter-playwright.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-case-ids" datatype="html">
         <source>Every selected test carries its catalog case ID in an evidgate.id annotation.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-token" datatype="html">
         <source>An ingest token of this project, created in step 2 under &quot;Send results from your CI&quot;.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-revisions" datatype="html">
-        <source>The suite revision ID and environment revision ID you test: ask whoever set up the suite and test environment. A suite composition page address ends with the suite revision ID.</source>
+        <source>The suite revision ID and environment revision ID you test: ask whoever set up the suite and test environment.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
-          <context context-type="linenumber">70</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.sample.needs-revisions-suite" datatype="html">
+        <source>A suite composition page address ends with the suite revision ID.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.record.resource-kind" datatype="html">
@@ -20920,7 +20934,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">83</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.evidence.revision" datatype="html">
@@ -20931,7 +20945,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">84</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.evidence.activation" datatype="html">
@@ -21183,49 +21197,63 @@
         <source>Recorded setup progress</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">72</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.recorded-evidence" datatype="html">
         <source>The server has recorded an evidence revision for this run. Setup does not display a report comparison; open Runs to inspect the run and its evidence.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">73</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.pending.recorded-evidence-only" datatype="html">
+        <source>The server has recorded an evidence revision for this run. Setup does not display a report comparison.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.no-run-compare" datatype="html">
         <source>No run is recorded for this project yet, so there are no reports to compare. Sending results from CI is optional; you can finish setup without it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.no-evidence" datatype="html">
         <source>No evidence revision is recorded for this run yet. Setup does not display a report comparison; open Runs to check the run&apos;s progress.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="onboarding.pending.no-evidence-only" datatype="html">
+        <source>No evidence revision is recorded for this run yet. Setup does not display a report comparison.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
+          <context context-type="linenumber">82</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.open-runs" datatype="html">
         <source>Open Runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">85</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.title" datatype="html">
         <source>This step is not available yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.pending.description" datatype="html">
         <source>Your setup progress is read from the server. Viewing a step does not complete it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/shell/step-pending.component.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.connect.rotate-confirm-title" datatype="html">

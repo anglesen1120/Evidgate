@@ -19,7 +19,8 @@ async function expectCanceledWait(page: Page): Promise<void> {
   await expect(note).toContainText('first run that was not canceled');
   await expect(note).toContainText('Skip for now');
   await expect(page.getByTestId('onboarding-sample-commands')).toBeVisible();
-  await expect(page.getByTestId('onboarding-sample-open-runs')).toBeVisible();
+  // This build serves no run screens, as production does, so nothing links to one.
+  await expect(page.getByTestId('onboarding-sample-open-runs')).toHaveCount(0);
   await expect(page.getByTestId('onboarding-sample-run-id')).toHaveCount(0);
   await expect(statusCard(page)).not.toContainText('Collection');
   await expect(nextButton(page)).toBeDisabled();
@@ -42,6 +43,8 @@ test('a run canceled while followed gives way to the next one', async ({ page })
   await expectStage(page, 'complete');
   await expect(nextButton(page)).toBeEnabled();
   await expectCurrentStep(page, 3);
+  await expect(page.getByTestId('onboarding-sample-run-id')).toBeVisible();
+  await expect(page.getByTestId('onboarding-sample-open-run')).toHaveCount(0);
 });
 
 test('a project whose only run was canceled resumes waiting at step 3', async ({ page }) => {

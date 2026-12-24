@@ -25,6 +25,7 @@ import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
 import { HlmDialogService } from '@evidgate/ui/dialog';
 
 import type { AttemptRow } from '../../../shared/run/attempt-summary';
+import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import { shortDateFormat } from '../../../shared/time/short-date-format';
 import { RunStatePillComponent } from '../../../shared/ui/chips/run-state-pill.component';
 import { AttemptInspectorHandle } from '../../../shared/ui/run/attempts/attempt-inspector.dialog';
@@ -82,6 +83,7 @@ export class OnboardingSampleRunComponent {
   private readonly document = inject(DOCUMENT);
   private readonly dialog = inject(HlmDialogService);
   private readonly locale = inject(LOCALE_ID);
+  private readonly entryActive = inject(ENTRY_ACTIVE);
   private readonly dateTimeFormat = shortDateFormat(this.locale, true);
 
   readonly orgId = input.required<string>();
@@ -91,6 +93,11 @@ export class OnboardingSampleRunComponent {
 
   protected readonly copy = SAMPLE_COPY;
   protected readonly subsectionSize = 'subsection' as const;
+  /** Names the suite page only in a build that serves it. */
+  protected readonly needsRevisions = this.entryActive('suites')
+    ? `${SAMPLE_COPY.needsRevisions} ${SAMPLE_COPY.needsRevisionsSuite}`
+    : SAMPLE_COPY.needsRevisions;
+  private readonly runsOpen = this.entryActive('runs');
   protected readonly stage = computed<SampleStage>(() => {
     const state = this.store.run()?.state;
     return state === undefined || state === 'canceled' ? 'waiting' : state;
@@ -131,19 +138,16 @@ export class OnboardingSampleRunComponent {
     const error = this.store.loadError();
     return error === null ? null : patternForError(error);
   });
+  /** `null`, like `runsLink`, while the build serves no run screens. */
   protected readonly runLink = computed(() => {
     const run = this.store.run();
-    return run === null
+    return run === null || !this.runsOpen
       ? null
       : ['/orgs', this.orgId(), 'projects', this.projectId(), 'runs', run.run_id];
   });
-  protected readonly runsLink = computed(() => [
-    '/orgs',
-    this.orgId(),
-    'projects',
-    this.projectId(),
-    'runs',
-  ]);
+  protected readonly runsLink = computed(() =>
+    this.runsOpen ? ['/orgs', this.orgId(), 'projects', this.projectId(), 'runs'] : null,
+  );
 
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
   private readonly inspector = new AttemptInspectorHandle(this.dialog);
