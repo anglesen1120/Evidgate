@@ -244,7 +244,7 @@ public sealed partial class RunCreationTests
               (id, org_id, project_id, script_id, manual_test_case_id, manual_case_version_no, test_case_id,
                content, content_hash, lint_state, approved_by)
             select @id, org_id, project_id, @script, manual_test_case_id, manual_case_version_no, test_case_id,
-                   @content, @hash, lint_state, approved_by
+                   @content, @hash, lint_state, created_by
               from public.generated_script where id = @script
             """,
             ("id", Guid.CreateVersion7()), ("script", scriptId), ("content", content), ("hash", hash));
@@ -404,8 +404,8 @@ public sealed partial class RunCreationTests
         var node = Guid.CreateVersion7();
         var item = Guid.CreateVersion7();
         var manual = Guid.CreateVersion7();
-        await ExecuteAsync(world, "insert into public.feature_node (id, org_id, project_id, parent_id, kind, title, position) values (@id, @org, @project, null, 'module', 'Node', 0)",
-            ("id", node), ("org", orgId), ("project", projectId));
+        await ExecuteAsync(world, "insert into public.feature_node (id, org_id, project_id, parent_id, kind, title, position) values (@id, @org, @project, null, 'module', 'Node', @position)",
+            ("id", node), ("org", orgId), ("project", projectId), ("position", Interlocked.Increment(ref _caseNumber)));
         await ExecuteAsync(world,
             "insert into public.checklist_item (id, org_id, project_id, feature_node_id, title, priority, state, source, position) " +
             "values (@id, @org, @project, @node, 'Item', 'high', 'active', 'manual', 0)",

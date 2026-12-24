@@ -221,6 +221,29 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
     }
 
     [Fact]
+    public async Task StabilityRefresh_ARunRedAgainAfterItsOwnGreenResultMakesTheScriptFlaky()
+    {
+        var reader = new StabilityFactsReader();
+        await using var world = await StartStabilityWorldAsync(reader);
+        var script = await SeedStabilityScriptAsync(world, "red-again");
+        var finish = script.ApprovedAt.AddMinutes(5);
+        _ = await QueueRunAsync(world, script, reader, finishedAt: finish);
+        _ = await QueueRunAsync(world, script, reader, finishedAt: finish.AddMinutes(1));
+        var run = await QueueRunAsync(world, script, reader, finishedAt: finish.AddMinutes(2), passedFirst: 0);
+        (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull().State.ShouldBe("draft");
+
+        var greenRevision = await SeedEvidenceRevisionAsync(world, run, 2);
+        await SeedPendingAsync(world, script.ScriptId, run);
+        reader.Facts[run] = FactsFor(run, greenRevision, 2, script, finish.AddMinutes(2));
+        (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull().State.ShouldBe("active");
+
+        var redRevision = await SeedEvidenceRevisionAsync(world, run, 3);
+        await SeedPendingAsync(world, script.ScriptId, run);
+        reader.Facts[run] = FactsFor(run, redRevision, 3, script, finish.AddMinutes(2), passedFirst: 0);
+        (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull().State.ShouldBe("flaky");
+    }
+
+    [Fact]
     public async Task StabilityRefresh_IncompleteThenCompleteGreenCountsOnce()
     {
         var reader = new StabilityFactsReader();

@@ -84,8 +84,8 @@ internal static class ScriptStabilitySql
     /// <summary>
     /// The counted history: the newest evidence revision of each run, excluded runs hidden, newest 100 by finish
     /// time (revision 1's instant) then run id. The index on the finish time ends the walk at the limit. Each run
-    /// carries when its first result that was not green was recorded, which tells a result the activation knew from
-    /// one that arrived after it.
+    /// carries when its first non-green result since its last green one was recorded, which tells a result the
+    /// activation knew from one that arrived after it.
     /// </summary>
     internal const string History = """
         select e.run_id, e.outcome, e.test_commit, e.environment_revision_id, e.components_hash,
@@ -93,7 +93,12 @@ internal static class ScriptStabilitySql
                coalesce((select min(f.created_at)
                            from public.generated_script_run f
                           where f.org_id = e.org_id and f.script_id = e.script_id and f.run_id = e.run_id
-                            and f.outcome in ('retry_green', 'red')), e.created_at) as known_at
+                            and f.outcome in ('retry_green', 'red')
+                            and f.revision_no > coalesce((select max(g.revision_no)
+                                                            from public.generated_script_run g
+                                                           where g.org_id = e.org_id and g.script_id = e.script_id
+                                                             and g.run_id = e.run_id and g.outcome = 'green'), 0)),
+                        e.created_at) as known_at
           from public.generated_script_run e
          where e.org_id = @org_id
            and (@project_id::uuid is null or e.project_id = @project_id::uuid)

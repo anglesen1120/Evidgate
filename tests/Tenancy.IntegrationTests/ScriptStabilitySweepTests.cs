@@ -28,7 +28,7 @@ public sealed class ScriptStabilitySweepTests : IClassFixture<TenancyHostPool>
     // This class runs beside the route tests, whose telemetry capture hears every span: it needs its own canaries.
     private const string Title = "TITLE-CANARY-sweep-2d81";
     private const string Step = "STEP-CANARY-sweep-6a04";
-    private const string Locator = "LOCATOR-CANARY-sweep-b35e";
+    private const string Locator = "SWEEP-LOC-4be2";
     private const string FileName = "FILE-CANARY-sweep-f917.spec.ts";
     private const string StepsJson =
         $$"""{"steps":[{"no":1,"action":"{{Step}}","expected":"Shown"},{"no":2,"action":"Click pay","expected":"Paid"}]}""";
