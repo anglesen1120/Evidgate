@@ -831,6 +831,8 @@ internal static class RouteRequests
         // The run's decision: the seeded run has no evaluation row, so the recipe is the pending body — clean 200, and
         // the route needs no verdict to be exercisable.
         Add("GET", "/v1/runs/{r}/decision", ctx => new(HttpMethod.Get, $"/v1/runs/{ctx.RunId}/decision"));
+        // The run's report page: the seeded run has no raw_report row, so the recipe is a clean 200 with an empty page.
+        Add("GET", "/v1/runs/{r}/reports", ctx => new(HttpMethod.Get, $"/v1/runs/{ctx.RunId}/reports"));
         // The report comparison: the seeded run has no raw_report row and no served route creates one, so the report
         // id is a fresh one and the route answers 404 not_found — the matrix only reads the authorization outcome.
         Add("GET", "/v1/runs/{r}/reports/{report_id}/comparison", ctx => new(HttpMethod.Get,

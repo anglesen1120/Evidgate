@@ -84,6 +84,11 @@ internal static class EvidenceErrors
     /// </summary>
     internal static Error ReportNotFound => Error.NotFound("the report does not exist in this run");
 
+    /// <summary>422: the cursor is not a value a report read issued, so no page position is guessed from it.</summary>
+    internal static Error CursorNotIssued => Error.Invalid(
+        "the cursor is not a value this endpoint issued",
+        [new ErrorDetail("cursor", "malformed")]);
+
     /// <summary>
     /// 403: the caller has no stable credential id to bind a producer slot to (06.1.2 §5, T9/T85). A slot is
     /// bound to the credential that first wrote it, so a caller without one can never bind — it is refused before

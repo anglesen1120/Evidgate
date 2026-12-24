@@ -35,7 +35,7 @@ public interface IObjectStorage
     /// Presigns a <c>GET</c> of one stored object, the read half of the same seam: the download route hands the
     /// client a short-lived URL for bytes it was authorized to see, so the API never proxies the download. Like
     /// <see cref="PresignPut"/> it is SigV4 arithmetic only — no network call — and the URL is a bearer credential
-    /// that is never logged, thrown or audited.
+    /// that is never logged, thrown or audited. The store answers it with <c>Content-Disposition: attachment</c>.
     /// </summary>
     /// <param name="objectKey">A server-minted final key.</param>
     /// <returns>The presigned URL and its expiry.</returns>

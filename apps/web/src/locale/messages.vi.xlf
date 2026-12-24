@@ -2448,14 +2448,6 @@
         <source>Enable collection</source>
         <target>Bật thu thập dữ liệu</target>
       </trans-unit>
-<trans-unit id="onboarding.pending.title" datatype="html">
-        <source>This step is not available yet</source>
-        <target>Bước này hiện chưa khả dụng</target>
-      </trans-unit>
-<trans-unit id="onboarding.pending.description" datatype="html">
-        <source>Your setup progress is read from the server. Viewing a step does not complete it.</source>
-        <target>Tiến độ thiết lập được đọc từ máy chủ. Xem một bước không có nghĩa là hoàn thành bước đó.</target>
-      </trans-unit>
 <trans-unit id="onboarding.evidence.title" datatype="html">
         <source>Created resources</source>
         <target>Tài nguyên đã tạo</target>
@@ -3790,13 +3782,6 @@
           <context context-type="linenumber">232</context>
         </context-group>
       </trans-unit>
-<trans-unit id="onboarding.pending.no-evidence" datatype="html"><source>No evidence revision is recorded for this run yet. Setup does not display a report comparison; open Runs to check the run&apos;s progress.</source><target>Lượt chạy này chưa có phiên bản bằng chứng nào được ghi nhận. Phần thiết lập không hiển thị đối chiếu báo cáo; hãy mở Lượt chạy để kiểm tra tiến trình.</target></trans-unit>
-<trans-unit id="onboarding.pending.no-evidence-only" datatype="html"><source>No evidence revision is recorded for this run yet. Setup does not display a report comparison.</source><target>Lượt chạy này chưa có phiên bản bằng chứng nào được ghi nhận. Phần thiết lập không hiển thị đối chiếu báo cáo.</target></trans-unit>
-<trans-unit id="onboarding.pending.no-run-compare" datatype="html"><source>No run is recorded for this project yet, so there are no reports to compare. Sending results from CI is optional; you can finish setup without it.</source><target>Dự án này chưa có lượt chạy nào được ghi nhận nên chưa có báo cáo để đối chiếu. Gửi kết quả từ CI là không bắt buộc; bạn vẫn có thể hoàn tất thiết lập mà không cần.</target></trans-unit>
-<trans-unit id="onboarding.pending.open-runs" datatype="html"><source>Open Runs</source><target>Mở Lượt chạy</target></trans-unit>
-<trans-unit id="onboarding.pending.recorded-evidence" datatype="html"><source>The server has recorded an evidence revision for this run. Setup does not display a report comparison; open Runs to inspect the run and its evidence.</source><target>Máy chủ đã ghi nhận một phiên bản bằng chứng cho lượt chạy này. Phần thiết lập không hiển thị đối chiếu báo cáo; hãy mở Lượt chạy để xem chi tiết và bằng chứng.</target></trans-unit>
-<trans-unit id="onboarding.pending.recorded-evidence-only" datatype="html"><source>The server has recorded an evidence revision for this run. Setup does not display a report comparison.</source><target>Máy chủ đã ghi nhận một phiên bản bằng chứng cho lượt chạy này. Phần thiết lập không hiển thị đối chiếu báo cáo.</target></trans-unit>
-<trans-unit id="onboarding.pending.summary-title" datatype="html"><source>Recorded setup progress</source><target>Tiến trình thiết lập đã ghi nhận</target></trans-unit>
 <trans-unit id="onboarding.shell.open-project" datatype="html"><source>Open project</source><target>Mở dự án</target></trans-unit>
 <trans-unit id="quota.panel.not-measured" datatype="html"><source>Not measured yet.</source><target>Chưa có số liệu đo lường.</target></trans-unit>
 <trans-unit id="shared.run.decision.reason.advisory-only-run" datatype="html"><source>This fork run is advisory only and cannot produce a passing decision.</source><target>Lượt chạy từ fork này chỉ có giá trị tham khảo và không thể đưa ra quyết định đạt.</target></trans-unit>
@@ -30683,6 +30668,454 @@
 <trans-unit id="onboarding.sample.checking-now" datatype="html"><source>Checking…</source><target>Đang kiểm tra…</target></trans-unit>
 <trans-unit id="onboarding.sample.checked-no-decision" datatype="html"><source>Checked. There is still no decision.</source><target>Đã kiểm tra. Vẫn chưa có quyết định.</target></trans-unit>
 <trans-unit id="onboarding.sample.checked" datatype="html"><source>Checked. <x id="status" equiv-text="status"/></source><target>Đã kiểm tra. <x id="status" equiv-text="status"/></target></trans-unit>
-</body>
+      <trans-unit id="onboarding.compare.loading" datatype="html">
+        <source>Loading the report comparison</source>
+        <target>Đang tải phần đối chiếu báo cáo</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.no-run-title" datatype="html">
+        <source>No run to compare yet</source>
+        <target>Chưa có lượt chạy để đối chiếu</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.no-run" datatype="html">
+        <source>No run is recorded for this project yet, so there is no report to compare. Sending results from CI is optional; you can finish setup without it.</source>
+        <target>Dự án này chưa có lượt chạy nào được ghi nhận nên chưa có báo cáo để đối chiếu. Gửi kết quả từ CI là không bắt buộc; bạn vẫn có thể hoàn tất thiết lập mà không cần.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.waiting-title" datatype="html">
+        <source>Waiting for a report</source>
+        <target>Đang chờ báo cáo</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.waiting" datatype="html">
+        <source>The sample run has no report yet. A report appears here after Evidgate has read it.</source>
+        <target>Lượt chạy mẫu chưa có báo cáo. Báo cáo sẽ xuất hiện ở đây sau khi Evidgate đọc xong.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.no-report-title" datatype="html">
+        <source>No report so far</source>
+        <target>Đến nay chưa có báo cáo</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.no-report" datatype="html">
+        <source>No report has arrived for this run so far. Results can also arrive as test events, without a report file. This does not block setup.</source>
+        <target>Đến nay chưa có báo cáo nào cho lượt chạy này. Kết quả cũng có thể đến dưới dạng sự kiện kiểm thử, không kèm tệp báo cáo. Việc này không chặn quá trình thiết lập.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.checked" datatype="html">
+        <source>Checked.</source>
+        <target>Đã kiểm tra.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.poll-failed" datatype="html">
+        <source>The reports could not be checked. The last answer is still shown.</source>
+        <target>Không kiểm tra được báo cáo. Câu trả lời gần nhất vẫn được hiển thị.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reports-title" datatype="html">
+        <source>Reports of the sample run</source>
+        <target>Báo cáo của lượt chạy mẫu</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.report-select" datatype="html">
+        <source>Report</source>
+        <target>Báo cáo</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.more-reports" datatype="html">
+        <source>Load older reports</source>
+        <target>Tải các báo cáo cũ hơn</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.loading-more-reports" datatype="html">
+        <source>Loading older reports</source>
+        <target>Đang tải các báo cáo cũ hơn</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reports-capped" datatype="html">
+        <source>The list of reports reached its limit.</source>
+        <target>Danh sách báo cáo đã đạt giới hạn.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.producer" datatype="html">
+        <source>Producer</source>
+        <target>Công cụ tạo báo cáo</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.parser" datatype="html">
+        <source>Parser</source>
+        <target>Bộ phân tích</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.no-parser" datatype="html">
+        <source>No parser read it</source>
+        <target>Không có bộ phân tích nào đọc tệp này</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.received" datatype="html">
+        <source>Received</source>
+        <target>Nhận lúc</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reprocessed" datatype="html">
+        <source>This report was read again after it first arrived.</source>
+        <target>Báo cáo này đã được đọc lại sau lần nhận đầu tiên.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.comparison-title" datatype="html">
+        <source>Report compared with Evidgate</source>
+        <target>Đối chiếu báo cáo với Evidgate</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.loading-comparison" datatype="html">
+        <source>Loading the comparison</source>
+        <target>Đang tải kết quả đối chiếu</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.match-title" datatype="html">
+        <source>Matches the report</source>
+        <target>Khớp với báo cáo</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.match" datatype="html">
+        <source>Every count the report states equals what Evidgate counted, and no difference was recorded. This compares counts only, not how the tests went.</source>
+        <target>Mọi số đếm báo cáo nêu đều bằng số Evidgate đếm được, và không ghi nhận khác biệt nào. Phần này chỉ đối chiếu số đếm, không đánh giá kết quả kiểm thử.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.not-match-title" datatype="html">
+        <source>Not a confirmed match</source>
+        <target>Chưa xác nhận được là khớp</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.counts-differ" datatype="html">
+        <source>At least one count in the report differs from what Evidgate counted.</source>
+        <target>Ít nhất một số đếm trong báo cáo khác với số Evidgate đếm được.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.counts-missing" datatype="html">
+        <source>The report does not state every count, so the counts cannot be confirmed.</source>
+        <target>Báo cáo không nêu đủ mọi số đếm nên không thể xác nhận các số đếm.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.differences-recorded" datatype="html">
+        <source>Evidgate recorded differences for this report.</source>
+        <target>Evidgate đã ghi nhận khác biệt cho báo cáo này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.partial-title" datatype="html">
+        <source>Report read in part</source>
+        <target>Báo cáo chỉ được đọc một phần</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.partial" datatype="html">
+        <source>Evidgate read this report but recorded differences, listed below.</source>
+        <target>Evidgate đã đọc báo cáo này nhưng ghi nhận các khác biệt liệt kê bên dưới.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.malformed-title" datatype="html">
+        <source>The report could not be read</source>
+        <target>Không đọc được báo cáo</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.unsupported-title" datatype="html">
+        <source>This report is not supported</source>
+        <target>Báo cáo này không được hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.refused" datatype="html">
+        <source>Nothing was read from this report, so there are no counts to compare.</source>
+        <target>Không đọc được gì từ báo cáo này nên không có số đếm để đối chiếu.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason" datatype="html">
+        <source>Reason</source>
+        <target>Lý do</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.counts-caption" datatype="html">
+        <source>Counts stated by the producer and counted by Evidgate</source>
+        <target>Số đếm do công cụ nêu và số Evidgate đếm được</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.count-column" datatype="html">
+        <source>Count</source>
+        <target>Số đếm</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.declared-column" datatype="html">
+        <source>Stated by the producer</source>
+        <target>Công cụ nêu</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.observed-column" datatype="html">
+        <source>Counted by Evidgate</source>
+        <target>Evidgate đếm được</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.agreement-column" datatype="html">
+        <source>Agreement</source>
+        <target>So khớp</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.not-stated" datatype="html">
+        <source>not stated by the producer</source>
+        <target>công cụ không nêu</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.same" datatype="html">
+        <source>Same</source>
+        <target>Bằng nhau</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.different" datatype="html">
+        <source>Different</source>
+        <target>Khác nhau</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.unconfirmed" datatype="html">
+        <source>Cannot be confirmed</source>
+        <target>Không xác nhận được</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.differences-title" datatype="html">
+        <source>Differences recorded</source>
+        <target>Khác biệt đã ghi nhận</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.no-differences" datatype="html">
+        <source>No difference was recorded for this report.</source>
+        <target>Không ghi nhận khác biệt nào cho báo cáo này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.attribution" datatype="html">
+        <source>Evidgate does not store which test case caused these differences.</source>
+        <target>Evidgate không lưu ca kiểm thử nào gây ra các khác biệt này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.unknown-code" datatype="html">
+        <source>This version of the app does not know this code.</source>
+        <target>Phiên bản ứng dụng này không biết mã này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.map-cases" datatype="html">
+        <source>Map unmapped cases</source>
+        <target>Ánh xạ các ca chưa ánh xạ</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.cases-title" datatype="html">
+        <source>Test cases Evidgate counted</source>
+        <target>Ca kiểm thử Evidgate đã đếm</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.cases-caption" datatype="html">
+        <source>Test cases counted from this report</source>
+        <target>Ca kiểm thử đếm được từ báo cáo này</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.case-column" datatype="html">
+        <source>Test case</source>
+        <target>Ca kiểm thử</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.status-column" datatype="html">
+        <source>Status in the report</source>
+        <target>Trạng thái trong báo cáo</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.events-column" datatype="html">
+        <source>Times reported</source>
+        <target>Số lần được báo cáo</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.note-column" datatype="html">
+        <source>Note</source>
+        <target>Ghi chú</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.repeated" datatype="html">
+        <source>Reported more than once</source>
+        <target>Được báo cáo nhiều hơn một lần</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.no-note" datatype="html">
+        <source>None</source>
+        <target>Không có</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.no-status" datatype="html">
+        <source>not stated by the producer</source>
+        <target>công cụ không nêu</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.no-cases" datatype="html">
+        <source>Evidgate counted no test case from this report.</source>
+        <target>Evidgate không đếm được ca kiểm thử nào từ báo cáo này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.more-cases" datatype="html">
+        <source>Load more test cases</source>
+        <target>Tải thêm ca kiểm thử</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.loading-more-cases" datatype="html">
+        <source>Loading more test cases</source>
+        <target>Đang tải thêm ca kiểm thử</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.cases-capped" datatype="html">
+        <source>The list of test cases reached its limit.</source>
+        <target>Danh sách ca kiểm thử đã đạt giới hạn.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.count-tests" datatype="html">
+        <source>Tests</source>
+        <target>Kiểm thử</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.count-failures" datatype="html">
+        <source>Failures</source>
+        <target>Thất bại</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.count-errors" datatype="html">
+        <source>Errors</source>
+        <target>Lỗi</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.count-skipped" datatype="html">
+        <source>Skipped</source>
+        <target>Bỏ qua</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.code-count-mismatch" datatype="html">
+        <source>The number of tests the report states differs from the number of test cases it contains.</source>
+        <target>Số kiểm thử báo cáo nêu khác với số ca kiểm thử có trong báo cáo.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.code-status-mismatch" datatype="html">
+        <source>The failures, errors or skipped numbers the report states differ from what its test cases show.</source>
+        <target>Số thất bại, lỗi hoặc bỏ qua báo cáo nêu khác với những gì các ca kiểm thử trong đó cho thấy.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.code-unmapped-case" datatype="html">
+        <source>The report names a test case the run did not plan, so it added no result.</source>
+        <target>Báo cáo nêu một ca kiểm thử mà lượt chạy không lập kế hoạch, nên ca đó không thêm kết quả nào.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.code-duplicate-case" datatype="html">
+        <source>Two test cases in the report stand for the same planned execution. They count once, with the more severe status.</source>
+        <target>Hai ca kiểm thử trong báo cáo đại diện cho cùng một lần thực thi đã lập kế hoạch. Chúng được tính một lần, theo trạng thái nghiêm trọng hơn.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.code-identity-dropped" datatype="html">
+        <source>The identity of a test case the run did not plan could not be kept, so it cannot be mapped later.</source>
+        <target>Không giữ được định danh của một ca kiểm thử mà lượt chạy không lập kế hoạch, nên sau này không thể ánh xạ ca đó.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.code-malformed" datatype="html">
+        <source>The file was refused before any test case was read.</source>
+        <target>Tệp bị từ chối trước khi đọc được ca kiểm thử nào.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-unknown-producer-kind" datatype="html">
+        <source>Evidgate has no parser for this kind of producer.</source>
+        <target>Evidgate không có bộ phân tích cho loại công cụ này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-producer-unknown" datatype="html">
+        <source>The run did not say which tool produced this report.</source>
+        <target>Lượt chạy không cho biết công cụ nào tạo ra báo cáo này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-producer-invalid" datatype="html">
+        <source>The producer named for this report is not in a form Evidgate can store.</source>
+        <target>Tên công cụ nêu cho báo cáo này không ở dạng Evidgate lưu được.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-producer-ambiguous" datatype="html">
+        <source>The parts of the run named more than one producer.</source>
+        <target>Các phần của lượt chạy nêu nhiều hơn một công cụ.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-dtd-prohibited" datatype="html">
+        <source>The file declares a document type (DTD), which is not allowed.</source>
+        <target>Tệp khai báo kiểu tài liệu (DTD), điều này không được phép.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-depth-exceeded" datatype="html">
+        <source>The file is nested too deeply.</source>
+        <target>Tệp lồng nhau quá sâu.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-size-exceeded" datatype="html">
+        <source>The content is larger than allowed.</source>
+        <target>Nội dung lớn hơn mức cho phép.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-timeout" datatype="html">
+        <source>Reading the file took too long.</source>
+        <target>Đọc tệp mất quá nhiều thời gian.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-malformed" datatype="html">
+        <source>The file is not well formed, or is not the kind of report expected.</source>
+        <target>Tệp không đúng cú pháp, hoặc không phải loại báo cáo được mong đợi.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-unsafe-entry-name" datatype="html">
+        <source>The archive holds an entry with an unsafe name.</source>
+        <target>Tệp nén chứa một mục có tên không an toàn.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-duplicate-entry" datatype="html">
+        <source>The archive holds two entries with the same path.</source>
+        <target>Tệp nén chứa hai mục có cùng đường dẫn.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-entry-count" datatype="html">
+        <source>The archive holds too many entries.</source>
+        <target>Tệp nén chứa quá nhiều mục.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-compression-ratio" datatype="html">
+        <source>An entry of the archive expands far more than allowed.</source>
+        <target>Một mục trong tệp nén bung ra lớn hơn nhiều so với mức cho phép.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-nesting" datatype="html">
+        <source>The archives are nested too deeply.</source>
+        <target>Các tệp nén lồng nhau quá sâu.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-parse-oom" datatype="html">
+        <source>Reading the file needed more memory than allowed.</source>
+        <target>Đọc tệp cần nhiều bộ nhớ hơn mức cho phép.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-parse-timeout" datatype="html">
+        <source>Reading the file took too long, so it was stopped.</source>
+        <target>Đọc tệp mất quá nhiều thời gian nên đã bị dừng.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-parse-crashed" datatype="html">
+        <source>The reader stopped unexpectedly on this file.</source>
+        <target>Bộ đọc dừng bất thường với tệp này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-too-large" datatype="html">
+        <source>The file is larger than allowed for this kind of artifact.</source>
+        <target>Tệp lớn hơn mức cho phép đối với loại artifact này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-cap-exceeded" datatype="html">
+        <source>The report holds more test cases than allowed.</source>
+        <target>Báo cáo chứa nhiều ca kiểm thử hơn mức cho phép.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-size-mismatch" datatype="html">
+        <source>The stored file does not have the size that was declared.</source>
+        <target>Tệp đã lưu không có kích thước như đã khai báo.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-checksum-mismatch" datatype="html">
+        <source>The stored file does not have the checksum that was declared.</source>
+        <target>Tệp đã lưu không có mã kiểm tra (checksum) như đã khai báo.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-media-type" datatype="html">
+        <source>The file&apos;s type is not the one that was declared.</source>
+        <target>Kiểu của tệp không phải kiểu đã khai báo.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-object-missing" datatype="html">
+        <source>The stored file could not be found.</source>
+        <target>Không tìm thấy tệp đã lưu.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-upload-expired" datatype="html">
+        <source>The upload expired before it was completed.</source>
+        <target>Lượt tải lên hết hạn trước khi hoàn tất.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.reason-secret-rejected" datatype="html">
+        <source>A secret was found in the file and the project&apos;s policy rejects such files.</source>
+        <target>Phát hiện bí mật trong tệp và chính sách của dự án từ chối tệp như vậy.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.outcome-mapped" datatype="html">
+        <source>Read</source>
+        <target>Đã đọc</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.outcome-partial" datatype="html">
+        <source>Read in part</source>
+        <target>Đọc một phần</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.outcome-malformed" datatype="html">
+        <source>Could not be read</source>
+        <target>Không đọc được</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.outcome-unsupported" datatype="html">
+        <source>Not supported</source>
+        <target>Không được hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.count" datatype="html">
+        <source>Count: <x id="count" equiv-text="count"/></source>
+        <target>Số lượng: <x id="count" equiv-text="count"/></target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.paging-stopped" datatype="html">
+        <source>The server sent the same page again, so loading more stopped.</source>
+        <target>Máy chủ gửi lại cùng một trang, nên đã dừng tải thêm.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.download-retry-after" datatype="html">
+        <source>Retry after: <x id="seconds" equiv-text="seconds"/> s</source>
+        <target>Thử lại sau: <x id="seconds" equiv-text="seconds"/> giây</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.download" datatype="html">
+        <source>Download the raw report</source>
+        <target>Tải báo cáo gốc</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.download-preparing" datatype="html">
+        <source>Preparing the download…</source>
+        <target>Đang chuẩn bị tải xuống…</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.download-saved" datatype="html">
+        <source>Download started.</source>
+        <target>Đã bắt đầu tải xuống.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.download-blocked-hint" datatype="html">
+        <source>If nothing was downloaded, allow pop-ups for this site and try again.</source>
+        <target>Nếu không có gì được tải xuống, hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.awaiting-evidence" datatype="html">
+        <source>This step completes when Evidgate records evidence for the run. You do not need to do anything.</source>
+        <target>Bước này hoàn tất khi Evidgate ghi nhận bằng chứng cho lượt chạy. Bạn không cần làm gì.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.comparison-failed" datatype="html">
+        <source>The comparison of this report could not be read.</source>
+        <target>Không đọc được phần đối chiếu của báo cáo này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.older-loaded" datatype="html">
+        <source>Older reports loaded. Reports in the list: <x id="total" equiv-text="total"/></source>
+        <target>Đã tải các báo cáo cũ hơn. Số báo cáo trong danh sách: <x id="total" equiv-text="total"/></target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.cases-shown" datatype="html">
+        <source>Test cases shown: <x id="total" equiv-text="total"/></source>
+        <target>Số ca kiểm thử đang hiển thị: <x id="total" equiv-text="total"/></target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.download-failed" datatype="html">
+        <source>The report was not downloaded.</source>
+        <target>Chưa tải được báo cáo.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.download-permission" datatype="html">
+        <source>Downloading needs the artifact:read permission. Ask a project administrator.</source>
+        <target>Cần quyền artifact:read để tải xuống. Hãy hỏi quản trị viên dự án.</target>
+      </trans-unit>
+    </body>
   </file>
 </xliff>

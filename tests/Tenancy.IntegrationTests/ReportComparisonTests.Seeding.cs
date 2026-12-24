@@ -48,6 +48,12 @@ public sealed partial class ReportComparisonTests
     private static string[] Codes(ApiAnswer answer) =>
         [.. answer.Body.GetProperty("discrepancies").EnumerateArray().Select(item => item.GetString()!)];
 
+    private static (string Code, int Count)[] Counts(ApiAnswer answer) =>
+    [
+        .. answer.Body.GetProperty("discrepancy_counts").EnumerateArray()
+            .Select(item => (item.GetProperty("code").GetString()!, item.GetProperty("count").GetInt32())),
+    ];
+
     // ------------------------------------------------------------------ seeding
 
     private async Task<World> StartAsync()

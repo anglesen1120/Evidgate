@@ -76,13 +76,14 @@ internal sealed class GetReportComparisonHandler(
         var cursorSequence = 0L;
         if (!firstPage && !ReportComparisonCursor.TryDecode(query.Cursor, out cursorSequence))
         {
-            return Result.Failure<ReportComparison>(CursorMalformed);
+            return Result.Failure<ReportComparison>(EvidenceErrors.CursorNotIssued);
         }
 
         var rows = await CasesAsync(report, query.Limit, firstPage ? null : cursorSequence, cancellationToken)
             .ConfigureAwait(false);
         var hasMore = rows.Count > query.Limit;
         IReadOnlyList<ReportComparisonCaseRow> page = hasMore ? [.. rows.Take(query.Limit)] : rows;
+        var codes = EffectiveCodes(report);
 
         return Result.Success(new ReportComparison(
             report.Id,
@@ -92,7 +93,8 @@ internal sealed class GetReportComparisonHandler(
             report.ParserId,
             report.ParserVersion,
             report.Reason,
-            [.. EffectiveCodes(report)],
+            [.. codes],
+            CountsOf(report, codes),
             new ReportComparisonSummary(
                 report.DeclaredTests,
                 report.DeclaredFailures,
@@ -160,10 +162,19 @@ internal sealed class GetReportComparisonHandler(
     private static IReadOnlyList<string> EffectiveCodes(ReportComparisonRow report) =>
         JUnitDeclaredObservedCheck.EffectiveCodes(report.Outcome, report.Reason, report.DiscrepancyCodes);
 
-    /// <summary>422: the cursor is not a value this endpoint issued, so no page position is guessed from it.</summary>
-    private static Error CursorMalformed => Error.Invalid(
-        "the cursor is not a value this endpoint issued",
-        [new ErrorDetail("cursor", "malformed")]);
+    /// <summary>
+    /// The stored occurrences of each effective code, in the same order. A derived code such as <c>malformed</c> is not
+    /// stored, so it gets no entry rather than an invented count.
+    /// </summary>
+    /// <param name="report">The stored report row.</param>
+    /// <param name="codes">The effective codes of that row.</param>
+    private static ReportDiscrepancyCount[] CountsOf(ReportComparisonRow report, IReadOnlyList<string> codes) =>
+    [
+        .. codes
+            .Select(code => (Code: code, Index: Array.IndexOf(report.DiscrepancyCodes, code)))
+            .Where(stored => stored.Index >= 0)
+            .Select(stored => new ReportDiscrepancyCount(stored.Code, report.DiscrepancyCounts[stored.Index])),
+    ];
 
     /// <summary>One stored report as the route reads it, with the project its artifact belongs to.</summary>
     private sealed class ReportComparisonRow
@@ -206,6 +217,9 @@ internal sealed class GetReportComparisonHandler(
         public int ObservedSkipped { get; set; }
 
         public string[] DiscrepancyCodes { get; set; } = [];
+
+        /// <summary>The occurrences of <see cref="DiscrepancyCodes"/>, position by position.</summary>
+        public int[] DiscrepancyCounts { get; set; } = [];
     }
 
     /// <summary>One case row of the page: its execution key, the producer's status word and its event count.</summary>
