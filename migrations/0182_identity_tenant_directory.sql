@@ -16,7 +16,7 @@
 -- three tables for a catalogue write only. `lock_timeout` bounds each wait.
 --
 -- ROLLBACK (application first): drop the three policies, the column grants and the two new functions; drop
--- the audit constraint and its two columns; restore 0178's support_grant_file and operator_grant_ok and
+-- the audit constraint and its two columns; restore 0181's support_grant_file, 0178's operator_grant_ok and
 -- 0158's operator_grant_read_projects.
 set local lock_timeout = '5s';
 
@@ -240,6 +240,14 @@ begin
     'platform_operator', 'support_grant.request', p_org_id, v_operator, 'support_grant', v_id::text,
     pg_catalog.jsonb_build_object('support_grant_id', v_id::text), p_request_id, p_trace_id, null);
   perform evidgate.support_access_event(p_org_id, null, v_operator, v_id, 'grant_requested', false, p_request_id);
+
+  -- The request mail rides the same transaction as the request, so a filing that is not stored queues nothing and
+  -- a replay (which returns above) queues no second one.
+  insert into public.outbox (id, org_id, aggregate_type, aggregate_id, task_type, payload, idempotency_key)
+  values (
+    pg_catalog.uuidv7(), p_org_id, 'support_grant', v_id, 'identity.support_grant.notify',
+    pg_catalog.jsonb_build_object('grant_id', v_id::text, 'kind', 'requested'),
+    'identity:support_grant:' || v_id::text || ':requested');
 
   return query
     select 'filed'::text, g.id, g.created_at, g.expires_at

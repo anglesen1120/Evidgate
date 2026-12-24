@@ -18,6 +18,8 @@ public static partial class EvidgateTelemetry
     {
         "invite",
         "support_grant",
+        "support_grant_requested",
+        "support_grant_expired",
         "quota_warning",
     };
 
@@ -33,7 +35,7 @@ public static partial class EvidgateTelemetry
     private static readonly Counter<long> NotificationSent = EvidgateMeter.Instance.CreateCounter<long>(
         NotificationSentMetricName,
         unit: "{notification}",
-        description: "Notifications that reached a terminal outcome, counted once after the transaction commits, by closed template (invite, support_grant, quota_warning) and result (sent, failed, expired, dead_letter, suppressed). Never an address, a domain or an id.");
+        description: "Notifications that reached a terminal outcome, counted once after the transaction commits, by closed template (invite, support_grant, support_grant_requested, support_grant_expired, quota_warning) and result (sent, failed, expired, dead_letter, suppressed). Never an address, a domain or an id.");
 
     private static readonly Counter<long> NotificationDeadLetter = EvidgateMeter.Instance.CreateCounter<long>(
         NotificationDeadLetterMetricName,
@@ -44,7 +46,7 @@ public static partial class EvidgateTelemetry
     /// Counts one terminal notification outcome. Unknown template or result values collapse to <c>other</c>, so a
     /// bad call site can neither throw nor widen the label vocabulary.
     /// </summary>
-    /// <param name="template">One of <c>invite</c>, <c>support_grant</c> or <c>quota_warning</c>.</param>
+    /// <param name="template">A stored template key, such as <c>invite</c> or <c>quota_warning</c>.</param>
     /// <param name="result">One of <c>sent</c>, <c>failed</c>, <c>expired</c> or <c>dead_letter</c>.</param>
     public static void RecordNotificationSent(string template, string result) =>
         NotificationSent.Add(

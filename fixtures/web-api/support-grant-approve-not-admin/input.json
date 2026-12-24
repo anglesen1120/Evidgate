@@ -1,0 +1,17 @@
+{
+  "operation_id": "approveSupportGrant",
+  "variant": "not_admin",
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "approver_not_tenant_admin",
+      "message": "The caller cannot approve support grants.",
+      "request_id": "018f4350-0000-7000-8000-000000000712",
+      "retryable": false
+    }
+  },
+  "headers": {
+    "X-Request-Id": "018f4350-0000-7000-8000-000000000712"
+  },
+  "latency_ms": 0
+}

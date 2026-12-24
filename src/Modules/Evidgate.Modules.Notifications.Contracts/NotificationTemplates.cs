@@ -1,6 +1,6 @@
 namespace Evidgate.Modules.Notifications.Contracts;
 
-/// <summary>The closed list of mails the platform writes; the table's CHECK holds the same three.</summary>
+/// <summary>The closed list of mails the platform writes; the table's CHECK holds the same five (and the sign-in link outside it).</summary>
 public static class NotificationTemplates
 {
     /// <summary>
@@ -12,9 +12,14 @@ public static class NotificationTemplates
 
     public const string SupportGrant = "support_grant";
 
+    public const string SupportGrantRequested = "support_grant_requested";
+
+    public const string SupportGrantExpired = "support_grant_expired";
+
     public const string QuotaWarning = "quota_warning";
 
-    public static IReadOnlyList<string> All { get; } = [Invite, SupportGrant, QuotaWarning];
+    public static IReadOnlyList<string> All { get; } =
+        [Invite, SupportGrant, SupportGrantRequested, SupportGrantExpired, QuotaWarning];
 }
 
 /// <summary>Keys of <see cref="NotificationRequest.Parameters"/>; the database refuses any other key.</summary>
@@ -33,4 +38,6 @@ public static class NotificationParameters
     public const string UsedPercent = "used_percent";
 
     public const string Period = "period";
+
+    public const string Scopes = "scopes";
 }

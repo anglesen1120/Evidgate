@@ -139,7 +139,9 @@ A signed-in operator can read a tenant's **project list** or its **usage totals*
 - Refusals: 400 missing key or bad body; 401 no session; 404 unknown or deleted org, or a project of another org (one answer for both); 409 `idempotency_conflict` (key reused with a different body) or `too_many_open_requests` (20 open per operator); 422 `scope_not_allowed` (only `project:read`, `billing:write` and `usage:read`), `grant_window_too_long` (more than **72 hours** from now), `grant_window_invalid` (in the past), `secret_value_detected` (the reason looks like a credential), `validation_failed`.
 - `GET /internal/operator/support-grants/mine?cursor&limit` lists the operator's own requests.
 
-**Approve or revoke (tenant administrator).** The request appears in the tenant's support-grant list. `POST /v1/support-grants/{id}/approve` and `…/revoke` (with `Idempotency-Key`) are the existing tenant routes. No mail or webhook tells the administrator: they find the request in the list, so tell them out of band. A grant that is requested but not approved reads nothing.
+**Approve or revoke (tenant administrator).** The request appears in the tenant's support-grant list. `POST /v1/support-grants/{id}/approve` and `…/revoke` (with `Idempotency-Key`) are the existing tenant routes. Tenant administrators are told by mail (below); when mail is off or fails, tell them out of band. A grant that is requested but not approved reads nothing.
+
+**Tenant mail.** Filing a request mails the organization's active tenant administrators (at most 20, oldest first; the rest are only counted in a log line), and so do approval and the expiry of an approved grant. A revoke mails nobody. With mail switched off the rows wait as every other mail does ([notification-email](notification-email.md)).
 
 **Read (operator).** `GET /internal/operator/orgs/{org}/projects` lists only the grant's projects, with `X-Evidgate-Support-Access: <grant id>` and `Cache-Control: no-store`. 403 `no_support_grant` covers no grant, a request not yet approved, another operator's grant and a project outside the grant; 403 `support_grant_expired` covers a revoked or expired grant.
 

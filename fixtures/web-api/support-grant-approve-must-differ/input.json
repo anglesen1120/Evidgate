@@ -1,0 +1,17 @@
+{
+  "operation_id": "approveSupportGrant",
+  "variant": "must_differ",
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "approver_must_differ",
+      "message": "Requester and approver are the same user.",
+      "request_id": "018f4350-0000-7000-8000-000000000714",
+      "retryable": false
+    }
+  },
+  "headers": {
+    "X-Request-Id": "018f4350-0000-7000-8000-000000000714"
+  },
+  "latency_ms": 0
+}

@@ -26291,742 +26291,6 @@
           <context context-type="linenumber">147</context>
         </context-group>
       </trans-unit>
-<trans-unit id="review.support-access.as-of" datatype="html">
-        <source>As of</source>
-        <target>Tính đến</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">2</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.status" datatype="html">
-        <source>Status</source>
-        <target>Trạng thái</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">3</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.section" datatype="html">
-        <source>Settings section</source>
-        <target>Mục cài đặt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">4</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.demo" datatype="html">
-        <source>Illustrative data · no live requests</source>
-        <target>Dữ liệu minh họa · không gửi yêu cầu trực tiếp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">5</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.cancel" datatype="html">
-        <source>Cancel</source>
-        <target>Hủy</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">6</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.admin" datatype="html">
-        <source>Preview as Hà Lê · Tenant administrator</source>
-        <target>Xem thử với vai trò Hà Lê · Quản trị viên tổ chức</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">7</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.exit-preview" datatype="html">
-        <source>Exit administrator preview</source>
-        <target>Thoát chế độ xem thử của quản trị viên</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">8</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.project" datatype="html">
-        <source>Project</source>
-        <target>Dự án</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">9</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.clear" datatype="html">
-        <source>Clear filters</source>
-        <target>Xóa bộ lọc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">10</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.reload" datatype="html">
-        <source>Reload snapshot</source>
-        <target>Tải lại bản chụp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">11</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.unavailable-value" datatype="html">
-        <source>Unavailable</source>
-        <target>Không có dữ liệu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">12</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.title" datatype="html">
-        <source>Support access</source>
-        <target>Quyền truy cập hỗ trợ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">13</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.intro" datatype="html">
-        <source>Review the operator, scope and expiry of every temporary grant.</source>
-        <target>Kiểm tra nhân viên hỗ trợ, phạm vi và hạn dùng của từng quyền tạm thời.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">14</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.org" datatype="html">
-        <source>Organization settings</source>
-        <target>Cài đặt tổ chức</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.read-only" datatype="html">
-        <source>Read-only · administrative permission required for changes</source>
-        <target>Chỉ đọc · cần quyền quản trị để thay đổi</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">16</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.preview" datatype="html">
-        <source>Local administrator preview · no grant or session changes</source>
-        <target>Xem thử quyền quản trị cục bộ · không thay đổi quyền hoặc phiên</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">17</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.list" datatype="html">
-        <source>Support grants</source>
-        <target>Các quyền hỗ trợ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">18</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.search" datatype="html">
-        <source>Find a grant or operator</source>
-        <target>Tìm quyền hoặc nhân viên</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.all" datatype="html">
-        <source>All statuses</source>
-        <target>Mọi trạng thái</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">20</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.grant" datatype="html">
-        <source>Grant</source>
-        <target>Mã quyền</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">21</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.operator" datatype="html">
-        <source>Operator</source>
-        <target>Nhân viên hỗ trợ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">22</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.requested" datatype="html">
-        <source>Requested</source>
-        <target>Chờ xét duyệt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">23</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.approved" datatype="html">
-        <source>Approved</source>
-        <target>Đã phê duyệt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">24</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.expired" datatype="html">
-        <source>Expired</source>
-        <target>Đã hết hạn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">25</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.revoked" datatype="html">
-        <source>Revoked</source>
-        <target>Đã thu hồi</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">26</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.requested-hint" datatype="html">
-        <source>Awaiting a distinct approver</source>
-        <target>Chờ người khác phê duyệt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">27</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.approved-hint" datatype="html">
-        <source>Time-bound scope only</source>
-        <target>Chỉ cấp trong thời hạn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">28</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.expired-hint" datatype="html">
-        <source>Historical grants</source>
-        <target>Quyền trong lịch sử</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">29</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.revoked-hint" datatype="html">
-        <source>No active grant</source>
-        <target>Không có quyền nào đang hoạt động</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">30</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.scopes" datatype="html">
-        <source>Requested scopes</source>
-        <target>Phạm vi được yêu cầu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">31</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.scope" datatype="html">
-        <source>Requested access</source>
-        <target>Quyền được yêu cầu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">32</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.expires" datatype="html">
-        <source>Grant expires · UTC</source>
-        <target>Quyền hết hạn · UTC</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">33</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.reason" datatype="html">
-        <source>Reason</source>
-        <target>Lý do</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">34</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.record" datatype="html">
-        <source>Approval record</source>
-        <target>Thông tin xét duyệt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">35</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.requester" datatype="html">
-        <source>Requested by</source>
-        <target>Người yêu cầu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">36</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.approver" datatype="html">
-        <source>Designated approver</source>
-        <target>Người phê duyệt được chỉ định</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">37</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.at" datatype="html">
-        <source>Requested at · UTC</source>
-        <target>Thời điểm yêu cầu · UTC</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">38</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.request-id" datatype="html">
-        <source>Request ID</source>
-        <target>Mã yêu cầu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">39</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.approved-by" datatype="html">
-        <source>Approved by</source>
-        <target>Người phê duyệt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">40</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.revoked-by" datatype="html">
-        <source>Revoked by</source>
-        <target>Người thu hồi</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">41</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.revoke-reason" datatype="html">
-        <source>Revocation reason</source>
-        <target>Lý do thu hồi</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">42</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.excluded" datatype="html">
-        <source>Excluded: secrets, credentials, request bodies and unrestricted artifact content. No impersonation.</source>
-        <target>Không cấp quyền xem bí mật, thông tin xác thực, nội dung yêu cầu hay nội dung hiện vật không giới hạn. Không mạo danh.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">43</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.metadata" datatype="html">
-        <source>Read artifact metadata</source>
-        <target>Đọc thông tin mô tả hiện vật</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">44</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.run-metadata" datatype="html">
-        <source>Read run metadata</source>
-        <target>Đọc thông tin lượt chạy</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">45</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.incident" datatype="html">
-        <source>Investigate ingest timeout INC-204</source>
-        <target>Điều tra lỗi hết thời gian tiếp nhận INC-204</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">46</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.historical" datatype="html">
-        <source>Support investigation · historical grant</source>
-        <target>Điều tra hỗ trợ · quyền trong lịch sử</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">47</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.resolved" datatype="html">
-        <source>Resolved support session</source>
-        <target>Phiên hỗ trợ đã kết thúc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">48</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.long-scope" datatype="html">
-        <source>Long scope review</source>
-        <target>Xét duyệt phạm vi dài</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">49</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.approve" datatype="html">
-        <source>Approve support access</source>
-        <target>Phê duyệt quyền truy cập hỗ trợ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">50</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.revoke" datatype="html">
-        <source>Revoke support access</source>
-        <target>Thu hồi quyền truy cập hỗ trợ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">51</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.basis" datatype="html">
-        <source>Approval basis</source>
-        <target>Căn cứ phê duyệt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">52</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.incident-basis" datatype="html">
-        <source>Verified incident INC-204</source>
-        <target>Đã xác minh sự cố INC-204</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">53</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.admin-basis" datatype="html">
-        <source>Tenant admin reviewed request</source>
-        <target>Quản trị viên tổ chức đã xem xét</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">54</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.choose-basis" datatype="html">
-        <source>Choose a basis</source>
-        <target>Chọn căn cứ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">55</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.local-only" datatype="html">
-        <source>Reviewing this choice changes the preview only. No request is sent.</source>
-        <target>Lựa chọn này chỉ thay đổi bản xem thử. Không gửi yêu cầu nào.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">56</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.how" datatype="html">
-        <source>How the support banner works</source>
-        <target>Cách hiển thị thông báo truy cập hỗ trợ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">57</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.banner-help" datatype="html">
-        <source>Only a supplied session header displays the banner. Approval alone does not start an operator session.</source>
-        <target>Chỉ hiển thị thông báo khi có tiêu đề phiên hỗ trợ. Việc phê duyệt không tự khởi tạo phiên hỗ trợ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">58</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.loading" datatype="html">
-        <source>Loading grants</source>
-        <target>Đang tải danh sách quyền hỗ trợ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">59</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.empty" datatype="html">
-        <source>No support grants</source>
-        <target>Chưa có quyền hỗ trợ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">60</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.empty-hint" datatype="html">
-        <source>There are no records in this scope.</source>
-        <target>Chưa có bản ghi trong phạm vi này.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">61</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.filtered" datatype="html">
-        <source>No results match these filters</source>
-        <target>Không có kết quả phù hợp với bộ lọc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">62</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.filtered-hint" datatype="html">
-        <source>Clear the filters to see the directory.</source>
-        <target>Xóa bộ lọc để xem danh sách.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">63</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.page-size" datatype="html">
-        <source>50 per page</source>
-        <target>50 mục mỗi trang</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">64</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.previous" datatype="html">
-        <source>Previous</source>
-        <target>Trước</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">65</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.next" datatype="html">
-        <source>Next</source>
-        <target>Sau</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">66</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.of" datatype="html">
-        <source>of</source>
-        <target>trên</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">67</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.http-401-title" datatype="html">
-        <source>Sign in again</source>
-        <target>Đăng nhập lại</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">72</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.http-401-detail" datatype="html">
-        <source>The session expired. Grant details are hidden.</source>
-        <target>Phiên đã hết hạn. Thông tin quyền đã được ẩn.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">73</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.http-403-title" datatype="html">
-        <source>Read-only access</source>
-        <target>Quyền chỉ đọc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">76</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.http-403-detail" datatype="html">
-        <source>This scope remains visible. Approval and revocation are unavailable.</source>
-        <target>Vẫn có thể xem phạm vi này nhưng không thể phê duyệt hay thu hồi quyền.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">77</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.http-412-title" datatype="html">
-        <source>Linked configuration conflict</source>
-        <target>Xung đột cấu hình liên quan</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">80</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.http-412-detail" datatype="html">
-        <source>Reload the current snapshot before reviewing a decision. No automatic resubmission.</source>
-        <target>Tải lại bản chụp trước khi xem xét quyết định. Không tự động gửi lại.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">81</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.http-429-title" datatype="html">
-        <source>Too many requests</source>
-        <target>Quá nhiều yêu cầu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">84</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.http-429-detail" datatype="html">
-        <source>Retry-After: 30 s. No grant was changed.</source>
-        <target>Thử lại sau 30 giây. Không có thay đổi nào đối với quyền hỗ trợ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">85</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.error-title" datatype="html">
-        <source>Request failed</source>
-        <target>Yêu cầu thất bại</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">88</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.error-detail" datatype="html">
-        <source>The list was not refreshed. Request ID: req-access-503.</source>
-        <target>Không thể làm mới danh sách. Mã yêu cầu: req-access-503.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">89</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.pending-title" datatype="html">
-        <source>Submission pending</source>
-        <target>Đang gửi yêu cầu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">92</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.pending-detail" datatype="html">
-        <source>Await the recorded result. Duplicate submission is disabled.</source>
-        <target>Chờ kết quả được ghi nhận. Không thể gửi lặp lại.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">93</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.approved-title" datatype="html">
-        <source>Grant approved · sg-41</source>
-        <target>Đã duyệt quyền · sg-41</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">96</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.approved-detail" datatype="html">
-        <source>The preview permits read-only artifact metadata until 11:00 UTC. No operator session has started.</source>
-        <target>Bản xem thử cho phép đọc thông tin hiện vật đến 11:00 UTC. Chưa khởi tạo phiên hỗ trợ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">97</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.expired-title" datatype="html">
-        <source>Grant expired</source>
-        <target>Quyền đã hết hạn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">100</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.expired-detail" datatype="html">
-        <source>As of 11:00 UTC, sg-41 is historical and cannot be used for access.</source>
-        <target>Từ 11:00 UTC, sg-41 chỉ là bản ghi lịch sử và không còn cấp quyền truy cập.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">101</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.revoked-title" datatype="html">
-        <source>Grant revoked · sg-41</source>
-        <target>Đã thu hồi quyền · sg-41</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">104</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.revoked-detail" datatype="html">
-        <source>The grant has ended in this snapshot. Its audit reference remains.</source>
-        <target>Quyền đã chấm dứt trong bản chụp này. Tham chiếu kiểm toán vẫn được giữ lại.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">105</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.self-title" datatype="html">
-        <source>422 · approver_must_differ</source>
-        <target>422 · approver_must_differ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">108</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.self-detail" datatype="html">
-        <source>Another approver is required. Requester user-op-7 cannot approve this grant.</source>
-        <target>Cần người phê duyệt khác. Người yêu cầu user-op-7 không thể tự duyệt quyền này.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">109</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.stale-title" datatype="html">
-        <source>422 · grant_not_requested</source>
-        <target>422 · grant_not_requested</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">112</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.stale-detail" datatype="html">
-        <source>The grant is no longer requested. Reload before making another decision.</source>
-        <target>Quyền không còn ở trạng thái chờ duyệt. Tải lại trước khi quyết định.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">113</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.gone-title" datatype="html">
-        <source>Grant changed during review</source>
-        <target>Quyền đã đổi khi xem xét</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">116</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.gone-detail" datatype="html">
-        <source>sg-41 is no longer available. The pending decision was discarded.</source>
-        <target>sg-41 không còn khả dụng. Đã hủy quyết định đang chờ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">117</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.banner-title" datatype="html">
-        <source>Support access · sg-41</source>
-        <target>Quyền truy cập hỗ trợ · sg-41</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">120</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.support-access.banner-detail" datatype="html">
-        <source>X-Evidgate-Support-Access · Support-07 · storefront-web · artifact metadata only · expires 2026-10-13T11:00Z.</source>
-        <target>X-Evidgate-Support-Access · Support-07 · storefront-web · chỉ thông tin hiện vật · hết hạn 2026-10-13T11:00Z.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/review-support-access/support-access-review.copy.ts</context>
-          <context context-type="linenumber">121</context>
-        </context-group>
-      </trans-unit>
 <trans-unit id="review.webhooks.metric.n0.label" datatype="html">
         <source>Endpoints</source>
         <target>Điểm nhận</target>
@@ -31065,6 +30329,222 @@
       <trans-unit id="authoring.role-profiles.view-version" datatype="html"><source>View version <x id="VERSION" equiv-text="version"/></source><target>Xem phiên bản <x id="VERSION" equiv-text="version"/></target></trans-unit>
       <trans-unit id="authoring.role-profiles.within-announcement" datatype="html"><source>Within the character limit.</source><target>Trong giới hạn ký tự.</target></trans-unit>
       <trans-unit id="authoring.role-profiles.write-denied" datatype="html"><source> You need project:write to create or change role profiles. You can read them. </source><target>Cần quyền project:write để tạo hoặc sửa hồ sơ vai trò. Bạn vẫn xem được.</target></trans-unit>
+      <trans-unit id="settings.tab.support-access" datatype="html">
+        <source>Support access</source>
+        <target>Truy cập hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="settings.support.reload" datatype="html">
+        <source>Reload requests</source>
+        <target>Tải lại yêu cầu</target>
+      </trans-unit>
+      <trans-unit id="settings.support.state.requested" datatype="html">
+        <source>Waiting for approval</source>
+        <target>Chờ phê duyệt</target>
+      </trans-unit>
+      <trans-unit id="settings.support.state.approved" datatype="html">
+        <source>Approved</source>
+        <target>Đã phê duyệt</target>
+      </trans-unit>
+      <trans-unit id="settings.support.state.revoked" datatype="html">
+        <source>Revoked</source>
+        <target>Đã thu hồi</target>
+      </trans-unit>
+      <trans-unit id="settings.support.state.expired" datatype="html">
+        <source>Expired</source>
+        <target>Đã hết hạn</target>
+      </trans-unit>
+      <trans-unit id="settings.support.scope.project-read" datatype="html">
+        <source>Evidgate support can read the named projects</source>
+        <target>Bộ phận hỗ trợ Evidgate có thể đọc các dự án được nêu tên</target>
+      </trans-unit>
+      <trans-unit id="settings.support.scope.organization-read" datatype="html">
+        <source>Evidgate support can read organization-level information. No project is named, so project data stays closed.</source>
+        <target>Bộ phận hỗ trợ Evidgate có thể đọc thông tin cấp tổ chức. Không dự án nào được nêu tên, nên dữ liệu dự án vẫn đóng.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.scope.billing-write" datatype="html">
+        <source>Evidgate support can change the organization&apos;s plan</source>
+        <target>Bộ phận hỗ trợ Evidgate có thể thay đổi gói của tổ chức</target>
+      </trans-unit>
+      <trans-unit id="settings.support.scope.unknown" datatype="html">
+        <source>Unrecognized permission. Do not approve unless you know what it allows.</source>
+        <target>Quyền không nhận dạng được. Đừng phê duyệt nếu bạn không biết quyền này cho phép gì.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.error.not-admin" datatype="html">
+        <source>Only an administrator of this organization can approve support access.</source>
+        <target>Chỉ quản trị viên của tổ chức này mới được phê duyệt truy cập hỗ trợ.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.error.not-requested" datatype="html">
+        <source>This request is no longer waiting for approval. Reload to see its current state.</source>
+        <target>Yêu cầu này không còn chờ phê duyệt. Hãy tải lại để xem trạng thái hiện tại.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.error.already-revoked" datatype="html">
+        <source>This access has already been revoked. Reload to see its current state.</source>
+        <target>Quyền truy cập này đã bị thu hồi. Hãy tải lại để xem trạng thái hiện tại.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.error.idempotency" datatype="html">
+        <source>This action collided with an earlier attempt. Reload, check the state, then try again.</source>
+        <target>Thao tác này trùng với một lần thử trước. Hãy tải lại, kiểm tra trạng thái rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.error.approver-differs" datatype="html">
+        <source>The person who asked for access cannot approve it. Another administrator must approve.</source>
+        <target>Người yêu cầu truy cập không thể tự phê duyệt. Cần một quản trị viên khác phê duyệt.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.error.precondition" datatype="html">
+        <source>This request changed while you were reviewing it. Reload and review it again.</source>
+        <target>Yêu cầu đã thay đổi trong lúc bạn xem. Hãy tải lại và xem lại.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.error.unavailable" datatype="html">
+        <source>The service is temporarily unavailable. Nothing is confirmed; try again.</source>
+        <target>Dịch vụ tạm thời không khả dụng. Chưa có gì được xác nhận; hãy thử lại.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.requests" datatype="html">
+        <source>Access requests</source>
+        <target>Yêu cầu truy cập</target>
+      </trans-unit>
+      <trans-unit id="settings.support.request-from" datatype="html">
+        <source>Request from</source>
+        <target>Yêu cầu từ</target>
+      </trans-unit>
+      <trans-unit id="settings.support.needs-permission" datatype="html">
+        <source> Approving or revoking needs the support approval permission (support:approve). </source>
+        <target> Cần quyền phê duyệt hỗ trợ (support:approve) để phê duyệt hoặc thu hồi. </target>
+      </trans-unit>
+      <trans-unit id="settings.support.revoke" datatype="html">
+        <source> Revoke </source>
+        <target> Thu hồi </target>
+      </trans-unit>
+      <trans-unit id="settings.support.approve" datatype="html">
+        <source> Approve </source>
+        <target> Phê duyệt </target>
+      </trans-unit>
+      <trans-unit id="settings.support.title" datatype="html">
+        <source>Support access</source>
+        <target>Truy cập hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="settings.support.intro" datatype="html">
+        <source>Review and control when Evidgate support can access this organization.</source>
+        <target>Xem xét và kiểm soát khi nào bộ phận hỗ trợ Evidgate được truy cập tổ chức này.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.loading" datatype="html">
+        <source>Loading support requests…</source>
+        <target>Đang tải yêu cầu hỗ trợ…</target>
+      </trans-unit>
+      <trans-unit id="settings.support.empty" datatype="html">
+        <source>No support requests</source>
+        <target>Không có yêu cầu hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="settings.support.empty-description" datatype="html">
+        <source>Evidgate support has not asked for access to this organization.</source>
+        <target>Bộ phận hỗ trợ Evidgate chưa yêu cầu truy cập tổ chức này.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.refresh-failed" datatype="html">
+        <source>The list could not be refreshed. What you see may be out of date.</source>
+        <target>Không làm mới được danh sách. Nội dung đang hiển thị có thể đã cũ.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.approved-message" datatype="html">
+        <source>Support access approved.</source>
+        <target>Đã phê duyệt truy cập hỗ trợ.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.revoked-message" datatype="html">
+        <source>Support access revoked.</source>
+        <target>Đã thu hồi truy cập hỗ trợ.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.error.unresolved" datatype="html">
+        <source>The request did not complete. Try again.</source>
+        <target>Yêu cầu chưa hoàn tất. Hãy thử lại.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.approve-title" datatype="html">
+        <source>Approve support access?</source>
+        <target>Phê duyệt truy cập hỗ trợ?</target>
+      </trans-unit>
+      <trans-unit id="settings.support.approve-description" datatype="html">
+        <source>Check who asks, which projects and what they can do. Access lasts until the time shown or until you revoke it.</source>
+        <target>Kiểm tra ai yêu cầu, dự án nào và họ được làm gì. Quyền truy cập kéo dài đến thời điểm hiển thị hoặc đến khi bạn thu hồi.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.approve-submit" datatype="html">
+        <source>Approve access</source>
+        <target>Phê duyệt truy cập</target>
+      </trans-unit>
+      <trans-unit id="settings.support.revoke-title" datatype="html">
+        <source>Revoke support access?</source>
+        <target>Thu hồi truy cập hỗ trợ?</target>
+      </trans-unit>
+      <trans-unit id="settings.support.revoke-description" datatype="html">
+        <source>Evidgate support loses the access below. A revoked request cannot be approved again.</source>
+        <target>Bộ phận hỗ trợ Evidgate mất quyền truy cập dưới đây. Yêu cầu đã thu hồi không thể phê duyệt lại.</target>
+      </trans-unit>
+      <trans-unit id="settings.support.revoke-submit" datatype="html">
+        <source>Revoke access</source>
+        <target>Thu hồi truy cập</target>
+      </trans-unit>
+      <trans-unit id="settings.support.stale" datatype="html">
+        <source> This request has changed and this action is no longer available. </source>
+        <target> Yêu cầu này đã thay đổi và thao tác này không còn khả dụng. </target>
+      </trans-unit>
+      <trans-unit id="settings.support.cancel" datatype="html">
+        <source> Cancel </source>
+        <target> Hủy </target>
+      </trans-unit>
+      <trans-unit id="settings.support.submitting" datatype="html">
+        <source>Sending…</source>
+        <target>Đang gửi…</target>
+      </trans-unit>
+      <trans-unit id="settings.support.organization" datatype="html">
+        <source>Organization</source>
+        <target>Tổ chức</target>
+      </trans-unit>
+      <trans-unit id="settings.support.operator" datatype="html">
+        <source>Operator</source>
+        <target>Nhân viên vận hành</target>
+      </trans-unit>
+      <trans-unit id="settings.support.projects" datatype="html">
+        <source>Projects</source>
+        <target>Dự án</target>
+      </trans-unit>
+      <trans-unit id="settings.support.no-projects" datatype="html">
+        <source>No project named</source>
+        <target>Không nêu tên dự án nào</target>
+      </trans-unit>
+      <trans-unit id="settings.support.scopes" datatype="html">
+        <source>What this allows</source>
+        <target>Được phép làm gì</target>
+      </trans-unit>
+      <trans-unit id="settings.support.reason" datatype="html">
+        <source>Reason given</source>
+        <target>Lý do đã nêu</target>
+      </trans-unit>
+      <trans-unit id="settings.support.expires" datatype="html">
+        <source>Access ends</source>
+        <target>Quyền truy cập kết thúc</target>
+      </trans-unit>
+      <trans-unit id="settings.support.requested-at" datatype="html">
+        <source>Requested</source>
+        <target>Yêu cầu lúc</target>
+      </trans-unit>
+      <trans-unit id="settings.support.approved-at" datatype="html">
+        <source>Approved</source>
+        <target>Phê duyệt lúc</target>
+      </trans-unit>
+      <trans-unit id="settings.support.revoked-at" datatype="html">
+        <source>Revoked</source>
+        <target>Thu hồi lúc</target>
+      </trans-unit>
+      <trans-unit id="settings.support.operator-id" datatype="html">
+        <source>Operator id</source>
+        <target>Mã nhân viên vận hành</target>
+      </trans-unit>
+      <trans-unit id="shell.support-banner.ends" datatype="html">
+        <source>Access ends</source>
+        <target>Quyền truy cập kết thúc</target>
+      </trans-unit>
+      <trans-unit id="shell.support-banner.review" datatype="html">
+        <source>Review support access</source>
+        <target>Xem truy cập hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="shell.support-banner.title" datatype="html">
+        <source>Evidgate support has access to this organization</source>
+        <target>Bộ phận hỗ trợ Evidgate đang có quyền truy cập tổ chức này</target>
+      </trans-unit>
 <trans-unit id="catalog.mappings.title" datatype="html"><source>Mapping resolution</source><target>Giải quyết ánh xạ</target></trans-unit>
 <trans-unit id="catalog.mappings.description" datatype="html"><source>Test identities reported by imported results, and the test cases they stand for.</source><target>Các định danh kiểm thử do kết quả nhập về báo lên, và ca kiểm thử mà chúng đại diện.</target></trans-unit>
 <trans-unit id="catalog.mappings.binding-note" datatype="html"><source>A binding is used for later imports. It does not change results that were already received.</source><target>Liên kết được dùng cho các lần nhập sau. Liên kết không thay đổi kết quả đã nhận trước đó.</target></trans-unit>
