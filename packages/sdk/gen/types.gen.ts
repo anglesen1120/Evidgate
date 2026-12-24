@@ -2889,6 +2889,58 @@ export type QuarantineEntryPage = {
 };
 
 /**
+ * One pool of a tenant's own agents. `capability` is the stored `capability.v1` document. `version` is also the `ETag`.
+ */
+export type AgentPoolDto = {
+    id: string;
+    pool_key: string;
+    /**
+     * Jobs the pool may run at once; it takes effect when jobs are claimed.
+     */
+    concurrency_cap: number;
+    capability: {
+        [key: string]: unknown;
+    };
+    state: 'active' | 'disabled';
+    version: number;
+    created_at: string;
+    updated_at: string;
+};
+
+/**
+ * Body of `POST /v1/orgs/{o}/agent-pools`.
+ */
+export type AgentPoolCreateRequest = {
+    pool_key: string;
+    /**
+     * Stored now; it takes effect when jobs are claimed.
+     */
+    concurrency_cap: number;
+    capability: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * Body of `PATCH /v1/orgs/{o}/agent-pools/{pool}`: at least one member; an absent member is unchanged.
+ */
+export type AgentPoolPatchRequest = {
+    concurrency_cap?: number;
+    capability?: {
+        [key: string]: unknown;
+    };
+    state?: 'active' | 'disabled';
+};
+
+/**
+ * 00 §9.1 cursor page of `AgentPoolDto`, keyset-ordered on `(created_at, id)` ascending.
+ */
+export type AgentPoolPage = {
+    items: Array<AgentPoolDto>;
+    next_cursor: string | null;
+};
+
+/**
  * One deploy target: a named, ordered release destination of a project. `policy_revision_id` is the pinned revision of the same project, or null when the active revision applies. `version` is also the `ETag`.
  */
 export type DeployTargetDto = {
@@ -6715,6 +6767,8 @@ export type CandidateId = string;
 export type WaiverId = string;
 
 export type QuarantineEntryId = string;
+
+export type AgentPoolId = string;
 
 export type DeployTargetId = string;
 
@@ -15299,6 +15353,250 @@ export type GetUsageLedgerResponses = {
 };
 
 export type GetUsageLedgerResponse = GetUsageLedgerResponses[keyof GetUsageLedgerResponses];
+
+export type ListAgentPoolsData = {
+    body?: never;
+    path: {
+        o: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/orgs/{o}/agent-pools';
+};
+
+export type ListAgentPoolsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListAgentPoolsError = ListAgentPoolsErrors[keyof ListAgentPoolsErrors];
+
+export type ListAgentPoolsResponses = {
+    /**
+     * One page of pools
+     */
+    200: AgentPoolPage;
+};
+
+export type ListAgentPoolsResponse = ListAgentPoolsResponses[keyof ListAgentPoolsResponses];
+
+export type CreateAgentPoolData = {
+    body: AgentPoolCreateRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        o: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/agent-pools';
+};
+
+export type CreateAgentPoolErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateAgentPoolError = CreateAgentPoolErrors[keyof CreateAgentPoolErrors];
+
+export type CreateAgentPoolResponses = {
+    /**
+     * Pool created
+     */
+    201: AgentPoolDto;
+};
+
+export type CreateAgentPoolResponse = CreateAgentPoolResponses[keyof CreateAgentPoolResponses];
+
+export type GetAgentPoolData = {
+    body?: never;
+    path: {
+        o: string;
+        pool: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/agent-pools/{pool}';
+};
+
+export type GetAgentPoolErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetAgentPoolError = GetAgentPoolErrors[keyof GetAgentPoolErrors];
+
+export type GetAgentPoolResponses = {
+    /**
+     * The pool
+     */
+    200: AgentPoolDto;
+};
+
+export type GetAgentPoolResponse = GetAgentPoolResponses[keyof GetAgentPoolResponses];
+
+export type UpdateAgentPoolData = {
+    body: AgentPoolPatchRequest;
+    headers: {
+        /**
+         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         */
+        'If-Match': string;
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        o: string;
+        pool: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/agent-pools/{pool}';
+};
+
+export type UpdateAgentPoolErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type UpdateAgentPoolError = UpdateAgentPoolErrors[keyof UpdateAgentPoolErrors];
+
+export type UpdateAgentPoolResponses = {
+    /**
+     * The pool in its new state, its new version in the ETag
+     */
+    200: AgentPoolDto;
+};
+
+export type UpdateAgentPoolResponse = UpdateAgentPoolResponses[keyof UpdateAgentPoolResponses];
 
 export type ClaimJobData = {
     body: {

@@ -74,7 +74,7 @@ public sealed partial class JobSpecStoreTests
         var cases = new (JobSpec Spec, string Path)[]
         {
             (spec with { Repo = "https://github.com/acme/" + secret }, "/repo"),
-            (spec with { Prepare = [new JobSpecStep<InstallDependenciesParams>("install_dependencies", new InstallDependenciesParams("packages/" + secret))] }, "/prepare/0/params/directory"),
+            (spec with { Prepare = [new JobSpecStep<InstallDependenciesParams>("install_dependencies", new InstallDependenciesParams("workspace/" + secret))] }, "/prepare/0/params/directory"),
             (spec with { Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams(["tests/" + secret + ".ts"]))] }, "/execute/0/params/selectors/0"),
             (spec with { ArtifactPolicy = spec.ArtifactPolicy with { AllowPaths = ["results/" + secret + "/out.png"] } }, "/artifact_policy/allow_paths/0"),
             (spec with { SecretRefs = ["secret:" + secret] }, "/secret_refs/0"),

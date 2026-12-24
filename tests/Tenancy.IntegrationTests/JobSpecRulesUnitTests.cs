@@ -165,7 +165,7 @@ public sealed class JobSpecRulesUnitTests
         var cases = new (JobSpec Spec, string Path)[]
         {
             (spec with { Repo = "https://github.com/acme/" + JobSpecSamples.SecretValue }, "/repo"),
-            (spec with { Prepare = [new JobSpecStep<InstallDependenciesParams>("install_dependencies", new InstallDependenciesParams("packages/" + JobSpecSamples.SecretValue))] }, "/prepare/0/params/directory"),
+            (spec with { Prepare = [new JobSpecStep<InstallDependenciesParams>("install_dependencies", new InstallDependenciesParams("workspace/" + JobSpecSamples.SecretValue))] }, "/prepare/0/params/directory"),
             (spec with { Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams(["tests/" + JobSpecSamples.SecretValue + ".ts"]))] }, "/execute/0/params/selectors/0"),
             (spec with { ArtifactPolicy = spec.ArtifactPolicy with { AllowPaths = ["results/" + JobSpecSamples.SecretValue + "/out.png"] } }, "/artifact_policy/allow_paths/0"),
             (spec with { SecretRefs = ["secret:" + JobSpecSamples.SecretValue] }, "/secret_refs/0"),

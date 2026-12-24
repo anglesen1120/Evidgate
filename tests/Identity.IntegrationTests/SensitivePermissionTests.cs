@@ -60,6 +60,10 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
         "/v1/artifacts/{a}",
         "/v1/artifacts/{a}/download-url",
 
+        // An agent pool row is created by its POST route; this scan has no id to read, and the route answers the same
+        // fields the pool list does.
+        "/v1/orgs/{o}/agent-pools/{pool}",
+
         // A deploy target row is created by its POST route; this scan has no id to read, and the route answers the same
         // fields the list above does. Its 403/404 cases are in the deploy-target tests.
         "/v1/projects/{p}/deploy-targets/{t}",
@@ -556,6 +560,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/orgs/{o}/audit/export"] = $"/v1/orgs/{org}/audit/export",
             ["/v1/orgs/{o}/usage/summary"] = $"/v1/orgs/{org}/usage/summary",
             ["/v1/orgs/{o}/ai-credit"] = $"/v1/orgs/{org}/ai-credit",
+            ["/v1/orgs/{o}/agent-pools"] = $"/v1/orgs/{org}/agent-pools",
 
             // 11.5.1-T5.2: the security-events page. Scanned like the audit list: its items are ids, a closed
             // type/severity pair, an actor `{kind, id}` and details restricted to ids, hashes and counts, and this
