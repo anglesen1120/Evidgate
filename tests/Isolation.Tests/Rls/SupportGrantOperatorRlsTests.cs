@@ -24,6 +24,13 @@ public sealed partial class SupportGrantOperatorRlsTests
 
     private const string CaseRead = "{case:read}";
 
+    private const string CaseAndUsageRead = "{case:read,usage:read}";
+
+    private static readonly Guid PlanRevisionA = Guid.Parse("44444444-4444-7444-8444-4444444444a1");
+    private static readonly Guid PlanRevisionB = Guid.Parse("44444444-4444-7444-8444-4444444444b2");
+    private static readonly Guid PlanGrantA = Guid.Parse("55555555-5555-7555-8555-5555555555a1");
+    private static readonly Guid PlanGrantB = Guid.Parse("55555555-5555-7555-8555-5555555555b2");
+
     private static readonly object Gate = new();
     private static Task<string>? _world;
 
@@ -44,6 +51,7 @@ public sealed partial class SupportGrantOperatorRlsTests
     {
         var database = await _fixture.CreateDatabaseAsync();
         await _fixture.ExecuteAsync(database, $"""
+            set session_replication_role = replica;
             insert into public.organization (id, name, slug) values
               ('{OrgA}', 'A', 'sg-org-a'), ('{OrgB}', 'B', 'sg-org-b');
             insert into public.platform_operator (id, issuer, subject) values
@@ -65,6 +73,35 @@ public sealed partial class SupportGrantOperatorRlsTests
               from public.membership m
               join public.role r on r.org_id is null and r.is_builtin and r.code = 'tenant_admin'
              where m.org_id = '{OrgA}' and m.user_id = '{Approver}';
+            insert into public.quota_counter
+              (id, org_id, project_id, period, metric, used, quota_limit, warn_ratio)
+            values
+              (uuidv7(), '{OrgA}', null, '2026-10', 'results', 3, 100, 0.8),
+              (uuidv7(), '{OrgA}', '{ProjectA1}', '2026-10', 'results', 2, 50, 0.8),
+              (uuidv7(), '{OrgB}', null, '2026-10', 'results', 4, 100, 0.8);
+            insert into public.usage_rollup
+              (id, org_id, project_id, period, metric, total_quantity, currency, row_count, computed_at)
+            values
+              (uuidv7(), '{OrgA}', null, '2026-10', 'results', 3, 'USD', 3, now()),
+              (uuidv7(), '{OrgB}', null, '2026-10', 'results', 4, 'USD', 4, now());
+            insert into public.usage_plan_revision
+              (id, code, seq, label, results_limit, ai_credit_limit_micro, actor_id)
+            values
+              ('{PlanRevisionA}', 'sg-a', 1, 'SG plan A', 5, 0, '{Operator}'),
+              ('{PlanRevisionB}', 'sg-b', 1, 'SG plan B', 9, 0, '{Operator}');
+            insert into public.support_grant
+              (id, org_id, operator_user_id, scopes, project_ids, reason, approved_by, approved_at, expires_at, created_at)
+            values
+              ('{PlanGrantA}', '{OrgA}', '{Operator}', array['billing:write'], array['{ProjectA1}']::uuid[], 'plan', '{Approver}',
+               now() - interval '1 minute', now() + interval '1 hour', now() - interval '2 hours'),
+              ('{PlanGrantB}', '{OrgB}', '{Operator}', array['billing:write'], array['{ProjectB1}']::uuid[], 'plan', '{Approver}',
+               now() - interval '1 minute', now() + interval '1 hour', now() - interval '2 hours');
+            insert into public.usage_plan_assignment
+              (id, org_id, seq, plan_revision_id, results_limit, ai_credit_limit_micro, grant_id, operator_id,
+               request_key, request_hash)
+            values
+              (uuidv7(), '{OrgA}', 1, '{PlanRevisionA}', 5, 0, '{PlanGrantA}', '{Operator}', 'sg-plan-a', decode(repeat('01', 32), 'hex')),
+              (uuidv7(), '{OrgB}', 1, '{PlanRevisionB}', 9, 0, '{PlanGrantB}', '{Operator}', 'sg-plan-b', decode(repeat('02', 32), 'hex'));
             """);
         (await _fixture.ScalarAsync<int>(database, $"""
             select count(*)::int from public.membership_role mr
@@ -405,7 +442,14 @@ public sealed partial class SupportGrantOperatorRlsTests
         }
 
         // A refused statement aborts its transaction, so each refusal gets its own scope.
-        foreach (var sql in new[] { "delete from public.support_grant", "select evidgate.operator_grant_org()", "select evidgate.operator_grant_ok(null, null, 'read')" })
+        foreach (var sql in new[]
+        {
+            "delete from public.support_grant",
+            "select evidgate.operator_grant_org()",
+            "select evidgate.operator_grant_ok(null, null, 'read')",
+            "select evidgate.operator_grant_usage_org()",
+            "select * from evidgate.operator_organization_directory(array[]::bytea[], null, 10, 'x')",
+        })
         {
             await using var refused = await TenantScope.BeginAsync(_fixture.AppConnectionString(database), OrgA);
             (await refused.CaptureErrorAsync(sql)).SqlState.ShouldBe("42501", sql);
