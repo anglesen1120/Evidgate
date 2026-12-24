@@ -12,7 +12,11 @@ internal static class ScriptRevisionSql
            and g.id = @script_id
         """;
 
-    /// <summary>One script as the approval judges it: the stored text, its identity, its counts and its version.</summary>
+    /// <summary>
+    /// One script as the approval judges it: the stored text, its identity, its counts and its version, share-locked
+    /// so a concurrent retire (which locks the row <c>FOR NO KEY UPDATE</c>) cannot slip between the decision and
+    /// the stored revision.
+    /// </summary>
     internal const string ScriptForApproval = """
         select g.id as script_id, g.manual_test_case_id, g.manual_case_version_no, g.test_case_id, g.state,
                g.content, g.content_hash, g.lint_state, g.bound_count, g.unbound_count, g.not_applicable_count,
@@ -21,6 +25,7 @@ internal static class ScriptRevisionSql
          where g.org_id = @org_id
            and g.project_id = @project_id
            and g.id = @script_id
+           for share
         """;
 
     /// <summary>

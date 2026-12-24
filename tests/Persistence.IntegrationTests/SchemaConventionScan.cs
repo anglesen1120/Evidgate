@@ -297,6 +297,18 @@ internal static class SchemaConventionScan
             "public.project_testability_snapshot",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only measurements (migration 0187): the app role holds SELECT + INSERT and `project_testability_snapshot_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a snapshot keeps measured_at only — no created_at/updated_at/version and no version trigger. Its tenant key, composite FK and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.script_run_pin",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only run pins (migration 0191): the app role holds SELECT + INSERT and `script_run_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a pin keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.script_run_pending",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "The script stability sweep's work list (migration 0191): a pending row is inserted with its pin and only checked_at is ever updated, so it carries checked_at only — no created_at/updated_at/version and no version trigger. Its tenant key, composite FK and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.generated_script_run",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only script run evidence (migration 0191): the app role holds SELECT + INSERT and `script_run_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so an evidence row keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
     ];
 
     /// <summary>

@@ -94,7 +94,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
             world.Database,
             $"select id from public.membership where org_id = '{world.Org:D}' and user_id = '{user:D}'");
 
-    private Task<string> AuditActorAsync(World world, string action, Guid objectId) =>
+    internal Task<string> AuditActorAsync(World world, string action, Guid objectId) =>
         _fixture.ScalarAsync<string>(
             world.Database,
             $"select actor_type || '|' || actor_id from public.audit_log where org_id = '{world.Org:D}' and action = '{action}' and object_id = '{objectId:D}'");

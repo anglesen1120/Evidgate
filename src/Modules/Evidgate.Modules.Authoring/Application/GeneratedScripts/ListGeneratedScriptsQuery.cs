@@ -35,12 +35,14 @@ internal sealed record ListGeneratedScriptsQuery(
 /// <param name="scopes">The open tenant scope.</param>
 /// <param name="principals">The caller, whose credential may be narrowed to one project.</param>
 /// <param name="tenant">The request's own tenant context.</param>
+/// <param name="stability">The stability summaries of the page.</param>
 [Permission(Permissions.Authoring.Read)]
 internal sealed class ListGeneratedScriptsQueryHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
-    IRequestTenantContextAccessor tenant) : IQueryHandler<ListGeneratedScriptsQuery, Result<GeneratedScriptListResponse>>
+    IRequestTenantContextAccessor tenant,
+    ScriptStabilityEvaluator stability) : IQueryHandler<ListGeneratedScriptsQuery, Result<GeneratedScriptListResponse>>
 {
     private static readonly string[] States = ["draft", "active", "flaky", "retired"];
     private static readonly string[] RevisionStates = ["none", "approved"];
@@ -97,8 +99,11 @@ internal sealed class ListGeneratedScriptsQueryHandler(
             ? KeysetCursor.EncodeDescending(page[^1].CreatedAt, page[^1].ScriptId)
             : null;
 
+        var summaries = await stability.SummariesAsync([.. page.Select(row => row.ScriptId)], cancellationToken)
+            .ConfigureAwait(false);
+
         return Result.Success(new GeneratedScriptListResponse(
-            [.. page.Select(ToItem)],
+            [.. page.Select(row => ToItem(row, summaries[row.ScriptId]))],
             nextCursor));
     }
 
@@ -130,7 +135,7 @@ internal sealed class ListGeneratedScriptsQueryHandler(
             : (null, Error.Invalid("cursor is the opaque next_cursor of the previous page", [new ErrorDetail("/cursor", "value_invalid")]));
     }
 
-    private static GeneratedScriptListItemDto ToItem(GeneratedScriptRow row) => new(
+    private static GeneratedScriptListItemDto ToItem(GeneratedScriptRow row, ScriptStabilitySummaryDto summary) => new(
         row.ScriptId,
         new GeneratedScriptCaseRefDto(row.ManualTestCaseId, row.Code, row.ManualCaseVersionNo),
         row.EnvironmentName,
@@ -140,5 +145,6 @@ internal sealed class ListGeneratedScriptsQueryHandler(
         row.NotApplicableCount,
         row.LintState,
         row.CreatedAt,
-        row.HasRevision ? "approved" : "none");
+        row.HasRevision ? "approved" : "none",
+        summary);
 }

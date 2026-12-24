@@ -155,7 +155,8 @@ internal sealed class ReconcileFinisher(
     IEvidenceFreeze freeze,
     IRunStateTransition runStates,
     IAuditTrail audit,
-    IOutboxWriter outbox) : IReconcileFinisher
+    IOutboxWriter outbox,
+    IRunScriptPins scriptPins) : IReconcileFinisher
 {
     /// <summary>The 00 §8.5 completeness of a revision whose evidence is whole (0049's CHECK pins the vocabulary).</summary>
     internal const string Complete = "complete";
@@ -296,6 +297,10 @@ internal sealed class ReconcileFinisher(
             throw new InvalidOperationException(
                 $"the evidence_revision insert of run {runId:D} answered no revision number");
         }
+
+        // The run has a newer evidence revision, so every pinned script is looked at again in this same transaction:
+        // a pin whose verdict was recorded for an older revision gets a fresh pending row.
+        await scriptPins.RequeueAsync(source.ProjectId, runId, cancellationToken).ConfigureAwait(false);
 
         // (g) The pointer move, in the same transaction and after the insert: 0049's guard refuses anything but the latest
         // revision of this run, so a short update (no row) is an integrity failure, not a silent no-op.

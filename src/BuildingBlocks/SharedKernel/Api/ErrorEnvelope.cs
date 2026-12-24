@@ -180,6 +180,9 @@ public static class ApiErrorCode
     /// <summary>The membership's current status does not allow the requested transition (02.1.2 §6: 409).</summary>
     public const string InvalidTransition = "invalid_transition";
 
+    /// <summary>A generated script lacks the green runs on one build that activation needs (409).</summary>
+    public const string StabilityInsufficient = "stability_insufficient";
+
     /// <summary>
     /// The membership carries no pending invite to resend or cancel, because it is already bound,
     /// cancelled or expired (02.1.2 §5 resend/cancel routes: 409).

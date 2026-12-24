@@ -113,6 +113,7 @@ public sealed record GeneratedScriptCaseRefDto(Guid Id, string Code, int Version
 /// <param name="LintState">One of <c>passed</c>, <c>failed</c>, <c>unavailable</c>.</param>
 /// <param name="CreatedAt">When the row was stored.</param>
 /// <param name="RevisionState">One of <c>none</c> or <c>approved</c>.</param>
+/// <param name="Stability">What the newest counted runs show; apart from the approval and from the stored state.</param>
 public sealed record GeneratedScriptListItemDto(
     Guid ScriptId,
     GeneratedScriptCaseRefDto ManualCase,
@@ -123,7 +124,8 @@ public sealed record GeneratedScriptListItemDto(
     int NotApplicableCount,
     string LintState,
     DateTimeOffset CreatedAt,
-    string RevisionState);
+    string RevisionState,
+    ScriptStabilitySummaryDto Stability);
 
 /// <summary>One keyset page of generated scripts, newest first.</summary>
 /// <param name="Items">The rows of this page.</param>
@@ -144,6 +146,10 @@ public sealed record GeneratedScriptListResponse(
 /// <param name="Steps">The step bindings in step order.</param>
 /// <param name="CreatedAt">When the row was stored.</param>
 /// <param name="Revision">The script's approved revision, or <c>none</c>.</param>
+/// <param name="Stability">The signal and the newest run evidence; apart from the approval.</param>
+/// <param name="ActivatedAt">When the script first became active, or absent.</param>
+/// <param name="RetiredAt">When the script was retired, or absent.</param>
+/// <param name="RetireReason">The closed retire reason, or absent.</param>
 public sealed record GeneratedScriptDetailDto(
     Guid ScriptId,
     GeneratedScriptCaseRefDto ManualCase,
@@ -155,7 +161,11 @@ public sealed record GeneratedScriptDetailDto(
     string LintState,
     IReadOnlyList<ScriptStepBindingDto> Steps,
     DateTimeOffset CreatedAt,
-    ScriptRevisionSummaryDto Revision);
+    ScriptRevisionSummaryDto Revision,
+    ScriptStabilityDto Stability,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ActivatedAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? RetiredAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RetireReason);
 
 /// <summary>The body of <c>POST /v1/projects/{p}/generated-scripts/context</c>: the approved case and environment key.</summary>
 /// <param name="ManualTestCaseId">The approved manual test case.</param>
@@ -180,3 +190,59 @@ public sealed record RegisterGeneratedScriptRequest(
     string ContentHash,
     string? LintState,
     IReadOnlyList<ScriptStepBindingDto> Steps);
+
+/// <summary>The build a run tested: the four values that must all be equal for two runs to count as one build.</summary>
+/// <param name="TestCommit">The commit the run declared.</param>
+/// <param name="EnvironmentRevisionId">The environment revision of the run.</param>
+/// <param name="ComponentsHash">The <c>sha256:</c> hash of the canonical component map.</param>
+/// <param name="CaseRevisionId">The case revision the run planned.</param>
+public sealed record ScriptBuildDto(string TestCommit, Guid EnvironmentRevisionId, string ComponentsHash, Guid CaseRevisionId);
+
+/// <summary>The stability of one script on a list row.</summary>
+/// <param name="Signal">One of <c>stable</c>, <c>unstable</c>, <c>insufficient</c>, <c>no_evidence</c>.</param>
+/// <param name="Build">The build of the newest counted run; absent without evidence.</param>
+public sealed record ScriptStabilitySummaryDto(
+    string Signal,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ScriptBuildDto? Build);
+
+/// <summary>What one finished run showed about one script.</summary>
+/// <param name="RunId">The run.</param>
+/// <param name="Outcome">One of <c>green</c>, <c>retry_green</c>, <c>red</c>, <c>excluded</c>.</param>
+/// <param name="Reason">The closed reason of an <c>excluded</c> run; absent otherwise.</param>
+/// <param name="RunOrigin">The caller-declared origin of the run; never verified.</param>
+/// <param name="ScriptRevisionHash">The revision hash the run pinned.</param>
+/// <param name="TestCommit">The commit the run declared, or absent.</param>
+/// <param name="EnvironmentRevisionId">The environment revision, or absent.</param>
+/// <param name="AttemptNo">The highest attempt number, or absent.</param>
+/// <param name="FinishedAt">When the run finished.</param>
+public sealed record ScriptRunEvidenceDto(
+    Guid RunId,
+    string Outcome,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Reason,
+    string RunOrigin,
+    string ScriptRevisionHash,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TestCommit,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? EnvironmentRevisionId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? AttemptNo,
+    DateTimeOffset FinishedAt);
+
+/// <summary>The stability of one script on its detail read.</summary>
+/// <param name="Signal">One of <c>stable</c>, <c>unstable</c>, <c>insufficient</c>, <c>no_evidence</c>.</param>
+/// <param name="Runs">At most 20 runs, newest first, excluded ones included.</param>
+public sealed record ScriptStabilityDto(string Signal, IReadOnlyList<ScriptRunEvidenceDto> Runs);
+
+/// <summary>The answer of <c>POST /v1/projects/{p}/generated-scripts/{s}/stability-check</c>.</summary>
+/// <param name="State">The state after the check.</param>
+/// <param name="Changed">The check moved the state.</param>
+/// <param name="Signal">The signal after the check.</param>
+/// <param name="Runs">At most 20 runs, newest first.</param>
+public sealed record ScriptStabilityCheckResponse(string State, bool Changed, string Signal, IReadOnlyList<ScriptRunEvidenceDto> Runs);
+
+/// <summary>The answer of the activate and retire routes.</summary>
+/// <param name="State">The state after the call.</param>
+/// <param name="Changed">The call moved the state.</param>
+public sealed record ScriptStateResponse(string State, bool Changed);
+
+/// <summary>The body of <c>POST /v1/projects/{p}/generated-scripts/{s}/retire</c>.</summary>
+/// <param name="Reason">One of <c>superseded</c>, <c>obsolete_case</c>, <c>replaced_by_new_generation</c>, <c>withdrawn</c>.</param>
+public sealed record RetireGeneratedScriptRequest(string Reason);

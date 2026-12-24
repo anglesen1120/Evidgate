@@ -19,7 +19,14 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 /// <param name="Purpose">Optional run purpose, <c>regular</c> (default) or <c>replay</c>; the wire name is <c>purpose</c>.</param>
 /// <param name="ReplayGrantId">Optional replay grant, valid only with <c>purpose: "replay"</c>; the wire name is <c>replay_grant_id</c>.</param>
 /// <param name="Ref">Optional run identity; the wire name is <c>ref</c> (05.2.2-T1).</param>
-public sealed record CreateRunRequest(Guid ManifestId, string? Release, JsonElement? Components, string? Purpose, Guid? ReplayGrantId, RunRefRequest? Ref);
+public sealed record CreateRunRequest(Guid ManifestId, string? Release, JsonElement? Components, string? Purpose, Guid? ReplayGrantId, RunRefRequest? Ref)
+{
+    /// <summary>Optional caller-declared origin, <c>ci</c> or <c>local</c>; absent is stored <c>unknown</c>. Never verified.</summary>
+    public string? Origin { get; init; }
+
+    /// <summary>Optional approved script revisions the run executes, at most 200, no script twice; the wire name is <c>script_revisions</c>.</summary>
+    public IReadOnlyList<ScriptRevisionPin>? ScriptRevisions { get; init; }
+}
 
 /// <summary>
 /// The optional <c>ref</c> block of <see cref="CreateRunRequest"/> (05.2.2 §5, AC1–AC4): the identity the caller claims

@@ -160,6 +160,20 @@ internal sealed partial class TenantRowFactory
             values[second] = await SiblingVersionAsync(version);
         }
 
+        // generated_script_run's evidence key is (org_id, script_id, run_id, evidence_revision_id): a corrupt row
+        // whose pin, script or run is not the key under test reuses the valid row's script, run and revision and
+        // would answer 23505 before the foreign key; a sibling pin of its own org keeps both unique keys distinct.
+        // This runs before the deferred corruption so moving the project key still reaches the foreign key.
+        if (corruptedForeignKey is not null
+            && string.Equals(table, "public.generated_script_run", StringComparison.Ordinal)
+            && corruptedForeignKey is not ("generated_script_run_pin_fk" or "generated_script_run_revision_fk"))
+        {
+            var ownPin = await CreateBesideCacheAsync("public.script_run_pin", org, cancellationToken);
+            values["project_id"] = ownPin.Values["project_id"];
+            values["run_id"] = ownPin.Values["run_id"];
+            values["script_id"] = ownPin.Values["script_id"];
+        }
+
         if (corruption is { } deferred)
         {
             // The corruption takes only the columns no other key filled, so the keys it shares a column

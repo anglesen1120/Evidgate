@@ -23,7 +23,8 @@ internal sealed partial class TenantRowFactory
         (table, column) is ("public.notification", "recipient_email")
             or ("public.generated_script_step", "reason")
             or ("public.release_component", "digest")
-            or ("public.project_testability_snapshot", "score");
+            or ("public.project_testability_snapshot", "score")
+            or ("public.generated_script_run", "reason");
 
     // The pin tables hold one row per run (0145, 0163): a corrupt row whose run key is not the key under test needs a
     // run of its own, or it duplicates the valid row's (org_id, ai_run_id) key (23505) before its foreign key is

@@ -134,6 +134,15 @@ entries:
     labels: [revision_state]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Scripts.cs
 
+  - id: script_stability
+    instrument: evidgate_script_stability_total
+    meter: evidgate
+    kind: counter
+    unit: '{evaluation}'
+    description: Stability refreshes that wrote run evidence or moved a generated script's state, counted after the transaction commits. signal is the newest counted run's verdict (stable, unstable, insufficient, no_evidence); a refresh with nothing to project and no state move counts nothing. Never a script id, a run id, a hash or any script text.
+    labels: [signal]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Scripts.cs
+
   - id: api_token_auth_outcomes
     instrument: api_token_auth_total
     meter: evidgate

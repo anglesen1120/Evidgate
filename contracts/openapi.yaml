@@ -13723,7 +13723,10 @@ paths:
         `unbound_steps`, `lint_failed` or `case_not_approved` (the manual case is no longer approved at
         the version the script was generated from). A new revision is 201; it stores the approved source
         and hash once and never changes. The script itself stays `draft`. The audit row carries ids,
-        counts and the lint state, never content, a hash or step text. A missing `Idempotency-Key` is
+        counts and the lint state, never content, a hash or step text. The approval holds a shared lock
+        on the script row until it commits and every state change takes a conflicting one, so a revision
+        is never written for a script that is already retired: an approval that waited for a retire is
+        409 `script_retired`. A missing `Idempotency-Key` is
         400; a conflicting replay is 409 `idempotency_conflict`. A caller without an active
         membership is 403.
       x-permission: script:generate
@@ -13771,6 +13774,171 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/generated-scripts/{s}/stability-check:
+    post:
+      operationId: checkGeneratedScriptStability
+      tags: [authoring]
+      summary: Recompute one script's stability from its finished runs (13.5.1-T4)
+      description: >-
+        `script:generate`, cookie session only: a project API token is refused. The body is `{}`. Records
+        what each finished pinned run showed, then applies the run policy: an approved `draft` becomes
+        `active` on three counted runs of one build, green on the first attempt, with no run of that build
+        that needed a retry or failed between them; an `active` script becomes `flaky` when any counted run
+        needs a retry or fails; a `flaky` one becomes `active` again after three green runs of one build
+        finished after that run. A run that failed because the product is broken counts like any other
+        failure.
+        Only runs a caller declared `ci`, pinned to the approved revision and finished after the approval
+        count. No other state change is possible here.
+      x-permission: script:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GeneratedScriptId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: The state after the call
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScriptStabilityCheckResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/generated-scripts/{s}/activate:
+    post:
+      operationId: activateGeneratedScript
+      tags: [authoring]
+      summary: Make an approved script active on its green runs (13.5.1-T4)
+      description: >-
+        `script:generate`, cookie session only: a project API token is refused. The body is `{}`. `If-Match`
+        is the script version. Applies the run policy of the stability check. An already active script is
+        200 with `changed: false`. A script that is not approved, has an unbound step or lacks three green
+        runs on one build is 409 `stability_insufficient` with no change; `details[].reason` is one of
+        `approval_missing`, `unbound_steps`, `no_counted_runs` or `green_runs_missing` (`limit` the
+        number needed, `actual` the green runs in a row so far). A retired script is 409
+        `invalid_transition`; a stale `If-Match` is 412.
+      x-permission: script:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GeneratedScriptId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: The state after the call
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScriptStateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/generated-scripts/{s}/retire:
+    post:
+      operationId: retireGeneratedScript
+      tags: [authoring]
+      summary: Retire a flaky script for good (13.5.1-T4)
+      description: >-
+        `script:generate`, cookie session only: a project API token is refused. Only a `flaky` script can
+        be retired; a `draft` or `active` one is 409 `invalid_transition` with no change, and a retired
+        one is 200 with `changed: false`. A retired script never changes again.
+      x-permission: script:generate
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/GeneratedScriptId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetireGeneratedScriptRequest'
+      responses:
+        '200':
+          description: The state after the call
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScriptStateResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/TooLarge'
         '422':
@@ -15710,6 +15878,7 @@ components:
           lint_state,
           revision_state,
           created_at,
+          stability,
         ]
       properties:
         script_id: { type: string, format: uuid }
@@ -15722,6 +15891,7 @@ components:
         lint_state: { type: string, enum: [passed, failed, unavailable] }
         revision_state: { $ref: '#/components/schemas/ScriptRevisionState' }
         created_at: { type: string, format: date-time }
+        stability: { $ref: '#/components/schemas/ScriptStabilitySummaryDto' }
     GeneratedScriptListResponse:
       type: object
       required: [items]
@@ -15744,6 +15914,7 @@ components:
           revision,
           steps,
           created_at,
+          stability,
         ]
       properties:
         script_id: { type: string, format: uuid }
@@ -15759,6 +15930,87 @@ components:
           type: array
           items: { $ref: '#/components/schemas/ScriptStepBindingDto' }
         created_at: { type: string, format: date-time }
+        stability: { $ref: '#/components/schemas/ScriptStabilityDto' }
+        activated_at: { type: string, format: date-time }
+        retired_at: { type: string, format: date-time }
+        retire_reason: { $ref: '#/components/schemas/ScriptRetireReason' }
+    ScriptStabilitySignal:
+      type: string
+      description: >-
+        What the newest counted runs of the newest build show: `stable` when its last three are all green on the first
+        attempt, `unstable` when one of them needed a retry or failed, `insufficient` with fewer than three, and
+        `no_evidence` without any. Each run counts once, with its newest evidence revision, ordered by the time it
+        first finished. The stored state also remembers an earlier failure, so a `flaky` script can read
+        `stable` until three green runs finished after that failure.
+      enum: [stable, unstable, insufficient, no_evidence]
+    ScriptRetireReason:
+      type: string
+      enum: [superseded, obsolete_case, replaced_by_new_generation, withdrawn]
+    ScriptBuildDto:
+      type: object
+      required: [test_commit, environment_revision_id, components_hash, case_revision_id]
+      properties:
+        test_commit: { type: string }
+        environment_revision_id: { type: string, format: uuid }
+        components_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        case_revision_id: { type: string, format: uuid }
+    ScriptStabilitySummaryDto:
+      type: object
+      required: [signal]
+      properties:
+        signal: { $ref: '#/components/schemas/ScriptStabilitySignal' }
+        build: { $ref: '#/components/schemas/ScriptBuildDto' }
+    ScriptRunEvidenceDto:
+      type: object
+      required: [run_id, outcome, run_origin, script_revision_hash, finished_at]
+      properties:
+        run_id: { type: string, format: uuid }
+        outcome: { type: string, enum: [green, retry_green, red, excluded] }
+        reason:
+          type: string
+          enum:
+            [script_retired, origin_not_ci, hash_mismatch, no_linked_case, case_not_run, build_incomplete, before_approval]
+        run_origin:
+          type: string
+          enum: [ci, local, unknown]
+          description: Declared by the caller of the run; not verified.
+        script_revision_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        test_commit: { type: string }
+        environment_revision_id: { type: string, format: uuid }
+        attempt_no: { type: integer, format: int32 }
+        finished_at: { type: string, format: date-time }
+    ScriptStabilityDto:
+      type: object
+      required: [signal, runs]
+      properties:
+        signal: { $ref: '#/components/schemas/ScriptStabilitySignal' }
+        runs:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ScriptRunEvidenceDto' }
+    ScriptStabilityCheckResponse:
+      type: object
+      required: [state, changed, signal, runs]
+      properties:
+        state: { type: string, enum: [draft, active, flaky, retired] }
+        changed: { type: boolean }
+        signal: { $ref: '#/components/schemas/ScriptStabilitySignal' }
+        runs:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ScriptRunEvidenceDto' }
+    ScriptStateResponse:
+      type: object
+      required: [state, changed]
+      properties:
+        state: { type: string, enum: [draft, active, flaky, retired] }
+        changed: { type: boolean }
+    RetireGeneratedScriptRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { $ref: '#/components/schemas/ScriptRetireReason' }
     ScriptRevisionState:
       type: string
       description: Whether an approved, immutable revision of the script exists.
@@ -16924,6 +17176,29 @@ components:
           description: Optional build identifiers for the run's components.
         ref:
           $ref: '#/components/schemas/RunRefRequest'
+        origin:
+          type: string
+          enum: [ci, local]
+          description: >-
+            Optional origin the caller declares for itself; absent is stored `unknown`. It is never verified and
+            never changes, and a rerun copies it. Only `ci` runs count towards the stability of a generated script.
+        script_revisions:
+          type: array
+          maxItems: 200
+          description: >-
+            Optional approved revisions of generated scripts this run executes, no script twice. Each must name the
+            approved revision of a script of this project with exactly that hash, else the whole create is 422
+            `request_invalid` (`/script_revisions/{i}`, `script_revision_not_approved` or
+            `script_revision_hash_mismatch`) and no run is created. The pins are fixed for the life of the run and a
+            rerun copies them.
+          items: { $ref: '#/components/schemas/ScriptRevisionPin' }
+    ScriptRevisionPin:
+      type: object
+      additionalProperties: false
+      required: [script_id, content_hash]
+      properties:
+        script_id: { type: string, format: uuid }
+        content_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
     RunCreated:
       type: object
       required: [run_id, state, unverified_ref]

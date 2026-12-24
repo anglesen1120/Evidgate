@@ -25,6 +25,7 @@ export const UNPARSED_API_PATH = `${API_BASE_PATH}/unparsed`;
  */
 export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'accept',
+  'activate',
   'agents',
   'ai-credit',
   'ai-settings',
@@ -134,6 +135,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'restore',
   'results',
   'retention',
+  'retire',
   'revisions',
   'revoke',
   'revoke-all',
@@ -148,6 +150,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'shared-report',
   'shares',
   'spec-section',
+  'stability-check',
   'start',
   'state',
   'suite-revisions',

@@ -31,7 +31,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    private sealed record World(TenancyApiFactory Api, HttpClient Client, string Database, Guid User, Guid Org, Guid Project) : IAsyncDisposable
+    internal sealed record World(TenancyApiFactory Api, HttpClient Client, string Database, Guid User, Guid Org, Guid Project) : IAsyncDisposable
     {
         public Action<HttpRequestHeaders> As => TenancyApiFactory.Resolved(user: User, orgHeader: Org);
 
@@ -197,9 +197,9 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
         GeneratedScriptIdentityRules.Derive(
             world.Org, world.Project, caseId, versionNo, environmentKey, revisionHash, "// evidgate.script: x\n" + body).ScriptId;
 
-    private async Task<World> StartAsync(Action<IServiceCollection>? services = null)
+    internal async Task<World> StartAsync(Action<IServiceCollection>? services = null, string? dedicatedDatabase = null)
     {
-        var database = await _fixture.SharedDatabaseAsync();
+        var database = dedicatedDatabase ?? await _fixture.SharedDatabaseAsync();
         var api = TenancyApiFactory.Ci(_fixture.AppConnectionString(database), services: services);
         var client = api.CreateClient();
         var user = Guid.CreateVersion7();
@@ -242,10 +242,11 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
         return id;
     }
 
-    private async Task<Guid> SeedApprovedCaseWithEnvironmentAsync(World world, string code = "GRS-001")
+    internal async Task<Guid> SeedApprovedCaseWithEnvironmentAsync(
+        World world, string code = "GRS-001", string title = "Cart case", string? stepsJson = null)
     {
         var item = await SeedChecklistItemAsync(world);
-        var approved = await SeedCaseAsync(world, item, code, "approved");
+        var approved = await SeedCaseAsync(world, item, code, "approved", stepsJson, title);
         await SeedEnvironmentAsync(world, "staging", """{"web":"http://localhost:3000"}""");
         return approved;
     }
@@ -265,10 +266,10 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
             """);
     }
 
-    private Task<long> CountAsync(World world, string table, string where) =>
+    internal Task<long> CountAsync(World world, string table, string where) =>
         _fixture.ScalarAsync<long>(world.Database, $"select count(*) from public.{table} where {where}");
 
-    private Task<long> AuditCountAsync(World world, string action, Guid objectId) =>
+    internal Task<long> AuditCountAsync(World world, string action, Guid objectId) =>
         _fixture.ScalarAsync<long>(
             world.Database,
             $"select count(*) from public.audit_log where org_id = '{world.Org:D}' and action = '{action}' and object_id = '{objectId:D}'");

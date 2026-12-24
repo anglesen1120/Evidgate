@@ -83,6 +83,9 @@ public sealed class SchemaConventionAllowListTests
         ("public.usage_plan_assignment", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.script_revision", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.project_testability_snapshot", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.script_run_pin", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.script_run_pending", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.generated_script_run", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
     ];
 
     [Fact]

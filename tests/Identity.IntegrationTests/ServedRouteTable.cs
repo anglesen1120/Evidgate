@@ -1093,6 +1093,12 @@ internal static class RouteRequests
         Add("GET", "/v1/projects/{p}/generated-scripts/{s}/content", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/content"));
         Add("POST", "/v1/projects/{p}/generated-scripts/{s}/approve", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/approve",
             new JsonObject { ["content_hash"] = "sha256:" + new string('a', 64) }, IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/generated-scripts/{s}/stability-check", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/stability-check",
+            new JsonObject(), IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/generated-scripts/{s}/activate", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/activate",
+            new JsonObject(), IfMatch: "\"1\"", IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/generated-scripts/{s}/retire", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/retire",
+            new JsonObject { ["reason"] = "withdrawn" }, IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/testability", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/testability"));
         Add("GET", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports"));
         Add("POST", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/reports",
