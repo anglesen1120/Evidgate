@@ -7,4 +7,5 @@ export const NAV_ENTRIES = [
     label: $localize`:@@console.sign-in-settings.heading:Customer sign-in and mail`,
   },
   { path: '/plans', label: $localize`:@@console.plans.title:Plans and quotas` },
+  { path: '/tenants', label: $localize`:@@console.tenants.title:Tenants and support` },
 ] as const;

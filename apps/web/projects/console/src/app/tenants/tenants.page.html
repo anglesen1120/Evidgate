@@ -1,0 +1,61 @@
+<div class="grid gap-(--eg-space-5)">
+  <app-page-header [title]="title" [description]="description" />
+
+  @if (!ready()) {
+  <app-loading-pattern [layout]="'form'" [busy]="true" />
+  } @else if (failure(); as failure) {
+  <ops-load-failure [error]="failure" (retry)="reload()" (back)="backToSettings()" />
+  } @else { @if (filed(); as filed) {
+  <ops-banner
+    [tone]="'success'"
+    [announce]="'status'"
+    [heading]="filedHeading"
+    [takesFocus]="true"
+    (focusin)="noticeFocused = true"
+  >
+    <p class="m-0" i18n="@@console.tenants.filed-body">
+      An administrator of that organization must approve the request before you can see anything.
+      This console cannot approve it.
+    </p>
+    <p class="m-0 text-xs">
+      <span i18n="@@console.tenants.filed-expires">The request expires</span>
+      <app-absolute-time class="ms-(--eg-space-2)" [value]="filed.expiresAt" />
+    </p>
+    <button
+      type="button"
+      hlmBtn
+      [variant]="'outline'"
+      [attr.aria-disabled]="grants.checking() || null"
+      (click)="checkAgain()"
+    >
+      @if (grants.checking()) {
+      <span i18n="@@console.tenants.checking">Checking…</span>
+      } @else {
+      <span i18n="@@console.tenants.check-again">Check again</span>
+      }
+    </button>
+  </ops-banner>
+  }
+
+  <ops-tenant-directory (back)="backToSettings()" />
+
+  @if (badId()) {
+  <ops-banner [tone]="'destructive'" [heading]="badIdHeading" [takesFocus]="true">
+    <p class="m-0" i18n="@@console.tenants.bad-id-body">
+      The address does not name an organization. Open one from the directory or by its id.
+    </p>
+  </ops-banner>
+  } @else if (!noOrganizations() || orgId() !== undefined) {
+  <ops-tenant-organization (usageRequested)="askUsage($event)" (back)="backToSettings()" />
+  }
+
+  <div
+    class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] items-start gap-(--eg-space-5)"
+  >
+    @for (form of forms(); track form.id) {
+    <ops-tenant-request-form />
+    }
+    <ops-tenant-requests (back)="backToSettings()" />
+  </div>
+  }
+</div>

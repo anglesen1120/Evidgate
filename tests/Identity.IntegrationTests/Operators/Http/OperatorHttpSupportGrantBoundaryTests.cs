@@ -20,6 +20,9 @@ public sealed class OperatorHttpSupportGrantBoundaryTests(DatabaseFixture fixtur
     private static readonly string[] NotRefusedUnderGrant =
     [
         "POST /internal/operator/support-grants",
+        // Keyed by the caller's own grant id, not grant-gated: a live grant does not refuse it, and a path
+        // that is not one of the caller's grants answers 404, not 403.
+        "POST /internal/operator/support-grants/{id:guid}/relinquish",
         "POST /internal/operator/session/sign-out",
         "POST /internal/operator/healing/switch",
         "PUT /internal/operator/ai-spend/global-cap",
