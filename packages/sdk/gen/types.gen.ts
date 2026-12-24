@@ -996,6 +996,9 @@ export type ReleaseDecision = {
      * Revisions the aggregate used; empty array for an automated aggregate, null while pending.
      */
     manual_inputs: Array<ReleaseManualInput> | null;
+    /**
+     * Key of the aggregated inputs. When a release returns to earlier inputs under manual evidence, it also covers the id of the row it replaces.
+     */
     inputs_hash: string | null;
     created_at: string | null;
 };

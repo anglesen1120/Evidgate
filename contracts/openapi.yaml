@@ -16558,6 +16558,9 @@ components:
             $ref: '#/components/schemas/ReleaseManualInput'
         inputs_hash:
           type: [string, 'null']
+          description: >-
+            Key of the aggregated inputs. When a release returns to earlier inputs under manual evidence, it also
+            covers the id of the row it replaces.
         created_at:
           type: [string, 'null']
           format: date-time
