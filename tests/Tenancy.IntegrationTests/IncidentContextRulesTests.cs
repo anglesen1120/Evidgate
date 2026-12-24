@@ -1,6 +1,8 @@
 using System.Text;
+using System.Text.Json;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Domain;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Shouldly;
 using Xunit;
 
@@ -197,6 +199,40 @@ public sealed class IncidentContextRulesTests
         different.Add("error_text", outcome);
         different.Hash().ShouldNotBe(first.Hash());
     }
+
+    [Fact]
+    public void Build_NamesEveryTextItCouldNotKeep()
+    {
+        // An encoded credential survives masking and is refused by the second pass.
+        var secret = "hunter2" + "hunter2";
+        var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes("password=" + secret));
+        var refused = Build(
+            "Error: note " + encoded,
+            JsonSerializer.Serialize(new { strategy = "css", value = "#a " + encoded }));
+        refused.ErrorText.ShouldBeNull();
+        refused.ErrorTextTruncated.ShouldBeNull();
+        refused.OldLocator.ShouldBeNull();
+        refused.LocatorStrategy.ShouldBeNull();
+        refused.ContextMissing.ShouldContain("error_text_refused");
+        refused.ContextMissing.ShouldContain("locator_refused");
+
+        var absent = Build(null, null);
+        absent.ErrorText.ShouldBeNull();
+        absent.ContextMissing.ShouldContain("error_text_absent");
+        absent.ContextMissing.ShouldContain("locator_absent");
+
+        var cut = Build("Error: x\n" + string.Concat(Enumerable.Repeat("line of output\n", 2_000)), null);
+        cut.ErrorTextTruncated.ShouldBe(true);
+        Encoding.UTF8.GetByteCount(cut.ErrorText.ShouldNotBeNull()).ShouldBeLessThanOrEqualTo(8 * 1024);
+        cut.ContextMissing.ShouldNotContain(code => code.StartsWith("error_text", StringComparison.Ordinal));
+    }
+
+    private static IncidentContextWrite Build(string? error, string? locator) =>
+        IncidentContextBuilder.Build(
+            new IncidentContextTarget(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "key", null),
+            new IncidentAttemptFacts("key", 1, error, locator, Guid.CreateVersion7(), Guid.CreateVersion7()),
+            [],
+            new RedactionPipeline());
 
     private static string Hash(char c) => "sha256:" + new string(c, 64);
 }

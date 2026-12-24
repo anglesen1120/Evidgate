@@ -316,6 +316,11 @@ locator resolved to:
 | `one`  | `locator resolved to <…>` (one element)                                             |
 | `many` | strict-mode text or `resolved to N elements` with N ≥ 2                             |
 
+A list matcher (`toHaveText([…])` and the like) resolves several elements on purpose, so an
+`expect` matcher other than `toHaveCount` reports `many` only with strict-mode text and
+otherwise leaves `match` out. The ` to be visible|hidden|detached` suffix of
+`locator.waitFor` is not part of the waiting expression.
+
 Closed action/matcher list (same order everywhere):
 
 ```

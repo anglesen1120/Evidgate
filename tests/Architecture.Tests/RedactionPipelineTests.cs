@@ -19,6 +19,7 @@ public sealed class RedactionPipelineTests
     private static readonly string BearerToken = "abcdef0123456789" + "abcdef0123456789";
     private static readonly string ApiKey = "sk-" + "A1b2C3d4E5f6G7h8I9j0K1l2";
     private static readonly string CardNumber = "4111 1111 " + "1111 1111";
+    private static readonly string Signature = "Ab%2Fc9dQ" + "7xLm4PzR%3D";
 
     private static readonly RedactionPipeline Pipeline = new();
 
@@ -35,6 +36,9 @@ public sealed class RedactionPipelineTests
         { "private key", "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----", "private_key" },
         { "dom input value", "<input id=\"card\" value=\"" + CardNumber + "\">", "input_value" },
         { "playwright fill", "await page.fill('#card', '" + CardNumber + "');", "input_value" },
+        { "relative signed link", "a[href=\"/files/r.pdf?sv=2024-01-01&sp=r&sig=" + Signature + "\"]", "signed_url" },
+        { "signature first", "GET https://cdn.example.test/r?Signature=" + Signature + "&Expires=1", "signed_url" },
+        { "html escaped signature", "<a href=\"/r?a=1&amp;X-Goog-Signature=" + Signature + "\">", "signed_url" },
     };
 
     [Theory]
@@ -45,7 +49,7 @@ public sealed class RedactionPipelineTests
 
         outcome.Blocked.ShouldBeFalse(label);
         outcome.Report.Findings.ShouldContain(f => ruleId.Split('|').Contains(f.RuleId), label);
-        foreach (var value in new[] { Password, BearerToken, ApiKey, CardNumber, "jane.doe", "0912 345", "+84 912", "abc123def456ghi789", "MIIEvQIBADANBg" })
+        foreach (var value in new[] { Password, BearerToken, ApiKey, CardNumber, Signature, "jane.doe", "0912 345", "+84 912", "abc123def456ghi789", "MIIEvQIBADANBg" })
         {
             if (payload.Contains(value, StringComparison.Ordinal))
             {

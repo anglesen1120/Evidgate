@@ -123,6 +123,22 @@ public sealed partial class IncidentRlsTests
     }
 
     [Fact]
+    public async Task incident_context_file_and_environment_keys_are_bound_to_the_project()
+    {
+        await using var owner = await TenantScope.BeginAsync(Fixture.OwnerConnectionString, Guid.CreateVersion7());
+        var bound = await owner.ScalarAsync<long>(
+            """
+            select count(*) from pg_constraint
+             where conrelid = 'public.incident'::regclass
+               and conname in ('incident_environment_revision_fk', 'incident_dom_artifact_fk',
+                               'incident_a11y_artifact_fk', 'incident_trace_artifact_fk')
+               and pg_get_constraintdef(oid) like 'FOREIGN KEY (org_id, project_id, %'
+            """);
+
+        bound.ShouldBe(4);
+    }
+
+    [Fact]
     public async Task incident_insert_carrying_context_is_refused()
     {
         var org = Guid.CreateVersion7();

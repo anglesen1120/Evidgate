@@ -29,9 +29,11 @@ export interface FailedLocatorError {
 
 const ACTION_SET: ReadonlySet<string> = new Set(FAILED_LOCATOR_ACTIONS);
 const BARE_TIMEOUT = /^Test timeout of \d+ms exceeded\.$/;
-const LINE_BREAK = /\r\n|[\n\r\u0085\u2028\u2029]/;
+const LINE_BREAK = /\r\n|[\n\r]/;
 const ERROR_READ_MAX = 65_536;
-const UNSAFE_CHARS = /[\p{Cc}\p{Cf}]/u;
+const UNSAFE_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+// `locator.waitFor` logs the awaited state after the expression.
+const WAIT_STATE = / to be (?:visible|hidden|detached)$/;
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 const ROLE = /^[a-z]+$/;
 
@@ -56,9 +58,15 @@ function actionOf(firstLine: string): FailedLocatorAction | undefined {
 /**
  * How many elements the call log says the locator resolved to: strict-mode text and
  * `locator resolved to N elements` give `many`; a resolved element line gives `one`; an
- * explicit not-found / zero, or a log that only ever waited, gives `none`.
+ * explicit not-found / zero, or a log that only ever waited, gives `none`. A list matcher
+ * resolves several elements on purpose, so for it only strict mode says `many`; otherwise
+ * the count is left out.
  */
-function matchOf(lines: readonly string[], callLog: readonly string[]): FailedLocatorMatch {
+function matchOf(
+  lines: readonly string[],
+  callLog: readonly string[],
+  matcher: boolean,
+): FailedLocatorMatch | undefined {
   const many = /\bresolved to (\d+) elements?\b/g;
   for (const line of lines) {
     const text = line.trim();
@@ -71,7 +79,9 @@ function matchOf(lines: readonly string[], callLog: readonly string[]): FailedLo
       continue;
     }
     for (const found of text.matchAll(many)) {
-      if (Number(found[1]) >= 2) return 'many';
+      if (Number(found[1]) < 2) continue;
+      const strict = lines.some((other) => /^\s*Error:.*strict mode violation/.test(other));
+      return matcher && !strict ? undefined : 'many';
     }
   }
   if (/\bresolved to 1 element\b/.test(lines.join('\n'))) return 'one';
@@ -263,7 +273,8 @@ function parseExpression(raw: string): ParsedExpression {
 
 function cleanText(raw: string, max: number): string | undefined {
   const stripped = stripAnsi(raw);
-  if (stripped.length === 0) return undefined;
+  // The URL pattern backtracks badly on long dotted text: refuse it before matching.
+  if (stripped.length === 0 || stripped.length > max * 8) return undefined;
   if (UNSAFE_CHARS.test(stripped) || LONE_SURROGATE.test(stripped)) return undefined;
   const redacted = redactUrls(stripped);
   if (redacted.length === 0 || redacted.length > max) return undefined;
@@ -296,11 +307,13 @@ export function failedLocator(
     callLog.push(line);
   }
 
+  const action = actionOf(firstLine);
   const waiting = new Set<string>();
   for (const line of callLog) {
     const found = /^\s*-\s+waiting for\s+(.+)$/.exec(line);
     if (found === null) continue;
-    const expression = (found[1] ?? '').trim();
+    let expression = (found[1] ?? '').trim();
+    if (action === 'waitFor') expression = expression.replace(WAIT_STATE, '');
     if (!/^(?:getBy[A-Za-z]*\(|locator\(|frameLocator\()/.test(expression)) continue;
     waiting.add(expression);
   }
@@ -317,8 +330,10 @@ export function failedLocator(
     if (name === undefined) return undefined;
     member.name = name;
   }
-  const action = actionOf(firstLine);
   if (action !== undefined) member.action = action;
-  member.match = matchOf(lines, callLog);
+  // `toHaveCount` expects several elements too, but its count is what the caller asked about.
+  const listMatcher = action !== undefined && action.startsWith('to') && action !== 'toHaveCount';
+  const match = matchOf(lines, callLog, listMatcher);
+  if (match !== undefined) member.match = match;
   return member;
 }

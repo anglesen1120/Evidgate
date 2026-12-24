@@ -15,7 +15,7 @@ internal static class RedactionRules
     /// <summary>
     /// Changes whenever a rule is added, removed or changed, so a stored report says which catalogue produced it.
     /// </summary>
-    internal const string Version = "evg-redact-v4";
+    internal const string Version = "evg-redact-v5";
 
     private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(250);
 
@@ -83,6 +83,8 @@ internal static class RedactionRules
         new("private_key", @"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----(?:[^""'`]*?-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|[^""'`]*)", Prefilter: "PRIVATE KEY"),
         new("api_key_shape", @"\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|sk-[A-Za-z0-9_\-]{20,}|xox[baprs]-[A-Za-z0-9\-]{10,}|AIza[0-9A-Za-z_\-]{35})"),
         new("bearer_token", @"\bbearer\s+[A-Za-z0-9._~+/=\-]{8,}", Replacement: "Bearer [redacted:bearer_token]", Prefilter: "earer"),
+        // A signed address's signature is the credential, and a relative link has no scheme to be recognised by.
+        new("signed_url", @"((?:[?&]|&amp;)(?:sig|signature|x-amz-signature|x-goog-signature)=)(?!\[redacted:signed_url\])[^&#\s""'<>]+", Replacement: "$1[redacted:signed_url]", Prefilter: "sig"),
         new("email", @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", Prefilter: "@"),
         new("labelled_credential", SecretShape.VietnameseLabelledCredentialPattern, ChosenValuesOnly: true),
         new("phone", @"(?<!\d)(?:\+84|0)[\s.\-]?[2-9](?:[\s.\-]?\d){8,9}(?!\d)", KeepsRecordIds: true),
@@ -122,6 +124,7 @@ internal static class RedactionRules
         "+84 912 345 678 +1 202 555 0123\n"
         + "value=\"a\" value='a' value=a {\"value\":\"a\"} {value:'a'}\n"
         + "x.fill('a', 'b') x.fill('b') x.sendKeys('b')\n"
+        + "/f?sig=a\n"
         + "a@b.cd Bearer abcdefgh AKIA" + "0000000000000000\n"
         + "mật khẩu: abc123\n"
         + "-----BEGIN PRIVATE " + "KEY-----a-----END PRIVATE " + "KEY-----";

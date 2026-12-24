@@ -92,14 +92,14 @@ alter table public.incident
 alter table public.incident
   add constraint incident_suite_revision_fk foreign key (org_id, suite_revision_id)
     references public.suite_revision (org_id, id) not valid,
-  add constraint incident_environment_revision_fk foreign key (org_id, environment_revision_id)
-    references public.environment_revision (org_id, id) not valid,
-  add constraint incident_dom_artifact_fk foreign key (org_id, dom_artifact_id)
-    references public.artifact (org_id, id) not valid,
-  add constraint incident_a11y_artifact_fk foreign key (org_id, a11y_artifact_id)
-    references public.artifact (org_id, id) not valid,
-  add constraint incident_trace_artifact_fk foreign key (org_id, trace_artifact_id)
-    references public.artifact (org_id, id) not valid;
+  add constraint incident_environment_revision_fk foreign key (org_id, project_id, environment_revision_id)
+    references public.environment_revision (org_id, project_id, id) not valid,
+  add constraint incident_dom_artifact_fk foreign key (org_id, project_id, dom_artifact_id)
+    references public.artifact (org_id, project_id, id) not valid,
+  add constraint incident_a11y_artifact_fk foreign key (org_id, project_id, a11y_artifact_id)
+    references public.artifact (org_id, project_id, id) not valid,
+  add constraint incident_trace_artifact_fk foreign key (org_id, project_id, trace_artifact_id)
+    references public.artifact (org_id, project_id, id) not valid;
 
 -- Every column is new and null in every existing row, so each validation is a cheap scan.
 alter table public.incident validate constraint incident_suite_revision_fk;
@@ -108,6 +108,9 @@ alter table public.incident validate constraint incident_dom_artifact_fk;
 alter table public.incident validate constraint incident_a11y_artifact_fk;
 alter table public.incident validate constraint incident_trace_artifact_fk;
 
+-- The capture reads every state of one execution's files; the run-keyed indexes are partial on state.
+create index if not exists artifact_context_idx on public.artifact (org_id, run_id, execution_key)
+  where kind in ('trace', 'dom_snapshot', 'a11y_snapshot');
 create index if not exists incident_dom_artifact_idx
   on public.incident (org_id, dom_artifact_id) where dom_artifact_id is not null;
 create index if not exists incident_a11y_artifact_idx

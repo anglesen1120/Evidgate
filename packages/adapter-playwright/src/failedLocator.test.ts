@@ -7,6 +7,7 @@ import {
   type FailedLocatorError,
 } from './failedLocator.js';
 
+const USERINFO = ['user', 'secret'].join(':');
 const bareTimeout = { message: 'Test timeout of 3000ms exceeded.' };
 
 function message(body: string): FailedLocatorError {
@@ -323,7 +324,7 @@ describe('failedLocator', () => {
     const error = message(
       withCallLog(
         'Error: locator.click: Timeout 300ms exceeded.',
-        "waiting for getByRole('button', { name: 'Login https://user:secret@host/path?token=abc' })",
+        `waiting for getByRole('button', { name: 'Login https://${USERINFO}@host/path?token=abc' })`,
       ),
     );
     const locator = failedLocator([error]);
@@ -334,7 +335,7 @@ describe('failedLocator', () => {
     const url = message(
       withCallLog(
         'Error: locator.click: Timeout 300ms exceeded.',
-        "waiting for locator('https://user:secret@host/x?token=abc')",
+        `waiting for locator('https://${USERINFO}@host/x?token=abc')`,
       ),
     );
     const css = failedLocator([url]);
@@ -404,5 +405,73 @@ describe('failedLocator', () => {
     const locator = failedLocator([error]);
     expect(locator?.match).toBe('none');
     expect(locator?.value).toBe('button');
+  });
+
+  it('leaves the match out when a list matcher resolves several elements', () => {
+    const error = message(
+      withCallLog(
+        'Error: expect(locator).toHaveText(expected) failed',
+        "waiting for getByRole('listitem')",
+        'locator resolved to 3 elements',
+      ),
+    );
+    const locator = failedLocator([error]);
+    expect(locator).toEqual({ strategy: 'role', value: 'listitem', action: 'toHaveText' });
+  });
+
+  it('keeps many for a strict mode violation of a single-value matcher', () => {
+    const error = message(
+      [
+        'Error: expect(locator).toHaveText(expected) failed',
+        '',
+        "Error: strict mode violation: getByRole('listitem') resolved to 2 elements:",
+        'Call log:',
+        "  - waiting for getByRole('listitem')",
+      ].join('\n'),
+    );
+    expect(failedLocator([error])?.match).toBe('many');
+  });
+
+  it.each(['visible', 'hidden', 'detached'])(
+    'drops the awaited %s state from a waitFor expression',
+    (state) => {
+      const error = message(
+        withCallLog(
+          'TimeoutError: locator.waitFor: Timeout 300ms exceeded.',
+          `waiting for getByRole('button', { name: 'Save' }) to be ${state}`,
+        ),
+      );
+      expect(failedLocator([error])).toMatchObject({
+        strategy: 'role',
+        value: 'button',
+        name: 'Save',
+        action: 'waitFor',
+      });
+    },
+  );
+
+  it.each(['\u2028', '\u2029', '\u0085'])(
+    'omits a locator holding the line separator %j instead of cutting it',
+    (separator) => {
+      const error = message(
+        withCallLog(
+          'Error: locator.click: Timeout 300ms exceeded.',
+          `waiting for getByText('before${separator}after')`,
+        ),
+      );
+      expect(failedLocator([error])).toBeUndefined();
+    },
+  );
+
+  it('refuses a very long dotted value without matching it for URLs', () => {
+    const error = message(
+      withCallLog(
+        'Error: locator.click: Timeout 300ms exceeded.',
+        `waiting for getByText('${'a.'.repeat(30_000)}')`,
+      ),
+    );
+    const started = performance.now();
+    expect(failedLocator([error])).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 });
