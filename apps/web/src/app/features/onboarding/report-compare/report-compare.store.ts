@@ -67,7 +67,7 @@ export const ReportCompareStore = signalStore(
       wanted: () =>
         store.projectId() !== null &&
         store.phase() !== 'failed' &&
-        (store.io.queued || (!store.stopped() && !store.settled())),
+        (store.io.queued || !store.stopped()),
     });
 
     /** Holds the server's `Retry-After`; returns the least wait before the next read. */
@@ -309,20 +309,20 @@ export const ReportCompareStore = signalStore(
           dropComparisonReads();
           patchState(store, NO_REPORTS);
         }
-        patchState(store, { run });
         if (run !== null) {
           const page = await store.data.listReports(run.run_id, { limit: REPORT_PAGE_SIZE });
           if (epoch !== store.io.epoch) return;
           mergeReports(page);
         }
-        patchState(store, { phase: 'ready', loadError: null, pollError: null });
+        // Published with its reports: a run that settled must not outlive a failed read of them.
+        patchState(store, { run, phase: 'ready', loadError: null, pollError: null });
         const selected = store.selectedId();
         const minimumMs =
           selected !== null && store.comparison()?.reportId !== selected
             ? await readComparison(selected)
             : 0;
         if (epoch !== store.io.epoch) return;
-        if (!isSettledRun(run) && !cadence.scheduleNext(minimumMs)) {
+        if (!cadence.scheduleNext(minimumMs)) {
           patchState(store, { stopped: true });
         }
       } catch (cause) {

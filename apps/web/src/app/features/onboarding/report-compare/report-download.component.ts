@@ -156,14 +156,17 @@ export class ReportDownloadComponent {
   protected async download(): Promise<void> {
     if (!this.permitted() || this.busy() || this.waiting()) return;
     const artifactId = this.artifactId();
-    this.state.set({ artifactId, busy: true, error: null });
+    // The state object is the request's token: a later request replaces it.
+    const request: DownloadState = { artifactId, busy: true, error: null };
+    this.state.set(request);
     this.startedId.set(null);
     try {
       const { download_url } = await this.data.getDownloadUrl(artifactId);
-      // An answer for a report no longer shown must not start a download.
-      if (this.destroyed || this.artifactId() !== artifactId) return;
-      this.openDownload(download_url);
+      if (this.destroyed || this.state() !== request) return;
       this.state.set(null);
+      // An answer for a report no longer shown must not start a download.
+      if (this.artifactId() !== artifactId) return;
+      this.openDownload(download_url);
       this.startedId.set(artifactId);
     } catch (cause) {
       if (this.destroyed) return;
@@ -171,7 +174,10 @@ export class ReportDownloadComponent {
       if (cause.error.kind === 'rate_limited' || cause.error.kind === 'unavailable') {
         this.wait.start(cause.error.retryAfterSeconds);
       }
-      this.state.set({ artifactId, busy: false, error: cause.error });
+      if (this.state() !== request) return;
+      this.state.set(
+        this.artifactId() === artifactId ? { ...request, busy: false, error: cause.error } : null,
+      );
     }
   }
 }

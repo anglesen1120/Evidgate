@@ -62,7 +62,10 @@ export const EMPTY_STATE: ReportCompareState = {
   ...NO_REPORTS,
 };
 
-/** A run with a frozen evidence revision has had every report read; nothing more will arrive. */
+/**
+ * The run's results are recorded as evidence. A late report or a queued parse can still arrive, so
+ * this only picks the wording; reading goes on for the whole cadence window.
+ */
 export function isSettledRun(run: RunStateDto | null): boolean {
   return isTerminalRun(run) && run?.current_evidence_revision_id !== null;
 }

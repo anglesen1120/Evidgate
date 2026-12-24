@@ -106,7 +106,7 @@
             class="h-auto min-h-(--eg-control-touch) max-w-full justify-self-start whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
             [attr.aria-disabled]="store.loadingReports() || store.waiting()"
             [attr.aria-busy]="store.loadingReports()"
-            (click)="store.loadMoreReports()"
+            (click)="loadOlder()"
             data-testid="onboarding-compare-more-reports"
           >
             {{ store.loadingReports() ? copy.loadingMoreReports : copy.moreReports }}
@@ -171,6 +171,12 @@
       </section>
     }
 
+    @if (stepState() === 'reports' && store.run()?.current_evidence_revision_id === null) {
+      <p class="max-w-prose" data-testid="onboarding-compare-awaiting-evidence">
+        {{ copy.awaitingEvidence }}
+      </p>
+    }
+
     @if (store.run(); as run) {
       <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
         <span class="text-xs text-muted-foreground">{{ copy.runId }}</span>
@@ -203,11 +209,11 @@
         }
       </div>
     }
-    @if (!store.settled() && !store.stopped() && !checking()) {
+    @if (!store.stopped() && !checking() && stepState() !== 'no-report') {
       <p class="text-xs text-muted-foreground" data-testid="onboarding-compare-checking">
         {{ copy.checking }}
       </p>
-    } @else if (store.stopped() || checking()) {
+    } @else {
       <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
         <p class="min-w-0 flex-1 text-muted-foreground">
           {{ store.stopped() ? copy.stopped : copy.checking }}

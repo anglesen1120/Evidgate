@@ -11,8 +11,10 @@ export const COMPARE_COPY = {
   noRun: $localize`:@@onboarding.compare.no-run:No run is recorded for this project yet, so there is no report to compare. Sending results from CI is optional; you can finish setup without it.`,
   waitingTitle: $localize`:@@onboarding.compare.waiting-title:Waiting for a report`,
   waiting: $localize`:@@onboarding.compare.waiting:The sample run has no report yet. A report appears here after Evidgate has read it.`,
-  noReportTitle: $localize`:@@onboarding.compare.no-report-title:This run has no report`,
-  noReport: $localize`:@@onboarding.compare.no-report:Evidgate received this run's results as events, not as a report file, so there is nothing to compare. This does not block setup.`,
+  noReportTitle: $localize`:@@onboarding.compare.no-report-title:No report so far`,
+  noReport: $localize`:@@onboarding.compare.no-report:No report has arrived for this run so far. Results can also arrive as test events, without a report file. This does not block setup.`,
+  awaitingEvidence: $localize`:@@onboarding.compare.awaiting-evidence:This step completes when Evidgate records evidence for the run. You do not need to do anything.`,
+  comparisonFailed: $localize`:@@onboarding.compare.comparison-failed:The comparison of this report could not be read.`,
   checking: $localize`:@@onboarding.sample.checking:This page checks by itself while it is open.`,
   stopped: $localize`:@@onboarding.sample.stopped:This page stopped checking by itself.`,
   checkNow: $localize`:@@onboarding.sample.check-now:Check now`,
@@ -146,12 +148,20 @@ export function reportLabel(report: RunReport, receivedAt: string): string {
   return `${receivedAt} · ${producer} · ${OUTCOME_LABELS[report.outcome]}`;
 }
 
+export function olderLoadedLabel(total: number): string {
+  return $localize`:@@onboarding.compare.older-loaded:Older reports loaded. Reports in the list: ${total}:total:`;
+}
+
+export function casesShownLabel(total: number): string {
+  return $localize`:@@onboarding.compare.cases-shown:Test cases shown: ${total}:total:`;
+}
+
 export function countLabel(count: number): string {
   return $localize`:@@onboarding.compare.count:Count: ${count}:count:`;
 }
 
 export interface Verdict {
-  readonly tone: 'success' | 'warning' | 'destructive';
+  readonly tone: 'info' | 'warning' | 'destructive';
   readonly title: string;
   readonly text: string;
 }
@@ -165,7 +175,8 @@ export function verdictOf(report: ReportComparison): Verdict {
     return { tone: 'warning', title: COMPARE_COPY.unsupportedTitle, text: COMPARE_COPY.refused };
   }
   if (matchesReport(report)) {
-    return { tone: 'success', title: COMPARE_COPY.matchTitle, text: COMPARE_COPY.match };
+    // Neutral: the counts agree, which says nothing about whether the tests passed.
+    return { tone: 'info', title: COMPARE_COPY.matchTitle, text: COMPARE_COPY.match };
   }
   const rows = countRows(report);
   const recorded = report.discrepancies.length > 0 || report.discrepancy_counts.length > 0;

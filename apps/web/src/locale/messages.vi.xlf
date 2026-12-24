@@ -31205,12 +31205,12 @@
         <target>Lượt chạy mẫu chưa có báo cáo. Báo cáo sẽ xuất hiện ở đây sau khi Evidgate đọc xong.</target>
       </trans-unit>
       <trans-unit id="onboarding.compare.no-report-title" datatype="html">
-        <source>This run has no report</source>
-        <target>Lượt chạy này không có báo cáo</target>
+        <source>No report so far</source>
+        <target>Đến nay chưa có báo cáo</target>
       </trans-unit>
       <trans-unit id="onboarding.compare.no-report" datatype="html">
-        <source>Evidgate received this run&apos;s results as events, not as a report file, so there is nothing to compare. This does not block setup.</source>
-        <target>Evidgate nhận kết quả của lượt chạy này dưới dạng sự kiện, không phải tệp báo cáo, nên không có gì để đối chiếu. Việc này không chặn quá trình thiết lập.</target>
+        <source>No report has arrived for this run so far. Results can also arrive as test events, without a report file. This does not block setup.</source>
+        <target>Đến nay chưa có báo cáo nào cho lượt chạy này. Kết quả cũng có thể đến dưới dạng sự kiện kiểm thử, không kèm tệp báo cáo. Việc này không chặn quá trình thiết lập.</target>
       </trans-unit>
       <trans-unit id="onboarding.compare.checked" datatype="html">
         <source>Checked.</source>
@@ -31326,7 +31326,7 @@
       </trans-unit>
       <trans-unit id="onboarding.compare.declared-column" datatype="html">
         <source>Stated by the producer</source>
-        <target>Báo cáo nêu</target>
+        <target>Công cụ nêu</target>
       </trans-unit>
       <trans-unit id="onboarding.compare.observed-column" datatype="html">
         <source>Counted by Evidgate</source>
@@ -31607,6 +31607,22 @@
       <trans-unit id="onboarding.compare.download-blocked-hint" datatype="html">
         <source>If nothing was downloaded, allow pop-ups for this site and try again.</source>
         <target>Nếu không có gì được tải xuống, hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.awaiting-evidence" datatype="html">
+        <source>This step completes when Evidgate records evidence for the run. You do not need to do anything.</source>
+        <target>Bước này hoàn tất khi Evidgate ghi nhận bằng chứng cho lượt chạy. Bạn không cần làm gì.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.comparison-failed" datatype="html">
+        <source>The comparison of this report could not be read.</source>
+        <target>Không đọc được phần đối chiếu của báo cáo này.</target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.older-loaded" datatype="html">
+        <source>Older reports loaded. Reports in the list: <x id="total" equiv-text="total"/></source>
+        <target>Đã tải các báo cáo cũ hơn. Số báo cáo trong danh sách: <x id="total" equiv-text="total"/></target>
+      </trans-unit>
+      <trans-unit id="onboarding.compare.cases-shown" datatype="html">
+        <source>Test cases shown: <x id="total" equiv-text="total"/></source>
+        <target>Số ca kiểm thử đang hiển thị: <x id="total" equiv-text="total"/></target>
       </trans-unit>
       <trans-unit id="onboarding.compare.download-failed" datatype="html">
         <source>The report was not downloaded.</source>

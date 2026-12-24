@@ -119,11 +119,12 @@ describe('OnboardingReportCompareComponent', () => {
     expect(find('onboarding-compare-checking')).not.toBeNull();
   });
 
-  it('says results arrived as events when a settled run has no report', async () => {
+  it('says no report so far, keeps the step open and offers to check again', async () => {
     await mount({ reports: [] });
     expect(find('onboarding-compare-empty')?.getAttribute('data-state')).toBe('no-report');
+    expect(text('onboarding-compare-empty')).toContain('so far');
     expect(text('onboarding-compare-empty')).toContain('does not block setup');
-    expect(find('onboarding-compare-checking')).toBeNull();
+    expect(find('onboarding-compare-check')).not.toBeNull();
   });
 
   it('shows the newest report first and reports the run it read', async () => {
@@ -259,6 +260,7 @@ describe('OnboardingReportCompareComponent', () => {
     }
     expect(find('onboarding-compare-more-cases')).toBeNull();
     expect(document.activeElement?.id).toBe('onboarding-compare-cases-title');
+    expect(text('onboarding-compare-announcement')).toBe('Test cases shown: 201');
     const table = fixture.debugElement.children
       .flatMap((child) => child.queryAll((node) => node.name === 'app-data-table'))
       .at(0);
@@ -267,6 +269,47 @@ describe('OnboardingReportCompareComponent', () => {
     expect(new Set(rows.map((row) => row.case_ref)).size).toBe(201);
     root.remove();
   }, 20_000); // 201 rendered rows run past the default under a loaded runner.
+
+  it('explains the open step only while the run has no evidence', async () => {
+    await mount({ run: runState('run-1', null) });
+    expect(text('onboarding-compare-awaiting-evidence')).toContain('do not need to do anything');
+
+    TestBed.resetTestingModule();
+    await mount();
+    expect(find('onboarding-compare-awaiting-evidence')).toBeNull();
+  });
+
+  it('keeps focus at the selector and announces when the last older reports arrive', async () => {
+    const older = { ...REPORT, report_id: 'rep-0', created_at: '2026-11-01T10:00:00Z' };
+    let calls = 0;
+    await mount({
+      listReports: () =>
+        Promise.resolve(
+          (calls += 1) === 1
+            ? { items: [REPORT], next_cursor: '1' }
+            : { items: [older], next_cursor: null },
+        ),
+    });
+    document.body.append(root);
+    const more = find('onboarding-compare-more-reports')!;
+    more.focus();
+    more.click();
+    await settle();
+
+    expect(find('onboarding-compare-more-reports')).toBeNull();
+    expect(document.activeElement?.id).toBe('onboarding-compare-report');
+    expect(text('onboarding-compare-announcement')).toBe(
+      'Older reports loaded. Reports in the list: 2',
+    );
+    root.remove();
+  });
+
+  it('announces a comparison that could not be read', async () => {
+    await mount({ comparisons: () => Promise.reject(apiError('unavailable', 503)) });
+    expect(text('onboarding-compare-announcement')).toBe(
+      'The comparison of this report could not be read.',
+    );
+  });
 
   it('renders producer text as text, with bidirectional controls made visible', async () => {
     await mount({
