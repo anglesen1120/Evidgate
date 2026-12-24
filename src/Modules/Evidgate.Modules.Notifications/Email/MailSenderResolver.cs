@@ -138,11 +138,14 @@ internal sealed class PlatformMailSenderResolver(
     public async ValueTask<bool> IsConfiguredAsync(CancellationToken cancellationToken)
     {
         var snapshot = await settings.CurrentAsync(MailProviderSettings.Group, cancellationToken).ConfigureAwait(false);
-        if (snapshot?.SecretVersion(MailProviderSettings.ApiKeySlot) is not null)
+
+        // A group that cannot be read refuses every send, so it is not configured, whatever the deployment holds.
+        if (snapshot is null)
         {
-            return true;
+            return false;
         }
 
-        return await deployment.IsConfiguredAsync(cancellationToken).ConfigureAwait(false);
+        return snapshot.SecretVersion(MailProviderSettings.ApiKeySlot) is not null
+            || await deployment.IsConfiguredAsync(cancellationToken).ConfigureAwait(false);
     }
 }
