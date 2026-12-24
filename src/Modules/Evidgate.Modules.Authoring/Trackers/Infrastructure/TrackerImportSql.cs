@@ -25,7 +25,13 @@ internal static class TrackerImportSql
                 (@id, @org_id, @project_id, @connection_id, @provider_id, @provider_key, @kind, @title, @url, @is_open, @content_hash, @selection_hash, now())
             on conflict (org_id, project_id, connection_id, provider_id) do update set
                 provider_key = excluded.provider_key,
-                kind = excluded.kind,
+                -- An item filed from a failure stays a bug, whatever labels the provider answers for it.
+                kind = case when exists (select 1
+                                           from public.tracker_issue_operation o
+                                          where o.org_id = tracker_item.org_id
+                                            and o.project_id = tracker_item.project_id
+                                            and o.tracker_item_id = tracker_item.id)
+                            then tracker_item.kind else excluded.kind end,
                 title = excluded.title,
                 url = excluded.url,
                 is_open = excluded.is_open,

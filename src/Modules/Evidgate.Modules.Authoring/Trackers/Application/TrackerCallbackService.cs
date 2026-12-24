@@ -30,7 +30,13 @@ internal sealed record TrackerCallbackOutcome(Result<TrackerConnectionDto> Resul
 /// </summary>
 /// <param name="mediator">Sends the two units.</param>
 /// <param name="provider">The provider clients.</param>
-internal sealed class TrackerCallbackService(IMediator mediator, ITrackerProviderClient provider)
+/// <param name="tokens">The stored read grant, to prove a write consent reaches the same site or workspace.</param>
+/// <param name="sources">Lists what each grant reaches.</param>
+internal sealed class TrackerCallbackService(
+    IMediator mediator,
+    ITrackerProviderClient provider,
+    ITrackerTokenSource tokens,
+    IEnumerable<ITrackerImportSource> sources)
 {
     /// <summary>Runs the callback.</summary>
     /// <param name="wireProvider">The provider segment of the route.</param>
@@ -73,14 +79,45 @@ internal sealed class TrackerCallbackService(IMediator mediator, ITrackerProvide
         }
 
         // No transaction is open here: the provider call holds no connection and no row lock.
-        var token = await provider.ExchangeAsync(kind, code!, consent.PkceVerifier, cancellationToken).ConfigureAwait(false);
+        var token = await provider
+            .ExchangeAsync(kind, code!, consent.PkceVerifier, consent.WriteConnectionId is not null, cancellationToken)
+            .ConfigureAwait(false);
         if (token is null)
         {
             return Ended(Result.Failure<TrackerConnectionDto>(TrackerErrors.ExchangeFailed), TrackerConsentOutcome.Failed);
         }
 
-        var stored = await mediator.Send(new CompleteTrackerConnectionCommand(consent, token), cancellationToken).ConfigureAwait(false);
+        var stored = consent.WriteConnectionId is { } connectionId
+            ? await EnableWriteAsync(consent, connectionId, token, cancellationToken).ConfigureAwait(false)
+            : await mediator.Send(new CompleteTrackerConnectionCommand(consent, token), cancellationToken).ConfigureAwait(false);
 
         return Ended(stored, stored.IsSuccess ? TrackerConsentOutcome.Connected : TrackerConsentOutcome.Failed);
+    }
+
+    private async ValueTask<Result<TrackerConnectionDto>> EnableWriteAsync(
+        PendingConsent consent, Guid connectionId, TrackerToken granted, CancellationToken cancellationToken)
+    {
+        var current = await tokens
+            .GetAsync(consent.OrgId, consent.ProjectId, connectionId, rejectedToken: null, cancellationToken)
+            .ConfigureAwait(false);
+        if (current is not TrackerTokenResult.Usable usable)
+        {
+            return Result.Failure<TrackerConnectionDto>(TrackerErrors.ReauthRequired);
+        }
+
+        var source = sources.Single(candidate => candidate.Provider == consent.Provider);
+        var before = await source.ListResourcesAsync(usable.AccessToken, cancellationToken).ConfigureAwait(false);
+        var after = await source.ListResourcesAsync(granted.AccessToken, cancellationToken).ConfigureAwait(false);
+        if (before is null || after is null)
+        {
+            return Result.Failure<TrackerConnectionDto>(TrackerErrors.ExchangeFailed);
+        }
+
+        return await mediator
+            .Send(
+                new EnableTrackerWriteCommand(
+                    consent, granted, [.. before.Select(item => item.Id)], [.. after.Select(item => item.Id)]),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 }

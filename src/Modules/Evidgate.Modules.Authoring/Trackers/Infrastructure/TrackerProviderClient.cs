@@ -45,7 +45,7 @@ internal sealed class TrackerProviderClient(
     public string RedirectUri(TrackerProvider provider) => Settings(provider).RedirectUri ?? string.Empty;
 
     /// <inheritdoc />
-    public string Authorize(TrackerProvider provider, string state, string? pkceVerifier)
+    public string Authorize(TrackerProvider provider, string state, string? pkceVerifier, bool write = false)
     {
         ArgumentException.ThrowIfNullOrEmpty(state);
 
@@ -59,7 +59,7 @@ internal sealed class TrackerProviderClient(
                 ["client_id"] = settings.ClientId,
                 ["redirect_uri"] = settings.RedirectUri,
                 ["response_type"] = "code",
-                ["scope"] = TrackerProviders.LinearScope,
+                ["scope"] = TrackerProviders.Scope(provider, write).Replace(' ', ','),
                 ["state"] = state,
                 ["prompt"] = "consent",
                 ["code_challenge"] = Challenge(pkceVerifier),
@@ -71,7 +71,7 @@ internal sealed class TrackerProviderClient(
         {
             ["audience"] = TrackerEndpoints.JiraAudience,
             ["client_id"] = settings.ClientId,
-            ["scope"] = TrackerProviders.JiraScope,
+            ["scope"] = TrackerProviders.Scope(provider, write),
             ["redirect_uri"] = settings.RedirectUri,
             ["state"] = state,
             ["response_type"] = "code",
@@ -84,6 +84,7 @@ internal sealed class TrackerProviderClient(
         TrackerProvider provider,
         string code,
         string? pkceVerifier,
+        bool write,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(code);
@@ -117,7 +118,7 @@ internal sealed class TrackerProviderClient(
 
             using (body.Document)
             {
-                return Parse(provider, body.Document!.RootElement);
+                return Parse(provider, write, body.Document!.RootElement);
             }
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
@@ -136,6 +137,7 @@ internal sealed class TrackerProviderClient(
     public async Task<TrackerRefreshResult> RefreshAsync(
         TrackerProvider provider,
         string refreshToken,
+        bool write,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(refreshToken);
@@ -173,7 +175,7 @@ internal sealed class TrackerProviderClient(
                         : new TrackerRefreshResult.Unavailable();
                 }
 
-                var token = Parse(provider, root);
+                var token = Parse(provider, write, root);
                 return token is null
                     ? new TrackerRefreshResult.Unavailable()
                     : new TrackerRefreshResult.Refreshed(token);
@@ -264,7 +266,7 @@ internal sealed class TrackerProviderClient(
         return request;
     }
 
-    private TrackerToken? Parse(TrackerProvider provider, JsonElement root)
+    private TrackerToken? Parse(TrackerProvider provider, bool write, JsonElement root)
     {
         var access = Text(root, "access_token");
         if (string.IsNullOrEmpty(access) || ExceedsTokenCap(access))
@@ -278,8 +280,10 @@ internal sealed class TrackerProviderClient(
             return null;
         }
 
-        var scopes = ScopesOf(provider);
-        if (!ScopesMatch(root, scopes))
+        var scopes = TrackerProviders.Scope(provider, write).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        // A write grant is believed only when the provider names it; an answer without a scope proves nothing.
+        if ((write && !root.TryGetProperty("scope", out _)) || !ScopesMatch(root, scopes))
         {
             return null;
         }
@@ -331,9 +335,6 @@ internal sealed class TrackerProviderClient(
 
     private static string? Text(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-
-    private static string[] ScopesOf(TrackerProvider provider) =>
-        TrackerProviders.Scope(provider).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
     private static string Challenge(string verifier) =>
         WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));

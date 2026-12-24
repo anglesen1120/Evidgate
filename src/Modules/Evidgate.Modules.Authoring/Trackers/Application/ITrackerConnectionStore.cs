@@ -4,9 +4,10 @@ internal enum TrackerProvider { JiraCloud, Linear }
 internal enum TrackerConnectionState { Active, NeedsReauth, Disconnected }
 
 /// <param name="ConsentId">The stored consent's id, set when a take returns it; <see cref="Guid.Empty"/> before.</param>
+/// <param name="WriteConnectionId">The connection a write consent upgrades; null for an ordinary read consent.</param>
 internal sealed record PendingConsent(
     Guid OrgId, Guid ProjectId, Guid UserId, TrackerProvider Provider,
-    string RedirectUri, string? PkceVerifier, Guid ConsentId = default)
+    string RedirectUri, string? PkceVerifier, Guid ConsentId = default, Guid? WriteConnectionId = null)
 {
     /// <summary>The type name only: a printed record must never carry the verifier.</summary>
     public override string ToString() => nameof(PendingConsent);
@@ -64,10 +65,36 @@ internal sealed record TrackerTokenRow(
     string? RefreshToken,
     DateTimeOffset? ExpiresAt,
     Guid? RefreshClaimId,
-    DateTimeOffset? RefreshClaimUntil)
+    DateTimeOffset? RefreshClaimUntil,
+    bool CanWrite = false)
 {
     /// <summary>The type name only: a printed record must never carry a token.</summary>
     public override string ToString() => nameof(TrackerTokenRow);
+}
+
+/// <summary>A connection as a write consent or a withdrawal locks it.</summary>
+/// <param name="Provider">The tracker.</param>
+/// <param name="State">The connection state.</param>
+/// <param name="UpstreamResourceId">The provider's own tenant handle once a sync bound it.</param>
+internal sealed record TrackerWriteTarget(TrackerProvider Provider, TrackerConnectionState State, string? UpstreamResourceId);
+
+/// <summary>The write grant of one connection: the only statements that turn issue creation on or off.</summary>
+internal interface ITrackerWriteStore
+{
+    /// <summary>Locks one consent row; take it before the connection.</summary>
+    Task LockWriteConsentAsync(Guid consentId, CancellationToken ct);
+
+    /// <summary>Locks the non-disconnected connection row, or answers null.</summary>
+    Task<TrackerWriteTarget?> LockForWriteAsync(Guid projectId, Guid connectionId, CancellationToken ct);
+
+    /// <summary>Stores the write grant on a still-active connection and completes its consent; null when either is gone.</summary>
+    Task<TrackerConnectionView?> EnableWriteAsync(PendingConsent consent, TrackerToken token, CancellationToken ct);
+
+    /// <summary>
+    /// Cancels open write consents, then turns writing off and erases a write-capable credential. False when the
+    /// connection held no write grant.
+    /// </summary>
+    Task<bool> WithdrawWriteAsync(Guid projectId, Guid connectionId, CancellationToken ct);
 }
 
 /// <summary>

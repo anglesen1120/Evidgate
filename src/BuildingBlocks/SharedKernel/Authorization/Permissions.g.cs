@@ -326,6 +326,14 @@ public static class Permissions
         public const string Read = "support:read";
     }
 
+    /// <summary>The <c>tracker</c> resource.</summary>
+    public static class Tracker
+    {
+        /// tracker:create_issue — File a bug in the connected tracker from a failed result: title, steps, expected,
+        /// actual and an Evidgate link leave the platform (13.10.4).
+        public const string CreateIssue = "tracker:create_issue";
+    }
+
     /// <summary>The <c>usage</c> resource.</summary>
     public static class Usage
     {
@@ -411,6 +419,7 @@ public static class Permissions
         "support:approve",
         "support:grant",
         "support:read",
+        "tracker:create_issue",
         "usage:read",
         "webhook:read",
         "webhook:write"
@@ -519,6 +528,7 @@ public static class Permissions
         "support:approve",
         "support:grant",
         "support:read",
+        "tracker:create_issue",
         "usage:read",
         "webhook:read",
         "webhook:write"

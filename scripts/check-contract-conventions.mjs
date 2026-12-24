@@ -336,6 +336,12 @@ const EXPECTED = [
   // repository-wide rule); reading its state exposes no selection and no token, so it is project:read.
   ['/projects/{p}/tracker-connections/{c}/sync', 'post', 'project:write', 'v1'],
   ['/projects/{p}/tracker-connections/{c}/sync', 'get', 'project:read', 'v1'],
+  // Filing a bug: the write consent is the connection admin's (project:write); filing is its own code, for members.
+  ['/projects/{p}/tracker-connections/{c}/write-consent', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/tracker-connections/{c}/write-consent', 'delete', 'project:write', 'v1'],
+  ['/projects/{p}/tracker/issues/preview', 'post', 'tracker:create_issue', 'v1'],
+  ['/projects/{p}/tracker/issues', 'post', 'tracker:create_issue', 'v1'],
+  ['/projects/{p}/tracker/issues/{operationId}', 'get', 'tracker:create_issue', 'v1'],
   ['/projects/{p}/tracker-bugs', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/tracker-item-links', 'get', 'authoring:read', 'v1'],
   ['/projects/{p}/tracker-item-links', 'post', 'authoring:write', 'v1'],
@@ -448,6 +454,9 @@ const IDEM_EXEMPT = new Set([
   'post /projects/{p}/tracker-connections/{provider}/authorize',
   'post /projects/{p}/tracker-connections/{c}/import-preview',
   'post /projects/{p}/tracker-connections/{c}/import',
+  // A retry mints a fresh consent; the preview is a read with a body.
+  'post /projects/{p}/tracker-connections/{c}/write-consent',
+  'post /projects/{p}/tracker/issues/preview',
   'post /runs/{r}/events',
   'post /drafts/{d}/pull-request',
   'post /jobs/{j}/heartbeat',
