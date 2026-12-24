@@ -82,7 +82,7 @@ internal sealed class CompleteAuthoringInputHandler(
                 new ArtifactCompletionWrite(
                     command.ArtifactId,
                     command.Verdict,
-                    InputArtifact: true,
+                    ArtifactCompletionRow.RequirementInput,
                     ArtifactOwnership.InputOwner(userId),
                     command.ProjectId),
                 cancellationToken)

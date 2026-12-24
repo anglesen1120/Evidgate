@@ -18,21 +18,25 @@ namespace Evidgate.Modules.Evidence.Application;
 
 /// <summary>
 /// What one completion asks the writer to commit: the artifact, the verdict the verifier derived, the caller's
-/// identity and which rows the route may touch. A producer completion addresses run-bound rows and may be scoped
-/// to a project only by the request; an authoring-input completion addresses run-less requirement rows of the
-/// project the route names, and only its owning member may complete them.
+/// identity and which row shape the route may touch. A producer completion addresses run-bound rows; an
+/// authoring-input completion addresses run-less requirement rows; a manual-result completion addresses the
+/// run-less file of one run case. Only the owning member may complete a member-owned row.
 /// </summary>
 /// <param name="ArtifactId">The artifact the route addressed.</param>
 /// <param name="Verdict">The server-derived storage verdict.</param>
-/// <param name="InputArtifact">True for an authoring input artifact (run-less requirement row); false for a run-bound row.</param>
-/// <param name="CallerIdentity">The ingest-token id (producer) or <c>user:&lt;userId&gt;</c> (input); null when the caller has none.</param>
+/// <param name="Row">The one row shape the route may touch.</param>
+/// <param name="CallerIdentity">The ingest-token id (producer) or <c>user:&lt;userId&gt;</c> (member rows); null when the caller has none.</param>
 /// <param name="RouteProjectId">The project the route names, when it names one; the row must belong to it.</param>
+/// <param name="ManualRunId">The manual run the route names; a manual-result row must belong to it.</param>
+/// <param name="ManualRunCaseId">The run case of that run the file must belong to.</param>
 internal sealed record ArtifactCompletionWrite(
     Guid ArtifactId,
     ArtifactCompletionVerdict Verdict,
-    bool InputArtifact,
+    ArtifactCompletionRow Row,
     string? CallerIdentity,
-    Guid? RouteProjectId = null);
+    Guid? RouteProjectId = null,
+    Guid? ManualRunId = null,
+    Guid? ManualRunCaseId = null);
 
 /// <summary>
 /// The outcome of one completion commit: the answer to render and whether the row already held a stored outcome
@@ -110,8 +114,10 @@ internal sealed class ArtifactCompletionWriter(
         // re-checked here because the verdict was derived before this transaction and a command can reach the
         // handler without passing the endpoint.
         if (row is null
-            || write.InputArtifact == row.RunId is not null
-            || !Owned(row, write.InputArtifact, write.CallerIdentity))
+            || !ArtifactRow.Matches(row.RunId, row.ManualRunCaseId, write.Row)
+            || (write.Row == ArtifactCompletionRow.ManualResult
+                && (row.ManualRunId != write.ManualRunId || row.ManualRunCaseId != write.ManualRunCaseId))
+            || !ArtifactRow.Owned(write.Row, row.OwnerCredentialId, write.CallerIdentity))
         {
             return new ArtifactCompletionCommit(
                 Result.Failure<CompleteResponse>(EvidenceErrors.ArtifactNotFound), Replay: false);
@@ -206,17 +212,6 @@ internal sealed class ArtifactCompletionWriter(
 
         return new ArtifactCompletionCommit(Result.Success(Respond(next)), Replay: false);
     }
-
-    /// <summary>
-    /// True when <paramref name="callerIdentity"/> may complete <paramref name="row"/>: for an input artifact only
-    /// the member recorded as <c>user:&lt;userId&gt;</c> at mint; for a run-bound artifact
-    /// <see cref="ArtifactOwnership.Permits"/>.
-    /// </summary>
-    private static bool Owned(Artifact row, bool inputArtifact, string? callerIdentity) =>
-        inputArtifact
-            ? string.Equals(row.OwnerCredentialId, callerIdentity, StringComparison.Ordinal)
-                && row.OwnerCredentialId is not null
-            : ArtifactOwnership.Permits(row.OwnerCredentialId, callerIdentity);
 
     /// <summary>
     /// The loser of a concurrent completion (T19/T86): the version token made this transaction's artifact update

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
@@ -90,35 +89,12 @@ public static class AuthoringInputEndpoints
         RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
         var principal = CallerOf(context);
 
-        if (context.Request.ContentLength is { } declared && declared > UploadUrlLimits.MaxBodyBytes)
+        var (request, error) = await CappedRequestBody
+            .ReadJsonAsync<AuthoringInputUploadRequest>(context, UploadUrlLimits.MaxBodyBytes, cancellationToken)
+            .ConfigureAwait(false);
+        if (error is { } invalid)
         {
-            return Result.Failure<UploadUrlResponse>(CappedRequestBody.TooLarge);
-        }
-
-        AuthoringInputUploadRequest? request;
-        var body = context.Request.Body;
-        try
-        {
-            context.Request.Body = new CappedBodyStream(body, UploadUrlLimits.MaxBodyBytes);
-            request = await context.Request.ReadFromJsonAsync<AuthoringInputUploadRequest>(cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (BadHttpRequestException exception)
-        {
-            return Result.Failure<UploadUrlResponse>(CappedRequestBody.Unreadable(exception));
-        }
-        catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException)
-        {
-            return Result.Failure<UploadUrlResponse>(Error.BadRequest("the request body is not valid JSON"));
-        }
-        finally
-        {
-            context.Request.Body = body;
-        }
-
-        if (request is null)
-        {
-            return Result.Failure<UploadUrlResponse>(Error.BadRequest("the request body is required"));
+            return Result.Failure<UploadUrlResponse>(invalid);
         }
 
         return await mediator.Send(
@@ -202,7 +178,7 @@ public static class AuthoringInputEndpoints
     }
 
     // The guard has proven a principal, so the lookup only narrows the type.
-    private static IRequestPrincipal CallerOf(HttpContext context) =>
+    internal static IRequestPrincipal CallerOf(HttpContext context) =>
         context.RequestServices.GetRequiredService<IRequestPrincipalAccessor>().Current
         ?? throw new TenantContextMissingException();
 }

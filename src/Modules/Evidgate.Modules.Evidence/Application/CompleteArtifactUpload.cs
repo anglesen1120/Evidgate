@@ -130,7 +130,7 @@ internal sealed class CompleteArtifactUploadHandler(
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Evidence, nameof(CompleteArtifactUpload));
 
         var commit = await writer.WriteAsync(
-            new ArtifactCompletionWrite(command.ArtifactId, command.Verdict, InputArtifact: false, command.CredentialId),
+            new ArtifactCompletionWrite(command.ArtifactId, command.Verdict, ArtifactCompletionRow.RunBound, command.CredentialId),
             cancellationToken).ConfigureAwait(false);
 
         if (commit.Result.IsSuccess)

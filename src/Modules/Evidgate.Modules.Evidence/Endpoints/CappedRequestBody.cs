@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Microsoft.AspNetCore.Http;
@@ -27,6 +28,51 @@ internal static class CappedRequestBody
         exception.StatusCode == StatusCodes.Status413PayloadTooLarge
             ? TooLarge
             : new Error(ApiErrorCode.RequestInvalid, "the request body could not be read", exception.StatusCode);
+
+    /// <summary>
+    /// Reads a JSON body bounded to <paramref name="limit"/> bytes, the one reader of the upload-url routes so the
+    /// declared-length shortcut, the capped stream and the refusal envelopes cannot drift between them.
+    /// </summary>
+    /// <typeparam name="T">The request shape to deserialise.</typeparam>
+    /// <param name="context">The request, for its body and declared length.</param>
+    /// <param name="limit">The largest body the route accepts, in bytes.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The body, or the refusal to render; the body is set only when there is no refusal.</returns>
+    internal static async Task<(T Body, Error? Error)> ReadJsonAsync<T>(
+        HttpContext context,
+        int limit,
+        CancellationToken cancellationToken)
+        where T : class
+    {
+        if (context.Request.ContentLength is { } declared && declared > limit)
+        {
+            return (null!, TooLarge);
+        }
+
+        T? request;
+        var body = context.Request.Body;
+        try
+        {
+            context.Request.Body = new CappedBodyStream(body, limit);
+            request = await context.Request.ReadFromJsonAsync<T>(cancellationToken).ConfigureAwait(false);
+        }
+        catch (BadHttpRequestException exception)
+        {
+            return (null!, Unreadable(exception));
+        }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException)
+        {
+            return (null!, Error.BadRequest("the request body is not valid JSON"));
+        }
+        finally
+        {
+            context.Request.Body = body;
+        }
+
+        return request is null
+            ? (null!, Error.BadRequest("the request body is required"))
+            : (request, null);
+    }
 }
 
 /// <summary>
