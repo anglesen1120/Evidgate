@@ -67,8 +67,23 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
   it('lists the incident detail alongside a triaged incident and offers an empty page', () => {
     const detail = corpusDocument('incident-detail').body;
     expect(detail).toMatchObject({ state: 'open' });
+    if (!isRecord(detail)) throw new Error('incident-detail body is not an object');
+    const detailOnly = [
+      'error_text',
+      'error_text_truncated',
+      'old_locator',
+      'old_locator_name',
+      'locator_action',
+      'dom_artifact_id',
+      'a11y_artifact_id',
+      'trace_artifact_id',
+      'context_missing',
+    ];
+    const summary = Object.fromEntries(
+      Object.entries(detail).filter(([key]) => !detailOnly.includes(key)),
+    );
     expect(corpusDocument('incidents-list').body).toEqual({
-      items: [detail, expect.objectContaining({ state: 'triaged' })],
+      items: [summary, expect.objectContaining({ state: 'triaged' })],
       next_cursor: null,
     });
     expect(corpusDocument('incidents-list-empty').body).toEqual({ items: [], next_cursor: null });

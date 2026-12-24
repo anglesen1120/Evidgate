@@ -52,6 +52,7 @@ export class TestExtBuilder {
       skip_reason: mapping?.skip_reason,
       xfail: mapping?.xfail,
       error_summary: mapping?.error_summary,
+      failed_locator: mapping?.failed_locator,
       // Only our own records: base names, kinds, outcomes and artifact ids, so no path, no
       // URL and no token can leave the process through this member.
       attachments: records,

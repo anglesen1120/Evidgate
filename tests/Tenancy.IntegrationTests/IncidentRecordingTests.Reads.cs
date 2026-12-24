@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Evidgate.Modules.Healing.Application;
 using Npgsql;
 using NpgsqlTypes;
@@ -29,15 +30,51 @@ public sealed partial class IncidentRecordingTests
         var rows = page.Body.GetProperty("items").EnumerateArray().ToArray();
         rows.Select(row => row.GetProperty("attempt_count").GetInt32()).Order().ShouldBe([1, 2]);
         api.Statements.Snapshot().Count(sql => sql.Contains("public.incident", StringComparison.Ordinal)).ShouldBe(1);
+        foreach (var item in rows)
+        {
+            var members = item.EnumerateObject().Select(property => property.Name).ToArray();
+            members.ShouldContain("error_class");
+            members.ShouldContain("locator_strategy");
+            foreach (var detailOnly in DetailOnlyMembers)
+            {
+                members.ShouldNotContain(detailOnly);
+            }
+        }
+
+        var detail = await client.SendAsync(
+            HttpMethod.Get,
+            $"/v1/incidents/{rows[0].GetProperty("id").GetGuid()}",
+            TenancyApiFactory.Caller(world.Org, user));
+        detail.Status.ShouldBe(HttpStatusCode.OK);
+        foreach (var member in ClassifyingMembers.Concat(DetailOnlyMembers))
+        {
+            detail.Body.TryGetProperty(member, out var value).ShouldBeTrue("detail " + member);
+            value.ValueKind.ShouldBe(JsonValueKind.Null, "detail " + member);
+        }
 
         var scoped = TenancyApiFactory.Caller(world.Org, user, project: Guid.CreateVersion7());
         var denied = await client.SendAsync(HttpMethod.Get, path + "?state=invalid", scoped);
         denied.Status.ShouldBe(HttpStatusCode.Forbidden);
         denied.ErrorCode.ShouldBe("project_scope_mismatch");
-        var detail = await client.SendAsync(HttpMethod.Get, $"/v1/incidents/{rows[0].GetProperty("id").GetGuid()}", scoped);
-        detail.Status.ShouldBe(HttpStatusCode.Forbidden);
-        detail.ErrorCode.ShouldBe("project_scope_mismatch");
+        var refused = await client.SendAsync(HttpMethod.Get, $"/v1/incidents/{rows[0].GetProperty("id").GetGuid()}", scoped);
+        refused.Status.ShouldBe(HttpStatusCode.Forbidden);
+        refused.ErrorCode.ShouldBe("project_scope_mismatch");
     }
+
+    private static readonly string[] ClassifyingMembers = ["error_class", "locator_strategy"];
+
+    private static readonly string[] DetailOnlyMembers =
+    [
+        "error_text",
+        "error_text_truncated",
+        "old_locator",
+        "old_locator_name",
+        "locator_action",
+        "dom_artifact_id",
+        "a11y_artifact_id",
+        "trace_artifact_id",
+        "context_missing",
+    ];
 
     [Fact]
     public async Task incident_tables_are_app_read_only_for_the_list_and_the_list_view_is_gone()

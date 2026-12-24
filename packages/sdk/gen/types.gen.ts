@@ -312,7 +312,38 @@ export type CursorList = {
 };
 
 /**
- * One incident: a failing planned execution of a run that a frozen evidence revision verified (08.1.1). Carries no attempt payload and no error text. `attempt_count` is the first failing attempt plus its recorded retries.
+ * One incident in the list: a failing planned execution of a run that a frozen evidence revision verified (08.1.1). Carries no attempt payload, no masked error text and no evidence file links; those are detail-only members. `attempt_count` is the first failing attempt plus its recorded retries.
+ */
+export type IncidentListItem = {
+    id: string;
+    project_id: string;
+    run_id: string;
+    attempt_id: string;
+    case_id: string;
+    case_revision_id: string;
+    execution_key: string;
+    engine: string;
+    state: 'open' | 'triaged' | 'closed';
+    /**
+     * `pending` while the captured context has not settled; it stays `pending` after capture until the evidence files have settled, and files that become ready later are not yet linked.
+     */
+    context_state: 'pending' | 'complete' | 'partial';
+    attempt_count: number;
+    created_at: string;
+    updated_at: string;
+    version: number;
+    /**
+     * The classified failure kind, or null while no context was captured.
+     */
+    error_class?: 'locator_not_found' | 'strict_mode_violation' | 'assertion_mismatch' | 'timeout' | 'navigation' | 'page_closed' | 'other' | null;
+    /**
+     * How the failed locator was written, or null when none was captured.
+     */
+    locator_strategy?: 'role' | 'label' | 'testid' | 'text' | 'css' | 'xpath' | 'other' | null;
+};
+
+/**
+ * One incident: a failing planned execution of a run that a frozen evidence revision verified (08.1.1). Carries no attempt payload. The masked error text, the failed locator and the evidence file links are null for an incident whose context has not been captured. `attempt_count` is the first failing attempt plus its recorded retries.
  */
 export type Incident = {
     id: string;
@@ -324,18 +355,56 @@ export type Incident = {
     execution_key: string;
     engine: string;
     state: 'open' | 'triaged' | 'closed';
+    /**
+     * `pending` while the captured context has not settled; it stays `pending` after capture until the evidence files have settled, and files that become ready later are not yet linked.
+     */
     context_state: 'pending' | 'complete' | 'partial';
     attempt_count: number;
     created_at: string;
     updated_at: string;
     version: number;
+    /**
+     * The classified failure kind, or null while no context was captured.
+     */
+    error_class?: 'locator_not_found' | 'strict_mode_violation' | 'assertion_mismatch' | 'timeout' | 'navigation' | 'page_closed' | 'other' | null;
+    /**
+     * How the failed locator was written, or null when none was captured.
+     */
+    locator_strategy?: 'role' | 'label' | 'testid' | 'text' | 'css' | 'xpath' | 'other' | null;
+    /**
+     * The masked first error text, cut at 8192 UTF-8 bytes on a rune boundary.
+     */
+    error_text?: string | null;
+    /**
+     * Whether the masked error text was cut at the byte cap.
+     */
+    error_text_truncated?: boolean | null;
+    /**
+     * The masked value of the failed locator.
+     */
+    old_locator?: string | null;
+    /**
+     * The masked accessible name of a role locator.
+     */
+    old_locator_name?: string | null;
+    /**
+     * The action or matcher the locator failed in.
+     */
+    locator_action?: string | null;
+    dom_artifact_id?: string | null;
+    a11y_artifact_id?: string | null;
+    trace_artifact_id?: string | null;
+    /**
+     * Sorted codes of what the capture could not provide, or null when no context was captured: `error_text_absent`, `error_text_refused`, `locator_absent`, `locator_dropped`, `locator_refused`, and one `<kind>_<state>` per evidence kind (`trace`, `dom`, `a11y`) whose state is `late`, `pending`, `rejected`, `deleted`, `other_attempt` or `absent`.
+     */
+    context_missing?: Array<string> | null;
 };
 
 /**
  * 00 §9.1 cursor page of incidents, newest first (`created_at` desc, `id` asc); `next_cursor` is null on the last page.
  */
 export type IncidentPage = {
-    items: Array<Incident>;
+    items: Array<IncidentListItem>;
     next_cursor: string | null;
 };
 

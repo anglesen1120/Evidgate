@@ -24,6 +24,7 @@ export const EXT_ALLOWED_KEYS = [
   'skip_reason',
   'xfail',
   'error_summary',
+  'failed_locator',
   'attachments',
 ] as const;
 
