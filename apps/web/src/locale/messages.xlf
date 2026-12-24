@@ -34037,18 +34037,95 @@
           <context context-type="linenumber">163</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="settings.audit.retry" datatype="html">
-        <source>Retry</source>
+      <trans-unit id="settings.audit.export-scope-caption" datatype="html">
+        <source>Export scope:</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/audit/audit-export.component.ts</context>
-          <context context-type="linenumber">164</context>
+          <context context-type="linenumber">187</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="settings.audit.export-scope" datatype="html">
-        <source>Applied export scope</source>
+      <trans-unit id="settings.audit.security-link" datatype="html">
+        <source>Security events</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/audit/audit-export.component.ts</context>
-          <context context-type="linenumber">165</context>
+          <context context-type="sourcefile">src/app/features/settings/audit/audit.page.ts</context>
+          <context context-type="linenumber">168</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.project" datatype="html">
+        <source>Project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit.page.ts</context>
+          <context context-type="linenumber">169</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.all-projects" datatype="html">
+        <source>All projects</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit.page.ts</context>
+          <context context-type="linenumber">170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.project-hint" datatype="html">
+        <source>Only actions recorded with a project tag match; an empty result does not prove nothing happened.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit.page.ts</context>
+          <context context-type="linenumber">171</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.scope-project-hint" datatype="html">
+        <source>Records tagged with this project</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit.page.ts</context>
+          <context context-type="linenumber">225</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.view-grant" datatype="html">
+        <source>View grant</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit-table.component.ts</context>
+          <context context-type="linenumber">362</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.inspect-grant" datatype="html">
+        <source>Inspect support grant</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit-table.component.ts</context>
+          <context context-type="linenumber">363</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.before-hash" datatype="html">
+        <source>Before hash</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit-table.component.ts</context>
+          <context context-type="linenumber">364</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.after-hash" datatype="html">
+        <source>After hash</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit-table.component.ts</context>
+          <context context-type="linenumber">365</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.recent-title" datatype="html">
+        <source>Recent changes</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit-recent-changes.component.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.recent-subtitle" datatype="html">
+        <source>From the loaded page</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit-recent-changes.component.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.audit.footnote" datatype="html">
+        <source> Exported metadata excludes request bodies, artifact content and secret values. Audit events cannot be edited or deleted here. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/audit/audit.page.html</context>
+          <context context-type="linenumber">284</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.audit.export-organization" datatype="html">
@@ -34109,11 +34186,11 @@
           <context context-type="linenumber">171</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="settings.audit.export-any" datatype="html">
-        <source>Any</source>
+      <trans-unit id="settings.audit.export-time-range" datatype="html">
+        <source>Time range</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/audit/audit-export.component.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">195</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.audit.export-unbounded" datatype="html">
@@ -34223,6 +34300,20 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/audit/audit.page.ts</context>
           <context context-type="linenumber">171</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.record.gone-title" datatype="html">
+        <source>Record no longer available</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/record-view/record-view.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.record.gone" datatype="html">
+        <source>This record is no longer in the list.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/record-view/record-view.ts</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.row.view" datatype="html">
@@ -34407,13 +34498,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/audit/audit.page.ts</context>
           <context context-type="linenumber">156</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="settings.audit.page-retry" datatype="html">
-        <source>Retry loading page</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/audit/audit.page.ts</context>
-          <context context-type="linenumber">157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.audit-activity" datatype="html">
@@ -36294,13 +36378,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/quota-retention/retention-form-copy.ts</context>
           <context context-type="linenumber">20</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="retention.warning" datatype="html">
-        <source>Review deletion impact</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/quota-retention/retention-form-copy.ts</context>
-          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="retention.impact" datatype="html">
@@ -38371,11 +38448,46 @@
           <context context-type="linenumber">233</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="settings.security.metadata" datatype="html">
-        <source>Event metadata</source>
+      <trans-unit id="settings.security.audit-link" datatype="html">
+        <source>Audit log</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/security/security-events.page.ts</context>
+          <context context-type="linenumber">149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.security.inspect-newest" datatype="html">
+        <source>Inspect newest event</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/security/security-events.page.ts</context>
+          <context context-type="linenumber">150</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.security.inspect-loading" datatype="html">
+        <source>Available once events load.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/security/security-events.page.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.security.inspect-none" datatype="html">
+        <source>No event to inspect on this page.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/security/security-events.page.ts</context>
+          <context context-type="linenumber">152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.security.grant" datatype="html">
+        <source>Support grant</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/security/security-events-table.component.ts</context>
-          <context context-type="linenumber">234</context>
+          <context context-type="linenumber">318</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.security.inspect-grant" datatype="html">
+        <source>Inspect support grant</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/security/security-events-table.component.ts</context>
+          <context context-type="linenumber">319</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.security.no-project" datatype="html">
@@ -47795,6 +47907,290 @@
           <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="settings.members.no-role-changes" datatype="html">
+        <source>No changes to save yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/edit-roles-dialog.component.ts</context>
+          <context context-type="linenumber">113,117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.discard-prompt" datatype="html">
+        <source>Discard unsaved role changes?</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/edit-roles-dialog.component.ts</context>
+          <context context-type="linenumber">175,180</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.back" datatype="html">
+        <source>Back</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/edit-roles-dialog.component.ts</context>
+          <context context-type="linenumber">189,192</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.keep-editing" datatype="html">
+        <source>Keep editing</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/edit-roles-dialog.component.ts</context>
+          <context context-type="linenumber">192,196</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.discard" datatype="html">
+        <source>Discard changes</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/edit-roles-dialog.component.ts</context>
+          <context context-type="linenumber">207,212</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.remove-and-save" datatype="html">
+        <source>Remove roles and save</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/edit-roles-dialog.component.ts</context>
+          <context context-type="linenumber">229,234</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.search" datatype="html">
+        <source>Find a member</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-filters.component.ts</context>
+          <context context-type="linenumber">46,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.filter-scope-page" datatype="html">
+        <source>Search and filters cover only the members loaded on this page. Other pages have more members.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-filters.component.ts</context>
+          <context context-type="linenumber">67,72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.filter-scope-all" datatype="html">
+        <source>Search and filters cover the <x id="INTERPOLATION" equiv-text="{{ members().length | number }}"/> loaded members.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-filters.component.ts</context>
+          <context context-type="linenumber">72,74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.filter-all" datatype="html">
+        <source>All</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-filters.component.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.organization" datatype="html">
+        <source>Organization</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-view-dialog.component.ts</context>
+          <context context-type="linenumber">48,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.member-id" datatype="html">
+        <source>Member ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-view-dialog.component.ts</context>
+          <context context-type="linenumber">55,57</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-view-dialog.component.ts</context>
+          <context context-type="linenumber">164</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.permissions-pending" datatype="html">
+        <source>Permissions once the invitation is accepted</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-view-dialog.component.ts</context>
+          <context context-type="linenumber">87,90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.permissions" datatype="html">
+        <source>Effective permissions</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-view-dialog.component.ts</context>
+          <context context-type="linenumber">90,93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.permissions-incomplete" datatype="html">
+        <source>Some permissions of these roles cannot be listed here.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/member-view-dialog.component.ts</context>
+          <context context-type="linenumber">113,117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.invite-blocked" datatype="html">
+        <source> Invitations are unavailable because the member directory could not be read. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/members.page.html</context>
+          <context context-type="linenumber">46,51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.safeguards" datatype="html">
+        <source>Access safeguards</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/members.page.html</context>
+          <context context-type="linenumber">191,194</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.safeguard-last-admin" datatype="html">
+        <source> The last organization admin cannot be removed or demoted. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/members.page.html</context>
+          <context context-type="linenumber">194,197</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.safeguard-pending" datatype="html">
+        <source> Pending invitations grant no access until they are accepted. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/members.page.html</context>
+          <context context-type="linenumber">197,203</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.compare-roles" datatype="html">
+        <source>Compare roles</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/members.page.html</context>
+          <context context-type="linenumber">212,215</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.no-matches" datatype="html">
+        <source>No loaded members match these filters</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/members.page.ts</context>
+          <context context-type="linenumber">157</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.no-matches-page" datatype="html">
+        <source>Other pages may hold a match.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/members.page.ts</context>
+          <context context-type="linenumber">158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.clear-filters" datatype="html">
+        <source>Clear filters</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/members.page.ts</context>
+          <context context-type="linenumber">159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.changes-add" datatype="html">
+        <source>Adds:</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/role-change-summary.component.ts</context>
+          <context context-type="linenumber">14,18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.changes-remove" datatype="html">
+        <source>Removes:</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/role-change-summary.component.ts</context>
+          <context context-type="linenumber">20,25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.members.changes-confirm" datatype="html">
+        <source>Confirm removing these roles. The member loses the access they grant.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/members/role-change-summary.component.ts</context>
+          <context context-type="linenumber">27,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.confirm-consent" datatype="html">
+        <source>Downstream CI is ready to use the new credential.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/rotate-confirm-dialog.component.ts</context>
+          <context context-type="linenumber">99,103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.confirm-consent-reason" datatype="html">
+        <source>Tick the box above to rotate.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/rotate-confirm-dialog.component.ts</context>
+          <context context-type="linenumber">105,111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.reference-kind" datatype="html">
+        <source>Ingest token reference</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.view-title" datatype="html">
+        <source>Secret reference details</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.audit-events" datatype="html">
+        <source>Audit events</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.rotate-wait" datatype="html">
+        <source>Rotate is paused until the retry wait ends.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.lifecycle" datatype="html">
+        <source>Rotation lifecycle</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.lifecycle-prepare" datatype="html">
+        <source>Prepare downstream CI before you rotate.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.lifecycle-replace" datatype="html">
+        <source>The old credential may stop working. No downstream settings change automatically.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.secrets.lifecycle-check" datatype="html">
+        <source>Check the rotation result and the audit log before you update CI.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="settings.error.request-id" datatype="html">
+        <source>Request ID: <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;font-mono&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ id }}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/settings-request-id.component.ts</context>
+          <context context-type="linenumber">22,24</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="settings.policy.tab.values" datatype="html"><source>Values</source></trans-unit>
+<trans-unit id="settings.policy.publish-blocked.loading" datatype="html"><source>Publishing is available after the revisions load.</source></trans-unit>
+<trans-unit id="settings.policy.publish-blocked.no-revision" datatype="html"><source>Open a revision to publish a new one.</source></trans-unit>
+<trans-unit id="settings.policy.publish-blocked.unavailable" datatype="html"><source>Publishing needs the revisions, which could not be read.</source></trans-unit>
+<trans-unit id="settings.policy.publish-blocked.busy" datatype="html"><source>A revision is being published.</source></trans-unit>
+<trans-unit id="settings.policy.note.advisory" datatype="html"><source>Advisory mode · evaluated but not enforcing. Publishing never rewrites prior decisions.</source></trans-unit>
+<trans-unit id="settings.policy.note.history" datatype="html"><source>Publishing never rewrites prior decisions.</source></trans-unit>
+<trans-unit id="settings.policy.access.summary" datatype="html"><source>Policy access and immutability</source></trans-unit>
+<trans-unit id="settings.policy.access.body" datatype="html"><source>Publishing requires policy:write, not a tenant-admin role. Historical revisions are immutable; waivers use a separate workflow.</source></trans-unit>
+<trans-unit id="settings.policy.publish-base" datatype="html"><source>Base revision (If-Match)</source></trans-unit>
+<trans-unit id="settings.policy.publish-base-none" datatype="html"><source>Not reported</source></trans-unit>
+<trans-unit id="settings.policy.publish-consent" datatype="html"><source>I understand this appends a new revision without rewriting prior evaluations.</source></trans-unit>
+<trans-unit id="settings.policy.none" datatype="html"><source>None</source></trans-unit>
+<trans-unit id="settings.policy.show-json" datatype="html"><source>Show JSON</source></trans-unit>
+<trans-unit id="quota.panel.refresh" datatype="html"><source>Refresh usage</source></trans-unit>
+<trans-unit id="retention.minimum" datatype="html"><source>Enter at least 1 day.</source></trans-unit>
+<trans-unit id="retention.warning-title" datatype="html"><source>Shorten retention for <x id="project" equiv-text="project"/>?</source></trans-unit>
+<trans-unit id="retention.consent" datatype="html"><source>I understand that artifacts older than the new window may be deleted and their links may become unavailable.</source></trans-unit>
+<trans-unit id="usage.credits.refresh-wait" datatype="html"><source>Refresh available after the wait</source></trans-unit>
+<trans-unit id="settings.policy.publish-consent-reason" datatype="html"><source>Tick the box above to publish.</source></trans-unit>
+<trans-unit id="retention.consent-reason" datatype="html"><source>Tick the box above to save.</source></trans-unit>
     </body>
   </file>
 </xliff>

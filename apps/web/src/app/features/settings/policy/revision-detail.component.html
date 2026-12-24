@@ -15,135 +15,147 @@
   }
   @case ('ready') {
     @if (revision(); as revision) {
-      <section hlmCard class="min-w-0 gap-0 rounded-lg py-0" aria-labelledby="policy-values-title">
-        <header
-          hlmCardHeader
-          class="border-0 border-b border-solid border-border p-(--eg-space-5) md:p-(--eg-space-6)"
-        >
-          <h3 hlmCardTitle [size]="subsectionSize" id="policy-values-title">{{ copy.values }}</h3>
+      <section
+        hlmCard
+        class="@container min-w-0 gap-0 rounded-lg px-(--eg-space-5) py-0"
+        [attr.aria-labelledby]="headingId"
+      >
+        <header class="border-0 border-b border-solid border-border py-(--eg-space-4)">
+          <h3 hlmCardTitle [size]="subsectionSize" [id]="headingId">
+            {{ mode() === 'values' ? copy.values : copy.title }} · {{ copy.revision }}
+            {{ revision.revision_no }}
+          </h3>
         </header>
-        @if (fields().length === 0) {
-          <p class="m-0 p-(--eg-space-5) text-muted-foreground">{{ copy.noValues }}</p>
+        @if (mode() === 'record') {
+          <div data-policy-selected-metadata>
+            <dl class="m-0 grid min-w-0">
+              <div [class]="rowClass">
+                <dt [class]="termClass">{{ copy.id }}</dt>
+                <dd class="m-0 min-w-0">
+                  <app-copyable-identifier
+                    [value]="revision.id"
+                    [label]="copy.id"
+                    [truncate]="false"
+                  />
+                </dd>
+              </div>
+              <div [class]="rowClass">
+                <dt [class]="termClass">{{ copy.hash }}</dt>
+                <dd class="m-0 min-w-0">
+                  <app-copyable-identifier
+                    [value]="revision.hash"
+                    [label]="copy.hash"
+                    [truncate]="false"
+                  />
+                </dd>
+              </div>
+              <div [class]="rowClass">
+                <dt [class]="termClass">{{ copy.state }}</dt>
+                <dd class="m-0"><app-policy-revision-state [state]="revision.state" /></dd>
+              </div>
+              <div [class]="rowClass">
+                <dt [class]="termClass">{{ copy.rawState }}</dt>
+                <dd class="m-0 min-w-0">
+                  <code class="font-mono wrap-anywhere">{{ revision.state }}</code>
+                </dd>
+              </div>
+              <div [class]="rowClass">
+                <dt [class]="termClass">{{ copy.created }}</dt>
+                <dd class="m-0"><app-absolute-time [value]="revision.created_at" /></dd>
+              </div>
+              <div [class]="rowClass">
+                <dt [class]="termClass">{{ copy.createdBy }}</dt>
+                <dd class="m-0 min-w-0">
+                  <app-copyable-identifier
+                    [value]="revision.created_by"
+                    [label]="copy.createdBy"
+                    [truncate]="false"
+                  />
+                </dd>
+              </div>
+            </dl>
+          </div>
         }
-        <dl class="hlm-field-grid px-(--eg-space-5)" data-policy-values>
+        @if (fields().length === 0) {
+          <p class="m-0 py-(--eg-space-3) text-muted-foreground">{{ copy.noValues }}</p>
+        }
+        <dl class="m-0 grid min-w-0" data-policy-values>
           @for (field of fields(); track field.key) {
-            <div
-              class="border-0 border-b border-solid border-border py-(--eg-space-4) last:border-b-0"
-              [attr.data-policy-field]="field.key"
-              [class.hlm-field-wide]="typeof field.value !== 'number'"
-            >
-              <dt>
-                <span class="font-semibold">{{ field.label }}</span>
-                <code class="block font-mono text-xs text-muted-foreground wrap-anywhere">{{
-                  field.key
-                }}</code>
+            <div [class]="rowClass" [attr.data-policy-field]="field.key">
+              <dt [class]="termClass">
+                {{ field.label }}
+                <code class="block font-mono wrap-anywhere">{{ field.key }}</code>
               </dt>
-              <dd class="m-0 min-w-0">
-                @if (typeof field.value === 'number') {
-                  <app-number-value [value]="field.value" />
-                } @else {
-                  <pre class="m-0 whitespace-pre-wrap font-mono wrap-anywhere">{{
-                    field.value | json
-                  }}</pre>
+              <dd class="m-0 min-w-0 wrap-anywhere">
+                @switch (field.shown.kind) {
+                  @case ('number') {
+                    <app-number-value [value]="field.shown.value" />
+                  }
+                  @case ('text') {
+                    {{ field.shown.value }}
+                  }
+                  @default {
+                    <details>
+                      <summary class="cursor-pointer py-1">{{ copy.showJson }}</summary>
+                      <pre class="m-0 whitespace-pre-wrap font-mono wrap-anywhere">{{
+                        field.shown.value | json
+                      }}</pre>
+                    </details>
+                  }
                 }
               </dd>
             </div>
           }
         </dl>
-      </section>
-      <section
-        hlmCard
-        class="min-w-0 gap-0 rounded-lg py-0"
-        aria-labelledby="policy-selected-title"
-        data-policy-selected-metadata
-      >
-        <header
-          hlmCardHeader
-          class="border-0 border-b border-solid border-border p-(--eg-space-5) md:p-(--eg-space-6)"
-        >
-          <h3 hlmCardTitle [size]="subsectionSize" id="policy-selected-title">
-            {{ copy.title }} · {{ copy.revision }} {{ revision.revision_no }}
-          </h3>
-        </header>
-        <dl class="hlm-field-grid p-(--eg-space-5) md:p-(--eg-space-6) [&_dt]:text-xs">
-          <div class="hlm-field-wide">
-            <dt>{{ copy.id }}</dt>
-            <dd>
-              <app-copyable-identifier [value]="revision.id" [label]="copy.id" [truncate]="false" />
-            </dd>
-          </div>
-          <div class="hlm-field-wide">
-            <dt>{{ copy.hash }}</dt>
-            <dd>
-              <app-copyable-identifier
-                [value]="revision.hash"
-                [label]="copy.hash"
-                [truncate]="false"
-              />
-            </dd>
-          </div>
-          <div>
-            <dt>{{ copy.state }}</dt>
-            <dd><app-policy-revision-state [state]="revision.state" /></dd>
-          </div>
-          <div>
-            <dt>{{ copy.rawState }}</dt>
-            <dd>
-              <code class="font-mono wrap-anywhere">{{ revision.state }}</code>
-            </dd>
-          </div>
-          <div>
-            <dt>{{ copy.created }}</dt>
-            <dd><app-absolute-time [value]="revision.created_at" /></dd>
-          </div>
-          <div class="hlm-field-wide">
-            <dt>{{ copy.createdBy }}</dt>
-            <dd>
-              <app-copyable-identifier
-                [value]="revision.created_by"
-                [label]="copy.createdBy"
-                [truncate]="false"
-              />
-            </dd>
-          </div>
-        </dl>
-        <p
-          class="m-0 border-0 border-t border-solid border-border bg-(--eg-surface-raised) px-(--eg-space-5) py-(--eg-space-4) text-xs text-muted-foreground"
-        >
-          {{ copy.immutable }}
-        </p>
-      </section>
-      @for (group of groups(); track group.key) {
-        <section
-          hlmCard
-          class="min-w-0 gap-(--eg-space-4) rounded-lg p-(--eg-space-5) md:p-(--eg-space-6)"
-          [attr.aria-labelledby]="'policy-' + group.key"
-          [attr.data-policy-reference-group]="group.key"
-        >
-          <h3 hlmCardTitle [size]="subsectionSize" [id]="'policy-' + group.key">
-            {{ group.label }}
-          </h3>
-          @if (group.rows; as rows) {
-            @if (rows.length > 0) {
-              <app-data-table
-                [rows]="rows"
-                [columns]="referenceColumns"
-                [rowId]="referenceId"
-                [caption]="group.label"
-              />
-            } @else {
-              <p class="m-0">{{ copy.noReferences }}</p>
-            }
-          } @else if (group.value === undefined) {
-            <p class="m-0 text-muted-foreground">{{ copy.notSupplied }}</p>
-          } @else {
-            <pre class="m-0 whitespace-pre-wrap font-mono wrap-anywhere">{{
-              group.value | json
-            }}</pre>
+        <dl class="m-0 grid min-w-0">
+          @for (group of groups(); track group.key) {
+            <div [class]="rowClass" [attr.data-policy-reference-group]="group.key">
+              <dt [class]="termClass">{{ group.label }}</dt>
+              <dd class="m-0 min-w-0">
+                @if (group.rows; as rows) {
+                  @if (rows.length > inlineReferences) {
+                    <app-data-table
+                      [rows]="rows"
+                      [columns]="referenceColumns"
+                      [rowId]="referenceId"
+                      [caption]="group.label"
+                    />
+                  } @else if (rows.length > 0) {
+                    <ul class="m-0 grid list-none gap-1 p-0">
+                      @for (row of rows; track row.index) {
+                        <li>
+                          <code class="font-mono wrap-anywhere">{{ display(row.value) }}</code>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    {{ copy.noReferences }}
+                  }
+                } @else if (group.value === undefined) {
+                  <span class="text-muted-foreground">{{ copy.notSupplied }}</span>
+                } @else {
+                  <details>
+                    <summary class="cursor-pointer py-1">{{ copy.showJson }}</summary>
+                    <pre class="m-0 whitespace-pre-wrap font-mono wrap-anywhere">{{
+                      group.value | json
+                    }}</pre>
+                  </details>
+                }
+              </dd>
+            </div>
           }
-          <p class="m-0 max-w-[65ch] text-muted-foreground">{{ copy.referenceNote }}</p>
-        </section>
-      }
+        </dl>
+        <p class="m-0 max-w-[65ch] py-(--eg-space-3) text-xs text-muted-foreground">
+          {{ copy.referenceNote }}
+        </p>
+        @if (mode() === 'record') {
+          <p
+            class="m-0 max-w-[65ch] border-0 border-t border-solid border-border py-(--eg-space-3) text-xs text-muted-foreground"
+          >
+            {{ copy.immutable }}
+          </p>
+        }
+      </section>
     }
   }
 }

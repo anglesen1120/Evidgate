@@ -8,6 +8,8 @@ class PageCountsHarness extends ComponentHarness {
   static hostSelector = 'app-settings-page-counts';
   readonly terms = this.locatorForAll('dt');
   readonly definitions = this.locatorForAll('dd');
+  readonly cells = this.locatorForAll('[data-page-count]');
+  readonly meter = this.locatorForOptional('meter');
 }
 
 describe('SettingsPageCountsComponent', () => {
@@ -48,5 +50,20 @@ describe('SettingsPageCountsComponent', () => {
       expect.stringMatching(/2\s*Awaiting acceptance on this page/u),
       expect.stringMatching(/4\s*On this page/u),
     ]);
+  });
+
+  it('shows a string value as written and draws a named meter only where one is given', async () => {
+    const fixture = TestBed.createComponent(SettingsPageCountsComponent);
+    fixture.componentRef.setInput('metrics', [
+      { label: 'Scope', value: 'org:read' },
+      { label: 'Runs', value: 3, meter: { value: 3, maximum: 10, label: '3 of 10 runs' } },
+    ]);
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, PageCountsHarness);
+    const [scope] = await harness.definitions();
+    expect(await scope!.text()).toMatch(/org:read\s*On this page/u);
+    expect(await harness.cells()).toHaveLength(2);
+    const meter = await harness.meter();
+    expect(await meter?.getAttribute('aria-label')).toBe('3 of 10 runs');
+    expect(await meter?.getAttribute('max')).toBe('10');
   });
 });

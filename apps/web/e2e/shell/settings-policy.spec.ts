@@ -49,7 +49,7 @@ import {
   PREVIOUS_ID,
   CURRENT_HEAD,
   CURRENT_HEAD_NO,
-  firstDetail,
+  expectVerbatimRefusal,
   POLICY_WRITE,
   POLICY_READONLY,
   CREATE_412,
@@ -64,6 +64,7 @@ import {
   policyReviewPath,
   visit,
   openPublish,
+  submitPublish,
   expectRevisionSelection,
   focusInside,
   showPolicySection,
@@ -171,7 +172,7 @@ for (const locale of LOCALES) {
     // pointers come back as a server/local pair carrying the CORPUS's values on the server side.
     const dialog = await openPublish(page);
     await dialog.locator(BODY).fill(CONFLICT_DRAFT);
-    await dialog.locator(SUBMIT).click();
+    await submitPublish(dialog);
     const conflict = page.locator(CONFLICT);
     await expect(conflict).toBeVisible();
     await expect(conflict.locator('.revision code')).toHaveText(CURRENT_HEAD);
@@ -255,7 +256,7 @@ for (const locale of LOCALES) {
     await expect(budgetRow.locator('pre').nth(1)).toHaveText(
       String(publishedRevision.body.body.flaky_budget),
     );
-    await dialog.locator(SUBMIT).click();
+    await submitPublish(dialog);
     const published = page.locator(PUBLISHED);
     await expect(published).toBeVisible();
     await expect(published).toHaveText(/\S/);
@@ -275,7 +276,7 @@ for (const locale of LOCALES) {
   }) => {
     await visit(page, locale, [POLICY_WRITE, CREATE_UNCHANGED]);
     const dialog = await openPublish(page);
-    await dialog.locator(SUBMIT).click();
+    await submitPublish(dialog);
     await expect(page.locator(PUBLISHED)).toBeVisible();
     await expect(dialog).not.toBeVisible();
     await expect(page.locator(ROWS)).toHaveCount(revisions.body.items.length);
@@ -309,7 +310,7 @@ for (const locale of LOCALES) {
     await dialog.locator(BODY).fill(CONFLICT_DRAFT);
     const draft = await dialog.locator(BODY).inputValue();
     expect(draft).toBe(CONFLICT_DRAFT);
-    await dialog.locator(SUBMIT).click();
+    await submitPublish(dialog);
     const conflict = page.locator(CONFLICT);
     await expect(conflict).toHaveCount(1);
     await expect(conflict).toBeVisible();
@@ -349,17 +350,8 @@ for (const locale of LOCALES) {
   test(`publish 422 unknown field is verbatim (${locale})`, async ({ page }) => {
     await visit(page, locale, [POLICY_WRITE, CREATE_UNKNOWN_FIELD]);
     const dialog = await openPublish(page);
-    await dialog.locator(SUBMIT).click();
-    const alert = dialog.locator(SERVER_ERROR);
-    await expect(alert).toBeVisible();
-    await expect(alert).toHaveAttribute('data-error-code', unknownField.body.error.code);
-    await expect(alert.locator('code').first()).toHaveText(unknownField.body.error.code);
-    await expect(alert.locator('p').first()).toHaveText(unknownField.body.error.message);
-    const detail = firstDetail(unknownField);
-    await expect(alert.locator('li code')).toHaveText(detail.path);
-    await expect(alert.locator('li p')).toHaveText(detail.reason);
-    await expect(dialog).toBeVisible();
-    await expect(page.locator(PUBLISHED)).toHaveCount(0);
+    await submitPublish(dialog);
+    await expectVerbatimRefusal(page, dialog, unknownField);
     await expect(dialog.locator(LOCAL_ERROR)).toHaveCount(0);
   });
 
@@ -367,17 +359,8 @@ for (const locale of LOCALES) {
   test(`publish 422 critical case is verbatim (${locale})`, async ({ page }) => {
     await visit(page, locale, [POLICY_WRITE, CREATE_CRITICAL]);
     const dialog = await openPublish(page);
-    await dialog.locator(SUBMIT).click();
-    const alert = dialog.locator(SERVER_ERROR);
-    await expect(alert).toBeVisible();
-    await expect(alert).toHaveAttribute('data-error-code', critical.body.error.code);
-    await expect(alert.locator('code').first()).toHaveText(critical.body.error.code);
-    await expect(alert.locator('p').first()).toHaveText(critical.body.error.message);
-    const detail = firstDetail(critical);
-    await expect(alert.locator('li code')).toHaveText(detail.path);
-    await expect(alert.locator('li p')).toHaveText(detail.reason);
-    await expect(dialog).toBeVisible();
-    await expect(page.locator(PUBLISHED)).toHaveCount(0);
+    await submitPublish(dialog);
+    await expectVerbatimRefusal(page, dialog, critical);
   });
 
   // AC4/P4: the two local refusals happen BEFORE any request; `createPolicyRevision=absent` would
@@ -388,7 +371,7 @@ for (const locale of LOCALES) {
     const body = dialog.locator(BODY);
     const local = dialog.locator(LOCAL_ERROR);
     await body.fill('{');
-    await dialog.locator(SUBMIT).click();
+    await submitPublish(dialog);
     await expect(local).toBeVisible();
     await expect(local).toHaveText(/\S/);
     await expect(body).toHaveAttribute('aria-invalid', 'true');
@@ -397,7 +380,7 @@ for (const locale of LOCALES) {
     // 65 536 bytes are the cap: one byte more is refused with nothing sent.
     await body.fill(OVERSIZED_BODY);
     await expect(body).not.toHaveAttribute('aria-invalid', 'true');
-    await dialog.locator(SUBMIT).click();
+    await submitPublish(dialog);
     await expect(local).toBeVisible();
     await expect(local).toHaveText(/\S/);
     await expect(dialog.locator(SERVER_ERROR)).toHaveCount(0);
@@ -436,7 +419,9 @@ for (const locale of LOCALES) {
     await expect(dialog).toHaveCSS('width', '760px');
     await expect(dialog.locator(BODY)).toHaveValue(SEED);
     await expect.poll(() => focusInside(page, DIALOG)).toBe(true);
-    // Two full cycles over the dialog's three stops (body, Cancel, Publish) prove the wrapping edge.
+    // Two full cycles over the dialog's three stops (body, acknowledgement, Cancel; Publish is dead
+    // until the box is ticked) prove the wrapping edge.
+    await expect(dialog.locator(SUBMIT)).toBeDisabled();
     for (let stop = 0; stop < 6; stop++) {
       await page.keyboard.press('Tab');
       await expect.poll(() => focusInside(page, DIALOG)).toBe(true);
@@ -489,7 +474,7 @@ for (const locale of LOCALES) {
       const dialog = await openPublish(page);
       await waitForDialogAnimations(page, DIALOG);
       await expectNoA11yViolations(page, `Policy publish dialog ${locale} ${theme}`);
-      await dialog.locator(SUBMIT).click();
+      await submitPublish(dialog);
       const conflict = page.locator(CONFLICT);
       await expect(conflict).toBeVisible();
       await waitForDialogAnimations(page, CONFLICT);

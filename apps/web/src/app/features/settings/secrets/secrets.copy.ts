@@ -44,7 +44,21 @@ export const SECRETS_COPY = {
   soonHint: $localize`:@@settings.secrets.soon-hint:Within 14 days`,
   expiredHint: $localize`:@@settings.secrets.expired-hint:Expired state or past expiry`,
   actions: $localize`:@@settings.secrets.actions:Actions`,
+  referenceKind: $localize`:@@settings.secrets.reference-kind:Ingest token reference`,
+  viewTitle: $localize`:@@settings.secrets.view-title:Secret reference details`,
+  auditEvents: $localize`:@@settings.secrets.audit-events:Audit events`,
+  rotateWait: $localize`:@@settings.secrets.rotate-wait:Rotate is paused until the retry wait ends.`,
+  lifecycle: $localize`:@@settings.secrets.lifecycle:Rotation lifecycle`,
+  lifecyclePrepare: $localize`:@@settings.secrets.lifecycle-prepare:Prepare downstream CI before you rotate.`,
+  lifecycleReplace: $localize`:@@settings.secrets.lifecycle-replace:The old credential may stop working. No downstream settings change automatically.`,
+  lifecycleCheck: $localize`:@@settings.secrets.lifecycle-check:Check the rotation result and the audit log before you update CI.`,
 };
+
+export function secretStatusTone(
+  status: IngestTokenView['status'],
+): 'success' | 'danger' | 'neutral' {
+  return status === 'active' ? 'success' : status === 'expired' ? 'danger' : 'neutral';
+}
 
 export function secretStatusLabel(status: IngestTokenView['status']): string {
   switch (status) {

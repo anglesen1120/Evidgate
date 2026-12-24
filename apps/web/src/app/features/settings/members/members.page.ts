@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -17,6 +18,7 @@ import { HlmCardImports } from '@evidgate/ui/card';
 import type { MembershipView } from '@evidgate/sdk';
 import { SessionStore } from '../../../core/session/session.store';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
+import { EmptyPatternComponent } from '../../../shared/ui/states/empty-pattern.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
@@ -25,6 +27,12 @@ import {
   type SettingsPageCount,
 } from '../settings-page-counts.component';
 import { EditRolesDialogComponent } from './edit-roles-dialog.component';
+import {
+  MemberFiltersComponent,
+  filterMembers,
+  searchMembers,
+  type MemberFilter,
+} from './member-filters.component';
 import { InviteDialogComponent } from './invite-dialog.component';
 import { MemberListComponent, MEMBERS_COPY } from './member-list.component';
 import { MembersStore } from './members.store';
@@ -43,6 +51,8 @@ import { CancelInviteDialogComponent } from './cancel-invite-dialog.component';
     HlmCardImports,
     ShellIconComponent,
     SettingsPageCountsComponent,
+    EmptyPatternComponent,
+    MemberFiltersComponent,
     RequestStateComponent,
     MemberListComponent,
     DataTablePagerComponent,
@@ -124,6 +134,29 @@ export class MembersPage {
       rows: matrix.rows.filter((row) => ids.has(row.membership.id)),
     };
   });
+  /** Search and status filter are view state of one organization's loaded rows. */
+  private readonly orgId = computed(() => this.session.currentOrg()?.id ?? null);
+  protected readonly query = linkedSignal({ source: this.orgId, computation: () => '' });
+  protected readonly filter = linkedSignal<string | null, MemberFilter>({
+    source: this.orgId,
+    computation: () => 'all',
+  });
+  protected readonly shownMembers = computed(() =>
+    filterMembers(searchMembers(this.visibleMembers(), this.query()), this.filter()),
+  );
+  protected readonly noMatches = computed(
+    () => this.visibleMembers().length > 0 && this.shownMembers().length === 0,
+  );
+  protected readonly morePages = computed(() => this.store.hasMore() || this.store.page() > 1);
+  /** The server refused the directory itself, so an invitation could not be managed either. */
+  protected readonly inviteBlocked = computed(() => {
+    const status = this.store.phase() === 'error' ? this.store.loadError()?.status : null;
+    return status === 403 || status === 404;
+  });
+  protected readonly previewOf = (roleId: string) => this.store.preview(roleId);
+  protected readonly filteredEmptyTitle = $localize`:@@settings.members.no-matches:No loaded members match these filters`;
+  protected readonly filteredEmptyPage = $localize`:@@settings.members.no-matches-page:Other pages may hold a match.`;
+  protected readonly clearLabel = $localize`:@@settings.members.clear-filters:Clear filters`;
   protected readonly paging = computed(() => this.store.busy());
   protected readonly saved = signal(false);
   protected readonly retryReady = signal(true);
@@ -148,7 +181,12 @@ export class MembersPage {
     const failure = this.store.loadError();
     return failure === null ? null : { message: failure.message, code: failure.code };
   });
-  private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
+  protected readonly viewing = signal(false);
+  protected readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
+  protected fallbackHeading(): HTMLElement | null {
+    return this.heading().nativeElement;
+  }
+  private readonly roleMatrix = viewChild(RoleMatrixComponent);
   private readonly inviteDialog = viewChild(InviteDialogComponent);
   private readonly removeDialog = viewChild(RemoveDialogComponent);
   private readonly editDialog = viewChild(EditRolesDialogComponent);
@@ -186,11 +224,19 @@ export class MembersPage {
     if (
       this.viewport.allowsMutation() &&
       this.canWrite() &&
+      !this.inviteBlocked() &&
       event.currentTarget instanceof HTMLElement
     ) {
       this.closeDialogs();
       this.inviteDialog()?.open(event.currentTarget);
     }
+  }
+  protected clearFilters(): void {
+    this.query.set('');
+    this.filter.set('all');
+  }
+  protected compareRoles(): void {
+    this.roleMatrix()?.reveal();
   }
   protected openRemove(event: { member: MembershipView; opener: HTMLElement }): void {
     if (this.viewport.allowsMutation() && this.canWrite()) {

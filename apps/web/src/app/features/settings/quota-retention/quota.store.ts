@@ -61,6 +61,7 @@ export const QuotaStore = signalStore(
       orgId,
       scope,
       usageSummary: read.summary,
+      readError: read.readError,
       load: read.load,
       reload: read.reload,
       projectPaging: read.paging,

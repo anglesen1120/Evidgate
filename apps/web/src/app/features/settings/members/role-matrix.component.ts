@@ -1,5 +1,16 @@
 import { LoadingPatternComponent } from '../../../shared/ui/states/loading-pattern.component';
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import type { MembershipView, RoleView } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmTableImports, type DataTableColumnWidth } from '@evidgate/ui/table';
@@ -9,8 +20,9 @@ import { DataTableValueComponent } from '../../../shared/ui/data-table/data-tabl
 import { MEMBERS_COPY } from './member-list.component';
 import { memberRoleLabel } from './member-role-label';
 
+// Columns may wrap between words, so nine roles fit a wide container without sideways scrolling.
 const ROLE_HEADER_WIDTH: DataTableColumnWidth = {
-  min: 'max-content',
+  min: 'min-content',
   preferred: '1%',
   max: 'none',
 };
@@ -28,7 +40,7 @@ const ROLE_VALUE_WIDTH: DataTableColumnWidth = { min: '0px', max: 'none' };
     DataTableValueComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block min-w-0' },
+  host: { class: '@container block min-w-0' },
   template: `
     @if (matrix().columns.length) {
       <section hlmCard class="min-w-0 gap-0 rounded-xl p-0">
@@ -40,7 +52,7 @@ const ROLE_VALUE_WIDTH: DataTableColumnWidth = { min: '0px', max: 'none' };
           }
           <p class="m-0 text-sm text-muted-foreground">{{ copy.authority }}</p>
         </div>
-        <div class="grid min-w-0 gap-3 p-(--eg-space-5) md:p-(--eg-space-6) md:hidden">
+        <div class="grid min-w-0 gap-3 p-(--eg-space-5) md:p-(--eg-space-6) @5xl:hidden">
           @if (!fullMatrix()) {
             <dl class="m-0 grid min-w-0 gap-3" data-members-granted-summary>
               @for (row of grantedRows(); track row.membership.id) {
@@ -76,9 +88,10 @@ const ROLE_VALUE_WIDTH: DataTableColumnWidth = { min: '0px', max: 'none' };
         />
         <div
           hlmTableContainer
-          class="table-scroll min-w-0 max-w-full rounded-b-xl max-md:overflow-visible md:overflow-x-auto md:overscroll-x-contain md:[contain:inline-size] focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
+          #region
+          class="table-scroll min-w-0 max-w-full rounded-b-xl @max-5xl:overflow-visible @5xl:overflow-x-auto @5xl:overscroll-x-contain @5xl:[contain:inline-size] focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
           id="members-full-matrix"
-          [class.max-md:hidden]="!fullMatrix()"
+          [class.@max-5xl:hidden]="!fullMatrix()"
           tabindex="0"
           role="region"
           [attr.aria-label]="copy.matrix"
@@ -87,7 +100,7 @@ const ROLE_VALUE_WIDTH: DataTableColumnWidth = { min: '0px', max: 'none' };
             [attr.aria-busy]="fetching()"
             hlmTable
             role="table"
-            class="eg-table-layout caption-top border-collapse max-md:block max-md:min-w-0 max-md:max-w-full [&_tbody]:max-md:block [&_tr]:max-md:block [&_thead]:max-md:sr-only [&_th]:break-normal [&_td]:break-normal [&_tbody_th]:max-md:grid [&_tbody_td]:max-md:grid [&_tbody_th]:max-md:gap-1 [&_tbody_td]:max-md:gap-1 [&_tbody_th]:max-md:whitespace-normal [&_tbody_td]:max-md:whitespace-normal [&_tbody_th]:max-md:wrap-anywhere [&_tbody_td]:max-md:wrap-anywhere [&_tbody_th]:max-md:min-h-[var(--eg-control-touch)] [&_tbody_td]:max-md:min-h-[var(--eg-control-touch)] [&_tbody_tr]:max-md:border-t"
+            class="eg-table-layout caption-top border-collapse @max-5xl:block @max-5xl:min-w-0 @max-5xl:max-w-full [&_tbody]:@max-5xl:block [&_tr]:@max-5xl:block [&_thead]:@max-5xl:sr-only [&_th]:break-normal [&_td]:break-normal [&_tbody_th]:@max-5xl:grid [&_tbody_td]:@max-5xl:grid [&_tbody_th]:@max-5xl:gap-1 [&_tbody_td]:@max-5xl:gap-1 [&_tbody_th]:@max-5xl:whitespace-normal [&_tbody_td]:@max-5xl:whitespace-normal [&_tbody_th]:@max-5xl:wrap-anywhere [&_tbody_td]:@max-5xl:wrap-anywhere [&_tbody_th]:@max-5xl:min-h-[var(--eg-control-touch)] [&_tbody_td]:@max-5xl:min-h-[var(--eg-control-touch)] [&_tbody_tr]:@max-5xl:border-t"
             data-members-matrix
           >
             <caption hlmCaption class="sr-only">
@@ -114,7 +127,6 @@ const ROLE_VALUE_WIDTH: DataTableColumnWidth = { min: '0px', max: 'none' };
                     [width]="roleHeaderWidth"
                     role="columnheader"
                     scope="col"
-                    class="md:whitespace-nowrap"
                     [id]="'matrix-role-' + role.id"
                     [textContent]="roleLabel(role)"
                   ></th>
@@ -131,11 +143,11 @@ const ROLE_VALUE_WIDTH: DataTableColumnWidth = { min: '0px', max: 'none' };
                     [columnPriority]="primaryPriority"
                     role="rowheader"
                     scope="row"
-                    class="member-identity px-3 py-2 max-md:w-full max-md:min-w-0 max-md:max-w-full"
+                    class="member-identity px-3 py-2 @max-5xl:w-full @max-5xl:min-w-0 @max-5xl:max-w-full"
                     [id]="'matrix-member-' + row.membership.id"
                   >
                     <span
-                      class="record-label block text-xs font-medium text-muted-foreground whitespace-normal md:hidden"
+                      class="record-label block text-xs font-medium text-muted-foreground whitespace-normal @5xl:hidden"
                       >{{ copy.member }}</span
                     >
                     <app-data-table-value
@@ -149,17 +161,17 @@ const ROLE_VALUE_WIDTH: DataTableColumnWidth = { min: '0px', max: 'none' };
                       [hlmTableColumn]="statusRole"
                       [width]="roleValueWidth"
                       role="cell"
-                      class="role-grant px-3 py-2 max-md:w-full max-md:min-w-0 max-md:max-w-full"
+                      class="role-grant px-3 py-2 @max-5xl:w-full @max-5xl:min-w-0 @max-5xl:max-w-full"
                       [attr.headers]="
                         'matrix-member-' + row.membership.id + ' matrix-role-' + role.id
                       "
                     >
                       <span
-                        class="record-label block text-xs font-medium text-muted-foreground whitespace-normal md:hidden"
+                        class="record-label block text-xs font-medium text-muted-foreground whitespace-normal @5xl:hidden"
                         >{{ roleLabel(role) }}</span
                       >
                       <span
-                        class="text-muted-foreground data-[granted=true]:font-semibold data-[granted=true]:text-foreground md:whitespace-nowrap"
+                        class="text-muted-foreground data-[granted=true]:font-semibold data-[granted=true]:text-foreground"
                         [attr.data-granted]="row.granted.has(role.id) ? 'true' : null"
                       >
                         {{ row.granted.has(role.id) ? copy.granted : copy.notGranted }}
@@ -178,6 +190,7 @@ const ROLE_VALUE_WIDTH: DataTableColumnWidth = { min: '0px', max: 'none' };
   `,
 })
 export class RoleMatrixComponent {
+  private readonly injector = inject(Injector);
   readonly fetching = input(false);
   readonly matrix = input.required<{
     columns: readonly RoleView[];
@@ -202,4 +215,11 @@ export class RoleMatrixComponent {
   );
   protected readonly showFullMatrix = $localize`:@@settings.members.show-full-matrix:Show all roles`;
   protected readonly grantedOnly = $localize`:@@settings.members.show-granted-only:Show granted roles only`;
+  private readonly region = viewChild<ElementRef<HTMLElement>>('region');
+
+  /** Shows every role and moves focus to the matrix, where the comparison starts. */
+  reveal(): void {
+    this.fullMatrix.set(true);
+    afterNextRender(() => this.region()?.nativeElement.focus(), { injector: this.injector });
+  }
 }

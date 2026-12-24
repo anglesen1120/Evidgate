@@ -131,14 +131,15 @@ describe('AuditTableComponent', () => {
       expect(await (await harness.view()).getAttribute('aria-label')).toBe(`${view} · ${label}`);
       expect(await (await harness.action()).getAttribute('title')).toBe('run.state_changed');
       expect(await (await harness.label()).getAttribute('tabindex')).toBeNull();
+      // Translated words wrap; only raw codes are clipped.
+      expect(await (await harness.label()).hasClass('truncate')).toBe(false);
       const classes = await (await harness.table()).getAttribute('class');
       expect(classes).not.toContain('font-mono');
       expect(classes).not.toContain('font-semibold');
     },
   );
-  it('keeps a clipped Vietnamese action complete and keyboard-discoverable', async () => {
-    const label = 'Thay đổi trạng thái lượt chạy';
-    loadTranslations({ 'shared.audit.action.run-state-changed': label });
+  it('keeps a clipped raw action code complete and keyboard-discoverable', async () => {
+    const code = 'artifact.metadata.read_through_support';
     const width = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (
       this: Element,
     ) {
@@ -150,7 +151,7 @@ describe('AuditTableComponent', () => {
       return this.classList.contains('value') ? 400 : 0;
     });
     try {
-      const { fixture } = await render([row('long-label', { action: 'run.state_changed' })]);
+      const { fixture } = await render([row('long-code', { action: code })]);
       const harness = await TestbedHarnessEnvironment.harnessForFixture(
         fixture,
         AuditActionHarness,
@@ -159,9 +160,9 @@ describe('AuditTableComponent', () => {
       expect(await value.hasClass('truncate')).toBe(true);
       expect(await value.hasClass('clipped')).toBe(true);
       expect(await value.getAttribute('tabindex')).toBe('0');
-      expect(await (await harness.isolatedLabel()).text()).toBe(label);
-      expect(await (await harness.action()).getAttribute('title')).toBe('run.state_changed');
-      expect(await (await harness.fullLabel()).text()).toBe(label);
+      expect(await (await harness.isolatedLabel()).text()).toBe(code);
+      expect(await (await harness.action()).getAttribute('title')).toBe(code);
+      expect(await (await harness.fullLabel()).text()).toBe(code);
     } finally {
       scroll.mockRestore();
       width.mockRestore();
@@ -312,7 +313,7 @@ describe('AuditTableComponent', () => {
     expect(root.querySelector('time')?.textContent?.replace(/\s/g, ' ')).toContain('12:00:00 AM');
     expect(root.querySelector('time')?.textContent).toContain('UTC');
     expect(root.querySelector('table')?.classList.contains('eg-table-layout')).toBe(true);
-    expect(root.querySelectorAll('thead th')).toHaveLength(5);
+    expect(root.querySelectorAll('thead th')).toHaveLength(6);
     expect(root.querySelector('th[data-column-priority="primary"]')?.textContent?.trim()).toBe(
       'Action',
     );
@@ -334,26 +335,34 @@ describe('AuditTableComponent', () => {
     const table = fixture.debugElement.query(By.directive(DataTableComponent))
       .componentInstance as DataTableComponent<AuditEntryDto>;
     const idWidth = {
-      min: 'calc(13ch + var(--eg-space-4) * 2)',
+      min: 'calc(var(--eg-text-xs) * 6.25 + var(--eg-control-sm) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)',
       preferred: 'auto',
       max: 'calc(28ch + var(--eg-space-4) * 2)',
     };
     expect(table.columns().map(({ id, width }) => ({ id, width }))).toEqual([
       { id: 'actor', width: idWidth },
-      { id: 'action', width: { min: '12ch', preferred: 'auto', max: '24ch' } },
+      {
+        id: 'action',
+        width: {
+          min: 'calc(var(--eg-text-xs) * 7.5 + var(--eg-space-4) * 2)',
+          preferred: 'auto',
+          max: '24ch',
+        },
+      },
       { id: 'object', width: idWidth },
       {
         id: 'time',
         width: {
-          min: 'calc(24ch + var(--eg-space-4) * 2)',
+          min: 'calc(14ch + var(--eg-space-4) * 2)',
           preferred: '1%',
           max: 'calc(28ch + var(--eg-space-4) * 2)',
         },
       },
+      { id: 'request', width: idWidth },
       {
         id: 'details',
         width: {
-          min: 'calc(14ch + var(--eg-space-4) * 2)',
+          min: 'calc(var(--eg-control-touch) + var(--eg-space-4) * 2)',
           preferred: '1%',
           max: 'calc(22ch + var(--eg-space-4) * 2)',
         },
@@ -362,8 +371,10 @@ describe('AuditTableComponent', () => {
     const headers = root.querySelectorAll<HTMLElement>('thead th');
     expect(headers[0]?.style.inlineSize).toBe('auto');
     expect(headers[1]?.style.inlineSize).toBe('auto');
-    expect(headers[3]?.style.minInlineSize).toBe('calc(24ch + var(--eg-space-4) * 2)');
-    expect(headers[4]?.style.minInlineSize).toBe('calc(14ch + var(--eg-space-4) * 2)');
+    expect(headers[3]?.style.minInlineSize).toBe('calc(14ch + var(--eg-space-4) * 2)');
+    expect(headers[5]?.style.minInlineSize).toBe(
+      'calc(var(--eg-control-touch) + var(--eg-space-4) * 2)',
+    );
   });
   it('uses page flow, compact inline ids and one-line scan utilities for a bounded audit page', async () => {
     const actor = '0198a000-0000-7000-8000-000000000001';
@@ -425,7 +436,14 @@ describe('AuditTableComponent', () => {
         const labels = [...root.querySelectorAll('.eg-table-fact > dt')].map(
           (label) => label.textContent,
         );
-        expect(labels).toEqual(['Action', 'Actor', 'Object', 'Time (UTC)', 'Event details']);
+        expect(labels).toEqual([
+          'Action',
+          'Actor',
+          'Object',
+          'Time (UTC)',
+          'Request id',
+          'Event details',
+        ]);
         expect(root.querySelector('time')?.textContent).toContain('UTC');
         expect((await openAuditView(root)).textContent).toContain(request);
       } finally {

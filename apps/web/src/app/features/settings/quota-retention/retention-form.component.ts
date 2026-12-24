@@ -19,6 +19,7 @@ import {
 import type { RetentionPolicy } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
+import { HlmCheckbox } from '@evidgate/ui/checkbox';
 import { HlmDialog, HlmDialogImports } from '@evidgate/ui/dialog';
 import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
@@ -35,7 +36,9 @@ import {
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { LoadingPatternComponent } from '../../../shared/ui/states/loading-pattern.component';
 import { NumberValueComponent } from '../../../shared/ui/values/number-value.component';
+import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 
+import { ErrorReferenceComponent } from '../error-reference.component';
 import { RETENTION_COPY } from './retention-form-copy';
 import { RetentionStore } from './retention.store';
 
@@ -47,6 +50,10 @@ type RetentionForm = FormGroup<{
 
 const integer = (control: AbstractControl): ValidationErrors | null =>
   control.value === null || Number.isInteger(control.value) ? null : { integer: true };
+
+// Zero or a negative window would delete everything; the upper bounds are the server's own.
+const positive = (control: AbstractControl): ValidationErrors | null =>
+  typeof control.value === 'number' && control.value < 1 ? { positive: true } : null;
 
 // `Validators.required` is a method reference this config reads as an unbound method; a window
 // field is required when the number accessor reports no value at all.
@@ -80,6 +87,8 @@ const orderedWindows = (group: AbstractControl): ValidationErrors | null => {
     InlineFeedbackComponent,
     LoadingPatternComponent,
     NumberValueComponent,
+    HlmCheckbox,
+    ErrorReferenceComponent,
   ],
   providers: [RetentionStore],
   templateUrl: './retention-form.component.html',
@@ -105,10 +114,12 @@ export class RetentionFormComponent {
         artifact_days: new FormControl<number | null>(policy?.artifact_days ?? null, [
           required,
           integer,
+          positive,
         ]),
         metadata_days: new FormControl<number | null>(policy?.metadata_days ?? null, [
           required,
           integer,
+          positive,
         ]),
       },
       { validators: orderedWindows },
@@ -141,6 +152,14 @@ export class RetentionFormComponent {
     source: () => ({ scope: this.store.scope(), policy: this.store.policy() }),
     computation: (): RetentionPolicy | null => null,
   });
+  /** The user's own acknowledgement; client-side only, and asked again for every warning. */
+  protected readonly consent = linkedSignal({
+    source: () => this.pending(),
+    computation: () => false,
+  });
+  protected readonly warningTitle = computed(() =>
+    this.copy.warning(escapeFormatChars(this.projectLabel(this.store.selectedProject()))),
+  );
   protected readonly reductions = computed(() => {
     const old = this.store.policy();
     const next = this.pending();
@@ -164,6 +183,7 @@ export class RetentionFormComponent {
 
   private fieldError(field: RetentionField, form: RetentionForm): string | null {
     const control = form.controls[field];
+    if (control.hasError('positive')) return this.copy.minimum;
     if (control.invalid) return this.copy.integer;
     if (field === 'metadata_days' && form.hasError('orderedWindows')) return this.copy.crossRule;
     const error = this.store.writeError();
@@ -216,6 +236,7 @@ export class RetentionFormComponent {
       !this.store.writable() ||
       !body ||
       !scope ||
+      !this.consent() ||
       this.store.saving()
     )
       return;

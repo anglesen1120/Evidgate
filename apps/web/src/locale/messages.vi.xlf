@@ -2835,7 +2835,18 @@
 <trans-unit id="settings.audit.support-description" datatype="html"><source>Platform staff access under support grant <x id="grantId" equiv-text="grantId"/></source><target>Nhân viên vận hành nền tảng truy cập theo quyền hỗ trợ <x id="grantId" equiv-text="grantId"/></target></trans-unit>
 <trans-unit id="settings.audit.support-unrecorded" datatype="html"><source>Platform staff access (grant id not recorded on this row)</source><target>Nhân viên vận hành nền tảng truy cập (dòng này không ghi nhận mã quyền hỗ trợ)</target></trans-unit>
 <trans-unit id="settings.audit.export" datatype="html"><source>Export CSV</source><target>Xuất CSV</target></trans-unit>
-<trans-unit id="settings.audit.retry" datatype="html"><source>Retry</source><target>Thử lại</target></trans-unit>
+<trans-unit id="settings.audit.security-link" datatype="html"><source>Security events</source><target>Sự kiện bảo mật</target></trans-unit>
+<trans-unit id="settings.audit.project" datatype="html"><source>Project</source><target>Dự án</target></trans-unit>
+<trans-unit id="settings.audit.all-projects" datatype="html"><source>All projects</source><target>Tất cả dự án</target></trans-unit>
+<trans-unit id="settings.audit.project-hint" datatype="html"><source>Only actions recorded with a project tag match; an empty result does not prove nothing happened.</source><target>Chỉ khớp các thao tác được ghi kèm thẻ dự án; kết quả trống không chứng minh là không có gì xảy ra.</target></trans-unit>
+<trans-unit id="settings.audit.scope-project-hint" datatype="html"><source>Records tagged with this project</source><target>Bản ghi gắn thẻ dự án này</target></trans-unit>
+<trans-unit id="settings.audit.view-grant" datatype="html"><source>View grant</source><target>Xem cấp quyền</target></trans-unit>
+<trans-unit id="settings.audit.inspect-grant" datatype="html"><source>Inspect support grant</source><target>Kiểm tra cấp quyền hỗ trợ</target></trans-unit>
+<trans-unit id="settings.audit.before-hash" datatype="html"><source>Before hash</source><target>Mã băm trước</target></trans-unit>
+<trans-unit id="settings.audit.after-hash" datatype="html"><source>After hash</source><target>Mã băm sau</target></trans-unit>
+<trans-unit id="settings.audit.recent-title" datatype="html"><source>Recent changes</source><target>Thay đổi gần đây</target></trans-unit>
+<trans-unit id="settings.audit.recent-subtitle" datatype="html"><source>From the loaded page</source><target>Từ trang đã tải</target></trans-unit>
+<trans-unit id="settings.audit.footnote" datatype="html"><source>Exported metadata excludes request bodies, artifact content and secret values. Audit events cannot be edited or deleted here.</source><target>Siêu dữ liệu xuất ra không gồm nội dung yêu cầu, nội dung artifact và giá trị bí mật. Không thể sửa hoặc xóa sự kiện kiểm toán tại đây.</target></trans-unit>
 <trans-unit id="settings.audit.export-capped" datatype="html"><source>First <x id="rows" equiv-text="formatNumber(rows, this.locale)"/> rows exported — narrow the filter for a complete export.</source><target>Đã xuất <x id="rows" equiv-text="formatNumber(rows, this.locale)"/> dòng đầu tiên — thu hẹp bộ lọc để xuất đầy đủ.</target></trans-unit>
 <trans-unit id="settings.audit.export-progress" datatype="html"><source>Exporting… <x id="rows" equiv-text="formatNumber(rows, this.locale)"/> rows</source><target>Đang xuất… <x id="rows" equiv-text="rows"/> dòng</target></trans-unit>
 <trans-unit id="settings.audit.export-done" datatype="html"><source>Exported <x id="rows" equiv-text="formatNumber(rows, this.locale)"/> rows.</source><target>Đã xuất <x id="rows" equiv-text="rows"/> dòng.</target></trans-unit>
@@ -2870,7 +2881,6 @@
 <trans-unit id="settings.audit.no-match-title" datatype="html"><source>No results match these filters</source><target>Không có kết quả khớp bộ lọc</target></trans-unit>
 <trans-unit id="settings.audit.no-match-description" datatype="html"><source>Clear or narrow the filters to review audit activity.</source><target>Xóa hoặc thu hẹp bộ lọc để xem hoạt động kiểm toán.</target></trans-unit>
 <trans-unit id="settings.audit.loading-page" datatype="html"><source>Loading activity page…</source><target>Đang tải trang hoạt động…</target></trans-unit>
-<trans-unit id="settings.audit.page-retry" datatype="html"><source>Retry loading page</source><target>Thử tải lại trang</target></trans-unit>
 <trans-unit id="settings.members.resend" datatype="html"><source>Resend invite</source><target>Gửi lại lời mời</target></trans-unit>
 <trans-unit id="settings.members.cancel-invite" datatype="html"><source>Cancel invite</source><target>Huỷ lời mời</target></trans-unit>
 <trans-unit id="settings.members.resend-title" datatype="html"><source>Renew this invitation?</source><target>Làm mới lời mời này?</target></trans-unit>
@@ -3546,7 +3556,6 @@
 <trans-unit id="retention.saving" datatype="html"><source>Saving retention…</source><target>Đang lưu thời hạn…</target></trans-unit>
 <trans-unit id="retention.saved" datatype="html"><source>Retention saved. The stored windows are shown above.</source><target>Đã lưu thời hạn lưu trữ. Các thời hạn đã lưu được hiển thị ở trên.</target></trans-unit>
 <trans-unit id="retention.failure" datatype="html"><source>Retention was not confirmed. Review the values and try again.</source><target>Chưa xác nhận được thời hạn lưu giữ. Kiểm tra các giá trị rồi thử lại.</target></trans-unit>
-<trans-unit id="retention.warning" datatype="html"><source>Review deletion impact</source><target>Xem tác động xoá</target></trans-unit>
 <trans-unit id="retention.impact" datatype="html"><source>Artifacts or metadata older than the new window become eligible for deletion. Links may become unavailable. The API does not provide affected counts; no count is estimated.</source><target>Hiện vật hoặc siêu dữ liệu cũ hơn thời hạn mới sẽ đủ điều kiện bị xoá. Liên kết có thể không còn khả dụng. API không cung cấp số lượng bị ảnh hưởng; không ước tính số lượng.</target></trans-unit>
 <trans-unit id="retention.from" datatype="html"><source>Current window (days)</source><target>Thời hạn hiện tại (ngày)</target></trans-unit>
 <trans-unit id="retention.to" datatype="html"><source>New window (days)</source><target>Thời hạn mới (ngày)</target></trans-unit>
@@ -3816,10 +3825,10 @@
 <trans-unit id="shared.run.value.status-timed-out" datatype="html"><source>Timed out</source><target>Quá thời gian</target></trans-unit>
 <trans-unit id="settings.audit.action-hint" datatype="html"><source>Use the exact action code, for example auth.login or run.create.</source><target>Nhập đúng mã hành động, ví dụ auth.login hoặc run.create.</target></trans-unit>
 <trans-unit id="settings.audit.details" datatype="html"><source>Event details</source><target>Chi tiết sự kiện</target></trans-unit>
-<trans-unit id="settings.audit.export-any" datatype="html"><source>Any</source><target>Tất cả</target></trans-unit>
+<trans-unit id="settings.audit.export-time-range" datatype="html"><source>Time range</source><target>Khoảng thời gian</target></trans-unit>
 <trans-unit id="settings.audit.export-from" datatype="html"><source>From (inclusive, UTC)</source><target>Từ (bao gồm, UTC)</target></trans-unit>
 <trans-unit id="settings.audit.export-organization" datatype="html"><source>Organization</source><target>Tổ chức</target></trans-unit>
-<trans-unit id="settings.audit.export-scope" datatype="html"><source>Applied export scope</source><target>Phạm vi xuất đang áp dụng</target></trans-unit>
+<trans-unit id="settings.audit.export-scope-caption" datatype="html"><source>Export scope:</source><target>Phạm vi xuất:</target></trans-unit>
 <trans-unit id="settings.audit.export-to" datatype="html"><source>To (exclusive, UTC)</source><target>Đến (không bao gồm, UTC)</target></trans-unit>
 <trans-unit id="settings.audit.export-unapplied" datatype="html"><source>Filters have unapplied changes. Apply or clear them before exporting.</source><target>Bộ lọc có thay đổi chưa áp dụng. Hãy áp dụng hoặc xóa bộ lọc trước khi xuất.</target></trans-unit>
 <trans-unit id="settings.audit.export-unbounded" datatype="html"><source>No time limit</source><target>Không giới hạn thời gian</target></trans-unit>
@@ -4498,7 +4507,12 @@
       <trans-unit id="settings.security.details" datatype="html"><source>Inspect event</source><target>Xem sự kiện</target></trans-unit>
       <trans-unit id="settings.security.id" datatype="html"><source>Event id</source><target>Mã sự kiện</target></trans-unit>
       <trans-unit id="settings.security.request" datatype="html"><source>Request id</source><target>Mã yêu cầu</target></trans-unit>
-      <trans-unit id="settings.security.metadata" datatype="html"><source>Event metadata</source><target>Siêu dữ liệu sự kiện</target></trans-unit>
+      <trans-unit id="settings.security.audit-link" datatype="html"><source>Audit log</source><target>Nhật ký kiểm toán</target></trans-unit>
+      <trans-unit id="settings.security.inspect-newest" datatype="html"><source>Inspect newest event</source><target>Kiểm tra sự kiện mới nhất</target></trans-unit>
+      <trans-unit id="settings.security.inspect-loading" datatype="html"><source>Available once events load.</source><target>Dùng được sau khi tải xong sự kiện.</target></trans-unit>
+      <trans-unit id="settings.security.inspect-none" datatype="html"><source>No event to inspect on this page.</source><target>Trang này không có sự kiện để kiểm tra.</target></trans-unit>
+      <trans-unit id="settings.security.grant" datatype="html"><source>Support grant</source><target>Cấp quyền hỗ trợ</target></trans-unit>
+      <trans-unit id="settings.security.inspect-grant" datatype="html"><source>Inspect support grant</source><target>Kiểm tra cấp quyền hỗ trợ</target></trans-unit>
       <trans-unit id="settings.security.no-project" datatype="html"><source>No project</source><target>Không có dự án</target></trans-unit>
       <trans-unit id="settings.security.unavailable" datatype="html"><source>Not available</source><target>Không khả dụng</target></trans-unit>
       <trans-unit id="settings.security.support" datatype="html"><source>Support access</source><target>Truy cập hỗ trợ</target></trans-unit>
@@ -28546,6 +28560,8 @@
       <trans-unit id="catalog.case-list.count-unverified" datatype="html"><source>Count unavailable with the current filter</source><target>Không xác định được số lượng với bộ lọc hiện tại</target></trans-unit>
 <trans-unit id="settings.members.view" datatype="html"><source>View member</source><target>Xem thành viên</target></trans-unit>
 <trans-unit id="settings.members.created" datatype="html"><source>Created</source><target>Ngày tạo</target></trans-unit>
+<trans-unit id="settings.record.gone-title" datatype="html"><source>Record no longer available</source><target>Bản ghi không còn khả dụng</target></trans-unit>
+<trans-unit id="settings.record.gone" datatype="html"><source>This record is no longer in the list.</source><target>Bản ghi này không còn trong danh sách.</target></trans-unit>
 <trans-unit id="settings.row.view" datatype="html"><source>View</source><target>Xem</target></trans-unit>
 <trans-unit id="settings.row.actions" datatype="html"><source>Actions</source><target>Thao tác</target></trans-unit>
 <trans-unit id="quota.panel.counter-details" datatype="html"><source>Quota counter</source><target>Bộ đếm hạn mức</target></trans-unit>
@@ -32081,6 +32097,64 @@
         <source>Downloading needs the artifact:read permission. Ask a project administrator.</source>
         <target>Cần quyền artifact:read để tải xuống. Hãy hỏi quản trị viên dự án.</target>
       </trans-unit>
+<trans-unit id="settings.members.no-role-changes" datatype="html"><source>No changes to save yet.</source><target>Chưa có thay đổi nào để lưu.</target></trans-unit>
+<trans-unit id="settings.members.discard-prompt" datatype="html"><source>Discard unsaved role changes?</source><target>Bỏ các thay đổi vai trò chưa lưu?</target></trans-unit>
+<trans-unit id="settings.members.back" datatype="html"><source>Back</source><target>Quay lại</target></trans-unit>
+<trans-unit id="settings.members.keep-editing" datatype="html"><source>Keep editing</source><target>Tiếp tục chỉnh sửa</target></trans-unit>
+<trans-unit id="settings.members.discard" datatype="html"><source>Discard changes</source><target>Bỏ thay đổi</target></trans-unit>
+<trans-unit id="settings.members.remove-and-save" datatype="html"><source>Remove roles and save</source><target>Gỡ vai trò và lưu</target></trans-unit>
+<trans-unit id="settings.members.search" datatype="html"><source>Find a member</source><target>Tìm thành viên</target></trans-unit>
+<trans-unit id="settings.members.filter-scope-page" datatype="html"><source>Search and filters cover only the members loaded on this page. Other pages have more members.</source><target>Tìm kiếm và bộ lọc chỉ áp dụng cho các thành viên đã tải trên trang này. Các trang khác còn thành viên.</target></trans-unit>
+<trans-unit id="settings.members.filter-scope-all" datatype="html"><source>Search and filters cover the <x id="INTERPOLATION" equiv-text="{{ members().length | number }}"/> loaded members.</source><target>Tìm kiếm và bộ lọc áp dụng cho <x id="INTERPOLATION"/> thành viên đã tải.</target></trans-unit>
+<trans-unit id="settings.members.filter-all" datatype="html"><source>All</source><target>Tất cả</target></trans-unit>
+<trans-unit id="settings.members.organization" datatype="html"><source>Organization</source><target>Tổ chức</target></trans-unit>
+<trans-unit id="settings.members.member-id" datatype="html"><source>Member ID</source><target>Mã thành viên</target></trans-unit>
+<trans-unit id="settings.members.permissions-pending" datatype="html"><source>Permissions once the invitation is accepted</source><target>Quyền sau khi lời mời được chấp nhận</target></trans-unit>
+<trans-unit id="settings.members.permissions" datatype="html"><source>Effective permissions</source><target>Quyền hiệu lực</target></trans-unit>
+<trans-unit id="settings.members.permissions-incomplete" datatype="html"><source>Some permissions of these roles cannot be listed here.</source><target>Một số quyền của các vai trò này không liệt kê được ở đây.</target></trans-unit>
+<trans-unit id="settings.members.invite-blocked" datatype="html"><source>Invitations are unavailable because the member directory could not be read.</source><target>Không thể mời thành viên vì không đọc được danh bạ thành viên.</target></trans-unit>
+<trans-unit id="settings.members.safeguards" datatype="html"><source>Access safeguards</source><target>Cơ chế bảo vệ quyền truy cập</target></trans-unit>
+<trans-unit id="settings.members.safeguard-last-admin" datatype="html"><source>The last organization admin cannot be removed or demoted.</source><target>Không thể gỡ hoặc hạ quyền quản trị viên tổ chức cuối cùng.</target></trans-unit>
+<trans-unit id="settings.members.safeguard-pending" datatype="html"><source>Pending invitations grant no access until they are accepted.</source><target>Lời mời đang chờ không cấp quyền truy cập nào cho đến khi được chấp nhận.</target></trans-unit>
+<trans-unit id="settings.members.compare-roles" datatype="html"><source>Compare roles</source><target>So sánh vai trò</target></trans-unit>
+<trans-unit id="settings.members.no-matches" datatype="html"><source>No loaded members match these filters</source><target>Không có thành viên đã tải nào khớp bộ lọc</target></trans-unit>
+<trans-unit id="settings.members.no-matches-page" datatype="html"><source>Other pages may hold a match.</source><target>Các trang khác có thể có kết quả khớp.</target></trans-unit>
+<trans-unit id="settings.members.clear-filters" datatype="html"><source>Clear filters</source><target>Xóa bộ lọc</target></trans-unit>
+<trans-unit id="settings.members.changes-add" datatype="html"><source>Adds:</source><target>Thêm:</target></trans-unit>
+<trans-unit id="settings.members.changes-remove" datatype="html"><source>Removes:</source><target>Gỡ:</target></trans-unit>
+<trans-unit id="settings.members.changes-confirm" datatype="html"><source>Confirm removing these roles. The member loses the access they grant.</source><target>Xác nhận gỡ các vai trò này. Thành viên sẽ mất quyền truy cập mà chúng cấp.</target></trans-unit>
+<trans-unit id="settings.secrets.confirm-consent" datatype="html"><source>Downstream CI is ready to use the new credential.</source><target>CI phía nhận đã sẵn sàng dùng thông tin xác thực mới.</target></trans-unit>
+<trans-unit id="settings.secrets.confirm-consent-reason" datatype="html"><source>Tick the box above to rotate.</source><target>Đánh dấu ô ở trên để luân chuyển.</target></trans-unit>
+<trans-unit id="settings.secrets.reference-kind" datatype="html"><source>Ingest token reference</source><target>Tham chiếu mã nhận dữ liệu</target></trans-unit>
+<trans-unit id="settings.secrets.view-title" datatype="html"><source>Secret reference details</source><target>Chi tiết tham chiếu bí mật</target></trans-unit>
+<trans-unit id="settings.secrets.audit-events" datatype="html"><source>Audit events</source><target>Sự kiện kiểm toán</target></trans-unit>
+<trans-unit id="settings.secrets.rotate-wait" datatype="html"><source>Rotate is paused until the retry wait ends.</source><target>Tạm ngưng luân chuyển cho đến khi hết thời gian chờ.</target></trans-unit>
+<trans-unit id="settings.secrets.lifecycle" datatype="html"><source>Rotation lifecycle</source><target>Vòng đời luân chuyển</target></trans-unit>
+<trans-unit id="settings.secrets.lifecycle-prepare" datatype="html"><source>Prepare downstream CI before you rotate.</source><target>Chuẩn bị CI phía nhận trước khi luân chuyển.</target></trans-unit>
+<trans-unit id="settings.secrets.lifecycle-replace" datatype="html"><source>The old credential may stop working. No downstream settings change automatically.</source><target>Thông tin xác thực cũ có thể ngừng hoạt động. Cấu hình phía nhận không được tự động cập nhật.</target></trans-unit>
+<trans-unit id="settings.secrets.lifecycle-check" datatype="html"><source>Check the rotation result and the audit log before you update CI.</source><target>Kiểm tra kết quả luân chuyển và nhật ký kiểm toán trước khi cập nhật CI.</target></trans-unit>
+<trans-unit id="settings.error.request-id" datatype="html"><source>Request ID: <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;font-mono&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ id }}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source><target>Mã yêu cầu: <x id="START_TAG_SPAN" ctype="x-span"/><x id="INTERPOLATION"/><x id="CLOSE_TAG_SPAN" ctype="x-span"/></target></trans-unit>
+<trans-unit id="settings.policy.tab.values" datatype="html"><source>Values</source><target>Giá trị</target></trans-unit>
+<trans-unit id="settings.policy.publish-blocked.loading" datatype="html"><source>Publishing is available after the revisions load.</source><target>Có thể công bố sau khi các bản sửa đổi tải xong.</target></trans-unit>
+<trans-unit id="settings.policy.publish-blocked.no-revision" datatype="html"><source>Open a revision to publish a new one.</source><target>Mở một bản sửa đổi để công bố bản mới.</target></trans-unit>
+<trans-unit id="settings.policy.publish-blocked.unavailable" datatype="html"><source>Publishing needs the revisions, which could not be read.</source><target>Cần đọc được các bản sửa đổi để công bố, nhưng chưa đọc được.</target></trans-unit>
+<trans-unit id="settings.policy.publish-blocked.busy" datatype="html"><source>A revision is being published.</source><target>Đang công bố một bản sửa đổi.</target></trans-unit>
+<trans-unit id="settings.policy.note.advisory" datatype="html"><source>Advisory mode · evaluated but not enforcing. Publishing never rewrites prior decisions.</source><target>Chế độ tư vấn · có đánh giá nhưng không thực thi. Việc công bố không bao giờ ghi lại các quyết định trước đó.</target></trans-unit>
+<trans-unit id="settings.policy.note.history" datatype="html"><source>Publishing never rewrites prior decisions.</source><target>Việc công bố không bao giờ ghi lại các quyết định trước đó.</target></trans-unit>
+<trans-unit id="settings.policy.access.summary" datatype="html"><source>Policy access and immutability</source><target>Quyền truy cập và tính bất biến của chính sách</target></trans-unit>
+<trans-unit id="settings.policy.access.body" datatype="html"><source>Publishing requires policy:write, not a tenant-admin role. Historical revisions are immutable; waivers use a separate workflow.</source><target>Công bố cần quyền policy:write, không cần vai trò quản trị tổ chức. Các bản sửa đổi cũ là bất biến; miễn trừ dùng một quy trình riêng.</target></trans-unit>
+<trans-unit id="settings.policy.publish-base" datatype="html"><source>Base revision (If-Match)</source><target>Bản sửa đổi gốc (If-Match)</target></trans-unit>
+<trans-unit id="settings.policy.publish-base-none" datatype="html"><source>Not reported</source><target>Không được báo cáo</target></trans-unit>
+<trans-unit id="settings.policy.publish-consent" datatype="html"><source>I understand this appends a new revision without rewriting prior evaluations.</source><target>Tôi hiểu thao tác này thêm một bản sửa đổi mới và không ghi lại các lần đánh giá trước đó.</target></trans-unit>
+<trans-unit id="settings.policy.none" datatype="html"><source>None</source><target>Không có</target></trans-unit>
+<trans-unit id="settings.policy.show-json" datatype="html"><source>Show JSON</source><target>Hiện JSON</target></trans-unit>
+<trans-unit id="quota.panel.refresh" datatype="html"><source>Refresh usage</source><target>Làm mới mức sử dụng</target></trans-unit>
+<trans-unit id="retention.minimum" datatype="html"><source>Enter at least 1 day.</source><target>Nhập tối thiểu 1 ngày.</target></trans-unit>
+<trans-unit id="retention.warning-title" datatype="html"><source>Shorten retention for <x id="project" equiv-text="project"/>?</source><target>Rút ngắn thời hạn lưu giữ của <x id="project" equiv-text="project"/>?</target></trans-unit>
+<trans-unit id="retention.consent" datatype="html"><source>I understand that artifacts older than the new window may be deleted and their links may become unavailable.</source><target>Tôi hiểu rằng hiện vật cũ hơn thời hạn mới có thể bị xoá và liên kết của chúng có thể không còn khả dụng.</target></trans-unit>
+<trans-unit id="usage.credits.refresh-wait" datatype="html"><source>Refresh available after the wait</source><target>Có thể làm mới sau thời gian chờ</target></trans-unit>
+<trans-unit id="settings.policy.publish-consent-reason" datatype="html"><source>Tick the box above to publish.</source><target>Đánh dấu ô ở trên để xuất bản.</target></trans-unit>
+<trans-unit id="retention.consent-reason" datatype="html"><source>Tick the box above to save.</source><target>Đánh dấu ô ở trên để lưu.</target></trans-unit>
     </body>
   </file>
 </xliff>

@@ -16,7 +16,7 @@ import { createIntent, type Intent } from '../../../core/http/intent';
 import { ApiTokensStore } from './api-tokens.store';
 import { API_TOKENS_WRITE_COPY } from './api-tokens-write.copy';
 import { ApiTokenWriteErrorComponent } from './api-token-write-error.component';
-import { retryReadyFor } from './api-token-retry';
+import { retryReadyFor } from '../settings-retry-ready';
 import { ApiTokenFactsComponent } from './api-token-facts.component';
 import { API_TOKENS_COPY } from './api-tokens.copy';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
