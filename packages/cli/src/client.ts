@@ -6,7 +6,7 @@
 // call.
 import { createClient, type Client } from '@evidgate/sdk';
 
-import { boundedResponse, ResponseReadError } from './boundedResponse.js';
+import { boundedResponse, maxResponseBytes, ResponseReadError } from './boundedResponse.js';
 import { CliError } from './errors.js';
 import type { ResolvedConfig } from './config.js';
 import { registerSecret } from './redact.js';
@@ -25,6 +25,7 @@ export function createApiClient(
   config: ResolvedConfig,
   token?: string,
   fetchImpl: typeof fetch = fetch,
+  responseCap: number = maxResponseBytes,
 ): Client {
   const headers: Record<string, string> = {};
   if (token !== undefined) {
@@ -45,7 +46,10 @@ export function createApiClient(
     // whatever the caller passed, so no request can follow a redirect. Every answer then goes
     // through the byte cap, so no command can buffer an unbounded body.
     fetch: async (input, init) =>
-      boundedResponse(await fetchImpl(new Request(input, { ...init, redirect: 'error' }))),
+      boundedResponse(
+        await fetchImpl(new Request(input, { ...init, redirect: 'error' })),
+        responseCap,
+      ),
   });
   // Every body is measured before the request is sent; a CliError thrown here is rethrown
   // by the error interceptor below, so nothing reaches the network and no retry is attempted.
