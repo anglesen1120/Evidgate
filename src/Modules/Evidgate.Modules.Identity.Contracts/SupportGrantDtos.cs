@@ -5,7 +5,7 @@ namespace Evidgate.Modules.Identity.Contracts;
 /// <param name="OrgId">The tenant the grant opens.</param>
 /// <param name="OperatorUserId">The operator account the access belongs to.</param>
 /// <param name="Scopes">The permission strings the grant covers.</param>
-/// <param name="ProjectIds">The projects covered; empty means the whole org.</param>
+/// <param name="ProjectIds">The projects covered; empty when none is named, which opens no project data.</param>
 /// <param name="Reason">Why the access was requested.</param>
 /// <param name="State"><c>requested</c>, <c>approved</c>, <c>revoked</c> or <c>expired</c>, derived on read.</param>
 /// <param name="ApprovedBy">The approving member, or null while requested.</param>

@@ -37,7 +37,9 @@ internal static class OperatorServiceCollectionExtensions
         services.TryAddSingleton<OperatorSessions>();
         services.TryAddSingleton<OperatorSignIn>();
         services.TryAddSingleton<SupportGrantRequests>();
+        services.TryAddSingleton<OperatorDataSource>();
         services.TryAddSingleton<SupportGrantAccess>();
+        services.TryAddSingleton<OrganizationDirectory>();
         services.TryAddSingleton<IPlatformSecretProtector, PlatformSecretProtector>();
         services.TryAddSingleton<PlatformSettingsStore>();
         services.TryAddSingleton<PlatformSettingsAdministration>();

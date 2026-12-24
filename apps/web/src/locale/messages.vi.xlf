@@ -30350,6 +30350,10 @@
         <source>Evidgate support can change the organization&apos;s plan</source>
         <target>Bộ phận hỗ trợ Evidgate có thể thay đổi gói của tổ chức</target>
       </trans-unit>
+      <trans-unit id="settings.support.scope.usage-read" datatype="html">
+        <source>Evidgate support can read your organization&apos;s usage totals</source>
+        <target>Bộ phận hỗ trợ Evidgate có thể đọc tổng mức sử dụng của tổ chức</target>
+      </trans-unit>
       <trans-unit id="settings.support.scope.unknown" datatype="html">
         <source>Unrecognized permission. Do not approve unless you know what it allows.</source>
         <target>Quyền không nhận dạng được. Đừng phê duyệt nếu bạn không biết quyền này cho phép gì.</target>

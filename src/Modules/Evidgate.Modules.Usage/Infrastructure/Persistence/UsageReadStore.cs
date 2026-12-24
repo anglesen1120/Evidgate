@@ -272,6 +272,8 @@ internal sealed class UsageSummaryRow
 
     public decimal? QuotaLimit { get; set; }
 
+    public string? LimitSource { get; set; }
+
     public DateTimeOffset? WarnedAt { get; set; }
 
     public DateTimeOffset? BlockedAt { get; set; }

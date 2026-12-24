@@ -12,6 +12,12 @@ internal static class SupportGrantScopes
 
     internal const string BillingWrite = "billing:write";
 
+    internal const string UsageRead = "usage:read";
+
+    internal const string EnglishUsageRead = "Evidgate support can read your organization's usage totals";
+
+    internal const string VietnameseUsageRead = "Bộ phận hỗ trợ Evidgate có thể đọc tổng mức sử dụng của tổ chức";
+
     internal const string EnglishProjectRead = "Evidgate support can read the named projects";
 
     internal const string EnglishBillingWrite = "Evidgate support can change the organization's plan";
@@ -48,6 +54,7 @@ internal static class SupportGrantScopes
         {
             ProjectRead => vietnamese ? VietnameseProjectRead : EnglishProjectRead,
             BillingWrite => vietnamese ? VietnameseBillingWrite : EnglishBillingWrite,
+            UsageRead => vietnamese ? VietnameseUsageRead : EnglishUsageRead,
             _ => vietnamese
                 ? $"{code} (cảnh báo: phạm vi không xác định)"
                 : $"{code} (warning: unrecognized scope)",
