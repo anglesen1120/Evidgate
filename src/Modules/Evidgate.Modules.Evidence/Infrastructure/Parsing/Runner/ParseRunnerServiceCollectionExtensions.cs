@@ -3,6 +3,7 @@ using Evidgate.Modules.Evidence.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 
@@ -18,12 +19,19 @@ namespace Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 /// runner nor the handler is registered and the in-process <c>IParsing</c> path is the only one — the rollback
 /// 06.3.6 §11 names. The options are bound in both hosts (<c>EvidenceModule</c>, because <c>complete</c> reads the
 /// switch to schedule the task) so the flag-off composition still exposes the documented defaults (<c>ChildPath</c>,
-/// <c>CpuSeconds</c>, …) and the flag-on runner resolves them from configuration; they carry no data annotations
-/// and are not in <c>WorkerHost.ValidateOptions</c>, so binding them validates nothing by itself.
+/// <c>CpuSeconds</c>, …) and the flag-on runner resolves them from configuration. Their data annotations are
+/// validated on start by <c>AddParseRunner</c> itself, so a zero or out-of-range queue setting refuses the boot.
 /// </para>
 /// </summary>
 internal static class ParseRunnerServiceCollectionExtensions
 {
+    /// <summary>The task types this runner's handlers consume; they route to the fair parse queue when the flag is on.</summary>
+    private static readonly string[] ParseTaskTypes =
+    [
+        EvidenceTaskTypes.Parse,
+        EvidenceTaskTypes.ReportParse,
+        ReprocessReportPayload.TaskType,
+    ];
     /// <summary>
     /// Registers the runner options and, with the flag on, the one out-of-process implementation together with the one
     /// consumer of it — the <c>artifact_parse</c> task handler (06.3.6-T1.4).
@@ -42,7 +50,11 @@ internal static class ParseRunnerServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.AddOptions<ParseRunnerOptions>().BindConfiguration(ParseRunnerOptions.SectionName);
+        services
+            .AddOptions<ParseRunnerOptions>()
+            .BindConfiguration(ParseRunnerOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         if (configuration.GetValue(
             $"{ParseRunnerOptions.SectionName}:{nameof(ParseRunnerOptions.OutOfProcess)}",
@@ -63,6 +75,36 @@ internal static class ParseRunnerServiceCollectionExtensions
             // A reprocess re-parses the same bytes with the same child, so it is composed here too: neither the Api nor
             // a host without a process-spawn capability can claim or run an `ingest.reprocess_report` row.
             services.AddTransactionlessTaskHandler<ReprocessReportPayload, ReprocessReportHandler>();
+
+            services.TryAddSingleton(provider => new ParseQueueSettings(
+                provider.GetRequiredService<IOptions<ParseRunnerOptions>>().Value.PerOrgConcurrency));
+
+            // The three parse types get a route of their own, and only of their own: a deployment route that sends one
+            // elsewhere stays, and is refused by the validator below rather than silently dropping the per-org cap.
+            // The parse queue takes this worker's slot count instead of the default queue's concurrency.
+            services
+                .AddOptions<TasksOptions>()
+                .PostConfigure<ParseRunnerOptions>((options, parse) =>
+                {
+                    foreach (var taskType in ParseTaskTypes)
+                    {
+                        if (options.QueueRoutes.All(route =>
+                            !string.Equals(route.TaskType, taskType, StringComparison.Ordinal)))
+                        {
+                            options.QueueRoutes.Add(new QueueRouteOptions { TaskType = taskType, Queue = ParseQueueSettings.QueueName });
+                        }
+                    }
+
+                    options.Queues.RemoveAll(queue =>
+                        string.Equals(queue.Name, ParseQueueSettings.QueueName, StringComparison.Ordinal));
+                    options.Queues.Add(new QueueOptions { Name = ParseQueueSettings.QueueName, Concurrency = parse.Slots });
+                })
+                .Validate(
+                    options => ParseTaskTypes.All(taskType => string.Equals(
+                        TaskQueueRouting.QueueFor(options, taskType),
+                        ParseQueueSettings.QueueName,
+                        StringComparison.Ordinal)),
+                    "EVIDGATE__TASKS__QUEUEROUTES must route artifact_parse, raw_report_parse and ingest.reprocess_report to the parse queue");
         }
 
         return services;

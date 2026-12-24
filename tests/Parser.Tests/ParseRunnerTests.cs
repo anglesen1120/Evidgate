@@ -335,6 +335,10 @@ public sealed class ParseRunnerTests
         defaults.MaxOutputBytes.ShouldBe(0);
         defaults.MaxOutputRecords.ShouldBe(0);
         defaults.TempRoot.ShouldBeEmpty();
+        defaults.PerOrgConcurrency.ShouldBe(ParseRunnerOptions.DefaultPerOrgConcurrency);
+        defaults.PerOrgConcurrency.ShouldBe(2);
+        defaults.Slots.ShouldBe(ParseRunnerOptions.DefaultSlots);
+        defaults.Slots.ShouldBe(1);
 
         var unset = new ParseRunnerOptions
         {

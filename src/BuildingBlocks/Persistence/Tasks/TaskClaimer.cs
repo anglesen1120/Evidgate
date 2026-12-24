@@ -113,14 +113,24 @@ public sealed partial class TaskClaimer : ITaskClaimer
     private readonly ITaskAlertSink _alerts;
     private readonly int _visibilityTimeoutSeconds;
     private readonly int _reclaimBatchSize;
+    private readonly ParseQueueSettings? _parseQueue;
     private readonly ILogger<TaskClaimer> _logger;
 
     /// <summary>Creates the claimer over the keyed worker-role data source.</summary>
+    /// <param name="dataSource">The worker-role data source that owns <c>public.task</c>.</param>
+    /// <param name="alerts">The dead-letter alert sink.</param>
+    /// <param name="options">The task-queue options.</param>
+    /// <param name="logger">The claimer's logger.</param>
+    /// <param name="parseQueue">
+    /// Cap of the parse queue's fair claim. Absent in a host that does not compose the parse runner, where every
+    /// queue — parse included — keeps the batch claim.
+    /// </param>
     public TaskClaimer(
         [FromKeyedServices(TaskWorkerDataSource.Key)] NpgsqlDataSource dataSource,
         ITaskAlertSink alerts,
         IOptions<TasksOptions> options,
-        ILogger<TaskClaimer> logger)
+        ILogger<TaskClaimer> logger,
+        ParseQueueSettings? parseQueue = null)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(alerts);
@@ -132,6 +142,7 @@ public sealed partial class TaskClaimer : ITaskClaimer
         _visibilityTimeoutSeconds = options.Value.VisibilityTimeoutSeconds;
         _reclaimBatchSize = options.Value.BatchSize;
         _logger = logger;
+        _parseQueue = parseQueue;
     }
 
     /// <inheritdoc />
@@ -151,17 +162,45 @@ public sealed partial class TaskClaimer : ITaskClaimer
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var reclaim = await ReclaimAsync(connection, transaction, queue, cancellationToken).ConfigureAwait(false);
 
-        var rows = await connection.QueryAsync<TaskClaim>(new CommandDefinition(
-            TaskQueueSql.ClaimBatch,
-            new
-            {
-                queue,
-                task_types = new TextArrayParameter(types),
-                batch_size = batchSize,
-                visibility_timeout = _visibilityTimeoutSeconds,
-            },
-            transaction,
-            cancellationToken: cancellationToken)).ConfigureAwait(false);
+        var fair = _parseQueue is not null && string.Equals(queue, ParseQueueSettings.QueueName, StringComparison.Ordinal);
+
+        IEnumerable<TaskClaim> rows;
+        if (fair)
+        {
+            // The lock is its own statement so the fair claim that follows takes a snapshot after this transaction
+            // waited: the count of live leases it reads is the one the previous holder committed, not a stale one.
+            // The cap is enforced across every worker by this lock; without it two claimers both see a free slot.
+            await connection.ExecuteAsync(new CommandDefinition(
+                ParseQueueSql.AdvisoryLock,
+                new { queue },
+                transaction,
+                cancellationToken: cancellationToken)).ConfigureAwait(false);
+
+            rows = await connection.QueryAsync<TaskClaim>(new CommandDefinition(
+                ParseQueueSql.FairClaim,
+                new
+                {
+                    task_types = new TextArrayParameter(types),
+                    per_org_cap = _parseQueue!.PerOrgConcurrency,
+                    visibility_timeout = _visibilityTimeoutSeconds,
+                },
+                transaction,
+                cancellationToken: cancellationToken)).ConfigureAwait(false);
+        }
+        else
+        {
+            rows = await connection.QueryAsync<TaskClaim>(new CommandDefinition(
+                TaskQueueSql.ClaimBatch,
+                new
+                {
+                    queue,
+                    task_types = new TextArrayParameter(types),
+                    batch_size = batchSize,
+                    visibility_timeout = _visibilityTimeoutSeconds,
+                },
+                transaction,
+                cancellationToken: cancellationToken)).ConfigureAwait(false);
+        }
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
@@ -176,6 +215,11 @@ public sealed partial class TaskClaimer : ITaskClaimer
         await NotifyDeadLetteredAsync(reclaim.DeadLettered, cancellationToken).ConfigureAwait(false);
 
         var claimed = rows as IReadOnlyList<TaskClaim> ?? [.. rows];
+
+        if (fair)
+        {
+            RecordParseWait(claimed);
+        }
 
         // 10.3.1-T1.1: the claim is the hop where work exists as an id, so a poll that
         // found work gets its own span. An idle poll gets none: the loop runs every
