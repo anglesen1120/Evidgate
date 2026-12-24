@@ -1,9 +1,11 @@
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Observability;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Policy.Application.Releases;
 using Evidgate.Modules.Policy.Domain;
 using Npgsql;
 
@@ -44,7 +46,7 @@ internal sealed record PolicyActivationOutcome(
 /// retired before the target is activated, so at most one row is active at every statement boundary.
 /// </para>
 /// </summary>
-internal sealed class PolicyActivationStore(ITenantDb db, ITenantScopeAccessor scopes)
+internal sealed class PolicyActivationStore(ITenantDb db, ITenantScopeAccessor scopes, IOutboxWriter outbox)
 {
     /// <summary>Activates <paramref name="revisionId"/> as the project's policy, or returns the typed refusal.</summary>
     /// <param name="projectId">The project from the route.</param>
@@ -104,6 +106,8 @@ internal sealed class PolicyActivationStore(ITenantDb db, ITenantScopeAccessor s
         {
             return Result.Failure<PolicyActivationOutcome>(PolicyActivationErrors.Retired);
         }
+
+        var evidenceMode = ReleaseEvidencePolicyReader.NormalizeMode(revision.Mode);
 
         // Q3: every critical_cases entry must be a case UUID (the 07.3.1-T2 Guid.TryParse-after-trim rule).
         // A non-UUID entry is refused with a pointer to it, before any write.
@@ -170,6 +174,18 @@ internal sealed class PolicyActivationStore(ITenantDb db, ITenantScopeAccessor s
                 activated_by = activatedBy,
             },
             cancellationToken).ConfigureAwait(false) ?? throw new InvalidOperationException("the policy activation upsert returned no row");
+
+        if (changed && evidenceMode is ReleaseEvidenceModes.Manual or ReleaseEvidenceModes.Both)
+        {
+            var payload = JsonSerializer.Serialize(new { project_id = projectId, revision_id = revisionId, after = (Guid?)null });
+            await outbox.EnqueueAsync(
+                ReleaseAggregateContract.ManualSweepTaskType,
+                payload,
+                "policy_revision",
+                revisionId,
+                $"policy:release-manual-sweep:{revisionId:D}",
+                cancellationToken).ConfigureAwait(false);
+        }
 
         return Result.Success(new PolicyActivationOutcome(
             row.PolicyRevisionId,
@@ -250,6 +266,8 @@ internal sealed class PolicyActivationStore(ITenantDb db, ITenantScopeAccessor s
         public string Hash { get; set; } = string.Empty;
 
         public string? CriticalCases { get; set; }
+
+        public string? Mode { get; set; }
     }
 
     private sealed class ActivationRow
@@ -316,7 +334,8 @@ internal static class PolicyActivationSql
 
     /// <summary>The target revision's lifecycle state, hash and critical list (the tenant scope is the org GUC).</summary>
     internal const string RevisionById = """
-        select id, state, hash, body -> 'critical_cases' as critical_cases
+        select id, state, hash, body -> 'critical_cases' as critical_cases,
+               body ->> 'release_evidence' as mode
           from public.policy_revision
          where org_id = @org_id
            and project_id = @project_id

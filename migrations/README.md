@@ -1667,3 +1667,8 @@ environment revisions, memberships and project they reference.
 
 - `0177` adds `public.mail_diagnostic` (platform scope, one row per test send, no address and no provider text), its transition guard and the `evidgate.mail_diagnostic_request|view|read|finish` definers (`evidgate_operator_auth`: request and view; `evidgate_app`: read and finish; no runtime role holds a table privilege), and re-creates `evidgate.platform_setting_publish` so that a publish of the sign-in default or mail provider group needs a sign-in from the last 15 minutes with or without a secret.
 - Locks: none on existing tables; `lock_timeout` 5 s. Numbering: `0177` follows `0176`; the migrator refuses a gap. Deploy: the migrator before the API and Worker of this change. Rollback: roll the applications back first, then drop the four functions, the guard and the table, and restore `evidgate.platform_setting_publish` from `0162`.
+
+## Notes on manual evidence in the release decision (`0180`)
+
+- `0180` adds `public.release_decision.manual_inputs` and `manual_inputs_hash` (both null for an automated aggregate, both set otherwise) and widens `release_decision_reasons_check` with the four manual reason codes. No grant, RLS or trigger change; stored rows are untouched.
+- Locks: ACCESS EXCLUSIVE on `release_decision` while the columns and checks are added and validated; `lock_timeout` 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0180`. Deploy: the migrator before the API and Worker of this change. Rollback: roll the applications back first; the narrower reason list can only be restored while no row holds a manual code.

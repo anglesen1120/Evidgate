@@ -36,10 +36,11 @@ internal static class ReleaseDecisionSql
     internal const string Insert = """
         insert into public.release_decision
           (id, org_id, release_id, policy_revision_id, component_evaluations, completeness, decision, reasons, inputs_hash,
-           created_at)
+           manual_inputs, manual_inputs_hash, created_at)
         values
           (@id, @org_id, @release_id, @policy_revision_id, @component_evaluations::jsonb, @completeness, @decision,
-           string_to_array(@reasons, @array_separator), @inputs_hash, clock_timestamp())
+           string_to_array(@reasons, @array_separator), @inputs_hash,
+           nullif(@manual_inputs, '')::jsonb, nullif(@manual_inputs_hash, ''), clock_timestamp())
         on conflict (org_id, release_id, policy_revision_id, inputs_hash) do nothing
         returning id as "Id"
         """;
@@ -69,6 +70,60 @@ internal static class ReleaseDecisionSql
            and d.inputs_hash = @inputs_hash
         """;
 
+    /// <summary>The project's active policy revision with its release-evidence mode and selector, or no row.</summary>
+    internal const string ActivePolicy = """
+        select p.id as "Id",
+               p.body ->> 'release_evidence' as "Mode",
+               p.body -> 'manual_required' as "ManualRequired"
+          from public.policy_revision p
+         where p.org_id = @org_id and p.project_id = @project_id and p.state = 'active'
+        """;
+
+    /// <summary>One policy revision of the project, read to check the candidate revision's release-evidence mode.</summary>
+    internal const string PolicyById = """
+        select p.id as "Id",
+               p.body ->> 'release_evidence' as "Mode",
+               p.body -> 'manual_required' as "ManualRequired"
+          from public.policy_revision p
+         where p.org_id = @org_id and p.project_id = @project_id and p.id = @revision_id
+        """;
+
+    /// <summary>One when the sweep's revision is still the project's active revision, so its sweep may continue.</summary>
+    internal const string ActiveRevisionExists = """
+        select 1
+          from public.policy_revision p
+         where p.org_id = @org_id and p.project_id = @project_id and p.id = @revision_id and p.state = 'active'
+        """;
+
+    /// <summary>
+    /// The releases of one keyset page with no decision or whose newest decision was stored under another policy
+    /// revision: one lateral probe per release, set-based over the page.
+    /// </summary>
+    internal const string ReleasesNeedingAggregation = """
+        select u.id
+          from unnest(@ids::uuid[]) as u(id)
+          left join lateral (
+              select d.policy_revision_id
+                from public.release_decision d
+               where d.org_id = @org_id and d.release_id = u.id
+               order by d.created_at desc, d.id desc
+               limit 1
+          ) latest on true
+         where latest.policy_revision_id is distinct from @revision_id
+         order by u.id
+        """;
+
+    /// <summary>
+    /// Enqueues a trigger row when its key is new; a redelivered sweep meets the same key and changes nothing.
+    /// </summary>
+    internal const string EnqueueOutboxIfAbsent = """
+        insert into public.outbox
+          (id, org_id, aggregate_type, aggregate_id, task_type, payload, idempotency_key)
+        values
+          (@id, @org_id, @aggregate_type, @aggregate_id, @task_type, @payload::jsonb, @idempotency_key)
+        on conflict (org_id, idempotency_key) do nothing
+        """;
+
     /// <summary>
     /// The release's newest aggregate: one row from <c>release_decision_release_created_idx</c>, no sort. The read
     /// takes no lock and writes nothing.
@@ -81,6 +136,7 @@ internal static class ReleaseDecisionSql
                d.decision as "DecisionValue",
                d.reasons as "Reasons",
                d.inputs_hash as "InputsHash",
+               (d.manual_inputs -> 'revisions')::text as "ManualInputs",
                d.created_at as "CreatedAt"
           from public.release_decision d
          where d.org_id = @org_id
