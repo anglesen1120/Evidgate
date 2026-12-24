@@ -515,3 +515,13 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 | Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
 |---|---|---|---|
 | `evidgate.tenant_admin_mail_recipients(integer)` | `evidgate_app` | Active memberships of the current tenant holding the built-in `tenant_admin` role (oldest membership first, at most the clamped limit; a linked account that is not `active` is left out): membership id, invited address, account language (`en` when unset), organization name and the total count before the limit. | Read only. |
+
+## 20. Support grant relinquish (migration `0184`)
+
+Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked.
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate.support_grant_relinquish(bytea[], uuid, text, text)` | `evidgate_operator_auth` | The operator behind the presented session hashes (`operator_session_holder` only) ends a grant of their own, selected by id and that operator under `FOR NO KEY UPDATE`: returns one outcome row (`unauthenticated`, `not_found`, `revoked`, `already_revoked`, `expired`). Another operator's grant and an unknown id both answer `not_found`; an ended or expired grant writes nothing. The row lock is taken before the audit chain's advisory lock, the order the tenant's revoke takes; `FOR NO KEY UPDATE` does not conflict with the `FOR KEY SHARE` a plan-assignment FK insert takes on the grant while it holds that advisory lock. | Appends one `support_grant.revoke` row (`platform_operator`, the operator id) and one `support_access` `revoked` event in the same transaction as the `revoked_at` write; no mail, no outbox row. |
+
+`evidgate.support_read_record(text, text, uuid, text, text)` is re-created from `0158` with the same signature, owner and single grantee (`evidgate_operator`): a `usage_summary` read now also carries `period` (`to_char(transaction_timestamp() at time zone 'UTC','YYYY-MM')`, the month the usage read itself names) in its audit metadata.

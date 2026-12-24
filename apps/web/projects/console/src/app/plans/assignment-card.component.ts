@@ -6,11 +6,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  type ElementRef,
   inject,
   Injector,
   LOCALE_ID,
+  viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 import { HlmLabel } from '@evidgate/ui/label';
@@ -54,7 +56,7 @@ function lateText({ result, orgId, code, revision }: LateOutcome): {
       return {
         tone: 'destructive',
         heading: $localize`:@@console.plans.late-unknown-title:The assignment was not confirmed`,
-        body: $localize`:@@console.plans.late-unknown:The support grant ended while the change was being sent. Organization ${org}:org: may or may not have been assigned ${plan}:plan:. Read its assignment under a new support grant before trying again.`,
+        body: $localize`:@@console.plans.late-unknown:The support grant ended before the change was confirmed. Organization ${org}:org: may or may not have been assigned ${plan}:plan:. Read its assignment under a new support grant before trying again.`,
       };
   }
 }
@@ -70,6 +72,7 @@ function lateText({ result, orgId, code, revision }: LateOutcome): {
     HlmSelectImports,
     LoadFailureComponent,
     ReauthDialogComponent,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
@@ -81,6 +84,7 @@ export class AssignmentCardComponent {
   private readonly locale = inject(LOCALE_ID);
   private readonly router = inject(Router);
   protected readonly store = inject(AssignmentStore);
+  private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   protected readonly orgChoiceId = ORG_CHOICE_ID;
   protected readonly readId = READ_ID;
@@ -120,8 +124,24 @@ export class AssignmentCardComponent {
     return $localize`:@@console.plans.ended-body:It expired or was revoked, or does not include billing. The data of organization ${orgId}:org: has been cleared from this screen.`;
   });
 
+  /** Where a support grant is asked for: without one, or when the server refuses the read. */
+  protected readonly offersTenants = computed(() => {
+    const none = this.store.grants().status === 'ready' && this.store.live().length === 0;
+    return none || this.store.ended() !== null || this.store.readError()?.kind === 'forbidden';
+  });
+  protected readonly tenantsLink = computed(() => {
+    const orgId = this.store.orgId() ?? this.store.ended();
+    return orgId === null ? ['/tenants'] : ['/tenants', orgId];
+  });
+
   constructor() {
     void this.store.loadGrants();
+  }
+
+  /** The button that asks for the read leaves with it; the card's title outlasts it. */
+  protected reread(): void {
+    this.title().nativeElement.focus();
+    void this.store.reread();
   }
 
   protected backToSettings(): void {

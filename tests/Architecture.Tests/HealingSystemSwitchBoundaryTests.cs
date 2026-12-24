@@ -45,7 +45,7 @@ public sealed class HealingSystemSwitchBoundaryTests
         "tests/Architecture.Tests/HealingSystemSwitchBoundaryTests.cs",
         "tests/Identity.IntegrationTests/Operators/Http/AiSettingsRecentSignInTests.cs",
         "tests/Identity.IntegrationTests/Operators/Http/AiSettingsSwitchTests.cs",
-        "tests/Isolation.Tests/Rls/ResolverTests.cs",
+        "tests/Isolation.Tests/Rls/ResolverTests.OwnerDefinerAllowlist.cs",
         "tests/Migrator.IntegrationTests/PlatformOperatorUpgradeMigrationTests.cs",
         "tests/Persistence.IntegrationTests/PlatformSettingsDefinerTests.Switch.cs",
         "tests/Tenancy.IntegrationTests/HealingSwitchSchemaTests.PlatformOperator.cs",
