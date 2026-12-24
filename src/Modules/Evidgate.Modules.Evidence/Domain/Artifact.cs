@@ -1,64 +1,4 @@
-using Evidgate.Modules.Evidence.Contracts;
-
 namespace Evidgate.Modules.Evidence.Domain;
-
-/// <summary>
-/// The closed list of <c>artifact.kind</c>: the CHECK constraint of migration 0028 and this type carry the same
-/// vocabulary, so a kind the database would refuse never reaches a statement. The list itself is the contract's
-/// <see cref="ArtifactKinds"/>, because callers outside this module resolve requirements against it too.
-/// </summary>
-internal static class ArtifactKind
-{
-    /// <summary>A Playwright trace archive.</summary>
-    public const string Trace = ArtifactKinds.Trace;
-
-    /// <summary>A recorded video of the attempt.</summary>
-    public const string Video = ArtifactKinds.Video;
-
-    /// <summary>A screenshot of the page or app under test.</summary>
-    public const string Screenshot = ArtifactKinds.Screenshot;
-
-    /// <summary>A raw runner report.</summary>
-    public const string RawReport = ArtifactKinds.RawReport;
-
-    /// <summary>A serialised DOM snapshot.</summary>
-    public const string DomSnapshot = ArtifactKinds.DomSnapshot;
-
-    /// <summary>An accessibility snapshot.</summary>
-    public const string A11ySnapshot = ArtifactKinds.A11ySnapshot;
-
-    /// <summary>A patch of the code under test.</summary>
-    public const string Patch = ArtifactKinds.Patch;
-
-    /// <summary>A UI hierarchy dump.</summary>
-    public const string UiHierarchy = ArtifactKinds.UiHierarchy;
-
-    /// <summary>A requirement document (DOCX or PDF) uploaded for test generation.</summary>
-    public const string RequirementDocument = ArtifactKinds.RequirementDocument;
-
-    /// <summary>A requirement image uploaded for test generation.</summary>
-    public const string RequirementImage = ArtifactKinds.RequirementImage;
-
-    /// <summary>The ten kinds of the contract, in contract order.</summary>
-    public static readonly IReadOnlyList<string> All = ArtifactKinds.All;
-
-    /// <summary>True when <paramref name="kind"/> is one of the ten contract kinds.</summary>
-    public static bool IsKnown(string? kind) => ArtifactKinds.IsKnown(kind);
-
-    /// <summary>The two requirement kinds a member uploads as a project input, in contract order.</summary>
-    public static readonly IReadOnlyList<string> InputKinds = [RequirementDocument, RequirementImage];
-
-    /// <summary>True when <paramref name="kind"/> is one of the two requirement-input kinds.</summary>
-    public static bool IsRequirement(string? kind) =>
-        string.Equals(kind, RequirementDocument, StringComparison.Ordinal)
-        || string.Equals(kind, RequirementImage, StringComparison.Ordinal);
-
-    /// <summary>The kind, or an <see cref="ArgumentOutOfRangeException"/> when it is outside the closed list (C6).</summary>
-    public static string Ensure(string kind) =>
-        IsKnown(kind)
-            ? kind
-            : throw new ArgumentOutOfRangeException(nameof(kind), kind, "kind is outside the 00 §7 closed list (06.1.1 §4)");
-}
 
 /// <summary>The closed list of <c>artifact.sensitivity</c> and <c>artifact_kind_policy.default_sensitivity</c> (00 §7).</summary>
 internal static class ArtifactSensitivity
@@ -102,109 +42,6 @@ internal static class ArtifactSensitivity
         };
 }
 
-/// <summary>The closed list of <c>artifact.scan_state</c> (00 §7, T19): the masking scan starts at <c>pending</c>.</summary>
-internal static class ArtifactScanState
-{
-    /// <summary>Not scanned yet; the state a minted row starts in (T19).</summary>
-    public const string Pending = "pending";
-
-    /// <summary>Scanned and no secret was found.</summary>
-    public const string Clean = "clean";
-
-    /// <summary>Scanned and a secret was found; the read path gates it.</summary>
-    public const string Flagged = "flagged";
-
-    /// <summary>The three scan states of the 00 §7 contract.</summary>
-    public static readonly IReadOnlyList<string> All = [Pending, Clean, Flagged];
-
-    /// <summary>True when <paramref name="value"/> is one of the three contract scan states.</summary>
-    public static bool IsKnown(string? value) => value is not null && All.Contains(value, StringComparer.Ordinal);
-
-    /// <summary>
-    /// The scan state, or an <see cref="ArgumentOutOfRangeException"/> when it is outside the closed list (C6).
-    /// Null is allowed: the column carries the <c>pending</c> default and the database fills it (06.1.1 §6).
-    /// </summary>
-    public static string? EnsureIfSet(string? value) =>
-        value is null || IsKnown(value)
-            ? value
-            : throw new ArgumentOutOfRangeException(nameof(value), value, "scan_state is outside the 00 §7 closed list (06.1.1 §4)");
-
-    /// <summary>The scan state, or an <see cref="ArgumentOutOfRangeException"/> when it is outside the closed list.</summary>
-    /// <param name="value">The candidate scan state.</param>
-    public static string Ensure(string value) =>
-        IsKnown(value)
-            ? value
-            : throw new ArgumentOutOfRangeException(nameof(value), value, "scan_state is outside the 00 §7 closed list (06.1.1 §4)");
-}
-
-/// <summary>
-/// The reason codes 06.1.2's <c>complete</c> writes into <c>artifact.failure_code</c> when it refuses an upload
-/// (06.1.2 §2 AC3/AC5, §5): the object never became evidence. The column's CHECK only bounds the length
-/// (migration 0028: <c>char_length between 1 and 128</c>), so this type carries the vocabulary and is the SLI's
-/// <c>failure_code</c> dimension (06.1.2 §8). Every code is also a committed 200, never an error response. The
-/// <c>parse_*</c> codes are written later by the <c>artifact_parse</c> task (06.3.6 AC3), on an artifact that had
-/// become <c>ready</c>: the same column, the same 1-128 bound, no new status. That task also writes
-/// <see cref="TooLarge"/> there, when the stored object no longer fits the kind's cap, and — for a rejection the child
-/// reported itself — one of the profile's reason words (<c>ParsingFailureReason</c>: <c>dtd_prohibited</c>,
-/// <c>unsafe_entry_name</c>, <c>size_exceeded</c>, …), which is why the codes this type names are not the column's
-/// whole vocabulary.
-/// </summary>
-internal static class ArtifactFailureCode
-{
-    /// <summary>The store reported a length other than the declared one (T18's signed <c>Content-Length</c> is the first line of defence).</summary>
-    public const string SizeMismatch = "size_mismatch";
-
-    /// <summary>The store's SHA-256 does not match the declared checksum, or it records none (not verified, fail closed).</summary>
-    public const string ChecksumMismatch = "checksum_mismatch";
-
-    /// <summary>The declared media type is not one the kind policy accepts.</summary>
-    public const string MediaTypeMismatch = "media_type_mismatch";
-
-    /// <summary>
-    /// The object is larger than the kind policy's <c>max_bytes</c>. Written by <c>complete</c> when the stored object
-    /// exceeds the declared cap (06.1.2-T1) and by the <c>artifact_parse</c> task when the capped read refuses to
-    /// truncate it (06.3.6-T1.4): retrying cannot shrink the object, so that read is a verdict and no child runs.
-    /// </summary>
-    public const string TooLarge = "too_large";
-
-    /// <summary>
-    /// The artifact carried more report entries than the configured cap admits
-    /// (<c>ParsingFailure.CasesExceeded</c>): the report is a verdict, not a retry, because the document cannot
-    /// shrink itself.
-    /// </summary>
-    public const string CapExceeded = "cap_exceeded";
-
-    /// <summary>Neither the staging object nor a matching final object exists in the store (T86).</summary>
-    public const string ObjectMissing = "object_missing";
-
-    /// <summary>The upload was never completed inside the upload window; the orphan sweeper writes it.</summary>
-    public const string UploadExpired = "upload_expired";
-
-    /// <summary>
-    /// The masking scan found a secret and the project's kind policy rejects such an artifact (T57(b)): the row moves
-    /// <c>ready → pending_delete</c>, so it stops being evidence and the deletion job removes its object.
-    /// </summary>
-    public const string SecretRejected = "secret_rejected";
-
-    /// <summary>
-    /// The parse child died of its heap limit (06.3.6 AC3). The value is the one
-    /// <c>ParseRunRejection.Oom</c> maps a run to, so the vocabulary word exists once for the domain and once for the
-    /// mapping and a test pins the two together; the <c>artifact_parse</c> task writes it on a <c>ready</c> artifact.
-    /// </summary>
-    public const string ParseOom = "parse_oom";
-
-    /// <summary>The parse child exceeded its wall clock or its CPU limit (06.3.6 AC3, <c>ParseRunRejection.Timeout</c>).</summary>
-    public const string ParseTimeout = "parse_timeout";
-
-    /// <summary>
-    /// Every other failed parse — a non-zero or signal exit, output over a cap, a stdout stream that is not the child's
-    /// protocol (06.3.6 AC3, <c>ParseRunRejection.Crashed</c>) — and the code a child-reported rejection record earns
-    /// when its reason is not a code word (a value outside <c>^[a-z0-9_]{1,64}$</c>, D-S125-Q4): no text the parsed
-    /// document influenced may reach this column (00 §5.7 S3).
-    /// </summary>
-    public const string ParseCrashed = "parse_crashed";
-}
-
 /// <summary>
 /// The write-model row of <c>public.artifact</c> (migration 0028, 06.1.1-T1): one stored evidence artifact whose
 /// object key is minted only by the server. No property carries a <c>set</c> or <c>init</c> accessor (00 §5.5 C6),
@@ -237,15 +74,23 @@ internal sealed class Artifact
         DateTimeOffset createdAt = default,
         DateTimeOffset updatedAt = default,
         string? ownerCredentialId = null,
-        string? fileName = null)
+        string? fileName = null,
+        Guid? manualRunId = null,
+        Guid? manualRunCaseId = null)
     {
         var ensuredKind = ArtifactKind.Ensure(kind);
-        if (runId is null
-            && (executionKey is not null || attemptNo is not null || attemptId is not null
-                || ensuredKind is not (ArtifactKind.RequirementDocument or ArtifactKind.RequirementImage)))
+
+        // A run-less row is a requirement input or a manual result file, never both; a run-bound row is neither.
+        var ownerOk = runId is null
+            ? executionKey is null && attemptNo is null && attemptId is null
+                && (manualRunCaseId is null
+                    ? ArtifactKind.IsRequirement(ensuredKind)
+                    : ArtifactKind.IsManualEvidence(ensuredKind))
+            : manualRunCaseId is null;
+        if (!ownerOk || (manualRunId is null) != (manualRunCaseId is null))
         {
             throw new ArgumentException(
-                "a run-less artifact is a requirement input with no execution key, attempt number or attempt",
+                "a run-less artifact is a requirement input or a manual result file with no execution key, attempt number or attempt",
                 nameof(runId));
         }
 
@@ -271,7 +116,61 @@ internal sealed class Artifact
         UpdatedAt = updatedAt;
         OwnerCredentialId = ownerCredentialId;
         FileName = fileName;
+        ManualRunId = manualRunId;
+        ManualRunCaseId = manualRunCaseId;
     }
+
+    /// <summary>
+    /// A new manual result file row: a member's screenshot, video or trace for one run case of an open manual run.
+    /// It belongs to the project and to that run case, and to no CI run; the caller has resolved the kind policy
+    /// and minted the input-form object key.
+    /// </summary>
+    /// <param name="id">The artifact's own UUIDv7 id.</param>
+    /// <param name="orgId">The owning organization.</param>
+    /// <param name="projectId">The project of the run.</param>
+    /// <param name="manualRunId">The manual run the file belongs to.</param>
+    /// <param name="manualRunCaseId">The pinned case of that run.</param>
+    /// <param name="kind">One of <see cref="ArtifactKind.ManualEvidenceKinds"/>.</param>
+    /// <param name="objectKey">The server-chosen key.</param>
+    /// <param name="mediaType">The declared media type.</param>
+    /// <param name="declaredBytes">The declared size, compared at completion.</param>
+    /// <param name="checksum">The declared content address.</param>
+    /// <param name="sensitivity">The policy's default sensitivity for the kind.</param>
+    /// <param name="fileName">The cleaned file name, or null.</param>
+    /// <param name="ownerCredentialId">The upload's owner, <c>user:&lt;userId&gt;</c>.</param>
+    public static Artifact CreateManual(
+        Guid id,
+        Guid orgId,
+        Guid projectId,
+        Guid manualRunId,
+        Guid manualRunCaseId,
+        string kind,
+        string objectKey,
+        string mediaType,
+        long declaredBytes,
+        string checksum,
+        string sensitivity,
+        string? fileName,
+        string ownerCredentialId) =>
+        new(
+            id,
+            orgId,
+            projectId,
+            runId: null,
+            executionKey: null,
+            attemptNo: null,
+            kind,
+            objectKey,
+            mediaType,
+            checksum,
+            sensitivity,
+            bytes: declaredBytes,
+            scanState: ArtifactScanState.Pending,
+            state: ArtifactState.PendingUpload,
+            ownerCredentialId: ownerCredentialId,
+            fileName: fileName,
+            manualRunId: manualRunId,
+            manualRunCaseId: manualRunCaseId);
 
     /// <summary>
     /// A new requirement input row: a member's upload of a requirement document or image, belonging to a project
@@ -476,7 +375,9 @@ internal sealed class Artifact
         createdAt: CreatedAt,
         updatedAt: UpdatedAt,
         ownerCredentialId: OwnerCredentialId,
-        fileName: FileName);
+        fileName: FileName,
+        manualRunId: ManualRunId,
+        manualRunCaseId: ManualRunCaseId);
 
     /// <summary>UUIDv7 id (00 §7).</summary>
     public Guid Id { get; }
@@ -542,6 +443,12 @@ internal sealed class Artifact
     /// The cleaned file name of a requirement-input upload; null otherwise and when the request carried none.
     /// </summary>
     public string? FileName { get; }
+
+    /// <summary>The manual run a manual result file belongs to; null on every other row.</summary>
+    public Guid? ManualRunId { get; }
+
+    /// <summary>The pinned case of that manual run that owns the file; null on every other row.</summary>
+    public Guid? ManualRunCaseId { get; }
 
     /// <summary>Optimistic-concurrency token (00 §7); the trigger owns the increment.</summary>
     public int Version { get; }

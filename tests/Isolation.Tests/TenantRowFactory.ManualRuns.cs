@@ -11,6 +11,82 @@ internal sealed partial class TenantRowFactory
     // A fresh position per generated case: manual_run_case_position_key is unique per run.
     private int _manualRunCasePosition;
 
+    /// <summary>
+    /// <c>manual_result_artifact</c> (0179) takes only a ready file of the row's own run case: its BEFORE trigger
+    /// compares the artifact's project, run case, state and checksum. The row's generated artifact parent is a generic
+    /// pending run artifact, so the hook writes one ready manual file of the row's run case and the row names it.
+    /// </summary>
+    private async Task GiveManualResultArtifactItsFileAsync(
+        Guid org,
+        string table,
+        string? corruptedForeignKey,
+        Dictionary<string, object> values)
+    {
+        if (!string.Equals(table, "public.manual_result_artifact", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var sha256 = "sha256:" + new string('e', 64);
+        values["sha256"] = sha256;
+        var project = (Guid)values["project_id"];
+        var runCase = (Guid)values["manual_run_case_id"];
+        var run = (Guid)values["manual_run_id"];
+
+        // The corrupted run-case key names another org's run; the artifact must still belong to the row's own org's
+        // run case, whose run is the cached parent row's.
+        if (corruptedForeignKey is "manual_result_artifact_run_case_fk" or "manual_result_artifact_result_fk"
+            && _created.TryGetValue(("public.manual_run_case", org), out var cachedCase)
+            && cachedCase.Values.TryGetValue("id", out var cachedId) && cachedId is Guid id && id == runCase
+            && cachedCase.Values.TryGetValue("manual_run_id", out var cachedRun) && cachedRun is Guid runId)
+        {
+            run = runId;
+        }
+
+        var artifactId = Guid.CreateVersion7();
+        await _insert(
+            """
+            insert into public.artifact
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, kind, object_key, media_type, bytes,
+                 checksum, sensitivity, scan_state, state, file_name)
+            values (@id, @org_id, @project_id, @manual_run_id, @manual_run_case_id, 'screenshot',
+                'org/' || @org_id::text || '/project/' || @project_id::text || '/input/' || @id::text,
+                'image/png', 1, @checksum, 'normal', 'clean', 'ready', 'generated screenshot.png')
+            """,
+            [
+                ("id", artifactId),
+                ("org_id", org),
+                ("project_id", project),
+                ("manual_run_id", run),
+                ("manual_run_case_id", runCase),
+                ("checksum", sha256),
+            ]).ConfigureAwait(false);
+        values["artifact_id"] = artifactId;
+    }
+
+    /// <summary>
+    /// A manual result file (0179) has no run or attempt and an input-form key; the run-bound shape a generated
+    /// artifact has would be refused by artifact_run_scope_check before the run case key is asked.
+    /// </summary>
+    private static void ApplyManualArtifactShape(
+        string table,
+        string? corruptedForeignKey,
+        Dictionary<string, object> values)
+    {
+        if (!string.Equals(table, "public.artifact", StringComparison.Ordinal)
+            || !string.Equals(corruptedForeignKey, "artifact_manual_run_case_fk", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        values.Remove("run_id");
+        values.Remove("execution_key");
+        values.Remove("attempt_no");
+        values["kind"] = "screenshot";
+        values["object_key"] = $"org/{values[TenantFkScan.TenantColumn]}/project/{values["project_id"]}"
+            + $"/input/{values[TenantFkScan.TenantKeyColumn]}";
+    }
+
     private async Task GiveManualRunCaseItsVersionAsync(
         Guid org,
         string? corruptedForeignKey,

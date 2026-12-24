@@ -318,6 +318,68 @@ internal sealed class ArtifactMinter(
     }
 
     /// <summary>
+    /// Mints one manual result file for a run case of an open manual run: no CI run, execution key or attempt, and
+    /// the key in the same run-less form an input uses so the store's promotion and staging paths stay one pipeline.
+    /// The caller holds the run lock and has resolved the kind policy.
+    /// </summary>
+    /// <param name="orgId">The owning organization.</param>
+    /// <param name="projectId">The project of the run.</param>
+    /// <param name="manualRunId">The open manual run.</param>
+    /// <param name="manualRunCaseId">The run case the file belongs to.</param>
+    /// <param name="kind">One of <see cref="ArtifactKind.ManualEvidenceKinds"/>.</param>
+    /// <param name="mediaType">The declared, policy-accepted media type.</param>
+    /// <param name="declaredBytes">The declared size.</param>
+    /// <param name="checksum">The declared checksum.</param>
+    /// <param name="fileName">The cleaned file name, or null.</param>
+    /// <param name="owner">The member owner, <c>user:&lt;userId&gt;</c>.</param>
+    /// <param name="sensitivity">The sensitivity the kind policy resolved.</param>
+    /// <param name="cancellationToken">Cancels the insert.</param>
+    public async ValueTask<Result<ArtifactRecord>> MintManualAsync(
+        Guid orgId,
+        Guid projectId,
+        Guid manualRunId,
+        Guid manualRunCaseId,
+        string kind,
+        string mediaType,
+        long declaredBytes,
+        string checksum,
+        string? fileName,
+        string owner,
+        string sensitivity,
+        CancellationToken cancellationToken)
+    {
+        if (!ArtifactKind.IsManualEvidence(kind))
+        {
+            return Result.Failure<ArtifactRecord>(EvidenceErrors.KindUnknown);
+        }
+
+        var artifactId = Guid.CreateVersion7();
+        var objectKey = ArtifactKeyMinter.Input(orgId, projectId, artifactId);
+
+        await using var context = contexts.Create();
+        await context.Artifacts.AddAsync(
+            Artifact.CreateManual(
+                artifactId,
+                orgId,
+                projectId,
+                manualRunId,
+                manualRunCaseId,
+                kind,
+                objectKey,
+                mediaType,
+                declaredBytes,
+                checksum,
+                sensitivity,
+                fileName,
+                owner),
+            cancellationToken).ConfigureAwait(false);
+
+        await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload));
+    }
+
+    /// <summary>
     /// The refusal for a run this caller may not attach an artifact to, or null. Upload-url calls the two parts
     /// at its own points in its order (the policy answers sit between them); the minter applies both, so both
     /// paths refuse the same run states (kind policy and slot binding stay in the upload-url handler).

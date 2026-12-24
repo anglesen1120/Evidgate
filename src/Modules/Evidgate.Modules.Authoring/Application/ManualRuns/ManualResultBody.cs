@@ -10,7 +10,8 @@ namespace Evidgate.Modules.Authoring.Application.ManualRuns;
 /// <param name="RunCaseId">The pinned case of the run the result names.</param>
 /// <param name="Status"><c>passed</c>, <c>failed</c>, <c>blocked</c> or <c>skipped</c>.</param>
 /// <param name="Note">The NFC-composed note, or null when none was sent.</param>
-internal sealed record ManualResultRequest(Guid RunCaseId, string Status, string? Note);
+/// <param name="ArtifactIds">The distinct files to attach, or empty when none were sent.</param>
+internal sealed record ManualResultRequest(Guid RunCaseId, string Status, string? Note, IReadOnlyList<Guid> ArtifactIds);
 
 /// <summary>The member names and value rules of the result-append and release-bind bodies.</summary>
 internal static class ManualResultBody
@@ -19,7 +20,10 @@ internal static class ManualResultBody
     internal const int MaximumNoteCodePoints = 4000;
 
     /// <summary>The members <c>POST /v1/manual-runs/{r}/results</c> accepts; any other is refused.</summary>
-    internal static readonly string[] ResultMembers = ["run_case_id", "status", "note"];
+    internal static readonly string[] ResultMembers = ["run_case_id", "status", "note", "artifact_ids"];
+
+    /// <summary>The most files one result may attach.</summary>
+    internal const int MaximumArtifactIds = 10;
 
     /// <summary>The members <c>POST /v1/manual-runs/{r}/release</c> accepts; any other is refused.</summary>
     internal static readonly string[] ReleaseMembers = ["release_id"];
@@ -49,7 +53,62 @@ internal static class ManualResultBody
             return noteError;
         }
 
-        request = new ManualResultRequest(runCaseId, status, note);
+        if (OptionalArtifactIds(body, out var artifactIds) is { } idsError)
+        {
+            return idsError;
+        }
+
+        request = new ManualResultRequest(runCaseId, status, note, artifactIds);
+        return null;
+    }
+
+    /// <summary>
+    /// The optional files to attach: absent, null or empty is none, an array of up to 10 distinct uuids otherwise. Every
+    /// later check of whether a file may be linked answers one reason, so a bad shape is all this member refuses.
+    /// </summary>
+    /// <param name="body">The request body.</param>
+    /// <param name="artifactIds">The distinct ids, or empty.</param>
+    internal static Error? OptionalArtifactIds(JsonElement body, out Guid[] artifactIds)
+    {
+        artifactIds = [];
+
+        if (!body.TryGetProperty("artifact_ids", out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (value.ValueKind != JsonValueKind.Array)
+        {
+            return AuthoringErrors.Invalid("/artifact_ids", "invalid_type", "artifact_ids must be an array of uuids");
+        }
+
+        var count = value.GetArrayLength();
+        if (count > MaximumArtifactIds)
+        {
+            return AuthoringErrors.Invalid(
+                "/artifact_ids",
+                "out_of_range",
+                $"artifact_ids must hold at most {MaximumArtifactIds} distinct ids");
+        }
+
+        var seen = new HashSet<Guid>(count);
+        var list = new List<Guid>(count);
+        foreach (var item in value.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.String || !Guid.TryParse(item.GetString(), out var id))
+            {
+                return AuthoringErrors.Invalid("/artifact_ids", "invalid_value", "artifact_ids must hold uuids");
+            }
+
+            if (!seen.Add(id))
+            {
+                return AuthoringErrors.Invalid("/artifact_ids", "duplicate", "artifact_ids must be distinct");
+            }
+
+            list.Add(id);
+        }
+
+        artifactIds = [.. list];
         return null;
     }
 

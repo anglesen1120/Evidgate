@@ -73,14 +73,38 @@
       </p>
     }
 
-    @if (!view.result_source_available) {
-      <section class="coverage-results" aria-labelledby="requirement-coverage-results-title">
-        <h3 id="requirement-coverage-results-title" class="coverage-results-title">
-          {{ copy.resultsTitle }}
-        </h3>
-        <p>{{ copy.resultsBody }}</p>
-      </section>
-    }
+    <section class="coverage-results" aria-labelledby="requirement-coverage-results-title">
+      <h3 id="requirement-coverage-results-title" class="coverage-results-title">
+        {{ copy.resultsTitle }}
+      </h3>
+      @if (view.linked_case_count === 0) {
+        <p class="coverage-empty" data-coverage-no-results>{{ copy.resultsNoCases }}</p>
+      } @else {
+        <p class="coverage-note">{{ copy.resultsNote }}</p>
+        <dl class="coverage-summary" data-coverage-results>
+          <div class="coverage-item">
+            <dt>{{ copy.passed }}</dt>
+            <dd>{{ view.result_counts.passed }}</dd>
+          </div>
+          <div class="coverage-item">
+            <dt>{{ copy.failed }}</dt>
+            <dd>{{ view.result_counts.failed }}</dd>
+          </div>
+          <div class="coverage-item">
+            <dt>{{ copy.blocked }}</dt>
+            <dd>{{ view.result_counts.blocked }}</dd>
+          </div>
+          <div class="coverage-item">
+            <dt>{{ copy.skipped }}</dt>
+            <dd>{{ view.result_counts.skipped }}</dd>
+          </div>
+          <div class="coverage-item">
+            <dt>{{ copy.notExecuted }}</dt>
+            <dd>{{ view.result_counts.not_executed }}</dd>
+          </div>
+        </dl>
+      }
+    </section>
   </section>
 } @else {
   <app-request-state

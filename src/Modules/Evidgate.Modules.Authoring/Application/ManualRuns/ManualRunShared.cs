@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Application;
 
 namespace Evidgate.Modules.Authoring.Application.ManualRuns;
 
@@ -22,4 +23,11 @@ internal static class ManualRunErrors
 
     internal static Error ReleaseNotActive =>
         Error.Unprocessable(ApiErrorCode.ReleaseNotActive, "a draft release accepts no bind; activate it first");
+
+    /// <summary>
+    /// One 422 for every file that may not be linked: unknown, another run case, project or tenant, already used,
+    /// incomplete or rejected. The same answer for every cause, so no id can be probed.
+    /// </summary>
+    internal static Error ArtifactUnavailable =>
+        AuthoringErrors.Invalid("/artifact_ids", "artifact_unavailable", "a file named in artifact_ids cannot be attached to this result");
 }

@@ -9,7 +9,7 @@ namespace Tenancy.IntegrationTests;
 [Trait("Category", "Docker")]
 public sealed class RequirementCoverageTests
 {
-    private const string Unavailable = "unavailable";
+    private const string NotExecuted = "not_executed";
 
     private readonly PostgresTenancyFixture _fixture;
 
@@ -33,16 +33,18 @@ public sealed class RequirementCoverageTests
         first.LinkCount.ShouldBe(1);
         first.StaleLinkCount.ShouldBe(0);
         first.Cases.Select(c => c.Code).ShouldBe(["LINK-001", "LINK-002"]);
-        first.Cases.ShouldAllBe(c => c.LinkPath == "via_item" && c.ResultAvailability == Unavailable);
+        first.Cases.ShouldAllBe(c => c.LinkPath == "via_item" && c.ResultAvailability == NotExecuted && c.LatestResult == null);
         first.Cases[0].State.ShouldBe("approved");
         first.Cases[0].AutomatedCaseIds.AsEnumerable().ShouldBe([targets.AutomatedCase]);
         first.Cases[1].AutomatedCaseIds.ShouldBeEmpty();
-        first.ResultSourceAvailable.ShouldBeFalse();
+        first.ResultSourceAvailable.ShouldBeTrue();
+        first.ResultCounts.ShouldBe(new CoverageResultCounts(2, 0, 0, 0, 0, 2));
 
         second.LinkedCaseCount.ShouldBe(0);
         second.LinkCount.ShouldBe(0);
         second.Cases.ShouldBeEmpty();
         second.Targets.ShouldBeEmpty();
+        second.ResultCounts.ShouldBe(new CoverageResultCounts(0, 0, 0, 0, 0, 0));
     }
 
     [Fact]

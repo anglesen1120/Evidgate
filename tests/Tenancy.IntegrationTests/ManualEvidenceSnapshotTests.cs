@@ -16,10 +16,11 @@ public sealed class ManualEvidenceSnapshotTests
     private static readonly Guid RunCase = Guid.Parse("0192f0a0-0000-7000-8000-000000000013");
 
     // sha256 of:
-    // {"manual_run_id":"...0010","release_components_hash":null,"release_id":null,"results":[{"authoring_version_id":"...0012",
-    //  "executed_at":null,"manual_test_case_id":"...0011","result_id":null,"run_case_id":"...0013","status":null}]}
+    // {"canonical_version":2,"manual_run_id":"...0010","release_components_hash":null,"release_id":null,"results":[
+    //  {"authoring_version_id":"...0012","executed_at":null,"files":[],"manual_test_case_id":"...0011","result_id":null,
+    //   "run_case_id":"...0013","status":null}]}
     private const string Golden =
-        "sha256:9b6a8ee15353333b7b8ad8ad23d6d7ef43a61c6871f75659f4f1a8e5c991738e";
+        "sha256:36bff2bb122565b2c8d9395189f131b43ee95d3efbacef060f3b8ed8743cb8fb";
 
     private static ManualSnapshotRow Absent() => new(Case, Version, RunCase, null, null, null);
 
@@ -55,5 +56,34 @@ public sealed class ManualEvidenceSnapshotTests
             .ShouldNotBe(bound);
         ManualEvidenceSnapshot.ContentHash(Run, null, null, [new(Case, Version, RunCase, null, "passed", null)])
             .ShouldNotBe(unbound);
+    }
+
+    [Fact]
+    public void Hash_CoversFileIdsAndDigests_AndResultsJsonAlwaysNamesFiles()
+    {
+        var fileA = Guid.Parse("0192f0a0-0000-7000-8000-000000000031");
+        var fileB = Guid.Parse("0192f0a0-0000-7000-8000-000000000032");
+        var digestA = "sha256:" + new string('a', 64);
+        var digestB = "sha256:" + new string('b', 64);
+        var withFiles = new ManualSnapshotRow(
+            Case, Version, RunCase, Guid.Parse("0192f0a0-0000-7000-8000-000000000033"), "passed",
+            "2026-12-24T10:11:12.123456Z",
+            [new(fileA, digestA), new(fileB, digestB)]);
+        var reversed = withFiles with { Files = [new(fileB, digestB), new(fileA, digestA)] };
+
+        var none = ManualEvidenceSnapshot.ContentHash(Run, null, null, [Absent()]);
+        var hashed = ManualEvidenceSnapshot.ContentHash(Run, null, null, [withFiles]);
+        hashed.ShouldNotBe(none, "files change the frozen hash");
+        ManualEvidenceSnapshot.ContentHash(Run, null, null, [reversed]).ShouldBe(hashed, "file order is canonical");
+        ManualEvidenceSnapshot.ContentHash(
+                Run, null, null,
+                [withFiles with { Files = [new(fileA, digestA), new(fileB, $"sha256:{new string('c', 64)}")] }])
+            .ShouldNotBe(hashed, "a different digest changes the frozen hash");
+        ManualEvidenceSnapshot.ContentHash(
+                Run, null, null,
+                [withFiles with { Files = [new(Guid.Parse("0192f0a0-0000-7000-8000-000000000034"), digestA), new(fileB, digestB)] }])
+            .ShouldNotBe(hashed, "a different artifact id changes the frozen hash");
+        ManualEvidenceSnapshot.ResultsJson([withFiles]).ShouldContain("\"files\":[{\"artifact_id\":");
+        ManualEvidenceSnapshot.ResultsJson([Absent()]).ShouldContain("\"files\":[]");
     }
 }
