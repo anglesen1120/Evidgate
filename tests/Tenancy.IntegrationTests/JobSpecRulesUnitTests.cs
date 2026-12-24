@@ -102,7 +102,7 @@ public sealed class JobSpecRulesUnitTests
         var cases = new (JobSpec Spec, string Path)[]
         {
             (sample with { Engine = new JobSpecEngine("playwright", "latest", JobSpecSamples.EngineDigest) }, "/engine/version"),
-            (sample with { Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams(["tests/a.spec.ts;id"]))] }, "/execute/0/params/selectors/0"),
+            (sample with { Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams(["tests/a.spec.ts;id"]))] }, "/execute/0/params/*/0"), // the shared mapper masks names under params
             (sample with { ArtifactPolicy = sample.ArtifactPolicy with { DefaultSensitivity = "secret" } }, "/artifact_policy/default_sensitivity"),
         };
 
