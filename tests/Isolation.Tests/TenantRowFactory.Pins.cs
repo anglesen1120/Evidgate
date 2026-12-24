@@ -51,6 +51,36 @@ internal sealed partial class TenantRowFactory
         }
     }
 
+    // An incident is unique per run and execution key, and takes both from its attempt, so a second incident of one
+    // org needs a run, planned execution and attempt of its own.
+    private async Task<GeneratedRow> CreateIncidentOfAnotherRunAsync(Guid org, CancellationToken cancellationToken)
+    {
+        (string Table, Guid Org)[] lineage =
+            [("public.run", org), ("public.planned_execution", org), ("public.case_attempt", org)];
+        var cached = lineage.Where(_created.ContainsKey).Select(key => (Key: key, Row: _created[key])).ToArray();
+        foreach (var key in lineage)
+        {
+            _created.Remove(key);
+        }
+
+        try
+        {
+            return await CreateBesideCacheAsync("public.incident", org, cancellationToken);
+        }
+        finally
+        {
+            foreach (var key in lineage)
+            {
+                _created.Remove(key);
+            }
+
+            foreach (var (key, row) in cached)
+            {
+                _created[key] = row;
+            }
+        }
+    }
+
     // The pin tables hold one row per run (0145, 0163): a corrupt row whose run key is not the key under test needs a
     // run of its own, or it duplicates the valid row's (org_id, ai_run_id) key (23505) before its foreign key is
     // reached.
@@ -65,7 +95,7 @@ internal sealed partial class TenantRowFactory
         // row takes an incident of its own, or it answers 23505 before its foreign key.
         if (string.Equals(corruptedForeignKey, "incident_label_created_by_fk", StringComparison.Ordinal))
         {
-            var sibling = await CreateBesideCacheAsync("public.incident", org, cancellationToken);
+            var sibling = await CreateIncidentOfAnotherRunAsync(org, cancellationToken);
             values["incident_id"] = sibling.Values[TenantFkScan.TenantKeyColumn];
             return;
         }
