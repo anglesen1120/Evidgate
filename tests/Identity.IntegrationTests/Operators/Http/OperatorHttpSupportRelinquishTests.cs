@@ -168,13 +168,12 @@ public sealed class OperatorHttpSupportRelinquishTests(DatabaseFixture fixture)
             probe.Transaction = holding;
             probe.CommandText =
                 """
-                select count(*) from pg_catalog.pg_stat_activity a
-                  join pg_catalog.pg_locks l on l.pid = a.pid
-                 where a.datname = current_database()
-                   and a.query ilike '%support_grant_relinquish%'
-                   and a.state = 'active'
-                   and l.locktype = 'advisory' and not l.granted
+                select count(*) from pg_catalog.pg_locks l
+                 where l.locktype = 'advisory' and not l.granted and l.objsubid = 1
+                   and l.classid::int8 = ((pg_catalog.hashtext('audit:' || @org)::int8 >> 32) & 4294967295)
+                   and l.objid::int8 = (pg_catalog.hashtext('audit:' || @org)::int8 & 4294967295)
                 """;
+            probe.Parameters.AddWithValue("org", org.ToString("D"));
             blocked = (long)(await probe.ExecuteScalarAsync(Token))! > 0;
             if (!blocked)
             {
