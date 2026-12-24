@@ -55,7 +55,7 @@ public.gate_metric_snapshot platform # platform-scope gate metric snapshots (015
 public.platform_setting_revision platform # platform setting history (0162): no org_id and no table privilege for any runtime role; written only by the `evidgate.platform_setting_bootstrap|publish` definers (evidgate_operator_auth EXECUTE) and append-only
 public.platform_setting_current platform # the one current revision per settings group (0162): no org_id; moved only by the same definers, read by consumers through `evidgate.platform_setting_effective` (evidgate_app EXECUTE)
 public.platform_setting_notice platform # durable change notice written with each publish (0162): no org_id, no values; append-only
-public.usage_plan_revision platform # plan catalogue (0179): no org_id and no table privilege for any runtime role; written and read only by the `evidgate.usage_plan_publish|list|history|assign` definers, append-only
+public.usage_plan_revision platform # plan catalogue (0178): no org_id and no table privilege for any runtime role; written and read only by the `evidgate.usage_plan_publish|list|history|assign` definers, append-only
 public.platform_secret_version platform # versioned platform secrets (0162): no org_id; ciphertext only, no table privilege for any runtime role; staged by evidgate_operator_auth, read by evidgate_app and retired by evidgate_worker_sched through definers
 
 public.role            catalogue  # built-in rows have org_id NULL; a tenant-created role carries its own org

@@ -1,4 +1,4 @@
--- 0179_usage_plan.sql
+-- 0178_usage_plan.sql
 --
 -- A platform plan states two monthly ceilings: metered test results and AI credit. A published revision is
 -- immutable; an organization is bound to one exact revision by an append-only assignment that a staff
