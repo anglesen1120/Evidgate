@@ -60,7 +60,11 @@
   }
   @if (store().failure(); as failure) {
     @if (failure.message) {
-      <ops-banner [tone]="'destructive'" [heading]="failure.heading">
+      <ops-banner
+        [tone]="'destructive'"
+        [heading]="failure.heading ?? (failure.unconfirmed ? unconfirmedHeading : notSavedHeading)"
+        [takesFocus]="true"
+      >
         @if (context) {
           <p class="m-0 font-semibold">{{ context }}</p>
         }

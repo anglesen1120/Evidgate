@@ -13,12 +13,35 @@
         <app-form-error-summary [summaryId]="summaryId()" [feedback]="form().feedback" />
       }
       @for (row of form().fields; track row.item.name) {
-        @let source = sourceText(row.item.name);
+        @let source = row.item.kind === 'fixed' ? null : sourceText(row.item.name);
         @let described =
           (source ? row.feedback.id + '-source ' : '') + (row.feedback.describedBy() ?? '');
         <div class="grid gap-(--eg-space-3)">
-          <label hlmLabel [for]="row.feedback.id">{{ row.item.label }}</label>
-          @if (row.item.kind === 'choice' && row.item.choices().length > 0) {
+          @if (row.item.kind !== 'boolean' && row.item.kind !== 'fixed') {
+            <label hlmLabel [for]="row.feedback.id">{{ row.item.label }}</label>
+          }
+          @if (row.item.kind === 'fixed') {
+            <dl
+              class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-(--eg-space-5) text-sm wrap-anywhere"
+            >
+              <dt class="text-muted-foreground">{{ row.item.label }}</dt>
+              <dd class="m-0 font-semibold" [id]="row.feedback.id" tabindex="-1">
+                {{ row.item.shown }}
+              </dd>
+            </dl>
+          } @else if (row.item.kind === 'boolean') {
+            <div class="flex items-center gap-(--eg-space-3)">
+              <hlm-checkbox
+                [inputId]="row.feedback.id"
+                [checked]="store().draft()[row.item.name] === 'true'"
+                [disabled]="busy()"
+                [forceInvalid]="row.feedback.invalid()"
+                [aria-describedby]="described"
+                (checkedChange)="check(row.item.name, $event)"
+              />
+              <label class="min-w-0 text-sm" [for]="row.feedback.id">{{ row.item.label }}</label>
+            </div>
+          } @else if (row.item.kind === 'choice' && row.item.choices().length > 0) {
             <hlm-select
               [value]="store().draft()[row.item.name] || null"
               [itemToString]="row.choiceText"
@@ -109,9 +132,11 @@
   </div>
 </section>
 
-@if (store().group.secrets?.length) {
-  <ops-reauth-dialog [open]="store().reauth()" (closed)="closeReauth()" />
-}
+<ops-reauth-dialog
+  [open]="store().reauth()"
+  [kind]="wroteSecret() ? 'secret' : 'command'"
+  (closed)="closeReauth()"
+/>
 <ops-command-dialog
   [open]="asking() !== null"
   [title]="asking()?.title ?? ''"

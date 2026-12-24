@@ -19,6 +19,7 @@ import { HlmButton } from '@evidgate/ui/button';
 import { isApiRequestError } from '@web/core/http/api-error';
 import { targetBundlePath } from '@web/shared/i18n/locale-bundle-path';
 import { ThemeService } from '@web/shared/theme/theme.service';
+import { shortDateFormat } from '@web/shared/time/short-date-format';
 import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import { OperatorApi } from '../api/operator-api';
@@ -27,6 +28,7 @@ import { SignInAgainComponent } from '../session/sign-in-again.component';
 import { SessionStore } from '../session/session.store';
 import { ExpiringDialogComponent } from './expiring-dialog.component';
 import { NAV_ENTRIES } from './nav';
+import { shortOrgId, SupportAccess } from './support-access';
 
 @Component({
   selector: 'ops-shell',
@@ -51,6 +53,7 @@ export class ShellComponent {
   protected readonly theme = inject(ThemeService);
   protected readonly deadline = inject(SessionDeadline);
   private readonly locale = inject(LOCALE_ID);
+  private readonly support = inject(SupportAccess);
   private readonly menu = viewChild.required<ElementRef<HTMLDetailsElement>>('menu');
   protected readonly nav = NAV_ENTRIES;
   /** `unverified`: the request token was refused, which only a new sign-in replaces. */
@@ -68,6 +71,15 @@ export class ShellComponent {
       idle: this.clock(idleExpiresAt),
       end: this.clock(absoluteExpiresAt),
     };
+  });
+
+  /** Drawn only while a screen shows one organization's data. */
+  protected readonly access = computed(() => {
+    const shown = this.support.organization();
+    if (shown === null) return null;
+    const format = shortDateFormat(this.locale, true, 'medium');
+    const until = formatDate(shown.expiresAt, format, this.locale, 'UTC');
+    return $localize`:@@console.shell.support-access:Support access: organization ${shortOrgId(shown.orgId)}:org: until ${until}:until: UTC`;
   });
 
   /** The same screen in the other language bundle; `null` outside a localized build. */

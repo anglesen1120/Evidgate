@@ -2,6 +2,8 @@
 
 A plan states two monthly ceilings: metered test results (`results`) and AI credit (`ai_credit`, in micro-credit). No plan is seeded. An organization without an assignment keeps the limits it had before.
 
+In the operator console, **Plans and quotas** lists the catalog and each plan's revision history, publishes a revision or a new code, and assigns a plan to one organization. It reads an organization only after you choose it from your live `billing:write` grants; each read is recorded for the tenant. It does not request grants: file those through the API as below. If a command goes unanswered, read the values again before repeating it.
+
 All routes below are on the operator host, need a signed-in operator whose sign-in is at most 15 minutes old (listing plans and reading their revisions need only a session), and have no `/v1` alias.
 
 ## Publish a plan

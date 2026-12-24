@@ -1,0 +1,85 @@
+<section hlmCard class="gap-0 pb-0" aria-labelledby="plan-catalog-title">
+  <div hlmCardHeader class="border-b border-border">
+    <h2 hlmCardTitle id="plan-catalog-title" i18n="@@console.plans.catalog-title">Plan catalog</h2>
+  </div>
+
+  @if (rows().length === 0) {
+    <p hlmCardContent class="m-0 py-(--eg-space-5)" i18n="@@console.plans.catalog-empty">
+      No plan has been published.
+    </p>
+  } @else {
+    <div hlmTableContainer>
+      <table hlmTable class="w-full max-md:block">
+        <caption class="sr-only" i18n="@@console.plans.catalog-caption">
+          Plans with the limits of their newest revision
+        </caption>
+        <thead hlmTHead class="max-md:sr-only">
+          <tr hlmTr>
+            <th hlmTh scope="col" i18n="@@console.plans.column-plan">Plan</th>
+            <th hlmTh scope="col">{{ revisionColumn }}</th>
+            <th hlmTh scope="col">{{ resultsColumn }}</th>
+            <th hlmTh scope="col">{{ creditColumn }}</th>
+            <th hlmTh scope="col" class="text-end" i18n="@@console.history.column-actions">
+              Actions
+            </th>
+          </tr>
+        </thead>
+        <tbody hlmTBody class="max-md:block">
+          @for (row of rows(); track row.code) {
+            <tr hlmTr class="max-md:grid max-md:gap-(--eg-space-3) max-md:p-(--eg-space-5)">
+              <th
+                hlmTh
+                scope="row"
+                class="h-auto py-(--eg-space-3) text-foreground max-md:block max-md:p-0"
+              >
+                <code class="wrap-anywhere"
+                  ><bdi>{{ row.shownCode }}</bdi></code
+                >
+                <span class="block text-xs font-normal text-muted-foreground wrap-anywhere">{{
+                  row.label
+                }}</span>
+              </th>
+              <td hlmTd class="max-md:flex max-md:h-auto max-md:justify-between max-md:p-0">
+                <span class="md:hidden" aria-hidden="true">{{ revisionColumn }}</span>
+                <span class="tabular-nums">{{ row.revision }}</span>
+              </td>
+              <td
+                hlmTd
+                class="max-md:flex max-md:h-auto max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
+              >
+                <span class="md:hidden" aria-hidden="true">{{ resultsColumn }}</span>
+                <span class="tabular-nums wrap-anywhere">{{ row.results }}</span>
+              </td>
+              <td
+                hlmTd
+                class="max-md:flex max-md:h-auto max-md:justify-between max-md:gap-(--eg-space-4) max-md:p-0"
+              >
+                <span class="md:hidden" aria-hidden="true">{{ creditColumn }}</span>
+                <span class="tabular-nums wrap-anywhere">{{ row.aiCredit }}</span>
+              </td>
+              <td hlmTd class="text-end max-md:h-auto max-md:p-0 max-md:text-start">
+                <button
+                  type="button"
+                  hlmBtn
+                  [variant]="'outline'"
+                  [size]="'sm'"
+                  class="short-action"
+                  [attr.aria-label]="historyLabel(row.shownCode)"
+                  [attr.aria-expanded]="history.code() === row.code"
+                  (click)="openHistory(row.code, $event)"
+                  i18n="@@console.plans.history"
+                >
+                  History
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (history.code() !== null) {
+  <ops-plan-history (closed)="closeHistory()" />
+}

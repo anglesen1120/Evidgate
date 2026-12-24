@@ -1,0 +1,94 @@
+<section hlmCard aria-labelledby="mail-test-title">
+  <div hlmCardHeader class="border-b border-border">
+    <h3 hlmCardTitle id="mail-test-title" i18n="@@console.mail-test.title">Send a test message</h3>
+  </div>
+  <div hlmCardContent class="grid justify-items-start gap-(--eg-space-4)">
+    <p class="m-0 text-sm" i18n="@@console.mail-test.about">
+      Sends the fixed test message to the operations mailbox set by the deployment. The recipient is
+      not shown or editable here. It is sent with the published settings, not with unsaved values.
+    </p>
+    @if (store.problem(); as problem) {
+      <ops-banner
+        class="justify-self-stretch"
+        [tone]="'destructive'"
+        [heading]="problem.heading"
+        [takesFocus]="problem.takesFocus"
+      >
+        <p class="m-0">{{ problem.message }}</p>
+        @if (problem.requestId) {
+          <p class="m-0 text-xs">
+            <span i18n="@@console.revision.request">Request id</span>
+            <code class="ms-(--eg-space-2)">{{ problem.requestId }}</code>
+          </p>
+        }
+        @if (problem.signInAgain) {
+          <ops-sign-in-again />
+        }
+      </ops-banner>
+    }
+    @if (outcome(); as outcome) {
+      <ops-banner
+        #result
+        class="justify-self-stretch"
+        [tone]="outcome.tone"
+        [announce]="'status'"
+        [heading]="outcome.heading"
+        [takesFocus]="true"
+      >
+        <p class="m-0">{{ outcome.body }}</p>
+        @if (outcome.code) {
+          <p class="m-0 text-xs">
+            <span i18n="@@console.mail-test.code">Code</span>
+            <code class="ms-(--eg-space-2)">{{ outcome.code }}</code>
+          </p>
+        }
+        @if (outdated()) {
+          <p class="m-0 text-xs" i18n="@@console.mail-test.outdated">
+            This result is for an earlier revision of the mail settings.
+          </p>
+        }
+        @if (store.test()?.state === 'queued') {
+          <button
+            type="button"
+            hlmBtn
+            [variant]="'outline'"
+            [attr.aria-busy]="store.checking()"
+            [attr.aria-disabled]="store.checking()"
+            (click)="check()"
+          >
+            @if (store.stopped()) {
+              <span i18n="@@console.mail-test.check-now">Check now</span>
+            } @else {
+              <span i18n="@@console.mail-test.check">Check status</span>
+            }
+          </button>
+        }
+      </ops-banner>
+    }
+    <button
+      #trigger
+      type="button"
+      hlmBtn
+      [variant]="'outline'"
+      [disabled]="!configured()"
+      [attr.aria-busy]="store.busy()"
+      [attr.aria-disabled]="unavailable()"
+      [attr.aria-describedby]="configured() ? null : 'mail-test-unconfigured'"
+      (click)="send()"
+      i18n="@@console.mail-test.send"
+    >
+      Send test message
+    </button>
+    @if (!configured()) {
+      <p
+        id="mail-test-unconfigured"
+        class="m-0 text-xs text-muted-foreground"
+        i18n="@@console.mail-test.unconfigured"
+      >
+        Configure mail before sending a test.
+      </p>
+    }
+  </div>
+</section>
+
+<ops-reauth-dialog [open]="store.reauth()" [kind]="'command'" (closed)="closeReauth()" />

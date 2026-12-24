@@ -49,7 +49,12 @@ export class BannerComponent {
 
   constructor() {
     afterNextRender(() => {
-      if (this.takesFocus()) this.title()?.nativeElement.focus();
+      if (this.takesFocus()) this.focusHeading();
     });
+  }
+
+  /** For a banner that stays on screen while what it says changes under the operator's click. */
+  focusHeading(): void {
+    this.title()?.nativeElement.focus();
   }
 }
