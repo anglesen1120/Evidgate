@@ -201,7 +201,7 @@ does not run the tests twice. If nothing was recorded yet, the tests run for tha
 | `script_line_endings` | A listed script differs only by CRLF line endings. | Add the `.gitattributes` line above and check the file out again. |
 | `script_missing` | A listed script file is not there. | Pull again. |
 | `script_unlisted` | A file carries a script marker and is not in the list (`scripts verify`, `--scripts`). | Move a draft elsewhere or pull the approved script. Delete the file of a script that is no longer approved. |
-| `script_unreadable` | The script directory or a file in it cannot be read. | Check the permissions of the directory and its files. |
+| `script_unreadable` | The script directory, or a script file not in the list, cannot be read. | Check the permissions of the directory and its files. |
 | `script_list_invalid` | `evidgate-scripts.json` is missing or damaged. | Delete it and pull again. |
 | `script_limit` | More than 200 scripts. | Use `--script`, or narrow the selection. |
 | `script_download_invalid` | A downloaded script failed its checks; nothing was written. | Pull again; report it if it repeats. |

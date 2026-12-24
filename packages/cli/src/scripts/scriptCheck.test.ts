@@ -78,16 +78,19 @@ describe('checkScriptsDir', () => {
     expect(await checkScriptsDir(dir)).toHaveLength(1);
   });
 
-  it('names an unreadable unlisted file without printing its directory', async () => {
-    const locked = join(dir, 'locked.spec.ts');
-    await writeFile(locked, scriptText(other));
-    await chmod(locked, 0o000);
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'names an unreadable unlisted file without printing its directory',
+    async () => {
+      const locked = join(dir, 'locked.spec.ts');
+      await writeFile(locked, scriptText(other));
+      await chmod(locked, 0o000);
 
-    const error = await refusal(dir);
+      const error = await refusal(dir);
 
-    expect(error.code).toBe('script_unreadable');
-    expect(error.message).toBe('locked.spec.ts cannot be read');
-  });
+      expect(error.code).toBe('script_unreadable');
+      expect(error.message).toBe('locked.spec.ts cannot be read');
+    },
+  );
 
   it('refuses a directory with no list', async () => {
     const empty = await mkdtemp(join(tmpdir(), 'evidgate-script-check-empty-'));
