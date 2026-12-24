@@ -13,7 +13,8 @@ internal sealed class IncidentContextStore(ITenantDb db, ITenantScopeAccessor sc
                attempt_id as "AttemptId",
                case_revision_id as "CaseRevisionId",
                execution_key as "ExecutionKey",
-               content_hash as "ContentHash"
+               content_hash as "ContentHash",
+               case_id as "CaseId"
           from public.incident
          where org_id = @org_id
            and project_id = @project_id
@@ -39,11 +40,60 @@ internal sealed class IncidentContextStore(ITenantDb db, ITenantScopeAccessor sc
                trace_artifact_id = @trace_artifact_id::uuid,
                content_hash = @content_hash::text,
                redaction_report_hash = @redaction_report_hash::text,
-               context_missing = @context_missing::jsonb
+               context_missing = @context_missing::jsonb,
+               fingerprint = @fingerprint::text,
+               fingerprint_version = @fingerprint_version::text
          where org_id = @org_id
            and id = @incident_id
            and content_hash is null
         """;
+
+    internal const string LockUnfingerprinted = """
+        select id as "Id",
+               case_id as "CaseId",
+               error_class as "ErrorClass",
+               locator_strategy as "LocatorStrategy",
+               old_locator as "OldLocator",
+               old_locator_name as "OldLocatorName",
+               locator_action as "LocatorAction",
+               error_text as "ErrorText"
+          from public.incident
+         where org_id = @org_id
+           and content_hash is not null
+           and fingerprint_version is null
+         order by id
+         limit @limit
+           for update skip locked
+        """;
+
+    private const string UpdateFingerprints = """
+        update public.incident as i
+           set fingerprint = f.fingerprint,
+               fingerprint_version = f.version
+          from jsonb_to_recordset(@rows::jsonb) as f(id uuid, fingerprint text, version text)
+         where i.org_id = @org_id
+           and i.id = f.id
+           and i.fingerprint_version is null
+        """;
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<IncidentUnfingerprinted>> LockUnfingerprintedAsync(
+        int limit, CancellationToken cancellationToken) =>
+        db.QueryAsync<IncidentUnfingerprinted>(
+            LockUnfingerprinted, new { org_id = scopes.Require().OrgId, limit }, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<int> WriteFingerprintsAsync(
+        IReadOnlyList<(Guid IncidentId, IncidentFingerprint Fingerprint)> fingerprints,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fingerprints);
+        // One jsonb document, since the tenant data path binds no array parameters.
+        var rows = JsonSerializer.Serialize(fingerprints.Select(row =>
+            new { id = row.IncidentId, fingerprint = row.Fingerprint.Value, version = row.Fingerprint.Version }));
+        return db.ExecuteAsync(
+            UpdateFingerprints, new { org_id = scopes.Require().OrgId, rows }, cancellationToken);
+    }
 
     /// <inheritdoc />
     public Task<IncidentContextTarget?> LockAsync(
@@ -84,6 +134,8 @@ internal sealed class IncidentContextStore(ITenantDb db, ITenantScopeAccessor sc
                 content_hash = write.ContentHash,
                 redaction_report_hash = write.RedactionReportHash,
                 context_missing = JsonSerializer.Serialize(write.ContextMissing),
+                fingerprint = write.Fingerprint.Value,
+                fingerprint_version = write.Fingerprint.Version,
             },
             cancellationToken);
     }

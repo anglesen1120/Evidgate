@@ -15,12 +15,14 @@ internal static class IncidentContextBuilder
         IncidentContextTarget target,
         IncidentAttemptFacts facts,
         IReadOnlyList<AttemptArtifact> artifacts,
-        IRedactionPipeline redaction)
+        IRedactionPipeline redaction,
+        IncidentFingerprintRegistry fingerprints)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(facts);
         ArgumentNullException.ThrowIfNull(artifacts);
         ArgumentNullException.ThrowIfNull(redaction);
+        ArgumentNullException.ThrowIfNull(fingerprints);
 
         var codes = new List<string>();
         var report = new IncidentRedactionReport();
@@ -49,12 +51,17 @@ internal static class IncidentContextBuilder
             errorText, truncated ?? false, errorClass, locator, linked, target.CaseRevisionId,
             facts.SuiteRevisionId, facts.EnvironmentRevisionId));
 
+        // Computed from the values about to be stored, so a backfill of this row gives the same hash.
+        var fingerprint = fingerprints.Compute(new IncidentFingerprintInput(
+            target.CaseId, errorClass, storedLocator?.Strategy, storedLocator?.Value, storedLocator?.Name,
+            storedLocator?.Action, errorText));
+
         return new IncidentContextWrite(
             errorText, truncated, errorClass,
             storedLocator?.Strategy, storedLocator?.Value, storedLocator?.Name, storedLocator?.Action,
             facts.SuiteRevisionId, facts.EnvironmentRevisionId,
             selection.Dom?.Id, selection.A11y?.Id, selection.Trace?.Id,
-            contentHash, report.Hash(), missing);
+            contentHash, report.Hash(), missing, fingerprint);
     }
 
     private static (string? Text, bool? Truncated, string? FirstLine) BuildError(

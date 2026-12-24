@@ -51,6 +51,8 @@ internal static class HealingModule
         services.TryAddScoped<RecordIncidentsForEvidenceRevisionHandler>();
         services.TryAddScoped<CaptureIncidentContextHandler>();
         services.TryAddScoped<IIncidentContextStore, IncidentContextStore>();
+        services.TryAddSingleton(IncidentFingerprintRegistry.Default);
+        services.AddIncidentFingerprintBackfill();
         services.TryAddScoped<HealingSwitchStore>();
         services.TryAddScoped<IncidentReadStore>();
         services.TryAddScoped<HealingOptInStore>();
