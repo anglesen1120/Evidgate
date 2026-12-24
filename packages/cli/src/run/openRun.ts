@@ -2,6 +2,8 @@
 // written before the create request, so a crash anywhere later reaches the same run again.
 import { randomBytes } from 'node:crypto';
 
+import type { CreateRunRequest, ScriptRevisionPin } from '@evidgate/sdk';
+
 import { getToken } from '../auth/getToken.js';
 import { fetchExecutionPlan, planManifest } from '../commands/manifestsBuild.js';
 import { uploadManifest } from '../commands/manifestsUpload.js';
@@ -11,6 +13,7 @@ import { CliError } from '../errors.js';
 
 import { buildChildEnv } from './childEnv.js';
 import { locatePlaywright } from './playwrightLocate.js';
+import { pinRunScripts, samePins } from './runPins.js';
 import { selectionDigest, writePointer } from './runPointer.js';
 import { localManifestRefusal, selectTests } from './selection.js';
 
@@ -30,12 +33,20 @@ export interface RunJob {
   readonly directory: string;
 }
 
+/** A pointer this invocation declared before any create: it carries the delivery members. */
+type PinnedPointer = RunPointer & {
+  readonly origin: 'local';
+  readonly pins: readonly ScriptRevisionPin[];
+};
+
 export type CreatedPointer = RunPointer & { readonly runId: string };
 
 export interface OpenedRun {
   readonly pointer: CreatedPointer;
   readonly install: PlaywrightInstall;
   readonly selection: Selection;
+  /** The approved script pins the create request carried. */
+  readonly pins: readonly ScriptRevisionPin[];
   /** The run already existed: an earlier invocation started it. */
   readonly resumed: boolean;
 }
@@ -58,7 +69,12 @@ export function childSettings(job: RunJob): {
 }
 
 /** Builds and uploads the manifest of exactly the selected tests. */
-async function declare(job: RunJob, selection: Selection, token: string): Promise<RunPointer> {
+async function declare(
+  job: RunJob,
+  selection: Selection,
+  token: string,
+  pins: readonly ScriptRevisionPin[],
+): Promise<PinnedPointer> {
   const { config, deps } = job.context;
   const plan = await fetchExecutionPlan(config, token, job.args.suiteRevision, deps);
   let manifest: { text: string; executions: number };
@@ -77,6 +93,17 @@ async function declare(job: RunJob, selection: Selection, token: string): Promis
     planned: plan.members.length,
     selection: selectionDigest(job.args, job.cwd),
     disabledKinds: [],
+    origin: 'local',
+    pins,
+  };
+}
+
+/** The create body; member order matches the one `runs create` sends. */
+function createBody(pointer: PinnedPointer): CreateRunRequest {
+  return {
+    manifest_id: pointer.manifestId,
+    origin: pointer.origin,
+    ...(pointer.pins.length === 0 ? {} : { script_revisions: [...pointer.pins] }),
   };
 }
 
@@ -91,9 +118,9 @@ function disabledKinds(data: unknown, runId: string): readonly string[] {
 }
 
 /** Creates the run, or replays the create of an unfinished one and gets the same run. */
-async function create(job: RunJob, pointer: RunPointer, token: string): Promise<CreatedPointer> {
+async function create(job: RunJob, pointer: PinnedPointer, token: string): Promise<CreatedPointer> {
   const { config, deps } = job.context;
-  const body = { manifest_id: pointer.manifestId };
+  const body = createBody(pointer);
   const key = pointer.idempotencyKey;
   const created = await requestRun(config, token, body, key, deps, 'run_not_created');
   const foreign = pointer.runId !== undefined && pointer.runId !== created.runId;
@@ -121,19 +148,25 @@ export async function openRun(job: RunJob, previous: RunPointer | undefined): Pr
     env: childEnv,
     errorOutput: (text) => io.stderr(text),
   });
+  const pins = await pinRunScripts(selection.files, selection.rootDir, (text) => io.stderr(text));
   const { token } = await getToken(config, deps);
-  const declared = await declare(job, selection, token);
-  const same = previous?.manifestHash === declared.manifestHash;
+  const declared = await declare(job, selection, token, pins);
+  // A pointer of an older CLI that recorded no pins is never replayed with the new body.
+  const sameDelivery = previous?.origin === 'local' && samePins(previous.pins, pins);
+  const same = previous?.manifestHash === declared.manifestHash && sameDelivery;
   if (!same && previous?.runId !== undefined) {
     io.stderr(
       `evidgate: warning: the selection changed, so the unfinished run ${previous.runId} is ` +
         'left for the server deadline to close\n',
     );
   }
-  const pending =
-    same && previous !== undefined ? { ...previous, selection: declared.selection } : declared;
+  // A legacy pointer never resumes a create, so the key is never reused with the new body.
+  const pending: PinnedPointer =
+    same && previous !== undefined
+      ? { ...previous, selection: declared.selection, origin: declared.origin, pins: declared.pins }
+      : declared;
   await writePointer(job.directory, pending);
   const pointer = await create(job, pending, token);
   await writePointer(job.directory, pointer);
-  return { pointer, install, selection, resumed: same };
+  return { pointer, install, selection, pins, resumed: same };
 }

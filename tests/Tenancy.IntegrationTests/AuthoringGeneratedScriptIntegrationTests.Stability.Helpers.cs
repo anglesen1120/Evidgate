@@ -77,9 +77,14 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
     }
 
     internal static async Task<StabilityScript> ApproveStabilityScriptAsync(
-        World world, StabilityEnv env, string suffix, string locatorName = "Save")
+        World world,
+        StabilityEnv env,
+        string suffix,
+        string locatorName = "Save",
+        string environmentRevision = EnvironmentRevision)
     {
-        var registered = await RegisterBoundScriptAsync(world, env.ManualCaseId, "stab-" + suffix, locatorName);
+        var registered = await RegisterBoundScriptAsync(
+            world, env.ManualCaseId, "stab-" + suffix, locatorName, environmentRevision);
         var answer = await ApproveAsync(world, registered.ScriptId, registered.ContentHash);
         answer.Status.ShouldBe(System.Net.HttpStatusCode.Created, answer.ErrorMessage);
         return new StabilityScript(

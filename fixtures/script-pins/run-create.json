@@ -1,0 +1,10 @@
+{
+  "manifest_id": "11111111-1111-4111-8111-111111111111",
+  "origin": "ci",
+  "script_revisions": [
+    {
+      "script_id": "22222222-2222-4222-8222-222222222222",
+      "content_hash": "sha256:c0d54ede2f60223c5918f7a02cc42d30073ea587e5259f9955edfefaaae9efd2"
+    }
+  ]
+}

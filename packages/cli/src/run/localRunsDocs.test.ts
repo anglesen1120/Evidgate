@@ -68,7 +68,8 @@ describe.each(languages)('%s', (name) => {
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) {
       const [, verb = '', ...words] = line.split(' ');
-      const command = commandRegistry[verb];
+      // Commands are one or two words (`run`, `scripts pull`).
+      const command = commandRegistry[`${verb} ${words[0] ?? ''}`] ?? commandRegistry[verb];
       expect(command, line).toBeDefined();
       const unknown = words
         .filter((word) => word.startsWith('--'))
