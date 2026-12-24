@@ -81,6 +81,9 @@ internal sealed record TrackerWriteTarget(TrackerProvider Provider, TrackerConne
 /// <summary>The write grant of one connection: the only statements that turn issue creation on or off.</summary>
 internal interface ITrackerWriteStore
 {
+    /// <summary>Locks one consent row; take it before the connection.</summary>
+    Task LockWriteConsentAsync(Guid consentId, CancellationToken ct);
+
     /// <summary>Locks the non-disconnected connection row, or answers null.</summary>
     Task<TrackerWriteTarget?> LockForWriteAsync(Guid projectId, Guid connectionId, CancellationToken ct);
 

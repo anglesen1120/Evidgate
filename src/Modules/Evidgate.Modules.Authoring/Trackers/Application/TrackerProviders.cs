@@ -46,12 +46,11 @@ internal static class TrackerProviders
         _ => throw new ArgumentOutOfRangeException(nameof(state)),
     };
 
-    /// <summary>The scopes requested from <paramref name="provider"/>, space separated.</summary>
     internal const string JiraWriteScope = "read:jira-work write:jira-work offline_access";
 
     internal const string LinearWriteScope = "read issues:create";
 
-    /// <summary>The space-separated scopes of one grant; the write grant is asked only by the write consent.</summary>
+    /// <summary>The scopes requested from <paramref name="provider"/>, space separated; write only by the write consent.</summary>
     /// <param name="provider">The tracker.</param>
     /// <param name="write">True for the grant that may create issues.</param>
     internal static string Scope(TrackerProvider provider, bool write = false) => provider == TrackerProvider.JiraCloud

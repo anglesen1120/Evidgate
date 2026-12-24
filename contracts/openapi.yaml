@@ -5254,7 +5254,7 @@ paths:
         a repeated or concurrent call, with any key, answers that filing and creates nothing more. A lost answer, a
         timeout or a server error leaves it `unknown`; calling again only looks the issue up and never sends it
         again. A filing whose link failed is completed by calling again. Refusals of the preview apply and reach no
-        tracker. A user may start at most 30 filings an hour (429 with `Retry-After`).
+        tracker. A user may start at most 30 filings, and retry existing ones 30 times, an hour (429 with `Retry-After`).
       x-permission: tracker:create_issue
       x-version: v1
       parameters:

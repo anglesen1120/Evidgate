@@ -71,7 +71,6 @@ internal static class TrackerIssueRefusals
     internal const string TokenUnavailable = "token_unavailable";
     internal const string PreviewChanged = "preview_changed";
     internal const string SourceNotFailed = "source_not_failed";
-    internal const string RateLimited = "rate_limited";
 }
 
 /// <summary>One stored filing.</summary>

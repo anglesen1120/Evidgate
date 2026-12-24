@@ -55,6 +55,11 @@ internal sealed class TrackerFilingService(
 
             operationId = reserved.Value.OperationId!.Value;
         }
+        else if (await RetryOverBudgetAsync(command.ProjectId, operationId.Value, budget, cancellationToken)
+            .ConfigureAwait(false) is { } over)
+        {
+            return over;
+        }
 
         var error = await AdvanceAsync(command.ProjectId, operationId.Value, cancellationToken).ConfigureAwait(false);
         if (error is not null)
@@ -79,6 +84,22 @@ internal sealed class TrackerFilingService(
             Result.Failure<TrackerIssueOperation>(new Error(
                 ApiErrorCode.Unavailable, "the service cannot answer right now; retry shortly", 503, Retryable: true)),
             1);
+
+    // A repeat that would look the issue up or link it spends the tracker's quota, so it is bounded too.
+    private async Task<TrackerFilingOutcome?> RetryOverBudgetAsync(
+        Guid projectId, Guid operationId, ITrackerFilingBudget budget, CancellationToken cancellationToken)
+    {
+        var view = await ReadAsync(projectId, operationId, cancellationToken).ConfigureAwait(false);
+        if (!view.IsSuccess || !view.Value.CanWrite
+            || view.Value.Operation.StateAt(clock.GetUtcNow()) is not (TrackerIssueStates.Unknown
+                or TrackerIssueStates.Created or TrackerIssueStates.LinkFailed))
+        {
+            return null;
+        }
+
+        var taken = await budget.AcquireRetryAsync(principals.Current!.UserId!.Value, cancellationToken).ConfigureAwait(false);
+        return taken is { Allowed: true } ? null : OverBudget(taken);
+    }
 
     private async Task<Error?> AdvanceAsync(Guid projectId, Guid operationId, CancellationToken cancellationToken)
     {

@@ -1458,7 +1458,7 @@ export const previewTrackerIssue = <ThrowOnError extends boolean = false>(option
 /**
  * File one bug from a failed result (13.10.4)
  *
- * `tracker:create_issue` and the read right of the source; signed-in members only. `content_hash` names the previewed bytes, and a difference is 409 `tracker_preview_changed`. A connection and source hold one filing: a repeated or concurrent call, with any key, answers that filing and creates nothing more. A lost answer, a timeout or a server error leaves it `unknown`; calling again only looks the issue up and never sends it again. A filing whose link failed is completed by calling again. Refusals of the preview apply and reach no tracker. A user may start at most 30 filings an hour (429 with `Retry-After`).
+ * `tracker:create_issue` and the read right of the source; signed-in members only. `content_hash` names the previewed bytes, and a difference is 409 `tracker_preview_changed`. A connection and source hold one filing: a repeated or concurrent call, with any key, answers that filing and creates nothing more. A lost answer, a timeout or a server error leaves it `unknown`; calling again only looks the issue up and never sends it again. A filing whose link failed is completed by calling again. Refusals of the preview apply and reach no tracker. A user may start at most 30 filings, and retry existing ones 30 times, an hour (429 with `Retry-After`).
  */
 export const createTrackerIssue = <ThrowOnError extends boolean = false>(options: Options<CreateTrackerIssueData, ThrowOnError>): RequestResult<CreateTrackerIssueResponses, CreateTrackerIssueErrors, ThrowOnError> => (options.client ?? client).post<CreateTrackerIssueResponses, CreateTrackerIssueErrors, ThrowOnError>({
     security: [{

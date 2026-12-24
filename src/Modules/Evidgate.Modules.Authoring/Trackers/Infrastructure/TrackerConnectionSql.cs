@@ -255,10 +255,14 @@ internal static class TrackerConnectionSql
            and refresh_claim_id = @claim_id
         """;
 
-    /// <summary>
-    /// Cancels every consent of the project and provider that has not completed: an unspent, unexpired one is spent
-    /// and cancelled, and one already taken (an exchange in flight) is cancelled so its completion is refused.
-    /// </summary>
+    internal const string LockWriteConsent = """
+        select id
+          from public.tracker_oauth_state
+         where org_id = @org_id
+           and id = @id
+           for no key update
+        """;
+
     internal const string LockForWrite = """
         select provider, state, upstream_resource_id
           from public.tracker_connection
@@ -331,6 +335,10 @@ internal static class TrackerConnectionSql
            and (consumed_at is not null or expires_at > @now)
         """;
 
+    /// <summary>
+    /// Cancels every consent of the project and provider that has not completed: an unspent, unexpired one is spent
+    /// and cancelled, and one already taken (an exchange in flight) is cancelled so its completion is refused.
+    /// </summary>
     internal const string CancelOpenConsents = """
         update public.tracker_oauth_state
            set consumed_at = coalesce(consumed_at, @now),

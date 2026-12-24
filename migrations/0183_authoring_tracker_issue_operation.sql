@@ -157,7 +157,7 @@ create table if not exists public.tracker_issue_operation (
   constraint tracker_issue_operation_refusal_check check (
     refusal_reason is null
     or refusal_reason in ('provider_refused', 'write_disabled', 'token_unavailable', 'preview_changed',
-                          'source_not_failed', 'rate_limited')),
+                          'source_not_failed')),
   constraint tracker_issue_operation_refused_check check ((state = 'refused') = (refusal_reason is not null)),
   constraint tracker_issue_operation_created_check check (
     (state in ('created', 'linked', 'link_failed'))
@@ -185,6 +185,12 @@ create unique index if not exists tracker_issue_operation_attempt_source_uq
 -- The lookups the composite keys need when those rows are purged, and the sync's "did we file this item" probe.
 create index if not exists tracker_issue_operation_connection_idx
   on public.tracker_issue_operation (org_id, project_id, connection_id);
+create index if not exists tracker_issue_operation_manual_result_idx
+  on public.tracker_issue_operation (org_id, project_id, manual_result_id)
+  where manual_result_id is not null;
+create index if not exists tracker_issue_operation_attempt_idx
+  on public.tracker_issue_operation (org_id, run_id, execution_key, attempt_no)
+  where run_id is not null;
 create index if not exists tracker_issue_operation_item_idx
   on public.tracker_issue_operation (org_id, project_id, tracker_item_id)
   where tracker_item_id is not null;

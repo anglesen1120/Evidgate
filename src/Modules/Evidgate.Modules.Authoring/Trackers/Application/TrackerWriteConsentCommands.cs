@@ -13,6 +13,7 @@ using Evidgate.Modules.Authoring.Application;
 using Evidgate.Modules.Authoring.Application.Commands;
 using Evidgate.Modules.Authoring.Contracts;
 using Mediator;
+using Microsoft.AspNetCore.Http;
 
 namespace Evidgate.Modules.Authoring.Trackers.Application;
 
@@ -177,6 +178,8 @@ internal sealed class EnableTrackerWriteCommandHandler(
             return Result.Failure<TrackerConnectionDto>(missing);
         }
 
+        // Consent before connection, the order a withdrawal and a disconnect lock in.
+        await store.LockWriteConsentAsync(consent.ConsentId, cancellationToken).ConfigureAwait(false);
         var target = await store.LockForWriteAsync(consent.ProjectId, connectionId, cancellationToken).ConfigureAwait(false);
         if (target is null || target.Provider != consent.Provider)
         {
@@ -241,6 +244,6 @@ internal sealed class WithdrawTrackerWriteCommandHandler(
             .ConfigureAwait(false);
         audit.Describe(TrackerWriteAudit.Of(
             command.ProjectId, connection.Id, connection.Provider, withdrawn ? "write_withdrawn" : "unchanged"));
-        return Result.Success();
+        return Result.Success(StatusCodes.Status204NoContent);
     }
 }

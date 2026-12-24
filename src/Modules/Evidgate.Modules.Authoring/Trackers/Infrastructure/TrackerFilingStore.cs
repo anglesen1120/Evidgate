@@ -131,7 +131,8 @@ internal sealed class TrackerFilingStore(ITenantDb db, ITenantScopeAccessor scop
                 provider_id = issue.ProviderId,
                 provider_key = issue.Key,
                 kind = "bug",
-                title = issue.Title,
+                // The marker lookup answers the provider's text, which may have been edited past the column's bound.
+                title = TrackerImportText.Normalize(issue.Title, 200) is { Length: > 0 } title ? title : null,
                 url = issue.Url,
                 is_open = true,
                 content_hash = locked.ContentHash,

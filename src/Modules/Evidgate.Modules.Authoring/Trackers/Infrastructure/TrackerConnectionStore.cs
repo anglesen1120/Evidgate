@@ -205,6 +205,13 @@ internal sealed class TrackerConnectionStore(
     }
 
     /// <inheritdoc />
+    public async Task LockWriteConsentAsync(Guid consentId, CancellationToken ct) =>
+        await db.ScalarAsync<Guid?>(
+            TrackerConnectionSql.LockWriteConsent,
+            new { org_id = scopes.Require().OrgId, id = consentId },
+            ct).ConfigureAwait(false);
+
+    /// <inheritdoc />
     public async Task<TrackerWriteTarget?> LockForWriteAsync(Guid projectId, Guid connectionId, CancellationToken ct)
     {
         var row = await db.QuerySingleOrDefaultAsync<TrackerWriteTargetRow>(

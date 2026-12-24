@@ -115,15 +115,22 @@ internal sealed class TrackerIssueContent(SecretRedactor redactor)
         return builder.ToString().Normalize(NormalizationForm.FormC).Trim();
     }
 
+    // The ellipsis counts towards the bound: the stored item and the provider both cap the title.
     private static string Cap(string text, int max)
     {
         var count = 0;
         var index = 0;
+        var cut = 0;
         foreach (var rune in text.EnumerateRunes())
         {
             if (++count > max)
             {
-                return text[..index].TrimEnd() + "…";
+                return text[..cut].TrimEnd() + "…";
+            }
+
+            if (count < max)
+            {
+                cut = index + rune.Utf16SequenceLength;
             }
 
             index += rune.Utf16SequenceLength;

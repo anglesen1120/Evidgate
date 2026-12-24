@@ -375,8 +375,14 @@ internal sealed class MoveTrackerFilingCommandHandler(ITrackerFilingStore filing
         ArgumentNullException.ThrowIfNull(command);
 
         var operation = await filings.LockAsync(command.ProjectId, command.OperationId, cancellationToken).ConfigureAwait(false);
+
+        // A proven refusal outranks the time bound: another caller may have stored `unknown` while the provider answered.
+        var from = command.To == TrackerIssueStates.Refused && command.Dispatched == true
+            && operation?.State == TrackerIssueStates.Unknown
+                ? TrackerIssueStates.Unknown
+                : command.From;
         if (operation is null
-            || operation.State != command.From
+            || operation.State != from
             || (command.Dispatched is { } dispatched && dispatched != operation.DispatchedAt is not null))
         {
             audit.Suppress();
@@ -384,7 +390,7 @@ internal sealed class MoveTrackerFilingCommandHandler(ITrackerFilingStore filing
         }
 
         await filings
-            .SetStateAsync(command.ProjectId, command.OperationId, command.From, command.To, command.Reason, cancellationToken)
+            .SetStateAsync(command.ProjectId, command.OperationId, from, command.To, command.Reason, cancellationToken)
             .ConfigureAwait(false);
         audit.Describe(TrackerFilingAudit.Of(operation, command.Reason ?? command.To));
         return Result.Success();

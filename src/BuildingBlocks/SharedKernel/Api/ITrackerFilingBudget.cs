@@ -10,4 +10,7 @@ public interface ITrackerFilingBudget
 {
     /// <summary>Takes one filing; null when the counter cannot be read, which admits nothing.</summary>
     ValueTask<TrackerFilingBudgetDecision?> AcquireAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Takes one retry of an existing filing, counted apart from new filings.</summary>
+    ValueTask<TrackerFilingBudgetDecision?> AcquireRetryAsync(Guid userId, CancellationToken cancellationToken);
 }

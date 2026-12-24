@@ -7,14 +7,21 @@ namespace Evidgate.Modules.Identity.Ci;
 // The shared PostgreSQL window, so the bound holds across replicas.
 internal sealed class TrackerFilingBudget(ExchangeRateLimiter limiter) : ITrackerFilingBudget
 {
-    public async ValueTask<TrackerFilingBudgetDecision?> AcquireAsync(Guid userId, CancellationToken cancellationToken)
+    public ValueTask<TrackerFilingBudgetDecision?> AcquireAsync(Guid userId, CancellationToken cancellationToken) =>
+        TakeAsync("user", userId, cancellationToken);
+
+    public ValueTask<TrackerFilingBudgetDecision?> AcquireRetryAsync(Guid userId, CancellationToken cancellationToken) =>
+        TakeAsync("retry", userId, cancellationToken);
+
+    private async ValueTask<TrackerFilingBudgetDecision?> TakeAsync(
+        string partition, Guid userId, CancellationToken cancellationToken)
     {
         try
         {
             var decision = await limiter
                 .AcquireAsync(
                     RateSurface.TrackerFiling,
-                    string.Create(CultureInfo.InvariantCulture, $"user:{userId:D}"),
+                    string.Create(CultureInfo.InvariantCulture, $"{partition}:{userId:D}"),
                     cost: 1,
                     cancellationToken)
                 .ConfigureAwait(false);

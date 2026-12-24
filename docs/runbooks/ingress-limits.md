@@ -32,7 +32,7 @@ Fixed windows. A refusal is 429 `rate_limited`, marked retryable, with `Retry-Af
 | `anonymous` | the OpenAPI document | client address | 600 per 60 s |
 | `auth_failure` | requests to signed-in routes whose token or session cookie is judged and refused (401), and a 403 or 404 answered to a valid API token | client address | 600 per 60 s |
 
-Sign-in, account link, invitation, CI token exchange, shared report, tracker bug filing (30 per user per hour), development session and operator sign-in keep their own budgets in PostgreSQL (`EVIDGATE__IDENTITY__RATELIMITS__*`), shared by all Api instances. The per-project ingest quota is unchanged. Health and metrics routes are never limited. Operator routes keep their own rules.
+Sign-in, account link, invitation, CI token exchange, shared report, tracker bug filing (30 new filings and 30 retries per user per hour), development session and operator sign-in keep their own budgets in PostgreSQL (`EVIDGATE__IDENTITY__RATELIMITS__*`), shared by all Api instances. The per-project ingest quota is unchanged. Health and metrics routes are never limited. Operator routes keep their own rules.
 
 The `org_read` default against real use: the web app's busiest reads are status polls (generation run, report job, tracker sync, run cancel), one `GET` every 2 s, so about 30 per minute per open screen plus about 10 per page load. 100 people of one organization polling at once use about 3000 per minute, half the default.
 
