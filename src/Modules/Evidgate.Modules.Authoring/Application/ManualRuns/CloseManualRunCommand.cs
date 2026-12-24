@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
@@ -130,7 +131,14 @@ internal sealed class CloseManualRunCommandHandler(
             ManualRunCloseSql.ReadSnapshot,
             new { org_id = orgId, project_id = locked.ProjectId, run_id = runId },
             cancellationToken).ConfigureAwait(false))
-            .Select(r => new ManualSnapshotRow(r.ManualTestCaseId, r.AuthoringVersionId, r.RunCaseId, r.ResultId, r.Status, r.ExecutedAt))
+            .Select(r => new ManualSnapshotRow(
+                r.ManualTestCaseId,
+                r.AuthoringVersionId,
+                r.RunCaseId,
+                r.ResultId,
+                r.Status,
+                r.ExecutedAt,
+                ParseFiles(r.Files)))
             .ToList();
 
         var revisionId = Guid.CreateVersion7();
@@ -147,6 +155,7 @@ internal sealed class CloseManualRunCommandHandler(
                 release_components_hash = componentsHash,
                 results = ManualEvidenceSnapshot.ResultsJson(rows),
                 content_hash = contentHash,
+                canonical_version = ManualEvidenceSnapshot.CanonicalVersion,
             },
             cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("the evidence revision insert returned no row");
@@ -181,6 +190,17 @@ internal sealed class CloseManualRunCommandHandler(
             contentHash,
             rows.Count,
             rows.Count(r => r.ResultId is null)));
+    }
+
+    // The file aggregate of the snapshot row is a json array of {artifact_id, sha256}.
+    private static List<ManualSnapshotFile> ParseFiles(string filesJson)
+    {
+        using var document = JsonDocument.Parse(filesJson);
+        return document.RootElement.EnumerateArray()
+            .Select(e => new ManualSnapshotFile(
+                e.GetProperty("artifact_id").GetGuid(),
+                e.GetProperty("sha256").GetString()!))
+            .ToList();
     }
 
     // Ids only: the revision holds results and no note, tester or build label reaches the trail.

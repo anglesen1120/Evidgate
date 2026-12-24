@@ -237,7 +237,7 @@ public sealed partial class ManualRunCloseTests
                 (id, org_id, project_id, manual_run_id, release_id, release_components_hash, results, content_hash)
             select gen_random_uuid(), r.org_id, r.project_id, r.id, r.release_id,
                    case when r.release_id is null then null else 'sha256:' || repeat('d', 64) end,
-                   '[{"manual_test_case_id":"018f0000-0000-7000-8000-000000000001","authoring_version_id":"018f0000-0000-7000-8000-000000000002","run_case_id":"018f0000-0000-7000-8000-000000000003","result_id":null,"status":null,"executed_at":null}]'::jsonb,
+                   '[{"manual_test_case_id":"018f0000-0000-7000-8000-000000000001","authoring_version_id":"018f0000-0000-7000-8000-000000000002","run_case_id":"018f0000-0000-7000-8000-000000000003","result_id":null,"status":null,"executed_at":null,"files":[]}]'::jsonb,
                    'sha256:' || repeat('c', 64)
               from public.manual_run r
              where r.id = '{{runId:D}}'

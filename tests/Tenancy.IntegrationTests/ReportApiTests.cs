@@ -57,9 +57,10 @@ public sealed class ReportApiTests(PostgresTenancyFixture fixture)
         await using var world = await StartAsync(fixture);
         var seed = await SeedAsync(world);
         var foreign = await SeedAsync(world, world.OtherProject);
-        var before = await Scalar<long>(world, "select count(*) from public.outbox");
+        var before = await Scalar<long>(world, $"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}'");
 
-        await Refused(world, Body(seed.Node, scope: "manual_run"), "/scope_kind", "unsupported_scope");
+        await Refused(world, new { scope_kind = "manual_run", selected_ids = new[] { seed.Node, Guid.CreateVersion7() }, sections = OneSection, language = "vi" }, "/selected_ids", "out_of_range");
+        await Refused(world, Body(seed.Node, scope: "manual_run"), "/selected_ids", "unknown_selection");
         await Refused(world, Body(seed.Node, scope: "release"), "/scope_kind", "unsupported_scope");
         await Refused(world, Body(seed.Node, sections: ["execution"]), "/sections/0", "unsupported_section");
         await Refused(world, Body(seed.Node, sections: [TestReportSectionBuilder.Id, "execution"]), "/sections/1", "unsupported_section");
@@ -68,7 +69,7 @@ public sealed class ReportApiTests(PostgresTenancyFixture fixture)
         await Refused(world, Body(seed.Node, scope: "requirements"), "/selected_ids", "unknown_selection");
         await Refused(world, new { scope_kind = "feature_nodes", selected_ids = Array.Empty<Guid>(), sections = OneSection, language = "vi" }, "/selected_ids", "out_of_range");
 
-        (await Scalar<long>(world, "select count(*) from public.outbox")).ShouldBe(before);
+        (await Scalar<long>(world, $"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}'")).ShouldBe(before);
     }
 
     [Fact]

@@ -107,10 +107,11 @@ internal sealed class ManualRunWorld : IAsyncDisposable
     internal static async Task<ManualRunWorld> StartAsync(
         PostgresTenancyFixture fixture,
         TenancyHostPool hosts,
-        Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? services = null)
+        Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? services = null,
+        IReadOnlyDictionary<string, string?>? configuration = null)
     {
         var database = await fixture.SharedDatabaseAsync();
-        var api = hosts.RealResolver(database, services: services);
+        var api = hosts.RealResolver(database, configuration, services);
         var client = api.CreateClient();
         var ids = Seeded.Create();
         await fixture.ExecuteAsync(database, ids.Sql(Unique.Slug("run")));

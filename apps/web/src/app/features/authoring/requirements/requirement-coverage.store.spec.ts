@@ -26,9 +26,16 @@ function caseRow(code: string): RequirementCoverageCaseDto {
     checklist_item_id: 'item-1',
     link_path: 'via_item',
     automated_case_ids: [],
-    result_availability: 'unavailable',
+    result_availability: 'not_executed',
+    latest_result: null,
   };
 }
+
+const RECORDED = {
+  result_availability: 'recorded',
+  latest_result: { status: 'failed', executed_at: '2026-12-20T09:30:00Z', manual_run_id: 'run-1' },
+} as const;
+const COUNTS = { total: 2, passed: 0, failed: 1, blocked: 0, skipped: 0, not_executed: 1 };
 
 function coverage(extra: Partial<RequirementCoverageResponse> = {}): RequirementCoverageResponse {
   return {
@@ -40,7 +47,8 @@ function coverage(extra: Partial<RequirementCoverageResponse> = {}): Requirement
     link_count: 2,
     stale_link_count: 1,
     reviewed_stale_link_count: 0,
-    result_source_available: false,
+    result_source_available: true,
+    result_counts: COUNTS,
     targets: [
       {
         link_id: 'l1',
@@ -156,23 +164,38 @@ describe('RequirementCoverageStore', () => {
     expect(store.refused()).toBe(false);
   });
 
-  it('refuses a response that claims a test result source', async () => {
-    getRequirementCoverage.mockResolvedValue(coverage({ result_source_available: true }));
+  it('accepts recorded and not executed cases from closed manual runs', async () => {
+    getRequirementCoverage.mockResolvedValue(
+      coverage({ cases: [{ ...caseRow('TC-1'), ...RECORDED }, caseRow('TC-2')] }),
+    );
+    const { store } = await mount();
+    expect(store.refused()).toBe(false);
+    expect(store.view()?.result_counts).toEqual(COUNTS);
+    expect(store.cases()).toHaveLength(2);
+  });
+
+  const unknownCase = (extra: object) => ({ cases: [{ ...caseRow('TC-9'), ...extra }] });
+  it.each<[string, object]>([
+    ['no result source', { result_source_available: false }],
+    ['missing counts', { result_counts: undefined }],
+    ['a missing count', { result_counts: { ...COUNTS, blocked: undefined } }],
+    ['a count that is not a number', { result_counts: { ...COUNTS, passed: '1' } }],
+    ['an unknown availability', unknownCase({ result_availability: 'unavailable' })],
+    ['a recorded case without a result', unknownCase({ result_availability: 'recorded' })],
+    ['a not executed case with a result', unknownCase({ latest_result: RECORDED.latest_result })],
+    [
+      'an unknown status',
+      unknownCase({ ...RECORDED, latest_result: { ...RECORDED.latest_result, status: 'flaky' } }),
+    ],
+  ])('refuses the whole response with %s', async (_, extra) => {
+    getRequirementCoverage.mockResolvedValue({ ...coverage(), ...extra });
     const { store } = await mount();
     expect(store.refused()).toBe(true);
     expect(store.view()).toBeUndefined();
     expect(store.cases()).toEqual([]);
+    expect(store.readStale()).toBe(false);
     expect(store.status()).toBe('error');
     expect(store.error()?.code).toBe(COVERAGE_UNKNOWN_RESULT);
-  });
-
-  it('refuses a case whose result is anything but unavailable', async () => {
-    const unknown = { ...caseRow('TC-9'), result_availability: 'passed' };
-    getRequirementCoverage.mockResolvedValue({ ...coverage(), cases: [caseRow('TC-1'), unknown] });
-    const { store } = await mount();
-    expect(store.refused()).toBe(true);
-    expect(store.view()).toBeUndefined();
-    expect(store.readStale()).toBe(false);
   });
 
   it('keeps the last accepted coverage when a refresh fails, and says it may be stale', async () => {

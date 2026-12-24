@@ -52,7 +52,7 @@ internal static class ReportScopeKinds
     internal static bool IsKnown(string kind) => kind is FeatureNodes or Requirements or ManualRun or Release;
 
     /// <summary>True for a kind whose source tables exist, so a snapshot can be built from it.</summary>
-    internal static bool IsSupported(string kind) => kind is FeatureNodes or Requirements;
+    internal static bool IsSupported(string kind) => kind is FeatureNodes or Requirements or ManualRun;
 }
 
 /// <summary>A validated create request.</summary>

@@ -25,8 +25,8 @@ internal sealed record GetRequirementCoverageQuery(
     Error? RequestError = null) : IQuery<Result<RequirementCoverageResponse>>;
 
 /// <summary>
-/// Handler of <see cref="GetRequirementCoverageQuery"/>. The answer never carries a result figure while no result
-/// source exists: <c>result_source_available</c> is false and every case says <c>unavailable</c>.
+/// Handler of <see cref="GetRequirementCoverageQuery"/>. Results come from closed manual runs only: every linked live
+/// case has a latest result or says <c>not_executed</c>, and <c>result_counts</c> covers every page.
 /// </summary>
 /// <param name="db">The tenant-scoped Dapper seam.</param>
 /// <param name="scopes">The open tenant scope.</param>
@@ -90,6 +90,13 @@ internal sealed class GetRequirementCoverageQueryHandler(
         value.StaleLinkCount,
         value.ReviewedStaleLinkCount,
         value.ResultSourceAvailable,
+        new ManualOutcomeCountsDto(
+            value.ResultCounts.Total,
+            value.ResultCounts.Passed,
+            value.ResultCounts.Failed,
+            value.ResultCounts.Blocked,
+            value.ResultCounts.Skipped,
+            value.ResultCounts.NotExecuted),
         [.. value.Targets.Select(target => new RequirementCoverageTargetDto(
             target.LinkId,
             target.VersionId,
@@ -110,6 +117,12 @@ internal sealed class GetRequirementCoverageQueryHandler(
             item.ChecklistItemId,
             item.LinkPath,
             item.AutomatedCaseIds,
-            item.ResultAvailability))],
+            item.ResultAvailability,
+            item.LatestResult is null
+                ? null
+                : new RequirementCoverageResultDto(
+                    item.LatestResult.Status,
+                    item.LatestResult.ExecutedAt,
+                    item.LatestResult.ManualRunId)))],
         value.NextCode);
 }

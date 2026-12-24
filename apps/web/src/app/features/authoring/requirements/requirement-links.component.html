@@ -276,8 +276,8 @@
   <span>{{ automatedText(row.automated_case_ids) }}</span>
 </ng-template>
 
-<ng-template #caseResultCell>
-  <span>{{ copy.resultUnavailable }}</span>
+<ng-template #caseResultCell let-row>
+  <app-status-pill data-case-result [tone]="caseResult(row).tone" [label]="caseResult(row).label" />
 </ng-template>
 
 <ng-template #caseActionsCell let-row>
@@ -332,7 +332,13 @@
           }
         </dd>
         <dt>{{ copy.colResult }}</dt>
-        <dd>{{ copy.resultUnavailable }}</dd>
+        <dd>
+          <app-status-pill
+            data-case-result
+            [tone]="caseResult(item).tone"
+            [label]="caseResult(item).label"
+          />
+        </dd>
       </dl>
       <footer hlmDialogFooter>
         <button

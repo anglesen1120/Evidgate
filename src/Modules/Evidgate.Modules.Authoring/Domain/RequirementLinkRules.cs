@@ -12,11 +12,11 @@ internal static class RequirementLinkRules
     /// <summary>The case is linked directly and through its item; it still counts once.</summary>
     internal const string PathBoth = "both";
 
-    /// <summary>
-    /// The answer for the latest manual result of a case. No result store exists yet, so the view says so out loud:
-    /// a missing figure must never read as "no failures".
-    /// </summary>
-    internal const string ResultUnavailable = "unavailable";
+    /// <summary>A closed manual run holds a result for the case; its latest result is given alongside.</summary>
+    internal const string ResultRecorded = "recorded";
+
+    /// <summary>No closed run holds a result for the case, so it counts as not executed, never as passed or skipped.</summary>
+    internal const string ResultNotExecuted = "not_executed";
 
     /// <summary>The pin matches the requirement's head version.</summary>
     internal const string StateCurrent = "current";

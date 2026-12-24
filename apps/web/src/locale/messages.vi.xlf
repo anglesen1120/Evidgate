@@ -7344,19 +7344,67 @@
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.coverage.results-title" datatype="html">
-        <source>Results not available</source>
-        <target>Chưa khả dụng kết quả</target>
+        <source>Manual run results</source>
+        <target>Kết quả chạy thủ công</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
           <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.coverage.results-body" datatype="html">
-        <source>A manual-result source is not available for this view.</source>
-        <target>Chưa có nguồn kết quả thủ công cho chế độ xem này.</target>
+<trans-unit id="authoring.requirements.coverage.results-note" datatype="html">
+        <source>These are the latest results from closed manual runs, not a release decision.</source>
+        <target>Đây là kết quả mới nhất từ các lượt chạy thủ công đã đóng, không phải quyết định phát hành.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.coverage.results-no-cases" datatype="html">
+        <source>No linked manual cases, so there are no results.</source>
+        <target>Chưa liên kết ca kiểm thử thủ công nào nên không có kết quả.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.coverage.results-passed" datatype="html">
+        <source>Passed</source>
+        <target>Đạt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.coverage.results-failed" datatype="html">
+        <source>Failed</source>
+        <target>Không đạt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.coverage.results-blocked" datatype="html">
+        <source>Blocked</source>
+        <target>Bị chặn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.coverage.results-skipped" datatype="html">
+        <source>Skipped</source>
+        <target>Đã bỏ qua</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+<trans-unit id="authoring.requirements.coverage.results-not-executed" datatype="html">
+        <source>Not executed</source>
+        <target>Chưa thực hiện</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.coverage.item-only-one" datatype="html">
@@ -8541,14 +8589,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
           <context context-type="linenumber">40</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="authoring.requirements.links.result-unavailable" datatype="html">
-        <source>Results not available</source>
-        <target>Chưa khả dụng kết quả</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
-          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.links.approval-draft" datatype="html">
