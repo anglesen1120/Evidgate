@@ -36,6 +36,8 @@ internal enum RateSurface
 
     /// <summary>E-mail sign-in link verifications, counted per client address.</summary>
     MagicLinkVerify,
+
+    TrackerFiling,
 }
 
 /// <summary>One throttle decision; <see cref="RetryAfterSeconds"/> is 0 when admitted and at least 1 when refused.</summary>
@@ -141,6 +143,7 @@ internal sealed class ExchangeRateLimiter(NpgsqlDataSource dataSource, IOptions<
         RateSurface.ReportShare => "report_share",
         RateSurface.MagicLinkRequest => "magic_link_request",
         RateSurface.MagicLinkVerify => "magic_link_verify",
+        RateSurface.TrackerFiling => "tracker_filing",
         _ => throw new ArgumentOutOfRangeException(nameof(surface)),
     };
 }

@@ -1,3 +1,4 @@
+using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.Persistence.PlatformSettings;
 using Evidgate.BuildingBlocks.Persistence.Secrets;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
@@ -312,6 +313,7 @@ internal static class IdentityModule
         services.TryAddSingleton<IShareTokens, ShareTokens>();
         services.TryAddSingleton<CiProducerTokens>();
         services.TryAddSingleton<ExchangeRateLimiter>();
+        services.TryAddSingleton<ITrackerFilingBudget, TrackerFilingBudget>();
         services.TryAddSingleton<ICiResolver, NpgsqlCiResolver>();
         // `ci_producer` bearer tokens authenticate service callers for the tenant routes.
         services.AddSingleton<ICallerAuthenticator, CiProducerAuthenticator>();

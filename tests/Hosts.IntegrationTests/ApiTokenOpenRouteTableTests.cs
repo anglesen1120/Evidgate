@@ -47,6 +47,7 @@ public sealed class ApiTokenOpenRouteTableTests
         "GET /v1/projects/{p}/authoring/intakes/{i}",
         "GET /v1/projects/{p}/generated-scripts/{s}/content",
         "GET /v1/projects/{p}/testability",
+        "GET /v1/projects/{p}/tracker/issues/{operationId}",
     ];
 
     /// <summary>Every served <c>/v1</c> route a verified token may read with its own org/project.</summary>

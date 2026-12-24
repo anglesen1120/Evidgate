@@ -295,12 +295,13 @@ public sealed partial class RunDecisionApiTests
     }
 
     /// <summary>
-    /// The captured statements minus the tenant-scope setup, which every request emits, and the settings refresh,
-    /// which a background service runs on its own clock and can land inside any request's window.
+    /// The captured statements minus the tenant-scope setup, which every request emits, and the settings refresh and
+    /// its listen, which a background service runs on its own clock and can land inside any request's window.
     /// </summary>
     private static List<string> WorkStatements(IReadOnlyList<string> statements) =>
         [.. statements.Where(statement => !statement.Contains("set_config", StringComparison.Ordinal)
-            && !statement.Contains("platform_setting_effective", StringComparison.Ordinal))];
+            && !statement.Contains("platform_setting_effective", StringComparison.Ordinal)
+            && statement != "listen evidgate_platform_setting")];
 
     /// <summary>The captured statements as one line, for a failure message.</summary>
     private static string Join(IEnumerable<string> statements) => string.Join(" | ", statements);

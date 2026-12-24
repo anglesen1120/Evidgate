@@ -80,11 +80,14 @@ public sealed class CompositeFkTests : HarnessTest
     /// The 0157 guard creates an imported identity <c>unmapped</c> and decision_check keeps <c>case_id</c>
     /// null until a person decides, so the corrupt <c>case_id</c> answers 23514 before the foreign key;
     /// the owning module's schema tests exercise that key.
+    /// The 0183 guard starts a tracker filing reserved with no tracker item, so a corrupt <c>tracker_item_id</c> answers
+    /// 23514 before the foreign key; the filing's own tests drive the item through the store.
     /// </summary>
     private static readonly HashSet<(string Table, string Constraint)> InsertGuardedNotGeneratable =
         [("public.authoring_generation", "authoring_generation_ai_run_fk"),
          ("public.authoring_generation", "authoring_generation_accepted_by_fk"),
-         ("public.case_import_identity", "case_import_identity_case_fk")];
+         ("public.case_import_identity", "case_import_identity_case_fk"),
+         ("public.tracker_issue_operation", "tracker_issue_operation_item_fk")];
 
     /// <summary>
     /// A composite key whose corrupt row the BEFORE row trigger refuses with 23514 before the foreign key is reached:
@@ -302,6 +305,9 @@ public sealed class CompositeFkTests : HarnessTest
                 [corrupted, "generated_script_manual_case_fk"],
             ("public.generated_script_step", "generated_script_step_project_fk") =>
                 [corrupted, "generated_script_step_script_fk"],
+            // A filing shares its project id with the connection and the manual result it names.
+            ("public.tracker_issue_operation", "tracker_issue_operation_project_fk") =>
+                [corrupted, "tracker_issue_operation_connection_fk", "tracker_issue_operation_manual_result_fk"],
             _ => [corrupted],
         };
 

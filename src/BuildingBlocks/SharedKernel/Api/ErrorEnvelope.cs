@@ -101,6 +101,24 @@ public static class ApiErrorCode
     /// <summary>409: the stored tracker credential is expired, revoked or unusable; the project must reconnect the tracker.</summary>
     public const string TrackerReauthRequired = "tracker_reauth_required";
 
+    /// <summary>409: issue creation is not enabled on this tracker connection.</summary>
+    public const string TrackerWriteDisabled = "tracker_write_disabled";
+
+    /// <summary>409: the connection's stored selection does not name exactly one Jira project or Linear team.</summary>
+    public const string TrackerTargetMissing = "tracker_target_missing";
+
+    /// <summary>422: the named result or attempt did not fail.</summary>
+    public const string TrackerSourceNotFailed = "tracker_source_not_failed";
+
+    /// <summary>422: a newer result of the same case replaced the named one.</summary>
+    public const string TrackerSourceSuperseded = "tracker_source_superseded";
+
+    /// <summary>409: what would be sent no longer matches the previewed bytes.</summary>
+    public const string TrackerPreviewChanged = "tracker_preview_changed";
+
+    /// <summary>422: a text of the result looks like it holds a secret, so it cannot leave.</summary>
+    public const string TrackerContentRefused = "tracker_content_refused";
+
     /// <summary>429: a burst limit was hit; always with <c>Retry-After</c> (00 §9.2).</summary>
     public const string RateLimited = "rate_limited";
 

@@ -344,6 +344,7 @@ public sealed class SeedMatrixTests : CatalogueTestBase
         holders["authoring:read"].ShouldBe(["qa_engineer", "release_approver", "tenant_admin", "test_maintainer", "viewer"]);
         holders["authoring:write"].ShouldBe(["qa_engineer", "tenant_admin", "test_maintainer"]);
         holders["authoring:generate"].ShouldBe(["qa_engineer", "tenant_admin", "test_maintainer"]);
+        holders["tracker:create_issue"].ShouldBe(["qa_engineer", "tenant_admin", "test_maintainer"]);
         holders["script:generate"].ShouldBe(["tenant_admin", "test_maintainer"]);
     }
 

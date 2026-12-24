@@ -57,6 +57,7 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringTrackerEndpoints.ListAsync",
         "AuthoringTrackerEndpoints.ResourcesAsync",
         "AuthoringTrackerEndpoints.SyncStatusAsync",
+        "AuthoringTrackerIssueEndpoints.ReadAsync",
         "AuthoringTrackerLinkEndpoints.ListBugsAsync",
         "AuthoringTrackerLinkEndpoints.ListLinksAsync",
         "AuthoringVersionEndpoints.ListAsync",

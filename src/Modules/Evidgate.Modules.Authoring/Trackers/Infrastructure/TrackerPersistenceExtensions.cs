@@ -20,6 +20,7 @@ internal static class TrackerPersistenceExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<TrackerTokenProtector>();
         services.TryAddSingleton<ITrackerConnectionStore, TrackerConnectionStore>();
+        services.TryAddSingleton<ITrackerFilingStore, TrackerFilingStore>();
         return services;
     }
 }

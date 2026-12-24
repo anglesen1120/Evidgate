@@ -1350,6 +1350,22 @@ internal static class RouteRequests
             new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}",
                 IdempotencyKey: Key()));
 
+        // Write consent and filing. Ids are random, so a granted caller answers 404 and a denied one 403.
+        Add("POST", "/v1/projects/{p}/tracker-connections/{c}/write-consent", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/write-consent",
+                IdempotencyKey: Key()));
+        Add("DELETE", "/v1/projects/{p}/tracker-connections/{c}/write-consent", ctx =>
+            new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/tracker-connections/{Guid.NewGuid():D}/write-consent",
+                IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/tracker/issues/preview", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker/issues/preview",
+                TrackerFiling(contentHash: null)));
+        Add("POST", "/v1/projects/{p}/tracker/issues", ctx =>
+            new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/tracker/issues",
+                TrackerFiling(contentHash: new string('a', 64)), IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/tracker/issues/{operationId}", ctx =>
+            new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/tracker/issues/{Guid.NewGuid():D}"));
+
         // The tracker import routes. The connection is a random id, so a granted caller answers 404 and a denied one
         // 403; the bodies are valid so a denied probe is refused by the permission stage, not by validation.
         Add("GET", "/v1/projects/{p}/tracker-connections/{c}/resources", ctx =>
@@ -1393,6 +1409,21 @@ internal static class RouteRequests
     }
 
     private static string Key() => Guid.NewGuid().ToString("N");
+
+    private static JsonObject TrackerFiling(string? contentHash)
+    {
+        var body = new JsonObject
+        {
+            ["connection_id"] = Guid.NewGuid().ToString(),
+            ["source"] = new JsonObject { ["manual_result_id"] = Guid.NewGuid().ToString() },
+        };
+        if (contentHash is not null)
+        {
+            body["content_hash"] = contentHash;
+        }
+
+        return body;
+    }
 
     /// <summary>A role profile document inside every contract bound, for the create and update probes.</summary>
     private static JsonObject RoleProfileContent() => new()
