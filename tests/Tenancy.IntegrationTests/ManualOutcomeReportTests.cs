@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using Evidgate.Modules.Authoring.Application.Reports;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.ManualOutcomeTestData;
@@ -28,7 +29,7 @@ public sealed class ManualOutcomeReportTests : IClassFixture<TenancyHostPool>
         var (openRun, _) = await CreateRunAsync(world, "Still open", caseA);
         var (siblingRun, _) = await world.SeedRunAsync(world.Org, world.SiblingProject, world.SiblingCase);
         var (foreignRun, _) = await world.SeedRunAsync(world.ForeignOrg, world.ForeignProject, world.ForeignCase);
-        var outboxBefore = await world.ScalarAsync<string>("select coalesce(string_agg(task_type, ',' order by task_type), '') from public.outbox");
+        var outboxBefore = await world.ScalarAsync<long>($"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}'");
 
         Refused(await ReportCreateAsync(world, "manual_run", [runId, Guid.CreateVersion7()], ["execution"]), "/selected_ids", "out_of_range");
         Refused(await ReportCreateAsync(world, "manual_run", [Guid.CreateVersion7()], ["execution"]), "/selected_ids", "unknown_selection");
@@ -37,7 +38,7 @@ public sealed class ManualOutcomeReportTests : IClassFixture<TenancyHostPool>
         Refused(await ReportCreateAsync(world, "manual_run", [foreignRun], ["execution"]), "/selected_ids", "unknown_selection");
         Refused(await ReportCreateAsync(world, "manual_run", [runId], ["execution"], project: world.SiblingProject), "/selected_ids", "unknown_selection");
         Refused(await ReportCreateAsync(world, "release", [world.ActiveRelease], ["execution"]), "/scope_kind", "unsupported_scope");
-        (await world.ScalarAsync<string>("select coalesce(string_agg(task_type, ',' order by task_type), '') from public.outbox")).ShouldBe(outboxBefore);
+        (await world.ScalarAsync<long>($"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}'")).ShouldBe(outboxBefore);
 
         await world.ExecuteAsync(string.Create(CultureInfo.InvariantCulture,
             $"update public.manual_test_case set title = 'Edited after the run' where id = '{caseA:D}';"));

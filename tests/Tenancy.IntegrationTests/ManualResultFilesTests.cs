@@ -126,7 +126,8 @@ public sealed class ManualResultFilesTests(PostgresTenancyFixture fixture, Tenan
 
         var digestBefore = await world.ScalarAsync<string>($"select checksum from public.artifact where id = '{fileA:D}'");
         await world.ExecuteAsync(
-            $"update public.artifact set state = 'deleted', expires_at = now() - interval '1 day' where id in ('{fileA:D}', '{fileB:D}')");
+            $"update public.artifact set state = 'pending_delete', expires_at = now() - interval '1 day' where id in ('{fileA:D}', '{fileB:D}')");
+        await world.ExecuteAsync($"update public.artifact set state = 'deleted' where id in ('{fileA:D}', '{fileB:D}')");
         (await world.ScalarAsync<string>($"select checksum from public.artifact where id = '{fileA:D}'")).ShouldBe(digestBefore);
         (await world.ScalarAsync<string>(
             $"select content_hash from public.manual_evidence_revision where id = '{revisionId:D}'")).ShouldBe(hash);
