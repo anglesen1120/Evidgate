@@ -18,7 +18,7 @@ contract or the task, not drawn), **not built** (another task or gate).
 | loading            | `tenants-loading`                                | match (shared loading pattern); the request form and my requests keep their own loading          |
 | empty              | `tenants-empty`                                  | match                                                                                            |
 | error              | `tenants-error`                                  | deviation: shared load-failure view inside the directory card; the rest of the screen stays      |
-| success            | `tenants-success`                                | match; the notice holds focus, gives the request's deadline and has "Check again"                |
+| success            | `tenants-success`                                | match; the notice holds focus, gives the request's deadline and has "Check again", until decided |
 | invalid            | `tenants-invalid`, `tenants-incomplete`          | deviation: shared error summary and field feedback (S755); the typed reason is kept              |
 | refused            | `tenants-refused`                                | match; the usage card with its own "Request usage access" is added                               |
 | pending            | `tenants-pending`                                | match; "Check again" is added, and the console checks by itself for five minutes                 |

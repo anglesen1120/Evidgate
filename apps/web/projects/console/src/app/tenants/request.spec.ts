@@ -12,8 +12,10 @@ import {
   grantId,
   MINE_URL,
   ORG_A,
+  ORG_B,
   organization,
   PROJECT,
+  relinquishUrl,
   serveMine,
   tenantReads,
   usageBody,
@@ -246,6 +248,58 @@ describe('asking for support access', () => {
     (await app.request('GET', usageUrl(ORG_A))).flush(usageBody());
 
     await settle(() => expect(organization()).toContain('1,200 of 5,000'));
+    // The notice asked for an approval that has happened; its focus moves to the organization.
+    expect(text()).not.toContain('Request filed');
+    await settle(() => expect(focused()).toBe('Organization …0000000000a1'));
+  });
+
+  it('drops the filed notice once the request is withdrawn', async () => {
+    const app = await arrive();
+    await fill(app);
+    send();
+    (await posted(app)).flush(filed());
+    await serveMine(app, [waiting()]);
+    const withdraw = 'Withdraw the request for organization ending …0000000000a1';
+    await settle(() => page.labelled(withdraw));
+    expect(text()).toContain('Request filed');
+
+    page.labelled(withdraw).click();
+    (await app.request('POST', relinquishUrl(grantId(9)))).flush({
+      id: grantId(9),
+      state: 'revoked',
+    });
+    await serveMine(app, [accessGrant(9, ORG_A, ['project:read'], { state: 'revoked' })]);
+
+    await settle(() => expect(focused()).toBe('Request withdrawn'));
+    expect(text()).not.toContain('Request filed');
+  });
+
+  it('moves the focus to my requests when the notice it was on is decided', async () => {
+    const app = await arrive();
+    await fill(app);
+    send();
+    (await posted(app)).flush(filed());
+    await serveMine(app, [waiting()]);
+    await settle(() => expect(focused()).toContain('Request filed'));
+
+    page.button('Check again').click();
+    await serveMine(app, [accessGrant(9, ORG_A, ['project:read'])]);
+
+    await settle(() => expect(focused()).toBe('My requests'));
+    expect(text()).not.toContain('Request filed');
+  });
+
+  it('drops the filed notice when another organization is opened', async () => {
+    const app = await arrive();
+    await fill(app);
+    send();
+    (await posted(app)).flush(filed());
+    await serveMine(app, [waiting()]);
+    await settle(() => expect(text()).toContain('Request filed'));
+
+    await app.router.navigateByUrl(`/tenants/${ORG_B}`);
+
+    await settle(() => expect(text()).not.toContain('Request filed'));
   });
 
   it('stops checking after its last read and says so', async () => {

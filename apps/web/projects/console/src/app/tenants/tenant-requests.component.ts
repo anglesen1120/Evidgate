@@ -64,15 +64,18 @@ export class TenantRequestsComponent {
     return notice === null ? null : { ...notice, ...describe(notice) };
   });
 
+  /** Focuses the list's heading, for something elsewhere that left the screen. */
+  focus(): void {
+    this.heading()?.nativeElement.focus();
+  }
+
   constructor() {
     afterRenderEffect(() => {
       const rows = this.rows();
       const focused = this.focusedRow;
       if (focused === null || rows.some((row) => row.id === focused && row.action !== null)) return;
       this.focusedRow = null;
-      if (this.document.activeElement === this.document.body) {
-        this.heading()?.nativeElement.focus();
-      }
+      if (this.document.activeElement === this.document.body) this.focus();
     });
   }
 

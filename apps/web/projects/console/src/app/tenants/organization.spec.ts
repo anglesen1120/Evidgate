@@ -179,6 +179,18 @@ describe('one organization on the tenants screen', () => {
     await settle(() => expect(organization()).toContain('1,200 of 5,000'));
   });
 
+  it('says on both cards that staff reads are switched off, and offers no retry', async () => {
+    const app = await open([accessGrant(1, ORG_A, ['usage:read', 'project:read'])]);
+
+    app.fail(await app.request('GET', usageUrl(ORG_A)), 403, 'operator_data_off');
+    app.fail(await app.request('GET', projectsUrl(ORG_A)), 403, 'operator_data_off');
+
+    const notice = 'switched off on this deployment, so this is not available.';
+    await settle(() => expect(organization().split(notice)).toHaveLength(3));
+    expect(organization()).not.toContain('may not open or change');
+    expect(organization()).not.toContain('Try again');
+  });
+
   it('drops the figures and the badge before it reads anything about another organization', async () => {
     const app = await open([accessGrant(1, ORG_A, ['usage:read'])]);
     (await app.request('GET', usageUrl(ORG_A))).flush(usageBody());

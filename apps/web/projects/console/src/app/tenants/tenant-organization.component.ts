@@ -1,6 +1,6 @@
 // The open organization: what its support grant is worth now, and the panels that grant covers.
 
-import { formatDate } from '@angular/common';
+import { formatDate, NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -32,6 +32,7 @@ import type { UsageMetric } from './tenant-wire';
   selector: 'ops-tenant-organization',
   imports: [
     BannerComponent,
+    NgTemplateOutlet,
     CopyableIdentifierComponent,
     HlmButton,
     HlmCardImports,
@@ -100,6 +101,13 @@ export class TenantOrganizationComponent {
       this.focusedOrg = orgId;
       heading.focus();
     });
+  }
+
+  /** Focuses the open organization's heading; `false` when none is open. */
+  focus(): boolean {
+    const heading = this.heading()?.nativeElement;
+    heading?.focus();
+    return heading !== undefined;
   }
 
   /** The button that asked for the check goes away with the banner once a decision arrives. */

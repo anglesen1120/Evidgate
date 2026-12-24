@@ -430,6 +430,10 @@
         <source> Staff reads of organization data are switched off on this deployment, so the directory is not available. </source>
         <target state="translated"> Việc nhân viên đọc dữ liệu tổ chức đang bị tắt trên bản triển khai này, nên không có danh bạ. </target>
       </trans-unit>
+      <trans-unit id="console.tenants.switched-off-card" datatype="html">
+        <source> Staff reads of organization data are switched off on this deployment, so this is not available. </source>
+        <target state="translated"> Việc nhân viên đọc dữ liệu tổ chức đang bị tắt trên bản triển khai này, nên không có mục này. </target>
+      </trans-unit>
       <trans-unit id="console.tenants.directory-empty" datatype="html">
         <source> There are no organizations yet. </source>
         <target state="translated"> Chưa có tổ chức nào. </target>

@@ -1,8 +1,10 @@
 // Tenants and support: the organization directory, what a support grant opens in one organization,
 // and the operator's own access requests.
 
+import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
+  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -19,9 +21,11 @@ import { PageHeaderComponent } from '@web/shared/ui/page-header/page-header.comp
 import { LoadingPatternComponent } from '@web/shared/ui/states/loading-pattern.component';
 import { HlmButton } from '@evidgate/ui/button';
 
+import { SessionStore } from '../session/session.store';
 import { LoadFailureComponent } from '../settings/load-failure.component';
 import { BannerComponent } from '../ui/banner.component';
 import { DirectoryStore } from './directory.store';
+import { grantState } from './grant-state';
 import { GrantsStore } from './grants.store';
 import { OrganizationStore } from './organization.store';
 import { isId } from './request-draft';
@@ -56,7 +60,13 @@ export class TenantsPage implements OnChanges {
   protected readonly grants = inject(GrantsStore);
   protected readonly request = inject(RequestStore);
   private readonly organization = inject(OrganizationStore);
+  private readonly session = inject(SessionStore);
+  private readonly document = inject(DOCUMENT);
   private readonly form = viewChild(TenantRequestFormComponent);
+  private readonly organizationView = viewChild(TenantOrganizationComponent);
+  private readonly requests = viewChild(TenantRequestsComponent);
+  /** The filed notice held the focus; a decision read in the background removes it. */
+  protected noticeFocused = false;
   /** A new draft gets a new form, so nothing the old one marked or showed carries over. */
   protected readonly forms = computed(() => [{ id: this.request.generation() }]);
 
@@ -84,9 +94,26 @@ export class TenantsPage implements OnChanges {
     this.directory.rows() === null && this.grants.rows() === null ? this.grants.error() : null,
   );
 
+  /** The notice of a filed request, only while that request still waits for a decision. */
+  protected readonly filed = computed(() => {
+    const filed = this.request.filed();
+    if (filed === null) return null;
+    this.grants.clock();
+    const grant = this.grants.rows()?.find((row) => row.id === filed.id);
+    if (grant === undefined) return filed;
+    const state = grantState(grant, (instant) => this.session.msUntil(instant));
+    return state === 'requested' ? filed : null;
+  });
+
   constructor() {
     void this.directory.first();
     void this.grants.load();
+    afterRenderEffect(() => {
+      if (this.filed() !== null || !this.noticeFocused) return;
+      this.noticeFocused = false;
+      if (this.document.activeElement !== this.document.body) return;
+      if (!this.organizationView()?.focus()) this.requests()?.focus();
+    });
   }
 
   ngOnChanges(): void {

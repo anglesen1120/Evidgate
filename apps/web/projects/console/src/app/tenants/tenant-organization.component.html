@@ -1,3 +1,11 @@
+<ng-template #switchedOff>
+  <ops-banner class="justify-self-stretch" [tone]="'warning'" [announce]="'status'">
+    <p class="m-0" i18n="@@console.tenants.switched-off-card">
+      Staff reads of organization data are switched off on this deployment, so this is not
+      available.
+    </p>
+  </ops-banner>
+</ng-template>
 @if (store.orgId(); as orgId) {
   <section class="grid gap-(--eg-space-4)" aria-labelledby="tenants-org-title">
     <div class="flex flex-wrap items-center justify-between gap-(--eg-space-3)">
@@ -84,11 +92,15 @@
                 @if (projectPanel.status === 'loading') {
                   <app-loading-pattern [layout]="'form'" [busy]="true" />
                 } @else if (projectPanel.status === 'failed') {
-                  <ops-load-failure
-                    [error]="projectPanel.error"
-                    [context]="projectsTitle"
-                    (retry)="store.retryProjects()"
-                  />
+                  @if (projectPanel.error.code === 'operator_data_off') {
+                    <ng-container [ngTemplateOutlet]="switchedOff" />
+                  } @else {
+                    <ops-load-failure
+                      [error]="projectPanel.error"
+                      [context]="projectsTitle"
+                      (retry)="store.retryProjects()"
+                    />
+                  }
                 } @else if (projects().length === 0) {
                   <p class="m-0" i18n="@@console.tenants.projects-empty">
                     The grant covers no project that exists.
@@ -140,12 +152,16 @@
                   />
                 }
                 @case ('failed') {
-                  <ops-load-failure
-                    class="justify-self-stretch"
-                    [error]="usage.error"
-                    [context]="usageTitle"
-                    (retry)="store.retryUsage()"
-                  />
+                  @if (usage.error.code === 'operator_data_off') {
+                    <ng-container [ngTemplateOutlet]="switchedOff" />
+                  } @else {
+                    <ops-load-failure
+                      class="justify-self-stretch"
+                      [error]="usage.error"
+                      [context]="usageTitle"
+                      (retry)="store.retryUsage()"
+                    />
+                  }
                 }
                 @case ('ready') {
                   <p class="m-0 text-muted-foreground" i18n="@@console.tenants.period">

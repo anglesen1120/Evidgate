@@ -5,8 +5,14 @@
   <app-loading-pattern [layout]="'form'" [busy]="true" />
   } @else if (failure(); as failure) {
   <ops-load-failure [error]="failure" (retry)="reload()" (back)="backToSettings()" />
-  } @else { @if (request.filed(); as filed) {
-  <ops-banner [tone]="'success'" [announce]="'status'" [heading]="filedHeading" [takesFocus]="true">
+  } @else { @if (filed(); as filed) {
+  <ops-banner
+    [tone]="'success'"
+    [announce]="'status'"
+    [heading]="filedHeading"
+    [takesFocus]="true"
+    (focusin)="noticeFocused = true"
+  >
     <p class="m-0" i18n="@@console.tenants.filed-body">
       An administrator of that organization must approve the request before you can see anything.
       This console cannot approve it.
