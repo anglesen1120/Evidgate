@@ -17,6 +17,7 @@ namespace Evidgate.Modules.Authoring.Application.GeneratedScripts;
 /// <param name="ProjectId">The project from the route.</param>
 /// <param name="State">Optional filter: <c>draft</c>, <c>active</c>, <c>flaky</c> or <c>retired</c>.</param>
 /// <param name="CaseId">Optional filter: the manual test case the script was generated from.</param>
+/// <param name="RevisionState">Optional filter: <c>none</c> or <c>approved</c>.</param>
 /// <param name="Cursor">The opaque cursor of the previous page, or null for the first page.</param>
 /// <param name="Limit">The page size the route already bounded (1..100).</param>
 /// <param name="RequestError">The first edge validation error, answered after authorization.</param>
@@ -24,6 +25,7 @@ internal sealed record ListGeneratedScriptsQuery(
     Guid ProjectId,
     string? State,
     Guid? CaseId,
+    string? RevisionState,
     string? Cursor,
     int Limit,
     Error? RequestError = null) : IQuery<Result<GeneratedScriptListResponse>>;
@@ -41,6 +43,7 @@ internal sealed class ListGeneratedScriptsQueryHandler(
     IRequestTenantContextAccessor tenant) : IQueryHandler<ListGeneratedScriptsQuery, Result<GeneratedScriptListResponse>>
 {
     private static readonly string[] States = ["draft", "active", "flaky", "retired"];
+    private static readonly string[] RevisionStates = ["none", "approved"];
 
     /// <inheritdoc />
     public async ValueTask<Result<GeneratedScriptListResponse>> Handle(
@@ -61,7 +64,7 @@ internal sealed class ListGeneratedScriptsQueryHandler(
             return Result.Failure<GeneratedScriptListResponse>(requestError);
         }
 
-        var (cursor, invalid) = ParseFilter(query.State, query.Cursor);
+        var (cursor, invalid) = ParseFilter(query.State, query.RevisionState, query.Cursor);
         if (invalid is not null)
         {
             return Result.Failure<GeneratedScriptListResponse>(invalid);
@@ -82,6 +85,7 @@ internal sealed class ListGeneratedScriptsQueryHandler(
                 project_id = query.ProjectId,
                 state = query.State,
                 case_id = query.CaseId,
+                revision_state = query.RevisionState,
                 cursor_at = cursor?.At,
                 cursor_id = cursor?.Id,
                 take = query.Limit + 1,
@@ -98,12 +102,22 @@ internal sealed class ListGeneratedScriptsQueryHandler(
             nextCursor));
     }
 
-    /// <summary>The page position of a valid state filter and cursor, or why the request is refused.</summary>
-    private static ((DateTimeOffset At, Guid Id)? Cursor, Error? Invalid) ParseFilter(string? state, string? rawCursor)
+    /// <summary>The page position of valid state and revision filters and cursor, or why the request is refused.</summary>
+    private static ((DateTimeOffset At, Guid Id)? Cursor, Error? Invalid) ParseFilter(
+        string? state,
+        string? revisionState,
+        string? rawCursor)
     {
         if (state is not null && !States.Contains(state, StringComparer.Ordinal))
         {
             return (null, Error.Invalid("state is one of draft, active, flaky or retired", [new ErrorDetail("/state", "value_invalid")]));
+        }
+
+        if (revisionState is not null && !RevisionStates.Contains(revisionState, StringComparer.Ordinal))
+        {
+            return (null, Error.Invalid(
+                "revision_state is one of none or approved",
+                [new ErrorDetail("/revision_state", "value_invalid")]));
         }
 
         if (AuthoringEndpointText.Blank(rawCursor) is not { } encoded)
@@ -125,5 +139,6 @@ internal sealed class ListGeneratedScriptsQueryHandler(
         row.UnboundCount,
         row.NotApplicableCount,
         row.LintState,
-        row.CreatedAt);
+        row.CreatedAt,
+        row.HasRevision ? "approved" : "none");
 }

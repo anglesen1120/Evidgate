@@ -81,6 +81,8 @@ public sealed class SchemaConventionAllowListTests
         ("public.manual_result_artifact", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.usage_plan_revision", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.usage_plan_assignment", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.script_revision", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.project_testability_snapshot", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.job_spec", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
     ];
 

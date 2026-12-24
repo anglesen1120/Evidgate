@@ -290,6 +290,14 @@ internal static class SchemaConventionScan
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only plan assignments (migration 0178): `usage_plan_assignment_guard` refuses every UPDATE and every DELETE but the owner's erasure path, so a row keeps effective_at only — no created_at/updated_at/version and no version trigger. `seq` is the organization's own counter, not a concurrency token. Its tenant key, composite grant and revision FKs and RLS are NOT exempt."),
         new SchemaExemption(
+            "public.script_revision",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only script revisions (migration 0186): the app role holds SELECT + INSERT and `script_revision_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a revision keeps approved_at only — no created_at/updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.project_testability_snapshot",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only measurements (migration 0187): the app role holds SELECT + INSERT and `project_testability_snapshot_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a snapshot keeps measured_at only — no created_at/updated_at/version and no version trigger. Its tenant key, composite FK and RLS are NOT exempt."),
+        new SchemaExemption(
             "public.job_spec",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Immutable job documents (migration 0189): the app role holds column-scoped SELECT + INSERT only, UPDATE/DELETE/TRUNCATE are revoked and `job_spec_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a document is written once and keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite run FK, hash key and RLS are NOT exempt."),

@@ -60,34 +60,49 @@ internal static class GeneratedScriptSql
            and m.status = 'active'
         """;
 
-    /// <summary>One stored script row, by id in the project, with the case it names.</summary>
+    /// <summary>One stored script row, by id in the project, with the case it names and its revision, if any.</summary>
     internal const string ScriptRow = """
         select g.id as script_id, g.manual_test_case_id, m.code, g.manual_case_version_no, g.test_case_id,
                g.environment_name, g.state, g.content_hash, g.lint_state, g.bound_count, g.unbound_count,
-               g.not_applicable_count, g.version, g.created_at
+               g.not_applicable_count, g.version, g.created_at,
+               r.id as revision_id, r.content_hash as revision_content_hash, r.approved_at as revision_approved_at,
+               r.lint_state as revision_lint_state
           from public.generated_script g
           join public.manual_test_case m
             on m.org_id = g.org_id
            and m.project_id = g.project_id
            and m.id = g.manual_test_case_id
+          left join public.script_revision r
+            on r.org_id = g.org_id
+           and r.script_id = g.id
          where g.org_id = @org_id
            and g.project_id = @project_id
            and g.id = @script_id
         """;
 
-    /// <summary>One keyset page of the project's scripts, newest first, with optional state and case filters.</summary>
+    /// <summary>
+    /// One keyset page of the project's scripts, newest first, with optional state, case and revision-state filters.
+    /// The revision join is one-to-one (<c>script_revision_script_key</c>), so a page never repeats a script.
+    /// </summary>
     internal const string ScriptPage = """
         select g.id as script_id, g.manual_test_case_id, m.code, g.manual_case_version_no, g.environment_name,
-               g.state, g.bound_count, g.unbound_count, g.not_applicable_count, g.lint_state, g.created_at
+               g.state, g.bound_count, g.unbound_count, g.not_applicable_count, g.lint_state, g.created_at,
+               (r.id is not null) as has_revision
           from public.generated_script g
           join public.manual_test_case m
             on m.org_id = g.org_id
            and m.project_id = g.project_id
            and m.id = g.manual_test_case_id
+          left join public.script_revision r
+            on r.org_id = g.org_id
+           and r.script_id = g.id
          where g.org_id = @org_id
            and g.project_id = @project_id
            and (@state::text is null or g.state = @state)
            and (@case_id::uuid is null or g.manual_test_case_id = @case_id)
+           and (@revision_state::text is null
+                or (@revision_state = 'approved' and r.id is not null)
+                or (@revision_state = 'none' and r.id is null))
            and (@cursor_at::timestamptz is null
                 or (g.created_at, g.id) < (@cursor_at::timestamptz, @cursor_id::uuid))
          order by g.created_at desc, g.id desc
@@ -154,6 +169,16 @@ internal sealed class GeneratedScriptRow
     public int Version { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    public Guid? RevisionId { get; set; }
+
+    public string? RevisionContentHash { get; set; }
+
+    public DateTimeOffset? RevisionApprovedAt { get; set; }
+
+    public string? RevisionLintState { get; set; }
+
+    public bool HasRevision { get; set; }
 }
 
 /// <summary>One stored <c>generated_script_step</c> row as the detail read selects it.</summary>

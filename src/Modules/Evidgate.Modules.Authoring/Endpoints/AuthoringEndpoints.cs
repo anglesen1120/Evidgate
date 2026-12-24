@@ -81,6 +81,9 @@ public static class AuthoringEndpoints
         // Generated scripts: the generation context, register, list and detail under their own base path.
         AuthoringGeneratedScriptEndpoints.MapAuthoringGeneratedScriptEndpoints(group);
 
+        // Testability: the newest measurement of the project, taken at a registration.
+        AuthoringTestabilityEndpoints.MapAuthoringTestabilityEndpoints(group);
+
         return group;
     }
 }

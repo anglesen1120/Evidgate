@@ -1,10 +1,11 @@
 namespace Isolation.Tests.Api;
 
 /// <summary>
-/// The generated script routes: generation context, register, list and detail. Org-B callers naming org A's project are
-/// refused identically to random ids; under org B's own project, a case or a script of org A or of the sibling project
-/// is refused identically to a random id (422 for a case named in a body, 404 for a script named in the path). The
-/// register positive control replays the seeded script (200), so the shared world keeps its two scripts.
+/// The generated script routes: generation context, register, list, detail, content and approve, plus the project
+/// testability read. Org-B callers naming org A's project are refused identically to random ids; under org B's own
+/// project, a case or a script of org A or of the sibling project is refused identically to a random id (422 for a case
+/// named in a body, 404 for a script named in the path). The register positive control replays the seeded script (200),
+/// so the shared world keeps its seeded scripts; the approve control runs on the one bound-step script.
 /// </summary>
 public static partial class IsolationRouteCases
 {
@@ -42,7 +43,56 @@ public static partial class IsolationRouteCases
                 ];
             },
             own: p => ScriptDetailRequest(p, p.GeneratedScriptIds[0]));
+
+        yield return ObjectCaseWith("GET", "/v1/projects/{p}/generated-scripts/{s}/content",
+            p => [("generated script", p.GeneratedScriptIds[0])],
+            (id, p) => ScriptContentRequest(p, id),
+            ScriptUnderOwnProject(ScriptContentRequest),
+            own: p => ScriptContentRequest(p, p.GeneratedScriptIds[0]));
+
+        yield return ObjectCaseWith("POST", "/v1/projects/{p}/generated-scripts/{s}/approve",
+            p => [("generated script", p.ApprovableScriptId)],
+            (id, p) => ApproveScriptRequest(p, id, p.ApprovableContentHash),
+            ApproveUnderOwnProject,
+            own: p => ApproveScriptRequest(p, p.ApprovableScriptId, p.ApprovableContentHash),
+            ownStatus: 201);
+
+        yield return ProjectCase("GET", "/v1/projects/{p}/testability",
+            p => new(HttpMethod.Get, $"/v1/projects/{p}/testability"), ownControl: true);
     }
+
+    private static IEnumerable<RouteProbe> ApproveUnderOwnProject(ApiRoute route, IsolationWorld w)
+    {
+        var own = w.Acme2.Projects[0];
+        var orgA = w.Acme.Projects[0];
+        var sibling = w.Acme2.Projects[1];
+        return
+        [
+            Pair(route, "org A script under own project", ProbeExpect.NotFound, OrgBAdmin(w),
+                ApproveScriptRequest(own, orgA.ApprovableScriptId, orgA.ApprovableContentHash),
+                ApproveScriptRequest(own, Guid.CreateVersion7(), own.ApprovableContentHash)),
+            Pair(route, "sibling project's script under own project", ProbeExpect.NotFound, OrgBAdmin(w),
+                ApproveScriptRequest(own, sibling.ApprovableScriptId, sibling.ApprovableContentHash),
+                ApproveScriptRequest(own, Guid.CreateVersion7(), own.ApprovableContentHash)),
+        ];
+    }
+
+    /// <summary>A script id of org A, and of org B's sibling project, under org B's own project: both answer 404 like a random id.</summary>
+    private static Func<ApiRoute, IsolationWorld, IEnumerable<RouteProbe>> ScriptUnderOwnProject(
+        Func<IsolationProject, Guid, ProbeRequest> request) =>
+        (route, w) =>
+        {
+            var own = w.Acme2.Projects[0];
+            return
+            [
+                Pair(route, "org A script under own project", ProbeExpect.NotFound, OrgBAdmin(w),
+                    request(own, w.Acme.Projects[0].GeneratedScriptIds[0]),
+                    request(own, Guid.CreateVersion7())),
+                Pair(route, "sibling project's script under own project", ProbeExpect.NotFound, OrgBAdmin(w),
+                    request(own, w.Acme2.Projects[1].GeneratedScriptIds[0]),
+                    request(own, Guid.CreateVersion7())),
+            ];
+        };
 
     private static IEnumerable<RouteProbe> OtherCasesUnderOwnProject(
         ApiRoute route, IsolationWorld w, Func<IsolationProject, Guid, ProbeRequest> request)
@@ -65,4 +115,11 @@ public static partial class IsolationRouteCases
 
     private static ProbeRequest ScriptDetailRequest(IsolationProject p, Guid script) =>
         new(HttpMethod.Get, $"/v1/projects/{p.Id}/generated-scripts/{script}");
+
+    private static ProbeRequest ScriptContentRequest(IsolationProject p, Guid script) =>
+        new(HttpMethod.Get, $"/v1/projects/{p.Id}/generated-scripts/{script}/content");
+
+    private static ProbeRequest ApproveScriptRequest(IsolationProject p, Guid script, string contentHash) =>
+        new(HttpMethod.Post, $"/v1/projects/{p.Id}/generated-scripts/{script}/approve",
+            new System.Text.Json.Nodes.JsonObject { ["content_hash"] = contentHash }, IfMatch: "\"1\"");
 }
