@@ -1,11 +1,12 @@
 namespace Isolation.Tests.Api;
 
 /// <summary>
-/// The generated script routes: generation context, register, list, detail, content and approve, plus the project
-/// testability read. Org-B callers naming org A's project are refused identically to random ids; under org B's own
-/// project, a case or a script of org A or of the sibling project is refused identically to a random id (422 for a case
-/// named in a body, 404 for a script named in the path). The register positive control replays the seeded script (200),
-/// so the shared world keeps its seeded scripts; the approve control runs on the one bound-step script.
+/// The generated script routes: generation context, register, list, detail, content, approve, stability check,
+/// activate and retire, plus the project testability read. Org-B callers naming org A's project are refused identically to random ids;
+/// under org B's own project, a case or a script of org A or of the sibling project is refused identically to a random
+/// id (422 for a case named in a body, 404 for a script named in the path). The register positive control replays the
+/// seeded script (200), so the shared world keeps its seeded scripts; the approve control runs on the one bound-step
+/// script, the stability check on a draft script (200) and the activate and retire controls on a draft (409).
 /// </summary>
 public static partial class IsolationRouteCases
 {
@@ -56,6 +57,26 @@ public static partial class IsolationRouteCases
             ApproveUnderOwnProject,
             own: p => ApproveScriptRequest(p, p.ApprovableScriptId, p.ApprovableContentHash),
             ownStatus: 201);
+
+        yield return ObjectCaseWith("POST", "/v1/projects/{p}/generated-scripts/{s}/stability-check",
+            p => [("generated script", p.GeneratedScriptIds[0])],
+            (id, p) => ScriptStabilityCheckRequest(p, id),
+            ScriptUnderOwnProject(ScriptStabilityCheckRequest),
+            own: p => ScriptStabilityCheckRequest(p, p.GeneratedScriptIds[0]));
+
+        yield return ObjectCaseWith("POST", "/v1/projects/{p}/generated-scripts/{s}/activate",
+            p => [("generated script", p.GeneratedScriptIds[0])],
+            (id, p) => ActivateScriptRequest(p, id),
+            ScriptUnderOwnProject(ActivateScriptRequest),
+            own: p => ActivateScriptRequest(p, p.GeneratedScriptIds[0]),
+            ownStatus: 409);
+
+        yield return ObjectCaseWith("POST", "/v1/projects/{p}/generated-scripts/{s}/retire",
+            p => [("generated script", p.GeneratedScriptIds[0])],
+            (id, p) => RetireScriptRequest(p, id),
+            ScriptUnderOwnProject(RetireScriptRequest),
+            own: p => RetireScriptRequest(p, p.GeneratedScriptIds[0]),
+            ownStatus: 409);
 
         yield return ProjectCase("GET", "/v1/projects/{p}/testability",
             p => new(HttpMethod.Get, $"/v1/projects/{p}/testability"), ownControl: true);
@@ -122,4 +143,16 @@ public static partial class IsolationRouteCases
     private static ProbeRequest ApproveScriptRequest(IsolationProject p, Guid script, string contentHash) =>
         new(HttpMethod.Post, $"/v1/projects/{p.Id}/generated-scripts/{script}/approve",
             new System.Text.Json.Nodes.JsonObject { ["content_hash"] = contentHash }, IfMatch: "\"1\"");
+
+    private static ProbeRequest ScriptStabilityCheckRequest(IsolationProject p, Guid script) =>
+        new(HttpMethod.Post, $"/v1/projects/{p.Id}/generated-scripts/{script}/stability-check",
+            new System.Text.Json.Nodes.JsonObject());
+
+    private static ProbeRequest ActivateScriptRequest(IsolationProject p, Guid script) =>
+        new(HttpMethod.Post, $"/v1/projects/{p.Id}/generated-scripts/{script}/activate",
+            new System.Text.Json.Nodes.JsonObject(), IfMatch: "\"1\"");
+
+    private static ProbeRequest RetireScriptRequest(IsolationProject p, Guid script) =>
+        new(HttpMethod.Post, $"/v1/projects/{p.Id}/generated-scripts/{script}/retire",
+            new System.Text.Json.Nodes.JsonObject { ["reason"] = "withdrawn" });
 }

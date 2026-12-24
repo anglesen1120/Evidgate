@@ -1394,6 +1394,40 @@ public sealed partial class TenantGucTests
         var generationId = await SeedGenerationAsync(scope, orgId, projectId);
         await SeedRoleProfilesAsync(scope, orgId, projectId, aiMembership, generationId);
         await SeedStorageUsageAsync(scope, orgId, projectId);
+        // Migration 0191: one pin of the approved revision seeded above, its pending marker and one evidence row.
+        await scope.ExecuteAsync(
+            """
+            insert into public.script_run_pin (id, org_id, project_id, run_id, script_id, content_hash)
+            select @id, sr.org_id, sr.project_id, r.id, sr.script_id, sr.content_hash
+              from public.script_revision sr
+              join public.run r on r.org_id = sr.org_id and r.project_id = sr.project_id
+              join public.evidence_revision er on er.org_id = r.org_id and er.run_id = r.id
+             where sr.org_id = @org_id
+             limit 1
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.script_run_pending (id, org_id, project_id, run_id, script_id)
+            select @id, org_id, project_id, run_id, script_id from public.script_run_pin where org_id = @org_id
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.generated_script_run
+                (id, org_id, project_id, script_id, run_id, evidence_revision_id, revision_no, outcome, reason,
+                 run_origin, finished_at)
+            select @id, p.org_id, p.project_id, p.script_id, p.run_id, er.id, er.revision_no, 'excluded',
+                   'origin_not_ci', 'unknown', now()
+              from public.script_run_pin p
+              join public.evidence_revision er on er.org_id = p.org_id and er.run_id = p.run_id
+             where p.org_id = @org_id
+             limit 1
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId));
 
         await scope.CommitAsync();
     }

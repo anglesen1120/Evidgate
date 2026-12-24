@@ -93,6 +93,43 @@ internal static class AuthoringGeneratedScriptEndpoints
             .Produces(StatusCodes.Status413PayloadTooLarge)
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Approve the stored script as an immutable revision a run can pin");
+
+        group.MapPost("/projects/{p}/generated-scripts/{s}/stability-check", StabilityCheckAsync)
+            .WithBodyLimit(ApproveBodyCap, handlerRefusesFirst: true)
+            .Accepts<object>("application/json")
+            .Produces<ScriptStabilityCheckResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .WithSummary("Recompute one script's stability from its finished runs");
+
+        group.MapPost("/projects/{p}/generated-scripts/{s}/activate", ActivateAsync)
+            .WithBodyLimit(ApproveBodyCap, handlerRefusesFirst: true)
+            .Accepts<object>("application/json")
+            .Produces<ScriptStateResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status412PreconditionFailed)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .WithSummary("Make an approved script active on its green runs");
+
+        group.MapPost("/projects/{p}/generated-scripts/{s}/retire", RetireAsync)
+            .WithBodyLimit(ApproveBodyCap, handlerRefusesFirst: true)
+            .Accepts<RetireGeneratedScriptRequest>("application/json")
+            .Produces<ScriptStateResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .WithSummary("Retire a flaky script for good");
     }
 
     private static async Task<Result<ScriptGenerationContextResponse>> ContextAsync(
@@ -245,6 +282,74 @@ internal static class AuthoringGeneratedScriptEndpoints
                 context.Request.Headers.IfMatch.ToString(),
                 body,
                 AuthoringEndpointSupport.IdempotencyKey(context)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<ScriptStabilityCheckResponse>> StabilityCheckAsync(
+        Guid p,
+        Guid s,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        var (body, readError) = await AuthoringEndpointSupport.ReadBodyAsync(context, ApproveBodyCap, cancellationToken).ConfigureAwait(false);
+        if (readError is not null)
+        {
+            return Result.Failure<ScriptStabilityCheckResponse>(readError);
+        }
+
+        return await mediator.Send(
+            new CheckScriptStabilityCommand(p, s, body, AuthoringEndpointSupport.IdempotencyKey(context)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<ScriptStateResponse>> ActivateAsync(
+        Guid p,
+        Guid s,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        var (body, readError) = await AuthoringEndpointSupport.ReadBodyAsync(context, ApproveBodyCap, cancellationToken).ConfigureAwait(false);
+        if (readError is not null)
+        {
+            return Result.Failure<ScriptStateResponse>(readError);
+        }
+
+        return await mediator.Send(
+            new ActivateGeneratedScriptCommand(
+                p,
+                s,
+                context.Request.Headers.IfMatch.ToString(),
+                body,
+                AuthoringEndpointSupport.IdempotencyKey(context)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<ScriptStateResponse>> RetireAsync(
+        Guid p,
+        Guid s,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        RawBodyGuard.RequireAuthenticatedTenant(context.RequestServices);
+
+        var (body, readError) = await AuthoringEndpointSupport.ReadBodyAsync(context, ApproveBodyCap, cancellationToken).ConfigureAwait(false);
+        if (readError is not null)
+        {
+            return Result.Failure<ScriptStateResponse>(readError);
+        }
+
+        return await mediator.Send(
+            new RetireGeneratedScriptCommand(p, s, body, AuthoringEndpointSupport.IdempotencyKey(context)),
             cancellationToken).ConfigureAwait(false);
     }
 }

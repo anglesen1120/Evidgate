@@ -23,7 +23,8 @@ internal sealed partial class TenantRowFactory
         (table, column) is ("public.notification", "recipient_email")
             or ("public.generated_script_step", "reason")
             or ("public.release_component", "digest")
-            or ("public.project_testability_snapshot", "score");
+            or ("public.project_testability_snapshot", "score")
+            or ("public.generated_script_run", "reason");
 
     // The pin tables hold one row per run (0145, 0163): a corrupt row whose run key is not the key under test needs a
     // run of its own, or it duplicates the valid row's (org_id, ai_run_id) key (23505) before its foreign key is
@@ -63,6 +64,32 @@ internal sealed partial class TenantRowFactory
 
             return;
         }
+        // A script pin is unique per run and script (0191): every pin takes a run of its own, and every valid pending
+        // marker a pin of its own, or a second row answers 23505 before any key under test.
+        if (string.Equals(table, "public.script_run_pin", StringComparison.Ordinal))
+        {
+            if (!string.Equals(corruptedForeignKey, "script_run_pin_run_fk", StringComparison.Ordinal))
+            {
+                var pinRun = await CreateBesideCacheAsync("public.run", org, cancellationToken);
+                values["run_id"] = pinRun.Values[TenantFkScan.TenantKeyColumn];
+            }
+
+            return;
+        }
+
+        if (string.Equals(table, "public.script_run_pending", StringComparison.Ordinal))
+        {
+            if (corruptedForeignKey is null)
+            {
+                var pin = await CreateBesideCacheAsync("public.script_run_pin", org, cancellationToken);
+                values["project_id"] = pin.Values["project_id"];
+                values["run_id"] = pin.Values["run_id"];
+                values["script_id"] = pin.Values["script_id"];
+            }
+
+            return;
+        }
+
         if (string.Equals(table, "public.manual_run_case", StringComparison.Ordinal))
         {
             await GiveManualRunCaseItsVersionAsync(org, corruptedForeignKey, values, cancellationToken);

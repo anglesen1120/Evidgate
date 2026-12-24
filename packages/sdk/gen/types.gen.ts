@@ -121,6 +121,7 @@ export type GeneratedScriptListItemDto = {
     lint_state: 'passed' | 'failed' | 'unavailable';
     revision_state: ScriptRevisionState;
     created_at: string;
+    stability: ScriptStabilitySummaryDto;
 };
 
 export type GeneratedScriptListResponse = {
@@ -140,6 +141,65 @@ export type GeneratedScriptDetailDto = {
     revision: ScriptRevisionSummaryDto;
     steps: Array<ScriptStepBindingDto>;
     created_at: string;
+    stability: ScriptStabilityDto;
+    activated_at?: string;
+    retired_at?: string;
+    retire_reason?: ScriptRetireReason;
+};
+
+/**
+ * What the newest counted runs of the newest build show: `stable` when its last three are all green on the first attempt, `unstable` when one of them needed a retry or failed, `insufficient` with fewer than three, and `no_evidence` without any. Each run counts once, with its newest evidence revision, ordered by the time it first finished. The stored state also remembers an earlier failure, so a `flaky` script can read `stable` until three green runs finished after that failure.
+ */
+export type ScriptStabilitySignal = 'stable' | 'unstable' | 'insufficient' | 'no_evidence';
+
+export type ScriptRetireReason = 'superseded' | 'obsolete_case' | 'replaced_by_new_generation' | 'withdrawn';
+
+export type ScriptBuildDto = {
+    test_commit: string;
+    environment_revision_id: string;
+    components_hash: string;
+    case_revision_id: string;
+};
+
+export type ScriptStabilitySummaryDto = {
+    signal: ScriptStabilitySignal;
+    build?: ScriptBuildDto;
+};
+
+export type ScriptRunEvidenceDto = {
+    run_id: string;
+    outcome: 'green' | 'retry_green' | 'red' | 'excluded';
+    reason?: 'script_retired' | 'origin_not_ci' | 'fork_run' | 'hash_mismatch' | 'no_linked_case' | 'case_not_run' | 'build_incomplete' | 'before_approval';
+    /**
+     * Declared by the caller of the run; not verified.
+     */
+    run_origin: 'ci' | 'local' | 'unknown';
+    script_revision_hash: string;
+    test_commit?: string;
+    environment_revision_id?: string;
+    attempt_no?: number;
+    finished_at: string;
+};
+
+export type ScriptStabilityDto = {
+    signal: ScriptStabilitySignal;
+    runs: Array<ScriptRunEvidenceDto>;
+};
+
+export type ScriptStabilityCheckResponse = {
+    state: 'draft' | 'active' | 'flaky' | 'retired';
+    changed: boolean;
+    signal: ScriptStabilitySignal;
+    runs: Array<ScriptRunEvidenceDto>;
+};
+
+export type ScriptStateResponse = {
+    state: 'draft' | 'active' | 'flaky' | 'retired';
+    changed: boolean;
+};
+
+export type RetireGeneratedScriptRequest = {
+    reason: ScriptRetireReason;
 };
 
 /**
@@ -864,6 +924,19 @@ export type CreateRunRequest = {
         [key: string]: unknown;
     };
     ref?: RunRefRequest;
+    /**
+     * Optional origin the caller declares for itself; absent is stored `unknown`. It is never verified and never changes, and a rerun copies it. Only `ci` runs count towards the stability of a generated script.
+     */
+    origin?: 'ci' | 'local';
+    /**
+     * Optional approved revisions of generated scripts this run executes, no script twice. Each must name the approved revision of a script of this project with exactly that hash, else the whole create is 422 `request_invalid` (`/script_revisions/{i}`, `script_revision_not_approved` or `script_revision_hash_mismatch`) and no run is created. The pins are fixed for the life of the run and a rerun copies them.
+     */
+    script_revisions?: Array<ScriptRevisionPin>;
+};
+
+export type ScriptRevisionPin = {
+    script_id: string;
+    content_hash: string;
 };
 
 export type RunCreated = {
@@ -22935,6 +23008,228 @@ export type ApproveGeneratedScriptResponses = {
 };
 
 export type ApproveGeneratedScriptResponse2 = ApproveGeneratedScriptResponses[keyof ApproveGeneratedScriptResponses];
+
+export type CheckGeneratedScriptStabilityData = {
+    body: {
+        [key: string]: never;
+    };
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        s: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/{s}/stability-check';
+};
+
+export type CheckGeneratedScriptStabilityErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CheckGeneratedScriptStabilityError = CheckGeneratedScriptStabilityErrors[keyof CheckGeneratedScriptStabilityErrors];
+
+export type CheckGeneratedScriptStabilityResponses = {
+    /**
+     * The state after the call
+     */
+    200: ScriptStabilityCheckResponse;
+};
+
+export type CheckGeneratedScriptStabilityResponse = CheckGeneratedScriptStabilityResponses[keyof CheckGeneratedScriptStabilityResponses];
+
+export type ActivateGeneratedScriptData = {
+    body: {
+        [key: string]: never;
+    };
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * ETag for optimistic concurrency; stale → 412 (00 §9.1).
+         */
+        'If-Match': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        s: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/{s}/activate';
+};
+
+export type ActivateGeneratedScriptErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 412 precondition failed — stale ETag; current revision id in `error.details` (00 §9.1/§9.2)
+     */
+    412: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ActivateGeneratedScriptError = ActivateGeneratedScriptErrors[keyof ActivateGeneratedScriptErrors];
+
+export type ActivateGeneratedScriptResponses = {
+    /**
+     * The state after the call
+     */
+    200: ScriptStateResponse;
+};
+
+export type ActivateGeneratedScriptResponse = ActivateGeneratedScriptResponses[keyof ActivateGeneratedScriptResponses];
+
+export type RetireGeneratedScriptData = {
+    body: RetireGeneratedScriptRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        s: string;
+    };
+    query?: never;
+    url: '/projects/{p}/generated-scripts/{s}/retire';
+};
+
+export type RetireGeneratedScriptErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RetireGeneratedScriptError = RetireGeneratedScriptErrors[keyof RetireGeneratedScriptErrors];
+
+export type RetireGeneratedScriptResponses = {
+    /**
+     * The state after the call
+     */
+    200: ScriptStateResponse;
+};
+
+export type RetireGeneratedScriptResponse = RetireGeneratedScriptResponses[keyof RetireGeneratedScriptResponses];
 
 export type GetProjectTestabilityData = {
     body?: never;

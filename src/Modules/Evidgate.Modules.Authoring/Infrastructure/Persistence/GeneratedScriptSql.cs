@@ -64,7 +64,7 @@ internal static class GeneratedScriptSql
     internal const string ScriptRow = """
         select g.id as script_id, g.manual_test_case_id, m.code, g.manual_case_version_no, g.test_case_id,
                g.environment_name, g.state, g.content_hash, g.lint_state, g.bound_count, g.unbound_count,
-               g.not_applicable_count, g.version, g.created_at,
+               g.not_applicable_count, g.version, g.created_at, g.activated_at, g.retired_at, g.retire_reason,
                r.id as revision_id, r.content_hash as revision_content_hash, r.approved_at as revision_approved_at,
                r.lint_state as revision_lint_state
           from public.generated_script g
@@ -169,6 +169,12 @@ internal sealed class GeneratedScriptRow
     public int Version { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+
+    public DateTimeOffset? ActivatedAt { get; set; }
+
+    public DateTimeOffset? RetiredAt { get; set; }
+
+    public string? RetireReason { get; set; }
 
     public Guid? RevisionId { get; set; }
 

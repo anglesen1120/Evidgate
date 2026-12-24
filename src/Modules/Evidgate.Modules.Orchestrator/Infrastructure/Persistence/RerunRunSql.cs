@@ -30,7 +30,8 @@ internal static class RerunRunSql
                r.base_sha,
                r.trigger_event,
                r.is_fork,
-               r.unverified_ref
+               r.unverified_ref,
+               r.origin
           from public.run r
          where r.id = @run_id
            and r.org_id = @org_id
@@ -138,4 +139,5 @@ internal sealed class ParentRunRow
 
     public bool UnverifiedRef { get; set; }
 
+    public string Origin { get; set; } = "unknown";
 }
