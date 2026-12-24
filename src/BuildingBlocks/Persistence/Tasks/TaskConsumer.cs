@@ -136,7 +136,7 @@ public sealed partial class TaskConsumer
                 break;
             }
 
-            if (await ExecuteAsync(claim, claimStarted, cancellationToken).ConfigureAwait(false))
+            if (await RunCountedAsync(queue, claim, claimStarted, cancellationToken).ConfigureAwait(false))
             {
                 processed++;
             }
@@ -178,9 +178,11 @@ public sealed partial class TaskConsumer
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            var processed = 0;
+
             try
             {
-                await PollOnceAsync(queue, stoppingToken).ConfigureAwait(false);
+                processed = await PollOnceAsync(queue, stoppingToken).ConfigureAwait(false);
                 reportedFailure = false;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -198,6 +200,12 @@ public sealed partial class TaskConsumer
                     LogPollFailed(queue, exception);
                     reportedFailure = true;
                 }
+            }
+
+            if (PollsAgainImmediately(queue, processed))
+            {
+                // The fair claim hands out one row per pass; the next row is due now, not after the poll interval.
+                continue;
             }
 
             try

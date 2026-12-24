@@ -156,7 +156,7 @@ internal sealed partial class ReprocessReportHandler(
             // No scope is open here (P5): the read scope closed before this call.
             bytes = await storage.GetAsync(prepared.ObjectKey, prepared.MaxBytes, cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidOperationException exception) when (exception is not ObjectDisposedException)
+        catch (ObjectTooLargeException)
         {
             // The store refuses to truncate an object above the caller's cap, and retrying cannot shrink it. A report
             // the cap no longer admits is refused, never parsed as a truncated document.

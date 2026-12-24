@@ -22,7 +22,7 @@ internal sealed partial class S3ObjectStorage
     /// The response's own <c>Content-Length</c>, or a negative value when the store reported none.
     /// </param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    private static async Task<byte[]> ReadBoundedAsync(
+    internal static async Task<byte[]> ReadBoundedAsync(
         Stream stream, int maxBytes, long declaredLength, CancellationToken cancellationToken)
     {
         await using (stream.ConfigureAwait(false))

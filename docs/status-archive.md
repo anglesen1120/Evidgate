@@ -2496,6 +2496,12 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | A manual case re-read can race a save (13.10.2-T6, S777) | `manual-run-records.ts`: `reread()` after an idempotency conflict clears the retry of a press made while it was reading, and saving another case drops a pending re-read or refresh without saying so. Pressing again recovers. Found in the delta review (P3). | receiver: the next manual run screen change |
 | After a mouse press the manual run Retry can sit under the result bar (13.10.2-T6, S777) | `manual-run-bar-clearance.directive.ts` scrolls only `:focus-visible` targets, so focus moved by script after a click may stay covered. Read from code, not run (delta review, P3). | receiver: the next manual run screen change |
 
+## Carried rows closed by S785 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Hostile corpus memory shapes (06.3.2, from S42) | Add memory assertions/streaming or incremental validation for large hostile JSON/archive shapes; the timed mutation corpus alone does not prove a memory bound. | receiver: 06.3.6-T3.1; hand-over Notes: `plans/features/06-evidence-artifacts/06.3.6-parsers-run-in-a-resource-limited-child.md:128` |
+
 ## Carried rows closed by S786 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |

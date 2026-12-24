@@ -213,12 +213,11 @@ internal sealed partial class ParseArtifactTaskHandler(
         {
             bytes = await storage.GetAsync(artifact.ObjectKey, maxBytes, cancellationToken).ConfigureAwait(false);
         }
-        catch (InvalidOperationException exception) when (exception is not ObjectDisposedException)
+        catch (ObjectTooLargeException)
         {
-            // The store refuses to truncate an object above the caller's cap (IObjectStorage.GetAsync: the only
-            // InvalidOperationException that read raises), so the bytes are larger than the kind policy admits now.
-            // Retrying cannot shrink them: the artifact is rejected, not retried towards a dead letter. A disposed
-            // store is excluded by the filter: that is the host's fault (shutdown), never a property of the artifact.
+            // The store refuses to truncate an object above the caller's cap, so the bytes are larger than the kind
+            // policy admits now. Retrying cannot shrink them: the artifact is rejected, not retried towards a dead
+            // letter. Any other exception (a disposed store, a bad argument) is the host's fault and propagates.
             LogOversizeRejected(logger, artifact.Id, maxBytes);
             EvidgateTelemetry.RecordIngestCapExceeded(ReportBytesCap);
             await RejectAsync(context, artifact, ArtifactFailureCode.TooLarge, scope, cancellationToken).ConfigureAwait(false);

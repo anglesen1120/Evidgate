@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 
 /// <summary>
@@ -90,6 +92,23 @@ internal sealed class ParseRunnerOptions
 
     /// <summary>Whether the out-of-process runner is registered; off means the in-process path is the only one.</summary>
     public bool OutOfProcess { get; set; }
+
+    /// <summary>
+    /// Most parse rows one org may hold a live lease on at once, across every worker. The fair claim refuses an org
+    /// above this cap, so one org's backlog cannot take every parse slot.
+    /// </summary>
+    public const int DefaultPerOrgConcurrency = 2;
+
+    /// <summary>Claim loops of the parse queue per worker: today's per-queue concurrency, now over the fair claim.</summary>
+    public const int DefaultSlots = 1;
+
+    /// <summary>Per-org cap of live parse leases, <c>EVIDGATE__PARSE__PERORGCONCURRENCY</c>; 1 to 64.</summary>
+    [Range(1, 64, ErrorMessage = "EVIDGATE__PARSE__PERORGCONCURRENCY must be between 1 and 64")]
+    public int PerOrgConcurrency { get; set; } = DefaultPerOrgConcurrency;
+
+    /// <summary>Concurrency of the parse queue on this worker, <c>EVIDGATE__PARSE__SLOTS</c>; 1 to 64.</summary>
+    [Range(1, 64, ErrorMessage = "EVIDGATE__PARSE__SLOTS must be between 1 and 64")]
+    public int Slots { get; set; } = DefaultSlots;
 
     /// <summary>
     /// The child assembly: a relative path resolves against <see cref="AppContext.BaseDirectory"/> (the worker image

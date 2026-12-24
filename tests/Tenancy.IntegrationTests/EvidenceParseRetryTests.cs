@@ -114,9 +114,11 @@ public sealed class EvidenceParseRetryTests(PostgresTenancyFixture fixture, Seaw
         // runs) so the task row is the queue's own, with the queue the dispatcher routed it to.
         await InsertParseOutboxAsync(database, org, artifactId);
 
+        // The host's own task options: with the runner composed the three parse types route to the parse queue, so
+        // the dispatcher lands the row there exactly as the Worker's dispatcher does.
         using var dispatcher = new OutboxDispatcher(
             host.Services.GetRequiredKeyedService<NpgsqlDataSource>(TaskWorkerDataSource.Key),
-            Options.Create(new TasksOptions()),
+            host.Services.GetRequiredService<IOptions<TasksOptions>>(),
             NullLogger<OutboxDispatcher>.Instance);
 
         (await dispatcher.DispatchBatchAsync(Token)).Enqueued.ShouldBe(1);
