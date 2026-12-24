@@ -70,7 +70,8 @@ create or replace function evidgate.generated_script_guard() returns trigger
       raise exception 'generated_script_state: no transition from % to %', old.state, new.state using errcode = '23514';
     end if;
     if old.state = 'draft' and new.state = 'active' then
-      new.activated_at := now();
+      -- The wall clock, not the transaction start: a result recorded after this instant was unknown to the activation.
+      new.activated_at := clock_timestamp();
     end if;
     if new.state = 'retired' and old.state <> 'retired' then
       new.retired_at := now();
@@ -134,7 +135,7 @@ create table if not exists public.generated_script_run (
   case_revision_id uuid,
   attempt_no integer,
   finished_at timestamptz not null,
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default clock_timestamp(),
   -- A late evidence revision of a run adds a row; readers take the newest revision of each run.
   constraint generated_script_run_pkey primary key (id),
   constraint generated_script_run_org_id_key unique (org_id, id),

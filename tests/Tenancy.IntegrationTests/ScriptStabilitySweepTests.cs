@@ -25,14 +25,22 @@ public sealed class ScriptStabilitySweepTests : IClassFixture<TenancyHostPool>
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    // This class runs beside the route tests, whose telemetry capture hears every span: it needs its own canaries.
+    private const string Title = "TITLE-CANARY-sweep-2d81";
+    private const string Step = "STEP-CANARY-sweep-6a04";
+    private const string Locator = "LOCATOR-CANARY-sweep-b35e";
+    private const string FileName = "FILE-CANARY-sweep-f917.spec.ts";
+    private const string StepsJson =
+        $$"""{"steps":[{"no":1,"action":"{{Step}}","expected":"Shown"},{"no":2,"action":"Click pay","expected":"Paid"}]}""";
+
     [Fact]
     public async Task ScriptStabilitySweep_SweepSetsFlaky_AppliesRedRunWritesOneSystemAuditAndStaysLeakFree()
     {
         var reader = new Authoring.StabilityFactsReader();
         await using var database = await _fixture.CreateDedicatedDatabaseAsync();
         await using var world = await _authoring.StartStabilityWorldAsync(reader, database.Name);
-        var env = await _authoring.SeedStabilityEnvAsync(world, Authoring.LeakTitle, Authoring.LeakStepsJson, Authoring.LeakFile);
-        var script = await Authoring.ApproveStabilityScriptAsync(world, env, "sweep", Authoring.LeakLocator);
+        var env = await _authoring.SeedStabilityEnvAsync(world, Title, StepsJson, FileName);
+        var script = await Authoring.ApproveStabilityScriptAsync(world, env, "sweep", Locator);
         await _authoring.SetScriptStateAsync(world, script.ScriptId, "active");
         _ = await _authoring.QueueRunsAsync(world, script, reader, 1, green: false, startMinute: 5);
         var versionBefore = await _authoring.ScriptVersionAsync(world, script.ScriptId);
@@ -52,7 +60,7 @@ public sealed class ScriptStabilitySweepTests : IClassFixture<TenancyHostPool>
         audit.ShouldContain("signal");
         foreach (var canary in new[]
                  {
-                     Authoring.LeakTitle, Authoring.LeakStep, Authoring.LeakLocator, Authoring.LeakFile,
+                     Title, Step, Locator, FileName,
                  })
         {
             audit.ShouldNotContain(canary);
@@ -72,9 +80,9 @@ public sealed class ScriptStabilitySweepTests : IClassFixture<TenancyHostPool>
         var reader = new Authoring.StabilityFactsReader();
         await using var database = await _fixture.CreateDedicatedDatabaseAsync();
         await using var world = await _authoring.StartStabilityWorldAsync(reader, database.Name);
-        var env = await _authoring.SeedStabilityEnvAsync(world, Authoring.LeakTitle, Authoring.LeakStepsJson, Authoring.LeakFile);
-        var first = await Authoring.ApproveStabilityScriptAsync(world, env, "budget-one", Authoring.LeakLocator);
-        var second = await Authoring.ApproveStabilityScriptAsync(world, env, "budget-two", Authoring.LeakLocator);
+        var env = await _authoring.SeedStabilityEnvAsync(world, Title, StepsJson, FileName);
+        var first = await Authoring.ApproveStabilityScriptAsync(world, env, "budget-one", Locator);
+        var second = await Authoring.ApproveStabilityScriptAsync(world, env, "budget-two", Locator);
         _ = await _authoring.QueueRunsAsync(world, first, reader, 1, green: true, startMinute: 5);
         _ = await _authoring.QueueRunsAsync(world, second, reader, 1, green: true, startMinute: 6);
 
@@ -161,10 +169,10 @@ public sealed class ScriptStabilitySweepTests : IClassFixture<TenancyHostPool>
         (await _authoring.ScriptVersionAsync(world, badScript.ScriptId)).ShouldBe(badVersion);
         (await _authoring.StabilityEvidenceCountAsync(world, badScript.ScriptId)).ShouldBe(0);
         (await _authoring.StabilityPendingCountAsync(world, badScript.ScriptId)).ShouldBe(1);
-        var touched = await _fixture.ScalarAsync<DateTimeOffset>(
+        var touched = await _fixture.ScalarAsync<DateTime>(
             world.Database,
             $"select checked_at from public.script_run_pending where script_id = '{badScript.ScriptId:D}'");
-        touched.ShouldBeGreaterThan(before);
+        touched.ShouldBeGreaterThan(before.UtcDateTime);
     }
 
     private ScriptStabilitySweepTaskHandler BuildHandler(World world, TimeProvider? clock = null) =>

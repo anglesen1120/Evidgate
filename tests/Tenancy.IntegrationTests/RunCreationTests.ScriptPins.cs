@@ -413,11 +413,12 @@ public sealed partial class RunCreationTests
         await ExecuteAsync(world,
             "insert into public.manual_test_case (id, org_id, project_id, checklist_item_id, code, title, steps, priority, state, source) " +
             "values (@id, @org, @project, @item, @code, 'Case', '{}'::jsonb, 'high', 'approved', 'manual')",
-            ("id", manual), ("org", orgId), ("project", projectId), ("item", item), ("code", $"C-{scriptId:N}"[..12].ToUpperInvariant()));
+            ("id", manual), ("org", orgId), ("project", projectId), ("item", item),
+            ("code", $"SC-{Interlocked.Increment(ref _caseNumber):D4}"));
         await ExecuteAsync(world,
             "insert into public.generated_script (id, org_id, project_id, manual_test_case_id, manual_case_version_no, test_case_id, environment_name, " +
             "environment_url_hash, state, content, content_hash, lint_state, bound_count, unbound_count, not_applicable_count, created_by) " +
-            "values (@id, @org, @project, @case, 1, @test_case, 'staging', @hash, 'draft', @content, @hash, 'unavailable', 0, 0, 0, @member)",
+            "values (@id, @org, @project, @case, 1, @test_case, 'staging', @hash, 'draft', @content, @hash, 'unavailable', 1, 0, 0, @member)",
             ("id", scriptId), ("org", orgId), ("project", projectId), ("case", manual),
             ("test_case", (object?)testCaseId ?? DBNull.Value),
             ("hash", hash), ("content", content), ("member", member));
@@ -433,6 +434,8 @@ public sealed partial class RunCreationTests
 
         return new SeededScript(projectId, scriptId, hash, content);
     }
+
+    private static int _caseNumber;
 
     private Task InsertOneFailedAttemptAsync(World world, Guid runId) =>
         ExecuteAsync(

@@ -42,8 +42,9 @@ internal static class ScriptRevisionSql
         """;
 
     /// <summary>
-    /// Inserts the revision unless the script already has one; <c>script_revision_script_key</c> is the arbiter, so two
-    /// concurrent approvals collapse to one row and the loser gets no id back.
+    /// Inserts the revision unless the script already has one, so two concurrent approvals collapse to one row and the
+    /// loser gets no id back. No conflict target: the script's key and the pin's <c>(script, hash)</c> key both refuse a
+    /// second row, and a named target would let the loser raise a unique violation on the other one.
     /// </summary>
     internal const string InsertRevision = """
         insert into public.script_revision
@@ -52,7 +53,7 @@ internal static class ScriptRevisionSql
         values
           (@id, @org_id, @project_id, @script_id, @manual_test_case_id, @manual_case_version_no, @test_case_id,
            @content, @content_hash, @lint_state, @approved_by)
-        on conflict (org_id, script_id) do nothing
+        on conflict do nothing
         returning id, approved_at
         """;
 

@@ -192,7 +192,7 @@ public sealed class ScriptRunSchemaTests
             await ExecuteAsync(connection,
                 "insert into public.generated_script (id, org_id, project_id, manual_test_case_id, manual_case_version_no, environment_name, " +
                 "environment_url_hash, state, content, content_hash, lint_state, bound_count, unbound_count, not_applicable_count, created_by) " +
-                "values (@id, @org_id, @project_id, @case_id, 1, 'staging', @hash, 'draft', '// probe', @hash, 'unavailable', 0, 0, 0, @member)",
+                "values (@id, @org_id, @project_id, @case_id, 1, 'staging', @hash, 'draft', '// probe', @hash, 'unavailable', 1, 0, 0, @member)",
                 ("id", scriptId), ("org_id", org), ("project_id", project), ("case_id", caseRow), ("hash", Hash), ("member", member));
         }
 

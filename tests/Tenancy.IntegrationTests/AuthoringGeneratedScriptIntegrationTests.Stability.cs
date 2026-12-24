@@ -129,10 +129,10 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
 
         (await StabilityEvidenceCountAsync(world, script.ScriptId)).ShouldBe(0);
         (await StabilityPendingCountAsync(world, script.ScriptId)).ShouldBe(1);
-        var checkedAt = await _fixture.ScalarAsync<DateTimeOffset>(
+        var checkedAt = await _fixture.ScalarAsync<DateTime>(
             world.Database,
             $"select checked_at from public.script_run_pending where script_id = '{script.ScriptId:D}' and run_id = '{run:D}'");
-        checkedAt.ShouldBeGreaterThan(old);
+        checkedAt.ShouldBeGreaterThan(old.UtcDateTime);
     }
 
     [Fact]
@@ -189,6 +189,35 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
 
         (await StabilityEvidenceCountAsync(world, script.ScriptId)).ShouldBe(4);
         (await StabilityPendingCountAsync(world, script.ScriptId)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task StabilityRefresh_OnlyAResultRecordedAfterActivationMakesTheScriptFlaky()
+    {
+        var reader = new StabilityFactsReader();
+        await using var world = await StartStabilityWorldAsync(reader);
+        var script = await SeedStabilityScriptAsync(world, "known-at");
+        var finish = script.ApprovedAt.AddMinutes(5);
+        var oldRed = await QueueRunAsync(world, script, reader, finishedAt: finish, passedFirst: 0);
+        _ = await QueueRunAsync(world, script, reader, finishedAt: finish.AddMinutes(1));
+        _ = await QueueRunAsync(world, script, reader, finishedAt: finish.AddMinutes(2));
+        var third = await QueueRunAsync(world, script, reader, finishedAt: finish.AddMinutes(3));
+        (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull().State.ShouldBe("active");
+
+        // A red the activation already knew, judged again by a newer evidence revision, changes nothing.
+        var oldRevision = await SeedEvidenceRevisionAsync(world, oldRed, 2);
+        await SeedPendingAsync(world, script.ScriptId, oldRed);
+        reader.Facts[oldRed] = FactsFor(oldRed, oldRevision, 2, script, finish, passedFirst: 0, passedLater: 0);
+        (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull().State.ShouldBe("active");
+
+        // An activating run that turns red later does, although a green run finished after it.
+        _ = await QueueRunAsync(world, script, reader, finishedAt: finish.AddMinutes(4));
+        (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull().State.ShouldBe("active");
+        var lateRevision = await SeedEvidenceRevisionAsync(world, third, 2);
+        await SeedPendingAsync(world, script.ScriptId, third);
+        reader.Facts[third] = FactsFor(
+            third, lateRevision, 2, script, finish.AddMinutes(3), passedFirst: 0, passedLater: 0);
+        (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull().State.ShouldBe("flaky");
     }
 
     [Fact]
@@ -308,7 +337,8 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         outcome.Approved.ShouldBeTrue();
         outcome.UnboundCount.ShouldBe(1);
         outcome.Greens.ShouldBe(3);
-        outcome.Version.ShouldBe(1);
+        // The update above is the one write of the row: the refresh itself changes nothing.
+        outcome.Version.ShouldBe(2);
         (await ScriptStateAsync(world, script.ScriptId)).ShouldBe("draft");
     }
 }

@@ -17,7 +17,8 @@ internal static class ScriptRunFactsSql
           select r.id, r.state, r.updated_at, r.origin, r.environment_revision_id, r.is_fork,
                  (r.rerun_scope is not distinct from 'failed_subset') as partial_rerun,
                  coalesce(r.test_commit, r.head_sha) as test_commit,
-                 r.components::text as components
+                 -- Numbers are written out in full here; past the cap the build is not identified.
+                 case when octet_length(r.components::text) > 65536 then '{}' else r.components::text end as components
             from wanted w
             join public.run r
               on r.org_id = @org_id and r.project_id = @project_id and r.id = w.run_id

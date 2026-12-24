@@ -247,7 +247,12 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
     {
         var item = await SeedChecklistItemAsync(world);
         var approved = await SeedCaseAsync(world, item, code, "approved", stepsJson, title);
-        await SeedEnvironmentAsync(world, "staging", """{"web":"http://localhost:3000"}""");
+        // A world has one staging environment, however many cases it seeds.
+        if (await CountAsync(world, "environment", $"project_id = '{world.Project:D}' and environment_key = 'staging'") == 0)
+        {
+            await SeedEnvironmentAsync(world, "staging", """{"web":"http://localhost:3000"}""");
+        }
+
         return approved;
     }
 

@@ -5,8 +5,8 @@ namespace Evidgate.Modules.Authoring.Domain;
 /// <summary>One counted run as the policy sees it.</summary>
 /// <param name="Green">The run passed every required execution on its first attempt; a retry-green run is not green.</param>
 /// <param name="Build">The build the run tested.</param>
-/// <param name="FinishedAt">When the run first finished.</param>
-internal readonly record struct ScriptStabilityRun(bool Green, ScriptBuild Build, DateTimeOffset FinishedAt = default);
+/// <param name="KnownAt">When the first result of the run that is not green was recorded.</param>
+internal readonly record struct ScriptStabilityRun(bool Green, ScriptBuild Build, DateTimeOffset KnownAt = default);
 
 /// <summary>What the policy decides about one script.</summary>
 /// <param name="State">The script state after the history.</param>
@@ -18,8 +18,8 @@ internal sealed record ScriptStabilityVerdict(string State, string Signal, Scrip
 /// <summary>
 /// The activation policy: three green runs on one build make a script active, any run that is not green makes an
 /// active script flaky, and three greens on one build after that run clear it again. A script never goes back to
-/// draft and a retired script does not move. The history is replayed from draft every time, so evaluating one
-/// history again changes nothing; the stored state only keeps a script that was once active from being draft.
+/// draft and a retired script does not move. The history is replayed every time, from draft until the script was
+/// activated and from active after that, so evaluating one history again changes nothing.
 /// </summary>
 internal static class ScriptStabilityPolicy
 {
@@ -34,8 +34,9 @@ internal static class ScriptStabilityPolicy
     /// <param name="activatable">The script has an approved revision and no unbound step; only then may a draft activate.</param>
     /// <param name="history">The counted runs, oldest first.</param>
     /// <param name="activatedAt">
-    /// When the script first became active, or null. The window can have lost the activating streak, so a run finished
-    /// after this instant is judged as a run of an active script, never by the draft rule.
+    /// When the script first became active, or null. The window can have lost the activating streak, so it is not
+    /// looked for again: a result known before this instant was part of the activation, a later one that is not green
+    /// makes the script flaky, however early its run finished.
     /// </param>
     internal static ScriptStabilityVerdict Evaluate(
         string state,
@@ -48,12 +49,11 @@ internal static class ScriptStabilityPolicy
         // Before activation a run that is not green ends the streak of its own build; after it, of every build.
         var streaks = new Dictionary<ScriptBuild, int>();
         var sinceFailure = new Dictionary<ScriptBuild, int>();
-        var activated = false;
+        var activated = activatedAt is not null;
         var flaky = false;
         var failed = false;
         foreach (var run in history)
         {
-            activated = activated || run.FinishedAt > activatedAt;
             if (run.Green)
             {
                 var streak = streaks.GetValueOrDefault(run.Build) + 1;
@@ -70,7 +70,7 @@ internal static class ScriptStabilityPolicy
 
             failed = true;
             sinceFailure.Clear();
-            if (activated)
+            if (activated && !(run.KnownAt <= activatedAt))
             {
                 flaky = true;
                 streaks.Clear();

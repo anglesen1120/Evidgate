@@ -19,7 +19,7 @@ public sealed partial class RunCreationTests
         var caseId = await CaseOfRevisionAsync(world, caseRevision);
         var run = await CreatedRunAsync(
             world,
-            $$"""{"manifest_id":"{{world.ManifestId}}","origin":"ci"}""");
+            $$"""{"manifest_id":"{{await FourVariantManifestAsync(world)}}","origin":"ci"}""");
         var keys = await MatchingExecutionsAsync(world, run, caseRevision);
         keys.Count.ShouldBe(4);
         await InsertAttemptAsync(world, run, keys[0], caseId, 1, "passed");
@@ -55,7 +55,7 @@ public sealed partial class RunCreationTests
         await using var world = await StartAsync(_fixture, hosts: _hosts);
         var caseRevision = world.Cases[0];
         var caseId = await CaseOfRevisionAsync(world, caseRevision);
-        var run = await CreatedRunAsync(world, RunBody(world.ManifestId));
+        var run = await CreatedRunAsync(world, RunBody(await FourVariantManifestAsync(world)));
         var keys = await MatchingExecutionsAsync(world, run, caseRevision);
         await ExecuteAsync(
             world,
@@ -108,7 +108,7 @@ public sealed partial class RunCreationTests
         await using var world = await StartAsync(_fixture, hosts: _hosts);
         var caseRevision = world.Cases[0];
         var caseId = await CaseOfRevisionAsync(world, caseRevision);
-        var run = await CreatedRunAsync(world, RunBody(world.ManifestId));
+        var run = await CreatedRunAsync(world, RunBody(await FourVariantManifestAsync(world)));
         var updatedAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
         await ExecuteAsync(
             world,
@@ -141,7 +141,7 @@ public sealed partial class RunCreationTests
         await using var world = await StartAsync(_fixture, hosts: _hosts);
         var caseRevision = world.Cases[0];
         var caseId = await CaseOfRevisionAsync(world, caseRevision);
-        var run = await CreatedRunAsync(world, RunBody(world.ManifestId));
+        var run = await CreatedRunAsync(world, RunBody(await FourVariantManifestAsync(world)));
 
         var facts = (await ReadAsync(world, caseId, run)).ShouldHaveSingleItem();
 
@@ -311,13 +311,25 @@ public sealed partial class RunCreationTests
             ("org", world.Org),
             ("run", runId),
             ("offset", offsetSeconds));
+        // The reader counts only finished runs; the replica role skips the state machine's edge triggers.
         await ExecuteAsync(
             world,
-            "update public.run set current_evidence_revision_id = @rev where org_id = @org and id = @run",
+            """
+            set session_replication_role = replica;
+            update public.run set current_evidence_revision_id = @rev, state = 'complete' where id = @run;
+            set session_replication_role = origin;
+            """,
             ("rev", revision),
-            ("org", world.Org),
             ("run", runId));
         return revision;
+    }
+
+    /// <summary>A manifest that plans four executions of every case, so one run can show four different verdicts.</summary>
+    private static async Task<Guid> FourVariantManifestAsync(World world)
+    {
+        var manifest = Manifest(world.SuiteRevision, world.Cases, variants: 4, shards: 2);
+        manifest["environment_revision_id"] = world.EnvironmentRevision.ToString();
+        return await UploadAsync(world.Client, world.Admin, world.Project, manifest);
     }
 
     private async Task<DateTime> RevisionCreatedAtAsync(World world, Guid revision)

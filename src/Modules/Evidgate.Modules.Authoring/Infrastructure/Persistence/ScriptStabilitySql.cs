@@ -83,11 +83,17 @@ internal static class ScriptStabilitySql
 
     /// <summary>
     /// The counted history: the newest evidence revision of each run, excluded runs hidden, newest 100 by finish
-    /// time (revision 1's instant) then run id. The index on the finish time ends the walk at the limit.
+    /// time (revision 1's instant) then run id. The index on the finish time ends the walk at the limit. Each run
+    /// carries when its first result that was not green was recorded, which tells a result the activation knew from
+    /// one that arrived after it.
     /// </summary>
     internal const string History = """
         select e.run_id, e.outcome, e.test_commit, e.environment_revision_id, e.components_hash,
-               e.case_revision_id, e.finished_at
+               e.case_revision_id,
+               coalesce((select min(f.created_at)
+                           from public.generated_script_run f
+                          where f.org_id = e.org_id and f.script_id = e.script_id and f.run_id = e.run_id
+                            and f.outcome in ('retry_green', 'red')), e.created_at) as known_at
           from public.generated_script_run e
          where e.org_id = @org_id
            and (@project_id::uuid is null or e.project_id = @project_id::uuid)
@@ -244,7 +250,7 @@ internal sealed class ScriptStabilityHistoryRow
 
     public Guid? CaseRevisionId { get; set; }
 
-    public DateTimeOffset FinishedAt { get; set; }
+    public DateTimeOffset KnownAt { get; set; }
 }
 
 /// <summary>One script of the summaries read: its newest build and the outcomes of that build's last runs.</summary>

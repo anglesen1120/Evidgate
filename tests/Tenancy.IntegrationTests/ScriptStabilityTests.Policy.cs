@@ -55,10 +55,10 @@ public sealed partial class ScriptStabilityTests
         var start = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         var history = new List<ScriptStabilityRun>
         {
-            Green(BuildA) with { FinishedAt = start },
-            Red(BuildB) with { FinishedAt = start.AddMinutes(1) },
-            Green(BuildA) with { FinishedAt = start.AddMinutes(2) },
-            Green(BuildA) with { FinishedAt = start.AddMinutes(3) },
+            Green(BuildA) with { KnownAt = start },
+            Red(BuildB) with { KnownAt = start.AddMinutes(1) },
+            Green(BuildA) with { KnownAt = start.AddMinutes(2) },
+            Green(BuildA) with { KnownAt = start.AddMinutes(3) },
         };
         var activatedAt = start.AddMinutes(4);
         ScriptStabilityPolicy.Evaluate("draft", true, history).State.ShouldBe("active");
@@ -66,14 +66,34 @@ public sealed partial class ScriptStabilityTests
         // One run per commit after that, then the window drops the oldest green of the activating build.
         for (var i = 0; i < ScriptStabilityPolicy.HistoryWindow - 3; i++)
         {
-            history.Add(Green(BuildA with { TestCommit = "c" + i }) with { FinishedAt = start.AddMinutes(5 + i) });
+            history.Add(Green(BuildA with { TestCommit = "c" + i }) with { KnownAt = start.AddMinutes(5 + i) });
         }
 
         var window = history.TakeLast(ScriptStabilityPolicy.HistoryWindow).ToList();
         ScriptStabilityPolicy.Evaluate("active", true, window, activatedAt).State.ShouldBe("active");
 
-        window.Add(Red(BuildC) with { FinishedAt = start.AddDays(1) });
+        window.Add(Red(BuildC) with { KnownAt = start.AddDays(1) });
         ScriptStabilityPolicy.Evaluate("active", true, window, activatedAt).State.ShouldBe("flaky");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ARedKnownOnlyAfterActivationMakesTheScriptFlakyWhereverItsRunFinished(bool laterGreen)
+    {
+        var activatedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var history = new List<ScriptStabilityRun>
+        {
+            Green(BuildA) with { KnownAt = activatedAt.AddMinutes(-3) },
+            Green(BuildA) with { KnownAt = activatedAt.AddMinutes(-2) },
+            Red(BuildA) with { KnownAt = activatedAt.AddMinutes(1) },
+        };
+        if (laterGreen)
+        {
+            history.Add(Green(BuildA) with { KnownAt = activatedAt.AddMinutes(2) });
+        }
+
+        ScriptStabilityPolicy.Evaluate("active", true, history, activatedAt).State.ShouldBe("flaky");
     }
 
     [Fact]

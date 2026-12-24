@@ -319,7 +319,7 @@ internal sealed class ScriptStabilityEvaluator(
             history.Add(new ScriptStabilityRun(
                 string.Equals(row.Outcome, Outcome.Green, StringComparison.Ordinal),
                 new ScriptBuild(row.TestCommit!, row.EnvironmentRevisionId!.Value, row.ComponentsHash!, row.CaseRevisionId!.Value),
-                row.FinishedAt));
+                row.KnownAt));
         }
 
         return history;

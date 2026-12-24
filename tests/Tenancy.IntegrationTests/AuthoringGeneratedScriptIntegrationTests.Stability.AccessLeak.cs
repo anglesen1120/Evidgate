@@ -185,7 +185,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
     {
         var responses = new List<ApiAnswer>();
         var insufficient = await ActivateScriptAsync(world, script.ScriptId);
-        AssertInsufficient(insufficient, "green_runs_missing", 0);
+        AssertInsufficient(insufficient, "no_counted_runs", 0);
         responses.Add(insufficient);
         var draftRetire = await RetireScriptRequestAsync(world, script.ScriptId);
         draftRetire.Status.ShouldBe(HttpStatusCode.Conflict);
