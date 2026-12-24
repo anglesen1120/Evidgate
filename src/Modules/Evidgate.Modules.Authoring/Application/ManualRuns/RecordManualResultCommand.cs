@@ -9,6 +9,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Application.Import;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Infrastructure.ManualRuns;
 using Evidgate.Modules.Evidence.Contracts;
@@ -186,7 +187,7 @@ internal sealed class RecordManualResultCommandHandler(
             {
                 ids = linkIds,
                 artifact_ids = found.Select(f => f.ArtifactId).ToArray(),
-                digests = found.Select(f => f.Sha256).ToArray(),
+                digests = new ImportSql.TextArrayParameter(found.Select(f => f.Sha256).ToArray()),
                 org_id = orgId,
                 project_id = projectId,
                 run_id = runId,

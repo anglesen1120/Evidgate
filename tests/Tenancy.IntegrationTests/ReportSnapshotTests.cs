@@ -142,13 +142,13 @@ public sealed class ReportSnapshotTests
     }
 
     [Fact]
-    public void Scope_OnlyFeatureNodesAndRequirementsHaveASource()
+    public void Scope_FeatureNodesRequirementsAndManualRunHaveASource()
     {
         ReportScopeKinds.IsSupported(ReportScopeKinds.FeatureNodes).ShouldBeTrue();
         ReportScopeKinds.IsSupported(ReportScopeKinds.Requirements).ShouldBeTrue();
-        ReportScopeKinds.IsSupported(ReportScopeKinds.ManualRun).ShouldBeFalse();
+        ReportScopeKinds.IsSupported(ReportScopeKinds.ManualRun).ShouldBeTrue();
         ReportScopeKinds.IsSupported(ReportScopeKinds.Release).ShouldBeFalse();
-        ReportScopeKinds.IsKnown(ReportScopeKinds.ManualRun).ShouldBeTrue();
+        ReportScopeKinds.IsKnown(ReportScopeKinds.Release).ShouldBeTrue();
     }
 
     [Fact]

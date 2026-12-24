@@ -163,7 +163,8 @@ internal static class ManualOutcomeTestData
         await using var services = world.Api.Services.CreateAsyncScope();
         await using var scope = await services.ServiceProvider.GetRequiredService<ITenantScopeFactory>()
             .BeginAsync(payload.OrgId, payload.ProjectId, false, cancellationToken);
-        await services.ServiceProvider.GetRequiredService<TestReportBuildJob>().RunAsync(payload, cancellationToken);
+        await ActivatorUtilities.CreateInstance<TestReportBuildJob>(services.ServiceProvider)
+            .RunAsync(payload, cancellationToken);
         await scope.CommitAsync(cancellationToken);
     }
 
