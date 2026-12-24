@@ -98,4 +98,24 @@ describe('ReportCompareStore', () => {
     expect(store.reports()).toEqual([REPORT]);
     expect(store.run()?.current_evidence_revision_id).toBe('evidence-1');
   });
+
+  it('forgets that older reports were loaded once a newer one changes the list', async () => {
+    const older = { ...REPORT, report_id: 'rep-0' };
+    const newer = { ...REPORT, report_id: 'rep-2' };
+    getRun = vi.fn(() => Promise.resolve(SETTLED));
+    listReports = vi
+      .fn()
+      .mockImplementationOnce(() => Promise.resolve({ items: [REPORT], next_cursor: '1' }))
+      .mockImplementationOnce(() => page([older]))
+      .mockImplementation(() => page([newer, REPORT]));
+    const store = create();
+    store.start('project-1', SETTLED);
+    await vi.advanceTimersByTimeAsync(0);
+    await store.loadMoreReports();
+    expect(store.olderLoaded()).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(store.reports().map((report) => report.report_id)).toContain('rep-2');
+    expect(store.olderLoaded()).toBe(false);
+  });
 });

@@ -12,6 +12,7 @@ import { apiError } from '../../../shared/testing/http-data.testing';
 import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import { runState } from '../onboarding.store.test-support';
 import { OnboardingReportCompareComponent } from './report-compare.component';
+import { ReportCompareStore } from './report-compare.store';
 import { OPEN_DOWNLOAD } from './report-download.component';
 import { comparison, fromWire, REPORT } from './report-compare.test-support';
 
@@ -302,6 +303,42 @@ describe('OnboardingReportCompareComponent', () => {
       'Older reports loaded. Reports in the list: 2',
     );
     root.remove();
+  });
+
+  it('does not announce older reports as loaded when their page failed', async () => {
+    let calls = 0;
+    await mount({
+      listReports: () =>
+        (calls += 1) === 1
+          ? Promise.resolve({ items: [REPORT], next_cursor: '1' })
+          : Promise.reject(apiError('unavailable', 503)),
+    });
+    find('onboarding-compare-more-reports')!.click();
+    await settle();
+
+    expect(calls).toBe(2);
+    expect(text('onboarding-compare-announcement')).toBe('Matches the report');
+  });
+
+  it('announces a later check over the earlier page of cases', async () => {
+    await mount({
+      comparisons: (_id, cursor) => {
+        const row = { declared_status: 'passed', observed_events: 1, discrepancies: [] };
+        return Promise.resolve(
+          comparison({
+            cases: [{ ...row, case_ref: cursor === undefined ? 'case-1' : 'case-2' }],
+            next_cursor: cursor === undefined ? '1' : null,
+          }),
+        );
+      },
+    });
+    find('onboarding-compare-more-cases')!.click();
+    await settle();
+    expect(text('onboarding-compare-announcement')).toBe('Test cases shown: 2');
+
+    fixture.debugElement.injector.get(ReportCompareStore).checkNow();
+    await settle();
+    expect(text('onboarding-compare-announcement')).toBe('Checked. Matches the report');
   });
 
   it('announces a comparison that could not be read', async () => {

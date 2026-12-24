@@ -33,6 +33,8 @@ export interface ReportCompareState {
   readonly reportsCapped: boolean;
   readonly loadingReports: boolean;
   readonly reportsError: ApiError | null;
+  /** The list just grew by an older page the visitor asked for. */
+  readonly olderLoaded: boolean;
   /** `null` follows the newest report. */
   readonly chosenId: string | null;
   readonly comparison: ComparisonState | null;
@@ -47,6 +49,7 @@ export const NO_REPORTS = {
   reportsCapped: false,
   loadingReports: false,
   reportsError: null,
+  olderLoaded: false,
   chosenId: null,
   comparison: null,
 } as const;

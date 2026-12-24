@@ -13,7 +13,6 @@ import {
   input,
   LOCALE_ID,
   output,
-  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -111,26 +110,32 @@ export class OnboardingReportCompareComponent {
     if (this.store.phase() !== 'ready') return '';
     if (this.checking()) return this.copy.checkingNow;
     if (this.store.pollError()) return this.copy.pollFailed;
-    const activity = this.activity();
-    if (activity !== null) return activity;
+    const running = this.running();
+    if (running !== null) return running;
+    // A finished action never hides that checking stopped or that a check was answered.
+    const quiet = !this.store.stopped() && this.store.check() !== 'done';
+    const outcome = quiet ? this.outcome() : null;
+    if (outcome !== null) return outcome;
     const title = this.title();
     const status = this.store.stopped() ? `${title}. ${this.copy.stopped}` : title;
     return this.store.check() === 'done' ? `${this.copy.checked} ${status}` : status;
   });
 
-  /** What a visitor's own action is doing or did, ahead of the step's standing title. */
-  private readonly activity = computed(() => {
+  /** What is being read right now. */
+  private readonly running = computed(() => {
     if (this.store.loadingReports()) return this.copy.loadingMoreReports;
     const comparison = this.store.comparison();
     if (comparison?.status === 'loading') return this.copy.loadingComparison;
+    return comparison?.loadingMore ? this.copy.loadingMoreCases : null;
+  });
+  /** What the last read brought, ahead of the step's standing title. */
+  private readonly outcome = computed(() => {
+    const comparison = this.store.comparison();
     if (comparison?.status === 'error') return this.copy.comparisonFailed;
-    if (comparison?.loadingMore) return this.copy.loadingMoreCases;
-    if (this.olderRequested()) return olderLoadedLabel(this.store.reports().length);
+    if (this.store.olderLoaded()) return olderLoadedLabel(this.store.reports().length);
     const shown = comparison?.cases.length ?? 0;
     return shown > (comparison?.body?.cases.length ?? shown) ? casesShownLabel(shown) : null;
   });
-  /** Set once older reports were asked for, until another report is chosen. */
-  private readonly olderRequested = signal(false);
   private olderPending = false;
   private readonly title = computed(() => {
     switch (this.stepState()) {
@@ -194,15 +199,12 @@ export class OnboardingReportCompareComponent {
   }
 
   protected choose(reportId: unknown): void {
-    if (typeof reportId !== 'string') return;
-    this.olderRequested.set(false);
-    this.store.select(reportId);
+    if (typeof reportId === 'string') this.store.select(reportId);
   }
 
   protected loadOlder(): void {
     if (this.store.loadingReports() || this.store.waiting()) return;
     this.olderPending = true;
-    this.olderRequested.set(true);
     void this.store.loadMoreReports();
   }
 

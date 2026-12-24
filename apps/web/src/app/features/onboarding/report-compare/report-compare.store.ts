@@ -115,6 +115,7 @@ export const ReportCompareStore = signalStore(
         reportsCursor: kept.nextCursor,
         reportsCapped: kept.capped,
         chosenId: kept.rows.some((report) => report.report_id === chosen) ? chosen : null,
+        olderLoaded: false,
       });
     }
 
@@ -175,6 +176,12 @@ export const ReportCompareStore = signalStore(
       }
     }
 
+    /** A new action of the visitor's replaces what the last one, or the last check, reported. */
+    function acted(): void {
+      const check = store.check() === 'done' ? 'none' : store.check();
+      patchState(store, { olderLoaded: false, check });
+    }
+
     async function loadMoreCases(): Promise<void> {
       const run = store.run();
       const current = store.comparison();
@@ -182,6 +189,7 @@ export const ReportCompareStore = signalStore(
       if (run === null || current === null || cursor === null) return;
       if (current.loadingMore || !store.wait.ready()) return;
       const ticket = store.io.comparison;
+      acted();
       patchComparison({ loadingMore: true, error: null });
       try {
         const body = await store.data.getComparison(run.run_id, current.reportId, {
@@ -228,6 +236,7 @@ export const ReportCompareStore = signalStore(
       if (store.loadingReports() || !store.wait.ready()) return;
       const epoch = store.io.epoch;
       const stale = () => epoch !== store.io.epoch || store.run()?.run_id !== run.run_id;
+      acted();
       patchState(store, { loadingReports: true, reportsError: null });
       try {
         const page = await store.data.listReports(run.run_id, { limit: REPORT_PAGE_SIZE, cursor });
@@ -259,6 +268,7 @@ export const ReportCompareStore = signalStore(
           reports: kept.rows,
           reportsCursor: kept.nextCursor,
           reportsCapped: kept.capped,
+          olderLoaded: true,
         });
       } catch (cause) {
         if (stale()) return;
@@ -383,6 +393,7 @@ export const ReportCompareStore = signalStore(
       },
       select(reportId: string): void {
         const current = store.comparison();
+        acted();
         patchState(store, { chosenId: reportId });
         if (current?.reportId === reportId && current.status !== 'error') return;
         void readComparison(reportId);
