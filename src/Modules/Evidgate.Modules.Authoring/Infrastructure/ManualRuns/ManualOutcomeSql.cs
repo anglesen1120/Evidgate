@@ -18,7 +18,7 @@ internal static class ManualOutcomeSql
     /// </summary>
     internal const string RunLatest = """
         run_latest as (
-          select rc.manual_test_case_id, res.id as result_id, res.status, res.executed_at
+          select rc.manual_run_id, rc.manual_test_case_id, res.id as result_id, res.status, res.executed_at
             from public.manual_run_case rc
             left join lateral (
                   select m.id, m.status, m.executed_at
@@ -69,6 +69,20 @@ internal static class ManualOutcomeSql
         count(*) filter (where o.status = 'blocked')::int as blocked,
         count(*) filter (where o.status = 'skipped')::int as skipped,
         count(*) filter (where o.status is null)::int as not_executed
+        """;
+
+    /// <summary>
+    /// Counts per run for a set of runs, open or closed, in one statement: one row per run with its
+    /// <c>manual_run_id</c> and the columns of <see cref="CountColumns"/>. The caller passes <c>@run_ids</c> (text[]),
+    /// <c>@org_id</c> and <c>@project_id</c>; a run with no pinned case has no row.
+    /// </summary>
+    internal const string RunCounts = "with run_scope as (select distinct u::uuid as manual_run_id from unnest(@run_ids::text[]) as u), "
+        + RunLatest + """
+        select o.manual_run_id,
+        """ + CountColumns + """
+
+          from run_latest o
+         group by o.manual_run_id
         """;
 
     /// <summary>The counts object for a row aliased <c>x</c> that has the columns of <see cref="CountColumns"/>.</summary>
@@ -166,6 +180,24 @@ internal sealed class ManualOutcomeRunRow
     public Guid ProjectId { get; set; }
 
     public string State { get; set; } = string.Empty;
+}
+
+/// <summary>What <see cref="ManualOutcomeSql.RunCounts"/> returns: one run's counted buckets.</summary>
+internal sealed class ManualRunCountsRow
+{
+    public Guid ManualRunId { get; set; }
+
+    public int Total { get; set; }
+
+    public int Passed { get; set; }
+
+    public int Failed { get; set; }
+
+    public int Blocked { get; set; }
+
+    public int Skipped { get; set; }
+
+    public int NotExecuted { get; set; }
 }
 
 /// <summary>What <see cref="ManualOutcomeSql.RunSummary"/> returns: three JSON texts.</summary>

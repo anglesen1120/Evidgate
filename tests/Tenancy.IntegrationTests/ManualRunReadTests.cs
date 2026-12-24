@@ -215,9 +215,133 @@ public sealed class ManualRunReadTests : IClassFixture<TenancyHostPool>
             $"list paging: {pages} pages of limit=2, order names=[{string.Join(", ", seenNames)}], case_count=1, sibling run excluded, sibling list=1; bad cursor=422 /cursor invalid; limit=201=422 /limit out_of_range");
     }
 
-    /// <summary>AC8: the list and the detail each issue a fixed number of statements for a run of 1 case and of 100 cases, and the counts are equal.</summary>
+    /// <summary>
+    /// AC1/AC4: the list carries the five buckets of every run of the page, a correction moves one count, closed_at is
+    /// null while open and set after close, and a closed run's detail serves the receipt's revision id and hash.
+    /// </summary>
     [Fact]
-    public async Task Read_StatementCount_EqualForOneCaseAndHundredCases()
+    public async Task List_CountsBucketsClosedAt_AndDetailReceipt()
+    {
+        await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
+        var cases = new List<Guid>();
+        for (var i = 1; i <= 5; i++)
+        {
+            cases.Add(await world.CreateCaseAsync(world.Item, "Bucket case " + i));
+        }
+
+        var created = await world.CreateRunAsync(new
+        {
+            name = "Buckets",
+            build_label = "v1",
+            selection = new { case_ids = cases.ToArray() },
+        });
+        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+        var runId = created.Id("run_id");
+        var runCases = created.Body.GetProperty("cases").EnumerateArray().ToDictionary(
+            item => item.GetProperty("manual_test_case_id").GetGuid(),
+            item => item.GetProperty("run_case_id").GetGuid());
+
+        async Task<JsonElement> ListItemAsync(Guid id)
+        {
+            var list = await world.ListRunsAsync("?limit=200");
+            list.Status.ShouldBe(HttpStatusCode.OK, list.ErrorMessage);
+            return list.Body.GetProperty("items").EnumerateArray().Single(item => item.GetProperty("run_id").GetGuid() == id).Clone();
+        }
+
+        static void AssertCounts(JsonElement counts, int total, int passed, int failed, int blocked, int skipped, int notExecuted)
+        {
+            counts.GetProperty("total").GetInt32().ShouldBe(total);
+            counts.GetProperty("passed").GetInt32().ShouldBe(passed);
+            counts.GetProperty("failed").GetInt32().ShouldBe(failed);
+            counts.GetProperty("blocked").GetInt32().ShouldBe(blocked);
+            counts.GetProperty("skipped").GetInt32().ShouldBe(skipped);
+            counts.GetProperty("not_executed").GetInt32().ShouldBe(notExecuted);
+            (passed + failed + blocked + skipped + notExecuted).ShouldBe(total, "the buckets sum to total");
+        }
+
+        (await ManualOutcomeTestData.AppendAsync(world, runId, runCases[cases[0]], "failed"))
+            .Status.ShouldBe(HttpStatusCode.Created);
+        (await ManualOutcomeTestData.AppendAsync(world, runId, runCases[cases[1]], "failed"))
+            .Status.ShouldBe(HttpStatusCode.Created);
+        (await ManualOutcomeTestData.AppendAsync(world, runId, runCases[cases[2]], "blocked"))
+            .Status.ShouldBe(HttpStatusCode.Created);
+        (await ManualOutcomeTestData.AppendAsync(world, runId, runCases[cases[3]], "skipped"))
+            .Status.ShouldBe(HttpStatusCode.Created);
+
+        var beforeCorrection = await ListItemAsync(runId);
+        AssertCounts(beforeCorrection.GetProperty("counts"), 5, 0, 2, 1, 1, 1);
+        beforeCorrection.GetProperty("counts").GetProperty("total").GetInt32()
+            .ShouldBe(beforeCorrection.GetProperty("case_count").GetInt32());
+        beforeCorrection.GetProperty("closed_at").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        (await ManualOutcomeTestData.AppendAsync(world, runId, runCases[cases[0]], "passed"))
+            .Status.ShouldBe(HttpStatusCode.Created);
+
+        var otherCase = await world.CreateCaseAsync(world.Item, "Other run case");
+        var other = await world.CreateRunAsync(new
+        {
+            name = "Other run",
+            build_label = "v1",
+            selection = new { case_ids = new[] { otherCase } },
+        });
+        other.Status.ShouldBe(HttpStatusCode.Created, other.ErrorMessage);
+        var otherRunId = other.Id("run_id");
+
+        var openDetail = await world.GetRunAsync(runId);
+        openDetail.Status.ShouldBe(HttpStatusCode.OK, openDetail.ErrorMessage);
+        openDetail.Body.GetProperty("closed_at").ValueKind.ShouldBe(JsonValueKind.Null);
+        openDetail.Body.GetProperty("manual_evidence_revision_id").ValueKind.ShouldBe(JsonValueKind.Null);
+        openDetail.Body.GetProperty("content_hash").ValueKind.ShouldBe(JsonValueKind.Null);
+        AssertCounts(openDetail.Body.GetProperty("counts"), 5, 1, 1, 1, 1, 1);
+
+        var receipt = await world.CloseRunAsync(runId);
+        receipt.Status.ShouldBe(HttpStatusCode.OK, receipt.ErrorMessage);
+        var revisionId = receipt.Body.GetProperty("manual_evidence_revision_id").GetGuid();
+        var contentHash = receipt.Body.GetProperty("content_hash").GetString()!;
+
+        var closedItem = await ListItemAsync(runId);
+        AssertCounts(closedItem.GetProperty("counts"), 5, 1, 1, 1, 1, 1);
+        closedItem.GetProperty("counts").GetProperty("total").GetInt32()
+            .ShouldBe(closedItem.GetProperty("case_count").GetInt32());
+        var closedAt = closedItem.GetProperty("closed_at").GetDateTimeOffset();
+        closedAt.ShouldBeGreaterThan(DateTimeOffset.MinValue);
+
+        var openItem = await ListItemAsync(otherRunId);
+        AssertCounts(openItem.GetProperty("counts"), 1, 0, 0, 0, 0, 1);
+        openItem.GetProperty("closed_at").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        var closedDetail = await world.GetRunAsync(runId);
+        closedDetail.Status.ShouldBe(HttpStatusCode.OK, closedDetail.ErrorMessage);
+        AssertCounts(closedDetail.Body.GetProperty("counts"), 5, 1, 1, 1, 1, 1);
+        closedDetail.Body.GetProperty("closed_at").GetDateTimeOffset().ShouldBe(closedAt);
+        closedDetail.Body.GetProperty("manual_evidence_revision_id").GetGuid().ShouldBe(revisionId);
+        closedDetail.Body.GetProperty("content_hash").GetString().ShouldBe(contentHash);
+
+        var otherDetail = await world.GetRunAsync(otherRunId);
+        otherDetail.Status.ShouldBe(HttpStatusCode.OK, otherDetail.ErrorMessage);
+        AssertCounts(otherDetail.Body.GetProperty("counts"), 1, 0, 0, 0, 0, 1);
+        otherDetail.Body.GetProperty("closed_at").ValueKind.ShouldBe(JsonValueKind.Null);
+        otherDetail.Body.GetProperty("manual_evidence_revision_id").ValueKind.ShouldBe(JsonValueKind.Null);
+        otherDetail.Body.GetProperty("content_hash").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        // A closed row without a revision (only reachable outside the close route) answers nulls and zero counts.
+        var orphan = Guid.CreateVersion7();
+        await world.ExecuteAsync($"""
+            insert into public.manual_run (id, org_id, project_id, name, build_label, state, closed_at)
+            values ('{orphan:D}', '{world.Org:D}', '{world.Project:D}', 'Closed without revision', 'v1', 'closed', now());
+            """);
+        var orphanDetail = await world.GetRunAsync(orphan);
+        orphanDetail.Status.ShouldBe(HttpStatusCode.OK, orphanDetail.ErrorMessage);
+        AssertCounts(orphanDetail.Body.GetProperty("counts"), 0, 0, 0, 0, 0, 0);
+        orphanDetail.Body.GetProperty("closed_at").ValueKind.ShouldBe(JsonValueKind.String);
+        orphanDetail.Body.GetProperty("manual_evidence_revision_id").ValueKind.ShouldBe(JsonValueKind.Null);
+        orphanDetail.Body.GetProperty("content_hash").ValueKind.ShouldBe(JsonValueKind.Null);
+        AssertCounts((await ListItemAsync(orphan)).GetProperty("counts"), 0, 0, 0, 0, 0, 0);
+    }
+
+    /// <summary>AC8: the list and the detail each issue a fixed number of statements for 1 run and for several runs, and for 1 case and 100 cases.</summary>
+    [Fact]
+    public async Task Read_StatementCount_EqualForOneRunAndSeveralRuns()
     {
         await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
         var oneCase = await world.CreateCaseAsync(world.Item, "Single case");
@@ -230,23 +354,12 @@ public sealed class ManualRunReadTests : IClassFixture<TenancyHostPool>
         oneRun.Status.ShouldBe(HttpStatusCode.Created, oneRun.ErrorMessage);
         var oneRunId = oneRun.Id("run_id");
 
-        var hundredCases = await world.SeedBulkCasesAsync(world.Item, "PAGE", 100);
-        var hundredRun = await world.CreateRunAsync(new
-        {
-            name = "Hundred cases",
-            build_label = "v1",
-            selection = new { case_ids = hundredCases },
-        });
-        hundredRun.Status.ShouldBe(HttpStatusCode.Created, hundredRun.ErrorMessage);
-        hundredRun.Body.GetProperty("cases").GetArrayLength().ShouldBe(100);
-        var hundredRunId = hundredRun.Id("run_id");
-
-        async Task<(int List, int Detail)> MeasureAsync(Guid runId, int expectedCases)
+        async Task<(int List, int Detail)> MeasureAsync(Guid runId, int expectedItems, int expectedCases)
         {
             world.Api.Statements.Clear();
             var list = await world.ListRunsAsync("?limit=200");
             list.Status.ShouldBe(HttpStatusCode.OK, list.ErrorMessage);
-            list.Body.GetProperty("items").GetArrayLength().ShouldBe(2);
+            list.Body.GetProperty("items").GetArrayLength().ShouldBe(expectedItems);
             var listCount = world.Api.Statements.Snapshot()
                 .Count(statement => statement.Contains("public.manual_run", StringComparison.Ordinal));
 
@@ -259,16 +372,39 @@ public sealed class ManualRunReadTests : IClassFixture<TenancyHostPool>
             return (listCount, detailCount);
         }
 
-        var one = await MeasureAsync(oneRunId, 1);
-        var hundred = await MeasureAsync(hundredRunId, 100);
+        var single = await MeasureAsync(oneRunId, 1, 1);
 
-        one.Detail.ShouldBe(hundred.Detail, "the detail statement count does not grow with the run's cases");
-        one.List.ShouldBe(hundred.List, "the list statement count does not grow with runs or cases");
-        one.Detail.ShouldBe(2, "one header statement and one cases statement");
-        one.List.ShouldBe(1, "one list statement counting cases in a subquery");
+        var hundredCases = await world.SeedBulkCasesAsync(world.Item, "PAGE", 100);
+        var hundredRun = await world.CreateRunAsync(new
+        {
+            name = "Hundred cases",
+            build_label = "v1",
+            selection = new { case_ids = hundredCases },
+        });
+        hundredRun.Status.ShouldBe(HttpStatusCode.Created, hundredRun.ErrorMessage);
+        hundredRun.Body.GetProperty("cases").GetArrayLength().ShouldBe(100);
+        var hundredRunId = hundredRun.Id("run_id");
+
+        for (var i = 1; i <= 3; i++)
+        {
+            var extra = await world.CreateRunAsync(new
+            {
+                name = "Extra run " + i,
+                build_label = "v1",
+                selection = new { case_ids = new[] { oneCase } },
+            });
+            extra.Status.ShouldBe(HttpStatusCode.Created, extra.ErrorMessage);
+        }
+
+        var several = await MeasureAsync(hundredRunId, 5, 100);
+
+        several.Detail.ShouldBe(single.Detail, "the detail statement count does not grow with the run's cases");
+        several.List.ShouldBe(single.List, "the list statement count does not grow with the runs on the page or their cases");
+        single.List.ShouldBe(2, "one list statement and one counts statement for the page");
+        single.Detail.ShouldBe(3, "one header statement, one cases statement and one counts statement");
 
         TestContext.Current.TestOutputHelper?.WriteLine(
-            $"AC8: list statements 1-case={one.List}, 100-case={hundred.List}; detail statements 1-case={one.Detail}, 100-case={hundred.Detail}; equality asserted");
+            $"AC8: list statements 1-run={single.List}, 5-runs={several.List}; detail statements 1-case={single.Detail}, 100-case={several.Detail}; equality asserted");
     }
 
     private static void Refused(ApiAnswer answer, string path, string reason)

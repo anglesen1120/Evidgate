@@ -1,0 +1,130 @@
+<div class="grid min-w-0 gap-(--eg-space-2)">
+  <label hlmLabel for="manual-run-mode">{{ copy.mode }}</label>
+  <hlm-select
+    [value]="mode()"
+    [disabled]="locked()"
+    [itemToString]="modeLabel"
+    (valueChange)="chooseMode($event)"
+  >
+    <hlm-select-trigger class="min-h-(--eg-control-touch) w-full" [buttonId]="'manual-run-mode'">
+      <hlm-select-value />
+    </hlm-select-trigger>
+    <hlm-select-content *hlmSelectPortal [aria-label]="copy.mode">
+      <hlm-select-item value="feature_node">{{ copy.modeNode }}</hlm-select-item>
+      <hlm-select-item value="requirements">{{ copy.modeRequirements }}</hlm-select-item>
+      <hlm-select-item value="cases">{{ copy.modeCases }}</hlm-select-item>
+    </hlm-select-content>
+  </hlm-select>
+</div>
+<div
+  class="grid min-w-0 gap-(--eg-space-3)"
+  role="group"
+  tabindex="-1"
+  [id]="groupId()"
+  [attr.aria-label]="modeLabel(mode())"
+  [attr.aria-describedby]="error() ? groupId() + '-error' : null"
+>
+  @if (error(); as message) {
+    <p class="m-0 text-sm text-destructive wrap-anywhere" [id]="groupId() + '-error'">
+      {{ message }}
+    </p>
+  }
+  @if (mode() === 'cases') {
+    <ng-content />
+  } @else {
+    @if (mode() === 'feature_node') {
+      <p class="m-0 text-sm text-muted-foreground">{{ copy.nodeHint }}</p>
+    } @else {
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-(--eg-space-3)">
+        <p class="m-0 text-sm font-medium" data-selected-count>{{ requirementCount() }}</p>
+        <button
+          hlmBtn
+          type="button"
+          data-clear
+          [variant]="'ghost'"
+          class="min-h-(--eg-control-touch)"
+          [attr.aria-disabled]="locked() || picker.requirementSelection().length === 0"
+          (click)="clearRequirements()"
+        >
+          {{ clearLabel }}
+        </button>
+      </div>
+      @if (limit(); as words) {
+        <p class="m-0 text-sm text-destructive" data-limit role="alert">{{ words }}</p>
+      }
+      @if (picker.requirementsStatus() === 'ready') {
+        <div class="grid min-w-0 gap-(--eg-space-2)">
+          <label hlmLabel for="manual-run-requirement-filter">{{ pickerCopy.filter }}</label>
+          <input
+            hlmInput
+            id="manual-run-requirement-filter"
+            type="search"
+            autocomplete="off"
+            class="min-h-(--eg-control-touch) w-full"
+            [value]="picker.filter()"
+            (input)="filter($event)"
+            (keydown.enter)="$event.preventDefault()"
+          />
+        </div>
+      }
+    }
+    @switch (status()) {
+      @case ('loading') {
+        <app-request-state [status]="'loading'" [loadingLabel]="pickerCopy.loading" />
+      }
+      @case ('error') {
+        <app-inline-feedback
+          [tone]="'destructive'"
+          [title]="pickerCopy.loadFailed"
+          [actionLabel]="pickerCopy.retry"
+          (action)="retryRoot()"
+        />
+      }
+      @case ('empty') {
+        <p class="m-0 text-sm" data-empty>
+          {{ isRequirements() ? pickerCopy.emptyRequirements : pickerCopy.emptyNodes }}
+        </p>
+        @if (emptyLink(); as link) {
+          <a [routerLink]="link" class="text-primary underline underline-offset-4">
+            {{ isRequirements() ? pickerCopy.goRequirements : pickerCopy.goAuthoring }}
+          </a>
+        }
+      }
+      @default {
+        @if (items().length === 0) {
+          <p class="m-0 text-sm text-muted-foreground">{{ pickerCopy.noMatch }}</p>
+        }
+        <app-report-picker-list
+          [items]="items()"
+          [locked]="locked()"
+          (checkedChange)="check($event)"
+          (expandedChange)="expand($event)"
+          (more)="picker.loadNodes($event)"
+          (retry)="picker.loadNodes($event)"
+        />
+        @if (rootMore()) {
+          <button
+            hlmBtn
+            type="button"
+            data-root-more
+            [variant]="'outline'"
+            class="min-h-(--eg-control-touch) w-fit"
+            [attr.aria-disabled]="rootBusy()"
+            (click)="loadMore()"
+          >
+            {{ pickerCopy.loadMore }}
+          </button>
+        }
+        @if (rootFailed()) {
+          <app-inline-feedback [tone]="'destructive'" [title]="pickerCopy.loadFailed" />
+        }
+        @if (capped()) {
+          <app-inline-feedback
+            [announcement]="'off'"
+            [title]="isRequirements() ? pickerCopy.cappedRequirements : pickerCopy.cappedNodes"
+          />
+        }
+      }
+    }
+  }
+</div>

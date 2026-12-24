@@ -12,33 +12,80 @@
         [size]="'subsection'"
       />
       <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
-        <div class="grid min-w-0 gap-(--eg-space-2)">
-          <label hlmLabel [for]="ids.scope_kind">{{ copy.scope }}</label>
-          <hlm-select
-            [value]="store.draft().scopeKind"
-            [itemToString]="scopeLabel"
-            (valueChange)="chooseScope($event)"
+        @if (store.fixedRun()) {
+          <div class="grid min-w-0 gap-(--eg-space-2)" tabindex="-1" [id]="ids.scope_kind">
+            <p class="m-0 text-sm font-medium">{{ copy.scope }}</p>
+            <p class="m-0" data-run-scope>{{ copy.manualRun }}</p>
+            <app-field-feedback [field]="fields.scope_kind" />
+          </div>
+          <div
+            class="grid min-w-0 gap-(--eg-space-2)"
+            role="group"
+            tabindex="-1"
+            [id]="ids.selected_ids"
+            [attr.aria-label]="copy.manualRun"
           >
-            <hlm-select-trigger
-              class="min-h-(--eg-control-touch) w-full"
-              [buttonId]="ids.scope_kind"
-              [aria-describedby]="fields.scope_kind.describedBy()"
-              [aria-invalid]="fields.scope_kind.invalid()"
+            @switch (manualRun.status()) {
+              @case ('ready') {
+                <p class="m-0 font-medium wrap-anywhere" data-run-name>
+                  <bdi>{{ escape(manualRun.name()) }}</bdi>
+                </p>
+              }
+              @case ('failed') {
+                <app-inline-feedback
+                  data-run-state
+                  [tone]="'destructive'"
+                  [title]="runWords()"
+                  [announcement]="'off'"
+                  [actionLabel]="copy.tryAgain"
+                  (action)="retryRun()"
+                />
+              }
+              @default {
+                <p class="m-0 text-sm text-muted-foreground" data-run-state>{{ runWords() }}</p>
+              }
+            }
+            @if (openRunLink(); as run) {
+              <a
+                data-run-back
+                class="inline-flex min-h-(--eg-control-touch) w-fit items-center text-primary underline underline-offset-4"
+                [routerLink]="run"
+                >{{ copy.openRun }}</a
+              >
+            }
+            @if (fields.selected_ids.correction(); as message) {
+              <p class="m-0 text-sm text-destructive wrap-anywhere">{{ message }}</p>
+            }
+          </div>
+        } @else {
+          <div class="grid min-w-0 gap-(--eg-space-2)">
+            <label hlmLabel [for]="ids.scope_kind">{{ copy.scope }}</label>
+            <hlm-select
+              [value]="store.draft().scopeKind"
+              [itemToString]="scopeLabel"
+              (valueChange)="chooseScope($event)"
             >
-              <hlm-select-value />
-            </hlm-select-trigger>
-            <hlm-select-content *hlmSelectPortal [aria-label]="copy.scope">
-              <hlm-select-item value="feature_nodes">{{ copy.featureNodes }}</hlm-select-item>
-              <hlm-select-item value="requirements">{{ copy.requirements }}</hlm-select-item>
-            </hlm-select-content>
-          </hlm-select>
-          <app-field-feedback [field]="fields.scope_kind" />
-        </div>
-        <app-report-picker
-          [scope]="store.draft().scopeKind"
-          [error]="fields.selected_ids.correction()"
-          (changed)="store.selectionChanged()"
-        />
+              <hlm-select-trigger
+                class="min-h-(--eg-control-touch) w-full"
+                [buttonId]="ids.scope_kind"
+                [aria-describedby]="fields.scope_kind.describedBy()"
+                [aria-invalid]="fields.scope_kind.invalid()"
+              >
+                <hlm-select-value />
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal [aria-label]="copy.scope">
+                <hlm-select-item value="feature_nodes">{{ copy.featureNodes }}</hlm-select-item>
+                <hlm-select-item value="requirements">{{ copy.requirements }}</hlm-select-item>
+              </hlm-select-content>
+            </hlm-select>
+            <app-field-feedback [field]="fields.scope_kind" />
+          </div>
+          <app-report-picker
+            [scope]="store.draft().scopeKind"
+            [error]="fields.selected_ids.correction()"
+            (changed)="store.selectionChanged()"
+          />
+        }
       </div>
     </section>
     <section hlmCard aria-labelledby="report-builder-contents-title">
@@ -152,16 +199,18 @@
     }
   }
   <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
-    <button
-      hlmBtn
-      type="submit"
-      data-create
-      class="min-h-(--eg-control-touch)"
-      [attr.aria-busy]="store.pending()"
-      [attr.aria-disabled]="store.pending() || store.waiting()"
-    >
-      {{ store.pending() ? copy.creating : copy.create }}
-    </button>
+    @if (!store.withheld()) {
+      <button
+        hlmBtn
+        type="submit"
+        data-create
+        class="min-h-(--eg-control-touch)"
+        [attr.aria-busy]="store.pending()"
+        [attr.aria-disabled]="store.pending() || store.waiting()"
+      >
+        {{ store.pending() ? copy.creating : copy.create }}
+      </button>
+    }
     @if (route.commands('reports'); as list) {
       <a
         hlmBtn

@@ -48,7 +48,7 @@ export interface PickerCheck {
               <hlm-checkbox
                 [inputId]="'report-pick-' + item.id"
                 [checked]="item.checked"
-                [disabled]="item.inherited"
+                [disabled]="item.inherited || locked()"
                 (checkedChange)="checkedChange.emit({ id: item.id, checked: $event })"
               />
               <span class="min-w-0 wrap-anywhere">
@@ -64,6 +64,7 @@ export interface PickerCheck {
               <app-report-picker-list
                 [items]="item.children"
                 [depth]="depth() + 1"
+                [locked]="locked()"
                 (checkedChange)="checkedChange.emit($event)"
                 (expandedChange)="expandedChange.emit($event)"
                 (more)="more.emit($event)"
@@ -114,6 +115,8 @@ export interface PickerCheck {
 export class ReportPickerListComponent {
   readonly items = input.required<readonly PickerItem[]>();
   readonly depth = input(0);
+  /** A tick the owner would ignore must not change the box. */
+  readonly locked = input(false);
   readonly checkedChange = output<PickerCheck>();
   readonly expandedChange = output<string>();
   readonly more = output<string>();

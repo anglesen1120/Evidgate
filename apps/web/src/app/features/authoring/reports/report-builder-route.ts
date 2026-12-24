@@ -17,6 +17,8 @@ export class ReportBuilderRoute {
 
   /** The job being followed; kept in the URL so a reload or a new sign-in resumes it. */
   readonly jobId = computed(() => this.query().get('job') || null);
+  /** Set by the run page's report link; an empty value still asks for a run and is refused. */
+  readonly manualRunId = computed(() => this.query().get('manual_run_id'));
   readonly canRead = computed(() => this.session.has(EDITOR_READ));
   readonly canWrite = computed(() => this.session.has(EDITOR_WRITE));
   readonly scope = computed<ReportScopeFacts | undefined>(
