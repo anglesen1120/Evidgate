@@ -24,6 +24,7 @@ describe('scopeText in Vietnamese', () => {
     ['project:read', true, 'có thể đọc các dự án được nêu tên'],
     ['project:read', false, 'dữ liệu dự án vẫn đóng'],
     ['billing:write', true, 'có thể thay đổi gói của tổ chức'],
+    ['usage:read', false, 'tổng mức sử dụng của tổ chức'],
     ['diagnostics:attach', true, 'Đừng phê duyệt'],
   ] as const)('translates %s (names projects: %s)', (scope, namesProjects, expected) => {
     expect(scopeText(scope, namesProjects).text).toContain(expected);

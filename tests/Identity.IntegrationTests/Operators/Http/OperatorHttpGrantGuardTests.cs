@@ -82,6 +82,7 @@ public sealed class OperatorHttpGrantGuardTests(DatabaseFixture fixture)
         [
             "GET /internal/operator/orgs/{o:guid}/plan-assignment billing:write ",
             "GET /internal/operator/orgs/{o:guid}/projects project:read organization",
+            "GET /internal/operator/orgs/{o:guid}/usage usage:read usage_summary",
             "PUT /internal/operator/orgs/{o:guid}/plan-assignment billing:write ",
         ]);
     }

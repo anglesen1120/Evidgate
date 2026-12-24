@@ -16,6 +16,9 @@ public sealed partial class SupportGrantOperatorRlsTests
         "public.organization",
         "public.project",
         "public.test_case",
+        "public.quota_counter",
+        "public.usage_plan_assignment",
+        "public.usage_rollup",
     ];
 
     private async Task<IReadOnlyList<string>> OperatorPolicyCatalogueAsync(string database)
@@ -55,11 +58,11 @@ public sealed partial class SupportGrantOperatorRlsTests
         var database = await WorldAsync();
         var tables = await OperatorPolicyCatalogueAsync(database);
 
-        var own = await GrantAsync(database, OrgA, Operator, State.Approved, projects: [ProjectA1]);
-        var foreign = await GrantAsync(database, OrgA, OtherOperator, State.Approved, projects: [ProjectA1]);
-        var expired = await GrantAsync(database, OrgA, Operator, State.Expired, projects: [ProjectA1]);
-        var revoked = await GrantAsync(database, OrgA, Operator, State.Revoked, projects: [ProjectA1]);
-        var requested = await GrantAsync(database, OrgA, Operator, State.Requested, projects: [ProjectA1]);
+        var own = await GrantAsync(database, OrgA, Operator, State.Approved, CaseAndUsageRead, projects: [ProjectA1]);
+        var foreign = await GrantAsync(database, OrgA, OtherOperator, State.Approved, CaseAndUsageRead, projects: [ProjectA1]);
+        var expired = await GrantAsync(database, OrgA, Operator, State.Expired, CaseAndUsageRead, projects: [ProjectA1]);
+        var revoked = await GrantAsync(database, OrgA, Operator, State.Revoked, CaseAndUsageRead, projects: [ProjectA1]);
+        var requested = await GrantAsync(database, OrgA, Operator, State.Requested, CaseAndUsageRead, projects: [ProjectA1]);
 
         foreach (var table in tables)
         {
@@ -95,7 +98,7 @@ public sealed partial class SupportGrantOperatorRlsTests
     {
         var database = await WorldAsync();
         var tables = await OperatorPolicyCatalogueAsync(database);
-        var grant = await GrantAsync(database, OrgA, Operator, State.Approved, "{case:*}", [ProjectA1]);
+        var grant = await GrantAsync(database, OrgA, Operator, State.Approved, "{case:*,usage:read}", [ProjectA1]);
 
         foreach (var table in tables)
         {
@@ -146,6 +149,73 @@ public sealed partial class SupportGrantOperatorRlsTests
             (await scope.ScalarAsync<bool>($"select evidgate.operator_grant_ok('{OrgA}', null, '{action}')"))
                 .ShouldBeFalse($"a billing grant must not allow '{action}'");
         }
+    }
+
+    [Fact]
+    public async Task UsageReadGrant_OpensItsOrgUsageAndNothingElse()
+    {
+        var database = await WorldAsync();
+        var grant = await GrantAsync(database, OrgA, Operator, State.Approved, "{usage:read}", []);
+        var projectOnly = await GrantAsync(database, OrgA, Operator, State.Approved, CaseRead, [ProjectA1]);
+
+        await using (var scope = await OperatorAsync(_fixture, database, grant, Operator))
+        {
+            // Org A only: its org-level counter, its rollup and its plan assignment; never the project counter.
+            (await scope.ScalarAsync<int>("select count(*)::int from public.quota_counter")).ShouldBe(1);
+            (await scope.ScalarAsync<int>(
+                    "select count(*)::int from public.quota_counter where project_id is not null"))
+                .ShouldBe(0, "a usage:read grant opens no project counter");
+            (await scope.ScalarAsync<int>("select count(*)::int from public.usage_rollup")).ShouldBe(1);
+            (await scope.ScalarAsync<int>("select count(*)::int from public.usage_plan_assignment")).ShouldBe(1);
+            (await scope.ScalarAsync<int>(
+                    $"select count(*)::int from public.usage_plan_assignment where org_id = '{OrgB}'"))
+                .ShouldBe(0, "the other organization's assignment stays hidden");
+            (await scope.ScalarAsync<string>(
+                    "select metric from public.quota_counter where org_id = (select evidgate.operator_grant_usage_org())"))
+                .ShouldBe("results");
+
+            // usage:read ends in ':read' and still opens neither the organization row nor any content.
+            foreach (var table in new[] { "organization", "project", "test_case" })
+            {
+                (await scope.ScalarAsync<int>($"select count(*)::int from public.{table}"))
+                    .ShouldBe(0, $"usage:read opens no {table} row");
+            }
+        }
+
+        // Beside billing:write, with a project listed, it still opens no project content.
+        var withProject = await GrantAsync(
+            database, OrgA, Operator, State.Approved, "{billing:write,usage:read}", [ProjectA1]);
+        await using (var scope = await OperatorAsync(_fixture, database, withProject, Operator))
+        {
+            foreach (var table in new[] { "organization", "project", "test_case" })
+            {
+                (await scope.ScalarAsync<int>($"select count(*)::int from public.{table}"))
+                    .ShouldBe(0, $"usage:read with billing:write opens no {table} row");
+            }
+        }
+
+        // Each refused column read aborts its transaction, so each one gets its own scope.
+        foreach (var deniedColumn in new[]
+        {
+            "select ai_credit_limit_micro from public.usage_plan_assignment",
+            "select request_key from public.usage_plan_assignment",
+            "select warn_ratio from public.quota_counter",
+        })
+        {
+            await using var refused = await OperatorAsync(_fixture, database, grant, Operator);
+            (await refused.CaptureErrorAsync(deniedColumn)).SqlState.ShouldBe("42501", deniedColumn);
+        }
+
+        // A project:read grant, even one with the projects listed, opens none of the three usage tables.
+        await using (var scope = await OperatorAsync(_fixture, database, projectOnly, Operator))
+        {
+            (await scope.ScalarAsync<int>("select count(*)::int from public.quota_counter")).ShouldBe(0);
+            (await scope.ScalarAsync<int>("select count(*)::int from public.usage_rollup")).ShouldBe(0);
+            (await scope.ScalarAsync<int>("select count(*)::int from public.usage_plan_assignment")).ShouldBe(0);
+        }
+
+        await using var probe = await OperatorAsync(_fixture, database, projectOnly, Operator);
+        (await probe.ScalarAsync<string>("select coalesce(evidgate.operator_grant_usage_org()::text, '')")).ShouldBeEmpty();
     }
 
     private Task<string> SnapshotAsync(string database, string table) =>

@@ -191,7 +191,10 @@ internal static class UsageSummaryComposition
             RetrySeconds(counter?.BlockedAt, period, now),
             UnavailableReason: null,
             ProjectRows(wire, requestedProject, projects, page, period, now),
-            Status(alerts, wire));
+            Status(alerts, wire))
+        {
+            LimitSource = counter?.LimitSource,
+        };
     }
 
     /// <summary>

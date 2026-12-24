@@ -418,6 +418,7 @@ The table rows above are the S655 partial parents still open (rows credited by t
 | 07.5.5 | 07.5.5-T1, T2, T3, T4; recount at the wave gate | #1580 | Migration `0180`: a policy chooses `automated`, `manual` or `both` release evidence; closed manual runs count in the release decision through `.Contracts` readers, release and policy activation aggregate again, and the decision read lists the manual revisions used. No screen; open items are carried rows (S771) |
 | 09.7.1, 02.10.1 | 09.7.1-T10 (T10.1, T10.2) and 02.10.1-T4 (T4.2, T4.3); recount at the wave gate | #1581 | Migration `0181`: tenant Support access tab (phase G2, so not openable while G1 is active), app-shell banner from the organization's own grants, and mails to tenant administrators for a support grant request, approval, expiry and the 80 % quota warning. No route change, mail stays off; open items are carried rows (S774) |
 | 09.2.1 | 09.2.1-T4; recount at the wave gate | #1582 | `GET /v1/runs/{r}/reports` and a stored count per discrepancy code; wizard step 4 shows what Evidgate read from the sample run's raw reports beside what the producer declared and downloads the raw report; signed artifact URLs always download. No migration; open items are carried rows (S775) |
+| 13.12.5 | 13.12.5-T1 (T1.1–T1.4); recount at the wave gate | #1583 | Migration `0182`: operator organization directory and the grant-scoped usage read (new scope `usage:read`); no console screen |
 
 ## 3-4. Delivered waves
 

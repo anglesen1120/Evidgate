@@ -46,6 +46,13 @@ export function scopeText(scope: string, namesProjects: boolean): ScopeText {
       text: $localize`:@@settings.support.scope.billing-write:Evidgate support can change the organization's plan`,
     };
   }
+  if (scope === 'usage:read') {
+    return {
+      scope,
+      unknown: false,
+      text: $localize`:@@settings.support.scope.usage-read:Evidgate support can read your organization's usage totals`,
+    };
+  }
   return {
     scope,
     unknown: true,
