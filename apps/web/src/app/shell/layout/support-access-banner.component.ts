@@ -42,7 +42,7 @@ const SUPPORT_TAB = SETTINGS_TABS.find((tab) => tab.id === 'support-access');
     @if (endsAt(); as end) {
       <app-inline-feedback [tone]="'warning'" [announcement]="'off'" [title]="title">
         <p class="m-0">
-          <span i18n="@@shell.support-banner.ends">Access ends</span>
+          <span i18n="@@shell.support-banner.ends">Access ends</span>&ngsp;
           <app-absolute-time [value]="end" />
         </p>
         @if (linked()) {

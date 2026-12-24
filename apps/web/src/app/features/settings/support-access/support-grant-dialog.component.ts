@@ -139,6 +139,7 @@ export interface DecisionClosed {
             type="button"
             [variant]="'outline'"
             data-support-cancel
+            [disabled]="store.busy()"
             (click)="cancelled()"
             i18n="@@settings.support.cancel"
           >
@@ -225,8 +226,9 @@ export class SupportGrantDialogComponent {
     this.cancelled();
   }
 
+  /** Refused while a decision is in flight: its refusal or unknown outcome is shown only here. */
   protected cancelled(): void {
-    this.close(this.opener);
+    if (!this.store.busy()) this.close(this.opener);
   }
 
   protected async submit(): Promise<void> {

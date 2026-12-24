@@ -69,6 +69,10 @@ public sealed partial class SupportGrantMailTests : IAsyncLifetime
         await using var world = await StartAsync();
         var second = await SeedMemberAsync(world.Org, "tenant_admin", "active", "vi");
         var disabled = await SeedMemberAsync(world.Org, "tenant_admin", "removed");
+        var disabledAccount = await SeedMemberAsync(world.Org, "tenant_admin");
+        await _fixture.ExecuteAsync(
+            _database!,
+            $"""update public."user" set status = 'disabled' where id = '{disabledAccount.UserId}';""");
         var nonAdmin = await SeedMemberAsync(world.Org, roleCode: null);
         var otherOrg = await CreateOrgAsync(world.Client, "beta");
         var grant = await SeedGrantAsync(world.Org);
@@ -87,6 +91,7 @@ public sealed partial class SupportGrantMailTests : IAsyncLifetime
         rows.ShouldAllBe(row => row.Template == NotificationTemplates.SupportGrantRequested);
         rows.ShouldAllBe(row => row.ParamsJson.Contains("project:read,billing:write", StringComparison.Ordinal));
         rows.Select(row => row.Email).ShouldNotContain(disabled.Email);
+        rows.Select(row => row.Email).ShouldNotContain(disabledAccount.Email);
         rows.Select(row => row.Email).ShouldNotContain(nonAdmin.Email);
         (await NotificationsAsync(otherOrg.Org)).ShouldBeEmpty();
         (await NotificationCountAsync(world.Org)).ShouldBe(2);
@@ -173,9 +178,7 @@ public sealed partial class SupportGrantMailTests : IAsyncLifetime
             InvokeAsync(world, world.Org, grant, SupportGrantNotifications.ExpiredKind));
         (await NotificationCountAsync(world.Org)).ShouldBe(0, "nothing is mailed before the grant's own deadline");
 
-        await _fixture.ExecuteAsync(
-            _database!,
-            $"update public.support_grant set expires_at = now() - interval '1 minute' where id = '{grant}';");
+        await ExpireAsync(grant);
         await InvokeAsync(world, world.Org, grant, SupportGrantNotifications.ExpiredKind);
         await InvokeAsync(world, world.Org, grant, SupportGrantNotifications.ExpiredKind);
 
@@ -198,7 +201,7 @@ public sealed partial class SupportGrantMailTests : IAsyncLifetime
     public async Task RevokedGrant_ReceivesNoRequestedApprovedOrExpiredMail()
     {
         await using var world = await StartAsync();
-        var grant = await SeedGrantAsync(world.Org, approvedBy: world.FounderUser, revoked: true);
+        var grant = await SeedGrantAsync(world.Org, approvedBy: world.FounderUser);
 
         var revoked = await world.Client.SendAsync(
             HttpMethod.Post,
@@ -211,6 +214,8 @@ public sealed partial class SupportGrantMailTests : IAsyncLifetime
 
         await InvokeAsync(world, world.Org, grant, SupportGrantNotifications.RequestedKind);
         await InvokeAsync(world, world.Org, grant, SupportGrantNotifications.ApprovedKind);
+        // Past the deadline, so only the revocation can hold the expiry mail back.
+        await ExpireAsync(grant);
         await InvokeAsync(world, world.Org, grant, SupportGrantNotifications.ExpiredKind);
 
         (await NotificationCountAsync(world.Org)).ShouldBe(0);
@@ -380,28 +385,39 @@ public sealed partial class SupportGrantMailTests : IAsyncLifetime
         return new Member(user, membership, email);
     }
 
-    private async Task<Guid> SeedGrantAsync(
-        Guid org, Guid? approvedBy = null, bool revoked = false)
+    private async Task<Guid> SeedGrantAsync(Guid org, Guid? approvedBy = null)
     {
         var grant = Guid.CreateVersion7();
         var op = Guid.CreateVersion7();
-        var approvedBySql = approvedBy is null ? "null" : $"'{approvedBy.Value}'";
-        var approvedAtSql = approvedBy is null ? "null" : "now() - interval '2 hours'";
-        var revokedAtSql = revoked ? "now() - interval '30 minutes'" : "null";
         await _fixture.ExecuteAsync(
             _database!,
             $"""
              insert into public.platform_operator (id, issuer, subject)
              values ('{op}', 'https://accounts.google.com', 'op-{op:N}');
              insert into public.support_grant
-               (id, org_id, operator_user_id, scopes, project_ids, reason, created_at, expires_at,
-                approved_by, approved_at, revoked_at)
+               (id, org_id, operator_user_id, scopes, project_ids, reason, created_at, expires_at)
              values ('{grant}', '{org}', '{op}', array['project:read', 'billing:write'], ARRAY[]::uuid[],
-                     'support test', now() - interval '4 hours', now() + interval '2 hours',
-                     {approvedBySql}, {approvedAtSql}, {revokedAtSql});
+                     'support test', now() - interval '4 hours', now() + interval '2 hours');
              """);
+        if (approvedBy is not null)
+        {
+            // The guard files every grant as requested, so approval is a second statement.
+            await _fixture.ExecuteAsync(
+                _database!,
+                $"update public.support_grant set approved_by = '{approvedBy.Value}', approved_at = now() where id = '{grant}';");
+        }
+
         return grant;
     }
+
+    /// <summary>Moves the deadline into the past; the guard makes it immutable, so it is off for this statement.</summary>
+    private Task ExpireAsync(Guid grant) => _fixture.ExecuteAsync(
+        _database!,
+        $"""
+         alter table public.support_grant disable trigger support_grant_guard;
+         update public.support_grant set expires_at = now() - interval '1 minute' where id = '{grant}';
+         alter table public.support_grant enable trigger support_grant_guard;
+         """);
 
     private async Task<Guid> SeedProjectAsync(Guid org)
     {

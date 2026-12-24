@@ -34,6 +34,7 @@ class SupportPageHarness extends ComponentHarness {
   readonly cancel = this.root.locatorFor('[data-support-cancel]');
   readonly errorSummary = this.root.locatorFor('[data-support-error]');
   readonly reloadFromDialog = this.root.locatorFor('[data-support-reload]');
+  readonly refreshFailed = this.root.locatorForOptional('[data-support-refresh-failed]');
 }
 
 describe('SupportAccessPage', () => {
@@ -251,6 +252,9 @@ describe('SupportAccessPage', () => {
     ['approve', 'precondition_failed', 412, 'precondition_failed', 'changed while you were'],
     ['approve', 'validation', 422, 'approver_must_differ', 'cannot approve it'],
     ['approve', 'unavailable', 503, 'service_unavailable', 'temporarily unavailable'],
+    ['approve', 'forbidden', 403, 'forbidden', 'The server refused.'],
+    ['revoke', 'not_found', 404, 'not_found', 'The server refused.'],
+    ['approve', 'rate_limited', 429, 'rate_limited', 'The server refused.'],
   ] as const)(
     'explains a refused %s (%s %i %s) and offers a reload',
     async (action, kind, status, code, message) => {
@@ -284,6 +288,34 @@ describe('SupportAccessPage', () => {
     data.list.mockResolvedValue(grantPage([]));
     await (await harness.reloadFromDialog()).click();
     expect(await harness.dialog()).toBeNull();
+  });
+
+  it('keeps the dialog open while the decision is in flight, so a refusal is not lost', async () => {
+    let refuse: (error: unknown) => void = () => undefined;
+    data.approve.mockReturnValue(new Promise<void>((_resolve, reject) => (refuse = reject)));
+    const { harness } = await render();
+    await (await harness.approveButtons())[0]?.click();
+    const cancel = document.querySelector<HTMLButtonElement>('[data-support-cancel]');
+    document.querySelector<HTMLButtonElement>('[data-support-submit]')?.click();
+    await harness.dialog();
+    expect(cancel?.disabled).toBe(true);
+    document
+      .querySelector('[data-support-dialog]')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(await harness.dialog()).not.toBeNull();
+    refuse(apiFailure({ kind: 'validation', status: 422, code: 'approver_must_differ' }));
+    await vi.waitFor(async () => {
+      expect(await (await harness.errorSummary()).text()).toContain('cannot approve it');
+    });
+  });
+
+  it('warns that the list is stale when the reload after a decision fails', async () => {
+    const { harness } = await render();
+    await (await harness.approveButtons())[0]?.click();
+    data.list.mockRejectedValue(apiFailure({ kind: 'unavailable', status: 503 }));
+    await (await harness.submit()).click();
+    expect(await harness.refreshFailed()).not.toBeNull();
+    expect(await harness.cards()).toHaveLength(1);
   });
 
   it('disables the decisions and says why without the approval permission', async () => {

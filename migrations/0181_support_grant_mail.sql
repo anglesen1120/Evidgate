@@ -172,6 +172,8 @@ returns table (membership_id uuid, email text, locale text, organization_name te
       left join public."user" as u on u.id = m.user_id
      where m.org_id = evidgate.current_org_id()
        and m.status = 'active'
+       -- A disabled account cannot sign in, so it is not told either; an address with no account yet is kept.
+       and (u.id is null or u.status = 'active')
        and exists (
          select 1
            from public.membership_role as mr
