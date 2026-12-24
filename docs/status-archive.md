@@ -2459,6 +2459,12 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 |---|---|---|
 | Onboarding step 4 renders a not-available-yet panel (09.2.1-T1 hand-over, S71; step 3 built by 09.2.1-T3, S772) | `features/onboarding/shell/step-pending.component.ts` still stands in for step 4 (report comparison). | receiver: 09.2.1-T4 |
 
+## Carried rows closed by S777 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| The requirement Links case table squeezes its columns at 1440 px in headless WebKit (S769) | Seen in the UI review of the manual result screens, outside that diff and not checked in Chrome: the columns of the linked case table wrap tightly with the added result column. No data is hidden. | receiver: 13.10.2-T6 (next change to these screens) |
+
 ## Carried rows closed by S779 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |

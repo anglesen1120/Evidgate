@@ -39,6 +39,9 @@ describe('authoring route tables', () => {
       'reports',
       'reports/new',
       'reports/:reportId',
+      'manual-runs',
+      'manual-runs/new',
+      'manual-runs/:manualRunId',
     ]);
     const history = table[3];
     if (typeof history?.loadComponent !== 'function')

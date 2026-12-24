@@ -19,7 +19,7 @@ import {
   REPORT_LANGUAGES,
   REPORT_SCOPE_KINDS,
 } from '../../../shared/ui/report-document/report-document.copy';
-import { REPORT_VIEW_COPY } from './report-view.copy';
+import { REPORT_VIEW_COPY, REPORT_VIEW_SCOPE_KINDS } from './report-view.copy';
 import { ReportViewStore } from './report-view.store';
 
 @Component({
@@ -49,6 +49,6 @@ export class ReportViewPage {
   protected readonly view = inject(ReportViewStore);
   protected readonly announcer = inject(ReportAnnouncer);
   protected readonly copy = REPORT_VIEW_COPY;
-  protected readonly scopeKinds = REPORT_SCOPE_KINDS;
+  protected readonly scopeKinds = { ...REPORT_SCOPE_KINDS, ...REPORT_VIEW_SCOPE_KINDS };
   protected readonly languages = REPORT_LANGUAGES;
 }

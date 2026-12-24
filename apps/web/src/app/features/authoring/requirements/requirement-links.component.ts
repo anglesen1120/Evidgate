@@ -134,6 +134,8 @@ export class RequirementLinksComponent {
   private readonly targetActionsCell = viewChild.required<TargetCell>('targetActionsCell');
   private readonly caseCodeCell = viewChild.required<CaseCell>('caseCodeCell');
   private readonly caseApprovalCell = viewChild.required<CaseCell>('caseApprovalCell');
+  private readonly caseTitleCell = viewChild.required<CaseCell>('caseTitleCell');
+  private readonly casePathCell = viewChild.required<CaseCell>('casePathCell');
   private readonly caseAutomatedCell = viewChild.required<CaseCell>('caseAutomatedCell');
   private readonly caseResultCell = viewChild.required<CaseCell>('caseResultCell');
   private readonly caseActionsCell = viewChild.required<CaseCell>('caseActionsCell');
@@ -183,7 +185,15 @@ export class RequirementLinksComponent {
       cell: (c) => c.code,
       cellTemplate: this.caseCodeCell(),
     },
-    { id: 'title', header: COPY.colTitle, role: 'text', cell: (c) => c.title },
+    {
+      id: 'title',
+      header: COPY.colTitle,
+      role: 'text',
+      // Names the case: it takes the spare width and follows the code on a record card.
+      priority: 'primary',
+      cell: (c) => c.title,
+      cellTemplate: this.caseTitleCell(),
+    },
     {
       id: 'approval',
       header: COPY.colApproval,
@@ -191,7 +201,13 @@ export class RequirementLinksComponent {
       cell: approvalLabel,
       cellTemplate: this.caseApprovalCell(),
     },
-    { id: 'path', header: COPY.colLinkPath, role: 'text', cell: pathLabel },
+    {
+      id: 'path',
+      header: COPY.colLinkPath,
+      role: 'text',
+      cell: pathLabel,
+      cellTemplate: this.casePathCell(),
+    },
     {
       id: 'automated',
       header: COPY.colAutomated,

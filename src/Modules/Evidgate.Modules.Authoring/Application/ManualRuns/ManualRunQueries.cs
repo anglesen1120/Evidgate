@@ -7,6 +7,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Application.Import;
 using Evidgate.Modules.Authoring.Application.Queries;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Infrastructure.ManualRuns;
@@ -83,23 +84,54 @@ internal sealed class ListManualRunsQueryHandler(
             },
             cancellationToken).ConfigureAwait(false);
 
-        var page = rows.Take(query.Limit)
-            .Select(row => new ManualRunSummaryDto(
-                row.Id,
-                row.Name,
-                row.BuildLabel,
-                row.State,
-                row.EnvironmentRevisionId,
-                row.ReleaseId,
-                row.CaseCount,
-                RequirementTime.Utc(row.CreatedAt)))
-            .ToList();
+        var pageRows = rows.Take(query.Limit).ToList();
+        var countsByRun = await ReadCountsAsync(
+            db, scopes.Require().OrgId, query.ProjectId, [.. pageRows.Select(row => row.Id)], cancellationToken)
+            .ConfigureAwait(false);
+        var page = pageRows.Select(row => ToSummary(row, countsByRun)).ToList();
         var next = rows.Count > query.Limit
             ? KeysetCursor.EncodeDescending(RequirementTime.Utc(rows[query.Limit - 1].CreatedAt), rows[query.Limit - 1].Id)
             : null;
 
         return Result.Success(new ManualRunListResponse(page, next));
     }
+
+    private static ManualRunSummaryDto ToSummary(
+        ManualRunListRow row,
+        IReadOnlyDictionary<Guid, ManualOutcomeCountsDto> countsByRun) =>
+        new(
+            row.Id,
+            row.Name,
+            row.BuildLabel,
+            row.State,
+            row.EnvironmentRevisionId,
+            row.ReleaseId,
+            row.CaseCount,
+            countsByRun.GetValueOrDefault(row.Id, EmptyCounts),
+            RequirementTime.Utc(row.CreatedAt),
+            row.ClosedAt is { } closedAt ? RequirementTime.Utc(closedAt) : null);
+
+    /// <summary>One set-based statement for every run of the page, whatever the page or case count.</summary>
+    internal static async ValueTask<Dictionary<Guid, ManualOutcomeCountsDto>> ReadCountsAsync(
+        ITenantDb db,
+        Guid orgId,
+        Guid projectId,
+        IReadOnlyCollection<Guid> runIds,
+        CancellationToken cancellationToken) =>
+        (await db.QueryAsync<ManualRunCountsRow>(
+            ManualOutcomeSql.RunCounts,
+            new
+            {
+                org_id = orgId,
+                project_id = projectId,
+                run_ids = new ImportSql.TextArrayParameter([.. runIds.Select(id => id.ToString("D"))]),
+            },
+            cancellationToken).ConfigureAwait(false))
+        .ToDictionary(
+            row => row.ManualRunId,
+            row => new ManualOutcomeCountsDto(row.Total, row.Passed, row.Failed, row.Blocked, row.Skipped, row.NotExecuted));
+
+    internal static readonly ManualOutcomeCountsDto EmptyCounts = new(0, 0, 0, 0, 0, 0);
 }
 
 /// <summary>One run with a page of its pinned cases (<c>GET /v1/manual-runs/{r}</c>).</summary>
@@ -182,6 +214,9 @@ internal sealed class GetManualRunQueryHandler(
         var page = rows.Take(query.Limit).ToList();
         var filesByResult = await LatestResultFilesAsync(orgId, header.ProjectId, page, cancellationToken)
             .ConfigureAwait(false);
+        var countsByRun = await ListManualRunsQueryHandler.ReadCountsAsync(
+            db, orgId, header.ProjectId, [header.Id], cancellationToken)
+            .ConfigureAwait(false);
         var cases = page.Select(r => ToCaseDto(r, filesByResult)).ToList();
         var next = rows.Count > query.Limit ? ManualRunPositionCursor.Encode(rows[query.Limit - 1].Position) : null;
 
@@ -194,7 +229,11 @@ internal sealed class GetManualRunQueryHandler(
             header.EnvironmentRevisionId,
             header.ReleaseId,
             header.CaseCount,
+            countsByRun.GetValueOrDefault(header.Id, ListManualRunsQueryHandler.EmptyCounts),
             RequirementTime.Utc(header.CreatedAt),
+            header.ClosedAt is { } closedAt ? RequirementTime.Utc(closedAt) : null,
+            header.ManualEvidenceRevisionId,
+            header.ContentHash,
             cases,
             next));
     }

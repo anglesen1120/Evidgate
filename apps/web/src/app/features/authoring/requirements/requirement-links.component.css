@@ -58,6 +58,13 @@
   min-inline-size: 16rem;
 }
 
+/* Seven case columns: the text ones hold their width the same way, or they collapse to one word
+   a line. */
+.links-case-text {
+  display: block;
+  min-inline-size: 12rem;
+}
+
 .links-change-actions {
   display: flex;
   flex-wrap: wrap;

@@ -62,7 +62,9 @@ public sealed record ManualRunCreatedDto(
 /// <param name="EnvironmentRevisionId">The environment revision, when one was named.</param>
 /// <param name="ReleaseId">The bound release, when there is one.</param>
 /// <param name="CaseCount">How many cases the run pinned.</param>
+/// <param name="Counts">Cases per latest result in this run, open or closed.</param>
 /// <param name="CreatedAt">When it was created.</param>
+/// <param name="ClosedAt">When it was closed, or null while open.</param>
 public sealed record ManualRunSummaryDto(
     Guid RunId,
     string Name,
@@ -71,7 +73,9 @@ public sealed record ManualRunSummaryDto(
     Guid? EnvironmentRevisionId,
     Guid? ReleaseId,
     int CaseCount,
-    DateTimeOffset CreatedAt);
+    ManualOutcomeCountsDto Counts,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ClosedAt);
 
 /// <summary>A keyset page of a project's runs, newest first.</summary>
 /// <param name="Items">The page.</param>
@@ -138,7 +142,11 @@ public sealed record ManualRunCaseDto(
 /// <param name="EnvironmentRevisionId">The environment revision, when one was named.</param>
 /// <param name="ReleaseId">The bound release, when there is one.</param>
 /// <param name="CaseCount">How many cases the run pinned.</param>
+/// <param name="Counts">Cases per latest result in this run, open or closed.</param>
 /// <param name="CreatedAt">When it was created.</param>
+/// <param name="ClosedAt">When it was closed, or null while open.</param>
+/// <param name="ManualEvidenceRevisionId">The frozen evidence revision of a closed run, or null while open.</param>
+/// <param name="ContentHash">The revision's content hash, or null while open.</param>
 /// <param name="Cases">The page, in run order.</param>
 /// <param name="NextCursor">The opaque cursor of the next page, or null on the last one.</param>
 public sealed record ManualRunDetailDto(
@@ -150,7 +158,11 @@ public sealed record ManualRunDetailDto(
     Guid? EnvironmentRevisionId,
     Guid? ReleaseId,
     int CaseCount,
+    ManualOutcomeCountsDto Counts,
     DateTimeOffset CreatedAt,
+    DateTimeOffset? ClosedAt,
+    Guid? ManualEvidenceRevisionId,
+    string? ContentHash,
     IReadOnlyList<ManualRunCaseDto> Cases,
     string? NextCursor);
 

@@ -139,6 +139,19 @@
                     >
                   }
                 }
+                @if (canStartRun() && editor.base() && !editor.removed()) {
+                  @if (route.commands('manual-runs', 'new'); as runLink) {
+                    <a
+                      hlmBtn
+                      data-start-run
+                      [variant]="'outline'"
+                      [routerLink]="runLink"
+                      [queryParams]="{ requirement_id: route.requirementId() }"
+                      class="whitespace-normal max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+                      >{{ startRunLabel }}</a
+                    >
+                  }
+                }
                 @if (route.commands('requirements'); as listLink) {
                   <a
                     hlmBtn

@@ -33,6 +33,7 @@ import { AuthoringTreePaneComponent } from './authoring-tree-pane.component';
 import { AuthoringCaseTableComponent } from './authoring-case-table.component';
 import { AUTHORING_TREE_COPY, treeBrowseCappedHelp } from './authoring-tree.copy';
 import { AuthoringStore } from './authoring.store';
+import { MANUAL_RUN_COPY } from './manual-runs/manual-runs.copy';
 import { REPORT_HISTORY_COPY } from './reports/report-history.copy';
 
 @Component({
@@ -74,6 +75,8 @@ export class AuthoringPage {
     ...AUTHORING_TREE_COPY,
     browseCappedHelp: treeBrowseCappedHelp(this.cap, this.locale),
     reports: REPORT_HISTORY_COPY.title,
+    manualRuns: MANUAL_RUN_COPY.manualRuns,
+    startManualRun: MANUAL_RUN_COPY.startManualRun,
   };
   private readonly scope = toSignal(
     combineLatest([
@@ -142,6 +145,18 @@ export class AuthoringPage {
   protected readonly reportsRoute = computed(() => {
     const base = this.authoringBase();
     return base && [...base, 'reports'];
+  });
+  protected readonly manualRunsRoute = computed(() => {
+    const base = this.authoringBase();
+    return base && this.session.has('authoring:read') ? [...base, 'manual-runs'] : null;
+  });
+  /** A run starts from the node the page shows, so there is none without a loaded selection. */
+  protected readonly startRun = computed(() => {
+    const base = this.authoringBase();
+    const nodeId = this.store.selectedNode()?.node_id;
+    return base && nodeId && this.session.has('manual_run:write')
+      ? { route: [...base, 'manual-runs', 'new'], query: { node_id: nodeId } }
+      : null;
   });
   protected readonly generationRoute = computed(() => {
     const base = this.authoringBase();
