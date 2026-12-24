@@ -243,6 +243,9 @@ public sealed class IsolationProject
     /// <summary>The stored content hash of <see cref="ApprovableScriptId"/>, sent as the approve body.</summary>
     public required string ApprovableContentHash { get; init; }
 
+    /// <summary>A fourth generated script with one bound step and an approved revision, so the revision read succeeds.</summary>
+    public required Guid ApprovedScriptId { get; init; }
+
     /// <summary>The project's custom role profile (<c>{id}</c> of <c>…/role-profiles/{id}</c>), inserted by the owner connection.</summary>
     public required Guid RoleProfileId { get; init; }
 
@@ -1070,8 +1073,17 @@ public sealed class IsolationWorld
 
             // Seeded after the version read above: the restore control replays that newest version and drafts a case.
             var (manualRuns, manualRunCases, manualRunCase) = await SeedManualRunsAsync(project, org, admin, authoringItem).ConfigureAwait(false);
-            var (scriptRegistration, generatedScripts, approvableScript, approvableHash) = await GeneratedScriptSeed.SeedAsync(
+            var (scriptRegistration, generatedScripts, approvableScript, approvableHash, approvedScript) = await GeneratedScriptSeed.SeedAsync(
                 (url, body, expected) => SendAsync(HttpMethod.Post, url, admin, org, body, expected),
+                (script, hash) => SendCoreAsync(
+                    HttpMethod.Post,
+                    $"/v1/projects/{project}/generated-scripts/{script:D}/approve",
+                    admin.UserId,
+                    admin.Email,
+                    org,
+                    new { content_hash = hash },
+                    "\"1\"",
+                    HttpStatusCode.Created),
                 org,
                 project,
                 manualRunCase).ConfigureAwait(false);
@@ -1205,6 +1217,7 @@ public sealed class IsolationWorld
                 GeneratedScriptIds = generatedScripts,
                 ApprovableScriptId = approvableScript,
                 ApprovableContentHash = approvableHash,
+                ApprovedScriptId = approvedScript,
                 ReportId = reportId,
                 ReportJobId = reportJobId,
                 ReportShareId = reportShareId,

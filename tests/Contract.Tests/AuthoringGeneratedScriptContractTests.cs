@@ -45,6 +45,7 @@ public sealed class AuthoringGeneratedScriptContractTests
     {
         var spec = OpenApiSpec.Load();
         const string Content = "/projects/{p}/generated-scripts/{s}/content";
+        const string Revision = "/projects/{p}/generated-scripts/{s}/revision";
         const string Approve = "/projects/{p}/generated-scripts/{s}/approve";
 
         spec.Operation(Content, "get")["x-permission"]?.GetValue<string>().ShouldBe("authoring:read");
@@ -55,6 +56,17 @@ public sealed class AuthoringGeneratedScriptContractTests
         content200["headers"]!["Cache-Control"]!["schema"]!["enum"]![0]!.GetValue<string>().ShouldBe("no-store");
         content200["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>()
             .ShouldBe("#/components/schemas/GeneratedScriptContentDto");
+
+        spec.Operation(Revision, "get")["x-permission"]?.GetValue<string>().ShouldBe("authoring:read");
+        spec.ParameterRefs(Revision, "get").ShouldContain("GeneratedScriptId");
+        spec.ResponseKeys(Revision, "get").ShouldBe(["200", "401", "403", "404", "429", "503"]);
+        var revision200 = spec.Operation(Revision, "get")["responses"]!["200"]!;
+        revision200["headers"]!["Cache-Control"]!["schema"]!["enum"]![0]!.GetValue<string>().ShouldBe("no-store");
+        revision200["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>()
+            .ShouldBe("#/components/schemas/ApprovedScriptRevisionDto");
+        Required(spec.Schema("ApprovedScriptRevisionDto")).ShouldBe(["content_hash", "approved_at", "content"]);
+        spec.Schema("ApprovedScriptRevisionDto")["properties"]!["content_hash"]!["pattern"]!.GetValue<string>()
+            .ShouldBe("^sha256:[0-9a-f]{64}$");
 
         spec.Operation(Approve, "post")["x-permission"]?.GetValue<string>().ShouldBe("script:generate");
         spec.ParameterRefs(Approve, "post").ShouldContain("GeneratedScriptId");

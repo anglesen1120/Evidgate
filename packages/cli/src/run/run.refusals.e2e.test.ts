@@ -190,6 +190,7 @@ describe('run selections', { timeout: 60_000 }, () => {
     const create = server.requests.find((request) => request.path.endsWith('/runs'));
     expect(JSON.parse(create?.body.toString('utf8') ?? '{}')).toEqual({
       manifest_id: server.runs[0]?.manifestId,
+      origin: 'local',
     });
   });
 

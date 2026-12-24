@@ -25,6 +25,18 @@ const pointer: RunPointer = {
   disabledKinds: ['video', 'trace'],
 };
 const created: RunPointer = { ...pointer, runId: '22222222-2222-4222-8222-222222222222' };
+const pin = {
+  script_id: '33333333-3333-4333-8333-333333333333',
+  content_hash: `sha256:${'12'.repeat(32)}`,
+};
+const delivered: RunPointer = { ...created, origin: 'local', pins: [pin] };
+
+function pins(count: number): readonly { script_id: string; content_hash: string }[] {
+  return Array.from({ length: count }, (_, index) => ({
+    script_id: `33333333-3333-4333-8333-${String(index + 1).padStart(12, '0')}`,
+    content_hash: pin.content_hash,
+  }));
+}
 
 describe('run pointer', () => {
   let spool: string;
@@ -55,6 +67,29 @@ describe('run pointer', () => {
     expect(await readPointer(directory)).toEqual(value);
     expect((await stat(file())).mode & 0o777).toBe(0o600);
     expect((await stat(directory)).mode & 0o777).toBe(0o700);
+  });
+
+  it('WritePointer_OriginAndPins_RoundTrip', async () => {
+    await writePointer(directory, delivered);
+
+    expect(await readPointer(directory)).toEqual(delivered);
+  });
+
+  it('WritePointer_TwoHundredPins_RoundTripInsideThePointerCap', async () => {
+    const full: RunPointer = { ...created, origin: 'local', pins: pins(200) };
+    await writePointer(directory, full);
+
+    expect(await readPointer(directory)).toEqual(full);
+  });
+
+  it('ReadPointer_RecordWithoutDeliveryMembers_ParsesAsAnOlderCliPointer', async () => {
+    await writeFile(file(), JSON.stringify(created));
+
+    const read = await readPointer(directory);
+
+    expect(read).toEqual(created);
+    expect(read).not.toHaveProperty('origin');
+    expect(read).not.toHaveProperty('pins');
   });
 
   it('WritePointer_SecondWrite_ReplacesTheFirst', async () => {
@@ -98,6 +133,45 @@ describe('run pointer', () => {
     ],
     ['a run id that is not a UUID', JSON.stringify({ ...created, runId: 'run-9' })],
     ['a run id that is a number', JSON.stringify({ ...created, runId: 9 })],
+    ['an origin without pins', JSON.stringify({ ...created, origin: 'local' })],
+    ['pins without an origin', JSON.stringify({ ...created, pins: [pin] })],
+    ['an origin other than local', JSON.stringify({ ...created, origin: 'ci', pins: [pin] })],
+    [
+      'pins that are not an array',
+      JSON.stringify({ ...created, origin: 'local', pins: { a: pin } }),
+    ],
+    [
+      'a pin with an extra member',
+      JSON.stringify({ ...created, origin: 'local', pins: [{ ...pin, file: 'x' }] }),
+    ],
+    [
+      'a pin without a content hash',
+      JSON.stringify({
+        ...created,
+        origin: 'local',
+        pins: [{ script_id: pin.script_id }],
+      }),
+    ],
+    [
+      'a pin with a script id that is not a UUID',
+      JSON.stringify({ ...created, origin: 'local', pins: [{ ...pin, script_id: 'script-1' }] }),
+    ],
+    [
+      'a pin with a hash of the wrong form',
+      JSON.stringify({
+        ...created,
+        origin: 'local',
+        pins: [{ ...pin, content_hash: 'sha256:zz' }],
+      }),
+    ],
+    [
+      'two pins for the same script',
+      JSON.stringify({ ...created, origin: 'local', pins: [pin, pin] }),
+    ],
+    [
+      'more pins than the 200 cap',
+      JSON.stringify({ ...created, origin: 'local', pins: pins(201) }),
+    ],
     ['more than 64 KiB', JSON.stringify({ ...created, padding: 'x'.repeat(65 * 1024) })],
   ];
 
