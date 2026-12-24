@@ -507,3 +507,11 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 | Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
 |---|---|---|---|
 | `evidgate.stuck_runs(interval, integer)` | `evidgate_worker_sched` | Read-only cross-tenant scan of at most 200 non-terminal runs whose deadline and last state change are both older than the interval; returns `org_id`, `run_id` and the repair action only. No single tenant owns the probe. | Each repair runs in the run's own tenant transaction, under the run's row lock; the alert appends one audit row there. |
+
+## 19. Support grant mail (migration `0181`)
+
+Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked.
+
+| Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
+|---|---|---|---|
+| `evidgate.tenant_admin_mail_recipients(integer)` | `evidgate_app` | Active memberships of the current tenant holding the built-in `tenant_admin` role (oldest membership first, at most the clamped limit): membership id, invited address, account language (`en` when unset), organization name and the total count before the limit. | Read only. |

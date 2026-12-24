@@ -80,6 +80,7 @@ At least once. The attempt is committed before the provider call, and every atte
 
 ## Watching and failures
 
+- Support grant mails (`support_grant_requested`, `support_grant`, `support_grant_expired`) and the quota warning (`quota_warning`, one per organization, metric and month) go to the active tenant administrators. A quota warning whose month has passed when the worker reaches it mails nobody.
 - Metrics `evidgate_notification_sent_total{template,result}` (`suppressed`: the address is suppressed or the organisation turned quota warnings off; `last_error_code` says which), `evidgate_notification_dead_letter_total` and `evidgate_magic_link_mail_total{result}` ([catalogue](../../infra/metrics/catalogue.yaml)).
 - A provider 5xx, timeout or 429 is retried with backoff (`Retry-After` is honoured up to one hour) and ends `dead_letter` after eight attempts, about 21 minutes without a provider wait. Another 4xx ends `failed` at once.
 - Mail switched on without a key does not wait: every row retries and ends `dead_letter`.

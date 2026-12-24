@@ -10,6 +10,8 @@ internal static class VietnameseCopy
         NotificationTemplates.Invite => Invite,
         NotificationTemplates.SignInLink => SignInLink,
         NotificationTemplates.SupportGrant => SupportGrant,
+        NotificationTemplates.SupportGrantRequested => SupportGrantRequested,
+        NotificationTemplates.SupportGrantExpired => SupportGrantExpired,
         NotificationTemplates.QuotaWarning => QuotaWarning,
         _ => throw new ArgumentException("unknown notification template", nameof(template)),
     };
@@ -68,18 +70,51 @@ internal static class VietnameseCopy
         <p>Quản trị viên của tổ chức có thể thu hồi quyền truy cập sớm hơn.</p>
         """);
 
+    private static readonly TemplateCopy SupportGrantRequested = new(
+        "Yêu cầu quyền truy cập hỗ trợ cho {organization_name} trên Evidgate",
+        """
+        Xin chào,
+
+        Bộ phận hỗ trợ Evidgate đã yêu cầu quyền truy cập tạm thời vào tổ chức {organization_name}.
+
+        {scopes}
+
+        Yêu cầu có hiệu lực đến {expires_at}. Quản trị viên của tổ chức có thể phê duyệt hoặc bỏ qua yêu cầu này trong Evidgate.
+
+        Nếu yêu cầu không được phê duyệt trong Evidgate, quyền truy cập sẽ không được cấp.
+        """,
+        """
+        <p>Xin chào,</p>
+        <p>Bộ phận hỗ trợ Evidgate đã yêu cầu quyền truy cập tạm thời vào tổ chức {organization_name}.</p>
+        <p>{scopes}</p>
+        <p>Yêu cầu có hiệu lực đến {expires_at}. Quản trị viên của tổ chức có thể phê duyệt hoặc bỏ qua yêu cầu này trong Evidgate.</p>
+        <p>Nếu yêu cầu không được phê duyệt trong Evidgate, quyền truy cập sẽ không được cấp.</p>
+        """);
+
+    private static readonly TemplateCopy SupportGrantExpired = new(
+        "Quyền truy cập hỗ trợ cho {organization_name} trên Evidgate đã hết hạn",
+        """
+        Xin chào,
+
+        Quyền truy cập hỗ trợ tạm thời vào tổ chức {organization_name} có hiệu lực đến {expires_at} và đã hết hạn.
+        """,
+        """
+        <p>Xin chào,</p>
+        <p>Quyền truy cập hỗ trợ tạm thời vào tổ chức {organization_name} có hiệu lực đến {expires_at} và đã hết hạn.</p>
+        """);
+
     private static readonly TemplateCopy QuotaWarning = new(
         "Cảnh báo hạn mức của {organization_name} trên Evidgate",
         """
         Xin chào,
 
-        Tổ chức {organization_name} đã dùng {used_percent}% hạn mức {metric} trong kỳ {period}.
+        Tổ chức {organization_name} có cảnh báo hạn mức: hạn mức {metric} của tổ chức hoặc của một trong các dự án của tổ chức đã được sử dụng {used_percent}% trong kỳ {period}.
 
         Hãy xem lại mức sử dụng trong Evidgate trước khi đạt giới hạn.
         """,
         """
         <p>Xin chào,</p>
-        <p>Tổ chức {organization_name} đã dùng {used_percent}% hạn mức {metric} trong kỳ {period}.</p>
+        <p>Tổ chức {organization_name} có cảnh báo hạn mức: hạn mức {metric} của tổ chức hoặc của một trong các dự án của tổ chức đã được sử dụng {used_percent}% trong kỳ {period}.</p>
         <p>Hãy xem lại mức sử dụng trong Evidgate trước khi đạt giới hạn.</p>
         """);
 }
