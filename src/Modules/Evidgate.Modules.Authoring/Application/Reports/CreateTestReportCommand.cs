@@ -125,11 +125,34 @@ internal sealed class CreateTestReportCommandHandler(
             return AuthoringErrors.Invalid($"/sections/{unsupported}", "unsupported_section", "no builder serves this section");
         }
 
+        if (request.ScopeKind == ReportScopeKinds.ManualRun)
+        {
+            return await RunRefusalAsync(orgId, projectId, request, cancellationToken).ConfigureAwait(false);
+        }
+
         var live = await reader.CountLiveAsync(orgId, projectId, request, cancellationToken).ConfigureAwait(false);
 
         // One answer for a missing, deleted and foreign id: the refusal is no oracle for what other projects hold.
         return live == request.SelectedIds.Count
             ? null
             : AuthoringErrors.Invalid("/selected_ids", "unknown_selection", "a selected id is not a live item of this project");
+    }
+
+    /// <summary>A manual_run scope names exactly one closed run of this project; an unknown, foreign and missing run answer alike.</summary>
+    private async Task<Error?> RunRefusalAsync(Guid orgId, Guid projectId, ReportRequest request, CancellationToken cancellationToken)
+    {
+        if (request.SelectedIds.Count != 1)
+        {
+            return AuthoringErrors.Invalid("/selected_ids", "out_of_range", "a manual_run report names exactly one manual run");
+        }
+
+        var state = await reader.RunStateAsync(orgId, projectId, request.SelectedIds[0], cancellationToken).ConfigureAwait(false);
+
+        return state switch
+        {
+            "closed" => null,
+            null => AuthoringErrors.Invalid("/selected_ids", "unknown_selection", "the selected id is not a manual run of this project"),
+            _ => AuthoringErrors.Invalid("/selected_ids", "run_not_closed", "the selected manual run is not closed yet"),
+        };
     }
 }

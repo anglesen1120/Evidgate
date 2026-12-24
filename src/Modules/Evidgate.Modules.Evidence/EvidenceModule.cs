@@ -10,6 +10,8 @@ using Evidgate.Modules.Evidence.Infrastructure.Parsing.Junit;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
 using Evidgate.Modules.Evidence.Application;
 using Evidgate.Modules.Evidence.Application.Inputs;
+using Evidgate.Modules.Evidence.Application.ManualEvidence;
+using Evidgate.Modules.Evidence.Application.MemberUploads;
 using Evidgate.Modules.Evidence.Application.Intake;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Ingestion.Contracts;
@@ -81,6 +83,13 @@ internal static class EvidenceModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<RequestAuthoringInputUploadUrl>, RequestAuthoringInputUploadUrlValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<CompleteAuthoringInput>, CompleteAuthoringInputValidator>());
 
+        // The upload preflight shared by the requirement-input and the manual-result upload routes.
+        services.TryAddScoped<MemberUploadPreflight>();
+
+        // Validators of the manual result file commands.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<RequestManualEvidenceUploadUrl>, RequestManualEvidenceUploadUrlValidator>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<CompleteManualEvidenceUpload>, CompleteManualEvidenceUploadValidator>());
+
         // The endpoint-side verification: one row read in a read-only scope, then the
         // HEAD/copy with no transaction open, so the writer command's transaction only ever wraps the commit.
         services.TryAddScoped<ArtifactCompletionVerifier>();
@@ -149,6 +158,8 @@ internal static class EvidenceModule
         // hash. Scoped like every other module service; it takes the ambient scope through ITenantDb and never opens
         // a connection or a transaction of its own (00 §5.5 C3/C7).
         services.TryAddScoped<IEvidenceFreeze, EvidenceFreeze>();
+        // The manual result files of one project, read by id for the result and run reads.
+        services.TryAddScoped<IManualEvidenceFiles, ManualEvidenceFiles>();
 
         // The read side of a frozen revision for the evaluator: the revision row and the latest attempt each execution
         // key had when it froze. Scoped like every other module service and bound to the ambient tenant scope.

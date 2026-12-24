@@ -78,6 +78,21 @@ public sealed record ManualRunSummaryDto(
 /// <param name="NextCursor">The opaque cursor of the next page, or null on the last one.</param>
 public sealed record ManualRunListResponse(IReadOnlyList<ManualRunSummaryDto> Items, string? NextCursor);
 
+/// <summary>One file attached to a manual result: what a reader may see, never a link or an object key.</summary>
+/// <param name="ArtifactId">The artifact; its bytes are fetched through the artifact download route.</param>
+/// <param name="Kind"><c>screenshot</c>, <c>video</c> or <c>trace</c>.</param>
+/// <param name="Bytes">The verified size, or null while the upload is not complete.</param>
+/// <param name="State">The artifact lifecycle state.</param>
+/// <param name="ScanState">The secret-scan state, or null while the upload is not complete.</param>
+/// <param name="FileName">The uploader's file name, when one was given; user text.</param>
+public sealed record ManualResultFileDto(
+    Guid ArtifactId,
+    string Kind,
+    long? Bytes,
+    string State,
+    string? ScanState,
+    string? FileName);
+
 /// <summary>One stored result.</summary>
 /// <param name="ResultId">The result.</param>
 /// <param name="RunCaseId">The pinned case it is for.</param>
@@ -86,6 +101,7 @@ public sealed record ManualRunListResponse(IReadOnlyList<ManualRunSummaryDto> It
 /// <param name="ExecutedBy">The membership that recorded it.</param>
 /// <param name="ExecutedAt">When it was recorded.</param>
 /// <param name="Sequence">The append order within the case; the latest result has the highest.</param>
+/// <param name="Files">The files attached to it, ordered by artifact id; empty when there are none.</param>
 public sealed record ManualResultDto(
     Guid ResultId,
     Guid RunCaseId,
@@ -93,7 +109,8 @@ public sealed record ManualResultDto(
     string? Note,
     Guid ExecutedBy,
     DateTimeOffset ExecutedAt,
-    int Sequence);
+    int Sequence,
+    IReadOnlyList<ManualResultFileDto> Files);
 
 /// <summary>One pinned case with its pinned text and its latest result.</summary>
 /// <param name="RunCaseId">The id a result names.</param>
@@ -141,7 +158,12 @@ public sealed record ManualRunDetailDto(
 /// <param name="RunCaseId">The pinned case.</param>
 /// <param name="Status"><c>passed</c>, <c>failed</c>, <c>blocked</c> or <c>skipped</c>.</param>
 /// <param name="Note">Optional, at most 4000 code points.</param>
-public sealed record RecordManualResultRequest(Guid RunCaseId, string Status, string? Note = null);
+/// <param name="ArtifactIds">Optional, at most 10 distinct complete files uploaded to this run case.</param>
+public sealed record RecordManualResultRequest(
+    Guid RunCaseId,
+    string Status,
+    string? Note = null,
+    IReadOnlyList<Guid>? ArtifactIds = null);
 
 /// <summary>The body of <c>POST /v1/manual-runs/{r}/release</c>.</summary>
 /// <param name="ReleaseId">An active release of the run's project.</param>

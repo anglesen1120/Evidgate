@@ -6,6 +6,7 @@ using Evidgate.Modules.Authoring.Application.GeneratedScripts;
 using Evidgate.Modules.Authoring.Application.Generation;
 using Evidgate.Modules.Authoring.Application.Import;
 using Evidgate.Modules.Authoring.Application.Intake;
+using Evidgate.Modules.Authoring.Application.ManualRuns;
 using Evidgate.Modules.Authoring.Application.Reports;
 using Evidgate.Modules.Authoring.Application.Reports.Sections;
 using Evidgate.Modules.Authoring.Contracts;
@@ -119,6 +120,10 @@ internal static class AuthoringModule
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddScoped<GenerationCache>();
         services.TryAddScoped<GenerationPlanner>();
+
+        // The manual evidence upload owner: an upload to a run case asks this module whether the run is open, under the
+        // run lock the close also takes, so an upload and a close serialize.
+        services.TryAddScoped<IManualRunUploadSlots, ManualRunUploadSlots>();
 
         // The gate metrics' authoring reads and the AI credit's per-action usage: scoped reads over the callers' open
         // tenant scope, answered on demand by the operator snapshot job and the credit read.

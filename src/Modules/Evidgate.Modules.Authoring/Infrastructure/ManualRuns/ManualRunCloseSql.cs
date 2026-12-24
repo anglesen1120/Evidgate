@@ -10,7 +10,11 @@ internal static class ManualRunCloseSql
     internal const string ReadSnapshot = """
         select c.manual_test_case_id, c.authoring_version_id, c.id as run_case_id,
                l.id as result_id, l.status,
-               to_char(l.executed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as executed_at
+               to_char(l.executed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as executed_at,
+               coalesce((select json_agg(json_build_object('artifact_id', f.artifact_id, 'sha256', f.sha256)
+                                             order by f.artifact_id)
+                           from public.manual_result_artifact f
+                          where f.org_id = c.org_id and f.result_id = l.id), '[]'::json)::text as files
           from public.manual_run_case c
           left join lateral (
                  select m.id, m.status, m.executed_at
@@ -24,8 +28,10 @@ internal static class ManualRunCloseSql
     /// <summary>Writes the revision; the database stamps <c>closed_at</c>, which the state update copies.</summary>
     internal const string InsertRevision = """
         insert into public.manual_evidence_revision
-            (id, org_id, project_id, manual_run_id, release_id, release_components_hash, results, content_hash)
-        values (@id, @org_id, @project_id, @run_id, @release_id, @release_components_hash, @results::jsonb, @content_hash)
+            (id, org_id, project_id, manual_run_id, release_id, release_components_hash, results, content_hash,
+             canonical_version)
+        values (@id, @org_id, @project_id, @run_id, @release_id, @release_components_hash, @results::jsonb, @content_hash,
+                @canonical_version)
         returning closed_at
         """;
 
@@ -62,6 +68,8 @@ internal sealed class ManualSnapshotSqlRow
     public string? Status { get; init; }
 
     public string? ExecutedAt { get; init; }
+
+    public string Files { get; init; } = "[]";
 }
 
 /// <summary>What <see cref="ManualRunCloseSql.InsertRevision"/> returns.</summary>

@@ -48,6 +48,7 @@ internal sealed class TestReportSourceReader(ITenantDb db)
         {
             ReportScopeKinds.FeatureNodes => TestReportSourceSql.ReadFeatureNodes,
             ReportScopeKinds.Requirements => TestReportSourceSql.ReadRequirements,
+            ReportScopeKinds.ManualRun => TestReportSourceSql.ReadManualRun,
             _ => throw new ReportBuildException(ReportBuildException.Failed, "the scope kind has no source"),
         };
 
@@ -81,7 +82,22 @@ internal sealed class TestReportSourceReader(ITenantDb db)
             Rows<ReportLink>(row.Links, TestReportLimits.MaxLinks))
         {
             Bugs = Rows<ReportBug>(row.Bugs, TestReportLimits.MaxRows),
+            ManualResults = Rows<ReportManualResult>(row.ManualResults, TestReportLimits.MaxRows),
+            ScopeTitle = row.ScopeTitle,
         };
+    }
+
+    /// <summary>The state of one manual run of the project, or null when the id is unknown or foreign.</summary>
+    /// <param name="orgId">The organization of the open scope.</param>
+    /// <param name="projectId">The project of the report.</param>
+    /// <param name="runId">The selected run.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    internal async Task<string?> RunStateAsync(Guid orgId, Guid projectId, Guid runId, CancellationToken cancellationToken)
+    {
+        return await db.ScalarAsync<string>(
+            TestReportSourceSql.RunState,
+            new { org_id = orgId, project_id = projectId, id = runId },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private static List<T> Rows<T>(string json, int cap)
@@ -108,5 +124,9 @@ internal sealed class TestReportSourceReader(ITenantDb db)
         public string Links { get; set; } = "[]";
 
         public string Bugs { get; set; } = "[]";
+
+        public string ManualResults { get; set; } = "[]";
+
+        public string? ScopeTitle { get; set; }
     }
 }

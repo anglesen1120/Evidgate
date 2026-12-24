@@ -183,6 +183,7 @@ internal sealed partial class TenantRowFactory
         }
 
         await GivePinItsOwnRunAsync(table, org, corruptedForeignKey, values, cancellationToken);
+        await GiveManualResultArtifactItsFileAsync(org, table, corruptedForeignKey, values);
 
         // checklist_item_lineage's two item keys resolve to the org's one cached item and its not-self CHECK (0150)
         // would refuse the row before any composite foreign key under test: the second key takes a sibling item.
@@ -328,6 +329,8 @@ internal sealed partial class TenantRowFactory
                 + $"/run/{values["run_id"]}/attempt/{values["execution_key"]}/{values["attempt_no"]}"
                 + $"/{values[TenantFkScan.TenantKeyColumn]}";
         }
+
+        ApplyManualArtifactShape(table, corruptedForeignKey, values);
 
         // usage_ledger_entry's adjustment CHECK (0046) demands a reason exactly when adjustment_of is
         // set. The corrupt row of the composite-FK suite fills adjustment_of from the other org's row,

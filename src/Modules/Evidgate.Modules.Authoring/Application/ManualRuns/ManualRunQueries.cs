@@ -10,6 +10,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Application.Queries;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Infrastructure.ManualRuns;
+using Evidgate.Modules.Evidence.Contracts;
 using Mediator;
 
 namespace Evidgate.Modules.Authoring.Application.ManualRuns;
@@ -118,12 +119,14 @@ internal sealed record GetManualRunQuery(Guid RunId, string? Cursor, int Limit, 
 /// <param name="scopes">The open tenant scope.</param>
 /// <param name="principals">The caller, whose credential may be narrowed to one project.</param>
 /// <param name="tenant">The request's own tenant context.</param>
+/// <param name="files">Reads the linked files of the page's latest results in one statement.</param>
 [Permission(Permissions.Authoring.Read)]
 internal sealed class GetManualRunQueryHandler(
     ITenantDb db,
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
-    IRequestTenantContextAccessor tenant) : IQueryHandler<GetManualRunQuery, Result<ManualRunDetailDto>>
+    IRequestTenantContextAccessor tenant,
+    IManualEvidenceFiles files) : IQueryHandler<GetManualRunQuery, Result<ManualRunDetailDto>>
 {
     /// <inheritdoc />
     public async ValueTask<Result<ManualRunDetailDto>> Handle(GetManualRunQuery query, CancellationToken cancellationToken)
@@ -176,7 +179,10 @@ internal sealed class GetManualRunQueryHandler(
             },
             cancellationToken).ConfigureAwait(false);
 
-        var cases = rows.Take(query.Limit).Select(ToCaseDto).ToList();
+        var page = rows.Take(query.Limit).ToList();
+        var filesByResult = await LatestResultFilesAsync(orgId, header.ProjectId, page, cancellationToken)
+            .ConfigureAwait(false);
+        var cases = page.Select(r => ToCaseDto(r, filesByResult)).ToList();
         var next = rows.Count > query.Limit ? ManualRunPositionCursor.Encode(rows[query.Limit - 1].Position) : null;
 
         return Result.Success(new ManualRunDetailDto(
@@ -193,7 +199,53 @@ internal sealed class GetManualRunQueryHandler(
             next));
     }
 
-    private static ManualRunCaseDto ToCaseDto(ManualRunCaseRow row)
+    // One link statement and one file statement per page, whatever the case count.
+    private async ValueTask<IReadOnlyDictionary<Guid, IReadOnlyList<ManualResultFileDto>>> LatestResultFilesAsync(
+        Guid orgId,
+        Guid projectId,
+        IReadOnlyList<ManualRunCaseRow> page,
+        CancellationToken cancellationToken)
+    {
+        var resultIds = page.Where(r => r.LatestResultId is not null).Select(r => r.LatestResultId!.Value).ToArray();
+        if (resultIds.Length == 0)
+        {
+            return new Dictionary<Guid, IReadOnlyList<ManualResultFileDto>>();
+        }
+
+        var links = await db.QueryAsync<ManualResultArtifactLinkRow>(
+            ManualResultSql.ReadArtifacts,
+            new { org_id = orgId, result_ids = resultIds },
+            cancellationToken).ConfigureAwait(false);
+        if (links.Count == 0)
+        {
+            return new Dictionary<Guid, IReadOnlyList<ManualResultFileDto>>();
+        }
+
+        var linksByArtifact = links.ToDictionary(l => l.ArtifactId);
+        var stored = await files.ReadAsync(orgId, projectId, linksByArtifact.Keys, cancellationToken)
+            .ConfigureAwait(false);
+        var grouped = new Dictionary<Guid, List<ManualEvidenceFile>>();
+        foreach (var file in stored)
+        {
+            if (!linksByArtifact.TryGetValue(file.ArtifactId, out var link))
+            {
+                continue;
+            }
+
+            if (!grouped.TryGetValue(link.ResultId, out var list))
+            {
+                grouped[link.ResultId] = list = [];
+            }
+
+            list.Add(file);
+        }
+
+        return ManualResultFileMapper.ByResult(grouped);
+    }
+
+    private static ManualRunCaseDto ToCaseDto(
+        ManualRunCaseRow row,
+        IReadOnlyDictionary<Guid, IReadOnlyList<ManualResultFileDto>> filesByResult)
     {
         var latest = row.LatestResultId is { } resultId
             ? new ManualResultDto(
@@ -203,7 +255,8 @@ internal sealed class GetManualRunQueryHandler(
                 row.LatestResultNote,
                 row.LatestResultExecutedBy!.Value,
                 RequirementTime.Utc(row.LatestResultExecutedAt!.Value),
-                row.LatestResultSeq!.Value)
+                row.LatestResultSeq!.Value,
+                filesByResult.TryGetValue(resultId, out var resultFiles) ? resultFiles : [])
             : null;
 
         return new ManualRunCaseDto(

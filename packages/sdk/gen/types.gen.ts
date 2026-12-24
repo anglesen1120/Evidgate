@@ -2604,6 +2604,17 @@ export type AuthoringInputUploadRequest = {
     file_name?: string | null;
 };
 
+/**
+ * Body of `createManualEvidenceUploadUrl`.
+ */
+export type ManualEvidenceUploadRequest = {
+    kind: 'screenshot' | 'video' | 'trace';
+    media_type: string;
+    bytes: number;
+    sha256: string;
+    file_name?: string | null;
+};
+
 export type AuthoringInputView = {
     artifact_id: string;
     kind: 'requirement_document' | 'requirement_image';
@@ -2648,7 +2659,7 @@ export type ArtifactMetadataView = {
     artifact_id: string;
     project_id: string;
     /**
-     * Null for a requirement-input artifact, which belongs to no run.
+     * Null for a requirement-input artifact and for a manual-run file, which belong to no automated run.
      */
     run_id: string | null;
     kind: 'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy' | 'requirement_document' | 'requirement_image';
@@ -2669,7 +2680,7 @@ export type ArtifactMetadataView = {
      */
     object_key?: string | null;
     /**
-     * True when the content-bearing members were withheld from this caller.
+     * True when the content-bearing members were withheld from this caller. It is also true for a manual-run file whose secret scan has not answered `clean`, whatever permission the caller holds.
      */
     content_gated: boolean;
     created_at: string;
@@ -3471,13 +3482,65 @@ export type RequirementCoverageCaseDto = {
     link_path: 'direct' | 'via_item' | 'both';
     automated_case_ids: Array<string>;
     /**
-     * The latest manual result of the case. Only `unavailable` exists until a result source does.
+     * `recorded` when a closed manual run holds a result for the case (then `latest_result` is set), `not_executed` otherwise.
      */
-    result_availability: 'unavailable';
+    result_availability: 'recorded' | 'not_executed';
+    latest_result: RequirementCoverageResultDto | null;
 };
 
 /**
- * The coverage view of one requirement. `result_source_available` false means no result figure exists at all; it is never a zero.
+ * The latest manual result of a case across closed manual runs.
+ */
+export type RequirementCoverageResultDto = {
+    status: 'passed' | 'failed' | 'blocked' | 'skipped';
+    executed_at: string;
+    manual_run_id: string;
+};
+
+/**
+ * Cases per outcome; `total` is the sum of the other five. A case with no result is `not_executed`.
+ */
+export type ManualOutcomeCountsDto = {
+    total: number;
+    passed: number;
+    failed: number;
+    blocked: number;
+    skipped: number;
+    not_executed: number;
+};
+
+/**
+ * Outcome counts of the cases whose current checklist item sits on one feature node.
+ */
+export type ManualOutcomeFeatureDto = {
+    feature_node_id: string;
+    title: string;
+    counts: ManualOutcomeCountsDto;
+};
+
+/**
+ * Outcome counts of the cases one live requirement reaches.
+ */
+export type ManualOutcomeRequirementDto = {
+    requirement_id: string;
+    title: string;
+    external_ref: string | null;
+    counts: ManualOutcomeCountsDto;
+};
+
+/**
+ * The 200 body of `getManualRunSummary`.
+ */
+export type ManualRunOutcomeSummaryDto = {
+    manual_run_id: string;
+    state: 'open' | 'closed';
+    counts: ManualOutcomeCountsDto;
+    features: Array<ManualOutcomeFeatureDto>;
+    requirements: Array<ManualOutcomeRequirementDto>;
+};
+
+/**
+ * The coverage view of one requirement. `result_source_available` is true: the result counts and each case's latest result are read from closed manual runs.
  */
 export type RequirementCoverageResponse = {
     requirement_id: string;
@@ -3491,7 +3554,11 @@ export type RequirementCoverageResponse = {
      * Stale links that have a recorded review for their pin and the current head, over every link. They are still counted in `stale_link_count`.
      */
     reviewed_stale_link_count: number;
+    /**
+     * True: the latest manual result of every case is read from closed manual runs.
+     */
     result_source_available: boolean;
+    result_counts: ManualOutcomeCountsDto;
     targets: Array<RequirementCoverageTargetDto>;
     targets_truncated: boolean;
     cases: Array<RequirementCoverageCaseDto>;
@@ -3579,6 +3646,22 @@ export type ManualResultDto = {
     executed_by: string;
     executed_at: string;
     sequence: number;
+    /**
+     * Files linked to the result. Never a link or object key: download goes through `getArtifactDownloadUrl`, which refuses a manual file whose `scan_state` is not `clean` with 409 `artifact_state_conflict`.
+     */
+    files: Array<ManualResultFileDto>;
+};
+
+/**
+ * One file linked to a manual result. `file_name` is user text.
+ */
+export type ManualResultFileDto = {
+    artifact_id: string;
+    kind: 'screenshot' | 'video' | 'trace';
+    bytes: number | null;
+    state: 'pending_upload' | 'uploaded' | 'ready' | 'rejected' | 'pending_delete' | 'deleted';
+    scan_state: 'pending' | 'clean' | 'flagged' | null;
+    file_name: string | null;
 };
 
 /**
@@ -3623,6 +3706,10 @@ export type RecordManualResultRequest = {
     run_case_id: string;
     status: 'passed' | 'failed' | 'blocked' | 'skipped';
     note?: string | null;
+    /**
+     * Uploaded files of the same run case to link to this result; see `recordManualResult`.
+     */
+    artifact_ids?: Array<string> | null;
 };
 
 /**
@@ -6192,6 +6279,11 @@ export type AuthoringRequirementLinkId = string;
  * Manual run id.
  */
 export type ManualRunId = string;
+
+/**
+ * Run case id (`run_case_id`) of a case pinned by the run.
+ */
+export type ManualRunCaseId = string;
 
 /**
  * Published test report id.
@@ -16867,6 +16959,193 @@ export type RecordManualResultResponses = {
 };
 
 export type RecordManualResultResponse = RecordManualResultResponses[keyof RecordManualResultResponses];
+
+export type CreateManualEvidenceUploadUrlData = {
+    body: ManualEvidenceUploadRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        /**
+         * Manual run id.
+         */
+        r: string;
+        /**
+         * Run case id (`run_case_id`) of a case pinned by the run.
+         */
+        c: string;
+    };
+    query?: never;
+    url: '/manual-runs/{r}/cases/{c}/files/upload-url';
+};
+
+export type CreateManualEvidenceUploadUrlErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateManualEvidenceUploadUrlError = CreateManualEvidenceUploadUrlErrors[keyof CreateManualEvidenceUploadUrlErrors];
+
+export type CreateManualEvidenceUploadUrlResponses = {
+    /**
+     * Upload URL issued
+     */
+    200: UploadUrlResponse;
+};
+
+export type CreateManualEvidenceUploadUrlResponse = CreateManualEvidenceUploadUrlResponses[keyof CreateManualEvidenceUploadUrlResponses];
+
+export type CompleteManualEvidenceUploadData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        /**
+         * Manual run id.
+         */
+        r: string;
+        /**
+         * Run case id (`run_case_id`) of a case pinned by the run.
+         */
+        c: string;
+        a: string;
+    };
+    query?: never;
+    url: '/manual-runs/{r}/cases/{c}/files/{a}/complete';
+};
+
+export type CompleteManualEvidenceUploadErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CompleteManualEvidenceUploadError = CompleteManualEvidenceUploadErrors[keyof CompleteManualEvidenceUploadErrors];
+
+export type CompleteManualEvidenceUploadResponses = {
+    /**
+     * The verification outcome
+     */
+    200: CompleteResponse;
+};
+
+export type CompleteManualEvidenceUploadResponse = CompleteManualEvidenceUploadResponses[keyof CompleteManualEvidenceUploadResponses];
+
+export type GetManualRunSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * Manual run id.
+         */
+        r: string;
+    };
+    query?: never;
+    url: '/manual-runs/{r}/summary';
+};
+
+export type GetManualRunSummaryErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type GetManualRunSummaryError = GetManualRunSummaryErrors[keyof GetManualRunSummaryErrors];
+
+export type GetManualRunSummaryResponses = {
+    /**
+     * The run summary
+     */
+    200: ManualRunOutcomeSummaryDto;
+};
+
+export type GetManualRunSummaryResponse = GetManualRunSummaryResponses[keyof GetManualRunSummaryResponses];
 
 export type CloseManualRunData = {
     body?: never;

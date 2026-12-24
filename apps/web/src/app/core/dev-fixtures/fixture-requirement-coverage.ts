@@ -3,9 +3,9 @@
 // it away again; the generated states (`two-old-pins`, `targets-truncated`, `case-page-2`, ...)
 // are built from the same case catalogue, so counts and rows cannot disagree.
 //
-// Test results are not observable yet, so every case answers `result_availability: unavailable`.
-// The one state that breaks that rule, `unknown-result-shape`, exists to prove a client refuses a
-// shape it does not know instead of rendering it.
+// Cases carry the closed-run results of `fixture-requirement-cases.ts`; `not-executed` empties
+// them all. `unknown-result-shape` answers a status no client knows, to prove it is refused
+// instead of rendered.
 //
 // Dev-only, like the rest of `core/dev-fixtures`: see the module comment of `fixture-toggles.ts`.
 
@@ -18,7 +18,6 @@ import type {
   RequirementLinkResponse,
 } from '@evidgate/sdk';
 import { newUuid } from '../http/random-id';
-import { AUTHORING_CASES } from './fixture-authoring-cases';
 import { itemId, CHECKLIST_ITEMS } from './fixture-authoring-items';
 import type { FixtureEntry } from './fixture-catalog-entries';
 import { findFixtureEntry } from './fixture-catalog';
@@ -29,6 +28,13 @@ import {
   type ReviewAction,
   type StoredLink as Link,
 } from './fixture-requirement-review';
+import {
+  CATALOG,
+  caseId,
+  coverageCases,
+  generatedCases,
+  resultCounts,
+} from './fixture-requirement-cases';
 import { answer, requirementId, requirementVersionId } from './fixture-requirement-seed';
 
 type VariantFor = (operation: string) => string;
@@ -40,59 +46,6 @@ const DEFAULT_CASE_PAGE = 50;
 const CASE_PAGE_2 = 3;
 /** The server's target cap, small enough here to show the truncated state without a long list. */
 const TARGET_CAP = 25;
-
-type CatalogCase = Pick<RequirementCoverageCaseDto, 'case_id' | 'code' | 'title' | 'state'> & {
-  item: string;
-  automated: string[];
-};
-
-function caseId(n: number): string {
-  return 'a7130000-0000-4000-b000-' + n.toString(16).padStart(12, '0');
-}
-
-const CATALOG: readonly CatalogCase[] = [
-  {
-    case_id: caseId(1),
-    code: 'TC-001',
-    title: 'Pay with a valid card',
-    state: 'approved',
-    item: itemId(1),
-    automated: [newUuid()],
-  },
-  {
-    case_id: caseId(2),
-    code: 'TC-002',
-    title: 'Pay with a card that needs 3-D Secure',
-    state: 'draft',
-    item: itemId(1),
-    automated: [],
-  },
-  {
-    case_id: caseId(3),
-    code: 'TC-003',
-    title: 'Declined card keeps the cart',
-    state: 'approved',
-    item: itemId(2),
-    automated: [],
-  },
-  {
-    case_id: caseId(4),
-    code: 'TC-004',
-    title: 'Old decline wording',
-    state: 'retired',
-    item: itemId(2),
-    automated: [],
-  },
-  // The manual cases the requirement link dialog lists, so linking one is a known target.
-  ...AUTHORING_CASES.map((row) => ({
-    case_id: row.case_id,
-    code: row.code,
-    title: row.title,
-    state: row.state,
-    item: row.checklist_item_id,
-    automated: [],
-  })),
-];
 
 /** Every checklist item the link dialog lists, so a link always names a selectable item. */
 const ITEMS = CHECKLIST_ITEMS.map((row) => row.item_id);
@@ -113,44 +66,6 @@ function target(
     state: stale ? 'requirement_changed' : 'current',
     review: stale ? reviews.reviewOf(link, headVersionId) : null,
   };
-}
-
-function coverageCases(links: readonly Link[]): RequirementCoverageCaseDto[] {
-  const rows: RequirementCoverageCaseDto[] = [];
-  for (const entry of CATALOG) {
-    const direct = links.some((link) => link.manual_test_case_id === entry.case_id);
-    const viaItem = links.some((link) => link.checklist_item_id === entry.item);
-    if (!direct && !viaItem) continue;
-    rows.push({
-      case_id: entry.case_id,
-      code: entry.code,
-      title: entry.title,
-      state: entry.state,
-      checklist_item_id: entry.item,
-      link_path: linkPath(direct, viaItem),
-      automated_case_ids: entry.automated,
-      result_availability: 'unavailable',
-    });
-  }
-  return rows;
-}
-
-function linkPath(direct: boolean, viaItem: boolean): RequirementCoverageCaseDto['link_path'] {
-  if (direct && viaItem) return 'both';
-  return direct ? 'direct' : 'via_item';
-}
-
-function generatedCases(count: number): RequirementCoverageCaseDto[] {
-  return Array.from({ length: count }, (_, index) => ({
-    case_id: caseId(100 + index),
-    code: 'TC-' + (100 + index),
-    title: 'Generated case ' + (100 + index),
-    state: 'approved',
-    checklist_item_id: itemId(1),
-    link_path: 'via_item',
-    automated_case_ids: [],
-    result_availability: 'unavailable',
-  }));
 }
 
 /** The id of stored version `version`: the head's own id, or the seeded id of an older one. */
@@ -247,9 +162,12 @@ export class RequirementCoverageFixtureScenario {
     const one = (to: Partial<Link>) => [linkAt(head, head.head_version_no, to)];
     switch (variant) {
       case 'ok':
-      case 'unavailable-results':
       case 'mixed-current-stale':
         return respond(this.links(project, id, head));
+      case 'not-executed': {
+        const links = this.links(project, id, head);
+        return respond(links, { cases: coverageCases(links, {}) });
+      }
       case 'unlinked':
         return respond([]);
       case 'item-without-cases':
@@ -328,7 +246,8 @@ export class RequirementCoverageFixtureScenario {
       link_count: links.length,
       stale_link_count: targets.filter((row) => row.stale).length,
       reviewed_stale_link_count: targets.filter((row) => row.review).length,
-      result_source_available: false,
+      result_source_available: true,
+      result_counts: resultCounts(cases),
       targets,
       targets_truncated: false,
       cases: page,
@@ -362,14 +281,16 @@ export class RequirementCoverageFixtureScenario {
     return { ...entry, document: { ...entry.document, latency_ms: 60_000 } };
   }
 
-  /** A body that claims an observed result; clients must refuse it rather than render it. */
+  /** A result status this client has no name for; it must refuse the body rather than render it. */
   private unknownShape(head: RequirementDetailDto): FixtureEntry {
     const links = [linkAt(head, head.head_version_no, { manual_test_case_id: caseId(1) })];
     const body = this.build(head, links, null, DEFAULT_CASE_PAGE, coverageCases(links));
     return answer('getRequirementCoverage', {
       ...body,
-      result_source_available: true,
-      cases: body.cases.map((row) => ({ ...row, result_availability: 'passed' })),
+      cases: body.cases.map((row) => ({
+        ...row,
+        latest_result: { ...row.latest_result, status: 'flaky' },
+      })),
     });
   }
 

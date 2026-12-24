@@ -12,13 +12,20 @@ namespace Evidgate.Modules.Authoring.Application.ManualRuns;
 /// <param name="ResultId">The latest result, or null when nothing was recorded.</param>
 /// <param name="Status">The latest result's status, or null.</param>
 /// <param name="ExecutedAt">The latest result's time as <c>yyyy-MM-ddTHH:mm:ss.ffffffZ</c>, or null.</param>
+/// <param name="Files">The files of the latest result, in any order; emptied by expiry, state is never frozen.</param>
 internal sealed record ManualSnapshotRow(
     Guid ManualTestCaseId,
     Guid AuthoringVersionId,
     Guid RunCaseId,
     Guid? ResultId,
     string? Status,
-    string? ExecutedAt);
+    string? ExecutedAt,
+    IReadOnlyList<ManualSnapshotFile>? Files = null);
+
+/// <summary>One frozen file of a result: the artifact and the digest its bytes were verified against.</summary>
+/// <param name="ArtifactId">The artifact.</param>
+/// <param name="Sha256">The declared <c>sha256:</c> digest.</param>
+internal sealed record ManualSnapshotFile(Guid ArtifactId, string Sha256);
 
 /// <summary>
 /// The frozen results of a closed run and the hash that names them. The hash covers what was tested and found and
@@ -26,6 +33,9 @@ internal sealed record ManualSnapshotRow(
 /// </summary>
 internal static class ManualEvidenceSnapshot
 {
+    /// <summary>The canonical form this revision was hashed over; version 2 names the result files.</summary>
+    internal const int CanonicalVersion = 2;
+
     /// <summary>The results array in ordinal order of the case id, as stored.</summary>
     /// <param name="rows">The pinned cases, in any order.</param>
     internal static string ResultsJson(IEnumerable<ManualSnapshotRow> rows)
@@ -40,8 +50,9 @@ internal static class ManualEvidenceSnapshot
     }
 
     /// <summary>
-    /// <c>sha256:&lt;hex&gt;</c> over the RFC 8785 form of <c>{manual_run_id, release_id, release_components_hash,
-    /// results}</c>; the release members are null for an unbound run.
+    /// <c>sha256:&lt;hex&gt;</c> over the RFC 8785 form of <c>{canonical_version, manual_run_id, release_id,
+    /// release_components_hash, results}</c>; the release members are null for an unbound run. Version 2 covers the
+    /// attached file ids and digests.
     /// </summary>
     /// <param name="runId">The closed run.</param>
     /// <param name="releaseId">The release it was bound to, or null.</param>
@@ -57,6 +68,7 @@ internal static class ManualEvidenceSnapshot
         using (var writer = new Utf8JsonWriter(buffer))
         {
             writer.WriteStartObject();
+            writer.WriteNumber("canonical_version", CanonicalVersion);
             writer.WriteString("manual_run_id", runId);
             if (releaseId is { } release)
             {
@@ -96,7 +108,25 @@ internal static class ManualEvidenceSnapshot
             WriteNullable(writer, "result_id", row.ResultId?.ToString("D"));
             WriteNullable(writer, "status", row.Status);
             WriteNullable(writer, "executed_at", row.ExecutedAt);
+            WriteFiles(writer, row.Files);
             writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
+    }
+
+    private static void WriteFiles(Utf8JsonWriter writer, IReadOnlyList<ManualSnapshotFile>? files)
+    {
+        writer.WriteStartArray("files");
+        if (files is not null)
+        {
+            foreach (var file in files.OrderBy(f => f.ArtifactId.ToString("D"), StringComparer.Ordinal))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("artifact_id", file.ArtifactId);
+                writer.WriteString("sha256", file.Sha256);
+                writer.WriteEndObject();
+            }
         }
 
         writer.WriteEndArray();

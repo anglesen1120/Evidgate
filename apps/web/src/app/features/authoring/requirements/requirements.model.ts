@@ -92,11 +92,42 @@ export function sameRequirementScope(
   return a?.orgId === b?.orgId && a?.projectId === b?.projectId;
 }
 
+const RESULT_COUNT_KEYS = [
+  'total',
+  'passed',
+  'failed',
+  'blocked',
+  'skipped',
+  'not_executed',
+] as const;
+const RESULT_STATUSES: readonly string[] = ['passed', 'failed', 'blocked', 'skipped'];
+
+function knownResultCounts(counts: unknown): boolean {
+  if (typeof counts !== 'object' || counts === null) return false;
+  const row = counts as Record<string, unknown>;
+  return RESULT_COUNT_KEYS.every((key) => Number.isInteger(row[key]) && Number(row[key]) >= 0);
+}
+
+function knownCaseResult(entry: RequirementCoverageResponse['cases'][number]): boolean {
+  switch (String(entry.result_availability)) {
+    case 'not_executed':
+      return entry.latest_result === null;
+    case 'recorded':
+      return RESULT_STATUSES.includes(String(entry.latest_result?.status));
+    default:
+      return false;
+  }
+}
+
 /**
- * The server publishes no observed run results yet, so every case must say `unavailable`. Any
- * other shape is not a count of zero or a pass: the caller refuses the whole response.
+ * Only the shape that carries closed-run results is accepted. A missing count, an unknown
+ * availability or status, or a result that contradicts its availability is never read as zero or
+ * a pass: the caller refuses the whole response.
  */
 export function coverageHasUnknownResult(response: RequirementCoverageResponse): boolean {
-  if (response.result_source_available) return true;
-  return response.cases.some((entry) => String(entry.result_availability) !== 'unavailable');
+  return !(
+    response.result_source_available === true &&
+    knownResultCounts(response.result_counts) &&
+    response.cases.every(knownCaseResult)
+  );
 }

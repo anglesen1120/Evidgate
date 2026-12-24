@@ -345,6 +345,10 @@ const EXPECTED = [
   ['/manual-runs/{r}', 'get', 'authoring:read', 'v1'],
   ['/manual-runs/{r}/results', 'post', 'manual_run:write', 'v1'],
   ['/manual-runs/{r}/release', 'post', 'manual_run:write', 'v1'],
+  // The manual result file routes are `manual_run:write`, and the run summary is an `authoring:read`.
+  ['/manual-runs/{r}/summary', 'get', 'authoring:read', 'v1'],
+  ['/manual-runs/{r}/cases/{c}/files/upload-url', 'post', 'manual_run:write', 'v1'],
+  ['/manual-runs/{r}/cases/{c}/files/{a}/complete', 'post', 'manual_run:write', 'v1'],
   // Generated scripts: the context read and the register are `script:generate`, the reads `authoring:read`.
   ['/projects/{p}/generated-scripts/context', 'post', 'script:generate', 'v1'],
   ['/projects/{p}/generated-scripts', 'post', 'script:generate', 'v1'],

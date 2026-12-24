@@ -33,6 +33,7 @@ export class LinksHarness extends ComponentHarness {
   readonly viewActions = this.locatorForAll('[data-target-view]');
   readonly unlinkActions = this.locatorForAll('[data-target-unlink]');
   readonly caseActions = this.locatorForAll('[data-case-view]');
+  private readonly caseResultPills = this.locatorForAll('[data-case-result] .status-pill__label');
   readonly reviewedRows = this.locatorForAll('[data-reviewed-row]');
   readonly relinkActions = this.locatorForAll('[data-link-relink]');
   readonly dismissActions = this.locatorForAll('[data-link-dismiss]');
@@ -54,6 +55,23 @@ export class LinksHarness extends ComponentHarness {
 
   async openUnlink(index = 0): Promise<void> {
     await (await this.unlinkActions())[index]!.click();
+  }
+
+  async openCase(index = 0): Promise<void> {
+    await (await this.caseActions())[index]!.click();
+  }
+
+  async caseResults(): Promise<string[]> {
+    return Promise.all((await this.caseResultPills()).map((label) => label.text()));
+  }
+}
+
+export class CaseDialogHarness extends ComponentHarness {
+  static hostSelector = 'hlm-dialog-content';
+  private readonly pill = this.locatorFor('[data-case-result] .status-pill__label');
+
+  async result(): Promise<string> {
+    return (await this.pill()).text();
   }
 }
 
@@ -84,7 +102,8 @@ export const response: RequirementCoverageResponse = {
   link_count: 2,
   stale_link_count: 1,
   reviewed_stale_link_count: 0,
-  result_source_available: false,
+  result_source_available: true,
+  result_counts: { total: 2, passed: 1, failed: 0, blocked: 0, skipped: 0, not_executed: 1 },
   targets_truncated: false,
   next_code: null,
   targets: [
@@ -118,7 +137,12 @@ export const response: RequirementCoverageResponse = {
       checklist_item_id: 'i1',
       link_path: 'both',
       automated_case_ids: ['auto-1'],
-      result_availability: 'unavailable',
+      result_availability: 'recorded',
+      latest_result: {
+        status: 'passed',
+        executed_at: '2026-12-20T09:30:00Z',
+        manual_run_id: 'run-1',
+      },
     },
     {
       case_id: 'c2',
@@ -128,7 +152,8 @@ export const response: RequirementCoverageResponse = {
       checklist_item_id: 'i1',
       link_path: 'via_item',
       automated_case_ids: [],
-      result_availability: 'unavailable',
+      result_availability: 'not_executed',
+      latest_result: null,
     },
   ],
 };

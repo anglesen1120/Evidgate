@@ -1313,6 +1313,22 @@ internal static class RouteRequests
                 IdempotencyKey: Key()));
         Add("POST", "/v1/manual-runs/{r}/close", _ =>
             new(HttpMethod.Post, $"/v1/manual-runs/{Guid.CreateVersion7()}/close", IdempotencyKey: Key()));
+        Add("POST", "/v1/manual-runs/{r}/cases/{c}/files/upload-url", _ =>
+            new(HttpMethod.Post, $"/v1/manual-runs/{Guid.CreateVersion7()}/cases/{Guid.CreateVersion7()}/files/upload-url",
+                new JsonObject
+                {
+                    ["kind"] = "screenshot",
+                    ["media_type"] = "image/png",
+                    ["bytes"] = 1024,
+                    ["sha256"] = "sha256:" + new string('b', 64),
+                    ["file_name"] = "probe.png",
+                },
+                IdempotencyKey: Key()));
+        Add("POST", "/v1/manual-runs/{r}/cases/{c}/files/{a}/complete", _ =>
+            new(HttpMethod.Post, $"/v1/manual-runs/{Guid.CreateVersion7()}/cases/{Guid.CreateVersion7()}/files/{Guid.CreateVersion7()}/complete",
+                IdempotencyKey: Key()));
+        Add("GET", "/v1/manual-runs/{r}/summary", _ =>
+            new(HttpMethod.Get, $"/v1/manual-runs/{Guid.CreateVersion7()}/summary"));
 
         // The tracker connection routes.
         Add("POST", "/v1/projects/{p}/tracker-connections/{provider}/authorize", ctx =>

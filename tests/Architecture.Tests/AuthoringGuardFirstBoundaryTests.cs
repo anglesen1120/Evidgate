@@ -80,6 +80,8 @@ public sealed partial class AuthoringGuardFirstBoundaryTests
         "AuthoringTrackerEndpoints.SyncAsync",
         "AuthoringTrackerLinkEndpoints.CreateLinkAsync",
         "AuthoringTrackerLinkEndpoints.DeleteLinkAsync",
+        "ManualEvidenceUploadEndpoints.CreateUploadUrlAsync",
+        "ManualEvidenceUploadEndpoints.CompleteAsync",
         "ManualRunCreateReadEndpoints.CreateAsync",
         "ManualRunResultEndpoints.AppendResultAsync",
         "ManualRunResultEndpoints.BindReleaseAsync",

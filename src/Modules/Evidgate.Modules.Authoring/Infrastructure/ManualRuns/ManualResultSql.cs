@@ -24,6 +24,27 @@ internal static class ManualResultSql
         returning seq, executed_at
         """;
 
+    /// <summary>
+    /// Links the files to the appended result with the digests read under a share lock; the insert trigger refuses a
+    /// file that is not a ready file of this run case, and a file another result names is skipped, so the caller
+    /// compares the count with the ids it sent.
+    /// </summary>
+    internal const string InsertArtifacts = """
+        insert into public.manual_result_artifact
+            (id, org_id, project_id, manual_run_id, manual_run_case_id, result_id, artifact_id, sha256)
+        select u.id, @org_id, @project_id, @run_id, @run_case_id, @result_id, u.artifact_id, u.sha256
+          from unnest(@ids::uuid[], @artifact_ids::uuid[], @digests::text[]) as u(id, artifact_id, sha256)
+        on conflict (org_id, artifact_id) do nothing
+        """;
+
+    /// <summary>The file links of the results on one page of a run, ordered by artifact id within each result.</summary>
+    internal const string ReadArtifacts = """
+        select l.result_id, l.artifact_id
+          from public.manual_result_artifact l
+         where l.org_id = @org_id and l.result_id = any(@result_ids::uuid[])
+         order by l.artifact_id
+        """;
+
     /// <summary>Points an open run at a release; the one column the application role may change.</summary>
     internal const string BindRelease = """
         update public.manual_run
@@ -38,4 +59,12 @@ internal sealed class ManualResultAppendRow
     public int Seq { get; init; }
 
     public DateTime ExecutedAt { get; init; }
+}
+
+/// <summary>One row of <see cref="ManualResultSql.ReadArtifacts"/>.</summary>
+internal sealed class ManualResultArtifactLinkRow
+{
+    public Guid ResultId { get; init; }
+
+    public Guid ArtifactId { get; init; }
 }

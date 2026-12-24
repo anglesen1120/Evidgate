@@ -3380,7 +3380,9 @@ paths:
         row too with the same run; the URL itself is a bearer credential and is never audited, logged or echoed in an
         error. Only an artifact in the `ready` state has bytes at its final key, so any other state is
         `409 artifact_state_conflict` rather than a URL to nothing; a row being deleted or already deleted is that
-        same `409`, whatever permission the caller holds. An unknown id, another tenant's id, or an id of a project
+        same `409`, whatever permission the caller holds. A manual-run file (a file linked to a manual result) whose
+        `scan_state` is not `clean` is that same `409 artifact_state_conflict` even for a sensitivity-permitted
+        caller: pending, flagged, unknown, rejected, expired and foreign states give no bytes and no URL. An unknown id, another tenant's id, or an id of a project
         other than the one the request is narrowed to is the one `404 artifact_not_found`; a member's request carries
         no project, so a member of the org reads every project of it. A read that records an audit row, so no
         `Idempotency-Key`.
@@ -9372,7 +9374,13 @@ paths:
         `manual_run:write`, a signed-in member only. Results are append-only: a correction is a new
         row and the latest appended one is the case's result. `Idempotency-Key` is required: the same key
         with the same body answers the same result, with another body 409 `idempotency_conflict`. A closed
-        run is 409 `manual_run_closed`. Artifact references are not accepted.
+        run is 409 `manual_run_closed`. `artifact_ids` links up to 10 uploaded files of the same run case
+        (screenshot, video or trace, see `createManualEvidenceUploadUrl`) to the new result. Each id must be
+        a complete upload (`ready`; a pending secret scan is allowed) of the same run case that no other
+        result uses and the ids must be distinct. More than 10 ids is 422 `request_invalid`; an unknown,
+        unfinished, refused, foreign, other-organisation or already used id refuses the whole append with
+        one 422 `request_invalid` (`details[].path` `/artifact_ids`, `reason` `artifact_unavailable`, the
+        same answer for every cause) and nothing is written. The response lists the linked files in `files`.
       x-permission: manual_run:write
       x-version: v1
       parameters:
@@ -9413,6 +9421,143 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /manual-runs/{r}/cases/{c}/files/upload-url:
+    post:
+      operationId: createManualEvidenceUploadUrl
+      tags: [authoring]
+      summary: Request a presigned upload URL for a file that belongs to one case of an open manual run
+      description: >-
+        `manual_run:write`, a signed-in member only (an API token or CI credential is 403) and a credential
+        scoped to the run's project. `{c}` is the `run_case_id`. The run must be open: a closed run is 409
+        `manual_run_closed`, an unknown run or case is 404 `not_found`. The file belongs to the run case and
+        to no run attempt; the uploading member is its owner and only that member may complete it. Allowed
+        `kind` values are `screenshot`, `video` and `trace`; any other kind is 422 `kind_unknown`. The size
+        cap, `media_type`, project override, quota, idempotency and 8 KiB request-body cap are those of
+        `createAuthoringInputUploadUrl`, and so are its refusals (413 `payload_too_large`, 422
+        `checksum_invalid`, `size_out_of_range`, `kind_disabled`, `media_type_not_allowed`, 429
+        `quota_exceeded`). `file_name` is user text: stored as data only, cleaned and cut to 200 characters,
+        never written to logs, traces, audit metadata or metric labels. The client `PUT`s the bytes to
+        `upload_url` with `required_headers` and then calls `completeManualEvidenceUpload`. An upload that
+        is never linked to a result is removed by the abandoned-upload sweep.
+      x-permission: manual_run:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ManualRunId'
+        - $ref: '#/components/parameters/ManualRunCaseId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualEvidenceUploadRequest'
+      responses:
+        '200':
+          description: Upload URL issued
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /manual-runs/{r}/cases/{c}/files/{a}/complete:
+    post:
+      operationId: completeManualEvidenceUpload
+      tags: [authoring]
+      summary: Verify an uploaded file of a manual run case
+      description: >-
+        `manual_run:write`, a signed-in member only and only the member who asked for the upload URL, while
+        the run is open (a closed run is 409 `manual_run_closed`). The verification is that of
+        `POST /artifacts/{a}/complete`: a mismatch is a 200 with `state: rejected` and a `failure_code`;
+        `ready` carries `scan_state: pending` until the secret scan answers. A repeated or concurrent call
+        answers the stored outcome and records no second audit row. An unknown id, another run case's or
+        another member's upload, an authoring input and a run artifact are 404 `artifact_not_found`.
+      x-permission: manual_run:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ManualRunId'
+        - $ref: '#/components/parameters/ManualRunCaseId'
+        - $ref: '#/components/parameters/ArtifactId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '200':
+          description: The verification outcome
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompleteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /manual-runs/{r}/summary:
+    get:
+      operationId: getManualRunSummary
+      tags: [authoring]
+      summary: Outcome counts of one manual run, in total and per feature and requirement
+      description: >-
+        `authoring:read`. The latest result of each pinned case of this run (the highest `seq`); a case
+        with no result counts as `not_executed`, never as passed or skipped. `features` groups the cases by
+        the feature node of the case's current checklist item and `requirements` by the live requirements
+        that link to the case or to its live checklist item (the rule of the requirement coverage view),
+        so a case linked to two requirements is counted in both rows but once in `counts`. An open run
+        shows its own summary here only; open runs never enter coverage or reports. Unknown run 404.
+      x-permission: authoring:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ManualRunId'
+      responses:
+        '200':
+          description: The run summary
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManualRunOutcomeSummaryDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /manual-runs/{r}/close:
     post:
       operationId: closeManualRun
@@ -9426,7 +9571,10 @@ paths:
         draft is 422 `release_not_active` and the run stays open. The frozen results hold one entry per pinned
         case in ordinal `manual_test_case_id` order with its latest result, or explicit nulls when none was
         recorded, and `content_hash` is `sha256:` over the RFC 8785 form of `{manual_run_id, release_id,
-        release_components_hash, results}`.
+        release_components_hash, canonical_version, results}`. Each non-null result also freezes `files`, the
+        `{artifact_id, sha256}` pairs of its linked files sorted by `artifact_id` (an empty array when it has
+        none), never a file state; `canonical_version` is 2. Revisions closed earlier keep their hash and
+        version 1. A file that later expires leaves the result and the frozen hash unchanged.
       x-permission: manual_run:write
       x-version: v1
       parameters:
@@ -10766,9 +10914,12 @@ paths:
         `authoring:read`. Counts cover every link; `cases` is one keyset page of the distinct live
         manual cases reached directly or through a linked checklist item, in code order, each listed
         once with its `link_path`. `limit` is 1..200 and `after_code` is the previous page's
-        `next_code`. No latest-result source exists yet, so `result_source_available` is false and
-        every case says `result_availability` `unavailable`; no result figure is ever given, and a
-        missing figure must not be read as zero failures. A deleted requirement stays readable.
+        `next_code`. `result_source_available` is true. Each case says `result_availability`
+        `recorded` with its `latest_result`, or `not_executed` with `latest_result` null: the latest
+        result across the closed manual runs that pinned the case (newest `executed_at`, then `seq`,
+        then id). Open runs are never read. `result_counts` covers every linked live case, not only
+        this page, and counts each case once however many links reach it; a case with no result is
+        `not_executed`, never passed or skipped. A deleted requirement stays readable.
         Unknown requirement 404, bad `limit` or `after_code` 422, sibling-project credential 403
         `project_scope_mismatch`.
       x-permission: authoring:read
@@ -11622,12 +11773,17 @@ paths:
       description: >-
         `authoring:write`. Reserves a report job and answers 202 with its `job_id`; the report is
         built by a worker from the pinned head versions of the selected scope and published
-        immutably, so a later edit never rewrites it. Only `scope_kind` `feature_nodes` and
-        `requirements` are built. A refusal is 422 `request_invalid` with `details[].reason`
-        `unsupported_scope` (`manual_run`, `release`), `unsupported_section` (a section with no
-        builder yet) or `unknown_selection` (an id that is not a live item of this project); an
-        empty or oversized `selected_ids`/`sections` or an unknown member is 422 `request_invalid`
-        too. A task payload over its size limit is 413 `payload_too_large`, a missing
+        immutably, so a later edit never rewrites it. `scope_kind` `feature_nodes`, `requirements` and
+        `manual_run` are built. A `manual_run` scope names exactly one closed manual run of this project in
+        `selected_ids` (more than one id is 422 `request_invalid` at `/selected_ids`; an unknown or
+        foreign run is `unknown_selection`; an open run is `run_not_closed`); its cases are the run's
+        pinned cases with the content of their pinned versions and the manual results are that run's.
+        For `requirements` and `feature_nodes` the manual results are the latest across closed runs; open
+        runs never appear. The report states the results and no release decision. A refusal is 422
+        `request_invalid` with `details[].reason` `unsupported_scope` (`release`), `unsupported_section`
+        (a section with no builder yet), `unknown_selection` (an id that is not a live item of this
+        project) or `run_not_closed`; an empty or oversized `selected_ids`/`sections` or an unknown member
+        is 422 `request_invalid` too. A task payload over its size limit is 413 `payload_too_large`, a missing
         `Idempotency-Key` 400 `request_invalid`, and a replay answers the stored 202 with the same
         `job_id` and no second job. A lock timeout is 503 `unavailable` with `Retry-After`.
       x-permission: authoring:write
@@ -14147,6 +14303,14 @@ components:
       in: path
       required: true
       description: Manual run id.
+      schema:
+        type: string
+        format: uuid
+    ManualRunCaseId:
+      name: c
+      in: path
+      required: true
+      description: Run case id (`run_case_id`) of a case pinned by the run.
       schema:
         type: string
         format: uuid
@@ -19063,6 +19227,17 @@ components:
         bytes: { type: integer, minimum: 1 }
         sha256: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
         file_name: { type: [string, 'null'], maxLength: 512 }
+    ManualEvidenceUploadRequest:
+      type: object
+      description: Body of `createManualEvidenceUploadUrl`.
+      additionalProperties: false
+      required: [kind, media_type, bytes, sha256]
+      properties:
+        kind: { type: string, enum: [screenshot, video, trace] }
+        media_type: { type: string, minLength: 1, maxLength: 255 }
+        bytes: { type: integer, minimum: 1 }
+        sha256: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        file_name: { type: [string, 'null'], maxLength: 512 }
     AuthoringInputView:
       type: object
       additionalProperties: false
@@ -19158,7 +19333,9 @@ components:
         run_id:
           type: [string, 'null']
           format: uuid
-          description: Null for a requirement-input artifact, which belongs to no run.
+          description: >-
+            Null for a requirement-input artifact and for a manual-run file, which belong to no
+            automated run.
         kind:
           type: string
           enum:
@@ -19195,7 +19372,9 @@ components:
           description: The server-chosen storage key; absent when `content_gated` is true.
         content_gated:
           type: boolean
-          description: True when the content-bearing members were withheld from this caller.
+          description: >-
+            True when the content-bearing members were withheld from this caller. It is also true for a
+            manual-run file whose secret scan has not answered `clean`, whatever permission the caller holds.
         created_at: { type: string, format: date-time }
     DownloadUrlResponse:
       type: object
@@ -20304,6 +20483,7 @@ components:
           link_path,
           automated_case_ids,
           result_availability,
+          latest_result,
         ]
       properties:
         case_id: { type: string, format: uuid }
@@ -20317,14 +20497,75 @@ components:
           items: { type: string, format: uuid }
         result_availability:
           type: string
-          enum: [unavailable]
+          enum: [recorded, not_executed]
           description: >-
-            The latest manual result of the case. Only `unavailable` exists until a result source does.
+            `recorded` when a closed manual run holds a result for the case (then `latest_result` is set),
+            `not_executed` otherwise.
+        latest_result:
+          oneOf:
+            - $ref: '#/components/schemas/RequirementCoverageResultDto'
+            - type: 'null'
+    RequirementCoverageResultDto:
+      type: object
+      description: The latest manual result of a case across closed manual runs.
+      required: [status, executed_at, manual_run_id]
+      properties:
+        status: { type: string, enum: [passed, failed, blocked, skipped] }
+        executed_at: { type: string, format: date-time }
+        manual_run_id: { type: string, format: uuid }
+    ManualOutcomeCountsDto:
+      type: object
+      description: >-
+        Cases per outcome; `total` is the sum of the other five. A case with no result is `not_executed`.
+      required: [total, passed, failed, blocked, skipped, not_executed]
+      properties:
+        total: { type: integer, minimum: 0 }
+        passed: { type: integer, minimum: 0 }
+        failed: { type: integer, minimum: 0 }
+        blocked: { type: integer, minimum: 0 }
+        skipped: { type: integer, minimum: 0 }
+        not_executed: { type: integer, minimum: 0 }
+    ManualOutcomeFeatureDto:
+      type: object
+      description: Outcome counts of the cases whose current checklist item sits on one feature node.
+      required: [feature_node_id, title, counts]
+      properties:
+        feature_node_id: { type: string, format: uuid }
+        title: { type: string }
+        counts:
+          $ref: '#/components/schemas/ManualOutcomeCountsDto'
+    ManualOutcomeRequirementDto:
+      type: object
+      description: Outcome counts of the cases one live requirement reaches.
+      required: [requirement_id, title, external_ref, counts]
+      properties:
+        requirement_id: { type: string, format: uuid }
+        title: { type: string }
+        external_ref: { type: [string, 'null'] }
+        counts:
+          $ref: '#/components/schemas/ManualOutcomeCountsDto'
+    ManualRunOutcomeSummaryDto:
+      type: object
+      description: The 200 body of `getManualRunSummary`.
+      required: [manual_run_id, state, counts, features, requirements]
+      properties:
+        manual_run_id: { type: string, format: uuid }
+        state: { type: string, enum: [open, closed] }
+        counts:
+          $ref: '#/components/schemas/ManualOutcomeCountsDto'
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualOutcomeFeatureDto'
+        requirements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualOutcomeRequirementDto'
     RequirementCoverageResponse:
       type: object
       description: >-
-        The coverage view of one requirement. `result_source_available` false means no result figure
-        exists at all; it is never a zero.
+        The coverage view of one requirement. `result_source_available` is true: the result counts and
+        each case's latest result are read from closed manual runs.
       required:
         - requirement_id
         - head_version_id
@@ -20335,6 +20576,7 @@ components:
         - stale_link_count
         - reviewed_stale_link_count
         - result_source_available
+        - result_counts
         - targets
         - targets_truncated
         - cases
@@ -20353,7 +20595,11 @@ components:
           description: >-
             Stale links that have a recorded review for their pin and the current head, over every
             link. They are still counted in `stale_link_count`.
-        result_source_available: { type: boolean }
+        result_source_available:
+          type: boolean
+          description: 'True: the latest manual result of every case is read from closed manual runs.'
+        result_counts:
+          $ref: '#/components/schemas/ManualOutcomeCountsDto'
         targets:
           type: array
           maxItems: 500
@@ -20462,7 +20708,7 @@ components:
     ManualResultDto:
       type: object
       description: One stored result.
-      required: [result_id, run_case_id, status, note, executed_by, executed_at, sequence]
+      required: [result_id, run_case_id, status, note, executed_by, executed_at, sequence, files]
       properties:
         result_id: { type: string, format: uuid }
         run_case_id: { type: string, format: uuid }
@@ -20471,6 +20717,28 @@ components:
         executed_by: { type: string, format: uuid }
         executed_at: { type: string, format: date-time }
         sequence: { type: integer, minimum: 1 }
+        files:
+          type: array
+          maxItems: 10
+          description: >-
+            Files linked to the result. Never a link or object key: download goes through
+            `getArtifactDownloadUrl`, which refuses a manual file whose `scan_state` is not `clean`
+            with 409 `artifact_state_conflict`.
+          items:
+            $ref: '#/components/schemas/ManualResultFileDto'
+    ManualResultFileDto:
+      type: object
+      description: One file linked to a manual result. `file_name` is user text.
+      required: [artifact_id, kind, bytes, state, scan_state, file_name]
+      properties:
+        artifact_id: { type: string, format: uuid }
+        kind: { type: string, enum: [screenshot, video, trace] }
+        bytes: { type: [integer, 'null'] }
+        state:
+          type: string
+          enum: [pending_upload, uploaded, ready, rejected, pending_delete, deleted]
+        scan_state: { type: [string, 'null'], enum: [pending, clean, flagged, null] }
+        file_name: { type: [string, 'null'] }
     ManualRunCaseDto:
       type: object
       description: One pinned case with its pinned text and latest result.
@@ -20539,6 +20807,13 @@ components:
         run_case_id: { type: string, format: uuid }
         status: { type: string, enum: [passed, failed, blocked, skipped] }
         note: { type: [string, 'null'], maxLength: 4000 }
+        artifact_ids:
+          type: [array, 'null']
+          maxItems: 10
+          uniqueItems: true
+          items: { type: string, format: uuid }
+          description: >-
+            Uploaded files of the same run case to link to this result; see `recordManualResult`.
     BindManualRunReleaseRequest:
       type: object
       description: Body of `bindManualRunRelease`.

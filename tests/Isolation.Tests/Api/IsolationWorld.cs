@@ -225,6 +225,12 @@ public sealed class IsolationProject
     /// <summary>The approved manual test case the create route pins for a positive control.</summary>
     public required Guid ManualRunApprovedCaseId { get; init; }
 
+    /// <summary>
+    /// One ready file of the first run's pinned case, inserted by the owner connection, owned by the org admin —
+    /// <c>{a}</c> of <c>…/manual-runs/{r}/cases/{c}/files/{a}/complete</c>, whose own control answers the stored outcome.
+    /// </summary>
+    public required Guid ManualEvidenceArtifactId { get; init; }
+
     /// <summary>The inputs the project's generated scripts were registered from, over <see cref="ManualRunApprovedCaseId"/>.</summary>
     public required ScriptRegistration ScriptRegistration { get; init; }
 
@@ -1096,6 +1102,8 @@ public sealed class IsolationWorld
             // read's and complete's isolation probes name a real row of the victim tenant, and the ready state lets
             // the caller's own complete answer the stored outcome without object storage.
             var authoringInputArtifact = await SeedInputArtifactAsync(org, project, admin.UserId).ConfigureAwait(false);
+            var manualEvidenceArtifact = await SeedManualEvidenceArtifactAsync(
+                org, project, admin.UserId, manualRuns[0], manualRunCases[0]).ConfigureAwait(false);
 
             // One queued generation per project, inserted by the owner connection: the generation detail, cancel and
             // accept probes name a real row of the victim tenant, and the list walk pages it.
@@ -1186,6 +1194,7 @@ public sealed class IsolationWorld
                 ManualRunIds = manualRuns,
                 ManualRunCaseIds = manualRunCases,
                 ManualRunApprovedCaseId = manualRunCase,
+                ManualEvidenceArtifactId = manualEvidenceArtifact,
                 ScriptRegistration = scriptRegistration,
                 GeneratedScriptIds = generatedScripts,
                 ReportId = reportId,
@@ -1598,6 +1607,35 @@ public sealed class IsolationWorld
             var connection = new NpgsqlConnection(ownerConnectionString);
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             return connection;
+        }
+
+        /// <summary>
+        /// One ready manual-run file of the run's pinned case, the completed upload's stored outcome: <c>ready</c> with a
+        /// clean scan, owner the org admin so the isolation probes' own complete answers the stored outcome.
+        /// </summary>
+        private async Task<Guid> SeedManualEvidenceArtifactAsync(
+            Guid org, Guid project, Guid ownerUserId, Guid run, Guid runCase)
+        {
+            var id = Guid.CreateVersion7();
+            await using var connection = await OpenOwnerAsync().ConfigureAwait(false);
+            const string sql = """
+                insert into public.artifact
+                    (id, org_id, project_id, manual_run_id, manual_run_case_id, kind, object_key, media_type, checksum,
+                     sensitivity, scan_state, state, bytes, owner_credential_id, file_name)
+                values (@id, @org, @project, @run, @run_case, 'screenshot',
+                    'org/' || @org::text || '/project/' || @project::text || '/input/' || @id::text,
+                    'image/png', 'sha256:' || repeat('e', 64), 'normal', 'clean', 'ready', 1024,
+                    'user:' || @owner::text, 'isolation screenshot.png')
+                """;
+            await using var command = new NpgsqlCommand(sql, connection);
+            command.Parameters.AddWithValue("id", id);
+            command.Parameters.AddWithValue("org", org);
+            command.Parameters.AddWithValue("project", project);
+            command.Parameters.AddWithValue("run", run);
+            command.Parameters.AddWithValue("run_case", runCase);
+            command.Parameters.AddWithValue("owner", ownerUserId);
+            await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return id;
         }
 
         /// <summary>

@@ -923,18 +923,50 @@ public sealed partial class TenantGucTests
             ("manual_run_id", manualRunId),
             ("manual_test_case_id", manualTestCaseId),
             ("authoring_version_id", manualCaseVersionId));
+        var manualResultId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
             """
             insert into public.manual_result
                 (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, executed_by)
             values (@id, @org_id, @project_id, @manual_run_id, @manual_run_case_id, 1, 'passed', @executed_by)
             """,
-            ("id", Guid.CreateVersion7()),
+            ("id", manualResultId),
             ("org_id", orgId),
             ("project_id", projectId),
             ("manual_run_id", manualRunId),
             ("manual_run_case_id", manualRunCaseId),
             ("executed_by", aiMembership));
+        // One ready file of the run case and its link to the result (migration 0179), while the run is still open.
+        var manualArtifactId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            """
+            insert into public.artifact
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, kind, object_key, media_type, checksum,
+                 sensitivity, scan_state, state, bytes, file_name)
+            values (@id, @org_id, @project_id, @manual_run_id, @manual_run_case_id, 'screenshot', @object_key,
+                    'image/png', @checksum, 'normal', 'pending', 'ready', 1, 'probe.png')
+            """,
+            ("id", manualArtifactId),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("manual_run_id", manualRunId),
+            ("manual_run_case_id", manualRunCaseId),
+            ("object_key", $"org/{orgId}/project/{projectId}/input/{manualArtifactId}"),
+            ("checksum", "sha256:" + new string('b', 64)));
+        await scope.ExecuteAsync(
+            """
+            insert into public.manual_result_artifact
+                (id, org_id, project_id, manual_run_id, manual_run_case_id, result_id, artifact_id, sha256)
+            values (@id, @org_id, @project_id, @manual_run_id, @manual_run_case_id, @result_id, @artifact_id, @sha256)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("project_id", projectId),
+            ("manual_run_id", manualRunId),
+            ("manual_run_case_id", manualRunCaseId),
+            ("result_id", manualResultId),
+            ("artifact_id", manualArtifactId),
+            ("sha256", "sha256:" + new string('b', 64)));
         // The revision that freezes the run (migration 0176) and the closed state it requires: the deferred trigger
         // applies to the owner too, so both are written in this one transaction, at the revision's own instant.
         var manualEvidenceRevisionId = Guid.CreateVersion7();

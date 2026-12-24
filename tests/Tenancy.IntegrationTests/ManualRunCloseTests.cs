@@ -411,7 +411,10 @@ public sealed partial class ManualRunCloseTests : IClassFixture<TenancyHostPool>
             e.GetProperty("run_case_id").GetGuid(),
             e.GetProperty("result_id").ValueKind == JsonValueKind.Null ? null : e.GetProperty("result_id").GetGuid(),
             e.GetProperty("status").ValueKind == JsonValueKind.Null ? null : e.GetProperty("status").GetString(),
-            e.GetProperty("executed_at").ValueKind == JsonValueKind.Null ? null : e.GetProperty("executed_at").GetString())).ToList();
+            e.GetProperty("executed_at").ValueKind == JsonValueKind.Null ? null : e.GetProperty("executed_at").GetString(),
+            e.GetProperty("files").EnumerateArray().Select(f => new ManualSnapshotFile(
+                f.GetProperty("artifact_id").GetGuid(),
+                f.GetProperty("sha256").GetString()!)).ToList())).ToList();
     }
 
     private static async Task<string> RecomputeHashAsync(ManualRunWorld world, Guid runId, List<ManualSnapshotRow> rows)

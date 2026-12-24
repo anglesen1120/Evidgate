@@ -52,7 +52,9 @@ internal sealed record ArtifactFacts(
     bool? CaptureEnabled,
     string? DefaultSensitivity,
     string? OwnerCredentialId = null,
-    Guid? RunId = null);
+    Guid? RunId = null,
+    Guid? ManualRunId = null,
+    Guid? ManualRunCaseId = null);
 
 /// <summary>
 /// The endpoint-side verification of one completion (06.1.2 §5, T86 steps 1-4), run BEFORE the writer command
@@ -102,6 +104,15 @@ internal sealed partial class ArtifactCompletionVerifier(
         ?? throw new InvalidOperationException(
             "CompleteAuthoringInputHandler must declare [Permission] (00 §5.7 S2)");
 
+    /// <summary>
+    /// The permission the manual result file completion enforces, read from
+    /// <see cref="ManualEvidence.CompleteManualEvidenceUploadHandler"/>'s own <see cref="PermissionAttribute"/>.
+    /// </summary>
+    internal static readonly string ManualPermission =
+        typeof(ManualEvidence.CompleteManualEvidenceUploadHandler).GetCustomAttribute<PermissionAttribute>()?.Permission
+        ?? throw new InvalidOperationException(
+            "CompleteManualEvidenceUploadHandler must declare [Permission] (00 §5.7 S2)");
+
     /// <summary>The declared-checksum prefix of the 00 §7 content address.</summary>
     private const string ChecksumPrefix = "sha256:";
 
@@ -125,7 +136,9 @@ internal sealed partial class ArtifactCompletionVerifier(
                kp.capture_enabled,
                kp.default_sensitivity,
                a.owner_credential_id,
-               a.run_id
+               a.run_id,
+               a.manual_run_id,
+               a.manual_run_case_id
           from public.artifact a
           join public.project p on p.id = a.project_id
           left join public.artifact_kind_policy kp
@@ -163,7 +176,8 @@ internal sealed partial class ArtifactCompletionVerifier(
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ProjectRequired);
         }
 
-        return await VerifyAsync(artifactId, projectId, principal, RequiredPermission, inputArtifact: false, cancellationToken)
+        return await VerifyAsync(
+                artifactId, projectId, principal, RequiredPermission, ArtifactCompletionRow.RunBound, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -193,7 +207,41 @@ internal sealed partial class ArtifactCompletionVerifier(
             return Result.Failure<ArtifactCompletionVerdict>(scopeError);
         }
 
-        return await VerifyAsync(artifactId, projectId, principal, InputPermission, inputArtifact: true, cancellationToken)
+        return await VerifyAsync(
+                artifactId, projectId, principal, InputPermission, ArtifactCompletionRow.RequirementInput, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Verifies the object of one manual result file (the manual evidence route): 403 when the caller is refused,
+    /// 404 for an artifact that is not a run-less manual file of <paramref name="runId"/>/<paramref name="runCaseId"/>
+    /// and the project the caller can reach, or is not owned by the caller; 409 for a project being deleted or a
+    /// state that allows no completion; otherwise the verdict the writer commits.
+    /// </summary>
+    /// <param name="runId">The manual run the route names.</param>
+    /// <param name="runCaseId">The run case the route names.</param>
+    /// <param name="artifactId">The artifact the route addressed.</param>
+    /// <param name="principal">The caller's session identity.</param>
+    /// <param name="cancellationToken">Cancels the reads and the storage calls.</param>
+    /// <returns>The verdict, or the named refusal the endpoint renders as the envelope.</returns>
+    public async ValueTask<Result<ArtifactCompletionVerdict>> VerifyManualAsync(
+        Guid runId,
+        Guid runCaseId,
+        Guid artifactId,
+        IRequestPrincipal principal,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+
+        return await VerifyAsync(
+                artifactId,
+                routeProjectId: null,
+                principal,
+                ManualPermission,
+                ArtifactCompletionRow.ManualResult,
+                cancellationToken,
+                manualRunId: runId,
+                manualRunCaseId: runCaseId)
             .ConfigureAwait(false);
     }
 
@@ -202,18 +250,22 @@ internal sealed partial class ArtifactCompletionVerifier(
     /// storage verification of the staged object.
     /// </summary>
     /// <param name="artifactId">The artifact the route addressed.</param>
-    /// <param name="projectId">The project the addressed row must belong to.</param>
+    /// <param name="routeProjectId">The project the route names, or null when the row's project decides the scope.</param>
     /// <param name="principal">The caller's identity.</param>
     /// <param name="permission">The permission the completion handler requires.</param>
-    /// <param name="inputArtifact">True for a run-less requirement row, false for a run-bound row.</param>
+    /// <param name="shape">The one row shape the route may touch.</param>
     /// <param name="cancellationToken">Cancels the reads and the storage calls.</param>
+    /// <param name="manualRunId">The manual run a manual-result row must belong to.</param>
+    /// <param name="manualRunCaseId">The run case a manual-result row must belong to.</param>
     private async ValueTask<Result<ArtifactCompletionVerdict>> VerifyAsync(
         Guid artifactId,
-        Guid projectId,
+        Guid? routeProjectId,
         IRequestPrincipal principal,
         string permission,
-        bool inputArtifact,
-        CancellationToken cancellationToken)
+        ArtifactCompletionRow shape,
+        CancellationToken cancellationToken,
+        Guid? manualRunId = null,
+        Guid? manualRunCaseId = null)
     {
         var context = tenant.Require();
 
@@ -223,7 +275,7 @@ internal sealed partial class ArtifactCompletionVerifier(
         // One read-only scope, disposed before the first storage call: nothing below runs inside a transaction
         // (00 §5.7 P5), and the writer command opens its own scope when it dispatches.
         await using (var scope = await scopes
-            .BeginAsync(context.OrgId, projectId, readOnlyTransaction: true, cancellationToken)
+            .BeginAsync(context.OrgId, routeProjectId ?? context.ProjectId, readOnlyTransaction: true, cancellationToken)
             .ConfigureAwait(false))
         {
             // The C2 authorization stage (stage 4) runs only after this method returns, so without this gate the
@@ -251,17 +303,19 @@ internal sealed partial class ArtifactCompletionVerifier(
         // org, so an unknown, a foreign and a foreign-project id are one answer and never an oracle. Each route
         // touches one row shape only: the producer path refuses a run-less row, the input path a run-bound row.
         if (facts is null
-            || facts.ProjectId != projectId
-            || (inputArtifact ? facts.RunId is not null : facts.RunId is null))
+            || !ArtifactRow.Matches(facts.RunId, facts.ManualRunCaseId, shape)
+            || !InScope(facts.ProjectId, routeProjectId, principal, context.ProjectId)
+            || (shape == ArtifactCompletionRow.ManualResult
+                && (facts.ManualRunId != manualRunId || facts.ManualRunCaseId != manualRunCaseId)))
         {
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ArtifactNotFound);
         }
 
-        // Another token (producer) or another member (input) gets the same 404 as an unknown id, before the stored
-        // outcome is replayed and before any storage call, so it can neither probe nor complete or reject the upload.
-        var owned = inputArtifact
-            ? ArtifactOwnership.PermitsInput(facts.OwnerCredentialId, principal.UserId)
-            : ArtifactOwnership.Permits(facts.OwnerCredentialId, principal.CredentialId);
+        // Another token (producer) or another member (member rows) gets the same 404 as an unknown id, before the
+        // stored outcome is replayed and before any storage call, so it can neither probe nor complete or reject it.
+        var owned = shape == ArtifactCompletionRow.RunBound
+            ? ArtifactOwnership.Permits(facts.OwnerCredentialId, principal.CredentialId)
+            : ArtifactOwnership.PermitsInput(facts.OwnerCredentialId, principal.UserId);
         if (!owned)
         {
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ArtifactNotFound);
@@ -302,7 +356,7 @@ internal sealed partial class ArtifactCompletionVerifier(
             facts.MaxBytes is { } rowMaxBytes
                 ? new KindPolicyRow(rowMaxBytes, facts.MediaTypes ?? [], facts.CaptureEnabled == true, facts.DefaultSensitivity ?? ArtifactSensitivity.ForKind(facts.Kind))
                 : null);
-        if (policy is null || (inputArtifact && !policy.CaptureEnabled))
+        if (policy is null || (shape != ArtifactCompletionRow.RunBound && !policy.CaptureEnabled))
         {
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.KindDisabled);
         }
@@ -375,6 +429,19 @@ internal sealed partial class ArtifactCompletionVerifier(
             ? Result.Success(ArtifactCompletionVerdict.Reject(mismatched))
             : Result.Success(await SniffAsync(facts, final.ContentLength, final.ETag, cancellationToken).ConfigureAwait(false));
     }
+
+    /// <summary>
+    /// True when a row of <paramref name="projectId"/> is inside every scope the caller carries: the route's own
+    /// project when it names one, otherwise the row's project against the credential and request scopes.
+    /// </summary>
+    private static bool InScope(
+        Guid projectId,
+        Guid? routeProjectId,
+        IRequestPrincipal principal,
+        Guid? requestProjectId) =>
+        routeProjectId is { } named
+            ? projectId == named
+            : EvidenceProjectScope.Project(projectId, principal.ProjectScope, requestProjectId) is null;
 
     /// <summary>True when the state may still be completed (06.1.2 §6: <c>pending_upload</c> or <c>uploaded</c>).</summary>
     private static bool IsCompletable(string? state) =>
