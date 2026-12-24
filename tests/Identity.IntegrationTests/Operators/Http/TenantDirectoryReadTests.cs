@@ -1,5 +1,7 @@
 using System.Net;
 using Evidgate.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 using static Identity.IntegrationTests.Operators.Http.TenantDirectoryTestSupport;
@@ -23,7 +25,8 @@ public sealed class TenantDirectoryReadTests(DatabaseFixture fixture)
     public async Task Directory_ListsIdAndStatusOnly_AndNeverNamesADeletedOrganization()
     {
         await using var dedicated = await fixture.CreateDedicatedAsync(Token);
-        using var host = CreateHost(dedicated);
+        using var logs = new CapturingLoggerProvider();
+        using var host = CreateHost(dedicated, configureServices: services => services.AddSingleton<ILoggerProvider>(logs));
 
         var sentinel = "snt" + Guid.CreateVersion7().ToString("N");
         var activeName = $"SENTINEL NAME {sentinel}-a";
@@ -38,6 +41,7 @@ public sealed class TenantDirectoryReadTests(DatabaseFixture fixture)
             status: "deleted");
         await SeedProjectAsync(host, ActiveId, $"SENTINEL PROJECT {sentinel}", $"{sentinel}-project-a");
         await SeedProjectAsync(host, DeletedId, $"SENTINEL PROJECT {sentinel}-c", $"{sentinel}-project-c");
+        await SeedContactAsync(host, ActiveId, $"{sentinel}@contact.example.test");
 
         var subject = "op-dir-read-" + Guid.CreateVersion7().ToString("N");
         var (client, signed) = await OperatorHttpSupportHelpers.SignInOperatorAsync(host, subject);
@@ -52,7 +56,7 @@ public sealed class TenantDirectoryReadTests(DatabaseFixture fixture)
         answer.ItemStatuses.ShouldBe(["active", "suspended"]);
         answer.NextCursor.ShouldBeNull();
         answer.ItemIds.ShouldNotContain(DeletedId.ToString("D"));
-        foreach (var secret in new[] { sentinel, activeName, activeSlug, activeDomain, ActiveId.ToString("D") })
+        foreach (var secret in new[] { sentinel, activeName, activeSlug, activeDomain, DeletedId.ToString("D") })
         {
             answer.Body.ShouldNotContain(secret);
         }
@@ -89,6 +93,10 @@ public sealed class TenantDirectoryReadTests(DatabaseFixture fixture)
         badCursor.Body.ShouldNotContain(sentinel);
 
         (await DirectoryAuditRowsAsync(dedicated, operatorId)).Count.ShouldBe(1);
+
+        var logged = logs.Entries.SelectMany(entry => entry.Texts).ToArray();
+        logged.ShouldContain(text => text.Contains("/internal/operator/orgs", StringComparison.Ordinal));
+        logged.ShouldNotContain(text => text.Contains(sentinel, StringComparison.Ordinal));
     }
 
     [Fact]

@@ -31,7 +31,7 @@ public sealed class OperatorUsageAccessTests(DatabaseFixture fixture)
     public async Task RefusedUsageRead_ForbidsWithoutRunningTheQueryOrWritingAnAuditRow(
         string scenario, string expectedCode)
     {
-        using var world = await OperatorUsageWorld.CreateAsync(fixture, "usage-refuse-" + scenario[..5]);
+        using var world = await OperatorUsageWorld.CreateAsync(fixture, "usage-refuse-" + scenario);
         await world.SeedCounterAsync(null, "results", 42m, 100m);
         var targetOrg = world.Org;
         HttpClient? otherClient = null;
@@ -145,6 +145,9 @@ public sealed class OperatorUsageAccessTests(DatabaseFixture fixture)
         using var world = await OperatorUsageWorld.CreateAsync(dedicated, "usage-auditfail");
         await world.GrantAsync();
         await world.SeedCounterAsync(null, "results", 777m, 1000m);
+        var before = await world.ReadUsageAsync();
+        before.Status.ShouldBe(HttpStatusCode.OK, before.Body);
+        Results(before).ShouldBe(777m);
         await world.Host.ExecuteOwnerSqlAsync(
             """
             create or replace function public.reject_usage_read_audit() returns trigger
@@ -153,30 +156,24 @@ public sealed class OperatorUsageAccessTests(DatabaseFixture fixture)
               for each row execute function public.reject_usage_read_audit();
             """);
 
-        HttpStatusCode? status = null;
-        string body;
-        try
-        {
-            var answer = await world.ReadUsageAsync();
-            status = answer.Status;
-            body = answer.Body;
-        }
-        catch (Exception exception)
-        {
-            body = exception.ToString();
-        }
+        var refused = await world.ReadUsageAsync();
 
-        body.ShouldNotContain("777");
-        body.ShouldNotContain("\"metrics\"");
-        if (status is not null)
-        {
-            ((int)status.Value).ShouldBeGreaterThanOrEqualTo(400);
-        }
+        refused.Status.ShouldBe(HttpStatusCode.InternalServerError, refused.Body);
+        refused.ErrorCode.ShouldBe("internal_error");
+        refused.Body.ShouldNotContain("777");
+        refused.Body.ShouldNotContain("\"metrics\"");
+        (await CountSupportReadsAsync(world)).ShouldBe(1L, "only the read before the failure is recorded");
 
-        (await OperatorUsageWorld.OwnerScalarAsync<long>(
-            "select count(*) from public.audit_log where org_id = @org and action = 'support.read'",
-            world.Host, ("org", world.Org))).ShouldBe(0L);
+        await world.Host.ExecuteOwnerSqlAsync("drop trigger reject_usage_read_audit on public.audit_log");
+        var after = await world.ReadUsageAsync();
+        after.Status.ShouldBe(HttpStatusCode.OK, after.Body);
+        (await CountSupportReadsAsync(world)).ShouldBe(2L);
     }
+
+    private static Task<long> CountSupportReadsAsync(OperatorUsageWorld world) =>
+        OperatorUsageWorld.OwnerScalarAsync<long>(
+            "select count(*) from public.audit_log where org_id = @org and action = 'support.read'",
+            world.Host, ("org", world.Org));
 
     [Fact]
     public async Task PooledOperatorConnection_ReusesWithoutLeakingGrantOrRows()
@@ -226,6 +223,10 @@ public sealed class OperatorUsageAccessTests(DatabaseFixture fixture)
         (await ScalarAsync(connection, "select coalesce(current_setting('evidgate.support_grant_id', true), '')"))
             .ShouldBe(string.Empty);
         (await ScalarAsync(connection, "select coalesce(current_setting('evidgate.operator_user_id', true), '')"))
+            .ShouldBe(string.Empty);
+        (await ScalarAsync(connection, "select coalesce(current_setting('evidgate.org_id', true), '')"))
+            .ShouldBe(string.Empty);
+        (await ScalarAsync(connection, "select coalesce(current_setting('evidgate.project_id', true), '')"))
             .ShouldBe(string.Empty);
         await using (var command = connection.CreateCommand())
         {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Evidgate.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -44,7 +45,8 @@ internal static class TenantDirectoryTestSupport
         bool tenantSurface = false,
         bool includeAssurance = true,
         DateTimeOffset? clockStart = null,
-        DateOnly? assuranceCheckedOn = null)
+        DateOnly? assuranceCheckedOn = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         var extra = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
@@ -56,7 +58,8 @@ internal static class TenantDirectoryTestSupport
             includeAssurance: includeAssurance,
             tenantSurface: tenantSurface,
             clockStart: clockStart,
-            assuranceCheckedOn: assuranceCheckedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            assuranceCheckedOn: assuranceCheckedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "2026-10-20",
+            configureServices: configureServices);
     }
 
     internal static async Task SeedOrganizationAsync(
@@ -74,6 +77,16 @@ internal static class TenantDirectoryTestSupport
             """,
             ("id", id), ("name", name), ("slug", slug), ("domains", domains), ("status", status));
     }
+
+    /// <summary>One active member of <paramref name="org"/>, so the organization has a contact address to leak.</summary>
+    internal static async Task SeedContactAsync(OperatorHttpTestHost host, Guid org, string email) =>
+        await host.ExecuteOwnerSqlAsync(
+            """
+            insert into public."user" (id, email) values (@user, @email);
+            insert into public.membership (id, org_id, user_id, invited_email, status)
+            values (@id, @org, @user, @email, 'active')
+            """,
+            ("user", Guid.CreateVersion7()), ("id", Guid.CreateVersion7()), ("org", org), ("email", email));
 
     internal static async Task SeedProjectAsync(OperatorHttpTestHost host, Guid org, string name, string slug) =>
         await host.ExecuteOwnerSqlAsync(

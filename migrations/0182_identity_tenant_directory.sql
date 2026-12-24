@@ -16,10 +16,11 @@
 -- three tables for a catalogue write only. `lock_timeout` bounds each wait.
 --
 -- ROLLBACK (application first): drop the three policies, the column grants and the two new functions; drop
--- the audit constraint and its two columns; restore 0178's support_grant_file.
+-- the audit constraint and its two columns; restore 0178's support_grant_file and operator_grant_ok and
+-- 0158's operator_grant_read_projects.
 set local lock_timeout = '5s';
 
--- lint: audit-deferred read-or-trigger evidgate.operator_grant_usage_org
+-- lint: audit-deferred read-or-trigger evidgate.operator_grant_usage_org, evidgate.operator_grant_ok, evidgate.operator_grant_read_projects
 
 alter table public.platform_operator_audit
   add column if not exists page_limit integer,
@@ -77,7 +78,7 @@ begin
 
   return query
     select 'listed'::text, listed.id, listed.status
-      from pg_catalog.unnest(v_ids, v_statuses) as listed(id, status)
+      from rows from (pg_catalog.unnest(v_ids), pg_catalog.unnest(v_statuses)) as listed(id, status)
      order by listed.id;
 end
 $$;
@@ -90,6 +91,45 @@ security definer
 set search_path = ''
 as $$
   select g.org_id from evidgate.operator_current_grant() g where 'usage:read' = any (g.scopes)
+$$;
+
+-- usage:read ends in ':read' but opens usage rows only: it never counts as a read scope for the organization,
+-- its projects or their content. billing:write is likewise read by the plan functions only.
+create or replace function evidgate.operator_grant_read_projects() returns uuid[]
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select g.project_ids
+       from evidgate.operator_current_grant() g
+      where exists (
+        select 1
+          from pg_catalog.unnest(g.scopes) as s(scope)
+         where s.scope <> 'usage:read'
+           and pg_catalog.split_part(s.scope, ':', 2) in ('read', '*'))),
+    '{}')
+$$;
+
+create or replace function evidgate.operator_grant_ok(p_org_id uuid, p_project_id uuid, p_action text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(p_action in ('read', 'write'), false) and exists (
+    select 1
+      from evidgate.operator_current_grant() g
+     where g.org_id = p_org_id
+       and (p_project_id is null or p_project_id = any (g.project_ids))
+       and exists (
+         select 1
+           from pg_catalog.unnest(g.scopes) as s(scope)
+          where s.scope not in ('billing:write', 'usage:read')
+            and (pg_catalog.split_part(s.scope, ':', 2) = '*'
+                 or (pg_catalog.split_part(s.scope, ':', 2) = 'read') = (p_action = 'read'))))
 $$;
 
 revoke all on function evidgate.operator_organization_directory(bytea[], uuid, integer, text),

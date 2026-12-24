@@ -173,6 +173,25 @@ public sealed partial class SupportGrantOperatorRlsTests
             (await scope.ScalarAsync<string>(
                     "select metric from public.quota_counter where org_id = (select evidgate.operator_grant_usage_org())"))
                 .ShouldBe("results");
+
+            // usage:read ends in ':read' and still opens neither the organization row nor any content.
+            foreach (var table in new[] { "organization", "project", "test_case" })
+            {
+                (await scope.ScalarAsync<int>($"select count(*)::int from public.{table}"))
+                    .ShouldBe(0, $"usage:read opens no {table} row");
+            }
+        }
+
+        // Beside billing:write, with a project listed, it still opens no project content.
+        var withProject = await GrantAsync(
+            database, OrgA, Operator, State.Approved, "{billing:write,usage:read}", [ProjectA1]);
+        await using (var scope = await OperatorAsync(_fixture, database, withProject, Operator))
+        {
+            foreach (var table in new[] { "organization", "project", "test_case" })
+            {
+                (await scope.ScalarAsync<int>($"select count(*)::int from public.{table}"))
+                    .ShouldBe(0, $"usage:read with billing:write opens no {table} row");
+            }
         }
 
         // Each refused column read aborts its transaction, so each one gets its own scope.
