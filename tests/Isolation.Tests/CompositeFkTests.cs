@@ -82,12 +82,19 @@ public sealed class CompositeFkTests : HarnessTest
     /// the owning module's schema tests exercise that key.
     /// The 0183 guard starts a tracker filing reserved with no tracker item, so a corrupt <c>tracker_item_id</c> answers
     /// 23514 before the foreign key; the filing's own tests drive the item through the store.
+    /// The 0192 guard refuses every incident context column on insert, so a corrupt context key answers 23514 first;
+    /// <c>IncidentRlsTests</c> drives those five keys by update.
     /// </summary>
     private static readonly HashSet<(string Table, string Constraint)> InsertGuardedNotGeneratable =
         [("public.authoring_generation", "authoring_generation_ai_run_fk"),
          ("public.authoring_generation", "authoring_generation_accepted_by_fk"),
          ("public.case_import_identity", "case_import_identity_case_fk"),
-         ("public.tracker_issue_operation", "tracker_issue_operation_item_fk")];
+         ("public.tracker_issue_operation", "tracker_issue_operation_item_fk"),
+         ("public.incident", "incident_dom_artifact_fk"),
+         ("public.incident", "incident_a11y_artifact_fk"),
+         ("public.incident", "incident_trace_artifact_fk"),
+         ("public.incident", "incident_suite_revision_fk"),
+         ("public.incident", "incident_environment_revision_fk")];
 
     /// <summary>
     /// A composite key whose corrupt row the BEFORE row trigger refuses with 23514 before the foreign key is reached:

@@ -31,14 +31,26 @@ public sealed partial class IncidentRecordingTests
         var hash = await firstDb.ScalarAsync<string>($"select content_hash from public.incident where id = '{incidentId:D}'", null, Ct);
         hash.ShouldNotBeNull();
 
-        await using var second = await ContractScope.BeginAsync(world.Api, world.Org);
-        var secondTask = second.Resolve<CaptureIncidentContextHandler>().Handle(command, Ct).AsTask();
+        // A tenant scope is held per async flow, so the second handler runs in a flow that did not inherit the first.
+        var cancellation = Ct;
+        Task<int> secondTask;
+        using (ExecutionContext.SuppressFlow())
+        {
+            secondTask = Task.Run(
+                async () =>
+                {
+                    await using var second = await ContractScope.BeginAsync(world.Api, world.Org);
+                    var result = await second.Resolve<CaptureIncidentContextHandler>().Handle(command, cancellation);
+                    result.IsSuccess.ShouldBeTrue();
+                    await second.CommitAsync();
+                    return result.Value;
+                },
+                cancellation);
+        }
+
         await WaitForHolderWaiterAsync(world, holderPid, secondTask);
         await first.CommitAsync();
-        var secondResult = await secondTask;
-        secondResult.IsSuccess.ShouldBeTrue();
-        secondResult.Value.ShouldBe(0);
-        await second.CommitAsync();
+        (await secondTask).ShouldBe(0);
 
         (await fixture.ScalarAsync<string>(
             world.Database, $"select content_hash from public.incident where id = '{incidentId:D}'")).ShouldBe(hash);

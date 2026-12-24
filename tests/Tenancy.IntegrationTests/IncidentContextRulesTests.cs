@@ -14,7 +14,7 @@ public sealed class IncidentContextRulesTests
     {
         var raw = "\x1B[31mError\x1B[0m\nline\t2\r\x00\x7F\u0085\u061C\u202E end\u2066";
         IncidentErrorText.Clean(raw).ShouldBe("Error\nline\t2 end");
-        IncidentErrorText.Clean("a\x1B]0;title\x07b").ShouldBe("ab");
+        IncidentErrorText.Clean("a\x1B]0;title\u0007b").ShouldBe("ab");
         IncidentErrorText.Clean("a\x1B]0;title\x1B\\b").ShouldBe("ab");
         IncidentErrorText.Clean(null).ShouldBeEmpty();
     }
@@ -145,7 +145,7 @@ public sealed class IncidentContextRulesTests
             ],
             attempt, 1);
         selection.Trace.ShouldBeNull();
-        selection.Missing.ShouldContain("trace_late");
+        selection.Missing.ShouldContain("trace_other_attempt");
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Evidgate.Testing;
 using Npgsql;
 using Shouldly;
@@ -43,6 +44,7 @@ public sealed partial class IncidentRlsTests
                    environment_revision_id = (select r.environment_revision_id from public.run r where r.org_id = incident.org_id and r.id = incident.run_id)
              where id = @id
             """, id, ("hash", "sha256:" + new string('a', 64)));
+        await seed.CommitAsync();
 
         await using var app = await TenantScope.BeginAsync(Fixture.AppConnectionString, org);
         foreach (var assignment in ContextAssignments)
@@ -60,6 +62,55 @@ public sealed partial class IncidentRlsTests
             "update public.incident set attempt_id = gen_random_uuid() where id = @id", id);
         linkage.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
         await app.ExecuteAsync("rollback to savepoint before_linkage_update");
+    }
+
+    [Fact]
+    public async Task incident_context_keys_refuse_another_orgs_rows()
+    {
+        var org = Guid.CreateVersion7();
+        var other = Guid.CreateVersion7();
+        await using var seed = await TenantScope.BeginAsync(Fixture.OwnerConnectionString, org);
+        var incident = await SeedAsync(seed, "public.incident", org);
+        await seed.SetAsync("evidgate.org_id", other.ToString("D", CultureInfo.InvariantCulture));
+        var factory = await FactoryAsync(seed);
+        var artifact = (await factory.CreateAsync("public.artifact", other, Token)).Values["id"];
+        var suite = (await factory.CreateAsync("public.suite_revision", other, Token)).Values["id"];
+        var environment = (await factory.CreateAsync("public.environment_revision", other, Token)).Values["id"];
+        await seed.CommitAsync();
+
+        await using var app = await TenantScope.BeginAsync(Fixture.AppConnectionString, org);
+        foreach (var (column, constraint, foreign) in new (string, string, object)[]
+        {
+            ("trace_artifact_id", "incident_trace_artifact_fk", artifact),
+            ("dom_artifact_id", "incident_dom_artifact_fk", artifact),
+            ("a11y_artifact_id", "incident_a11y_artifact_fk", artifact),
+            ("suite_revision_id", "incident_suite_revision_fk", suite),
+            ("environment_revision_id", "incident_environment_revision_fk", environment),
+        })
+        {
+            // Every other value is valid for the own org, so only the named key can refuse the row.
+            var suiteValue = column == "suite_revision_id"
+                ? "@foreign"
+                : "(select r.suite_revision_id from public.run r where r.org_id = incident.org_id and r.id = incident.run_id)";
+            var environmentValue = column == "environment_revision_id"
+                ? "@foreign"
+                : "(select r.environment_revision_id from public.run r where r.org_id = incident.org_id and r.id = incident.run_id)";
+            var file = column.EndsWith("artifact_id", StringComparison.Ordinal) ? $", {column} = @foreign" : string.Empty;
+            await app.ExecuteAsync("savepoint before_foreign_key");
+            var error = await app.CaptureErrorAsync(
+                $"""
+                update public.incident
+                   set content_hash = @hash, error_class = 'other', redaction_report_hash = @hash,
+                       context_missing = '[]'::jsonb, suite_revision_id = {suiteValue},
+                       environment_revision_id = {environmentValue}{file}
+                 where id = @id
+                """,
+                ("id", incident.Values["id"]), ("hash", "sha256:" + new string('a', 64)), ("foreign", foreign));
+            error.SqlState.ShouldBe(PostgresErrorCodes.ForeignKeyViolation, column);
+            error.ConstraintName.ShouldBe(constraint);
+            await app.ExecuteAsync("rollback to savepoint before_foreign_key");
+            await app.ExecuteAsync("release savepoint before_foreign_key");
+        }
     }
 
     [Fact]
