@@ -50,6 +50,7 @@ internal static partial class ReportDocumentMapper
             ReportSectionIds.TestCases => data => MapTestCases(data, language),
             ReportSectionIds.Traceability => data => MapTraceability(data, language),
             ReportSectionIds.Execution => data => MapExecution(data, language),
+            ReportSectionIds.AutomatedResults => data => MapAutomatedResults(data),
             _ => throw new ReportRenderException("unknown_section", "the snapshot holds a section this renderer does not know"),
         };
         var data = Child(section, "data");
@@ -63,6 +64,7 @@ internal static partial class ReportDocumentMapper
         blocks.Add(new ReportHeading(Text(scope, "label")));
         blocks.Add(new ReportParagraph(Text(scope, "kind_label")));
         blocks.Add(Table([Header(language, "id"), Header(language, "title")], Objects(scope, "selected").Select(s => Cells(s, "id", "title"))));
+        AddScopeNote(blocks, data);
 
         var requirements = Child(data, "requirements");
         blocks.Add(new ReportHeading(Text(requirements, "label")));
@@ -90,6 +92,15 @@ internal static partial class ReportDocumentMapper
         AddNote(blocks, Child(data, "strategy"));
         AddNote(blocks, Child(data, "environment"));
         return blocks;
+    }
+
+    // Only a release snapshot carries the note; a snapshot from before it renders without one.
+    private static void AddScopeNote(List<ReportBlock> blocks, JsonElement data)
+    {
+        if (OptionalText(data, "scope_note") is { } note)
+        {
+            blocks.Add(new ReportParagraph(note));
+        }
     }
 
     // A note section shows its text, or the snapshot's empty note when the text is absent.
@@ -188,6 +199,22 @@ internal static partial class ReportDocumentMapper
         $"{Cell(testCase, "code")} {Cell(testCase, "title")}";
 
     private static string CodeText(JsonElement testCase) => Cell(testCase, "code");
+
+    // A member a newer snapshot may add: absent or null gives null, a string its text, anything else is malformed.
+    private static string? OptionalText(JsonElement parent, string name)
+    {
+        if (!parent.TryGetProperty(name, out var value))
+        {
+            return null;
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.Null => null,
+            JsonValueKind.String => value.GetString(),
+            _ => throw Malformed(name),
+        };
+    }
 
     private static string Joined(JsonElement row, string name, Func<JsonElement, string> text) =>
         string.Join(", ", Objects(row, name).Select(text));

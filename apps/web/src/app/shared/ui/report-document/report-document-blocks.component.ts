@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import type { ReportBlock, ReportLanguage } from './report-document';
+import type { ReportBlock } from './report-blocks';
+import type { ReportLanguage } from './report-document';
 import { layoutItems } from './report-document-layout';
 import { ReportDocumentTableComponent } from './report-document-table.component';
 
@@ -41,6 +42,7 @@ import { ReportDocumentTableComponent } from './report-document-table.component'
             [caption]="item.caption"
             [columns]="item.columns"
             [rows]="item.rows"
+            [status]="item.status"
           />
         }
         @case ('none') {

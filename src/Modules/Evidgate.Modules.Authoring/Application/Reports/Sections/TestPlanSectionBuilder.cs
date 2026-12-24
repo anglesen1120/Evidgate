@@ -15,7 +15,7 @@ internal sealed class TestPlanSectionBuilder : IReportSectionBuilder
         ArgumentNullException.ThrowIfNull(source);
 
         var labels = ReportLabels.For(source.Request.Language);
-        return new JsonObject
+        var section = new JsonObject
         {
             ["title"] = labels.PlanTitle,
             ["scope"] = Scope(source, labels),
@@ -28,6 +28,8 @@ internal sealed class TestPlanSectionBuilder : IReportSectionBuilder
             ["strategy"] = FreeText(labels.Strategy, source.Request.Strategy, labels),
             ["environment"] = FreeText(labels.Environment, source.Request.Environment, labels),
         };
+        ReportJson.AddScopeNote(section, source, labels);
+        return section;
     }
 
     private static JsonNode Requirement(ReportRequirement requirement)

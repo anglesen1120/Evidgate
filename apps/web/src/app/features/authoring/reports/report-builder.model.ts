@@ -1,6 +1,8 @@
 import type { CreateTestReportRequest } from '@evidgate/sdk';
 
-export type BuilderScope = 'feature_nodes' | 'requirements';
+/** The scopes picked from a list; a release is named by its id instead. */
+export type PickerScope = 'feature_nodes' | 'requirements';
+export type BuilderScope = PickerScope | 'release';
 export type BuilderLanguage = CreateTestReportRequest['language'];
 export type ReportSection = CreateTestReportRequest['sections'][number];
 
@@ -9,6 +11,7 @@ export const REPORT_SECTIONS: readonly ReportSection[] = [
   'test_cases',
   'traceability',
   'execution',
+  'automated_results',
 ];
 export const MAX_SELECTED = 1000;
 export const MAX_TEXT = 2000;
@@ -41,10 +44,29 @@ export const BUILDER_IDS: Readonly<Record<BuilderField, string>> = {
   environment: 'report-builder-environment',
 };
 
+/** Automated results exist only for a release; the server refuses the section elsewhere. */
+export function sectionsFor(
+  scopeKind: CreateTestReportRequest['scope_kind'],
+): readonly ReportSection[] {
+  return scopeKind === 'release'
+    ? REPORT_SECTIONS
+    : REPORT_SECTIONS.filter((section) => section !== 'automated_results');
+}
+
+/** The draft under another scope: the release-only section starts ticked there and leaves with it. */
+export function withScope(draft: ReportDraft, scopeKind: BuilderScope): ReportDraft {
+  if (scopeKind === draft.scopeKind) return draft;
+  const sections: ReportSection[] = draft.sections.filter(
+    (section) => section !== 'automated_results',
+  );
+  if (scopeKind === 'release') sections.push('automated_results');
+  return { ...draft, scopeKind, sections };
+}
+
 export function defaultDraft(locale: string): ReportDraft {
   return {
     scopeKind: 'feature_nodes',
-    sections: REPORT_SECTIONS,
+    sections: sectionsFor('feature_nodes'),
     language: locale.toLowerCase().startsWith('vi') ? 'vi' : 'en',
     strategy: '',
     environment: '',
@@ -71,7 +93,7 @@ export function createBody(
   return {
     scope_kind: scopeKind,
     selected_ids: [...selectedIds],
-    sections: REPORT_SECTIONS.filter((section) => draft.sections.includes(section)),
+    sections: sectionsFor(scopeKind).filter((section) => draft.sections.includes(section)),
     language: draft.language,
     strategy: optionalText(draft.strategy),
     environment: optionalText(draft.environment),

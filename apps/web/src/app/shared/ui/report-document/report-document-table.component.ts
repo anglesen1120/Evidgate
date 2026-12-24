@@ -9,15 +9,18 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
+import { StatusPillComponent, type StatusTone } from '../chips/status-pill.component';
 import { DataTableComponent } from '../data-table/data-table.component';
 import type { DataTableCellContext, DataTableColumn } from '../data-table/data-table-column';
 import { DataTablePagerComponent } from '../data-table/data-table-pager.component';
 import { ReportAnnouncer } from './report-announcer';
+import type { ReportStatusColumn } from './report-blocks';
 import { REPORT_DOCUMENT_COPY } from './report-document.copy';
 
 interface Row {
   readonly key: number;
   readonly cells: readonly string[];
+  readonly tone: StatusTone;
 }
 
 const PAGE_SIZE = 20;
@@ -25,12 +28,15 @@ const PAGE_SIZE = 20;
 /** One report table; more than twenty rows are paged here, so nothing is ever virtualized. */
 @Component({
   selector: 'app-report-document-table',
-  imports: [DataTableComponent, DataTablePagerComponent],
+  imports: [DataTableComponent, DataTablePagerComponent, StatusPillComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-w-0 gap-(--eg-space-2)' },
   template: `
     <ng-template #cell let-value="value">
       <bdi class="whitespace-pre-wrap wrap-anywhere">{{ value }}</bdi>
+    </ng-template>
+    <ng-template #statusCell let-row let-value="value">
+      <app-status-pill [tone]="row.tone" [label]="value" />
     </ng-template>
     <app-data-table
       [columns]="tableColumns()"
@@ -62,8 +68,11 @@ export class ReportDocumentTableComponent {
   readonly caption = input.required<string>();
   readonly columns = input.required<readonly string[]>();
   readonly rows = input.required<readonly (readonly string[])[]>();
+  readonly status = input<ReportStatusColumn>();
 
   private readonly cell = viewChild.required<TemplateRef<DataTableCellContext<Row>>>('cell');
+  private readonly statusCell =
+    viewChild.required<TemplateRef<DataTableCellContext<Row>>>('statusCell');
   protected readonly pageSize = linkedSignal<unknown, number>({
     source: this.rows,
     computation: () => PAGE_SIZE,
@@ -74,20 +83,28 @@ export class ReportDocumentTableComponent {
   });
   protected readonly pageRows = computed<Row[]>(() => {
     const start = (this.page() - 1) * this.pageSize();
+    const tones = this.status()?.tones;
     return this.rows()
       .slice(start, start + this.pageSize())
-      .map((cells, index) => ({ key: start + index, cells }));
+      .map((cells, index) => ({
+        key: start + index,
+        cells,
+        tone: tones?.[start + index] ?? 'neutral',
+      }));
   });
   protected readonly tableColumns = computed<DataTableColumn<Row>[]>(() => {
     const cellTemplate = this.cell();
+    const statusTemplate = this.statusCell();
+    const statusColumn = this.status()?.column;
     return this.columns().map((header, index) => ({
       id: `c${index}`,
       header,
       cell: (row: Row) => row.cells[index] ?? '',
       // Every column is content: a secondary one is squeezed until words break.
       priority: 'primary',
-      overflow: 'wrap',
-      cellTemplate,
+      ...(index === statusColumn
+        ? { role: 'status', cellTemplate: statusTemplate }
+        : { overflow: 'wrap', cellTemplate }),
     }));
   });
   protected readonly rowId = (row: Row): number => row.key;

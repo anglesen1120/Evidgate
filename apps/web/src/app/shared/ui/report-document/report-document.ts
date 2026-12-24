@@ -1,5 +1,16 @@
-// Pure port of ReportDocumentMapper.cs (+ .Traceability.cs) and ReportPayloadReader.cs: one stored
-// snapshot becomes plain-text blocks. Returns null wherever the C# mapper refuses the payload.
+// Pure port of ReportDocumentMapper.cs (+ .Traceability.cs, .Automated.cs) and ReportPayloadReader.cs:
+// one stored snapshot becomes plain-text blocks. Returns null wherever the C# mapper refuses the payload.
+import { mapAutomatedResults } from './report-automated-results';
+import {
+  heading,
+  keyValues,
+  paragraph,
+  requirementText,
+  scopeNote,
+  table,
+  type ReportBlock,
+  type ReportTableBlock,
+} from './report-blocks';
 import {
   reportHeader,
   reportValue,
@@ -23,26 +34,8 @@ import {
 
 export type { ReportLanguage };
 
-export type ReportSectionId = 'test_plan' | 'test_cases' | 'traceability' | 'execution';
-
-export interface ReportHeadingBlock {
-  readonly kind: 'heading';
-  readonly level: 2 | 3;
-  readonly text: string;
-}
-
-export interface ReportParagraphBlock {
-  readonly kind: 'paragraph';
-  readonly text: string;
-}
-
-export interface ReportTableBlock {
-  readonly kind: 'table';
-  readonly columns: string[];
-  readonly rows: string[][];
-}
-
-export type ReportBlock = ReportHeadingBlock | ReportParagraphBlock | ReportTableBlock;
+export type ReportSectionId =
+  'test_plan' | 'test_cases' | 'traceability' | 'execution' | 'automated_results';
 
 export interface ReportSection {
   readonly id: ReportSectionId;
@@ -57,23 +50,6 @@ export interface ReportDocument {
 
 const SCHEMA_VERSION = 1;
 
-function table(columns: string[], rows: string[][]): ReportTableBlock {
-  return { kind: 'table', columns, rows };
-}
-
-// A key/value table has no header row, so its columns are the pairs themselves.
-function keyValues(...pairs: [string, string][]): ReportTableBlock {
-  return { kind: 'table', columns: [], rows: pairs };
-}
-
-function heading(level: 2 | 3, textValue: string): ReportHeadingBlock {
-  return { kind: 'heading', level, text: textValue };
-}
-
-function paragraph(textValue: string): ReportParagraphBlock {
-  return { kind: 'paragraph', text: textValue };
-}
-
 function headerRow(language: ReportLanguage, ...keys: ReportHeaderKey[]): string[] {
   return keys.map((key) => reportHeader(language, key));
 }
@@ -84,13 +60,6 @@ function labelRow(labels: JsonObject, ...keys: string[]): string[] {
 
 function requirementRef(requirement: JsonObject): string {
   return nullableText(requirement, 'ref') ?? cell(requirement, 'title');
-}
-
-function requirementText(requirement: JsonObject): string {
-  const reference = nullableText(requirement, 'ref');
-  return reference !== null
-    ? `${reference} ${cell(requirement, 'title')}`
-    : cell(requirement, 'title');
 }
 
 // A snapshot with no version for a requirement leaves the cell empty rather than failing.
@@ -153,6 +122,7 @@ function mapTestPlan(data: JsonObject, language: ReportLanguage): ReportBlock[] 
     heading(2, text(scope, 'label')),
     paragraph(text(scope, 'kind_label')),
     table(headerRow(language, 'id', 'title'), selected),
+    ...scopeNote(data),
     heading(2, text(requirements, 'label')),
     table(headerRow(language, 'kind', 'ref', 'title', 'version_no'), requirementItems),
     heading(2, text(priorities, 'label')),
@@ -341,6 +311,7 @@ function mapTraceability(data: JsonObject, language: ReportLanguage): ReportBloc
   const labels = child(data, 'labels');
   const counts = child(data, 'counts');
   return [
+    ...scopeNote(data),
     traceCounts(labels, counts),
     ...requirementRowBlocks(data, labels, language),
     ...caseRowBlocks(data, labels, language),
@@ -355,9 +326,14 @@ function releaseDecisionBlocks(decision: JsonObject): ReportBlock[] {
   const state = text(decision, 'state');
   if (state === 'recorded') {
     const reasons = strings(decision, 'reasons').map((reason) => [reason]);
+    const identity =
+      Object.hasOwn(decision, 'decision_id') && Object.hasOwn(decision, 'decision_id_label')
+        ? [keyValues([text(decision, 'decision_id_label'), text(decision, 'decision_id')])]
+        : [];
     return [
       label,
       paragraph(text(decision, 'decision')),
+      ...identity,
       table([text(decision, 'reasons_label')], reasons),
     ];
   }
@@ -399,6 +375,7 @@ const SECTION_BUILDERS: Record<
   test_cases: mapTestCases,
   traceability: mapTraceability,
   execution: mapExecution,
+  automated_results: mapAutomatedResults,
 };
 
 // The id is checked before the title is read, so an unknown section never reaches its data.

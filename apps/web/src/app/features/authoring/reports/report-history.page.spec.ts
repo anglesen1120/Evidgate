@@ -122,12 +122,18 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('ReportHistoryPage paging', () => {
-  it('names the scope of a report made from a manual run', async () => {
-    const { fixture } = await setup([
-      { items: [{ ...row('r1'), scope_kind: 'manual_run' }], next_cursor: null },
+  it.each([
+    ['manual_run', 'Manual run'],
+    ['release', 'Release'],
+  ] as const)('names the scope of a %s report', async (scope_kind, words) => {
+    const { fixture, hrefs } = await setup([
+      { items: [{ ...row('r1'), scope_kind }], next_cursor: null },
     ]);
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Manual run');
+    expect(await hrefs()).toEqual(links('r1'));
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain(words);
+    expect(text).not.toContain(scope_kind);
   });
 
   it('walks forward and back through the opaque cursors and stops at the end', async () => {

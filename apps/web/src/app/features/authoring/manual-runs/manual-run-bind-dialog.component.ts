@@ -10,7 +10,7 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import { LiveStatusComponent } from '../../../shared/ui/states/live-status.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
-import { ManualRunBindStore } from './manual-run-bind.store';
+import { ReleaseReferenceStore } from './release-reference.store';
 import { ManualRunReferenceFieldComponent } from './manual-run-reference-field.component';
 import { MANUAL_RUN_REFERENCE_COPY, referenceSentence } from './manual-runs.copy';
 import { RUN_BIND_COPY, RUN_PAGE_COPY } from './manual-run.copy';
@@ -30,7 +30,7 @@ import { ManualRunStore } from './manual-run.store';
     LiveStatusComponent,
     ManualRunReferenceFieldComponent,
   ],
-  providers: [ManualRunBindStore],
+  providers: [ReleaseReferenceStore],
   template: `
     <hlm-dialog
       [state]="opened() ? 'open' : 'closed'"
@@ -100,7 +100,7 @@ import { ManualRunStore } from './manual-run.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManualRunBindDialogComponent {
-  protected readonly store = inject(ManualRunBindStore);
+  protected readonly store = inject(ReleaseReferenceStore);
   private readonly run = inject(ManualRunStore);
   readonly closed = output<void>();
 

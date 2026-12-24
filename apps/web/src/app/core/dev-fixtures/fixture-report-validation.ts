@@ -2,6 +2,7 @@
 
 import type { CreateTestReportRequest, ErrorEnvelopeDetail } from '@evidgate/sdk';
 import {
+  RELEASE_SECTION_IDS,
   REPORT_FEATURE_NODE_IDS,
   REPORT_REQUIREMENT_IDS,
   REPORT_SECTION_IDS,
@@ -9,6 +10,7 @@ import {
   type ReportScopeKind,
   type ReportSectionId,
 } from './fixture-report-payload';
+import { REPORT_DRAFT_RELEASE_ID, REPORT_RELEASE_IDS } from './fixture-report-release-payload';
 
 export type ReportFailureOutcome = 'report_too_large' | 'build_failed';
 
@@ -34,8 +36,8 @@ export function failureOutcomeOfVariant(variant: string): ReportFailureOutcome |
 }
 
 function scopeOf(value: unknown, details: ErrorEnvelopeDetail[]): ReportScopeKind | null {
-  if (value === 'feature_nodes' || value === 'requirements') return value;
-  if (value === 'manual_run' || value === 'release') {
+  if (value === 'feature_nodes' || value === 'requirements' || value === 'release') return value;
+  if (value === 'manual_run') {
     details.push({ path: '/scope_kind', reason: 'unsupported_scope' });
     return null;
   }
@@ -47,6 +49,20 @@ function languageOf(value: unknown, details: ErrorEnvelopeDetail[]): ReportLangu
   if (value === 'vi' || value === 'en') return value;
   details.push({ path: '/language', reason: 'invalid_value' });
   return null;
+}
+
+/** The refusal of a selection the scope cannot resolve, in the server's order: count, then each id. */
+function scopeProblem(scopeKind: ReportScopeKind, ids: readonly string[]): string | null {
+  if (scopeKind === 'release') {
+    if (ids.length !== 1) return 'out_of_range';
+    if (ids[0] === REPORT_DRAFT_RELEASE_ID) return 'release_not_active';
+  }
+  const allowed = {
+    feature_nodes: REPORT_FEATURE_NODE_IDS,
+    requirements: REPORT_REQUIREMENT_IDS,
+    release: REPORT_RELEASE_IDS,
+  }[scopeKind];
+  return ids.some((id) => !allowed.includes(id)) ? 'unknown_selection' : null;
 }
 
 function selectionOf(
@@ -71,29 +87,31 @@ function selectionOf(
     details.push({ path: '/selected_ids', reason: 'duplicate' });
     return null;
   }
-  if (scopeKind !== null) {
-    const allowed =
-      scopeKind === 'feature_nodes' ? REPORT_FEATURE_NODE_IDS : REPORT_REQUIREMENT_IDS;
-    if (ids.some((id) => !allowed.includes(id))) {
-      details.push({ path: '/selected_ids', reason: 'unknown_selection' });
-      return null;
-    }
+  const problem = scopeKind === null ? null : scopeProblem(scopeKind, ids);
+  if (problem !== null) {
+    details.push({ path: '/selected_ids', reason: problem });
+    return null;
   }
   return [...ids].sort();
 }
 
-function sectionsOf(value: unknown, details: ErrorEnvelopeDetail[]): ReportSectionId[] | null {
+function sectionsOf(
+  value: unknown,
+  scopeKind: ReportScopeKind | null,
+  details: ErrorEnvelopeDetail[],
+): ReportSectionId[] | null {
   if (!Array.isArray(value)) {
     details.push({ path: '/sections', reason: 'invalid_type' });
     return null;
   }
-  if (value.length < 1 || value.length > 4) {
+  if (value.length < 1 || value.length > RELEASE_SECTION_IDS.length) {
     details.push({ path: '/sections', reason: 'out_of_range' });
     return null;
   }
+  const offered = scopeKind === 'release' ? RELEASE_SECTION_IDS : REPORT_SECTION_IDS;
   const sections: ReportSectionId[] = [];
   for (let index = 0; index < value.length; index += 1) {
-    const match = REPORT_SECTION_IDS.find((id) => id === value[index]);
+    const match = offered.find((id) => id === value[index]);
     if (match === undefined) {
       details.push({ path: '/sections/' + index, reason: 'unsupported_section' });
     } else if (sections.includes(match)) {
@@ -128,7 +146,7 @@ export function validateCreateReport(body: Record<string, unknown>): CreateValid
   const scopeKind = scopeOf(body['scope_kind'], details);
   const language = languageOf(body['language'], details);
   const selectedIds = selectionOf(body['selected_ids'], scopeKind, details);
-  const sections = sectionsOf(body['sections'], details);
+  const sections = sectionsOf(body['sections'], scopeKind, details);
   const strategy = freeText(body['strategy'], 'strategy', details);
   const environment = freeText(body['environment'], 'environment', details);
   if (

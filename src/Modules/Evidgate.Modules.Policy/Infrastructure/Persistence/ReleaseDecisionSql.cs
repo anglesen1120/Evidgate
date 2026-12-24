@@ -133,7 +133,19 @@ internal static class ReleaseDecisionSql
     /// The release's newest aggregate: one row from <c>release_decision_release_created_idx</c>, no sort. The read
     /// takes no lock and writes nothing.
     /// </summary>
-    internal const string Latest = """
+    internal const string Latest = LatestColumns + LatestWhere + LatestOrder;
+
+    /// <summary>
+    /// The same row for a caller that names a project: a decision taken under another project's policy matches nothing.
+    /// </summary>
+    internal const string LatestOfProject = LatestColumns + LatestWhere + """
+
+           and exists (
+                 select 1 from public.policy_revision p
+                  where p.org_id = d.org_id and p.id = d.policy_revision_id and p.project_id = @project_id)
+        """ + LatestOrder;
+
+    private const string LatestColumns = """
         select d.id as "Id",
                d.policy_revision_id as "PolicyRevisionId",
                d.component_evaluations::text as "ComponentEvaluations",
@@ -144,8 +156,16 @@ internal static class ReleaseDecisionSql
                (d.manual_inputs -> 'revisions')::text as "ManualInputs",
                d.created_at as "CreatedAt"
           from public.release_decision d
+
+        """;
+
+    private const string LatestWhere = """
          where d.org_id = @org_id
            and d.release_id = @release_id
+        """;
+
+    private const string LatestOrder = """
+
          order by d.created_at desc, d.id desc
          limit 1
         """;

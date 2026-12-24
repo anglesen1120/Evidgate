@@ -9264,291 +9264,347 @@
           <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.reports.builder.scope-release" datatype="html">
+        <source>Release</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.release-note" datatype="html">
+        <source>Only requirements that have a test case in this release are listed. Requirements without one are not listed, so this is not full requirement coverage.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.release-draft" datatype="html">
+        <source>Draft. A draft release cannot be reported.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.reports.builder.open-run" datatype="html">
         <source>Open the run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">11</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.sections" datatype="html">
         <source>Sections</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">12</context>
+          <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.section-plan" datatype="html">
         <source>Test plan</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">13</context>
+          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.section-cases" datatype="html">
         <source>Test cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.section-traceability" datatype="html">
         <source>Traceability</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.section-execution" datatype="html">
         <source>Execution</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.section-automated" datatype="html">
+        <source>Automated results</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.language" datatype="html">
         <source>Report language</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.language-hint" datatype="html">
         <source>Language of the report, not of this screen</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.language-vi" datatype="html">
         <source>Vietnamese</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.language-en" datatype="html">
         <source>English</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">20</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.strategy" datatype="html">
         <source>Strategy</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.environment" datatype="html">
         <source>Environment</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.optional" datatype="html">
         <source>(optional)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">23</context>
+          <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.create" datatype="html">
         <source>Create report</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">24</context>
+          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.creating" datatype="html">
         <source>Creating…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">25</context>
+          <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.cancel" datatype="html">
         <source>Cancel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">26</context>
+          <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.back" datatype="html">
         <source>Back to reports</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">27</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.failure-title" datatype="html">
         <source>The report was not created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">28</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.try-again" datatype="html">
         <source>Try again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">29</context>
+          <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.submit-again" datatype="html">
         <source>Submit again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.need-selection" datatype="html">
         <source>Select at least one item.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.need-release" datatype="html">
+        <source>Enter a release ID.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.unknown-release" datatype="html">
+        <source>No release with this ID in this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.release-not-active" datatype="html">
+        <source>This release is not active yet. Only an active release can be reported.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.one-release" datatype="html">
+        <source>A release report takes exactly one release.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.too-many-selected" datatype="html">
         <source>Select at most 1000 items.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.need-section" datatype="html">
         <source>Select at least one section.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.too-long" datatype="html">
         <source>Use at most 2000 characters.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">34</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.unsupported-scope" datatype="html">
         <source>This scope cannot be reported.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.unsupported-section" datatype="html">
         <source>A selected section is not available. Clear it and try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">36</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.unknown-selection" datatype="html">
         <source>Some selected items no longer exist.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">37</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.refused-value" datatype="html">
         <source>This value was not accepted.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.request-too-large" datatype="html">
         <source>Request too large. Select fewer items or shorten the texts.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.key-conflict" datatype="html">
         <source>This request was already used with different content. Submit again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">40</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.csrf" datatype="html">
         <source>The security check expired. Try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.unreachable" datatype="html">
         <source>The server could not be reached. Your choices are kept.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.failed" datatype="html">
         <source>The request could not be completed. Your choices are kept.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">43</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.run-loading" datatype="html">
         <source>Reading the manual run…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.run-open" datatype="html">
         <source>This manual run is still open. Close it before creating a report.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.run-invalid" datatype="html">
         <source>This address does not name a manual run.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.run-not-found" datatype="html">
         <source>No manual run with this ID in this project.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">58</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.run-unreadable" datatype="html">
         <source>Your role cannot read this manual run.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.run-failed" datatype="html">
         <source>Could not read the manual run.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">52</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.request-id" datatype="html">
         <source>Request id: <x id="requestId" equiv-text="id"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.text-count" datatype="html">
         <source><x id="count" equiv-text="count"/> / 2000</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.history.title" datatype="html">
@@ -9691,25 +9747,32 @@
           <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.reports.history.scope-release" datatype="html">
+        <source>Release</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.reports.history.language-vi" datatype="html">
         <source>Vietnamese</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
-          <context context-type="linenumber">30</context>
+          <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.history.language-en" datatype="html">
         <source>English</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
-          <context context-type="linenumber">31</context>
+          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.history.view-name" datatype="html">
         <source>View report created <x id="created" equiv-text="createdUtc"/> UTC</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.job.heading" datatype="html">
@@ -45442,18 +45505,25 @@
           <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="shared.report-document.scope-release" datatype="html">
+        <source>Release</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/report-document/report-document.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="shared.report-document.language-en" datatype="html">
         <source>English</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/report-document/report-document.copy.ts</context>
-          <context context-type="linenumber">21</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.report-document.language-vi" datatype="html">
         <source>Vietnamese</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/report-document/report-document.copy.ts</context>
-          <context context-type="linenumber">22</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.attempts.inspector" datatype="html">
