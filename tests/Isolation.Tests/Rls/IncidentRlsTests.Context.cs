@@ -1,0 +1,89 @@
+using Evidgate.Testing;
+using Npgsql;
+using Shouldly;
+using Xunit;
+
+namespace Isolation.Tests;
+
+public sealed partial class IncidentRlsTests
+{
+    private static readonly string[] ContextAssignments =
+    [
+        "error_text = 'changed'",
+        "error_text_truncated = true",
+        "error_class = 'timeout'",
+        "locator_strategy = 'css'",
+        "old_locator = '@x'",
+        "old_locator_name = 'x'",
+        "locator_action = 'click'",
+        "suite_revision_id = null",
+        "environment_revision_id = null",
+        "dom_artifact_id = gen_random_uuid()",
+        "a11y_artifact_id = gen_random_uuid()",
+        "trace_artifact_id = gen_random_uuid()",
+        "content_hash = 'sha256:' || repeat('d', 64)",
+        "redaction_report_hash = 'sha256:' || repeat('d', 64)",
+        "context_missing = '[\"locator_absent\"]'::jsonb",
+    ];
+
+    [Fact]
+    public async Task incident_context_written_once_is_immutable_after_hash()
+    {
+        var org = Guid.CreateVersion7();
+        await using var seed = await TenantScope.BeginAsync(Fixture.OwnerConnectionString, org);
+        var row = await SeedAsync(seed, "public.incident", org);
+        var id = ("id", row.Values["id"]);
+        await seed.ExecuteAsync("""
+            update public.incident
+               set content_hash = @hash,
+                   error_class = 'other',
+                   redaction_report_hash = @hash,
+                   context_missing = '[]'::jsonb,
+                   suite_revision_id = (select r.suite_revision_id from public.run r where r.org_id = incident.org_id and r.id = incident.run_id),
+                   environment_revision_id = (select r.environment_revision_id from public.run r where r.org_id = incident.org_id and r.id = incident.run_id)
+             where id = @id
+            """, id, ("hash", "sha256:" + new string('a', 64)));
+
+        await using var app = await TenantScope.BeginAsync(Fixture.AppConnectionString, org);
+        foreach (var assignment in ContextAssignments)
+        {
+            await app.ExecuteAsync("savepoint before_context_update");
+            var error = await app.CaptureErrorAsync($"update public.incident set {assignment} where id = @id", id);
+            error.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation, assignment);
+            error.MessageText.ShouldContain("immutable once its hash is set", Case.Sensitive, assignment);
+            await app.ExecuteAsync("rollback to savepoint before_context_update");
+            await app.ExecuteAsync("release savepoint before_context_update");
+        }
+
+        await app.ExecuteAsync("savepoint before_linkage_update");
+        var linkage = await app.CaptureErrorAsync(
+            "update public.incident set attempt_id = gen_random_uuid() where id = @id", id);
+        linkage.SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        await app.ExecuteAsync("rollback to savepoint before_linkage_update");
+    }
+
+    [Fact]
+    public async Task incident_insert_carrying_context_is_refused()
+    {
+        var org = Guid.CreateVersion7();
+        await using var scope = await TenantScope.BeginAsync(Fixture.AppConnectionString, org);
+        var attempt = (await SeedAsync(scope, "public.case_attempt", org)).Values["id"];
+        const string insert = """
+            insert into public.incident (id, org_id, project_id, run_id, attempt_id, case_id, case_revision_id,
+                                         execution_key, engine, state, context_state, version, error_text)
+            select @new_id, a.org_id, r.project_id, a.run_id, a.id, a.case_id, p.case_revision_id,
+                   a.execution_key, 'playwright', 'open', 'pending', 1, 'carried'
+              from public.case_attempt a
+              join public.run r on r.org_id = a.org_id and r.id = a.run_id
+              join public.planned_execution p on p.org_id = a.org_id and p.run_id = a.run_id
+               and p.execution_key = a.execution_key
+             where a.id = @attempt
+            """;
+        await scope.ExecuteAsync("savepoint before_context_insert");
+        var error = await scope.CaptureErrorAsync(insert, ("new_id", Guid.CreateVersion7()), ("attempt", attempt));
+        error.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        error.MessageText.ShouldContain("written by the capture update");
+        await scope.ExecuteAsync("rollback to savepoint before_context_insert");
+        await scope.ExecuteAsync("release savepoint before_context_insert");
+    }
+}

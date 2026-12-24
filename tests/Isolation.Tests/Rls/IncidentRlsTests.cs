@@ -8,7 +8,7 @@ namespace Isolation.Tests;
 
 [Collection(HarnessSuite.Name)]
 [Trait("Category", "Docker")]
-public sealed class IncidentRlsTests(DatabaseFixture fixture) : HarnessTest(fixture)
+public sealed partial class IncidentRlsTests(DatabaseFixture fixture) : HarnessTest(fixture)
 {
     [Fact]
     public async Task cross_tenant_incident_invisible()
