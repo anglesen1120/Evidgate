@@ -39,6 +39,8 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
             $"select manual_run_id from public.manual_result where org_id = '{world.Org:D}' and id = '{resultId:D}'");
         var evidenceUrl = $"https://evidgate.test/orgs/{world.Org:D}/projects/{world.Project:D}/authoring/manual-runs/{manualRunId:D}";
         preview.Text("evidence_url").ShouldBe(evidenceUrl);
+        preview.Text("description")!.ShouldContain("Open the screen");
+        preview.Text("description")!.ShouldContain("It shows");
         preview.Text("description")!.ShouldContain("Left out of this issue");
 
         var filed = await world.FileManualAsync(connection, resultId, preview.Text("content_hash"));

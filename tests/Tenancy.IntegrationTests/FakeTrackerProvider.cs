@@ -124,7 +124,7 @@ internal sealed class FakeTrackerProvider : HttpMessageHandler
     public bool IsCreate(RecordedTrackerRequest request)
     {
         _ = _gate;
-        return (request.Method == "POST" && request.Url.Contains("/rest/api/3/issue", StringComparison.Ordinal))
+        return (request.Method == "POST" && request.Url.EndsWith("/rest/api/3/issue", StringComparison.Ordinal))
             || (request.Method == "POST" && request.Url.EndsWith("/graphql", StringComparison.Ordinal)
                 && request.Body.Contains("issueCreate(", StringComparison.Ordinal));
     }

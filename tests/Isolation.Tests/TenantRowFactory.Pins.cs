@@ -47,6 +47,12 @@ internal sealed partial class TenantRowFactory
         // takes a result of its own, or a sibling on the same connection would answer 23505 before any key under test.
         if (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal))
         {
+            // An attempt-sourced corrupt row (the test case key) reads the org's attempt, so a valid row creates one.
+            if (corruptedForeignKey is null)
+            {
+                await ResolveParentAsync("public.case_attempt", org, null, createMissingParents: true, cancellationToken);
+            }
+
             if (corruptedForeignKey is not ("tracker_issue_operation_manual_result_fk"
                 or "tracker_issue_operation_attempt_fk" or "tracker_issue_operation_test_case_fk"))
             {

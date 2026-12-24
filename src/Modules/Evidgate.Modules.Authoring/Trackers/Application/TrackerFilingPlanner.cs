@@ -173,9 +173,13 @@ internal sealed class TrackerFilingPlanner(
         var title = pinned.RootElement.TryGetProperty("title", out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()!
             : string.Empty;
+        // The pinned content holds the steps document under `steps`, itself {"steps":[…]}.
+        var steps = pinned.RootElement.TryGetProperty("steps", out var document)
+            ? ScriptCaseSteps.Parse(document.GetRawText())
+            : [];
         return Result.Success(new TrackerIssueFacts(
             title,
-            [.. ScriptCaseSteps.Parse(row.Content).Select(step => new TrackerStep(step.Action, step.Expected))],
+            [.. steps.Select(step => new TrackerStep(step.Action, step.Expected))],
             row.Note,
             labels.EnvironmentName,
             labels.ReleaseName ?? row.BuildLabel,
