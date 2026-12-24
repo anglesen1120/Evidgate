@@ -228,7 +228,15 @@ export const BUILTIN_ROLE_GRANTS: ReadonlyMap<string, readonly string[]> = new M
   ],
   [
     'ci_producer',
-    ['artifact:write', 'decision:read', 'event:write', 'run:create', 'suite:plan_read'],
+    [
+      'artifact:write',
+      'case:write',
+      'decision:read',
+      'event:write',
+      'run:create',
+      'suite:plan_read',
+      'suite:write',
+    ],
   ],
   ['agent', ['artifact:write', 'event:write', 'job:claim', 'job:execute']],
   ['platform_operator', ['support:grant', 'support:read']],

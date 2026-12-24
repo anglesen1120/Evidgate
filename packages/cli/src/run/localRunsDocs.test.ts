@@ -12,6 +12,8 @@ const languages = ['local-runs.md', 'local-runs.vi.md'];
 
 /** Codes only other commands raise. */
 const otherCommands: Record<string, true> = {
+  catalog_conflict: true,
+  catalog_tree_refused: true,
   exploration_failed: true,
   locator_policy_violation: true,
   origin_not_allowed: true,

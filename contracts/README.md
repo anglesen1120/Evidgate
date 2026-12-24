@@ -264,6 +264,9 @@ is `503 unavailable`. The catalogue never serves the prompt body.
   `204` and writes no second audit row (13.10.3).
 - `POST /v1/dev/session` — Development-only route: it only sets the
   session cookies of one fixed development user, so a repeat replaces the caller's own session.
+- `POST /v1/projects/{p}/case-registrations` — content idempotent: cases are keyed by `evidgate.id`,
+  revisions by hash and suites by slug, so the same tree writes no catalog or audit row and a
+  stored response (which would keep customer paths) is not needed.
 - `POST /v1/runs/{r}/events` — per-event `event_id` dedupe is the arbiter; a
   batch-level key cannot cover per-event acks (00 §9.4).
 - `POST /v1/drafts/{d}/pull-request` — idempotent by `(branch, commit)`

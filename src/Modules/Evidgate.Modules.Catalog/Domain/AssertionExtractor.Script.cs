@@ -4,10 +4,10 @@ internal static partial class AssertionExtractor
 {
     // ------------------------------------------------------------------ JavaScript / TypeScript
 
-    private static void ScanScript(string s, ScanState state)
+    private static void ScanScript(string s, ScanState state, int depth = 0)
     {
         var i = 0;
-        while (i < s.Length && state.Found.Count < MaxDescriptors)
+        while (i < s.Length && state.Found.Count < MaxDescriptors && !state.Abandoned)
         {
             if (SkipScriptTrivia(s, ref i, state))
             {
@@ -39,7 +39,7 @@ internal static partial class AssertionExtractor
                 if (Is(s, i, "expect") && IsBoundary(s, i + 6))
                 {
                     j = i + 6;
-                    ParseExpect(s, ref j, state, depth: 0);
+                    ParseExpect(s, ref j, state, depth);
                 }
                 else if (Is(s, i, "assert") && IsBoundary(s, i + 6))
                 {
@@ -103,22 +103,28 @@ internal static partial class AssertionExtractor
         var subject = SkipBalanced(s, ref k, state);
         if (subject is null)
         {
-            state.Degraded = true;
-
             return;
         }
 
         // Assertions nested in the subject (expect(async () => { expect(a).toBe(1) }).toPass()) count as assertions too.
-        if (depth < 4 && subject.AsSpan().IndexOf("expect", StringComparison.Ordinal) >= 0)
+        // Each level rescans a copy of its subject, so the depth is bounded and anything deeper is not trusted.
+        if (subject.AsSpan().IndexOf("expect", StringComparison.Ordinal) >= 0)
         {
-            var nested = new ScanState();
-            ScanScript(subject, nested);
-            foreach (var inner in nested.Found)
+            if (depth >= MaxSubjectDepth)
             {
-                state.Found.Add("in:" + inner);
+                state.Degraded = true;
             }
+            else
+            {
+                var nested = new ScanState();
+                ScanScript(subject, nested, depth + 1);
+                foreach (var inner in nested.Found)
+                {
+                    state.Found.Add("in:" + inner);
+                }
 
-            state.Degraded |= nested.Degraded;
+                state.Degraded |= nested.Degraded;
+            }
         }
 
         var negated = false;
@@ -154,6 +160,14 @@ internal static partial class AssertionExtractor
             if (word is "resolves" or "rejects")
             {
                 chain += "|" + word;
+                if (chain.Length > MaxArgChars)
+                {
+                    state.Abandon();
+                    j = m;
+
+                    return;
+                }
+
                 k = m;
                 continue;
             }
@@ -174,7 +188,6 @@ internal static partial class AssertionExtractor
                 var inner = SkipBalanced(s, ref close, state);
                 if (inner is null)
                 {
-                    state.Degraded = true;
                     j = m;
 
                     return;

@@ -11,6 +11,7 @@ import type { Io } from '../redact.js';
 import { artifactsUploadCommand } from './artifactsUpload.js';
 import { authLoginCommand } from './authLogin.js';
 import { authLogoutCommand } from './authLogout.js';
+import { catalogPushCommand } from './catalogPush.js';
 import { configCheckCommand } from './configCheck.js';
 import { eventsSendCommand } from './eventsSend.js';
 import { gateCommand } from './gate.js';
@@ -82,6 +83,8 @@ export const commandRegistry: Readonly<Record<string, CommandDefinition>> = {
   [runCommand.name]: runCommand,
   // `generate` binds a manual case's steps in a local browser and registers the script.
   [generateCommand.name]: generateCommand,
+  // `catalog push` registers customer-owned tests and suites from CI.
+  [catalogPushCommand.name]: catalogPushCommand,
 };
 
 export interface ResolvedCommand {
