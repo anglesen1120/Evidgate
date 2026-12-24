@@ -139,7 +139,9 @@ internal static class AlertRules
 
         var windowTicks = TimeSpan.FromSeconds(rule.WindowSeconds).Ticks;
         var first = own[0].At.UtcTicks / windowTicks;
-        var last = own[^1].At.UtcTicks / windowTicks;
+
+        // The last window is the latest one measured at all, so a window with no matching label breaks the streak.
+        var last = samples.Max(sample => sample.At.UtcTicks) / windowTicks;
         var values = own
             .GroupBy(sample => sample.At.UtcTicks / windowTicks)
             .ToDictionary(group => group.Key, group => WindowValue(rule.Statistic, group));
