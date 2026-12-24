@@ -1,7 +1,7 @@
 // Wizard step 3: shows the first run that was not canceled, as the server reports it. It does not
 // start a run and never moves the wizard on; the shell's own Next does that once it has finished.
 
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, formatDate } from '@angular/common';
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -12,6 +12,7 @@ import {
   ElementRef,
   inject,
   input,
+  LOCALE_ID,
   output,
   untracked,
   viewChild,
@@ -24,6 +25,7 @@ import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
 import { HlmDialogService } from '@evidgate/ui/dialog';
 
 import type { AttemptRow } from '../../../shared/run/attempt-summary';
+import { shortDateFormat } from '../../../shared/time/short-date-format';
 import { RunStatePillComponent } from '../../../shared/ui/chips/run-state-pill.component';
 import { AttemptInspectorHandle } from '../../../shared/ui/run/attempts/attempt-inspector.dialog';
 import { AttemptsTableComponent } from '../../../shared/ui/run/attempts/attempts-table.component';
@@ -40,6 +42,7 @@ import { CopyValueButtonComponent } from '../../../shared/ui/values/copy-value-b
 import { CommandSnippetComponent } from '../command-snippet.component';
 import { buildSampleRunCommands } from './sample-run-commands';
 import {
+  frozenRevisionLabel,
   SAMPLE_COPY,
   SAMPLE_STAGE_MESSAGES,
   SAMPLE_STAGE_TITLES,
@@ -76,6 +79,8 @@ export class OnboardingSampleRunComponent {
 
   private readonly document = inject(DOCUMENT);
   private readonly dialog = inject(HlmDialogService);
+  private readonly locale = inject(LOCALE_ID);
+  private readonly dateTimeFormat = shortDateFormat(this.locale, true);
 
   readonly orgId = input.required<string>();
   readonly projectId = input.required<string>();
@@ -94,6 +99,12 @@ export class OnboardingSampleRunComponent {
   protected readonly decisionPending = computed(
     () => this.store.terminal() && this.store.decision()?.kind === 'pending',
   );
+  protected readonly frozenRevision = computed(() => {
+    const revision = this.store.revision();
+    if (revision === null) return null;
+    const frozenAt = formatDate(revision.created_at, this.dateTimeFormat, this.locale, 'UTC');
+    return frozenRevisionLabel(revision, frozenAt);
+  });
   /** Changes on a state change, a failed check or the end of checking; never on a repeat read. */
   protected readonly announcement = computed(() => {
     if (this.store.phase() !== 'ready') return '';

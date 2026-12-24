@@ -5,13 +5,21 @@ import { RunsDataService } from '../../../core/data/runs-data.service';
 import { POLL_FAST_MS, POLL_SLOW_MS, POLL_STOP_AFTER_MS } from '../../../shared/time/poll-cadence';
 import { runSummary } from '../onboarding.store.test-support';
 import { SampleRunStore } from './sample-run.store';
-import { attemptPage, deferred, failure, PENDING_DECISION, runIn } from './sample-run.testing';
+import {
+  attemptPage,
+  deferred,
+  failure,
+  PENDING_DECISION,
+  revisionRow,
+  runIn,
+} from './sample-run.testing';
 
 describe('SampleRunStore', () => {
   const list = vi.fn<RunsDataService['list']>();
   const get = vi.fn<RunsDataService['get']>();
   const listAttempts = vi.fn<RunsDataService['listAttempts']>();
   const getDecision = vi.fn<RunsDataService['getDecision']>();
+  const listEvidenceRevisions = vi.fn<RunsDataService['listEvidenceRevisions']>();
   let store: InstanceType<typeof SampleRunStore>;
   let hidden = false;
 
@@ -19,7 +27,9 @@ describe('SampleRunStore', () => {
     vi.useFakeTimers();
     hidden = false;
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
-    for (const mock of [list, get, listAttempts, getDecision]) mock.mockReset();
+    for (const mock of [list, get, listAttempts, getDecision, listEvidenceRevisions])
+      mock.mockReset();
+    listEvidenceRevisions.mockResolvedValue({ items: [], next_cursor: null });
     list.mockResolvedValue({ items: [runSummary('r-1', 'running')], next_cursor: null });
     get.mockResolvedValue(runIn('running'));
     listAttempts.mockResolvedValue(attemptPage());
@@ -27,7 +37,10 @@ describe('SampleRunStore', () => {
     TestBed.configureTestingModule({
       providers: [
         SampleRunStore,
-        { provide: RunsDataService, useValue: { list, get, listAttempts, getDecision } },
+        {
+          provide: RunsDataService,
+          useValue: { list, get, listAttempts, getDecision, listEvidenceRevisions },
+        },
       ],
     });
     store = TestBed.inject(SampleRunStore);
@@ -236,5 +249,40 @@ describe('SampleRunStore', () => {
     await tick(POLL_FAST_MS);
     expect(listAttempts).not.toHaveBeenCalled();
     expect(getDecision).not.toHaveBeenCalled();
+  });
+
+  it('reads the frozen revision only once the run is finished, and keeps it', async () => {
+    store.start('p-1');
+    await tick();
+    expect(listEvidenceRevisions).not.toHaveBeenCalled();
+
+    get.mockResolvedValue({ ...runIn('complete'), current_evidence_revision_id: 'ev-2' });
+    listEvidenceRevisions.mockResolvedValue({ items: [revisionRow(2)], next_cursor: null });
+    await tick(POLL_FAST_MS);
+    expect(listEvidenceRevisions).toHaveBeenCalledExactlyOnceWith('r-1', { limit: 1 });
+    expect(store.revision()?.revision_no).toBe(2);
+
+    get.mockRejectedValueOnce(failure('unavailable', 503));
+    store.checkNow();
+    await tick();
+    expect(store.pollError()?.kind).toBe('unavailable');
+    expect(store.revision()?.revision_no).toBe(2);
+  });
+
+  it('offers a new check when the frozen revision cannot be read', async () => {
+    get.mockResolvedValue({ ...runIn('incomplete'), current_evidence_revision_id: 'ev-1' });
+    listEvidenceRevisions.mockRejectedValueOnce(failure('unavailable', 503));
+    listEvidenceRevisions.mockResolvedValue({ items: [revisionRow(1)], next_cursor: null });
+    store.start('p-1');
+    await tick();
+    expect(store.revision()).toBeNull();
+    expect(store.pollError()?.kind).toBe('unavailable');
+    expect(store.stopped()).toBe(true);
+
+    store.checkNow();
+    await tick();
+    expect(store.revision()?.revision_no).toBe(1);
+    expect(store.pollError()).toBeNull();
+    expect(store.stopped()).toBe(false);
   });
 });

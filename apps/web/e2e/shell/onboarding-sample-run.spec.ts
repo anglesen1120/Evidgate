@@ -10,6 +10,7 @@ import {
   issuedTokens,
   moveRun,
   openSampleStep,
+  revisionReads,
   runReads,
   SAMPLE_RUN_ID,
   setTabHidden,
@@ -33,9 +34,13 @@ test.describe('the sample run step follows the first run that was not canceled',
       await expect(nextButton(page)).toBeDisabled();
     }
     await expect(page.getByTestId('onboarding-sample-run-id')).toHaveText(SAMPLE_RUN_ID);
+    const frozen = page.getByTestId('onboarding-sample-revision');
+    await expect(frozen).toHaveCount(0);
+    expect(await revisionReads(page)).toBe(0);
 
     await moveRun(page, 'complete', 'pass');
     await expectStage(page, 'complete');
+    await expect(frozen).toHaveText('Revision 1 · frozen at 10/20/2026, 8:04 AM UTC');
     await expect(nextButton(page)).toBeEnabled();
     await expectCurrentStep(page, 3);
     await expect(page.getByTestId('onboarding-sample-announcement')).not.toBeEmpty();
@@ -129,6 +134,15 @@ test.describe('the sample run step is accessible and fits narrow screens', () =>
 
         await moveRun(page, 'incomplete', 'missing');
         await expectStage(page, 'incomplete');
+        // Next fades in as it unlocks; a scan mid-fade reads a blended colour.
+        await expect(nextButton(page)).toBeEnabled();
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () => document.getAnimations().filter((one) => one instanceof CSSTransition).length,
+            ),
+          )
+          .toBe(0);
         await expectNoA11yViolations(page, `sample run incomplete ${locale}/${theme}`);
       });
     }

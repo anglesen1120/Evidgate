@@ -14,6 +14,7 @@ import {
   failure,
   FAILED_DECISION,
   PENDING_DECISION,
+  revisionRow,
   runIn,
 } from './sample-run.testing';
 
@@ -30,6 +31,7 @@ class SampleRunHarness extends ComponentHarness {
   readonly moreAttempts = this.locatorForOptional(
     '[data-testid="onboarding-sample-more-attempts"]',
   );
+  readonly revision = this.locatorForOptional('[data-testid="onboarding-sample-revision"]');
   readonly forbidden = this.locatorForOptional('app-forbidden-pattern');
   readonly notFound = this.locatorForOptional('app-not-found-pattern');
   readonly loadError = this.locatorForOptional('app-error-pattern');
@@ -45,12 +47,15 @@ describe('OnboardingSampleRunComponent', () => {
   const get = vi.fn<RunsDataService['get']>();
   const listAttempts = vi.fn<RunsDataService['listAttempts']>();
   const getDecision = vi.fn<RunsDataService['getDecision']>();
+  const listEvidenceRevisions = vi.fn<RunsDataService['listEvidenceRevisions']>();
   let fixture: ComponentFixture<OnboardingSampleRunComponent>;
   let observed: (RunStateDto | null)[];
 
   beforeEach(async () => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
-    for (const mock of [list, get, listAttempts, getDecision]) mock.mockReset();
+    for (const mock of [list, get, listAttempts, getDecision, listEvidenceRevisions])
+      mock.mockReset();
+    listEvidenceRevisions.mockResolvedValue({ items: [], next_cursor: null });
     list.mockResolvedValue({ items: [runSummary('r-1', 'running')], next_cursor: null });
     get.mockResolvedValue(runIn('running'));
     listAttempts.mockResolvedValue(attemptPage());
@@ -60,7 +65,10 @@ describe('OnboardingSampleRunComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         provideRouter([]),
-        { provide: RunsDataService, useValue: { list, get, listAttempts, getDecision } },
+        {
+          provide: RunsDataService,
+          useValue: { list, get, listAttempts, getDecision, listEvidenceRevisions },
+        },
       ],
     }).compileComponents();
   });
@@ -86,6 +94,18 @@ describe('OnboardingSampleRunComponent', () => {
   }
 
   const text = async (harness: SampleRunHarness) => (await harness.all()).text();
+
+  it('shows the frozen revision of a finished run, and nothing when there is none', async () => {
+    get.mockResolvedValue({ ...runIn('complete'), current_evidence_revision_id: 'ev-2' });
+    listEvidenceRevisions.mockResolvedValue({ items: [revisionRow(2)], next_cursor: null });
+    // The locale's time format puts a narrow no-break space before AM.
+    expect(await (await (await render()).revision())?.text()).toMatch(
+      /^Revision 2 · frozen at 10\/20\/2026, 8:04\sAM UTC$/,
+    );
+
+    listEvidenceRevisions.mockResolvedValue({ items: [], next_cursor: null });
+    expect(await (await render()).revision()).toBeNull();
+  });
 
   it('shows the commands and waits while the project has no run', async () => {
     list.mockResolvedValue({ items: [], next_cursor: null });

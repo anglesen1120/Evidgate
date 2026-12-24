@@ -1,6 +1,6 @@
 // Test doubles of the sample step specs: server answers taken from the fixture corpus.
 
-import type { RunAttemptPage, RunStateDto } from '@evidgate/sdk';
+import type { EvidenceRevision, RunAttemptPage, RunStateDto } from '@evidgate/sdk';
 
 import attempts from '../../../../../../../fixtures/web-api/run-attempts/input.json';
 import failed from '../../../../../../../fixtures/web-api/run-decision-evaluated-fail-missing-shard/input.json';
@@ -17,6 +17,16 @@ export function attemptPage(): RunAttemptPage {
 
 export function runIn(state: RunStateDto['state']): RunStateDto {
   return { ...runState('r-1', null), state };
+}
+
+export function revisionRow(revisionNo: number): EvidenceRevision {
+  return {
+    revision_no: revisionNo,
+    created_at: '2026-10-20T08:04:00Z',
+    completeness: 'complete',
+    missing: [],
+    evaluation_id: null,
+  };
 }
 
 export function failure(

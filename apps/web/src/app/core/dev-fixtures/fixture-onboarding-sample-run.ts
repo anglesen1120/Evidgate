@@ -3,7 +3,7 @@
 // states. Every body is a corpus document with the moving members replaced.
 
 import type { HttpRequest } from '@angular/common/http';
-import type { RunPage, RunStateDto, RunSummary } from '@evidgate/sdk';
+import type { EvidenceRevision, RunPage, RunStateDto, RunSummary } from '@evidgate/sdk';
 
 import { findFixtureEntry, type FixtureEntry } from './fixture-catalog';
 import { queryParameter } from './fixture-routes';
@@ -70,13 +70,34 @@ export class SampleRunFixtureScenario {
     if (listVariant !== SAMPLE_RUN_VARIANT || request.method !== 'GET') return undefined;
     this.install();
     if (/^\/projects\/[^/]+\/runs$/.test(path)) return this.list(request);
-    const match = /^\/runs\/([^/]+)(\/attempts|\/decision)?$/.exec(path);
+    const match = /^\/runs\/([^/]+)(\/attempts|\/decision|\/evidence-revisions)?$/.exec(path);
     const runId = match?.[1];
     if (match === null || (runId !== RUN_ID && runId !== RERUN_ID)) return undefined;
     if (match[2] === '/attempts') return findFixtureEntry('listRunAttempts', 'ok');
     if (match[2] === '/decision')
       return findFixtureEntry('getRunDecision', DECISIONS[this.decision]);
+    if (match[2] === '/evidence-revisions') return this.revisions();
     return this.failed('getRun') ?? this.run(runId);
+  }
+
+  /** A finished run has one frozen revision; the number is the one its decision names. */
+  private revisions(): FixtureEntry | undefined {
+    const base = findFixtureEntry('listEvidenceRevisions', 'ok');
+    if (!base) return undefined;
+    const stage = this.stage;
+    const items: EvidenceRevision[] =
+      stage === 'complete' || stage === 'incomplete'
+        ? [
+            {
+              revision_no: this.decision === 'missing' ? 2 : 1,
+              created_at: '2026-10-20T08:04:00Z',
+              completeness: stage,
+              missing: stage === 'incomplete' ? ['missing_shard'] : [],
+              evaluation_id: null,
+            },
+          ]
+        : [];
+    return withBody(base, { items, next_cursor: null });
   }
 
   /** Reads the opening state from the address, so a reload keeps it. */

@@ -1,6 +1,6 @@
 // What the sample step says. Collection states say how much arrived, never whether tests passed.
 
-import type { RunStateDto } from '@evidgate/sdk';
+import type { EvidenceRevision, RunStateDto } from '@evidgate/sdk';
 
 /** A canceled run is never the sample run, so the step waits again instead of showing one. */
 export type SampleStage = 'waiting' | Exclude<RunStateDto['state'], 'canceled'>;
@@ -25,7 +25,12 @@ export const SAMPLE_STAGE_MESSAGES: Readonly<Record<SampleStage, string>> = {
   incomplete: $localize`:@@onboarding.sample.message-incomplete:Collection ended with something missing. The decision below says what Evidgate could evaluate. You can choose Next.`,
 };
 
+export function frozenRevisionLabel(revision: EvidenceRevision, frozenAt: string): string {
+  return $localize`:@@onboarding.sample.frozen-revision:Revision ${revision.revision_no}:revision: · frozen at ${frozenAt}:frozenAt: UTC`;
+}
+
 export const SAMPLE_COPY = {
+  evidenceRevision: $localize`:@@runs.evidence.revision-label:Evidence revision`,
   loading: $localize`:@@onboarding.sample.loading:Loading the sample run`,
   runId: $localize`:@@onboarding.sample.run-id:Sample run ID`,
   canceledTitle: $localize`:@@onboarding.sample.title-canceled:Run canceled`,

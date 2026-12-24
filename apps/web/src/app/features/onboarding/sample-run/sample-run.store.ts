@@ -13,7 +13,7 @@ import {
   withProps,
   withState,
 } from '@ngrx/signals';
-import type { RunStateDto } from '@evidgate/sdk';
+import type { EvidenceRevision, RunStateDto } from '@evidgate/sdk';
 
 import { RunsDataService } from '../../../core/data/runs-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
@@ -63,6 +63,8 @@ interface SampleRunState {
   readonly decisionUpdating: boolean;
   readonly decisionError: ApiError | null;
   readonly shadowIgnored: boolean;
+  /** The newest frozen evidence revision of a finished run, when the server has one. */
+  readonly revision: EvidenceRevision | null;
 }
 
 const NO_RESULTS = {
@@ -74,6 +76,7 @@ const NO_RESULTS = {
   decisionUpdating: false,
   decisionError: null,
   shadowIgnored: false,
+  revision: null,
 } as const;
 
 const EMPTY_STATE: SampleRunState = {
@@ -209,6 +212,35 @@ export const SampleRunStore = signalStore(
       }
     }
 
+    async function readRevision(runId: string, epoch: number): Promise<void> {
+      try {
+        const page = await store.data.listEvidenceRevisions(runId, { limit: 1 });
+        if (superseded(runId, epoch)) return;
+        patchState(store, { revision: page.items[0] ?? null });
+      } catch (cause) {
+        if (superseded(runId, epoch)) return;
+        const error = apiErrorOf(cause);
+        heed(error);
+        // A finished run is not polled, so say so and offer the check that reads this again.
+        patchState(store, {
+          revision: refusesAccess(error) ? null : store.revision(),
+          pollError: error,
+          stopped: true,
+        });
+      }
+    }
+
+    /** Returns the least wait the refusals ask for before the next read. */
+    async function readResults(run: RunStateDto, epoch: number, reread: boolean): Promise<number> {
+      const frozen = isTerminalRun(run) && run.current_evidence_revision_id !== null;
+      const [attemptsWait, decisionWait] = await Promise.all([
+        readAttempts(run.run_id, epoch),
+        reread ? readDecision(run.run_id, epoch) : 0,
+        reread && frozen ? readRevision(run.run_id, epoch) : undefined,
+      ]);
+      return Math.max(attemptsWait, decisionWait);
+    }
+
     function fail(error: ApiError): void {
       if (refusesAccess(error)) {
         cadence.cancel();
@@ -259,12 +291,8 @@ export const SampleRunStore = signalStore(
         });
         let minimumMs = 0;
         if (run !== null && hasRunResults(run)) {
-          const [attemptsWait, decisionWait] = await Promise.all([
-            readAttempts(run.run_id, epoch),
-            changed || forced ? readDecision(run.run_id, epoch) : 0,
-          ]);
+          minimumMs = await readResults(run, epoch, changed || forced);
           if (epoch !== store.io.epoch) return;
-          minimumMs = Math.max(attemptsWait, decisionWait);
         }
         if (!isTerminalRun(run)) scheduleNext(minimumMs);
       } catch (cause) {

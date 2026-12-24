@@ -75,6 +75,14 @@ export function runReads(page: Page): Promise<number> {
   }, FIXTURE_REQUEST_LOG);
 }
 
+/** How many times the page has asked for the run's frozen evidence revisions. */
+export function revisionReads(page: Page): Promise<number> {
+  return page.evaluate((key) => {
+    const log = window[key] ?? [];
+    return log.filter((call) => call.url.includes('/evidence-revisions')).length;
+  }, FIXTURE_REQUEST_LOG);
+}
+
 export function issuedTokens(page: Page): Promise<number> {
   return page.evaluate(
     (key) =>

@@ -79,6 +79,12 @@
             <app-copy-value-button [value]="run.run_id" [label]="copy.runId" [iconOnly]="true" />
           </span>
         </div>
+        @if (frozenRevision(); as frozen) {
+          <div class="grid min-w-0 gap-(--eg-space-1)">
+            <span class="text-xs text-muted-foreground">{{ copy.evidenceRevision }}</span>
+            <span class="wrap-anywhere" data-testid="onboarding-sample-revision">{{ frozen }}</span>
+          </div>
+        }
         <div class="flex flex-wrap gap-(--eg-space-3)">
           <a
             hlmBtn

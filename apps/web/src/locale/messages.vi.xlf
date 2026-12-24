@@ -31145,6 +31145,7 @@
 <trans-unit id="onboarding.sample.needs-case-ids" datatype="html"><source>Every selected test carries its catalog case ID in an evidgate.id annotation.</source><target>Mỗi bài kiểm thử được chọn có mã ca trong danh mục ở chú thích evidgate.id.</target></trans-unit>
 <trans-unit id="onboarding.sample.needs-token" datatype="html"><source>An ingest token of this project, created in step 2 under &quot;Send results from your CI&quot;.</source><target>Một mã nạp dữ liệu của dự án này, tạo ở bước 2, mục &quot;Gửi kết quả từ CI của bạn&quot;.</target></trans-unit>
 <trans-unit id="onboarding.sample.needs-revisions" datatype="html"><source>The suite revision ID and environment revision ID you test: ask whoever set up the suite and test environment. A suite composition page address ends with the suite revision ID.</source><target>Mã phiên bản bộ kiểm thử và mã phiên bản môi trường bạn kiểm thử: hãy hỏi người đã thiết lập bộ kiểm thử và môi trường. Địa chỉ trang thành phần bộ kiểm thử kết thúc bằng mã phiên bản bộ kiểm thử.</target></trans-unit>
+<trans-unit id="onboarding.sample.frozen-revision" datatype="html"><source>Revision <x id="revision" equiv-text="revision.revision_no"/> · frozen at <x id="frozenAt" equiv-text="frozenAt"/> UTC</source><target>Phiên bản <x id="revision" equiv-text="revision.revision_no"/> · đóng băng lúc <x id="frozenAt" equiv-text="frozenAt"/> UTC</target></trans-unit>
 </body>
   </file>
 </xliff>
