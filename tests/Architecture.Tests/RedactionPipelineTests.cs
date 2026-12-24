@@ -40,6 +40,8 @@ public sealed class RedactionPipelineTests
         { "signature first", "GET https://cdn.example.test/r?Signature=" + Signature + "&Expires=1", "signed_url" },
         { "marker with a tail", "/r?sig=[redacted:signed_url]" + Signature, "signed_url" },
         { "entity inside a signature", "/r?sig=AB&amp;#x2B;" + Signature, "signed_url" },
+        { "entity quote closes the link", "open(&#39;/r?sig=" + Signature + "&#39;, 1)", "signed_url" },
+        { "entity ampersand ends the signature", "/r?sig=" + Signature + "&#x26;Expires=1", "signed_url" },
         { "html escaped signature", "<a href=\"/r?a=1&amp;X-Goog-Signature=" + Signature + "\">", "signed_url" },
     };
 
