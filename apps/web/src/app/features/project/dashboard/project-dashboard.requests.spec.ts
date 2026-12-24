@@ -47,6 +47,7 @@ describe('ProjectDashboard requests', () => {
       'projects/p/authoring/manual-cases',
       'projects/p/authoring/changes',
       'orgs/o/usage/summary',
+      'orgs/o/ai-credit',
       'orgs/o/audit',
     ]) {
       const request = await takeRequest(http, `${BASE}/${path}`);
@@ -54,7 +55,9 @@ describe('ProjectDashboard requests', () => {
         JSON.stringify(
           path.endsWith('/summary')
             ? { metrics: [], period: '2026-11', project: null, next_cursor: null }
-            : { items: [], next_cursor: null },
+            : path.endsWith('/ai-credit')
+              ? { unavailable_reason: 'no_ai_credit_account' }
+              : { items: [], next_cursor: null },
         ),
         { headers: JSON_HEADERS },
       );

@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { Mock } from 'vitest';
+import { AiCreditDataService } from '../../../core/data/ai-credit-data.service';
 import { ProjectDashboardDataService } from '../../../core/data/project-dashboard-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { ApiRequestError } from '../../../core/http/api-error';
@@ -33,6 +35,7 @@ describe('ProjectDashboardStore', () => {
     ]),
   );
   let data: Record<string, ReturnType<typeof vi.fn>>;
+  let credit: Mock;
 
   beforeEach(() => {
     project.set({ id: 'p1' });
@@ -59,10 +62,12 @@ describe('ProjectDashboardStore', () => {
     data['usage'] = vi.fn(() =>
       Promise.resolve({ metrics: [], period: '2026-11', project: null, next_cursor: null }),
     );
+    credit = vi.fn(() => Promise.resolve({ unavailable_reason: 'no_ai_credit_account' }));
     TestBed.configureTestingModule({
       providers: [
         ProjectDashboardStore,
         { provide: ProjectDashboardDataService, useValue: data },
+        { provide: AiCreditDataService, useValue: { read: credit } },
         {
           provide: SessionStore,
           useValue: {
@@ -102,6 +107,22 @@ describe('ProjectDashboardStore', () => {
     await settle();
     expect(store.runs.value()).toBeUndefined();
     expect(store.runs.visible()).toBe(false);
+  });
+
+  it('reads the AI credit position for the organization and only with usage:read', async () => {
+    permissions.set(new Set(['run:read']));
+    const store = TestBed.inject(ProjectDashboardStore);
+    await settle();
+    expect(credit).not.toHaveBeenCalled();
+    permissions.set(new Set(['usage:read']));
+    await settle();
+    expect(credit).toHaveBeenCalledWith('o1', expect.any(AbortSignal));
+    credit.mockRejectedValueOnce(
+      new ApiRequestError({ ...failure.error, kind: 'forbidden', status: 403 }),
+    );
+    store.credit.reload();
+    await settle();
+    expect(store.credit.visible()).toBe(false);
   });
 
   it('drops late data from an old project and hides a server-forbidden source', async () => {

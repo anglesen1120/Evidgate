@@ -216,6 +216,7 @@ test.describe('step 4 behaviour', () => {
     await page.goto(url('en', RUN, []));
     const download = page.getByTestId('onboarding-compare-download');
     await expect(download).toHaveAttribute('aria-disabled', 'true');
+    await expect(download).toBeDisabled();
     await expect(page.getByTestId('onboarding-compare-download-reason')).toContainText(
       'artifact:read',
     );

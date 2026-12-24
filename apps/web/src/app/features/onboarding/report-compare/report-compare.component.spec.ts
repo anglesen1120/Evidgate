@@ -182,6 +182,29 @@ describe('OnboardingReportCompareComponent', () => {
     expect(text('onboarding-compare-attribution')).toContain('does not store which test case');
   });
 
+  it.each<[string, World]>([
+    ['no report yet', { reports: [] }],
+    ['a run still waiting', { run: runState('run-1', null), reports: [] }],
+    [
+      'an unparsed report',
+      { comparisons: answering(comparison({ cases: [] }, { status: 'malformed' })) },
+    ],
+    [
+      'an unsupported report',
+      { comparisons: answering(comparison({ cases: [] }, { status: 'unsupported' })) },
+    ],
+    ['a report read in part', { comparisons: answering(comparison({}, { status: 'partial' })) }],
+    [
+      'a count the producer left out',
+      { comparisons: answering(comparison({}, { declared_tests: null })) },
+    ],
+    ['matching counts', {}],
+  ])('never reads %s as a passing result', async (_name, world) => {
+    await mount(world);
+    expect(root.textContent).not.toMatch(/\bPASS\b/);
+    expect(root.querySelector('[data-tone="success"]')).toBeNull();
+  });
+
   it('gives a refused report its reason and no counts or cases', async () => {
     await mount({
       comparisons: answering(
@@ -377,6 +400,7 @@ describe('OnboardingReportCompareComponent', () => {
     await mount({ permissions: [] });
     const button = find('onboarding-compare-download')!;
     expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.hasAttribute('disabled')).toBe(true);
     expect(text('onboarding-compare-download-reason')).toContain('artifact:read');
     button.click();
     await settle();

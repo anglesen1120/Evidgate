@@ -20,6 +20,9 @@ import {
   type DashboardTrendPoint,
 } from '../../shared/ui/dashboard/decision-trend.component';
 import { shortDateFormat } from '../../shared/time/short-date-format';
+import { creditDecimal } from '../../shared/ui/authoring/credit-amount';
+import { escapeFormatChars } from '../../shared/ui/values/ref-name-display';
+import { ENTRY_ACTIVE } from '../../shell/nav/entry-active';
 import { NavViewService } from '../../shell/nav/nav-view';
 import { ProjectDashboardStore } from './dashboard/project-dashboard.store';
 import { DASHBOARD_COPY } from './dashboard/dashboard.copy';
@@ -61,7 +64,17 @@ export class ProjectOverviewPage {
   private readonly session = inject(SessionStore);
   private readonly locale = inject(LOCALE_ID);
   private readonly nav = inject(NavViewService);
+  private readonly entryActive = inject(ENTRY_ACTIVE);
   protected readonly copy = DASHBOARD_COPY;
+  protected readonly escape = escapeFormatChars;
+  private readonly navItems = computed(() => this.nav.groups().flatMap((group) => group.items));
+  /** The route prefix of a run, or `null` while the run screens are not open in this build. */
+  protected readonly runLink = computed(() => {
+    const org = this.session.currentOrg();
+    const project = this.project();
+    if (!org || !project || !this.entryActive('runs')) return null;
+    return ['/orgs', org.id, 'projects', project.id, 'runs'];
+  });
   readonly project = this.session.currentProject;
   protected readonly context = computed(() =>
     [this.project()?.name, this.session.currentOrg()?.name].filter(Boolean).join(' · '),
@@ -70,11 +83,35 @@ export class ProjectOverviewPage {
   protected readonly counts = computed(() => runCounts(this.rows(), this.store.decisionsVisible()));
   protected readonly latest = computed(() => this.rows().slice(-5).reverse());
   protected readonly retrySummary = retryWithDashboardFocus;
-  protected readonly primaryAction = computed(() => {
-    const items = this.nav.groups().flatMap((group) => group.items);
-    return ['runs', 'onboarding', 'authoring']
-      .map((id) => items.find((item) => item.id === id))
-      .find((item) => item !== undefined);
+  protected readonly primaryAction = computed(
+    () => this.navEntries(['runs', 'onboarding', 'authoring'])[0],
+  );
+  protected readonly browseCases = computed(() => {
+    if (this.primaryAction()?.id === 'authoring') return undefined;
+    return this.navEntries(['authoring'])[0];
+  });
+  protected readonly shortcuts = computed(() =>
+    this.navEntries(['authoring', 'pending-changes', 'generation']),
+  );
+  protected readonly roots = computed(() => this.store.tree.value()?.items ?? []);
+  protected readonly drafts = computed(
+    () => this.store.cases.value()?.items.filter((row) => row.state === 'draft').length ?? null,
+  );
+  protected readonly credit = computed(() => {
+    const view = this.store.credit.value();
+    if (!view) return null;
+    if (view.unavailable_reason === 'no_ai_credit_account')
+      return { used: null, cap: null, text: this.copy.noCreditAccount };
+    const { balance_micro: balance, period_spent_micro: spent, period_cap_micro: cap } = view;
+    if (balance === null || spent === null)
+      return { used: null, cap: null, text: this.copy.unavailable };
+    const available = creditDecimal(balance);
+    const used = creditDecimal(spent);
+    const text =
+      cap === null
+        ? $localize`:@@project.dashboard.credit-no-cap:${available}:available: credits available · ${used}:used: used this month · No monthly ceiling`
+        : $localize`:@@project.dashboard.credit-used:${available}:available: credits available · ${used}:used: of ${creditDecimal(cap)}:cap: used this month`;
+    return { used: spent, cap, text };
   });
   protected readonly registerScope = computed(() => {
     if (!this.store.runs.value() || !this.latest().length) return '';
@@ -162,10 +199,17 @@ export class ProjectOverviewPage {
     () =>
       this.store.quarantine.value()?.items.filter((row) => row.state === 'active').length ?? null,
   );
+  protected readonly noUsage = computed(() => this.store.usage.value()?.metrics.length === 0);
   protected readonly checklist = computed(
     () =>
       this.store.tree.value()?.items.reduce((total, node) => total + node.item_count, 0) ?? null,
   );
+
+  /** The named navigation entries the caller can open, in the order named. */
+  private navEntries(ids: readonly string[]) {
+    const items = this.navItems();
+    return ids.flatMap((id) => items.find((item) => item.id === id) ?? []);
+  }
   protected readonly incidentsVisible = computed(() => this.session.has('healing:triage'));
   protected readonly attentionVisible = computed(
     () =>

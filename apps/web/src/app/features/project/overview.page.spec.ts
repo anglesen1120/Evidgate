@@ -3,9 +3,17 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { RunSummary } from '@evidgate/sdk';
+import type {
+  AiCreditView,
+  AuthoringTreeResponse,
+  ManualCaseListItemDto,
+  ManualCaseListResponse,
+  RunSummary,
+} from '@evidgate/sdk';
 import { SessionStore } from '../../core/session/session.store';
+import { ENTRY_ACTIVE } from '../../shell/nav/entry-active';
 import { NavViewService } from '../../shell/nav/nav-view';
+import type { NavGroupView } from '../../shell/nav/nav.models';
 import { ProjectDashboardStore } from './dashboard/project-dashboard.store';
 import { ProjectOverviewPage } from './overview.page';
 
@@ -34,6 +42,44 @@ class OverviewHarness extends ComponentHarness {
   );
   readonly title = this.locatorFor('h1');
   readonly subtitle = this.locatorFor('app-page-header .header-description');
+  readonly browse = this.locatorForOptional('[data-dashboard-browse-cases]');
+  readonly credit = this.locatorFor('[data-dashboard-credit]');
+  readonly drafts = this.locatorFor('[data-dashboard-drafts]');
+  readonly shortcuts = this.locatorForAll('[data-dashboard-shortcuts] a');
+  readonly tree = this.locatorFor('[data-dashboard-tree]');
+  readonly headers = this.locatorForAll('app-dashboard-runs th');
+  readonly completeness = this.locatorForAll('app-dashboard-runs app-evidence-badge');
+  readonly decisions = this.locatorForAll('app-dashboard-runs app-decision-chip');
+  readonly register = this.locatorFor('app-dashboard-runs');
+}
+
+class InspectLinkHarness extends ComponentHarness {
+  static readonly hostSelector = '[data-dashboard-run-inspect]';
+}
+
+const ORG_PROJECT = ['/orgs', 'o1', 'projects', 'p1'];
+function nav(...ids: string[]): NavGroupView[] {
+  return [
+    {
+      id: 'authoring',
+      label: 'Authoring',
+      items: ids.map((id) => ({ id, label: id, icon: 'list', link: [...ORG_PROJECT, id] })),
+    },
+  ];
+}
+function manualCase(state: ManualCaseListItemDto['state']): ManualCaseListItemDto {
+  return {
+    case_id: `case-${state}`,
+    code: 'SHOP-1',
+    checklist_item_id: 'item-1',
+    node_id: 'n1',
+    title: 'Pays',
+    priority: 'medium',
+    state,
+    version: 1,
+    linked_live_count: 0,
+    linked_case_ids: [],
+  };
 }
 
 function read<T>(value: T) {
@@ -65,7 +111,28 @@ const RUN: RunSummary = {
   },
 };
 
-function mount(rows: readonly RunSummary[] = [RUN], complete = true, allowed = true) {
+const CREDIT: AiCreditView = {
+  balance_micro: 1_240_000_000,
+  reserved_micro: 0,
+  period_cap_micro: 2_000_000_000,
+  period_spent_micro: 637_500_000,
+  period_start: '2026-11-01',
+  unavailable_reason: null,
+  usage: [],
+  usage_by_action: [],
+};
+
+interface Options {
+  readonly navIds?: readonly string[];
+  readonly runsOpen?: boolean;
+}
+
+function mount(
+  rows: readonly RunSummary[] = [RUN],
+  complete = true,
+  allowed = true,
+  options: Options = {},
+) {
   const page = { items: [], next_cursor: null };
   const currentProject = signal<{ id: string; name: string; slug: string } | null>({
     id: 'p1',
@@ -76,11 +143,12 @@ function mount(rows: readonly RunSummary[] = [RUN], complete = true, allowed = t
     runs: read({ items: rows, complete }),
     waivers: read(page),
     quarantine: read(page),
-    cases: read(page),
-    tree: read(page),
+    cases: read<ManualCaseListResponse>(page),
+    tree: read<AuthoringTreeResponse>(page),
     changes: read(page),
     usage: read({ metrics: [], period: '2026-11', project: null, next_cursor: null }),
     audit: read(page),
+    credit: read(CREDIT),
     decisionsVisible: signal(true),
   };
   if (!allowed)
@@ -96,7 +164,8 @@ function mount(rows: readonly RunSummary[] = [RUN], complete = true, allowed = t
           has: (permission: string) => allowed && permission === 'healing:triage',
         },
       },
-      { provide: NavViewService, useValue: { groups: signal([]) } },
+      { provide: NavViewService, useValue: { groups: signal(nav(...(options.navIds ?? []))) } },
+      { provide: ENTRY_ACTIVE, useValue: () => options.runsOpen === true },
     ],
   });
   TestBed.overrideComponent(ProjectOverviewPage, {
@@ -273,6 +342,118 @@ describe('ProjectOverviewPage dashboard', () => {
     expect(await icons[0]?.getAttribute('d')).toBe(
       'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     );
+  });
+
+  it('never shows missing evidence as PASS and labels completeness and decision apart', async () => {
+    const { fixture } = mount([RUN, { ...RUN, run_id: 'run-2', completeness: 'incomplete' }]);
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    const headers = await Promise.all((await harness.headers()).map((cell) => cell.text()));
+    expect(headers).toEqual(expect.arrayContaining(['Decision', 'State', 'Completeness']));
+    const completeness = await Promise.all(
+      (await harness.completeness()).map((badge) => badge.text()),
+    );
+    expect(completeness).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('Unavailable'),
+        expect.stringContaining('Incomplete'),
+      ]),
+    );
+    for (const text of [
+      ...completeness,
+      ...(await Promise.all((await harness.decisions()).map((chip) => chip.text()))),
+      await (await harness.register()).text(),
+    ])
+      expect(text).not.toMatch(/\bPASS\b/);
+  });
+
+  it.each([
+    { runsOpen: true, href: '/orgs/o1/projects/p1/runs/run-1' },
+    { runsOpen: false, href: null },
+  ])('links a run to its detail only while run screens are open: $runsOpen', async (given) => {
+    const { fixture } = mount([{ ...RUN, run_id: 'run-1' }], true, true, {
+      runsOpen: given.runsOpen,
+    });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    const [view] = await harness.runViews();
+    await view?.click();
+    const inspect =
+      await TestbedHarnessEnvironment.documentRootLoader(fixture).getAllHarnesses(
+        InspectLinkHarness,
+      );
+    expect(
+      await Promise.all(inspect.map(async (link) => (await link.host()).getAttribute('href'))),
+    ).toEqual(given.href === null ? [] : [given.href]);
+  });
+
+  it('offers the case list beside the primary action only when authoring is not it', async () => {
+    const { fixture } = mount([RUN], true, true, { navIds: ['onboarding', 'authoring'] });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await (await harness.browse())?.text()).toBe('Browse cases');
+    expect(await (await harness.browse())?.getAttribute('href')).toBe(
+      '/orgs/o1/projects/p1/authoring',
+    );
+  });
+
+  it('does not repeat the authoring link when it is already the primary action', async () => {
+    const { fixture } = mount([RUN], true, true, { navIds: ['authoring'] });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await harness.browse()).toBeNull();
+  });
+
+  it('links only the authoring screens the caller can open', async () => {
+    const { fixture } = mount([RUN], true, true, {
+      navIds: ['integrations', 'pending-changes', 'authoring'],
+    });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(
+      await Promise.all((await harness.shortcuts()).map((link) => link.getAttribute('href'))),
+    ).toEqual(['/orgs/o1/projects/p1/authoring', '/orgs/o1/projects/p1/pending-changes']);
+  });
+
+  it('counts draft cases and lists the loaded root functions with their item counts', async () => {
+    const { fixture, store } = mount();
+    store.cases.value.set({
+      items: [manualCase('draft'), manualCase('approved'), manualCase('draft')],
+      next_cursor: null,
+    });
+    store.tree.value.set({
+      items: [
+        {
+          node_id: 'n1',
+          parent_id: null,
+          kind: 'module',
+          title: 'Checkout\u202E',
+          position: 0,
+          version: 1,
+          child_count: 0,
+          item_count: 4,
+        },
+      ],
+      next_cursor: null,
+    });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await (await harness.drafts()).text()).toContain('2');
+    expect(await (await harness.tree()).text()).toContain('Checkout⟨U+202E⟩4');
+  });
+
+  it('states the AI credit balance, the monthly ceiling and a missing account in words', async () => {
+    const { fixture, store } = mount();
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await (await harness.credit()).text()).toContain(
+      '1240 credits available · 637.5 of 2000 used this month',
+    );
+    store.credit.value.set({ ...CREDIT, period_cap_micro: null });
+    expect(await (await harness.credit()).text()).toContain('No monthly ceiling');
+    store.credit.value.set({
+      ...CREDIT,
+      balance_micro: null,
+      period_spent_micro: null,
+      period_cap_micro: null,
+      unavailable_reason: 'no_ai_credit_account',
+    });
+    const text = await (await harness.credit()).text();
+    expect(text).toContain('No AI credit account');
+    expect(text).not.toContain('0 credits');
   });
 
   it('shows no restricted facts when every widget is denied', async () => {
