@@ -6,9 +6,11 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import type { SharedTestReportDto } from '@evidgate/sdk';
 import { vi } from 'vitest';
 import {
+  RELEASE_SECTION_IDS,
   REPORT_FEATURE_NODE_IDS,
   REPORT_SECTION_IDS,
 } from '../../core/dev-fixtures/fixture-report-payload';
+import { REPORT_RELEASE_IDS } from '../../core/dev-fixtures/fixture-report-release-payload';
 import { buildPublishedReport, reportId } from '../../core/dev-fixtures/fixture-report-seed';
 import { ReportsDataService } from '../../core/data/reports-data.service';
 import { ApiRequestError, type ApiErrorKind } from '../../core/http/api-error';
@@ -95,6 +97,26 @@ describe('SharedReportPage', () => {
     expect(page.querySelector('[data-shared-expires]')?.textContent).toContain('2026');
     expect(page.querySelectorAll('a[href]')).toHaveLength(0);
     expect(page.querySelector('[id^="report-download-"]')).toBeNull();
+  });
+
+  it('Open_ReleaseReport_NamesTheScopeAndShowsItsResultsAndTheirLimit', async () => {
+    const built = buildPublishedReport({
+      reportId: reportId(3),
+      jobId: 'job-2',
+      scopeKind: 'release',
+      language: 'en',
+      selectedIds: REPORT_RELEASE_IDS.slice(0, 1),
+      sections: RELEASE_SECTION_IDS,
+      createdAt: '2026-11-20T08:00:00Z',
+    });
+    const { scope_kind, sections, payload } = built;
+    readShared.mockResolvedValue(sharedReport({ scope_kind, sections, payload }));
+
+    await open('/shared/report#abc_123');
+
+    expect(main()).toContain('Release');
+    expect(page.querySelector('[data-report-section="automated_results"]')).not.toBeNull();
+    expect(main()).toContain('this is not full requirement coverage');
   });
 
   it('Open_AnyLink_KeepsThePageOutOfSearchAndReferrersWhileShown', async () => {

@@ -22,12 +22,15 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-
 import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-header.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
+import { RUN_BIND_COPY } from '../manual-runs/manual-run.copy';
+import { ManualRunReferenceFieldComponent } from '../manual-runs/manual-run-reference-field.component';
+import { MANUAL_RUN_REFERENCE_COPY } from '../manual-runs/manual-runs.copy';
 import { ReportBuilderRoute } from './report-builder-route';
 import {
   BUILDER_FIELDS,
   BUILDER_IDS,
   codePointLength,
-  REPORT_SECTIONS,
+  sectionsFor,
   type BuilderField,
   type ReportSection,
 } from './report-builder.model';
@@ -68,6 +71,7 @@ const LABELS: Readonly<Record<BuilderField, string>> = {
     SectionHeaderComponent,
     InlineFeedbackComponent,
     ReportPickerComponent,
+    ManualRunReferenceFieldComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-w-0 gap-(--eg-space-4)' },
@@ -96,13 +100,17 @@ export class ReportBuilderFormComponent {
       ? this.route.commands('manual-runs', runId)
       : null;
   });
-  protected readonly sections = REPORT_SECTIONS;
+  protected readonly sections = computed(() =>
+    sectionsFor(this.store.fixedRun() ? 'manual_run' : this.store.draft().scopeKind),
+  );
   protected readonly sectionLabels: Readonly<Record<ReportSection, string>> = {
     test_plan: copy.testPlan,
     test_cases: copy.testCases,
     traceability: copy.traceability,
     execution: copy.execution,
+    automated_results: copy.automatedResults,
   };
+  protected readonly releaseIdLabel = RUN_BIND_COPY.releaseId;
   protected readonly texts: readonly { readonly field: TextField; readonly label: string }[] = [
     { field: 'strategy', label: copy.strategy },
     { field: 'environment', label: copy.environment },
@@ -111,8 +119,10 @@ export class ReportBuilderFormComponent {
     strategy: textCount(codePointLength(this.store.draft().strategy)),
     environment: textCount(codePointLength(this.store.draft().environment)),
   }));
-  protected readonly scopeLabel = (value: unknown): string =>
-    value === 'requirements' ? copy.requirements : copy.featureNodes;
+  protected readonly scopeLabel = (value: unknown): string => {
+    if (value === 'release') return copy.release;
+    return value === 'requirements' ? copy.requirements : copy.featureNodes;
+  };
   protected readonly languageLabel = (value: unknown): string =>
     value === 'vi' ? copy.vietnamese : copy.english;
 
@@ -126,6 +136,13 @@ export class ReportBuilderFormComponent {
     })),
   );
   protected readonly fields = this.fieldsByName();
+
+  /** A malformed id is named as soon as it is checked, before any submit. */
+  protected readonly releaseError = computed(
+    () =>
+      this.fields.selected_ids.correction() ??
+      (this.store.releaseRef.malformed() ? MANUAL_RUN_REFERENCE_COPY.invalid : null),
+  );
 
   protected readonly retryPanel = computed(() => {
     const failure = this.store.failure();
@@ -176,7 +193,9 @@ export class ReportBuilderFormComponent {
   }
 
   protected chooseScope(value: unknown): void {
-    if (value === 'feature_nodes' || value === 'requirements') this.store.setScope(value);
+    if (value === 'feature_nodes' || value === 'requirements' || value === 'release') {
+      this.store.setScope(value);
+    }
   }
 
   protected chooseLanguage(value: unknown): void {

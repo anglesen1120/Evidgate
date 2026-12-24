@@ -12,12 +12,16 @@ import { ReportsDataService } from '../../../core/data/reports-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { createIntent, type Intent } from '../../../core/http/intent';
 import { createRetryAfterWait } from '../../../core/http/retry';
+import { isUuid } from '../manual-runs/manual-run.model';
+import { MANUAL_RUN_REFERENCE_COPY } from '../manual-runs/manual-runs.copy';
+import { ReleaseReferenceStore } from '../manual-runs/release-reference.store';
 import {
   codePointLength,
   createBody,
   defaultDraft,
   MAX_SELECTED,
   MAX_TEXT,
+  withScope,
   type BuilderField,
   type ReportDraft,
   type ReportSection,
@@ -54,8 +58,10 @@ const emptyState = (locale: string): BuilderState => ({
   createdJobId: null,
 });
 
-const without = (errors: FieldErrors, field: BuilderField): FieldErrors =>
-  Object.fromEntries(Object.entries(errors).filter(([key]) => key !== field));
+const without = (errors: FieldErrors, ...fields: readonly BuilderField[]): FieldErrors =>
+  Object.fromEntries(
+    Object.entries(errors).filter(([key]) => !fields.includes(key as BuilderField)),
+  );
 
 /** The draft of one report and its single submission; the draft lives as long as the page. */
 export const ReportBuilderStore = signalStore(
@@ -64,6 +70,7 @@ export const ReportBuilderStore = signalStore(
     data: inject(ReportsDataService),
     picker: inject(ReportPickerStore),
     manualRun: inject(ReportManualRunStore),
+    releaseRef: inject(ReleaseReferenceStore),
     locale: inject(LOCALE_ID),
     wait: createRetryAfterWait(),
     // One key per intent: the same body resends it, a changed body or a settled answer drops it.
@@ -72,16 +79,28 @@ export const ReportBuilderStore = signalStore(
   withComputed((store) => {
     const fixedRun = computed(() => store.manualRun.status() !== 'none');
     const selected = computed(() => {
-      if (!fixedRun()) return store.picker.selection(store.draft().scopeKind);
-      const runId = store.manualRun.runId();
-      return store.manualRun.status() === 'ready' && runId ? [runId] : [];
+      if (fixedRun()) {
+        const runId = store.manualRun.runId();
+        return store.manualRun.status() === 'ready' && runId ? [runId] : [];
+      }
+      const scopeKind = store.draft().scopeKind;
+      if (scopeKind !== 'release') return store.picker.selection(scopeKind);
+      const releaseId = store.releaseRef.releaseId().trim();
+      return isUuid(releaseId) ? [releaseId] : [];
     });
+    /** Why nothing is selected yet; a release is one typed id. */
+    const nothingSelected = (): string => {
+      if (store.draft().scopeKind !== 'release') return copy.needSelection;
+      return store.releaseRef.releaseId().trim() === ''
+        ? copy.needRelease
+        : MANUAL_RUN_REFERENCE_COPY.invalid;
+    };
     const clientErrors = computed<FieldErrors>(() => {
       const draft = store.draft();
       const count = selected().length;
       const errors: Partial<Record<BuilderField, string>> = {};
       // A run that cannot be sent is explained where it is shown, and the form has no submit.
-      if (count === 0 && !fixedRun()) errors.selected_ids = copy.needSelection;
+      if (count === 0 && !fixedRun()) errors.selected_ids = nothingSelected();
       else if (count > MAX_SELECTED) errors.selected_ids = copy.tooManySelected;
       if (draft.sections.length === 0) errors.sections = copy.needSection;
       if (codePointLength(draft.strategy) > MAX_TEXT) errors.strategy = copy.tooLong;
@@ -110,10 +129,11 @@ export const ReportBuilderStore = signalStore(
       store.io.abort = new AbortController();
       store.io.intent = null;
       store.wait.clear();
+      store.releaseRef.setReleaseId('');
       patchState(store, { ...emptyState(store.locale), projectId });
     };
 
-    /** `submitted` is the picker scope that was sent; `null` for the fixed manual run. */
+    /** `submitted` is the chosen scope that was sent; `null` for the fixed manual run. */
     function refuse(error: ApiError, submitted: ReportDraft['scopeKind'] | null): void {
       // The next attempt may only reuse the key while the server might still hold this request.
       if (!error.retryable || error.kind === 'idempotency_conflict') store.io.intent = null;
@@ -125,13 +145,15 @@ export const ReportBuilderStore = signalStore(
       // The session relay signs the visitor in again; no local panel is drawn for it.
       if (error.kind === 'unauthenticated') return;
       store.wait.start(error.retryAfterSeconds);
-      const refusal = refusalOf(error);
-      if (refusal.reloadSelection && submitted) store.picker.reload(submitted);
+      const refusal = refusalOf(error, submitted);
+      if (refusal.reloadSelection && submitted) {
+        if (submitted !== 'release') store.picker.reload(submitted);
+        else void store.releaseRef.verify(store.projectId() ?? undefined);
+      }
       const draft = store.draft();
       patchState(store, {
         // A refused selection is explained under the scope that was sent, not one picked since.
-        draft:
-          refusal.fields.selected_ids && submitted ? { ...draft, scopeKind: submitted } : draft,
+        draft: refusal.fields.selected_ids && submitted ? withScope(draft, submitted) : draft,
         failure: refusal.failure,
         serverErrors: refusal.fields,
         refusals: store.refusals() + (refusal.failure ? 0 : 1),
@@ -179,11 +201,21 @@ export const ReportBuilderStore = signalStore(
         return store.serverErrors()[field] ?? store.clientErrors()[field] ?? null;
       },
       setScope(scopeKind: ReportDraft['scopeKind']): void {
-        patchState(store, { serverErrors: without(store.serverErrors(), 'selected_ids') });
-        edit('scope_kind', { scopeKind });
+        patchState(store, {
+          draft: withScope(store.draft(), scopeKind),
+          serverErrors: without(store.serverErrors(), 'scope_kind', 'selected_ids', 'sections'),
+        });
       },
       selectionChanged(): void {
         patchState(store, { serverErrors: without(store.serverErrors(), 'selected_ids') });
+      },
+      setReleaseId(releaseId: string): void {
+        store.releaseRef.setReleaseId(releaseId);
+        patchState(store, { serverErrors: without(store.serverErrors(), 'selected_ids') });
+      },
+      checkRelease(): void {
+        const projectId = store.projectId();
+        if (projectId) void store.releaseRef.verify(projectId);
       },
       toggleSection(section: ReportSection, on: boolean): void {
         const rest = store.draft().sections.filter((entry) => entry !== section);

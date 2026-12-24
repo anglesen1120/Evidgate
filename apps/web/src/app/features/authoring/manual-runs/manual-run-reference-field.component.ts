@@ -72,12 +72,14 @@ export class ManualRunReferenceFieldComponent {
   readonly check = input.required<RefCheck>();
   readonly error = input<string | null>(null);
   readonly readOnly = input(false);
+  /** Why a draft release is refused here; the default names binding. */
+  readonly draftWords = input(MANUAL_RUN_REFERENCE_COPY.draft);
   readonly valueChange = output<string>();
   readonly checkRequested = output<void>();
 
   protected readonly copy = MANUAL_RUN_REFERENCE_COPY;
   protected readonly retry = MANUAL_RUN_COPY.retry;
-  protected readonly sentence = computed(() => referenceSentence(this.check()));
+  protected readonly sentence = computed(() => referenceSentence(this.check(), this.draftWords()));
   protected readonly refused = computed(() => {
     const kind = this.check().kind;
     return kind === 'draft' || kind === 'not-found' || kind === 'failed';
