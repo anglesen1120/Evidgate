@@ -98,6 +98,7 @@ public sealed class ReleaseReportScaleTests : IClassFixture<TenancyHostPool>
 
         var small = await StatementCountAsync(world, smallRelease);
         var large = await StatementCountAsync(world, largeRelease);
+        small.ShouldBeGreaterThan(0);
         large.ShouldBe(small);
     }
 

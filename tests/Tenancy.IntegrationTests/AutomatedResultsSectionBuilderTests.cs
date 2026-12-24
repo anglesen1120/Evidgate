@@ -1,9 +1,13 @@
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Xml.Linq;
+using Evidgate.Modules.Authoring.Application.Import.Formats;
 using Evidgate.Modules.Authoring.Application.Reports;
 using Evidgate.Modules.Authoring.Application.Reports.Rendering;
 using Evidgate.Modules.Authoring.Application.Reports.Sections;
 using Shouldly;
+using UglyToad.PdfPig;
 using Xunit;
 
 namespace Tenancy.IntegrationTests;
@@ -21,6 +25,9 @@ public sealed class AutomatedResultsSectionBuilderTests
     private static readonly Guid RequirementLink = ReportSectionFixture.Id(34);
     private static readonly Guid ManualCaseLink = ReportSectionFixture.Id(35);
     private static readonly Guid AutomatedId = ReportSectionFixture.Id(50);
+    private const string HostileKey = "=SUM(1+1)\n+1";
+    private const string HostileLabel = "<b>x</b><script>alert(1)</script>";
+    private const string HostileCaseName = "=cmd|' /C calc'!A0 & <i>inside</i>";
 
     private readonly AutomatedResultsSectionBuilder _builder = new();
 
@@ -183,27 +190,63 @@ public sealed class AutomatedResultsSectionBuilderTests
     [Fact]
     public void Map_HostileComponentKeyLabelAndCaseName_StayPlainTextInTheDocument()
     {
-        const string key = "=SUM(1+1)\n+1";
-        const string label = "<b>x</b><script>alert(1)</script>";
-        const string name = "=cmd|' /C calc'!A0 & <i>inside</i>";
-        var component = Component(key, label, null, RunOne, 1, "FAIL", [], new ReportAutomatedCase(AutomatedId, name, ReportOutcomes.Failed));
+        var section = MapSection(HostileSource());
+
+        section.Blocks.OfType<ReportHeading>().Select(heading => heading.Text).ShouldContain(HostileKey);
+        var keyValues = section.Blocks.OfType<ReportTable>().First();
+        keyValues.Rows.SelectMany(row => row).ShouldContain(HostileLabel);
+        var caseTable = section.Blocks.OfType<ReportTable>().Last();
+        caseTable.Rows.Single().ShouldBe(["Not linked to a current requirement", HostileCaseName, "Failed"]);
+    }
+
+    [Fact]
+    public void Render_HostileComponentAndCaseNames_StayTextInXlsxDocxAndPdf()
+    {
+        var snapshot = ReportSnapshotBuilder.Build(HostileSource(), new ReportSectionRegistry([_builder]), CancellationToken.None);
+        using var json = JsonDocument.Parse(snapshot.CanonicalPayload);
+        var document = ReportDocumentMapper.Map(json.RootElement);
+
+        using var xlsx = new MemoryStream();
+        ReportXlsxRenderer.Render(document, xlsx, CancellationToken.None);
+        using var sheets = new ZipArchive(xlsx, ZipArchiveMode.Read);
+        var parts = sheets.Entries.Where(entry => entry.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal)).Select(LoadXml).ToList();
+        parts.SelectMany(part => part.Descendants()).ShouldNotContain(node => node.Name.LocalName == "f");
+        var cells = parts.SelectMany(part => part.Descendants()).Where(node => node.Name.LocalName == "t")
+            .Select(node => XlsxFormat.Unescape(node.Value)).ToList();
+        cells.ShouldContain("'" + HostileCaseName);
+        cells.ShouldContain(HostileLabel);
+        cells.ShouldNotContain(cell => cell.StartsWith('='));
+
+        using var docx = new MemoryStream();
+        ReportDocxRenderer.Render(document, docx, CancellationToken.None);
+        using var package = new ZipArchive(docx, ZipArchiveMode.Read);
+        var runs = LoadXml(package.GetEntry("word/document.xml").ShouldNotBeNull())
+            .Descendants().Where(node => node.Name.LocalName == "t").Select(node => node.Value).ToList();
+        runs.ShouldContain(HostileCaseName);
+        runs.ShouldContain(HostileLabel);
+
+        using var pdf = new MemoryStream();
+        ReportPdfRenderer.Render(document, pdf, CancellationToken.None);
+        using var read = PdfDocument.Open(pdf.ToArray());
+        var text = string.Join('\n', read.GetPages().Select(page => page.Text));
+        text.ShouldContain("<script>");
+        text.ShouldContain("=cmd|");
+    }
+
+    private static ReportSource HostileSource()
+    {
+        var component = Component(HostileKey, HostileLabel, null, RunOne, 1, "FAIL", [], new ReportAutomatedCase(AutomatedId, HostileCaseName, ReportOutcomes.Failed));
         var source = Source("en", [component]) with
         {
             CaseLinks = [new ReportCaseLink(AutomatedId, ReportSectionFixture.StaleCase)],
         };
-        var snapshot = ReportSnapshotBuilder.Build(
-            source with { Request = source.Request with { Sections = [ReportSectionIds.AutomatedResults] } },
-            new ReportSectionRegistry([_builder]),
-            CancellationToken.None);
+        return source with { Request = source.Request with { Sections = [ReportSectionIds.AutomatedResults] } };
+    }
 
-        using var json = JsonDocument.Parse(snapshot.CanonicalPayload);
-        var section = ReportDocumentMapper.Map(json.RootElement).Sections.Single();
-
-        section.Blocks.OfType<ReportHeading>().Select(heading => heading.Text).ShouldContain(key);
-        var keyValues = section.Blocks.OfType<ReportTable>().First();
-        keyValues.Rows.SelectMany(row => row).ShouldContain(label);
-        var caseTable = section.Blocks.OfType<ReportTable>().Last();
-        caseTable.Rows.Single().ShouldBe(["Not linked to a current requirement", name, "Failed"]);
+    private static XDocument LoadXml(ZipArchiveEntry entry)
+    {
+        using var stream = entry.Open();
+        return XDocument.Load(stream);
     }
 
     [Fact]
