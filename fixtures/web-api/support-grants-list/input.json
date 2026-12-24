@@ -1,0 +1,87 @@
+{
+  "operation_id": "listSupportGrants",
+  "variant": "ok",
+  "status": 200,
+  "body": {
+    "items": [
+      {
+        "id": "018f0000-0000-7000-8000-000000000f01",
+        "org_id": "018f0000-0000-7000-8000-000000000001",
+        "operator_user_id": "018f0000-0000-7000-8000-000000000a01",
+        "scopes": ["project:read"],
+        "project_ids": [
+          "018f0000-0000-7000-8000-000000000011",
+          "018f0000-0000-7000-8000-000000000012"
+        ],
+        "reason": "Investigate why evidence uploads for Storefront web stop at 80 percent.",
+        "state": "requested",
+        "approved_by": null,
+        "approved_at": null,
+        "expires_at": "2026-12-26T08:40:00Z",
+        "revoked_at": null,
+        "created_at": "2026-12-24T08:40:00Z"
+      },
+      {
+        "id": "018f0000-0000-7000-8000-000000000f02",
+        "org_id": "018f0000-0000-7000-8000-000000000001",
+        "operator_user_id": "018f0000-0000-7000-8000-000000000a02",
+        "scopes": ["diagnostics:attach"],
+        "project_ids": ["018f0000-0000-7000-8000-000000000013"],
+        "reason": "Correct the plan after a duplicate invoice.",
+        "state": "requested",
+        "approved_by": null,
+        "approved_at": null,
+        "expires_at": "2026-12-25T07:05:00Z",
+        "revoked_at": null,
+        "created_at": "2026-12-24T07:05:00Z"
+      },
+      {
+        "id": "018f0000-0000-7000-8000-000000000f03",
+        "org_id": "018f0000-0000-7000-8000-000000000001",
+        "operator_user_id": "018f0000-0000-7000-8000-000000000a03",
+        "scopes": ["project:read"],
+        "project_ids": ["018f0000-0000-7000-8000-000000000011"],
+        "reason": "Reproduce a flaky run status reported by the release team.",
+        "state": "approved",
+        "approved_by": "018f0000-0000-7000-8000-0000000000b1",
+        "approved_at": "2026-12-24T06:10:00Z",
+        "expires_at": "2026-12-24T18:00:00Z",
+        "revoked_at": null,
+        "created_at": "2026-12-24T06:00:00Z"
+      },
+      {
+        "id": "018f0000-0000-7000-8000-000000000f04",
+        "org_id": "018f0000-0000-7000-8000-000000000001",
+        "operator_user_id": "018f0000-0000-7000-8000-000000000a04",
+        "scopes": ["project:read"],
+        "project_ids": ["018f0000-0000-7000-8000-000000000012"],
+        "reason": "Review a failed import of the Checkout API suite.",
+        "state": "revoked",
+        "approved_by": "018f0000-0000-7000-8000-0000000000b1",
+        "approved_at": "2026-12-23T10:05:00Z",
+        "expires_at": "2026-12-24T10:00:00Z",
+        "revoked_at": "2026-12-23T11:00:00Z",
+        "created_at": "2026-12-23T10:00:00Z"
+      },
+      {
+        "id": "018f0000-0000-7000-8000-000000000f05",
+        "org_id": "018f0000-0000-7000-8000-000000000001",
+        "operator_user_id": "018f0000-0000-7000-8000-000000000a05",
+        "scopes": ["billing:write"],
+        "project_ids": ["018f0000-0000-7000-8000-000000000011"],
+        "reason": "Apply the agreed plan change.",
+        "state": "expired",
+        "approved_by": "018f0000-0000-7000-8000-0000000000b1",
+        "approved_at": "2026-12-21T09:30:00Z",
+        "expires_at": "2026-12-22T09:00:00Z",
+        "revoked_at": null,
+        "created_at": "2026-12-21T09:00:00Z"
+      }
+    ],
+    "next_cursor": "support-grants-next"
+  },
+  "headers": {
+    "X-Request-Id": "018f4350-0000-7000-8000-000000000701"
+  },
+  "latency_ms": 0
+}

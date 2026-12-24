@@ -76,6 +76,7 @@ import { API_BASE_PATH } from '../http/api-origin';
 import { GENERATION_ROUTES } from './fixture-generation-routes';
 import { ROLE_PROFILE_ROUTES } from './fixture-role-profile-routes';
 import { TRACKER_ROUTES } from './fixture-tracker-routes';
+import { SUPPORT_ROUTES } from './fixture-support-routes';
 
 /** The HTTP methods an operation of `contracts/openapi.yaml` is served with here. */
 export type FixtureHttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -375,6 +376,7 @@ export const FIXTURE_ROUTES: readonly FixtureRoute[] = [
   ...ROLE_PROFILE_ROUTES,
   // The tracker-connection scenario (Jira Cloud / Linear); rows live in their own module.
   ...TRACKER_ROUTES,
+  ...SUPPORT_ROUTES,
 ];
 
 const API_PREFIX = `${API_BASE_PATH}/`;

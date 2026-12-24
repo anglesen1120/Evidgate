@@ -1,0 +1,17 @@
+{
+  "operation_id": "revokeSupportGrant",
+  "variant": "already_revoked",
+  "status": 409,
+  "body": {
+    "error": {
+      "code": "grant_already_revoked",
+      "message": "The grant was revoked earlier.",
+      "request_id": "018f4350-0000-7000-8000-000000000722",
+      "retryable": false
+    }
+  },
+  "headers": {
+    "X-Request-Id": "018f4350-0000-7000-8000-000000000722"
+  },
+  "latency_ms": 0
+}

@@ -14,6 +14,16 @@ import type { FixtureEntry } from './fixture-catalog-entries';
 export const SETTINGS_RETENTION_WRITE_VARIANT = 'settings-retention-write';
 export const SETTINGS_API_TOKENS_READ_VARIANT = 'settings-api-tokens-read';
 export const SETTINGS_API_TOKENS_WRITE_VARIANT = 'settings-api-tokens-write';
+export const SETTINGS_SUPPORT_READ_VARIANT = 'settings-support-access-read';
+export const SETTINGS_SUPPORT_APPROVE_VARIANT = 'settings-support-access-approve';
+
+/** Review grants per variant, taken from the permission catalogue so they cannot drift from it. */
+const CATALOGUE_CODES: Readonly<Record<string, readonly string[]>> = {
+  [SETTINGS_API_TOKENS_READ_VARIANT]: ['api_token:read', 'run:read'],
+  [SETTINGS_API_TOKENS_WRITE_VARIANT]: ['api_token:read', 'run:read', 'api_token:write'],
+  [SETTINGS_SUPPORT_READ_VARIANT]: ['support:read'],
+  [SETTINGS_SUPPORT_APPROVE_VARIANT]: ['support:read', 'support:approve'],
+};
 
 const PROJECT_WRITE_ROW: PermissionRow = {
   code: 'project:write',
@@ -42,12 +52,7 @@ function adminPage(): { items: readonly PermissionRow[]; next_cursor: unknown } 
   return { items: body['items'] as readonly PermissionRow[], next_cursor: body['next_cursor'] };
 }
 
-/** API token review grants, copied from the permission catalogue so they cannot drift from it. */
-function apiTokenRows(variant: string): readonly PermissionRow[] {
-  if (variant !== SETTINGS_API_TOKENS_READ_VARIANT && variant !== SETTINGS_API_TOKENS_WRITE_VARIANT)
-    return [];
-  const codes = ['api_token:read', 'run:read'];
-  if (variant === SETTINGS_API_TOKENS_WRITE_VARIANT) codes.push('api_token:write');
+function catalogueRows(codes: readonly string[]): readonly PermissionRow[] {
   return codes.map((code) => {
     const row = permissionsCatalogue.permissions.find((entry) => entry.code === code);
     if (!row) throw new Error(`The permission catalogue lost ${code}`);
@@ -60,18 +65,10 @@ function apiTokenRows(variant: string): readonly PermissionRow[] {
  * the toggle must surface as `fixture_not_found` or the corpus page, never as a merged grant set.
  */
 export function findSettingsRetentionWriteFixture(variant: string): FixtureEntry | undefined {
-  if (
-    ![
-      SETTINGS_RETENTION_WRITE_VARIANT,
-      SETTINGS_API_TOKENS_READ_VARIANT,
-      SETTINGS_API_TOKENS_WRITE_VARIANT,
-    ].includes(variant)
-  ) {
-    return undefined;
-  }
+  const codes = Object.hasOwn(CATALOGUE_CODES, variant) ? CATALOGUE_CODES[variant] : undefined;
+  if (variant !== SETTINGS_RETENTION_WRITE_VARIANT && codes === undefined) return undefined;
   const admin = adminPage();
-  const extra =
-    variant === SETTINGS_RETENTION_WRITE_VARIANT ? [PROJECT_WRITE_ROW] : apiTokenRows(variant);
+  const extra = codes === undefined ? [PROJECT_WRITE_ROW] : catalogueRows(codes);
   const items = [...admin.items, ...extra].sort((left, right) =>
     left['code'] < right['code'] ? -1 : left['code'] > right['code'] ? 1 : 0,
   );

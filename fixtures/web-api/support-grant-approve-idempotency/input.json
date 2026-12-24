@@ -1,0 +1,17 @@
+{
+  "operation_id": "approveSupportGrant",
+  "variant": "idempotency",
+  "status": 409,
+  "body": {
+    "error": {
+      "code": "idempotency_conflict",
+      "message": "The key belongs to another request.",
+      "request_id": "018f4350-0000-7000-8000-000000000715",
+      "retryable": false
+    }
+  },
+  "headers": {
+    "X-Request-Id": "018f4350-0000-7000-8000-000000000715"
+  },
+  "latency_ms": 0
+}

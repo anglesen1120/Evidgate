@@ -28,6 +28,7 @@ import { isPhaseActive } from '../nav/product-phase';
 import { NavComponent } from './nav.component';
 import { ScopeSwitcherComponent } from './scope-switcher.component';
 import { QuotaBadgeComponent } from './quota-badge.component';
+import { SupportAccessBannerComponent } from './support-access-banner.component';
 import { ShellIconComponent } from './shell-icon.component';
 import { ThemeService } from '../../shared/theme/theme.service';
 import { trackTopbarHeight } from './topbar-height';
@@ -42,6 +43,7 @@ import { localeBundlePath } from '../../shared/i18n/locale-bundle-path';
     ScopeSwitcherComponent,
     ShellIconComponent,
     QuotaBadgeComponent,
+    SupportAccessBannerComponent,
     HlmButton,
     ShellAccountComponent,
     ShellBreadcrumbsComponent,

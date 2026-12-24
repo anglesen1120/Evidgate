@@ -162,6 +162,28 @@ export function devRoutes(): Routes {
         },
       ],
     },
+    // The real G2 Support access tab, whose product route does not match in this phase.
+    {
+      path: 'dev/settings-support-access',
+      component: ShellComponent,
+      children: [
+        {
+          path: 'orgs/:orgId',
+          canMatch: [
+            authGuard,
+            orgScopeGuard,
+            permissionGuard('organization:read'),
+            permissionGuard('support:read'),
+          ],
+          data: { pageHeadingLevel: 1 },
+          loadComponent: () =>
+            // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only replacement mounts the real G2 page without changing its product phase.
+            import('../../features/settings/support-access/support-access.page').then(
+              (module) => module.SupportAccessPage,
+            ),
+        },
+      ],
+    },
     {
       path: 'dev/run-list',
       component: ShellComponent,
