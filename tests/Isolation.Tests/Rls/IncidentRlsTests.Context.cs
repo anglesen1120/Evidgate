@@ -74,8 +74,17 @@ public sealed partial class IncidentRlsTests
         await seed.SetAsync("evidgate.org_id", other.ToString("D", CultureInfo.InvariantCulture));
         var factory = await FactoryAsync(seed);
         var artifact = (await factory.CreateAsync("public.artifact", other, Token)).Values["id"];
-        var suite = (await factory.CreateAsync("public.suite_revision", other, Token)).Values["id"];
-        var environment = (await factory.CreateAsync("public.environment_revision", other, Token)).Values["id"];
+        // The artifact's run already pins a suite and an environment revision of the other org.
+        const string pinned = """
+            select r.{0} from public.run r
+              join public.artifact a on a.org_id = r.org_id and a.run_id = r.id
+             where a.id = @artifact
+            """;
+        var suite = await seed.ScalarAsync<Guid>(string.Format(CultureInfo.InvariantCulture, pinned, "suite_revision_id"), ("artifact", artifact));
+        var environment = await seed.ScalarAsync<Guid>(
+            string.Format(CultureInfo.InvariantCulture, pinned, "environment_revision_id"), ("artifact", artifact));
+        suite.ShouldNotBe(Guid.Empty);
+        environment.ShouldNotBe(Guid.Empty);
         await seed.CommitAsync();
 
         await using var app = await TenantScope.BeginAsync(Fixture.AppConnectionString, org);
