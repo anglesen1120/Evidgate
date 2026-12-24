@@ -99,25 +99,13 @@ for (const locale of LOCALES) {
     await expect(page.locator(`${SUMMARY} [data-policy-reads-error]`)).toContainText(
       'rate_limited',
     );
-    // The fixture answers 429 with `Retry-After: 30`, so the control is on screen, focusable and
-    // inert: an early press must spend itself, not fire a second read.
+    // The fixture answers 429 with `Retry-After: 30`: the control is on screen but natively
+    // disabled, and the sentence that says why is its description. An early press fires nothing.
     const retry = page.locator(READS_RETRY);
-    await expect(retry).toHaveAttribute('aria-disabled', 'true');
-    await expect(retry).not.toHaveAttribute('disabled', '');
+    await expect(retry).toBeDisabled();
+    await expect(retry).toHaveAttribute('aria-describedby', 'policy-reads-waiting');
     await expect(page.locator(`${SUMMARY} [data-policy-reads-waiting]`)).toHaveText(/\S/);
-
-    await retry.focus();
-    await retry.press('Enter');
-    await expect(retry).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.locator(ACTIVATION)).toHaveAttribute('data-policy-activation-state', 'error');
-    // A press that could not run must not hand the focus back to `body`.
-    expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('BODY');
-    expect(
-      await page.evaluate(() => {
-        const active = document.activeElement;
-        return active instanceof HTMLElement && active.hasAttribute('data-policy-reads-retry');
-      }),
-    ).toBe(true);
+    await expect(page.locator(`${SUMMARY} [data-request-id]`)).toBeAttached();
   });
 
   // The head read's own absence, with the list still served: the two reads are independent.

@@ -4,14 +4,14 @@
 >
   <header
     [attr.aria-busy]="quota.projectPaging() || quota.loadState() === 'loading'"
-    class="flex min-w-0 items-start gap-3"
+    class="flex min-w-0 flex-wrap items-start gap-3"
   >
     <span
       class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
     >
       <app-shell-icon [name]="'grid'" class="size-6" />
     </span>
-    <div class="grid min-w-0 gap-1">
+    <div class="grid min-w-0 flex-1 basis-56 gap-1">
       @if (ownsPageHeading) {
         <h1 hlmCardTitle [size]="pageSize" id="quota-title">
           {{ copy.title }}
@@ -30,6 +30,20 @@
         }
       </p>
     </div>
+    @if (quota.loadState() !== 'idle') {
+      <button
+        hlmBtn
+        [variant]="'outline'"
+        type="button"
+        class="min-h-(--eg-control-touch) whitespace-normal"
+        data-quota-refresh
+        [attr.aria-disabled]="quota.projectPaging()"
+        [attr.aria-busy]="quota.projectPaging()"
+        (click)="refresh()"
+      >
+        {{ copy.refresh }}
+      </button>
+    }
   </header>
   @if (quota.loadState() === 'loading' || quota.loadState() === 'idle') {
     <app-loading-pattern [label]="copy.loading" [layout]="'table'" [busy]="true" [bare]="true" />
@@ -44,86 +58,50 @@
     @if (summary.metrics.length === 0) {
       <app-inline-feedback data-quota-empty [title]="copy.empty" />
     }
-    <div
-      class="grid min-w-0 gap-3 @sm:grid-cols-2 @4xl:grid-cols-[repeat(var(--quota-columns),minmax(0,1fr))]"
-      [class]="summary.metrics.length === 3 ? '@2xl:grid-cols-3' : ''"
-      [style.--quota-columns]="summary.metrics.length > 3 ? 4 : summary.metrics.length || 1"
-    >
-      @for (metric of summary.metrics; track metric.metric; let index = $index) {
-        <section
-          hlmCard
-          class="min-w-0 content-start gap-3 rounded-xl p-(--eg-space-5) md:p-(--eg-space-6)"
+    @for (metric of summary.metrics; track metric.metric) {
+      <ng-template #metricValue>
+        <span
+          class="grid min-w-0 justify-items-start gap-1"
           [attr.data-quota-metric]="metric.metric"
-          [attr.aria-labelledby]="'quota-metric-' + index"
         >
-          <h3
-            class="m-0 flex items-center gap-2 text-sm font-semibold"
-            [id]="'quota-metric-' + index"
-            [attr.aria-level]="subsectionLevel"
+          <!-- A long figure or "Unavailable" does not fit a half-width cell at the large size. -->
+          <span
+            class="font-(family-name:--eg-font-display) text-lg font-bold tabular-nums @sm:text-2xl"
           >
-            <span
-              class="grid size-7 shrink-0 place-items-center rounded-lg"
-              [class]="
-                index === 0
-                  ? 'bg-(--eg-accent-soft) text-(--eg-accent)'
-                  : 'bg-muted text-muted-foreground'
-              "
-            >
-              <app-shell-icon [name]="metricIcon(metric.metric)" class="size-4" />
+            <span class="sr-only">{{ copy.used }}:</span>
+            <span data-quota-used>
+              @if (metric.used === null) {
+                {{ copy.unavailable }}
+              } @else {
+                <app-number-value [value]="metric.used" />
+              }
             </span>
-            {{ metricLabel(metric.metric) }}
-          </h3>
-          <dl class="m-0 grid min-w-0 gap-1">
-            <div class="flex flex-wrap items-baseline gap-x-2">
-              <dt class="sr-only">{{ copy.used }}</dt>
-              <dd
-                class="m-0 font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums"
-                data-quota-used
-              >
-                @if (metric.used === null) {
-                  {{ copy.unavailable }}
-                } @else {
-                  <app-number-value [value]="metric.used" />
-                }
-              </dd>
-            </div>
-            <div class="flex flex-wrap items-baseline gap-x-1 text-sm text-muted-foreground">
-              <dt>{{ copy.limit }}:</dt>
-              <dd class="m-0 tabular-nums" data-quota-limit>
-                @if (metric.limit === null) {
-                  {{ copy.unavailable }}
-                } @else {
-                  <app-number-value [value]="metric.limit" />
-                }
-              </dd>
-            </div>
-          </dl>
-          @if (
-            metric.used !== null && metric.used >= 0 && metric.limit !== null && metric.limit > 0
-          ) {
-            <div
-              aria-hidden="true"
-              data-quota-meter
-              class="h-1.5 overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                class="h-full max-w-full rounded-full bg-(--eg-accent)"
-                [style.width.%]="(metric.used / metric.limit) * 100"
-              ></div>
-            </div>
-          }
+          </span>
+          <span class="text-sm text-muted-foreground">
+            {{ copy.limit }}:
+            <span class="tabular-nums" data-quota-limit>
+              @if (metric.limit === null) {
+                {{ copy.unavailable }}
+              } @else {
+                <app-number-value [value]="metric.limit" />
+              }
+            </span>
+          </span>
           @if (metric.used === null) {
-            <p data-quota-reason class="m-0 text-xs text-muted-foreground">
+            <span data-quota-reason class="text-xs text-muted-foreground">
               {{ copy.notMeasured }}
-            </p>
+            </span>
           } @else if (metric.blocked_at) {
             <app-status-pill [tone]="dangerTone" [label]="copy.blocked" />
           } @else if (metric.warned_at) {
             <app-status-pill [tone]="warningTone" [label]="copy.warned" />
           }
-        </section>
-      }
-    </div>
+        </span>
+      </ng-template>
+    }
+    @if (summary.metrics.length > 0) {
+      <app-settings-page-counts [metrics]="counts()" />
+    }
   } @else {
     <app-inline-feedback
       data-quota-unavailable
@@ -131,7 +109,9 @@
       [title]="copy.failed"
       [actionLabel]="copy.retry"
       (action)="quota.reload()"
-    />
+    >
+      <app-error-reference [error]="quota.readError()" />
+    </app-inline-feedback>
   }
   <div class="grid min-w-0 gap-4">
     @if (quota.loadState() === 'ready' && quota.usageSummary(); as summary) {
@@ -155,17 +135,16 @@
           <ng-template #projectAction let-row>
             <button
               appRowAction
-              #trigger
               [label]="copy.view + ' · ' + metricLabel(metric.metric) + ' · ' + row.project_id"
               type="button"
               data-quota-view
+              [attr.data-view-record]="'quota'"
+              [attr.data-record-id]="recordId(metric.metric, row)"
               [attr.aria-haspopup]="'dialog'"
               [attr.aria-label]="
                 copy.view + ' · ' + metricLabel(metric.metric) + ' · ' + row.project_id
               "
-              (click)="
-                inspected.set({ row, metric: metric.metric, trigger: trigger.nativeElement })
-              "
+              (click)="openProject(metric.metric, row)"
             ></button>
           </ng-template>
           <app-data-table
@@ -180,16 +159,19 @@
           />
         </section>
       }
-      <app-data-table-pager
-        [page]="quota.projectPage()"
-        [pageSize]="quota.projectPageSize()"
-        [count]="projectCount()"
-        [hasNext]="quota.hasNextProjectPage()"
-        [busy]="quota.projectPaging()"
-        (previous)="quota.previousProjectPage()"
-        (next)="quota.nextProjectPage()"
-        (pageSizeChange)="quota.setProjectPageSize($event)"
-      />
+      @if (projectMetrics()?.length || quota.projectPage() > 1 || quota.hasNextProjectPage()) {
+        <app-data-table-pager
+          class="px-4"
+          [page]="quota.projectPage()"
+          [pageSize]="quota.projectPageSize()"
+          [count]="projectCount()"
+          [hasNext]="quota.hasNextProjectPage()"
+          [busy]="quota.projectPaging()"
+          (previous)="quota.previousProjectPage()"
+          (next)="quota.nextProjectPage()"
+          (pageSizeChange)="quota.setProjectPageSize($event)"
+        />
+      }
       @if (quota.projectPagingError()) {
         <app-inline-feedback
           data-quota-page-error
@@ -197,7 +179,9 @@
           [title]="copy.pageFailed"
           [actionLabel]="copy.retryPage"
           (action)="quota.retryProjectPage()"
-        />
+        >
+          <app-error-reference [error]="quota.readError()" />
+        </app-inline-feedback>
       }
       @if (summary.metrics.length) {
         <section hlmCard class="min-w-0 gap-0 rounded-xl p-0" aria-labelledby="quota-state-title">
@@ -228,7 +212,9 @@
                 <tr hlmTr>
                   <th hlmTh scope="col">{{ copy.metric }}</th>
                   <th hlmTh scope="col">{{ copy.recordedState }}</th>
-                  <th hlmTh scope="col" class="text-end">{{ copy.actions }}</th>
+                  <th hlmTh scope="col" class="w-px whitespace-nowrap text-end">
+                    {{ copy.actions }}
+                  </th>
                 </tr>
               </thead>
               <tbody hlmTBody>
@@ -240,7 +226,10 @@
                         metric.metric
                       }}</code>
                     </th>
-                    <td hlmTd>
+                    <td
+                      hlmTd
+                      class="[&_.status-pill]:h-auto [&_.status-pill_span]:whitespace-normal"
+                    >
                       @if (metric.used === null && !metric.blocked_at && !metric.warned_at) {
                         <app-status-pill [tone]="'neutral'" [label]="copy.unavailable" />
                       } @else {
@@ -253,19 +242,14 @@
                     <td hlmTd class="text-end">
                       <button
                         appRowAction
-                        #trigger
                         [label]="copy.view + ' · ' + metricLabel(metric.metric)"
                         type="button"
                         [attr.aria-haspopup]="'dialog'"
                         data-quota-view
+                        [attr.data-view-record]="'quota'"
+                        [attr.data-record-id]="recordId(metric.metric, metric)"
                         [attr.aria-label]="copy.view + ' · ' + metricLabel(metric.metric)"
-                        (click)="
-                          inspected.set({
-                            row: metric,
-                            metric: metric.metric,
-                            trigger: trigger.nativeElement,
-                          })
-                        "
+                        (click)="openMetric(metric)"
                       ></button>
                     </td>
                   </tr>
@@ -308,72 +292,80 @@
     </section>
   </div>
 </section>
-@if (inspected(); as selection) {
-  @let row = selection.row;
+@if (recordView.state(); as state) {
   <hlm-dialog
     [state]="'open'"
-    [restoreFocus]="selection.trigger"
+    [restoreFocus]="false"
     [autoFocus]="'first-heading'"
-    (closed)="inspected.set(null)"
+    (closed)="recordView.close()"
   >
     <hlm-dialog-content *hlmDialogPortal [size]="'md'" data-quota-dialog>
-      <header hlmDialogHeader>
-        <h2 hlmDialogTitle>{{ copy.counter }}</h2>
-        <p hlmDialogDescription>{{ metricLabel(selection.metric) }}</p>
-      </header>
-      <dl class="hlm-field-grid [&_dt]:text-xs">
-        @if (row.scope === 'project') {
-          <div class="hlm-field-wide">
-            <dt>{{ copy.project }}</dt>
-            <dd>
-              <app-copyable-identifier
-                [value]="row.project_id"
-                [label]="copy.project"
-                [truncate]="false"
-              />
+      @if (state.kind === 'record') {
+        @let entry = state.record;
+        @let row = entry.row;
+        <header hlmDialogHeader>
+          <h2 hlmDialogTitle>{{ copy.counter }}</h2>
+          <p hlmDialogDescription>{{ metricLabel(entry.metric) }}</p>
+        </header>
+        <dl class="hlm-field-grid [&_dt]:text-xs">
+          @if (row.scope === 'project') {
+            <div class="hlm-field-wide">
+              <dt>{{ copy.project }}</dt>
+              <dd>
+                <app-copyable-identifier
+                  [value]="row.project_id"
+                  [label]="copy.project"
+                  [truncate]="false"
+                />
+              </dd>
+            </div>
+          }
+          <div>
+            <dt>{{ copy.used }}</dt>
+            <dd data-quota-detail-used>
+              @if (row.used !== null) {
+                <app-number-value [value]="row.used" />
+              } @else {
+                {{ copy.unavailable }}
+              }
             </dd>
           </div>
-        }
-        <div>
-          <dt>{{ copy.used }}</dt>
-          <dd data-quota-detail-used>
-            @if (row.used !== null) {
-              <app-number-value [value]="row.used" />
-            } @else {
-              {{ copy.unavailable }}
-            }
-          </dd>
-        </div>
-        <div>
-          <dt>{{ copy.limit }}</dt>
-          <dd data-quota-detail-limit>
-            @if (row.limit !== null) {
-              <app-number-value [value]="row.limit" />
-            } @else {
-              {{ copy.unavailable }}
-            }
-          </dd>
-        </div>
-        <div>
-          <dt>{{ copy.recordedState }}</dt>
-          <dd>
-            @if (row.used === null && !row.warned_at && !row.blocked_at) {
-              {{ copy.unavailable }}
-            } @else {
-              <ng-container
-                [ngTemplateOutlet]="stateCell"
-                [ngTemplateOutletContext]="{ $implicit: row }"
-              />
-            }
-          </dd>
-        </div>
-        @if (row.retry_after_seconds !== null) {
           <div>
-            <dt>{{ copy.retryAfter }}</dt>
-            <dd><app-number-value [value]="row.retry_after_seconds" /></dd>
+            <dt>{{ copy.limit }}</dt>
+            <dd data-quota-detail-limit>
+              @if (row.limit !== null) {
+                <app-number-value [value]="row.limit" />
+              } @else {
+                {{ copy.unavailable }}
+              }
+            </dd>
           </div>
-        }
-      </dl>
+          <div>
+            <dt>{{ copy.recordedState }}</dt>
+            <dd>
+              @if (row.used === null && !row.warned_at && !row.blocked_at) {
+                {{ copy.unavailable }}
+              } @else {
+                <ng-container
+                  [ngTemplateOutlet]="stateCell"
+                  [ngTemplateOutletContext]="{ $implicit: row }"
+                />
+              }
+            </dd>
+          </div>
+          @if (row.retry_after_seconds !== null) {
+            <div>
+              <dt>{{ copy.retryAfter }}</dt>
+              <dd><app-number-value [value]="row.retry_after_seconds" /></dd>
+            </div>
+          }
+        </dl>
+      } @else {
+        <header hlmDialogHeader>
+          <h2 hlmDialogTitle>{{ recordCopy.goneTitle }}</h2>
+          <p hlmDialogDescription>{{ recordCopy.gone }}</p>
+        </header>
+      }
     </hlm-dialog-content>
   </hlm-dialog>
 }
@@ -381,7 +373,7 @@
   <span data-quota-project-used><app-number-value [value]="row.used" /></span>
 </ng-template>
 <ng-template #limitCell let-row>
-  <span data-quota-project-limit>
+  <span class="whitespace-nowrap" data-quota-project-limit>
     @if (row.limit === null) {
       {{ copy.unavailable }}
     } @else {

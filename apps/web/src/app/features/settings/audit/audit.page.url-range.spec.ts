@@ -24,7 +24,10 @@ describe('AuditPage URL date range', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: AuditDataService, useValue: { list } },
-        { provide: SessionStore, useValue: { currentOrg: org } },
+        {
+          provide: SessionStore,
+          useValue: { projects: () => [], has: () => false, currentOrg: org },
+        },
         { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
         {
           provide: ActivatedRoute,

@@ -71,21 +71,50 @@ describe('RevisionDetailComponent', () => {
     );
   });
 
-  it('groups all supplied critical and quarantine identifiers without inventing lifecycle data', async () => {
+  it('lists all supplied critical and quarantine identifiers without inventing lifecycle data', async () => {
     const { fixture, root } = await render();
-    const tables = fixture.debugElement
-      .queryAll(By.directive(DataTableComponent))
-      .map(
-        (element) =>
-          element.componentInstance as DataTableComponent<{ index: number; value: string }>,
+    const listed = (group: string) =>
+      [...root.querySelectorAll(`[data-policy-reference-group="${group}"] li`)].map((item) =>
+        item.textContent?.trim(),
       );
-    expect(tables).toHaveLength(2);
-    expect(tables[0]?.rows()).toEqual([{ index: 0, value: 'critical-id' }]);
-    expect(tables[1]?.rows()).toEqual([{ index: 0, value: 'quarantine-id' }]);
+    expect(listed('critical_cases')).toEqual(['critical-id']);
+    expect(listed('quarantine_ids')).toEqual(['quarantine-id']);
+    expect(fixture.debugElement.query(By.directive(DataTableComponent))).toBeNull();
     expect(root.textContent).toContain(
       'Names, quarantine lifecycle, reasons and expiry are not supplied',
     );
     expect(root.textContent).not.toContain('Expires in');
+  });
+
+  it('shows values alone in values mode, without the recorded metadata', async () => {
+    const { fixture, root } = await render();
+    fixture.componentRef.setInput('mode', 'values');
+    await fixture.whenStable();
+    expect(root.querySelector('[data-policy-selected-metadata]')).toBeNull();
+    expect(root.querySelector('h3')?.textContent).toContain('Policy values');
+    expect(root.querySelector('[data-policy-field="flaky_budget"]')).not.toBeNull();
+    expect(
+      root.querySelector('[data-policy-reference-group="critical_cases"]')?.textContent,
+    ).toContain('critical-id');
+    expect(root.textContent).not.toContain(revision.hash);
+  });
+
+  it('writes scalar lists inline and keeps nested values behind a disclosure', async () => {
+    loadBody.mockResolvedValue({
+      ...revision,
+      // A later schema may add keys this client has no type for.
+      body: {
+        required_suites: ['a', 'b'],
+        future_empty: [],
+        future_map: { retries: 3 },
+      } as PolicyRevisionDto['body'],
+    });
+    const { root } = await render();
+    const value = (key: string) => root.querySelector(`[data-policy-field="${key}"] dd`);
+    expect(value('required_suites')?.textContent?.trim()).toBe('a, b');
+    expect(value('future_empty')?.textContent?.trim()).toBe('None');
+    expect(value('future_map')?.querySelector('details summary')?.textContent).toContain('JSON');
+    expect(value('future_map')?.querySelector('pre')?.textContent).toContain('"retries": 3');
   });
 
   it('distinguishes empty references and escapes supplied reference identifiers', async () => {

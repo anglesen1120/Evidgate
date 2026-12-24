@@ -64,10 +64,22 @@ function sentQuery(
   query: AuditListQuery,
   cursor: string | undefined,
 ): NonNullable<ListAuditData['query']> {
-  const { actor_type: actorType, action, object_type: objectType, from, to, limit } = query;
+  const {
+    actor_type: actorType,
+    action,
+    object_type: objectType,
+    project_id: projectId,
+    from,
+    to,
+    limit,
+  } = query;
   const sent: NonNullable<ListAuditData['query']> = {};
   if (actorType !== undefined) {
     sent.actor_type = actorType;
+  }
+  // An empty `project_id=` is a 422, so "every project" travels as no parameter at all.
+  if (projectId !== undefined && projectId !== '') {
+    sent.project_id = projectId;
   }
   if (action !== undefined && action !== '') {
     sent.action = action;

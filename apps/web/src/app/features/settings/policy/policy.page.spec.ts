@@ -74,8 +74,10 @@ describe('PolicyPage', () => {
   it('keeps compact authored tab labels with complete accessible names and unbroken targets', async () => {
     const { fixture, root } = await render();
     const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
-    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Compare', 'Activation']);
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Values', 'Compare', 'Activation']);
+    expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
     expect(tabs.map((tab) => tab.getAttribute('aria-label') ?? tab.textContent?.trim())).toEqual([
+      'Values',
       'Compare revisions',
       'Activation',
     ]);
@@ -84,11 +86,39 @@ describe('PolicyPage', () => {
       expect(tab.classList.contains('min-w-max')).toBe(true);
       expect(tab.classList.contains('flex-auto')).toBe(true);
     }
-    const compareTab = tabs[0];
+    const compareTab = tabs[1];
     if (!compareTab) throw new Error('Expected the policy comparison tab');
     compareTab.click();
     await fixture.whenStable();
     expect(compareTab.getAttribute('aria-selected')).toBe('true');
+  });
+  it('says why publishing cannot act instead of offering a control that does nothing', async () => {
+    store.phase.set('loading');
+    const { fixture, root } = await render();
+    const button = () => root.querySelector<HTMLButtonElement>('[data-policy-publish-open]');
+    const reason = () => root.querySelector('[data-policy-publish-blocked]');
+    expect(button()?.disabled).toBe(true);
+    expect(button()?.getAttribute('aria-describedby')).toBe(reason()?.id);
+    expect(reason()?.textContent).toContain('after the revisions load');
+    store.phase.set('error');
+    await fixture.whenStable();
+    expect(reason()?.textContent).toContain('could not be read');
+    store.phase.set('ready');
+    await fixture.whenStable();
+    expect(button()?.disabled).toBe(false);
+    expect(button()?.getAttribute('aria-describedby')).toBeNull();
+    expect(reason()).toBeNull();
+  });
+  it('words the activation note by the mode that is actually in force', async () => {
+    const { fixture, root } = await render();
+    const tab = root.querySelectorAll<HTMLButtonElement>('[role="tab"]')[2];
+    tab?.click();
+    await fixture.whenStable();
+    const note = () => root.querySelector('[data-policy-activation-note]')?.textContent?.trim();
+    expect(note()).toContain('Advisory mode');
+    store.reads.activation.set({ phase: 'empty', value: null, error: null });
+    await fixture.whenStable();
+    expect(note()).toBe('Publishing never rewrites prior decisions.');
   });
   it.each([true, false])(
     'bounds the UUID lookup by expected content while retaining the full value with write grant %s',
@@ -142,6 +172,31 @@ describe('PolicyPage', () => {
     expect(await harness.head()).not.toBeNull();
     store.reads.head.set({ phase: 'empty', value: null, error: null });
     expect(await harness.head()).toBeNull();
+  });
+
+  it('keeps both activation cards as Unavailable when the activation read fails', async () => {
+    store.reads.activation.set({
+      phase: 'error',
+      value: null,
+      error: {
+        kind: 'unavailable',
+        status: 503,
+        code: 'service_unavailable',
+        message: 'a dependency is busy',
+        requestId: null,
+        retryable: true,
+        details: [],
+        retryAfterSeconds: null,
+      },
+    });
+    const { fixture } = await render();
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(
+      fixture,
+      PolicyOverviewHarness,
+    );
+    expect(await (await harness.active())?.text()).toBe('Unavailable');
+    expect(await (await harness.mode())?.text()).toBe('Unavailable');
+    expect(await harness.head()).not.toBeNull();
   });
 
   it('shows the no-activation state without hiding the revisions', async () => {
@@ -277,6 +332,8 @@ describe('PolicyPage', () => {
       await fixture.whenStable();
       const body = document.querySelector<HTMLTextAreaElement>('#policy-publish-body');
       expect(body?.value).toBe(JSON.stringify(revision.body, null, 2));
+      document.querySelector<HTMLElement>('#policy-publish-consent')?.click();
+      await fixture.whenStable();
       document.querySelector<HTMLButtonElement>('[data-policy-publish-submit]')?.click();
       await fixture.whenStable();
       const status = root.querySelector('[data-policy-published]');
@@ -310,7 +367,7 @@ describe('PolicyPage', () => {
       expect(store.publish).not.toHaveBeenCalled();
     },
   );
-  it('requests one next page and keeps View/detail on the selected history page', async () => {
+  it('requests one next page and keeps the dialog open with gone copy when the selected row leaves the page', async () => {
     store.hasMore.set(true);
     const { fixture } = await render();
     const harness = await TestbedHarnessEnvironment.harnessForFixture(
@@ -323,7 +380,11 @@ describe('PolicyPage', () => {
     await (await harness.viewRevision()).click();
     store.revisions.set([{ ...revision, id: 'later', revision_no: 3 }]);
     expect(await (await harness.comparison()).text()).toContain('Revision 2');
-    expect(await (await harness.viewDialog()).text()).toContain(revision.id);
+    const dialogText = await (await harness.viewDialog()).text();
+    expect(dialogText).toContain('Record no longer available');
+    expect(dialogText).toContain('This record is no longer in the list.');
+    expect(dialogText).not.toContain(revision.id);
+    expect(dialogText).not.toContain('later');
     expect(store.page()).toBe(2);
     expect(store.open).not.toHaveBeenCalled();
     expect(store.reload).not.toHaveBeenCalled();

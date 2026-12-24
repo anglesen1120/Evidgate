@@ -16452,6 +16452,15 @@ components:
           type: [string, 'null']
           enum: [role, label, testid, text, css, xpath, other, null]
           description: How the failed locator was written, or null when none was captured.
+        fingerprint:
+          type: [string, 'null']
+          pattern: '^sha256:[0-9a-f]{64}$'
+          description: >-
+            Names the break: incidents of the same break share it across runs. Null while none was made, or when
+            the captured context holds nothing that identifies the break (`fingerprint_version` is set then).
+        fingerprint_version:
+          type: [string, 'null']
+          description: The version of the fingerprint rules (`fp1`), or null while no fingerprint was made.
     Incident:
       type: object
       additionalProperties: false
@@ -16517,6 +16526,15 @@ components:
           type: [string, 'null']
           enum: [role, label, testid, text, css, xpath, other, null]
           description: How the failed locator was written, or null when none was captured.
+        fingerprint:
+          type: [string, 'null']
+          pattern: '^sha256:[0-9a-f]{64}$'
+          description: >-
+            Names the break: incidents of the same break share it across runs. Null while none was made, or when
+            the captured context holds nothing that identifies the break (`fingerprint_version` is set then).
+        fingerprint_version:
+          type: [string, 'null']
+          description: The version of the fingerprint rules (`fp1`), or null while no fingerprint was made.
         error_text:
           type: [string, 'null']
           description: The masked first error text, cut at 8192 UTF-8 bytes on a rune boundary.

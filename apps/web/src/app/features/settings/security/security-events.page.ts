@@ -1,14 +1,17 @@
 import { FieldHintComponent } from '../../../shared/ui/forms/field-hint.component';
 import { formatNumber } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   LOCALE_ID,
+  afterNextRender,
   computed,
   inject,
   linkedSignal,
+  signal,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -32,6 +35,8 @@ import { RequestStateComponent } from '../../../shared/ui/states/request-state.c
 import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
+import { SettingsPageCountsComponent } from '../settings-page-counts.component';
+import { settingsTabLink } from '../settings-tab-link';
 import {
   SECURITY_EVENTS_VERSION,
   SECURITY_SEVERITY_LABELS,
@@ -65,6 +70,8 @@ import {
     DataTablePagerComponent,
     FieldFeedbackComponent,
     FormErrorSummaryComponent,
+    RouterLink,
+    SettingsPageCountsComponent,
   ],
   providers: [SecurityEventsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +82,7 @@ import {
   templateUrl: './security-events.page.html',
 })
 export class SecurityEventsPage {
+  private readonly injector = inject(Injector);
   protected readonly session = inject(SessionStore);
   protected readonly store = inject(SecurityEventsStore);
   private readonly locale = inject(LOCALE_ID);
@@ -96,13 +104,29 @@ export class SecurityEventsPage {
           )
         : of(true),
   });
-  private readonly heading = viewChild<ElementRef<HTMLElement>>('results');
+  protected readonly viewing = signal(false);
+  protected readonly heading = viewChild<ElementRef<HTMLElement>>('results');
+  private readonly table = viewChild(SecurityEventsTableComponent);
+  private readonly inspectButton = viewChild<ElementRef<HTMLButtonElement>>('inspect');
+  private openedFromHeader = false;
+  protected readonly auditLink = computed(() =>
+    settingsTabLink(this.session.currentOrg()?.id, 'audit', (code) => this.session.has(code)),
+  );
+  protected readonly supportLink = computed(() =>
+    settingsTabLink(this.session.currentOrg()?.id, 'support-access', (code) =>
+      this.session.has(code),
+    ),
+  );
   protected readonly types = Object.entries(SECURITY_TYPE_LABELS).map(([value, label]) => ({
     value,
     label,
   }));
   protected readonly tableStatus = computed(() =>
     this.store.hasPage() ? 'ready' : this.store.phase(),
+  );
+  /** The first loaded row: what the header's "Inspect newest event" opens. */
+  protected readonly newest = computed(() =>
+    this.tableStatus() === 'ready' ? this.store.rows()[0] : undefined,
   );
   protected readonly pageSummary = computed(
     () =>
@@ -122,6 +146,11 @@ export class SecurityEventsPage {
     projectHint: $localize`:@@settings.security.project-hint:Optional exact project UUID. Leave blank for all projects.`,
     type: $localize`:@@settings.security.type:Event type`,
     severity: $localize`:@@settings.security.severity:Severity`,
+    auditLog: $localize`:@@settings.security.audit-link:Audit log`,
+    inspectNewest: $localize`:@@settings.security.inspect-newest:Inspect newest event`,
+    inspectLoading: $localize`:@@settings.security.inspect-loading:Available once events load.`,
+    inspectNone: $localize`:@@settings.security.inspect-none:No event to inspect on this page.`,
+    filterScope: $localize`:@@settings.security.filter-scope:Filters apply to all matching security events on the server.`,
     allTypes: $localize`:@@settings.security.all-types:All V1 event types`,
     allSeverities: $localize`:@@settings.security.all-severities:All severities`,
     onPage: $localize`:@@settings.count-on-page:On this page`,
@@ -165,6 +194,10 @@ export class SecurityEventsPage {
       (value) => ({ value, label: SECURITY_SEVERITY_LABELS[value] }),
     ),
   ];
+  protected readonly severityLabel = (value: unknown): string =>
+    this.severityOptions.find((option) => option.value === value)?.label ?? this.copy.allSeverities;
+  protected readonly typeLabel = (value: unknown): string =>
+    this.types.find((type) => type.value === value)?.label ?? this.copy.allTypes;
   protected readonly summary = computed(() => {
     const counts = this.pageCounts();
     const onPage = this.copy.onPage;
@@ -225,6 +258,20 @@ export class SecurityEventsPage {
       from: from?.toISOString() ?? '',
       to: to?.toISOString() ?? '',
     });
+  }
+  protected inspectNewest(): void {
+    const row = this.newest();
+    const table = this.table();
+    if (!row || !table) return;
+    this.openedFromHeader = true;
+    table.open(row);
+  }
+  protected onViewing(open: boolean): void {
+    this.viewing.set(open);
+    if (open || !this.openedFromHeader) return;
+    this.openedFromHeader = false;
+    // Registered after the record view's own restore (the row), so the header button wins.
+    afterNextRender(() => this.inspectButton()?.nativeElement.focus(), { injector: this.injector });
   }
   protected clear(): void {
     this.heading()?.nativeElement.focus();

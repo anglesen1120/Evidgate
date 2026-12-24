@@ -70,6 +70,31 @@ for (const locale of LOCALES) {
       });
     }
   }
+  // S789 AC6: ids keep enough preview to be told apart and the type code is never cut.
+  test(`security ids stay legible and type codes whole ${locale}`, async ({ page }) => {
+    for (const width of [900, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path(locale));
+      await ready(page);
+      await expect(page.locator(rows)).toHaveCount(5);
+      const previews = await page
+        .locator(`${rows} app-copyable-identifier .preview`)
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+      // Stacked records show whole ids and no preview; a table preview under 75px is garbled.
+      if (width === 1440) expect(previews.length).toBeGreaterThan(0);
+      for (const preview of previews) expect(preview).toBeGreaterThanOrEqual(75);
+      const cut = await page
+        .locator(`${rows} [data-security-type] .value`)
+        .evaluateAll((nodes) => nodes.filter((node) => node.scrollWidth > node.clientWidth + 1));
+      expect(cut).toHaveLength(0);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const record = page.locator(`${host} .eg-table-record`).first();
+    await expect(
+      record.locator('.eg-table-fact').last().locator('[data-security-view]'),
+    ).toHaveCount(1);
+  });
+
   test(`security cursor and server filters ${locale}`, async ({ page }) => {
     await page.goto(path(locale));
     await ready(page);

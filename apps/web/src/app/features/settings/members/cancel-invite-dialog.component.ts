@@ -16,12 +16,19 @@ import { createIntent, type Intent } from '../../../core/http/intent';
 import { SessionStore } from '../../../core/session/session.store';
 import { RetryAfterComponent } from '../../../shared/ui/conflict/retry-after.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
+import { SettingsRequestIdComponent } from '../settings-request-id.component';
 import { MEMBERS_COPY } from './member-list.component';
 import { MembersStore } from './members.store';
 
 @Component({
   selector: 'app-cancel-invite-dialog',
-  imports: [HlmDialogImports, HlmButton, HlmAlertImports, RetryAfterComponent],
+  imports: [
+    SettingsRequestIdComponent,
+    HlmDialogImports,
+    HlmButton,
+    HlmAlertImports,
+    RetryAfterComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hlm-dialog
@@ -58,13 +65,14 @@ import { MembersStore } from './members.store';
               <p>{{ error.message }}</p>
               <code data-members-error-code>{{ error.code }}</code>
             </div>
+            <app-settings-request-id [error]="error" />
             @if (error.kind === 'rate_limited' || error.kind === 'unavailable') {
               <app-retry-after
                 [kind]="error.kind"
                 [retryAfterSeconds]="error.retryAfterSeconds"
                 [retryEligible]="retryReady() && error.retryable"
                 [busy]="busy()"
-                [code]="error.code"
+                [code]="null"
                 [requestId]="error.requestId"
                 (retry)="submit()"
               />

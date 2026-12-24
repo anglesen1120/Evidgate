@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { IngestTokenView } from '@evidgate/sdk';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { StatusPillComponent } from '../../../shared/ui/chips/status-pill.component';
-import { SECRETS_COPY, secretStatusLabel } from './secrets.copy';
+import { SECRETS_COPY, secretStatusLabel, secretStatusTone } from './secrets.copy';
 
 @Component({
   selector: 'app-secret-reference-facts',
@@ -32,7 +32,7 @@ import { SECRETS_COPY, secretStatusLabel } from './secrets.copy';
         <dd>
           <app-status-pill
             [label]="statusLabel(reference().status)"
-            [tone]="reference().status === 'active' ? 'success' : 'neutral'"
+            [tone]="statusTone(reference().status)"
           />
         </dd>
       </div>
@@ -77,4 +77,5 @@ export class SecretReferenceFactsComponent {
   readonly reference = input.required<IngestTokenView>();
   protected readonly copy = SECRETS_COPY;
   protected readonly statusLabel = secretStatusLabel;
+  protected readonly statusTone = secretStatusTone;
 }

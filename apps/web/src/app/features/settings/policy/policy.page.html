@@ -27,79 +27,64 @@
   </div>
   @if (canWrite()) {
     <app-desktop-required-notice data-policy-narrow-notice />
-    <button
+    <div
       *appDesktopMutation
-      type="button"
-      hlmBtn
-      class="w-fit max-w-full justify-self-start whitespace-normal md:justify-self-end"
-      data-policy-publish-open
-      [disabled]="store.phase() !== 'ready' || store.publishing() || !selectedRevisionId()"
-      (click)="openPublish($event)"
+      class="grid min-w-0 max-w-full justify-items-start gap-(--eg-space-2) md:justify-items-end"
     >
-      <app-shell-icon [name]="'layers'" class="size-(--eg-space-5)" />
-      {{ copy.publish }}
-    </button>
+      @let blocked = publishBlocked();
+      <button
+        type="button"
+        hlmBtn
+        class="w-fit max-w-full whitespace-normal"
+        data-policy-publish-open
+        [disabled]="blocked !== null"
+        [attr.aria-describedby]="blocked === null ? null : 'policy-publish-blocked'"
+        (click)="openPublish($event)"
+      >
+        <app-shell-icon [name]="'layers'" class="size-(--eg-space-5)" />
+        {{ copy.publish }}
+      </button>
+      @if (blocked !== null) {
+        <p
+          id="policy-publish-blocked"
+          class="text-xs text-muted-foreground"
+          data-policy-publish-blocked
+        >
+          {{ blocked }}
+        </p>
+      }
+    </div>
   }
 </header>
-@if (store.phase() === 'ready' && (activation.phase === 'ready' || head.phase === 'ready')) {
-  <dl
-    class="m-0 mb-(--eg-space-6) grid min-w-0 gap-(--eg-space-4) sm:grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] [&>div]:min-w-0 [&>div]:gap-(--eg-space-4) [&>div]:rounded-lg [&>div]:p-(--eg-space-5) md:[&>div]:p-(--eg-space-6) [&_dt]:flex [&_dt]:items-center [&_dt]:gap-(--eg-space-3) [&_dt]:font-semibold [&_dd]:m-0 [&_dd]:grid [&_dd]:gap-(--eg-space-2)"
-  >
-    @if (activation.phase === 'ready' && activation.value; as current) {
-      <div hlmCard [size]="'sm'" data-overview-active>
-        <dt>
-          <span
-            class="grid size-(--eg-space-8) shrink-0 place-items-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent)"
-          >
-            <app-shell-icon [name]="'tree'" class="size-(--eg-space-5)" />
-          </span>
-          {{ copy.activeRevision }}
-        </dt>
-        <dd>
-          @let revisionNo = activeRevisionNo();
-          @if (revisionNo !== undefined) {
-            <span class="eg-type-page-title"><app-number-value [value]="revisionNo" /></span>
-          }
-          <app-copyable-identifier
-            [value]="current.policy_revision_id"
-            [label]="copy.activeRevision"
-            [compact]="true"
-          />
-        </dd>
-      </div>
-    }
-    @if (head.phase === 'ready' && head.value; as revision) {
-      <div hlmCard [size]="'sm'" data-overview-head>
-        <dt>
-          <span
-            class="grid size-(--eg-space-8) shrink-0 place-items-center rounded-md bg-muted text-muted-foreground"
-          >
-            <app-shell-icon [name]="'folder'" class="size-(--eg-space-5)" />
-          </span>
-          {{ copy.head }}
-        </dt>
-        <dd>
-          <span class="eg-type-page-title"
-            ><app-number-value [value]="revision.revision_no"
-          /></span>
-          <app-copyable-identifier [value]="revision.id" [label]="copy.head" [compact]="true" />
-        </dd>
-      </div>
-    }
-    @if (activation.phase === 'ready' && activation.value; as current) {
-      <div hlmCard [size]="'sm'" data-overview-mode>
-        <dt>
-          <span
-            class="grid size-(--eg-space-8) shrink-0 place-items-center rounded-md bg-(--eg-info-bg) text-(--eg-info-fg)"
-          >
-            <app-shell-icon [name]="'shield-check'" class="size-(--eg-space-5)" />
-          </span>
-          {{ copy.mode }}
-        </dt>
-        <dd><app-policy-mode-chip [summary]="true" [mode]="current.mode" /></dd>
-      </div>
-    }
-  </dl>
+<ng-template #activeValue>
+  @if (activation.value; as current) {
+    <span class="grid min-w-0 gap-1" data-overview-active>
+      @let revisionNo = activeRevisionNo();
+      @if (revisionNo !== undefined) {
+        <span class="eg-type-page-title"><app-number-value [value]="revisionNo" /></span>
+      }
+      <!-- Not compact: the actions wrap under the value, which a half-width cell would squeeze. -->
+      <app-copyable-identifier [value]="current.policy_revision_id" [label]="copy.activeRevision" />
+    </span>
+  } @else {
+    <span class="eg-type-page-title" data-overview-active>{{ copy.unavailable }}</span>
+  }
+</ng-template>
+<ng-template #headValue>
+  @if (head.value; as revision) {
+    <span class="grid min-w-0 gap-1" data-overview-head>
+      <span class="eg-type-page-title"><app-number-value [value]="revision.revision_no" /></span>
+      <app-copyable-identifier [value]="revision.id" [label]="copy.head" />
+    </span>
+  }
+</ng-template>
+<ng-template #modeValue>
+  <span class="grid min-w-0 justify-items-start" data-overview-mode>
+    <app-policy-mode-chip [summary]="true" [mode]="activation.value?.mode" />
+  </span>
+</ng-template>
+@if (store.phase() === 'ready' && overview().length > 0) {
+  <app-settings-page-counts class="mb-(--eg-space-6)" [metrics]="overview()" />
 }
 @if (store.phase() !== 'ready' && store.revisions().length === 0) {
   <app-policy-summary
@@ -173,6 +158,7 @@
         </li>
       }
     </ul>
+    <app-error-reference [error]="error" />
   </div>
   <button
     hlmBtn
@@ -201,7 +187,7 @@
     </button>
   </div>
 }
-@if (store.phase() === 'ready' || store.revisions().length > 0) {
+@if (store.phase() === 'ready' || store.revisions().length > 0 || recordView.isOpen()) {
   <div class="grid min-w-0 gap-(--eg-space-6)">
     <app-policy-revision-list
       [fetching]="store.paging() || paging() || store.phase() === 'loading'"
@@ -217,33 +203,65 @@
       (next)="loadMore()"
       (pageSizeChange)="setPageSize($event)"
     />
-    @if (viewed(); as selection) {
+    @if (recordView.state(); as state) {
       <hlm-dialog
         [state]="'open'"
-        [restoreFocus]="selection.trigger"
+        [restoreFocus]="false"
         [autoFocus]="'first-heading'"
-        (closed)="viewed.set(null)"
+        (closed)="closeView()"
       >
-        <hlm-dialog-content *hlmDialogPortal [size]="'xl'" data-policy-view-dialog>
-          <header hlmDialogHeader>
-            <h2 hlmDialogTitle>
-              {{ copy.revision }} · <bdi>{{ selection.id }}</bdi>
-            </h2>
-            @if (selection.id === store.headRevisionId()) {
-              <p hlmDialogDescription>{{ copy.headBadge }}</p>
-            }
-          </header>
-          <app-policy-revision-detail [revisionId]="selection.id" />
+        <hlm-dialog-content
+          *hlmDialogPortal
+          [size]="'lg'"
+          [showCloseButton]="false"
+          data-policy-view-dialog
+        >
+          @if (state.kind === 'record') {
+            @let revision = state.record;
+            <header hlmDialogHeader>
+              <h2 hlmDialogTitle>
+                {{ copy.revision }} · <bdi>{{ revision.id }}</bdi>
+              </h2>
+              @if (revision.id === store.headRevisionId()) {
+                <p hlmDialogDescription>{{ copy.headBadge }}</p>
+              }
+            </header>
+            <app-policy-revision-detail [revisionId]="revision.id" />
+          } @else {
+            <header hlmDialogHeader>
+              <h2 hlmDialogTitle>{{ recordCopy.goneTitle }}</h2>
+              <p hlmDialogDescription>{{ recordCopy.gone }}</p>
+            </header>
+          }
+          <footer hlmDialogFooter>
+            <button
+              hlmBtn
+              hlmDialogClose
+              [variant]="'outline'"
+              type="button"
+              data-policy-view-close
+              i18n="@@ui.close"
+            >
+              Close
+            </button>
+          </footer>
         </hlm-dialog-content>
       </hlm-dialog>
     }
     <div class="min-w-0">
-      <hlm-tabs [tab]="compareTab" class="min-w-0 gap-(--eg-space-5)">
+      <hlm-tabs [tab]="valuesTab" class="min-w-0 gap-(--eg-space-5)">
         <hlm-tabs-list
           [variant]="'line'"
           [attr.aria-label]="copy.detailTabs"
           class="h-auto max-w-full flex-wrap justify-start self-start"
         >
+          <button
+            type="button"
+            [hlmTabsTrigger]="valuesTab"
+            class="min-h-(--eg-control-touch) min-w-max flex-auto whitespace-nowrap"
+          >
+            {{ copy.valuesTab }}
+          </button>
           <button
             type="button"
             [hlmTabsTrigger]="compareTab"
@@ -260,6 +278,9 @@
             {{ copy.activation }}
           </button>
         </hlm-tabs-list>
+        <section [hlmTabsContent]="valuesTab" class="min-w-0">
+          <app-policy-revision-detail [mode]="'values'" [revisionId]="selectedRevisionId()" />
+        </section>
         <section [hlmTabsContent]="compareTab" class="min-w-0">
           <app-revision-diff
             [selectedRevisionId]="selectedRevisionId()"
@@ -274,11 +295,24 @@
             [waiting]="store.reads.waiting()"
             (retry)="retryReads()"
           />
+          <p
+            class="mt-(--eg-space-4)! max-w-[65ch] text-muted-foreground"
+            data-policy-activation-note
+          >
+            {{ activationNote() }}
+          </p>
         </section>
       </hlm-tabs>
     </div>
   </div>
 }
+<details
+  class="mt-(--eg-space-6) min-w-0 rounded-lg border border-solid border-border bg-card px-(--eg-space-5)"
+  data-policy-access
+>
+  <summary class="cursor-pointer py-(--eg-space-4) font-semibold">{{ copy.accessSummary }}</summary>
+  <p class="mb-(--eg-space-4)! max-w-[65ch] text-muted-foreground">{{ copy.accessBody }}</p>
+</details>
 @if (canWrite()) {
   <app-policy-publish-dialog (completed)="onPublished($event)" (reloaded)="focusHeading()" />
 }

@@ -2,19 +2,21 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   inject,
-  linkedSignal,
   TemplateRef,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import type { UsageSummaryDto, UsageSummaryMetricDto, UsageSummaryProjectDto } from '@evidgate/sdk';
+import type { UsageSummaryMetricDto, UsageSummaryProjectDto } from '@evidgate/sdk';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { HlmCardImports } from '@evidgate/ui/card';
 import { HlmTableImports } from '@evidgate/ui/table';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
+import { HlmButton } from '@evidgate/ui/button';
 import type { NavIconName } from '../../../shell/nav/nav.models';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { StatusPillComponent } from '../../../shared/ui/chips/status-pill.component';
@@ -30,8 +32,18 @@ import { LoadingPatternComponent } from '../../../shared/ui/states/loading-patte
 import { NumberValueComponent } from '../../../shared/ui/values/number-value.component';
 import { quotaMetricLabel } from './quota-metric-label';
 import { QuotaStore } from './quota.store';
+import { ErrorReferenceComponent } from '../error-reference.component';
+import {
+  SettingsPageCountsComponent,
+  type SettingsPageCount,
+} from '../settings-page-counts.component';
+import { RECORD_VIEW_COPY, recordView } from '../record-view/record-view';
 
 type ProjectCell = TemplateRef<DataTableCellContext<UsageSummaryProjectDto>>;
+
+export type QuotaRecord =
+  | { readonly key: string; readonly metric: string; readonly row: UsageSummaryMetricDto }
+  | { readonly key: string; readonly metric: string; readonly row: UsageSummaryProjectDto };
 
 @Component({
   selector: 'app-quota-panel',
@@ -50,6 +62,9 @@ type ProjectCell = TemplateRef<DataTableCellContext<UsageSummaryProjectDto>>;
     InlineFeedbackComponent,
     LoadingPatternComponent,
     NumberValueComponent,
+    HlmButton,
+    ErrorReferenceComponent,
+    SettingsPageCountsComponent,
   ],
   templateUrl: './quota-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,6 +72,7 @@ type ProjectCell = TemplateRef<DataTableCellContext<UsageSummaryProjectDto>>;
 })
 export class QuotaPanelComponent {
   protected readonly quota = inject(QuotaStore);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly ownsPageHeading =
     inject(ActivatedRoute, { optional: true })?.snapshot.data['pageHeadingLevel'] === 1;
   protected readonly subsectionLevel = this.ownsPageHeading ? 2 : null;
@@ -70,14 +86,59 @@ export class QuotaPanelComponent {
       ...(this.quota.usageSummary()?.metrics.map((metric) => metric.projects.length) ?? []),
     ),
   );
-  protected readonly inspected = linkedSignal<
-    UsageSummaryDto | null,
-    {
-      row: UsageSummaryMetricDto | UsageSummaryProjectDto;
-      metric: string;
-      trigger: HTMLElement;
-    } | null
-  >({ source: this.quota.usageSummary, computation: () => null });
+  protected readonly recordCopy = RECORD_VIEW_COPY;
+  protected readonly quotaRecords = computed<readonly QuotaRecord[]>(() => {
+    const summary = this.quota.usageSummary();
+    if (!summary) return [];
+    return summary.metrics.flatMap((metric): QuotaRecord[] => [
+      { key: `metric:${metric.metric}`, metric: metric.metric, row: metric },
+      ...metric.projects.map((row) => ({
+        key: `project:${metric.metric}:${row.project_id}`,
+        metric: metric.metric,
+        row,
+      })),
+    ]);
+  });
+  protected readonly recordView = recordView<QuotaRecord>({
+    kind: 'quota',
+    rows: this.quotaRecords,
+    idOf: (entry) => entry.key,
+    settled: computed(() => this.quota.loadState() === 'ready' && !this.quota.projectPaging()),
+    scope: this.quota.orgId,
+    root: () => this.element.nativeElement,
+    fallback: () => this.element.nativeElement.querySelector<HTMLElement>('#quota-title'),
+  });
+  private readonly metricValues = viewChildren<TemplateRef<unknown>>('metricValue');
+  /** One cell per returned counter, in the order the service sent them. */
+  protected readonly counts = computed(() => {
+    const templates = this.metricValues();
+    return (this.quota.usageSummary()?.metrics ?? []).map((metric, index): SettingsPageCount => {
+      const { used, limit } = metric;
+      const content = templates[index];
+      const label = this.metricLabel(metric.metric);
+      return {
+        label,
+        icon: this.metricIcon(metric.metric),
+        hint: '',
+        ...(content && { content }),
+        ...(used !== null && used >= 0 && limit !== null && limit > 0
+          ? { meter: { value: used, maximum: limit, label } }
+          : {}),
+      };
+    });
+  });
+  protected refresh(): void {
+    if (!this.quota.projectPaging()) this.quota.reload();
+  }
+  protected recordId(metric: string, row: UsageSummaryMetricDto | UsageSummaryProjectDto): string {
+    return row.scope === 'project' ? `project:${metric}:${row.project_id}` : `metric:${metric}`;
+  }
+  protected openMetric(metric: UsageSummaryMetricDto): void {
+    this.recordView.open(`metric:${metric.metric}`);
+  }
+  protected openProject(metric: string, row: UsageSummaryProjectDto): void {
+    this.recordView.open(`project:${metric}:${row.project_id}`);
+  }
   protected readonly pageSize = 'page' as const;
   protected readonly subsectionSize = 'subsection' as const;
   protected readonly destructive = 'destructive' as const;
@@ -151,6 +212,7 @@ export class QuotaPanelComponent {
     pageFailed: $localize`:@@quota.panel.project-page-failed:Project page unavailable. The previous page is still shown.`,
     retryPage: $localize`:@@quota.panel.retry-project-page:Retry project page`,
     retry: $localize`:@@quota.panel.retry:Reload usage`,
+    refresh: $localize`:@@quota.panel.refresh:Refresh usage`,
     storageTitle: $localize`:@@quota.panel.storage-title:Daily storage counters`,
     storageReason: $localize`:@@quota.panel.storage-reason:Daily storage and egress counters are unavailable because the service does not expose a read for them.`,
     storedBytes: $localize`:@@quota.panel.storage-bytes:Stored bytes`,

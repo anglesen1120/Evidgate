@@ -62,7 +62,7 @@ public static partial class EvidgateTelemetry
     /// <summary>Counter of repeat finalizes whose declared values disagree with the stored declaration (05.3.2-T1, the T68/D3 signal).</summary>
     public const string FinalizeDeclarationMismatchMetricName = "evidgate_finalize_declaration_mismatch_total";
 
-    /// <summary>Counter of shards whose first close stored <c>stopped_by = shard_timeout</c> (migration 0194).</summary>
+    /// <summary>Counter of shards whose first close stored <c>stopped_by = shard_timeout</c> (migration 0195).</summary>
     public const string ShardTimeoutMetricName = "shard_timeout_total";
 
 

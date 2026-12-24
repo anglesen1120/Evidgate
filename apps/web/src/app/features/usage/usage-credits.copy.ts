@@ -8,6 +8,7 @@ export function usageCreditsCopy() {
     description: $localize`:@@usage.credits.description:The organization’s AI credit balance and this month’s use. The balance belongs to the organization, not to a project.`,
     refresh: $localize`:@@usage.credits.refresh:Refresh usage`,
     retry: $localize`:@@usage.credits.retry:Retry`,
+    refreshWait: $localize`:@@usage.credits.refresh-wait:Refresh available after the wait`,
     loading: $localize`:@@usage.credits.loading:Loading usage`,
     stale: $localize`:@@usage.credits.stale:Refresh failed. These are the values read before.`,
     balanceTitle: $localize`:@@usage.credits.balance-title:AI credit balance`,

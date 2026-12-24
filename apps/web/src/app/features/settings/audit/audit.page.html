@@ -23,7 +23,7 @@
       }
       <p class="mt-1! text-sm text-muted-foreground">
         @if (status() === 'ready') {
-          {{ session.currentOrg()?.name }} · {{ summary()[0].caption }}: {{ summary()[0].value }} ·
+          {{ session.currentOrg()?.name }} · {{ summary()[0].hint }}: {{ summary()[0].value }} ·
           {{ summary()[1].label }}: {{ summary()[1].value }}
         } @else {
           {{ copy.description }}
@@ -32,250 +32,263 @@
     </div>
   </div>
   @if (session.currentOrg(); as org) {
-    <app-audit-export [orgId]="org.id" [hasDraftChanges]="unappliedFilters()" />
+    @if (status() !== 'error') {
+      <app-audit-export
+        [orgId]="org.id"
+        [orgName]="org.name"
+        [projectName]="projectName()"
+        [hasDraftChanges]="unappliedFilters()"
+      >
+        @if (securityLink(); as link) {
+          <a hlmBtn [variant]="'outline'" data-audit-security-link [routerLink]="link">
+            {{ copy.securityEvents }}
+          </a>
+        }
+      </app-audit-export>
+    }
   }
 </header>
 @if (status() === 'ready' && (store.rows().length > 0 || filtered())) {
-  <dl data-audit-summary class="m-0 grid min-w-0 gap-3 @sm:grid-cols-2 @2xl:grid-cols-4">
-    @for (card of summary(); track card.icon) {
-      <div hlmCard class="min-w-0 gap-3 rounded-xl p-(--eg-space-5) md:p-(--eg-space-6)">
-        <dt class="flex items-center gap-2 text-sm font-semibold @2xl:min-h-10 @4xl:min-h-7">
-          <span
-            class="grid size-7 shrink-0 place-items-center rounded-lg"
-            [class]="
-              card.icon === 'clock'
-                ? 'bg-(--eg-accent-soft) text-(--eg-accent)'
-                : card.icon === 'people'
-                  ? 'bg-(--eg-info-bg) text-(--eg-info-fg)'
-                  : 'bg-muted text-muted-foreground'
-            "
-          >
-            @if (card.icon === 'clock') {
-              <hlm-icon [name]="'lucideClock'" class="size-4" />
-            } @else {
-              <app-shell-icon [name]="card.icon" class="size-4" />
-            }
-          </span>
-          {{ card.label }}
-        </dt>
-        <dd class="m-0 grid gap-1">
-          <span
-            data-audit-value
-            class="font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums"
-            >{{ card.value }}</span
-          >
-          <span class="text-sm text-muted-foreground">{{ card.caption }}</span>
-        </dd>
-      </div>
-    }
-  </dl>
+  <app-settings-page-counts data-audit-summary [metrics]="summary()" />
 }
-<div hlmCard class="min-w-0 gap-0 overflow-visible rounded-xl p-0">
-  <header
-    class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-(--eg-space-5) md:p-(--eg-space-6)"
-  >
-    <app-section-header
-      [title]="activity"
-      [size]="subsectionHeadingSize"
-      [headingLevel]="ownsPageHeading ? 2 : 3"
-    />
-    @if (status() === 'ready' && store.rows().length) {
-      <app-status-pill [tone]="'neutral'" [label]="copy.newestFirst" />
-    }
-  </header>
-  <app-filter-toolbar
-    [panelId]="'audit-filter-panel'"
-    [count]="secondaryCount()"
-    [active]="filtered()"
-    [busy]="status() === 'loading' || store.paging()"
-    [applyLabel]="copy.apply"
-    [clearLabel]="copy.clear"
-    [filtersLabel]="copy.filters"
-    (submitted)="searchAction()"
-    (apply)="apply()"
-    (clear)="clear()"
-  >
-    <app-field-hint
-      filterSearch
-      [descriptionId]="'audit-action-hint'"
-      [label]="copy.action"
-      [text]="copy.actionHint"
+<div
+  class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4"
+  [class]="
+    status() === 'ready' && store.rows().length ? '@6xl:grid-cols-[minmax(0,1fr)_14rem]' : ''
+  "
+>
+  <div hlmCard class="min-w-0 gap-0 overflow-visible rounded-xl p-0">
+    <header
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-(--eg-space-5) md:p-(--eg-space-6)"
     >
-      <label hlmLabel class="sr-only" for="audit-action">{{ copy.action }}</label>
-    </app-field-hint>
-    <input
-      filterSearch
-      hlmInput
-      id="audit-action"
-      name="action"
-      maxlength="128"
-      class="min-w-0 w-full max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-      [placeholder]="copy.action"
-      [ngModel]="draft().action"
-      (ngModelChange)="updateDraft({ action: $event })"
-      [aria-describedby]="'audit-action-hint'"
-    />
-    <ng-template #filterOptions>
-      <div class="grid min-w-0 gap-2">
-        <label hlmLabel for="audit-actor">{{ copy.actorType }}</label>
-        <hlm-select
-          name="actorType"
-          [ngModel]="draft().actorType"
-          (ngModelChange)="updateDraft({ actorType: $event })"
-          [itemToString]="actorLabel"
-        >
-          <hlm-select-trigger
-            [buttonId]="'audit-actor'"
-            class="w-full max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) min-w-0 w-full whitespace-normal"
-          >
-            <hlm-select-value [placeholder]="copy.anyActor" />
-          </hlm-select-trigger>
-          <hlm-select-content *hlmSelectPortal [aria-label]="copy.actorType">
-            <hlm-select-item [value]="''">{{ copy.anyActor }}</hlm-select-item>
-            <hlm-select-item [value]="'user'">{{ copy.user }}</hlm-select-item>
-            <hlm-select-item [value]="'ci_producer'">{{ copy.ciProducer }}</hlm-select-item>
-            <hlm-select-item [value]="'agent'">{{ copy.agent }}</hlm-select-item>
-            <hlm-select-item [value]="'platform_operator'">{{ copy.operator }}</hlm-select-item>
-            <hlm-select-item [value]="'system'">{{ copy.system }}</hlm-select-item>
-            <hlm-select-item [value]="'api_token'">{{ copy.actorApi }}</hlm-select-item>
-          </hlm-select-content>
-        </hlm-select>
-      </div>
-      <div class="grid min-w-0 gap-2">
-        <app-field-hint
-          [descriptionId]="'audit-object-hint'"
-          [label]="copy.objectType"
-          [text]="copy.objectHint"
-        >
-          <label hlmLabel for="audit-object">{{ copy.objectType }}</label>
-        </app-field-hint>
-        <input
-          hlmInput
-          class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) min-w-0 w-full"
-          id="audit-object"
-          name="objectType"
-          maxlength="64"
-          [ngModel]="draft().objectType"
-          (ngModelChange)="updateDraft({ objectType: $event })"
-          [aria-describedby]="'audit-object-hint'"
-        />
-      </div>
-      <div class="grid min-w-0 gap-2">
-        <app-field-hint
-          [descriptionId]="'audit-from-hint'"
-          [label]="copy.from"
-          [text]="copy.dateHint"
-        >
-          <label hlmLabel for="audit-from">{{ copy.from }}</label>
-        </app-field-hint>
-        <input
-          hlmInput
-          class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) min-w-0 w-full"
-          id="audit-from"
-          name="from"
-          type="datetime-local"
-          step="1"
-          [ngModel]="draft().from"
-          (ngModelChange)="updateDraft({ from: $event })"
-          [attr.aria-invalid]="invalidRange()"
-          [aria-describedby]="
-            invalidRange() ? 'audit-from-hint audit-range-error' : 'audit-from-hint'
-          "
-        />
-      </div>
-      <div class="grid min-w-0 gap-2">
-        <app-field-hint [descriptionId]="'audit-to-hint'" [label]="copy.to" [text]="copy.dateHint">
-          <label hlmLabel for="audit-to">{{ copy.to }}</label>
-        </app-field-hint>
-        <input
-          hlmInput
-          class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) min-w-0 w-full"
-          id="audit-to"
-          name="to"
-          type="datetime-local"
-          step="1"
-          [ngModel]="draft().to"
-          (ngModelChange)="updateDraft({ to: $event })"
-          [attr.aria-invalid]="invalidRange()"
-          [aria-describedby]="invalidRange() ? 'audit-to-hint audit-range-error' : 'audit-to-hint'"
-        />
-      </div>
-    </ng-template>
-  </app-filter-toolbar>
-  @if (invalidRange()) {
-    <p class="text-destructive" id="audit-range-error" role="alert">{{ copy.rangeError }}</p>
-  }
-  @if (status() === 'error') {
-    @if (store.loadError(); as failure) {
-      @if (
-        failure.kind === 'rate_limited' ||
-        failure.kind === 'forbidden' ||
-        failure.kind === 'not_found' ||
-        (failure.kind === 'unavailable' && failure.retryAfterSeconds !== null)
-      ) {
-        <div hlmAlert [variant]="'destructive'" class="m-4 grid gap-3 wrap-anywhere" role="alert">
-          <p>{{ failure.message }}</p>
-          <code>{{ failure.code }}</code>
-        </div>
-      }
-    }
-  }
-  <app-request-state
-    [status]="status() === 'loading' && store.rows().length ? 'ready' : status()"
-    [tableLoading]="true"
-    [loadingLabel]="copy.loading"
-    [error]="store.loadError()"
-    [emptyIcon]="'navAudit'"
-    [empty]="store.rows().length === 0"
-    [emptyTitle]="filtered() ? copy.noMatchTitle : copy.emptyTitle"
-    [emptyDescription]="filtered() ? copy.noMatchDescription : copy.emptyDescription"
-    [emptyActionLabel]="filtered() ? copy.clear : undefined"
-    (emptyAction)="clear()"
-    [retryEligible]="retryReady() && (store.loadError()?.retryable ?? false)"
-    (retry)="reload()"
-  >
-    <section class="grid min-w-0 gap-0">
-      <app-audit-table
-        [fetching]="status() === 'loading' || store.paging()"
-        [rows]="store.rows()"
+      <app-section-header
+        [title]="activity"
+        [size]="subsectionHeadingSize"
+        [headingLevel]="ownsPageHeading ? 2 : 3"
       />
-    </section>
-  </app-request-state>
-  @if (pagingAlert(); as failure) {
-    <div
-      hlmAlert
-      [variant]="'destructive'"
-      class="grid gap-3 wrap-anywhere"
-      role="alert"
-      data-audit-paging-error
-    >
-      <p>{{ failure.message }}</p>
-      @if (failure.code) {
-        <code>{{ failure.code }}</code>
+      @if (status() === 'ready' && store.rows().length) {
+        <app-status-pill [tone]="'neutral'" [label]="copy.newestFirst" />
       }
-      <button
-        hlmBtn
-        [variant]="'outline'"
-        class="whitespace-normal"
-        type="button"
-        [disabled]="store.paging() || !retryReady()"
-        (click)="retryPage()"
+    </header>
+    <app-filter-toolbar
+      [panelId]="'audit-filter-panel'"
+      [count]="secondaryCount()"
+      [active]="filtered()"
+      [busy]="status() === 'loading' || store.paging()"
+      [applyLabel]="copy.apply"
+      [clearLabel]="copy.clear"
+      [filtersLabel]="copy.filters"
+      (submitted)="searchAction()"
+      (apply)="apply()"
+      (clear)="clear()"
+    >
+      <app-field-hint
+        filterSearch
+        [descriptionId]="'audit-action-hint'"
+        [label]="copy.action"
+        [text]="copy.actionHint"
       >
-        {{ copy.retry }}
-      </button>
-    </div>
-  }
-  @if (session.currentOrg()) {
-    <app-data-table-pager
-      [page]="store.page()"
-      [pageSize]="store.pageSize()"
-      [count]="store.rows().length"
-      [hasNext]="store.hasNext()"
-      [busy]="store.paging() || status() !== 'ready' || !retryReady()"
-      [fetching]="store.paging() || status() === 'loading'"
-      (previous)="previous()"
-      (next)="next()"
-      (pageSizeChange)="changePageSize($event)"
-    />
+        <label hlmLabel class="sr-only" for="audit-action">{{ copy.action }}</label>
+      </app-field-hint>
+      <input
+        filterSearch
+        hlmInput
+        id="audit-action"
+        name="action"
+        maxlength="128"
+        class="min-w-0 w-full max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+        [placeholder]="copy.action"
+        [ngModel]="draft().action"
+        (ngModelChange)="updateDraft({ action: $event })"
+        [aria-describedby]="'audit-action-hint'"
+      />
+      <ng-template #filterOptions>
+        @if (orgProjects().length) {
+          <div class="grid min-w-0 gap-2">
+            <app-field-hint
+              [descriptionId]="'audit-project-hint'"
+              [label]="copy.project"
+              [text]="copy.projectHint"
+            >
+              <label hlmLabel for="audit-project">{{ copy.project }}</label>
+            </app-field-hint>
+            <hlm-select
+              name="projectId"
+              [ngModel]="draft().projectId"
+              (ngModelChange)="updateDraft({ projectId: $event })"
+              [itemToString]="projectLabel"
+            >
+              <hlm-select-trigger
+                [buttonId]="'audit-project'"
+                class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) min-w-0 w-full whitespace-normal"
+              >
+                <hlm-select-value [placeholder]="copy.allProjects" />
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal [aria-label]="copy.project">
+                <hlm-select-item [value]="''">{{ copy.allProjects }}</hlm-select-item>
+                @for (project of orgProjects(); track project.id) {
+                  <hlm-select-item [value]="project.id">{{ project.name }}</hlm-select-item>
+                }
+              </hlm-select-content>
+            </hlm-select>
+          </div>
+        }
+        <div class="grid min-w-0 gap-2">
+          <label hlmLabel for="audit-actor">{{ copy.actorType }}</label>
+          <hlm-select
+            name="actorType"
+            [ngModel]="draft().actorType"
+            (ngModelChange)="updateDraft({ actorType: $event })"
+            [itemToString]="actorLabel"
+          >
+            <hlm-select-trigger
+              [buttonId]="'audit-actor'"
+              class="w-full max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) min-w-0 w-full whitespace-normal"
+            >
+              <hlm-select-value [placeholder]="copy.anyActor" />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal [aria-label]="copy.actorType">
+              <hlm-select-item [value]="''">{{ copy.anyActor }}</hlm-select-item>
+              <hlm-select-item [value]="'user'">{{ copy.user }}</hlm-select-item>
+              <hlm-select-item [value]="'ci_producer'">{{ copy.ciProducer }}</hlm-select-item>
+              <hlm-select-item [value]="'agent'">{{ copy.agent }}</hlm-select-item>
+              <hlm-select-item [value]="'platform_operator'">{{ copy.operator }}</hlm-select-item>
+              <hlm-select-item [value]="'system'">{{ copy.system }}</hlm-select-item>
+              <hlm-select-item [value]="'api_token'">{{ copy.actorApi }}</hlm-select-item>
+            </hlm-select-content>
+          </hlm-select>
+        </div>
+        <div class="grid min-w-0 gap-2">
+          <app-field-hint
+            [descriptionId]="'audit-object-hint'"
+            [label]="copy.objectType"
+            [text]="copy.objectHint"
+          >
+            <label hlmLabel for="audit-object">{{ copy.objectType }}</label>
+          </app-field-hint>
+          <input
+            hlmInput
+            class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) min-w-0 w-full"
+            id="audit-object"
+            name="objectType"
+            maxlength="64"
+            [ngModel]="draft().objectType"
+            (ngModelChange)="updateDraft({ objectType: $event })"
+            [aria-describedby]="'audit-object-hint'"
+          />
+        </div>
+        <div class="grid min-w-0 gap-2">
+          <app-field-hint
+            [descriptionId]="'audit-from-hint'"
+            [label]="copy.from"
+            [text]="copy.dateHint"
+          >
+            <label hlmLabel for="audit-from">{{ copy.from }}</label>
+          </app-field-hint>
+          <input
+            hlmInput
+            class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) min-w-0 w-full"
+            id="audit-from"
+            name="from"
+            type="datetime-local"
+            step="1"
+            [ngModel]="draft().from"
+            (ngModelChange)="updateDraft({ from: $event })"
+            [attr.aria-invalid]="invalidRange()"
+            [aria-describedby]="
+              invalidRange() ? 'audit-from-hint audit-range-error' : 'audit-from-hint'
+            "
+          />
+        </div>
+        <div class="grid min-w-0 gap-2">
+          <app-field-hint
+            [descriptionId]="'audit-to-hint'"
+            [label]="copy.to"
+            [text]="copy.dateHint"
+          >
+            <label hlmLabel for="audit-to">{{ copy.to }}</label>
+          </app-field-hint>
+          <input
+            hlmInput
+            class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) min-w-0 w-full"
+            id="audit-to"
+            name="to"
+            type="datetime-local"
+            step="1"
+            [ngModel]="draft().to"
+            (ngModelChange)="updateDraft({ to: $event })"
+            [attr.aria-invalid]="invalidRange()"
+            [aria-describedby]="
+              invalidRange() ? 'audit-to-hint audit-range-error' : 'audit-to-hint'
+            "
+          />
+        </div>
+      </ng-template>
+    </app-filter-toolbar>
+    @if (invalidRange()) {
+      <p class="text-destructive" id="audit-range-error" role="alert">{{ copy.rangeError }}</p>
+    }
+    @if (hiddenLoadMessage(); as message) {
+      <p class="m-4! wrap-anywhere">{{ message }}</p>
+    }
+    <app-request-state
+      [status]="
+        viewing() ? 'ready' : status() === 'loading' && store.rows().length ? 'ready' : status()
+      "
+      [tableLoading]="true"
+      [loadingLabel]="copy.loading"
+      [error]="store.loadError()"
+      [emptyIcon]="'navAudit'"
+      [empty]="!viewing() && store.rows().length === 0"
+      [emptyTitle]="filtered() ? copy.noMatchTitle : copy.emptyTitle"
+      [emptyDescription]="filtered() ? copy.noMatchDescription : copy.emptyDescription"
+      [emptyActionLabel]="filtered() ? copy.clear : undefined"
+      (emptyAction)="clear()"
+      [retryEligible]="retryReady() && (store.loadError()?.retryable ?? false)"
+      (retry)="reload()"
+    >
+      <section class="grid min-w-0 gap-0">
+        <app-audit-table
+          [fetching]="status() === 'loading' || store.paging()"
+          [rows]="store.rows()"
+          [scope]="session.currentOrg()?.id ?? null"
+          [settled]="status() === 'ready'"
+          [fallbackHeading]="fallbackHeading()"
+          [supportLink]="supportLink()"
+          (viewingChange)="viewing.set($event)"
+        />
+      </section>
+    </app-request-state>
+    @if (pagingAlert(); as failure) {
+      <app-audit-failure
+        class="p-(--eg-space-5)"
+        data-audit-paging-error
+        [failure]="failure"
+        [retryEligible]="retryReady()"
+        [busy]="store.paging()"
+        (retry)="retryPage()"
+      />
+    }
+    @if (session.currentOrg()) {
+      <app-data-table-pager
+        class="px-4 py-3"
+        [page]="store.page()"
+        [pageSize]="store.pageSize()"
+        [count]="store.rows().length"
+        [hasNext]="store.hasNext()"
+        [busy]="store.paging() || status() !== 'ready' || !retryReady()"
+        [fetching]="store.paging() || status() === 'loading'"
+        (previous)="previous()"
+        (next)="next()"
+        (pageSizeChange)="changePageSize($event)"
+      />
+    }
+  </div>
+  @if (status() === 'ready' && store.rows().length) {
+    <app-audit-recent-changes [rows]="store.rows()" [headingLevel]="ownsPageHeading ? 2 : 3" />
   }
 </div>
+<p class="text-xs text-muted-foreground" i18n="@@settings.audit.footnote">
+  Exported metadata excludes request bodies, artifact content and secret values. Audit events cannot
+  be edited or deleted here.
+</p>

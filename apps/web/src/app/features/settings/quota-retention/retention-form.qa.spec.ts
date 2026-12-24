@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import {
+  acknowledge,
   dialogButton,
   flush,
   mountRetention,
@@ -36,6 +37,7 @@ describe('RetentionFormComponent confirmation lifetime', () => {
     h.http.expectNone((request) => request.method === 'PUT');
     submit(h.root);
     await h.settle();
+    await acknowledge(h);
     dialogButton('[data-retention-confirm]').click();
     const put = await h.take('PUT');
     expect(JSON.parse(String(put.request.body))).toEqual({ artifact_days: 1, metadata_days: 1 });
@@ -55,6 +57,7 @@ describe('RetentionFormComponent confirmation lifetime', () => {
       await h.edit('1', '90');
       submit(h.root);
       await h.settle();
+      await acknowledge(h);
       dialogButton('[data-retention-confirm]').click();
       const previous = await h.take('PUT');
       const previousAttempt = saves.mock.results[0];
@@ -78,6 +81,7 @@ describe('RetentionFormComponent confirmation lifetime', () => {
       expect(h.store.policy()).toEqual({ artifact_days: 10, metadata_days: 50 });
       expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
       h.http.expectNone((request) => request.method === 'PUT');
+      await acknowledge(h);
       dialogButton('[data-retention-confirm]').click();
       flush(await h.take('PUT', 'p-2'), { artifact_days: 1, metadata_days: 50 });
       await h.settle();
