@@ -128,8 +128,8 @@ alter table public.manual_result_artifact force row level security;
 drop policy if exists manual_result_artifact_tenant on public.manual_result_artifact;
 create policy manual_result_artifact_tenant on public.manual_result_artifact
   for all to evidgate_app
-  using (org_id = nullif(current_setting('evidgate.org_id', true), '')::uuid)
-  with check (org_id = nullif(current_setting('evidgate.org_id', true), '')::uuid);
+  using (org_id = evidgate.current_org_id())
+  with check (org_id = evidgate.current_org_id());
 
 drop policy if exists manual_result_artifact_owner_backfill on public.manual_result_artifact;
 create policy manual_result_artifact_owner_backfill on public.manual_result_artifact
