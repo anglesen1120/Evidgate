@@ -15,6 +15,7 @@ public sealed partial class ParseQueueClaimTests
 {
     /// <summary>Shared buffer accesses the fair claim may spend on the seeded shape; a scan of the backlog is far above.</summary>
     private const long BufferCeiling = 1500;
+    private const string BuffersMarker = "Buffers: shared ";
 
     // A claim may run before autovacuum has looked at a burst of rows, so the plan must not depend on statistics
     // or on the visibility map. Autovacuum is off so that each case is the state it names on every run.
@@ -89,11 +90,18 @@ public sealed partial class ParseQueueClaimTests
         fair.Text.ShouldContain("task_parse_waiting_idx");
         fair.Text.ShouldContain("task_parse_served_idx");
         fair.Text.ShouldNotContain("Seq Scan");
+        // Indexes that are not limited to parse rows would make the claim walk other queues' open rows.
+        fair.Text.ShouldNotContain("task_open_org_idx");
+        fair.Text.ShouldNotContain("task_claim");
         fair.Buffers.ShouldBeLessThanOrEqualTo(
             BufferCeiling,
             $"the fair claim spent {fair.Buffers} shared buffer accesses");
 
-        batch.Text.ShouldContain("task_claim_idx");
+        // Printed for comparison only; without statistics the batch claim sorts the whole queue.
+        if (upkeep.Length > 0)
+        {
+            batch.Text.ShouldContain("task_claim_idx");
+        }
     }
 
     [Fact]
@@ -168,9 +176,9 @@ public sealed partial class ParseQueueClaimTests
                 text.AppendLine(line);
 
                 // The top node's line comes first and already includes every child node.
-                if (buffers is null && SharedBuffers(line) is > 0 and var top)
+                if (buffers is null && line.Contains(BuffersMarker, StringComparison.Ordinal))
                 {
-                    buffers = top;
+                    buffers = SharedBuffers(line);
                 }
             }
         }
@@ -182,16 +190,10 @@ public sealed partial class ParseQueueClaimTests
     /// <summary>Shared hit and read buffers a plan line reports; dirtied and written are already counted by hit.</summary>
     private static long SharedBuffers(string line)
     {
-        const string marker = "Buffers: shared ";
-        var start = line.IndexOf(marker, StringComparison.Ordinal);
-        if (start < 0)
-        {
-            return 0;
-        }
-
+        // "shared hit=1 read=2 dirtied=3, temp read=4": counters are space-separated, pools comma-separated.
+        var start = line.IndexOf(BuffersMarker, StringComparison.Ordinal) + BuffersMarker.Length;
         var total = 0L;
-        var rest = line[(start + marker.Length)..];
-        foreach (var part in rest.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in line[start..].Split(',')[0].Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             var equals = part.IndexOf('=', StringComparison.Ordinal);
             if (equals < 0)
