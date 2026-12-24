@@ -1,8 +1,8 @@
 import type { MissingReason } from '../../../../shared/ui/annotations/missing-reason-list.component';
 import { escapeFormatChars } from '../../../../shared/ui/values/ref-name-display';
-import { MISSING_CODES, type MissingCode } from '../decision/decision-view-model';
-import { evidenceHref, type EvidenceTarget } from './run-evidence-anchors';
-import { missingReasonExplanation } from '../reason-explanation';
+import { MISSING_CODES, type MissingCode } from '../../../../shared/run/decision-view-model';
+import { evidenceHref, type EvidenceTarget } from '../../../../shared/run/run-evidence-anchors';
+import { missingReasonExplanation } from '../../../../shared/run/reason-explanation';
 
 /**
  * A relation the caller established from run data (manifest slot, attempt row) between one wire

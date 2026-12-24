@@ -2420,6 +2420,15 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 
 13.2.2-T1 (M, G1, #199) was credited from S189 to S655; its Done-when test `RolePromptResearchReviewTests.MemoAndLicenceLedgerComplete` does not exist (rg and graph find it only in plans), so the post-merge strict reading withdraws the credit (carried row 'Role-prompt memo check'); the roster is the table rows, not an audit of every credited task.
 
+## Carried rows closed by S772 (moved verbatim from docs/status-carried.md)
+
+Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as the first run that was not canceled (D-S772-Q2); step 4 keeps its own row.
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Onboarding steps 3–5 render a not-available-yet panel (09.2.1-T1 hand-over, S71; step 2 replaced by 09.2.1-T2, S74, #165) | `apps/web/src/app/features/onboarding/shell/step-pending.component.ts` renders one localized placeholder (`data-testid="onboarding-step-pending"`) in the shell's content outlet for steps 3–5; step 2 now renders `steps/connect-ci.page.ts` (09.2.1-T2, #165). The stepper, gating and the evidence-panel slot around it are real. Each remaining receiving task replaces the placeholder with its page in `features/onboarding/steps/` and drops that step's use of it. Notes: `plans/features/09-web-ui/09.2.1-onboarding-wizard-acceptance-a-new-tenant.md:149`, `plans/features/09-web-ui/09.2.1-onboarding-wizard-acceptance-a-new-tenant.md:164` | receiver: 09.2.1-T3, 09.2.1-T4, 09.2.1-T5; hand-over Notes: `plans/features/09-web-ui/09.2.1-onboarding-wizard-acceptance-a-new-tenant.md:149` |
+| "Sample run" has no marker in the plan (09.2.1-T1 hand-over, S71) | `step3_done` needs a sample run and the 09.2.1 plan names no way to identify one, so the wizard uses the OLDEST run of the project (`listRuns`, `created_at` asc, limit 1) and `step4_done = getRun(sampleRun).current_evidence_revision_id != null`. A project whose first run was created by hand therefore derives step 3 from that run. Receiver should tag the run it triggers (for example a `ref`) and select by that tag in `OnboardingProgressService`. Notes: `plans/features/09-web-ui/09.2.1-onboarding-wizard-acceptance-a-new-tenant.md:147` | receiver: 09.2.1-T3; hand-over Notes: `plans/features/09-web-ui/09.2.1-onboarding-wizard-acceptance-a-new-tenant.md:147` |
+
 ## Carried rows closed by S769 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |

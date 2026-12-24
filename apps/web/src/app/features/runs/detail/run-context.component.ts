@@ -4,7 +4,7 @@ import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
 import { CopyValueButtonComponent } from '../../../shared/ui/values/copy-value-button.component';
 import { NumberValueComponent } from '../../../shared/ui/values/number-value.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
-import { RUN_DETAIL_NOT_PROVIDED, runValueLabel } from './run-value-label';
+import { RUN_DETAIL_NOT_PROVIDED, runValueLabel } from '../../../shared/run/run-value-label';
 
 @Component({
   selector: 'app-run-context',

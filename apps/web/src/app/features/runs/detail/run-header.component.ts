@@ -15,8 +15,8 @@ import { DecisionChipComponent } from '../../../shared/ui/verdict/decision-chip.
 import { OutcomePillComponent } from '../../../shared/ui/verdict/outcome-pill.component';
 import type { Completeness } from '../../../shared/ui/verdict/verdict-values';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
-import { RUN_DETAIL_NOT_PROVIDED } from './run-value-label';
-import type { DecisionViewModel } from './decision/decision-view-model';
+import { RUN_DETAIL_NOT_PROVIDED } from '../../../shared/run/run-value-label';
+import type { DecisionViewModel } from '../../../shared/run/decision-view-model';
 
 @Component({
   selector: 'app-run-header',

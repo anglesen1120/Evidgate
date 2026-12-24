@@ -7,7 +7,7 @@ import { useLightweightTablePresentation } from '../../../../shared/ui/data-tabl
 import { StatusPillComponent } from '../../../../shared/ui/chips/status-pill.component';
 
 import { stubLayoutApis } from '../../../../shared/testing/layout.testing';
-import { evidenceHref, producerAnchorId } from '../evidence/run-evidence-anchors';
+import { evidenceHref, producerAnchorId } from '../../../../shared/run/run-evidence-anchors';
 import { producerSlotsFromRun, type ProducerSlot, type ProducerStatus } from './producer-slots';
 import { ProducerStatusTableComponent } from './producer-status-table.component';
 

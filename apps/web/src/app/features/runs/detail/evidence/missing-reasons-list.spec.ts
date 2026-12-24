@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MISSING_CODES, type DecisionViewModel } from '../decision/decision-view-model';
+import { MISSING_CODES, type DecisionViewModel } from '../../../../shared/run/decision-view-model';
 import { EvidencePanelComponent } from './evidence-panel.component';
 import { missingReasonEntries, type ConfirmedMissingTarget } from './missing-reasons';
 

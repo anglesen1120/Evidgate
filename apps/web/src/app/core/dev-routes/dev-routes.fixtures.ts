@@ -210,9 +210,9 @@ export function devRoutes(): Routes {
             {
               path: 'projects/:projectId',
               canMatch: [projectScopeGuard, permissionGuard('case:read')],
-              loadComponent: () =>
+              loadChildren: () =>
                 // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only replacement mounts the real G2 catalog under the product scope and permission guards.
-                import('../../features/catalog/case-list.page').then((m) => m.CaseListPage),
+                import('../../features/catalog/catalog.routes').then((m) => m.routes),
             },
           ],
         },

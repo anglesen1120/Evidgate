@@ -1,0 +1,18 @@
+{
+  "operation_id": "resolveCaseImportMapping",
+  "variant": "conflict",
+  "status": 409,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000abf57"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "mapping_conflict",
+      "message": "The identity is already decided",
+      "request_id": "018f0000-0000-7000-8000-0000000abfee",
+      "retryable": false,
+      "details": []
+    }
+  }
+}

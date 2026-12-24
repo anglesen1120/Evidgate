@@ -286,12 +286,16 @@
             } @else {
               <app-onboarding-step-pending />
             }
-          } @else if (store.viewStep() !== 2) {
-            <app-onboarding-step-pending
-              [orgId]="orgId()"
-              [progress]="store.progress()"
-              [step]="store.viewStep()"
-            />
+          } @else if (store.viewStep() === 3) {
+            @if (store.project(); as project) {
+              <app-onboarding-sample-run
+                [orgId]="orgId()"
+                [projectId]="project.id"
+                (runObserved)="store.recordSampleRun(orgId(), project.id, $event)"
+              />
+            }
+          } @else if (store.viewStep() === 4) {
+            <app-onboarding-step-pending [orgId]="orgId()" [progress]="store.progress()" />
           }
         </div>
         <footer

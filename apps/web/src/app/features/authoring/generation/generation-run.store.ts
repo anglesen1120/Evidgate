@@ -19,18 +19,13 @@ import { AuthoringGenerationDataService } from '../../../core/data/authoring-gen
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { KeyedIntent } from '../../../core/http/keyed-intent';
 import { createRetryAfterWait } from '../../../core/http/retry';
-import { clampTimerDelay } from '../../../shared/time/timer-delay';
+import { PollCadence } from '../../../shared/time/poll-cadence';
 import { blockingOf, isLiveState, type Blocking } from './generation-models';
 import {
   generationAnnouncement,
   transitionKey,
   type GenerationLocale,
 } from './generation-messages';
-
-export const RUN_FAST_POLL_MS = 2_000;
-export const RUN_SLOW_POLL_MS = 10_000;
-export const RUN_SLOW_AFTER_MS = 30_000;
-export const RUN_STILL_AFTER_MS = 15 * 60_000;
 
 export interface RunConfig {
   readonly locale?: GenerationLocale;
@@ -87,15 +82,11 @@ export const GenerationRunStore = signalStore(
     // Apart from `wait`: a successful poll clears that one.
     cancelWait: createRetryAfterWait(),
     io: {
-      timer: undefined as ReturnType<typeof setTimeout> | undefined,
       abort: new AbortController(),
       cancelAbort: new AbortController(),
-      startedAt: 0,
-      nextDueAt: null as number | null,
       lastAnnouncement: '',
       epoch: 0,
       cancelIntent: new KeyedIntent(),
-      listening: false,
     },
   })),
   withComputed((store) => {
@@ -121,12 +112,11 @@ export const GenerationRunStore = signalStore(
     };
   }),
   withMethods((store) => {
-    const now = (): number => Date.now();
-
-    function clearTimer(): void {
-      clearTimeout(store.io.timer);
-      store.io.timer = undefined;
-    }
+    const cadence = new PollCadence(store.doc, {
+      poll: () => void poll(),
+      suspend: () => abortRead(),
+      wanted: () => store.runId() !== null && !isTerminal(store.detail()) && !store.stillRunning(),
+    });
 
     function abortRead(): void {
       store.io.abort.abort();
@@ -134,9 +124,8 @@ export const GenerationRunStore = signalStore(
     }
 
     function cancelPolling(): void {
-      clearTimer();
+      cadence.cancel();
       abortRead();
-      store.io.nextDueAt = null;
     }
 
     function announce(detail: GenerationDetailDto): void {
@@ -146,25 +135,9 @@ export const GenerationRunStore = signalStore(
       patchState(store, { announcement: generationAnnouncement(detail, store.locale()) });
     }
 
-    function scheduleAt(delayMs: number): void {
-      clearTimer();
-      const delay = Math.max(0, clampTimerDelay(delayMs));
-      store.io.nextDueAt = now() + delay;
-      store.io.timer = setTimeout(() => void poll(), delay);
-    }
-
     function scheduleNext(minimumMs: number): void {
       if (store.runId() === null || isTerminal(store.detail())) return;
-      const elapsed = now() - store.io.startedAt;
-      const interval = elapsed < RUN_SLOW_AFTER_MS ? RUN_FAST_POLL_MS : RUN_SLOW_POLL_MS;
-      const delay = clampTimerDelay(Math.max(interval, minimumMs));
-      if (elapsed + delay > RUN_STILL_AFTER_MS) {
-        clearTimer();
-        store.io.nextDueAt = null;
-        patchState(store, { stillRunning: true });
-        return;
-      }
-      scheduleAt(delay);
+      if (!cadence.scheduleNext(minimumMs)) patchState(store, { stillRunning: true });
     }
 
     function fail(error: ApiError, signal: AbortSignal): void {
@@ -189,13 +162,11 @@ export const GenerationRunStore = signalStore(
       const runId = store.runId();
       if (projectId === null || runId === null) return;
       if (store.doc.hidden) {
-        clearTimer();
+        cadence.pause();
         return;
       }
       const epoch = store.io.epoch;
-      clearTimer();
-      store.io.nextDueAt = null;
-      abortRead();
+      cancelPolling();
       const signal = store.io.abort.signal;
       try {
         const read = await store.data.read(projectId, runId, signal);
@@ -222,22 +193,8 @@ export const GenerationRunStore = signalStore(
       }
     }
 
-    function onVisibility(): void {
-      if (store.io.epoch === 0) return;
-      if (store.doc.hidden) {
-        clearTimer();
-        abortRead();
-        return;
-      }
-      if (store.runId() === null || isTerminal(store.detail()) || store.stillRunning()) return;
-      const due = store.io.nextDueAt;
-      if (due !== null && due > now()) scheduleAt(due - now());
-      else void poll();
-    }
-
     function start(): void {
-      store.io.startedAt = now();
-      store.io.nextDueAt = null;
+      cadence.start();
       store.wait.clear();
       patchState(store, { stillRunning: false, error: null });
       void poll();
@@ -258,12 +215,6 @@ export const GenerationRunStore = signalStore(
       });
     }
 
-    function stopListening(): void {
-      if (!store.io.listening) return;
-      store.io.listening = false;
-      store.doc.removeEventListener('visibilitychange', onVisibility);
-    }
-
     return {
       configure(options: RunConfig): void {
         patchState(store, {
@@ -275,21 +226,18 @@ export const GenerationRunStore = signalStore(
       watch(projectId: string, runId: string): void {
         if (store.projectId() === projectId && store.runId() === runId) return;
         reset();
-        if (!store.io.listening) {
-          store.io.listening = true;
-          store.doc.addEventListener('visibilitychange', onVisibility);
-        }
+        cadence.listen();
         patchState(store, { projectId, runId });
         start();
       },
       stop(): void {
         reset();
-        stopListening();
+        cadence.unlisten();
       },
       async refresh(): Promise<void> {
         if (store.projectId() === null || store.runId() === null) return;
         if (!store.wait.ready()) return;
-        store.io.startedAt = now();
+        cadence.restartWindow();
         patchState(store, { stillRunning: false });
         if (store.doc.hidden) return;
         await poll();
@@ -354,7 +302,7 @@ export const GenerationRunStore = signalStore(
         store.io.epoch += 1;
         cancelPolling();
         store.io.cancelAbort.abort();
-        stopListening();
+        cadence.unlisten();
         store.io.cancelIntent.settle(null);
         store.wait.clear();
         store.cancelWait.clear();

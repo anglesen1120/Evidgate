@@ -228,6 +228,9 @@ jobs:
       # (locked modes only — npm ci, 00 §5.7 S6 / FR-01-1).
       - name: 'Install npm workspaces (locked)'
         run: npm ci --ignore-scripts
+      # The script-generation specs of packages/cli launch Chromium during the vitest stage.
+      - name: 'Install Playwright Chromium (pinned by the lock file)'
+        run: npx playwright install --with-deps chrome chromium
       - name: 'tsc, vitest, eslint, prettier — verify.sh stages in order'
         run: >-
           ./scripts/verify.sh
