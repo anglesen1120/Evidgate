@@ -122,8 +122,15 @@ internal sealed class CreateServiceIdentityCommandHandler(
             return Result.Failure<ServiceIdentityCreatedResponse>(ServiceIdentityErrors.TooMany);
         }
 
+        var identity = new NewIdentity(orgId, poolId, poolKey, command.Name.Trim(), expiresAt, createdBy, now);
+        return Result.Success(await InsertAsync(identity, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async ValueTask<ServiceIdentityCreatedResponse> InsertAsync(
+        NewIdentity identity,
+        CancellationToken cancellationToken)
+    {
         var id = Guid.CreateVersion7();
-        var name = command.Name.Trim();
         var keys = AgentKeyPair.Generate();
 
         await db.ExecuteAsync(
@@ -131,13 +138,13 @@ internal sealed class CreateServiceIdentityCommandHandler(
             new
             {
                 id,
-                org_id = orgId,
-                pool_id = poolId,
-                name,
+                org_id = identity.OrgId,
+                pool_id = identity.PoolId,
+                name = identity.Name,
                 public_key = keys.PublicKey,
-                expires_at = expiresAt,
-                created_by = createdBy,
-                created_at = now,
+                expires_at = identity.ExpiresAt,
+                created_by = identity.CreatedBy,
+                created_at = identity.CreatedAt,
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -146,13 +153,13 @@ internal sealed class CreateServiceIdentityCommandHandler(
         var bundle = new EnrolmentBundle(
             Version: 1,
             id,
-            poolId,
-            poolKey,
+            identity.PoolId,
+            identity.PoolKey,
             keys.PrivateKeyPem,
             keys.Fingerprint,
             login.Value.PublicBaseUrl);
 
-        return Result.Success(new ServiceIdentityCreatedResponse(id, name, poolId, expiresAt, bundle));
+        return new ServiceIdentityCreatedResponse(id, identity.Name, identity.PoolId, identity.ExpiresAt, bundle);
     }
 
     private static Error? ExpiryError(DateTimeOffset expiresAt, DateTimeOffset now)
@@ -166,4 +173,13 @@ internal sealed class CreateServiceIdentityCommandHandler(
             ? ServiceIdentityErrors.Expiry("out_of_range", "expires_at is at most 365 days ahead")
             : null;
     }
+
+    private sealed record NewIdentity(
+        Guid OrgId,
+        Guid PoolId,
+        string PoolKey,
+        string Name,
+        DateTimeOffset ExpiresAt,
+        Guid CreatedBy,
+        DateTimeOffset CreatedAt);
 }

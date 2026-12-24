@@ -68,24 +68,37 @@ internal sealed class MintAgentTokenCommandHandler(
                 return Result.Failure<AgentTokenResponse>(AgentErrors.Expired);
         }
 
+        return await SpendAndMintAsync(command.IdentityId, row.PoolId, assertion, now, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // The insert is the one-use proof: only the caller that wrote the assertion id gets a token.
+    private async ValueTask<Result<AgentTokenResponse>> SpendAndMintAsync(
+        Guid identityId,
+        Guid poolId,
+        VerifiedAssertion assertion,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var orgId = scopes.Require().OrgId;
         var spent = await db.ExecuteAsync(
             ServiceIdentitySql.InsertIssue,
-            new { org_id = orgId, id = command.IdentityId, assertion_id = assertion.Id, expires_at = assertion.ExpiresAt },
+            new { org_id = orgId, id = identityId, assertion_id = assertion.Id, expires_at = assertion.ExpiresAt },
             cancellationToken).ConfigureAwait(false);
         if (spent == 0)
         {
             return Result.Failure<AgentTokenResponse>(AgentErrors.Refused);
         }
 
-        var minted = tokens.Mint(orgId, row.PoolId, command.IdentityId);
+        var minted = tokens.Mint(orgId, poolId, identityId);
 
         await db.ExecuteAsync(
             ServiceIdentitySql.Touch,
-            new { org_id = orgId, id = command.IdentityId, now },
+            new { org_id = orgId, id = identityId, now },
             cancellationToken).ConfigureAwait(false);
 
-        audit.Describe(new AuditObject("service_identity", command.IdentityId.ToString("D")));
+        audit.Describe(new AuditObject("service_identity", identityId.ToString("D")));
 
-        return Result.Success(new AgentTokenResponse(minted.Token, minted.ExpiresAt, row.PoolId));
+        return Result.Success(new AgentTokenResponse(minted.Token, minted.ExpiresAt, poolId));
     }
 }
