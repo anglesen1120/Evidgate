@@ -3,11 +3,18 @@ namespace Isolation.Tests;
 internal sealed partial class TenantRowFactory
 {
     // References a CHECK demands of the generated row despite the nullable columns: the custom profile version and the
-    // saved settings row of a pin (0145, 0163), and the environment revision of a component that has a digest (0176).
-    private static bool IsRequiredByCheck(string table, string foreignKey) =>
+    // saved settings row of a pin (0145, 0163), the environment revision of a component that has a digest (0176), and the
+    // source of a tracker filing (0183): exactly one of a manual result or one attempt, so the attempt replaces the result
+    // when the test case key (which only an attempt may carry) is the key under test.
+    private static bool IsRequiredByCheck(string table, string foreignKey, string? corruptedForeignKey) =>
         (table, foreignKey) is ("public.role_profile_use", "role_profile_use_version_fk")
             or ("public.ai_settings_use", "ai_settings_use_saved_fk")
-            or ("public.release_component", "release_component_environment_revision_fk");
+            or ("public.release_component", "release_component_environment_revision_fk")
+        || (table, foreignKey, corruptedForeignKey) is
+            ("public.tracker_issue_operation", "tracker_issue_operation_attempt_fk", "tracker_issue_operation_test_case_fk")
+        || (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal)
+            && string.Equals(foreignKey, "tracker_issue_operation_manual_result_fk", StringComparison.Ordinal)
+            && corruptedForeignKey is not ("tracker_issue_operation_attempt_fk" or "tracker_issue_operation_test_case_fk"));
 
     // Nullable columns a CHECK still demands of the generated row: notification.recipient_email while the row is open
     // (0166), an unbound script step's reason (0174), and release_component.digest, which a row without a build label
@@ -27,6 +34,28 @@ internal sealed partial class TenantRowFactory
         Dictionary<string, object> values,
         CancellationToken cancellationToken)
     {
+        // A write consent names its connection (0183 CHECK ties the intent to it), so the connection key under test
+        // needs the write intent, or the CHECK answers before the foreign key.
+        if (string.Equals(table, "public.tracker_oauth_state", StringComparison.Ordinal)
+            && string.Equals(corruptedForeignKey, "tracker_oauth_state_connection_fk", StringComparison.Ordinal))
+        {
+            values["intent"] = "write";
+            return;
+        }
+
+        // The one-filing-per-source index is partial, so the duplicate repair cannot see it: every manual-source row
+        // takes a result of its own, or a sibling on the same connection would answer 23505 before any key under test.
+        if (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal))
+        {
+            if (corruptedForeignKey is not ("tracker_issue_operation_manual_result_fk"
+                or "tracker_issue_operation_attempt_fk" or "tracker_issue_operation_test_case_fk"))
+            {
+                var ownResult = await CreateBesideCacheAsync("public.manual_result", org, cancellationToken);
+                values["manual_result_id"] = ownResult.Values[TenantFkScan.TenantKeyColumn];
+            }
+
+            return;
+        }
         if (string.Equals(table, "public.manual_run_case", StringComparison.Ordinal))
         {
             await GiveManualRunCaseItsVersionAsync(org, corruptedForeignKey, values, cancellationToken);

@@ -325,7 +325,10 @@ internal sealed partial class TenantRowFactory
                 (byte[])[.. Guid.NewGuid().ToByteArray(), .. Guid.NewGuid().ToByteArray()],
             // The tracker tables (0139) close provider, kind and the item digest in CHECKs the generic text candidate
             // cannot satisfy; every other constrained member is generic (13 characters sit inside its length bounds).
-            ("public.tracker_connection" or "public.tracker_oauth_state", "provider") => "jira_cloud",
+            ("public.tracker_connection" or "public.tracker_oauth_state" or "public.tracker_issue_operation", "provider") => "jira_cloud",
+            // A filing's content address and evidence link are closed shapes (0183); its state stays the default reserved.
+            ("public.tracker_issue_operation", "content_hash") => "sha256:" + new string('a', 64),
+            ("public.tracker_issue_operation", "evidence_url") => "https://evidgate.test/projects/probe/runs/probe",
             // A bug, because only a bug item may be linked (0149).
             ("public.tracker_item", "kind") => "bug",
             ("public.tracker_item", "content_hash") => "sha256:" + new string('a', 64),
