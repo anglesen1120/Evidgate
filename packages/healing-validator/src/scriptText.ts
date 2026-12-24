@@ -38,9 +38,10 @@ const positionalPseudo =
   /:(nth-|first|last|eq\(|lt\(|gt\(|right-of\(|left-of\(|above\(|below\(|near\()/i;
 /**
  * `a + b` and `a ~ b` pick by place among siblings; quotes and brackets may hold either sign.
- * One pass: a regex over unclosed brackets rescans the rest of the selector from each of them.
+ * A selector whose brackets or quotes this cannot follow counts too: a browser may still read a
+ * combinator in it. One pass: a regex over unclosed brackets rescans the rest from each of them.
  */
-function hasSiblingCombinator(selector: string): boolean {
+function mayPickBySibling(selector: string): boolean {
   let quote: string | undefined;
   let inBrackets = false;
   for (const char of selector) {
@@ -48,13 +49,16 @@ function hasSiblingCombinator(selector: string): boolean {
       if (char === quote) quote = undefined;
     } else if (char === '"' || char === "'") {
       quote = char;
-    } else if (char === '[' || char === ']') {
-      inBrackets = char === '[';
-    } else if (!inBrackets && (char === '+' || char === '~')) {
+    } else if (inBrackets) {
+      if (char === '[' || char === '(' || char === ')') return true;
+      inBrackets = char !== ']';
+    } else if (char === '[') {
+      inBrackets = true;
+    } else if (char === '+' || char === '~') {
       return true;
     }
   }
-  return false;
+  return inBrackets || quote !== undefined;
 }
 
 /**
@@ -78,7 +82,7 @@ export function cssRefusal(selector: string): RuleId | undefined {
     selector.includes('\\') ||
     selector.includes('/*') ||
     positionalPseudo.test(selector) ||
-    hasSiblingCombinator(selector)
+    mayPickBySibling(selector)
   ) {
     return 'locator_positional_css';
   }

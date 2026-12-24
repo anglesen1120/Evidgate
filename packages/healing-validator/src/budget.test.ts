@@ -35,6 +35,14 @@ describe('the time budget', () => {
     expect(comparePatchDetectors(accepted, accepted).findings).toEqual([]);
   });
 
+  it('StallingPatchBehindARefusedBaseline_Compared_ReportsBothSides', () => {
+    const report = comparePatchDetectors('', `${'async['.repeat(60)}1${']'.repeat(60)};`);
+    expect(report.findings).toMatchObject([
+      { source: 'baseline', rule_id: 'input_syntax' },
+      { source: 'patched', rule_id: 'input_syntax' },
+    ]);
+  });
+
   it('WorkPastTheBudget_Run_IsStopped', () => {
     expect(() =>
       withinBudget(() => {

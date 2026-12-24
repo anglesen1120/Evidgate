@@ -69,6 +69,10 @@ describe('cssRefusal', () => {
     ['ul:has(+ div)', 'locator_positional_css'],
     ['[data-x="a"] + li', 'locator_positional_css'],
     ['[a="]"] + [b="]"]', 'locator_positional_css'],
+    ['#a:-webkit-any(li,[) + li', 'locator_positional_css'],
+    ['#a:-webkit-any(li,[) + li[id]', 'locator_positional_css'],
+    ['a[href', 'locator_positional_css'],
+    ['a:has-text("x)', 'locator_positional_css'],
   ])('cssRefusal(%j) is %s', (selector, rule) => {
     expect(cssRefusal(selector)).toBe(rule);
   });

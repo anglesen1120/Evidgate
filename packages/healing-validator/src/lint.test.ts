@@ -229,7 +229,7 @@ const hostile: readonly (readonly [string, string, string])[] = [
   [
     'a selector of unclosed brackets',
     `await page.locator("a${'['.repeat(1_000_000)}").click();`,
-    'unknown_construct',
+    'locator_positional_css',
   ],
   ['a long binary chain', `${'a+'.repeat(400_000)}a;`, 'unknown_construct'],
   [

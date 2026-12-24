@@ -177,26 +177,29 @@ function pairReport(
  */
 export function comparePatchDetectors(baseline: string, patched: string): PatchDetectorReport {
   let side: Side = 'baseline';
+  const refusals: Refusal[] = [];
   try {
     return withinBudget(() =>
-      compareSides(baseline, patched, (reading) => {
+      compareSides(baseline, patched, refusals, (reading) => {
         side = reading;
       }),
     );
   } catch {
     resetParser();
-    return refusalReport([{ source: side, rule: 'input_syntax' }]);
+    return refusalReport([...refusals, { source: side, rule: 'input_syntax' }]);
   }
 }
 
 function compareSides(
   baseline: string,
   patched: string,
+  refusals: Refusal[],
   reading: (side: Side) => void,
 ): PatchDetectorReport {
   const base = parseScript(baseline);
   if (!base.ok) {
-    const refusals: Refusal[] = [{ source: 'baseline', rule: base.rule }];
+    refusals.push({ source: 'baseline', rule: base.rule });
+    reading('patched');
     const patch = parseScript(patched);
     if (!patch.ok) refusals.push({ source: 'patched', rule: patch.rule });
     return refusalReport(refusals);
