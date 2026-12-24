@@ -185,7 +185,8 @@ export class ManualRunsFixtureScenario {
     variantFor: VariantFor,
   ): FixtureEntry | undefined {
     const download = ARTIFACT_DOWNLOAD.exec(path);
-    if (download?.[1] && request.method === 'GET') {
+    // Other scenarios own other artifacts, under a toggled variant too.
+    if (download?.[1] && request.method === 'GET' && this.state.artifacts.has(download[1])) {
       return handleDownload(
         this.state,
         request,
