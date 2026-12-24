@@ -34,6 +34,16 @@ export {
   type ExtAllowedKey,
   type ExtFilterResult,
 } from './extFilter.js';
+export { FAILED_LOCATOR_ACTIONS, type FailedLocatorAction } from './failedLocatorActions.js';
+export {
+  failedLocator,
+  FAILED_LOCATOR_NAME_MAX,
+  FAILED_LOCATOR_VALUE_MAX,
+  type FailedLocator,
+  type FailedLocatorError,
+  type FailedLocatorMatch,
+  type FailedLocatorStrategy,
+} from './failedLocator.js';
 export {
   createIdentityResolver,
   EVIDGATE_ID_ANNOTATION,

@@ -271,6 +271,143 @@ bound it, and no value-pattern redaction is attempted.
 
 The raw `errors`, `error` and `stack` members never reach `ext` (not allow-listed).
 
+### `failed_locator`
+
+`ext.failed_locator` is emitted on `test.finished` only, when one error's call log names
+exactly one waiting locator. It is a closed object (no other keys):
+
+| key        | type   | rule                                                                 |
+| ---------- | ------ | -------------------------------------------------------------------- |
+| `strategy` | string | required; one of the strategy values below                           |
+| `value`    | string | required; 1..512 UTF-16 units; for `role` the ARIA role (`^[a-z]+$`) |
+| `name`     | string | optional, `role` only; 1..256 UTF-16 units                           |
+| `action`   | string | optional; one of the closed action/matcher values below              |
+| `match`    | string | optional; `none`, `one` or `many`                                    |
+
+Which error is read: `errors[0]`; only when `errors[0]` is exactly the bare
+`Test timeout of Nms exceeded.` line is `errors[1]` used instead. ANSI escapes are stripped,
+then the `Call log:` block of that error is read. Waiting lines must start with `getBy*`,
+`locator(` or `frameLocator(`; zero waiting locator lines or differing ones omit the member.
+
+Strategy values:
+
+| strategy | value                                                    | name                     |
+| -------- | -------------------------------------------------------- | ------------------------ |
+| `role`   | ARIA role (`^[a-z]+$`)                                   | optional accessible name |
+| `label`  | label text                                               | —                        |
+| `testid` | test id                                                  | —                        |
+| `text`   | text                                                     | —                        |
+| `css`    | CSS selector                                             | —                        |
+| `xpath`  | XPath selector (`//`, `xpath=` or `..` prefix)           | —                        |
+| `other`  | whole waiting expression, e.g. a chain or an option form | —                        |
+
+Recognised expressions: `getByRole('role'[, { name: '…'[, exact: true|false] }])`,
+`getByLabel('x')`, `getByTestId('x')`, `getByText('x')` and `locator('selector')`.
+Anything else — chains, regex literals, other options, `getByPlaceholder` and the other
+`getBy*` forms — is strategy `other` with the whole waiting expression as `value`.
+
+`action` is the first line's `locator.<action>:` or `expect(locator)[.not].<matcher>() failed`
+name when it is in the closed set. `match` is how many elements the call log says the
+locator resolved to:
+
+| match  | meaning                                                                             |
+| ------ | ----------------------------------------------------------------------------------- |
+| `none` | explicit `element(s) not found`, resolved to 0, or a call log that only ever waited |
+| `one`  | `locator resolved to <…>` (one element)                                             |
+| `many` | strict-mode text or `resolved to N elements` with N ≥ 2                             |
+
+A list matcher (`toHaveText([…])` and the like) resolves several elements on purpose, so an
+`expect` matcher other than `toHaveCount` reports `many` only with strict-mode text and
+otherwise leaves `match` out. The ` to be visible|hidden|detached` suffix of
+`locator.waitFor` is not part of the waiting expression.
+
+Closed action/matcher list (same order everywhere):
+
+```
+click
+dblclick
+tap
+fill
+press
+pressSequentially
+type
+check
+uncheck
+setChecked
+selectOption
+selectText
+setInputFiles
+hover
+focus
+blur
+clear
+dragTo
+scrollIntoViewIfNeeded
+waitFor
+waitForElementState
+textContent
+innerText
+innerHTML
+inputValue
+getAttribute
+isChecked
+isDisabled
+isEditable
+isEnabled
+isHidden
+isVisible
+boundingBox
+screenshot
+evaluate
+dispatchEvent
+ariaSnapshot
+toBeAttached
+toBeChecked
+toBeDisabled
+toBeEditable
+toBeEmpty
+toBeEnabled
+toBeFocused
+toBeHidden
+toBeInViewport
+toBeVisible
+toContainClass
+toContainText
+toHaveAccessibleDescription
+toHaveAccessibleErrorMessage
+toHaveAccessibleName
+toHaveAttribute
+toHaveClass
+toHaveCount
+toHaveCSS
+toHaveId
+toHaveJSProperty
+toHaveRole
+toHaveScreenshot
+toHaveText
+toHaveValue
+toHaveValues
+toMatchAriaSnapshot
+```
+
+What is never sent: typed input values, expected/received assertion values, the raw call
+log, stack lines or error text. Only the parsed `strategy`, `value`, `name`, `action` and
+`match` travel. `value` and `name` get the `error_summary` hygiene (ANSI stripped, URL
+userinfo and query/fragment redacted to `[redacted]`); over their cap or holding a control,
+bidi or unpaired-surrogate character omits the whole member, never truncating. When no
+waiting locator is certain the member is absent, so an older server drops the unknown `ext`
+key and accepts the event unchanged.
+
+Server marker: ingest accepts `failed_locator` on `test.finished` only. A valid five-key
+object is stored as-is; any other value (wrong type, unknown key/strategy/action/match,
+empty, over cap, C0/C1 control including ANSI ESC, bidi controls U+061C, U+200E, U+200F,
+U+202A–U+202E and U+2066–U+2069, or an unpaired surrogate) is stored as the marker
+`{"rejected":true}` and never refuses the event. If adding the member would push the residue
+over the 8 KiB cap, ingest stores the marker; if even the marker does not fit it omits the
+member. Other keys keep the existing cap rule; NUL and unpaired surrogates anywhere are
+still refused earlier by the event parser. A producer that sends the marker shape also ends
+up with the marker.
+
 ## `ext` keys this adapter emits
 
 Only allow-listed keys reach `ext` (04 §6); everything else is dropped, and a key
@@ -288,11 +425,12 @@ whose name matches `/token|secret|password/i` is dropped and counted
 | `skip_reason`       | `"fixme"` | raw `skipped` with a `fixme` annotation; `test.finished` only              |
 | `xfail`             | `true`    | `expectedStatus: "failed"` with a `failed`/`passed` outcome; never `false` |
 | `error_summary`     | `string`  | first error line, ≤ 256 UTF-16 units, no stack; `test.finished` only       |
+| `failed_locator`    | `object`  | closed locator shape above; `test.finished` only                           |
 
 `case_id`, `variant_hash`, `target_env` and `identity_conflict` are set on
 `test.started`, `test.finished` and `test.step` envelopes; `normalized`,
-`skip_reason`, `xfail` and `error_summary` only on `test.finished` (never on
-`test.started`, even when the `TestResult` has same-named own members); `warn` is
+`skip_reason`, `xfail`, `error_summary` and `failed_locator` only on `test.finished` (never
+on `test.started`, even when the `TestResult` has same-named own members); `warn` is
 set on `run.log` envelopes. `ext` remains an open object that requires only `schema`
 (`playwright/1`), so these keys need no envelope-schema change; every emitted
 envelope still validates against `contracts/schemas/event-envelope.v1.json`.

@@ -16144,13 +16144,14 @@ components:
             type: object
         next_cursor:
           type: [string, 'null']
-    Incident:
+    IncidentListItem:
       type: object
       additionalProperties: false
       description: >-
-        One incident: a failing planned execution of a run that a frozen evidence revision verified (08.1.1).
-        Carries no attempt payload and no error text. `attempt_count` is the first failing attempt plus its
-        recorded retries.
+        One incident in the list: a failing planned execution of a run that a frozen evidence revision
+        verified (08.1.1). Carries no attempt payload, no masked error text and no evidence file links;
+        those are detail-only members. `attempt_count` is the first failing attempt plus its recorded
+        retries.
       required:
         [
           id,
@@ -16180,11 +16181,125 @@ components:
           pattern: '^[0-9a-f]{64}$'
         engine: { type: string, minLength: 1, maxLength: 64 }
         state: { type: string, enum: [open, triaged, closed] }
-        context_state: { type: string, enum: [pending, complete, partial] }
+        context_state:
+          type: string
+          enum: [pending, complete, partial]
+          description: >-
+            `pending` while the captured context has not settled; it stays `pending` after capture until
+            the evidence files have settled, and files that become ready later are not yet linked.
         attempt_count: { type: integer, minimum: 1 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         version: { type: integer, minimum: 1 }
+        error_class:
+          type: [string, 'null']
+          enum:
+            [
+              locator_not_found,
+              strict_mode_violation,
+              assertion_mismatch,
+              timeout,
+              navigation,
+              page_closed,
+              other,
+              null,
+            ]
+          description: The classified failure kind, or null while no context was captured.
+        locator_strategy:
+          type: [string, 'null']
+          enum: [role, label, testid, text, css, xpath, other, null]
+          description: How the failed locator was written, or null when none was captured.
+    Incident:
+      type: object
+      additionalProperties: false
+      description: >-
+        One incident: a failing planned execution of a run that a frozen evidence revision verified (08.1.1).
+        Carries no attempt payload. The masked error text, the failed locator and the evidence file links
+        are null for an incident whose context has not been captured. `attempt_count` is the first failing
+        attempt plus its recorded retries.
+      required:
+        [
+          id,
+          project_id,
+          run_id,
+          attempt_id,
+          case_id,
+          case_revision_id,
+          execution_key,
+          engine,
+          state,
+          context_state,
+          attempt_count,
+          created_at,
+          updated_at,
+          version,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        run_id: { type: string, format: uuid }
+        attempt_id: { type: string, format: uuid }
+        case_id: { type: string, format: uuid }
+        case_revision_id: { type: string, format: uuid }
+        execution_key:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+        engine: { type: string, minLength: 1, maxLength: 64 }
+        state: { type: string, enum: [open, triaged, closed] }
+        context_state:
+          type: string
+          enum: [pending, complete, partial]
+          description: >-
+            `pending` while the captured context has not settled; it stays `pending` after capture until
+            the evidence files have settled, and files that become ready later are not yet linked.
+        attempt_count: { type: integer, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        version: { type: integer, minimum: 1 }
+        error_class:
+          type: [string, 'null']
+          enum:
+            [
+              locator_not_found,
+              strict_mode_violation,
+              assertion_mismatch,
+              timeout,
+              navigation,
+              page_closed,
+              other,
+              null,
+            ]
+          description: The classified failure kind, or null while no context was captured.
+        locator_strategy:
+          type: [string, 'null']
+          enum: [role, label, testid, text, css, xpath, other, null]
+          description: How the failed locator was written, or null when none was captured.
+        error_text:
+          type: [string, 'null']
+          description: The masked first error text, cut at 8192 UTF-8 bytes on a rune boundary.
+        error_text_truncated:
+          type: [boolean, 'null']
+          description: Whether the masked error text was cut at the byte cap.
+        old_locator:
+          type: [string, 'null']
+          description: The masked value of the failed locator.
+        old_locator_name:
+          type: [string, 'null']
+          description: The masked accessible name of a role locator.
+        locator_action:
+          type: [string, 'null']
+          description: The action or matcher the locator failed in.
+        dom_artifact_id: { type: [string, 'null'], format: uuid }
+        a11y_artifact_id: { type: [string, 'null'], format: uuid }
+        trace_artifact_id: { type: [string, 'null'], format: uuid }
+        context_missing:
+          type: [array, 'null']
+          items: { type: string, minLength: 1 }
+          description: >-
+            Sorted codes of what the capture could not provide, or null when no context was captured:
+            `error_text_absent`, `error_text_refused`, `locator_absent`, `locator_dropped`,
+            `locator_refused`, and one `<kind>_<state>` per evidence kind (`trace`, `dom`, `a11y`) whose
+            state is `late`, `pending`, `rejected`, `deleted`, `other_attempt` or `absent`.
     IncidentPage:
       type: object
       additionalProperties: false
@@ -16194,7 +16309,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/Incident'
+            $ref: '#/components/schemas/IncidentListItem'
         next_cursor:
           type: [string, 'null']
     RunStateDto:

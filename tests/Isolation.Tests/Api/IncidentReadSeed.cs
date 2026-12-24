@@ -21,6 +21,27 @@ internal static class IncidentReadSeed
              where a.org_id = @org and a.run_id = @run;
             update public.incident set state = 'triaged' where id =
                 (select id from public.incident where org_id = @org and run_id = @run order by id limit 1);
+            with picked as (
+                select id from public.incident
+                 where org_id = @org and run_id = @run
+                 order by id desc
+                 limit 1
+            )
+            update public.incident i set
+                error_text = 'Error: locator.click: Timeout 30000ms exceeded.',
+                error_text_truncated = false,
+                error_class = 'timeout',
+                locator_strategy = 'role',
+                old_locator = 'button#save',
+                old_locator_name = 'Save',
+                locator_action = 'click',
+                suite_revision_id = r.suite_revision_id,
+                environment_revision_id = r.environment_revision_id,
+                content_hash = 'sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+                redaction_report_hash = 'sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+                context_missing = '["a11y_pending","trace_pending"]'::jsonb
+              from public.run r, picked
+             where i.id = picked.id and i.org_id = @org and r.org_id = @org and r.id = @run;
             select id from public.incident where org_id = @org and run_id = @run order by id
             """;
         await using var command = new NpgsqlCommand(sql, connection, transaction);
