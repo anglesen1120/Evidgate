@@ -80,6 +80,9 @@ describe('scripts verify command', () => {
       expect(out.code, code).toBe(3);
       expect(out.stderr, code).toContain(`evidgate: error ${code}:`);
       expect(out.stderr, code).toContain(file);
+      expect(out.stderr, code).not.toContain(dir);
+      expect(out.stderr, code).not.toContain('it("');
+      expect(out.stderr, code).not.toContain('sha256:');
       expect(out.stdout, code).toBe('');
     }
     await writeFile(join(dir, scriptFileName(id)), text);
@@ -88,6 +91,8 @@ describe('scripts verify command', () => {
     expect(out.code).toBe(3);
     expect(out.stderr).toContain('evidgate: error script_unlisted:');
     expect(out.stderr).toContain(scriptFileName(unlisted));
+    expect(out.stderr).not.toContain(dir);
+    expect(out.stderr).not.toContain('it("');
 
     await rm(join(dir, scriptFileName(unlisted)));
     expect((await verify()).code).toBe(0);
