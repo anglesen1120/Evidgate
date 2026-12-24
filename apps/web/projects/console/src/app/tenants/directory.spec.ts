@@ -16,7 +16,7 @@ import {
 
 const cells = (): string[][] =>
   [...document.querySelectorAll('ops-tenant-directory tbody tr')].map((line) => [
-    (line.querySelector('th')?.textContent ?? '').trim().slice(0, 36),
+    (line.querySelector('th app-copyable-identifier')?.textContent ?? '').trim().slice(0, 36),
     (line.querySelector('code:not(th code)')?.textContent ?? '').trim(),
   ]);
 
@@ -50,7 +50,36 @@ describe('the organization directory', () => {
     await arrive({ rows: [] });
 
     await settle(() => expect(text()).toContain('There are no organizations yet.'));
-    expect(page.button('Next page').disabled).toBe(true);
+    expect(text()).not.toContain('Paged by cursor');
+    expect(text()).not.toContain('No organization selected');
+  });
+
+  it('still opens an organization by its id when the directory is empty', async () => {
+    await arrive({ url: `/tenants/${ORG_A}`, rows: [] });
+
+    await settle(() => expect(text()).toContain('No approved support grant covers'));
+  });
+
+  it('puts the focus on the panel once a retry leaves no button to hold it', async () => {
+    const app = await arrive({ cursor: 'next' });
+    await settle(() => page.button('Next page'));
+    page.button('Next page').click();
+    app.fail(
+      await app.request('GET', `${DIRECTORY_URL}&cursor=next`),
+      503,
+      'temporarily_unavailable',
+    );
+    await settle(() => page.button('Try again'));
+
+    page.button('Try again').focus();
+    page.button('Try again').click();
+    (await app.request('GET', `${DIRECTORY_URL}&cursor=next`)).flush({
+      items: [row(ORG_B)],
+      next_cursor: null,
+    });
+
+    await settle(() => expect(cells()).toEqual([[ORG_B, 'active']]));
+    expect(focused()).toBe('Organization directory');
   });
 
   it('walks the pages by cursor, both ways, and keeps focus on the panel', async () => {

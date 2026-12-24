@@ -34,7 +34,11 @@
       }
       @case ('unread') {
         @if (grants.error(); as error) {
-          <ops-load-failure [error]="error" (retry)="grants.load()" />
+          <ops-load-failure
+            [error]="error"
+            (retry)="heading.focus(); grants.load()"
+            (back)="back.emit()"
+          />
         }
       }
       @case ('none') {
@@ -50,7 +54,7 @@
             The request for organization {{ shortId() }} is in state <code>requested</code>. An
             administrator of that organization has to approve it; this console cannot.
           </p>
-          @if (grants.stopped()) {
+          @if (grants.stalled()) {
             <p class="m-0" i18n="@@console.tenants.stopped">
               This screen stopped checking by itself. Check again for a decision.
             </p>
@@ -59,10 +63,15 @@
             type="button"
             hlmBtn
             [variant]="'outline'"
+            [attr.aria-disabled]="grants.checking() || null"
+            (focus)="checkFocused = true"
             (click)="checkAgain()"
-            i18n="@@console.tenants.check-again"
           >
-            Check again
+            @if (grants.checking()) {
+              <span i18n="@@console.tenants.checking">Checking…</span>
+            } @else {
+              <span i18n="@@console.tenants.check-again">Check again</span>
+            }
           </button>
         </ops-banner>
       }
@@ -86,7 +95,9 @@
           @if (projectPanel.status !== 'none') {
             <section hlmCard aria-labelledby="tenants-projects-title">
               <div hlmCardHeader class="border-b border-border">
-                <h3 hlmCardTitle id="tenants-projects-title">{{ projectsTitle }}</h3>
+                <h3 #projectsHeading hlmCardTitle tabindex="-1" id="tenants-projects-title">
+                  {{ projectsTitle }}
+                </h3>
               </div>
               <div hlmCardContent>
                 @if (projectPanel.status === 'loading') {
@@ -98,7 +109,8 @@
                     <ops-load-failure
                       [error]="projectPanel.error"
                       [context]="projectsTitle"
-                      (retry)="store.retryProjects()"
+                      (retry)="projectsHeading.focus(); store.retryProjects()"
+                      (back)="back.emit()"
                     />
                   }
                 } @else if (projects().length === 0) {
@@ -126,7 +138,9 @@
         @if (store.usage(); as usage) {
           <section hlmCard aria-labelledby="tenants-usage-title">
             <div hlmCardHeader class="border-b border-border">
-              <h3 hlmCardTitle id="tenants-usage-title">{{ usageTitle }}</h3>
+              <h3 #usageHeading hlmCardTitle tabindex="-1" id="tenants-usage-title">
+                {{ usageTitle }}
+              </h3>
             </div>
             <div hlmCardContent class="grid justify-items-start gap-(--eg-space-4)">
               @switch (usage.status) {
@@ -159,7 +173,8 @@
                       class="justify-self-stretch"
                       [error]="usage.error"
                       [context]="usageTitle"
-                      (retry)="store.retryUsage()"
+                      (retry)="usageHeading.focus(); store.retryUsage()"
+                      (back)="back.emit()"
                     />
                   }
                 }

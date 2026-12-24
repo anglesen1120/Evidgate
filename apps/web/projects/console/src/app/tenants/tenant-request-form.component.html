@@ -1,6 +1,6 @@
 <section hlmCard aria-labelledby="tenants-request-title">
   <div hlmCardHeader class="border-b border-border">
-    <h2 hlmCardTitle id="tenants-request-title">{{ heading }}</h2>
+    <h2 #title hlmCardTitle tabindex="-1" id="tenants-request-title">{{ heading }}</h2>
   </div>
   <form hlmCardContent class="grid gap-(--eg-space-4)" novalidate (ngSubmit)="submit()">
     <p class="m-0" i18n="@@console.tenants.request-lead">

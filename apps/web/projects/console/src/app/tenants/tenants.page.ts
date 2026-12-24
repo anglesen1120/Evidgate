@@ -3,13 +3,11 @@
 
 import { DOCUMENT } from '@angular/common';
 import {
-  afterNextRender,
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
-  Injector,
   input,
   linkedSignal,
   type OnChanges,
@@ -25,7 +23,7 @@ import { SessionStore } from '../session/session.store';
 import { LoadFailureComponent } from '../settings/load-failure.component';
 import { BannerComponent } from '../ui/banner.component';
 import { DirectoryStore } from './directory.store';
-import { grantState } from './grant-state';
+import { BILLING_WRITE, grantState } from './grant-state';
 import { GrantsStore } from './grants.store';
 import { OrganizationStore } from './organization.store';
 import { isId } from './request-draft';
@@ -55,7 +53,6 @@ import { TenantRequestsComponent } from './tenant-requests.component';
 })
 export class TenantsPage implements OnChanges {
   private readonly router = inject(Router);
-  private readonly injector = inject(Injector);
   protected readonly directory = inject(DirectoryStore);
   protected readonly grants = inject(GrantsStore);
   protected readonly request = inject(RequestStore);
@@ -63,10 +60,14 @@ export class TenantsPage implements OnChanges {
   private readonly session = inject(SessionStore);
   private readonly document = inject(DOCUMENT);
   private readonly form = viewChild(TenantRequestFormComponent);
+  private readonly directoryView = viewChild(TenantDirectoryComponent);
   private readonly organizationView = viewChild(TenantOrganizationComponent);
   private readonly requests = viewChild(TenantRequestsComponent);
   /** The filed notice held the focus; a decision read in the background removes it. */
   protected noticeFocused = false;
+  /** Set by the Plans screen's link, until something here holds the focus. */
+  private arriving = false;
+  private retried = false;
   /** A new draft gets a new form, so nothing the old one marked or showed carries over. */
   protected readonly forms = computed(() => [{ id: this.request.generation() }]);
 
@@ -105,7 +106,17 @@ export class TenantsPage implements OnChanges {
     return state === 'requested' ? filed : null;
   });
 
+  /** Nothing to open: the directory says so, and no panel asks to choose from it. */
+  protected readonly noOrganizations = computed(
+    () => this.directory.rows()?.length === 0 && this.directory.earlier().length === 0,
+  );
+
   constructor() {
+    // Router state rather than the address: the Plans screen says which scope it lacks.
+    if (this.router.currentNavigation()?.extras.state?.['supportScope'] === BILLING_WRITE) {
+      this.request.preset(BILLING_WRITE);
+      this.arriving = true;
+    }
     void this.directory.first();
     void this.grants.load();
     afterRenderEffect(() => {
@@ -113,6 +124,19 @@ export class TenantsPage implements OnChanges {
       this.noticeFocused = false;
       if (this.document.activeElement !== this.document.body) return;
       if (!this.organizationView()?.focus()) this.requests()?.focus();
+    });
+    // The link that led here is gone. An open organization's heading takes the focus itself.
+    afterRenderEffect(() => {
+      const form = this.form();
+      if (!this.arriving || !form) return;
+      this.arriving = false;
+      if (this.orgId() === undefined) form.focusHeading();
+    });
+    afterRenderEffect(() => {
+      const view = this.directoryView();
+      if (!this.retried || this.failure() !== null || !view) return;
+      this.retried = false;
+      view.focus();
     });
   }
 
@@ -122,18 +146,19 @@ export class TenantsPage implements OnChanges {
   }
 
   protected reload(): void {
+    this.retried = true;
     void this.directory.retry();
     void this.grants.load();
   }
 
   protected checkAgain(): void {
-    void this.grants.watch();
+    void this.grants.check();
   }
 
   protected askUsage(orgId: string): void {
+    // The form is edited, not replaced: scopes become usage:read alone, reason and expiry stay.
     this.request.askUsage(orgId);
-    // The new draft replaces the form, so focus waits for the one that replaces it.
-    afterNextRender(() => this.form()?.focus(), { injector: this.injector });
+    this.form()?.focus();
   }
 
   protected backToSettings(): void {

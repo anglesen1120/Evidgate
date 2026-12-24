@@ -1,6 +1,6 @@
 // The open organization: what its support grant is worth now, and the panels that grant covers.
 
-import { formatDate, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, formatDate, NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -45,15 +45,20 @@ import type { UsageMetric } from './tenant-wire';
 })
 export class TenantOrganizationComponent {
   private readonly locale = inject(LOCALE_ID);
+  private readonly document = inject(DOCUMENT);
   protected readonly store = inject(OrganizationStore);
   protected readonly grants = inject(GrantsStore);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   /** The organization the operator wants usage access for. */
   readonly usageRequested = output<string>();
+  /** Leaving a screen the account may not read. */
+  readonly back = output<void>();
 
   private readonly numbers = new ExactNumberFormatter(this.locale);
   private focusedOrg: string | null = null;
+  /** The waiting banner's button held the focus; a decision read in the background removes it. */
+  protected checkFocused = false;
 
   protected readonly idLabel = $localize`:@@console.tenants.column-id:Organization id`;
   protected readonly refusedHeading = $localize`:@@console.tenants.no-grant-title:Support grant required`;
@@ -97,9 +102,16 @@ export class TenantOrganizationComponent {
     afterRenderEffect(() => {
       const orgId = this.store.orgId();
       const heading = this.heading()?.nativeElement;
+      // Back at the list, so opening the same one again is an opening.
+      if (orgId === null) this.focusedOrg = null;
       if (orgId === null || !heading || orgId === this.focusedOrg) return;
       this.focusedOrg = orgId;
       heading.focus();
+    });
+    afterRenderEffect(() => {
+      if (this.store.view() === 'pending' || !this.checkFocused) return;
+      this.checkFocused = false;
+      if (this.document.activeElement === this.document.body) this.focus();
     });
   }
 
@@ -110,10 +122,9 @@ export class TenantOrganizationComponent {
     return heading !== undefined;
   }
 
-  /** The button that asked for the check goes away with the banner once a decision arrives. */
-  protected async checkAgain(): Promise<void> {
-    await this.grants.watch();
-    if (this.store.view() !== 'pending') this.heading()?.nativeElement.focus();
+  protected checkAgain(): void {
+    this.checkFocused = true;
+    void this.grants.check();
   }
 
   private describe(line: UsageMetric): string {

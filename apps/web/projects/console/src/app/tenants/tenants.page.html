@@ -25,10 +25,14 @@
       type="button"
       hlmBtn
       [variant]="'outline'"
+      [attr.aria-disabled]="grants.checking() || null"
       (click)="checkAgain()"
-      i18n="@@console.tenants.check-again"
     >
-      Check again
+      @if (grants.checking()) {
+      <span i18n="@@console.tenants.checking">Checking…</span>
+      } @else {
+      <span i18n="@@console.tenants.check-again">Check again</span>
+      }
     </button>
   </ops-banner>
   }
@@ -41,8 +45,8 @@
       The address does not name an organization. Open one from the directory or by its id.
     </p>
   </ops-banner>
-  } @else {
-  <ops-tenant-organization (usageRequested)="askUsage($event)" />
+  } @else if (!noOrganizations() || orgId() !== undefined) {
+  <ops-tenant-organization (usageRequested)="askUsage($event)" (back)="backToSettings()" />
   }
 
   <div
@@ -51,7 +55,7 @@
     @for (form of forms(); track form.id) {
     <ops-tenant-request-form />
     }
-    <ops-tenant-requests />
+    <ops-tenant-requests (back)="backToSettings()" />
   </div>
   }
 </div>

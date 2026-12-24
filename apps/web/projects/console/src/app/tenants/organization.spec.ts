@@ -1,7 +1,8 @@
 import { provideLayoutTestStubs } from '@web/shared/testing/layout.testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { type ConsoleUnderTest, page, settle } from '../console.test-support';
+import { type ConsoleUnderTest, must, page, settle } from '../console.test-support';
+import { GRANT_POLL_MS } from './grants.store';
 import { byId, inHours, text, type } from '../plans/plans.test-support';
 import {
   accessGrant,
@@ -189,6 +190,75 @@ describe('one organization on the tenants screen', () => {
     await settle(() => expect(organization().split(notice)).toHaveLength(3));
     expect(organization()).not.toContain('may not open or change');
     expect(organization()).not.toContain('Try again');
+  });
+
+  it('focuses the heading again when the same organization is opened from the list', async () => {
+    const app = await open([]);
+    const heading = 'Organization …0000000000a1';
+    await settle(() => expect(focused()).toBe(heading));
+
+    await app.router.navigateByUrl('/tenants');
+    await settle(() => expect(organization()).toContain('No organization selected'));
+    await app.router.navigateByUrl(`/tenants/${ORG_A}`);
+    await serveMine(app, []);
+
+    await settle(() => expect(focused()).toBe(heading));
+  });
+
+  it('puts the focus on the usage panel once a retry leaves no button to hold it', async () => {
+    const app = await open([accessGrant(1, ORG_A, ['usage:read'])]);
+    app.fail(await app.request('GET', usageUrl(ORG_A)), 503, 'temporarily_unavailable');
+    await settle(() => page.button('Try again'));
+
+    page.button('Try again').focus();
+    page.button('Try again').click();
+    (await app.request('GET', usageUrl(ORG_A))).flush(usageBody());
+
+    await settle(() => expect(organization()).toContain('1,200 of 5,000'));
+    expect(focused()).toBe('Organization-wide usage');
+  });
+
+  it('keeps the focus on the organization when a poll ends the waiting', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const waiting = accessGrant(1, ORG_A, ['usage:read'], { state: 'requested' });
+    const app = await open([waiting]);
+    await settle(() => expect(organization()).toContain('Waiting for the administrator'));
+    // The banner's own button, not the one above the list.
+    must(
+      [...document.querySelectorAll<HTMLButtonElement>('ops-tenant-organization button')].find(
+        (each) => each.textContent?.trim() === 'Check again',
+      ),
+      'the waiting banner button',
+    ).focus();
+
+    await vi.advanceTimersByTimeAsync(GRANT_POLL_MS);
+    await serveMine(app, [accessGrant(1, ORG_A, ['usage:read'])]);
+    (await app.request('GET', usageUrl(ORG_A))).flush(usageBody());
+
+    await settle(() => expect(focused()).toBe('Organization …0000000000a1'));
+    vi.useRealTimers();
+  });
+
+  it('leaves for settings from a panel the account may not read', async () => {
+    const app = await open([accessGrant(1, ORG_A, ['usage:read'])]);
+    app.fail(await app.request('GET', usageUrl(ORG_A)), 403, 'forbidden');
+    await settle(() => page.button('Back to settings'));
+
+    page.button('Back to settings').click();
+
+    await settle(() => expect(app.router.url).toBe('/settings'));
+  });
+
+  it('leaves for settings when the requests may not be read', async () => {
+    const app = await arrive();
+    await settle(() => page.button('Check again'));
+    page.button('Check again').click();
+    app.fail(await app.request('GET', MINE_URL), 403, 'forbidden');
+    await settle(() => page.button('Back to settings'));
+
+    page.button('Back to settings').click();
+
+    await settle(() => expect(app.router.url).toBe('/settings'));
   });
 
   it('drops the figures and the badge before it reads anything about another organization', async () => {

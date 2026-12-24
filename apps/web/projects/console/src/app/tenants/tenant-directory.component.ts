@@ -70,6 +70,7 @@ export class TenantDirectoryComponent {
 
   protected readonly idColumn = $localize`:@@console.tenants.column-id:Organization id`;
   protected readonly statusColumn = $localize`:@@console.tenants.column-status:Status`;
+  protected readonly idShort = $localize`:@@console.tenants.column-id-short:Id`;
   protected readonly context = $localize`:@@console.tenants.directory-title:Organization directory`;
 
   protected readonly rows = computed(() =>
@@ -88,8 +89,18 @@ export class TenantDirectoryComponent {
     afterRenderEffect(() => {
       if (this.store.loading() || !this.turned) return;
       this.turned = false;
-      this.heading()?.nativeElement.focus();
+      this.focus();
     });
+  }
+
+  focus(): void {
+    this.heading()?.nativeElement.focus();
+  }
+
+  /** The button that asks leaves with the failure; the panel's heading outlasts it. */
+  protected retry(): void {
+    this.focus();
+    void this.store.retry();
   }
 
   protected turn(to: 'next' | 'previous'): void {

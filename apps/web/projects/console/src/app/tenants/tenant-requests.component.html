@@ -10,17 +10,29 @@
       >
         My requests
       </h2>
-      <button
-        type="button"
-        hlmBtn
-        [variant]="'outline'"
-        [size]="'sm'"
-        class="short-action"
-        (click)="store.watch()"
-        i18n="@@console.tenants.check-again"
-      >
-        Check again
-      </button>
+      <div class="flex flex-wrap items-center gap-(--eg-space-3)">
+        <span class="text-xs text-muted-foreground" role="status">
+          @if (store.checkedAt(); as at) {
+            <span i18n="@@console.tenants.checked">Checked at</span>
+            <app-absolute-time class="ms-(--eg-space-2)" [value]="at" />
+          }
+        </span>
+        <button
+          type="button"
+          hlmBtn
+          [variant]="'outline'"
+          [size]="'sm'"
+          class="short-action"
+          [attr.aria-disabled]="store.checking() || null"
+          (click)="store.check()"
+        >
+          @if (store.checking()) {
+            <span i18n="@@console.tenants.checking">Checking…</span>
+          } @else {
+            <span i18n="@@console.tenants.check-again">Check again</span>
+          }
+        </button>
+      </div>
     </div>
   </div>
   <div hlmCardContent class="grid gap-(--eg-space-4)">
@@ -41,9 +53,13 @@
       </ops-banner>
     }
     @if (store.error(); as error) {
-      <ops-load-failure [error]="error" (retry)="store.load()" />
+      <ops-load-failure
+        [error]="error"
+        (retry)="heading.focus(); store.load()"
+        (back)="back.emit()"
+      />
     }
-    @if (store.stopped()) {
+    @if (store.stalled()) {
       <p class="m-0" role="status" i18n="@@console.tenants.stopped">
         This screen stopped checking by itself. Check again for a decision.
       </p>
@@ -62,7 +78,7 @@
           >
             <span class="flex flex-wrap items-baseline gap-x-(--eg-space-3) wrap-anywhere">
               <a
-                class="underline"
+                class="underline pointer-coarse:inline-flex pointer-coarse:min-h-(--eg-control-touch) pointer-coarse:items-center"
                 [routerLink]="['/tenants', row.orgId]"
                 [attr.aria-label]="row.openLabel"
                 ><code>{{ row.org }}</code></a
@@ -92,12 +108,12 @@
                 [variant]="'outline'"
                 [size]="'sm'"
                 class="short-action"
-                [attr.aria-label]="action.label"
+                [attr.aria-label]="store.busyId() === row.id ? null : action.label"
                 [disabled]="store.busyId() !== null"
                 (focus)="focusedRow = row.id"
                 (click)="store.giveBack(row.grant)"
               >
-                {{ action.text }}
+                {{ store.busyId() === row.id ? action.busy : action.text }}
               </button>
             }
           </li>

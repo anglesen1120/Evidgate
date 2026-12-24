@@ -24,7 +24,6 @@ import { SessionStore } from '../session/session.store';
 import { SignInAgainComponent } from '../session/sign-in-again.component';
 import { BannerComponent } from '../ui/banner.component';
 import { BILLING_WRITE, PROJECT_READ, type Scope, USAGE_READ } from './grant-state';
-import { GrantsStore } from './grants.store';
 import {
   expiresError,
   MAX_HOURS,
@@ -59,9 +58,9 @@ import { RequestStore } from './request.store';
 })
 export class TenantRequestFormComponent {
   private readonly session = inject(SessionStore);
-  private readonly grants = inject(GrantsStore);
   protected readonly store = inject(RequestStore);
   private readonly orgInput = viewChild<ElementRef<HTMLInputElement>>('orgInput');
+  private readonly title = viewChild<ElementRef<HTMLElement>>('title');
 
   protected readonly scopes: readonly { readonly scope: Scope; readonly label: string }[] = [
     {
@@ -117,14 +116,15 @@ export class TenantRequestFormComponent {
     this.orgInput()?.nativeElement.focus();
   }
 
+  focusHeading(): void {
+    this.title()?.nativeElement.focus();
+  }
+
   protected async submit(): Promise<void> {
     if (this.store.busy() || !this.feedback.submit()) return;
-    const filed = await this.store.submit();
-    if (filed) await this.grants.filed(filed.id);
+    await this.store.submit();
     // A refusal pinned on a field is announced and focused like any other field error.
-    else if (Object.keys(this.store.problem()?.fields ?? {}).length > 0) this.feedback.submit();
-    // Unconfirmed: the list shows whether the request is there.
-    else if (this.store.problem() !== null) await this.grants.load();
+    if (Object.keys(this.store.problem()?.fields ?? {}).length > 0) this.feedback.submit();
   }
 
   private field(name: RequestField, label: string, error: () => string | null, hint?: string) {

@@ -7,6 +7,14 @@ import { GRANT_POLL_MS, GRANT_POLLS } from './grants.store';
 import {
   accessGrant,
   arrive,
+  fill,
+  filed,
+  posted,
+  send,
+  tick,
+  value,
+  waiting,
+  local,
   FILE_URL,
   focused,
   grantId,
@@ -21,41 +29,6 @@ import {
   usageBody,
   usageUrl,
 } from './tenants.test-support';
-
-const SCOPE_BOXES = { project: 0, usage: 1, billing: 2 } as const;
-
-const tick = (scope: keyof typeof SCOPE_BOXES): void => {
-  byId(`tenants-scope-${SCOPE_BOXES[scope]}`).click();
-};
-
-const send = (): void => {
-  byId('tenants-request-org')
-    .closest('form')!
-    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-};
-
-const value = (id: string): string => byId<HTMLInputElement>(id).value;
-
-/** A `datetime-local` value this many hours from now, in UTC. */
-const local = (hours: number): string => inHours(hours).slice(0, 16);
-
-async function fill(app: ConsoleUnderTest, reason = 'Example ticket 42'): Promise<void> {
-  await settle(() => byId('tenants-request-org'));
-  type('tenants-request-org', ORG_A);
-  type('tenants-request-projects', `${PROJECT}\n${PROJECT.toUpperCase()}\n`);
-  type('tenants-request-reason', reason);
-}
-
-const posted = (app: ConsoleUnderTest) => app.request('POST', FILE_URL);
-
-const filed = (hours = 24): object => ({
-  id: grantId(9),
-  state: 'requested',
-  expires_at: inHours(hours),
-});
-
-const waiting = (): object =>
-  accessGrant(9, ORG_A, ['project:read'], { state: 'requested', expires_at: inHours(24) });
 
 describe('asking for support access', () => {
   provideLayoutTestStubs();
@@ -327,6 +300,86 @@ describe('asking for support access', () => {
     ).click();
     await serveMine(app, [waiting()]);
     await settle(() => expect(text()).not.toContain('This screen stopped checking by itself.'));
+  });
+
+  /** Every read the screen makes by itself for one request, answered with `rows`. */
+  const exhaust = async (app: ConsoleUnderTest, rows: readonly object[]): Promise<void> => {
+    for (let read = 0; read < GRANT_POLLS; read += 1) {
+      await vi.advanceTimersByTimeAsync(GRANT_POLL_MS);
+      await serveMine(app, rows);
+    }
+  };
+
+  const STOPPED = 'This screen stopped checking by itself.';
+
+  it('does not say it stopped checking for a request that was approved', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const app = await arrive();
+    await fill(app);
+    send();
+    (await posted(app)).flush(filed());
+    await serveMine(app, [waiting()]);
+
+    await exhaust(app, [accessGrant(9, ORG_A, ['project:read'])]);
+    await vi.advanceTimersByTimeAsync(GRANT_POLL_MS * 3);
+
+    app.http.expectNone(MINE_URL);
+    expect(text()).not.toContain(STOPPED);
+  });
+
+  it.each(['withdrawn', 'expired'])(
+    'stops saying it stopped checking once the request is %s',
+    async (how) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const app = await arrive();
+      await fill(app);
+      send();
+      (await posted(app)).flush(filed());
+      const rows = [
+        accessGrant(9, ORG_A, ['project:read'], { state: 'requested', expires_at: inHours(0.2) }),
+      ];
+      await serveMine(app, rows);
+      await exhaust(app, rows);
+      await settle(() => expect(text()).toContain(STOPPED));
+
+      if (how === 'withdrawn') {
+        page.labelled('Withdraw the request for organization ending …0000000000a1').click();
+        (await app.request('POST', relinquishUrl(grantId(9)))).flush({
+          id: grantId(9),
+          state: 'revoked',
+        });
+      } else await vi.advanceTimersByTimeAsync(8 * 60_000);
+
+      await settle(() => expect(text()).not.toContain(STOPPED));
+    },
+  );
+
+  it('shows an asked-for check as busy, and says when it was answered', async () => {
+    const app = await arrive({ grants: [waiting()] });
+    await settle(() => page.button('Check again'));
+    const checked = () => document.querySelector('ops-tenant-requests [role="status"]');
+    expect(checked()?.textContent?.trim()).toBe('');
+
+    page.button('Check again').click();
+    await settle(() => expect(page.button('Checking…').getAttribute('aria-disabled')).toBe('true'));
+    page.button('Checking…').click();
+    // Nothing changed, and the operator is still told the list was read.
+    await serveMine(app, [waiting()]);
+
+    await settle(() => expect(checked()?.textContent).toContain('Checked at'));
+    expect(page.button('Check again').getAttribute('aria-disabled')).toBeNull();
+    app.http.expectNone(MINE_URL);
+  });
+
+  it('does not say a check was answered when the list could not be read', async () => {
+    const app = await arrive({ grants: [waiting()] });
+    await settle(() => page.button('Check again'));
+
+    page.button('Check again').click();
+    app.fail(await app.request('GET', MINE_URL), 503, 'temporarily_unavailable');
+
+    await settle(() => page.button('Try again'));
+    expect(text()).not.toContain('Checked at');
   });
 
   it('stops checking once the screen is left', async () => {

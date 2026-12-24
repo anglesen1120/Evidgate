@@ -419,12 +419,32 @@
         <target state="translated">Máy chủ không chấp nhận yêu cầu. Chưa gửi yêu cầu nào.</target>
       </trans-unit>
       <trans-unit id="console.tenants.unconfirmed" datatype="html">
-        <source>The server did not confirm the request, so it may or may not have been filed. Press File request again: the same request is not filed twice.</source>
-        <target state="translated">Máy chủ không xác nhận yêu cầu, nên yêu cầu có thể đã hoặc chưa được gửi. Bấm Gửi yêu cầu lần nữa: cùng một yêu cầu sẽ không bị gửi hai lần.</target>
+        <source>The server did not confirm the request, so it may or may not have been filed. Press File request again without changing it: the same request is not filed twice.</source>
+        <target state="translated">Máy chủ không xác nhận yêu cầu, nên yêu cầu có thể đã hoặc chưa được gửi. Bấm Gửi yêu cầu lần nữa và không sửa gì: cùng một yêu cầu sẽ không bị gửi hai lần.</target>
       </trans-unit>
       <trans-unit id="console.tenants.open" datatype="html">
         <source>Open</source>
         <target state="translated">Mở</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.checking" datatype="html">
+        <source>Checking…</source>
+        <target state="translated">Đang kiểm tra…</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.checked" datatype="html">
+        <source>Checked at</source>
+        <target state="translated">Đã kiểm tra lúc</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.withdrawing" datatype="html">
+        <source>Withdrawing…</source>
+        <target state="translated">Đang rút…</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.relinquishing" datatype="html">
+        <source>Relinquishing…</source>
+        <target state="translated">Đang trả quyền…</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.column-id-short" datatype="html">
+        <source>Id</source>
+        <target state="translated">Mã</target>
       </trans-unit>
       <trans-unit id="console.tenants.switched-off" datatype="html">
         <source> Staff reads of organization data are switched off on this deployment, so the directory is not available. </source>
@@ -627,7 +647,7 @@
         <target state="translated">Quản trị viên tổ chức đọc được lý do này. Không dán khoá hay mật khẩu.</target>
       </trans-unit>
       <trans-unit id="console.tenants.expires-label" datatype="html">
-        <source>Access ends (UTC, at most <x id="hours" equiv-text="MAX_HOURS"/> hours from now)</source>
+        <source>Expires (UTC, at most <x id="hours" equiv-text="MAX_HOURS"/> hours from now)</source>
         <target state="translated">Hết hạn (UTC, tối đa <x id="hours" equiv-text="MAX_HOURS"/> giờ kể từ bây giờ)</target>
       </trans-unit>
       <trans-unit id="console.tenants.requests-title" datatype="html">

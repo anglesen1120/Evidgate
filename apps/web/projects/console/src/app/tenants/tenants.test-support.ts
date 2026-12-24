@@ -1,7 +1,7 @@
 // The tenants screen over a fake server: the lists it reads on arrival and the grants in them.
 
 import { ConsoleUnderTest, must, SESSION_URL, sessionBody, settle } from '../console.test-support';
-import { inHours } from '../plans/plans.test-support';
+import { byId, inHours, type } from '../plans/plans.test-support';
 
 export const ORG_A = '00000000-0000-4000-8000-0000000000a1';
 export const ORG_B = '00000000-0000-4000-8000-0000000000b2';
@@ -106,3 +106,38 @@ export const organization = (): string =>
 
 export const focused = (): string =>
   (document.activeElement?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+const SCOPE_BOXES = { project: 0, usage: 1, billing: 2 } as const;
+
+export const tick = (scope: keyof typeof SCOPE_BOXES): void => {
+  byId(`tenants-scope-${SCOPE_BOXES[scope]}`).click();
+};
+
+export const send = (): void => {
+  byId('tenants-request-org')
+    .closest('form')!
+    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+};
+
+export const value = (id: string): string => byId<HTMLInputElement>(id).value;
+
+/** A `datetime-local` value this many hours from now, in UTC. */
+export const local = (hours: number): string => inHours(hours).slice(0, 16);
+
+export async function fill(app: ConsoleUnderTest, reason = 'Example ticket 42'): Promise<void> {
+  await settle(() => byId('tenants-request-org'));
+  type('tenants-request-org', ORG_A);
+  type('tenants-request-projects', `${PROJECT}\n${PROJECT.toUpperCase()}\n`);
+  type('tenants-request-reason', reason);
+}
+
+export const posted = (app: ConsoleUnderTest) => app.request('POST', FILE_URL);
+
+export const filed = (hours = 24): object => ({
+  id: grantId(9),
+  state: 'requested',
+  expires_at: inHours(hours),
+});
+
+export const waiting = (): object =>
+  accessGrant(9, ORG_A, ['project:read'], { state: 'requested', expires_at: inHours(24) });

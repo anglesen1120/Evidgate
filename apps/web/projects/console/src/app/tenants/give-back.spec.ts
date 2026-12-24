@@ -65,6 +65,7 @@ describe('giving support access back', () => {
     await settle(() => page.labelled(WITHDRAW));
 
     page.labelled(WITHDRAW).click();
+    await settle(() => expect(page.button('Withdrawing…').disabled).toBe(true));
     (await app.request('POST', relinquishUrl(grantId(2)))).flush({
       id: grantId(2),
       state: 'revoked',

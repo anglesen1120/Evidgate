@@ -1,5 +1,5 @@
-// The tenants screen in the built console: each state once, the main ones in every width, theme and
-// language, the keyboard path, and the zoom equivalents. `TENANT_SHOTS` names a folder for
+// The tenants screen in the built console: each state at both widths and in both languages, the main
+// ones in both themes, the keyboard path, and the zoom equivalents. `TENANT_SHOTS` names a folder for
 // screenshots.
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
@@ -132,7 +132,7 @@ test('nothing about an organization reaches the address, storage or the console'
 
 for (const state of TENANT_STATES) {
   const main = MAIN.includes(state.id);
-  for (const size of main ? WIDTHS : WIDTHS.slice(0, 1)) {
+  for (const size of WIDTHS) {
     for (const theme of main ? THEMES : THEMES.slice(0, 1)) {
       test(`${state.id} at ${size.width}, ${theme}`, async ({ browser, baseURL }) => {
         const context = await browser.newContext({

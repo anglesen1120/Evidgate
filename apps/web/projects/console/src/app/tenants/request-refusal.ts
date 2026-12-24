@@ -62,6 +62,9 @@ function fieldOf(error: ApiError): [RequestField, string] | null {
   }
 }
 
+const unconfirmedMessage = (): string =>
+  $localize`:@@console.tenants.unconfirmed:The server did not confirm the request, so it may or may not have been filed. Press File request again without changing it: the same request is not filed twice.`;
+
 function formMessage(error: ApiError): string {
   if (error.code === 'too_many_open_requests') {
     return $localize`:@@console.tenants.too-many:There are too many open requests already. Withdraw one under My requests, then file again. Nothing was filed.`;
@@ -78,21 +81,27 @@ function formMessage(error: ApiError): string {
   }
   return error.status >= 400 && error.status < 500
     ? $localize`:@@console.tenants.refused:The server did not accept the request. Nothing was filed.`
-    : $localize`:@@console.tenants.unconfirmed:The server did not confirm the request, so it may or may not have been filed. Press File request again: the same request is not filed twice.`;
+    : unconfirmedMessage();
 }
 
-export function requestProblem(error: ApiError): RequestProblem {
+/** `unconfirmed`: the answer does not say whether the request is filed. */
+export function requestProblem(error: ApiError, unconfirmed: boolean): RequestProblem {
   const fields: Partial<Record<RequestField, string>> = {};
-  const pinned = fieldOf(error);
+  const pinned = unconfirmed ? null : fieldOf(error);
   if (pinned) fields[pinned[0]] = pinned[1];
-  else {
+  else if (!unconfirmed) {
     for (const detail of error.details) {
       const known = POINTERS[detail.path ?? ''];
       if (known) fields[known[0]] = known[1]();
     }
   }
   return {
-    message: Object.keys(fields).length > 0 ? null : formMessage(error),
+    message:
+      Object.keys(fields).length > 0
+        ? null
+        : unconfirmed
+          ? unconfirmedMessage()
+          : formMessage(error),
     requestId: error.requestId === null ? null : escapeFormatChars(error.requestId),
     fields,
     signInAgain: error.kind === 'csrf_failed',

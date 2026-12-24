@@ -8,6 +8,7 @@ import {
   computed,
   type ElementRef,
   inject,
+  output,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -52,6 +53,9 @@ export class TenantRequestsComponent {
   protected readonly store = inject(GrantsStore);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
+  /** Leaving a screen the account may not read. */
+  readonly back = output<void>();
+
   /** The row whose button was last focused; a decision read in the background can remove it. */
   protected focusedRow: string | null = null;
 
@@ -86,11 +90,13 @@ export class TenantRequestsComponent {
       state === 'requested'
         ? {
             text: $localize`:@@console.tenants.withdraw:Withdraw`,
+            busy: $localize`:@@console.tenants.withdrawing:Withdrawing…`,
             label: $localize`:@@console.tenants.withdraw-label:Withdraw the request for organization ending ${org}:org:`,
           }
         : state === 'approved'
           ? {
               text: $localize`:@@console.tenants.relinquish:Relinquish`,
+              busy: $localize`:@@console.tenants.relinquishing:Relinquishing…`,
               label: $localize`:@@console.tenants.relinquish-label:Relinquish access to organization ending ${org}:org:`,
             }
           : null;

@@ -46,7 +46,7 @@
       <ops-load-failure
         [error]="error"
         [context]="context"
-        (retry)="store.retry()"
+        (retry)="retry()"
         (back)="back.emit()"
       />
     </div>
@@ -81,6 +81,7 @@
                 scope="row"
                 class="h-auto py-(--eg-space-3) font-normal text-foreground max-md:block max-md:p-0"
               >
+                <span class="block md:hidden" aria-hidden="true">{{ idShort }}</span>
                 <app-copyable-identifier [value]="row.id" [label]="idColumn" [truncate]="false" />
               </th>
               <td hlmTd class="max-md:flex max-md:h-auto max-md:justify-between max-md:p-0">
@@ -106,7 +107,7 @@
       </table>
     </div>
   }
-  @if (store.rows() !== null) {
+  @if (store.rows() !== null && (rows().length > 0 || store.earlier().length > 0)) {
     <div
       class="flex flex-wrap items-center justify-between gap-(--eg-space-3) border-t border-border p-(--eg-space-5)"
     >

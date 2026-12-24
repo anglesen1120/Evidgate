@@ -1,8 +1,15 @@
 // The operator's own support-access requests: read, watched for a decision, and given back.
 // Component scoped, so leaving the screen ends the reads.
 
-import { DestroyRef, inject } from '@angular/core';
-import { patchState, signalStore, withMethods, withProps, withState } from '@ngrx/signals';
+import { computed, DestroyRef, inject } from '@angular/core';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withMethods,
+  withProps,
+  withState,
+} from '@ngrx/signals';
 import { type ApiError, isApiRequestError } from '@web/core/http/api-error';
 import { clampTimerDelay } from '@web/shared/time/timer-delay';
 import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
@@ -37,8 +44,12 @@ interface State {
   readonly error: ApiError | null;
   /** Moves when a deadline passes, so what depends on the time is judged again. */
   readonly clock: number;
-  /** No further read is scheduled although a decision is still open. */
+  /** No further read is scheduled although a grant can still change. */
   readonly stopped: boolean;
+  /** A read the operator asked for is under way. */
+  readonly checking: boolean;
+  /** When the last read the operator asked for was answered. */
+  readonly checkedAt: string | null;
   readonly busyId: string | null;
   readonly notice: GrantNotice | null;
 }
@@ -49,6 +60,8 @@ const INITIAL: State = {
   error: null,
   clock: 0,
   stopped: false,
+  checking: false,
+  checkedAt: null,
   busyId: null,
   notice: null,
 };
@@ -66,6 +79,17 @@ export const GrantsStore = signalStore(
       poll: undefined as ReturnType<typeof setTimeout> | undefined,
       expiry: undefined as ReturnType<typeof setTimeout> | undefined,
     },
+  })),
+  withComputed((store) => ({
+    /** The reads stopped while a request still waits for its decision. */
+    stalled: computed(() => {
+      store.clock();
+      const msUntil = (instant: string) => store._session.msUntil(instant);
+      return (
+        store.stopped() &&
+        (store.rows() ?? []).some((grant) => grantState(grant, msUntil) === 'requested')
+      );
+    }),
   })),
   withMethods((store) => {
     const state = (grant: SupportGrant) =>
@@ -121,6 +145,8 @@ export const GrantsStore = signalStore(
       ).value;
 
     const load = async (): Promise<void> => {
+      // A late answer elsewhere on the screen must not read once it is gone.
+      if (store._run.over) return;
       const turn = ++store._run.read;
       patchState(store, { loading: true });
       try {
@@ -177,6 +203,14 @@ export const GrantsStore = signalStore(
     return {
       load,
       watch,
+      /** A read the operator asked for: shown as busy, and announced once it is answered. */
+      async check(): Promise<void> {
+        if (store.checking()) return;
+        patchState(store, { checking: true, checkedAt: null });
+        await watch();
+        const checkedAt = store.error() === null ? new Date().toISOString() : null;
+        patchState(store, { checking: false, checkedAt });
+      },
       /** Runs after every change to what a grant opens. */
       listen(listener: () => void): void {
         store._listeners.push(listener);
