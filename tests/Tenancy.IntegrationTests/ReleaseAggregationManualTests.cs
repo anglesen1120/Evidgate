@@ -226,4 +226,33 @@ public sealed partial class ReleaseAggregationManualTests : IClassFixture<Tenanc
         twenty.ShouldBe(one);
         twenty.ShouldBeLessThanOrEqualTo(12);
     }
+
+    [Fact]
+    public async Task StatementCount_SameForTenAndFiveHundredRequiredCases()
+    {
+        await using var world = await StartAsync();
+        var release = await ReleaseIntegrationTests.ReleaseWithAsync(world, "statement-cases", "active", ("web", 'a'));
+        await InsertPolicyAsync(
+            world, """{"release_evidence":"manual","manual_required":{"min_priority":"high"}}""", active: true, fill: '5');
+        var hash = ComponentHash(world, ("web", 'a'));
+        var cases = new List<SeededCase>();
+        while (cases.Count < 10)
+        {
+            cases.Add(await SeedCaseAsync(world, $"REQ-{cases.Count + 1:000}"));
+        }
+
+        await SeedRevisionAsync(world, release, hash, [.. cases], "passed", "2026-12-24T10:00:00Z");
+        var ten = await CountedAggregateAsync(world, release);
+        while (cases.Count < 500)
+        {
+            cases.Add(await SeedCaseAsync(world, $"REQ-{cases.Count + 1:000}"));
+        }
+
+        await SeedRevisionAsync(world, release, hash, [.. cases], "passed", "2026-12-24T11:00:00Z");
+        var fiveHundred = await CountedAggregateAsync(world, release);
+
+        fiveHundred.ShouldBe(ten);
+        (await ScalarAsync<string>(world, release, "decision")).ShouldBe("PASS");
+        (await ManualInputsAsync(world, release))!.ShouldContain(cases[^1].CaseId.ToString("D"));
+    }
 }
