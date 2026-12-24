@@ -88,7 +88,7 @@ public sealed partial class IncidentRecordingTests
     public async Task Backfill_Writes_What_The_Capture_Writes_And_Only_Once()
     {
         await using var owned = await fixture.CreateDedicatedDatabaseAsync();
-        await using var world = await StartDedicatedAsync(owned.Name);
+        await using var world = await StartDedicatedAsync(owned.Name, 3);
         var pairs = await SeedBackfillAsync(world, 3);
         var untouched = await PendingIncidentAsync(world);
         (await StoredAsync(world, pairs[2].Captured)).ShouldStartWith("-|fp1|", customMessage: "nothing to go on");
@@ -127,7 +127,7 @@ public sealed partial class IncidentRecordingTests
     public async Task Backfill_Equals_The_Capture_For_Names_Masked_And_Cut_Text()
     {
         await using var owned = await fixture.CreateDedicatedDatabaseAsync();
-        await using var world = await StartDedicatedAsync(owned.Name);
+        await using var world = await StartDedicatedAsync(owned.Name, 3);
         var token = "gh" + "p_" + string.Concat(Enumerable.Repeat("a1B2c3", 6));
         (string Error, string? Locator)[] shapes =
         [
@@ -188,7 +188,7 @@ public sealed partial class IncidentRecordingTests
     public async Task Backfill_Two_Workers_Write_Each_Row_Once_And_Skip_A_Held_Row()
     {
         await using var owned = await fixture.CreateDedicatedDatabaseAsync();
-        await using var world = await StartDedicatedAsync(owned.Name);
+        await using var world = await StartDedicatedAsync(owned.Name, 3);
         var pairs = await SeedBackfillAsync(world, 3);
 
         await using (var holder = await OwnerScopeAsync(world))
@@ -215,7 +215,7 @@ public sealed partial class IncidentRecordingTests
     public async Task Backfill_Batch_Keeps_Its_Limit_And_Its_Organisation()
     {
         await using var owned = await fixture.CreateDedicatedDatabaseAsync();
-        await using var world = await StartDedicatedAsync(owned.Name);
+        await using var world = await StartDedicatedAsync(owned.Name, 3);
         await using var other = await StartDedicatedAsync(owned.Name);
         var mine = await SeedBackfillAsync(world, 3);
         var theirs = await SeedBackfillAsync(other, 1);
