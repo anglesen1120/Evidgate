@@ -27,6 +27,7 @@ export const KNOWN_API_SEGMENTS: ReadonlySet<string> = new Set<string>([
   'accept',
   'activate',
   'agents',
+  'agent-pools',
   'ai-credit',
   'ai-settings',
   'api-tokens',

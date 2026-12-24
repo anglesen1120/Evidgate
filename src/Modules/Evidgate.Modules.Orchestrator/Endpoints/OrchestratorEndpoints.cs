@@ -149,6 +149,7 @@ public static partial class OrchestratorEndpoints
             .WithSummary("Counts of a project's runs by newest live decision since an instant, over a bounded scan");
 
         ReleaseEndpoints.Map(group);
+        MapAgentPools(group);
 
         return group;
     }

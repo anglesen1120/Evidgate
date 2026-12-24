@@ -803,6 +803,14 @@ public static partial class IsolationRouteCases
         OrgCase("GET", "/v1/orgs/{o}/usage/summary", o => new(HttpMethod.Get, $"/v1/orgs/{o}/usage/summary")),
         OrgCase("GET", "/v1/orgs/{o}/ai-credit", o => new(HttpMethod.Get, $"/v1/orgs/{o}/ai-credit")),
 
+        // ---- Agent pools (OrchestratorEndpoints.AgentPools.cs): {o}'s pools, refused at tenant resolution --------
+        OrgCase("GET", "/v1/orgs/{o}/agent-pools", o => new(HttpMethod.Get, $"/v1/orgs/{o}/agent-pools")),
+        OrgCase("POST", "/v1/orgs/{o}/agent-pools", o => new(HttpMethod.Post, $"/v1/orgs/{o}/agent-pools",
+            new JsonObject { ["pool_key"] = "intruder", ["concurrency_cap"] = 1 })),
+        OrgCase("GET", "/v1/orgs/{o}/agent-pools/{pool}", o => new(HttpMethod.Get, $"/v1/orgs/{o}/agent-pools/{Guid.CreateVersion7()}")),
+        OrgCase("PATCH", "/v1/orgs/{o}/agent-pools/{pool}", o => new(HttpMethod.Patch, $"/v1/orgs/{o}/agent-pools/{Guid.CreateVersion7()}",
+            new JsonObject { ["state"] = "disabled" }, "\"1\"")),
+
         // ---- Support grants (SupportGrantEndpoints.cs; 02.8.1 §5) ------------------------------------------------
         // {o} is the resolved tenant, so the list case is the usual two halves of OrgCase. A grant id is org-level,
         // not project-level, so the object helpers do not fit the two decisions: org B's admin naming org A's grant

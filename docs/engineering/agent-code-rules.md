@@ -136,6 +136,8 @@ The binding text of A1–A7 and W1–W9 now lives in one place: [`docs/engineeri
 | Need | Use | Location |
 |---|---|---|
 | Keyset cursor encode/decode | `KeysetCursor` | `src/BuildingBlocks/SharedKernel/Api/KeysetCursor.cs` |
+| `ETag` of a versioned row and the `If-Match` that answers it | `EntityTag.ForVersion`, `EntityTag.ReadIfMatch` | `src/BuildingBlocks/SharedKernel/Api/EntityTag.cs` |
+| Read a `capability.v1` document outside adapter registration, refusing what registration refuses | `ICapabilityReader` | `src/Modules/Evidgate.Modules.Ingestion.Contracts/CapabilityReading.cs` |
 | Error envelope | `ErrorEnvelope`, `Result`, `ResultFactory` | `src/BuildingBlocks/SharedKernel/{Api,Results}/` |
 | Canonical JSON and hash (RFC 8785) | `JsonCanonicalizer`, `CanonicalHash` | `src/BuildingBlocks/Canonicalization/` |
 | Secret-reference shape | `SecretShape` | `src/BuildingBlocks/SharedKernel/Security/SecretShape.cs` |
