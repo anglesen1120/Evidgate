@@ -63,7 +63,7 @@ public sealed class JobSpecRulesUnitTests
         };
         var literal = Encoding.UTF8.GetString(JobSpecCodec.Canonicalize(vietnamese));
         var escaped = string.Concat(literal.Select(character => character > 0x7f ? $"\\u{(int)character:x4}" : character.ToString()));
-        escaped.ShouldContain("\\u1ebd");
+        escaped.ShouldContain("\\u1edd");
         JobSpecCodec.Hash(JobSpecCodec.Canonicalize(escaped))
             .ShouldBe(JobSpecCodec.Hash(JobSpecCodec.Canonicalize(vietnamese)));
     }
@@ -102,7 +102,7 @@ public sealed class JobSpecRulesUnitTests
         var cases = new (JobSpec Spec, string Path)[]
         {
             (sample with { Engine = new JobSpecEngine("playwright", "latest", JobSpecSamples.EngineDigest) }, "/engine/version"),
-            (sample with { Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams([]))] }, "/execute/0/params/selectors"),
+            (sample with { Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams(["tests/a.spec.ts;id"]))] }, "/execute/0/params/selectors/0"),
             (sample with { ArtifactPolicy = sample.ArtifactPolicy with { DefaultSensitivity = "secret" } }, "/artifact_policy/default_sensitivity"),
         };
 
