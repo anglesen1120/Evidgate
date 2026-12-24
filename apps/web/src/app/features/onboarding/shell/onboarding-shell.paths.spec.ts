@@ -23,17 +23,18 @@ import { provideDesktopOnboardingViewport } from '../onboarding-viewport.testing
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
+import { OnboardingReportCompareComponent } from '../report-compare/report-compare.component';
 import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingShellComponent } from './onboarding-shell.component';
 import {
   ConnectCiStub,
   CreateProjectStub,
   EnableCollectionStub,
+  ReportCompareStub,
   SampleRunStub,
   ShellRouterLinkStub,
   finishedRouter,
 } from './onboarding-shell.spec-support';
-import { StepPendingComponent } from './step-pending.component';
 
 const BASE = `${location.origin}${API_BASE_PATH}`;
 const RESUMED: OnboardingProgress = {
@@ -82,6 +83,7 @@ describe('onboarding documents-only path', () => {
             ConnectCiPage,
             EnableCollectionPage,
             OnboardingSampleRunComponent,
+            OnboardingReportCompareComponent,
             RouterLink,
           ],
         },
@@ -91,13 +93,10 @@ describe('onboarding documents-only path', () => {
             ConnectCiStub,
             EnableCollectionStub,
             SampleRunStub,
+            ReportCompareStub,
             ShellRouterLinkStub,
           ],
         },
-      })
-      .overrideComponent(StepPendingComponent, {
-        remove: { imports: [RouterLink] },
-        add: { imports: [ShellRouterLinkStub] },
       })
       .compileComponents();
     http = TestBed.inject(HttpTestingController);

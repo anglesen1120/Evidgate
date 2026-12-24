@@ -20,10 +20,9 @@ test('an incomplete run is told apart from a complete one and opens Next', async
 
   await nextButton(page).click();
   await expectCurrentStep(page, 4);
-  const pending = page.getByTestId('onboarding-step-pending');
-  await expect(pending).toContainText('does not display a report comparison');
-  await expect(pending).not.toContainText('open Runs');
-  await expect(page.getByTestId('onboarding-pending-runs')).toHaveCount(0);
+  await expect(page.getByTestId('onboarding-compare-verdict')).toContainText('Matches the report');
+  // Runs is not an open entry in this build, so no link leads to it.
+  await expect(page.getByTestId('onboarding-compare-open-run')).toHaveCount(0);
 });
 
 test('a finished run with no decision yet says so and offers to check again', async ({ page }) => {

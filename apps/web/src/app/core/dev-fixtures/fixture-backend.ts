@@ -78,6 +78,10 @@ import { findSettingsRetentionWriteFixture } from './fixture-settings-permission
 import { findCatalogOwnerPermissionsFixture } from './fixture-catalog-owner-permissions';
 import { findHealingPermissionsFixture } from './fixture-healing-permissions';
 import { findLoginProvidersFixture } from './fixture-login-providers';
+import {
+  findOnboardingReportFixture,
+  findReportPermissionsFixture,
+} from './fixture-onboarding-report';
 import { FixtureToggles } from './fixture-toggles';
 import { findUsageSummaryFixture } from './fixture-usage-summary';
 import { dashboardFixture } from './fixture-dashboard';
@@ -285,6 +289,10 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (share !== undefined) return share;
+    const compared = findOnboardingReportFixture(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (compared !== undefined) return compared;
     const sampled = this.sampleRun.entry(
       request,
       relativePath,
@@ -384,7 +392,8 @@ export class FixtureHttpBackend implements HttpBackend {
       authoringEditorPermissions(variant) ??
       findSettingsRetentionWriteFixture(variant) ??
       findCatalogOwnerPermissionsFixture(variant) ??
-      findHealingPermissionsFixture(variant)
+      findHealingPermissionsFixture(variant) ??
+      findReportPermissionsFixture(variant)
     );
   }
 
