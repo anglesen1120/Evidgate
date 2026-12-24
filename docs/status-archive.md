@@ -2458,3 +2458,9 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | Item | Blocker | Owner |
 |---|---|---|
 | Onboarding step 4 renders a not-available-yet panel (09.2.1-T1 hand-over, S71; step 3 built by 09.2.1-T3, S772) | `features/onboarding/shell/step-pending.component.ts` still stands in for step 4 (report comparison). | receiver: 09.2.1-T4 |
+
+## Carried rows closed by S778 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+|Tracker write consent upgrade/downgrade (S707)|T1 is read-only: Jira read:jira-work offline_access, Linear read, create_issue_enabled default false. The separate upgrade/downgrade consent of 13.10.4-T1.4 is not built.|13.10.4-T9|
