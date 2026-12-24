@@ -8729,52 +8729,94 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.results-title" datatype="html">
-        <source>Results not available</source>
+        <source>Manual run results</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
           <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.requirements.coverage.results-body" datatype="html">
-        <source>A manual-result source is not available for this view.</source>
+      <trans-unit id="authoring.requirements.coverage.results-note" datatype="html">
+        <source>These are the latest results from closed manual runs, not a release decision.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
           <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.coverage.results-no-cases" datatype="html">
+        <source>No linked manual cases, so there are no results.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.coverage.results-passed" datatype="html">
+        <source>Passed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.coverage.results-failed" datatype="html">
+        <source>Failed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.coverage.results-blocked" datatype="html">
+        <source>Blocked</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.coverage.results-skipped" datatype="html">
+        <source>Skipped</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.requirements.coverage.results-not-executed" datatype="html">
+        <source>Not executed</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
+          <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.item-only-one" datatype="html">
         <source>1 linked item; no reachable manual cases.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">14</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.item-only-many" datatype="html">
         <source><x id="count" equiv-text="count"/> linked items; no reachable manual cases.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">16</context>
+          <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.unknown-title" datatype="html">
         <source>Unknown result state</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.unknown-body" datatype="html">
         <source>This response has a result shape this view does not support. Counts are hidden until the view loads again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">18</context>
+          <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.coverage.retry" datatype="html">
         <source>Retry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-coverage.copy.ts</context>
-          <context context-type="linenumber">19</context>
+          <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.requirements.history.title" datatype="html">
@@ -27401,84 +27443,84 @@
         <source>Release</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">85</context>
+          <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.loading" datatype="html">
         <source>Loading release</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">86</context>
+          <context context-type="linenumber">87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.select-label" datatype="html">
         <source>Releases bound to this run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">88</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.unbound" datatype="html">
         <source>No release bound to this run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">89</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.name" datatype="html">
         <source>Release name</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.state" datatype="html">
         <source>State</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">91</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.version" datatype="html">
         <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.bound-run" datatype="html">
         <source>Bound run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.draft" datatype="html">
         <source>Draft</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">93</context>
+          <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.active" datatype="html">
         <source>Active</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">95</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.components" datatype="html">
         <source>Release components</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.component" datatype="html">
         <source>Component</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.label" datatype="html">
@@ -27492,14 +27534,14 @@
         <source>Digest</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.environment" datatype="html">
         <source>Environment revision</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">101</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-context.component.ts</context>
@@ -27510,21 +27552,21 @@
         <source>Bound</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">99</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.no-components" datatype="html">
         <source>This release declares no components</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">100</context>
+          <context context-type="linenumber">103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.digest-for" datatype="html">
         <source>Digest for component <x id="key" equiv-text="componentKey"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">195</context>
+          <context context-type="linenumber">217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.context-details" datatype="html">

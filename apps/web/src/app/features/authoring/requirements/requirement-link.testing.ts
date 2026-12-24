@@ -84,7 +84,8 @@ export const response: RequirementCoverageResponse = {
   link_count: 2,
   stale_link_count: 1,
   reviewed_stale_link_count: 0,
-  result_source_available: false,
+  result_source_available: true,
+  result_counts: { total: 2, passed: 1, failed: 0, blocked: 0, skipped: 0, not_executed: 1 },
   targets_truncated: false,
   next_code: null,
   targets: [
@@ -118,7 +119,12 @@ export const response: RequirementCoverageResponse = {
       checklist_item_id: 'i1',
       link_path: 'both',
       automated_case_ids: ['auto-1'],
-      result_availability: 'unavailable',
+      result_availability: 'recorded',
+      latest_result: {
+        status: 'passed',
+        executed_at: '2026-12-20T09:30:00Z',
+        manual_run_id: 'run-1',
+      },
     },
     {
       case_id: 'c2',
@@ -128,7 +134,8 @@ export const response: RequirementCoverageResponse = {
       checklist_item_id: 'i1',
       link_path: 'via_item',
       automated_case_ids: [],
-      result_availability: 'unavailable',
+      result_availability: 'not_executed',
+      latest_result: null,
     },
   ],
 };
