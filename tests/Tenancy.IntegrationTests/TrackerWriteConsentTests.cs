@@ -21,17 +21,19 @@ public sealed class TrackerWriteConsentTests : IClassFixture<TenancyHostPool>
         (_fixture, _hosts) = (fixture, hosts);
 
     [Theory]
-    [InlineData("jira_cloud", "read:jira-work write:jira-work offline_access")]
-    [InlineData("linear", "read,issues:create")]
-    public async Task AuthorizeUrl_AsksExactlyTheWriteScopes(string wire, string expectedScope)
+    [InlineData("jira_cloud", "read:jira-work offline_access", "read:jira-work write:jira-work offline_access")]
+    [InlineData("linear", "read", "read,issues:create")]
+    public async Task AuthorizeUrl_AsksExactlyTheConnectAndWriteScopes(string wire, string connectScope, string writeScope)
     {
         TrackerProviders.TryParse(wire, out var provider).ShouldBeTrue();
         await using var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts);
-        var connection = await world.ConnectAsync(provider, write: false);
-        var url = await ConsentUrlAsync(world, connection);
+        var connect = await world.Client.SendAsync(
+            HttpMethod.Post, $"/v1/projects/{world.Project:D}/tracker-connections/{wire}/authorize", world.As(), null, NewKey());
+        connect.Status.ShouldBe(HttpStatusCode.OK, connect.ErrorMessage);
+        ScopeOf(connect.Text("authorization_url")!).ShouldBe(connectScope);
 
-        var scope = QueryHelpers.ParseQuery(new Uri(url).Query)["scope"].ToString();
-        scope.ShouldBe(expectedScope);
+        var connection = await world.ConnectAsync(provider, write: false);
+        ScopeOf(await ConsentUrlAsync(world, connection)).ShouldBe(writeScope);
     }
 
     [Theory]
@@ -54,6 +56,9 @@ public sealed class TrackerWriteConsentTests : IClassFixture<TenancyHostPool>
         (await EnabledCountAsync(world, connection)).ShouldBe(0);
         (await world.ScalarAsync<string>(
             $"select state from public.tracker_connection where id = '{connection:D}'")).ShouldBe("needs_reauth");
+        (await world.ScalarAsync<bool>(
+            $"select access_token_cipher is null and refresh_token_cipher is null from public.tracker_connection where id = '{connection:D}'"))
+            .ShouldBeTrue();
     }
 
     [Theory]
@@ -158,6 +163,8 @@ public sealed class TrackerWriteConsentTests : IClassFixture<TenancyHostPool>
         world.Provider.WriteScopes = true;
         return await world.CallbackAsync(TrackerProviders.ToWire(provider), state);
     }
+
+    private static string ScopeOf(string url) => QueryHelpers.ParseQuery(new Uri(url).Query)["scope"].ToString();
 
     private static Task<string> TokensAsync(TrackerFilingWorld world, Guid connection) =>
         world.ScalarAsync<string>(
