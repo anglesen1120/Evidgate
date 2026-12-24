@@ -12,6 +12,19 @@ internal static class ManualRunLockSql
          where r.id = @run_id and r.org_id = @org_id
            for update
         """;
+
+    /// <summary>
+    /// The pinned case of this run and project, or null for an unknown one or one of another run, project or tenant.
+    /// Runs after <see cref="LockRun"/>, so the run cannot close under the caller.
+    /// </summary>
+    internal const string FindRunCase = """
+        select c.id
+          from public.manual_run_case c
+         where c.org_id = @org_id
+           and c.project_id = @project_id
+           and c.manual_run_id = @run_id
+           and c.id = @run_case_id
+        """;
 }
 
 /// <summary>What <see cref="ManualRunLockSql.LockRun"/> reads.</summary>

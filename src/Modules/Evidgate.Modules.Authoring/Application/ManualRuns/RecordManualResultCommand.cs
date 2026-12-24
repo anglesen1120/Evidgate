@@ -11,6 +11,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Authoring.Contracts;
 using Evidgate.Modules.Authoring.Infrastructure.ManualRuns;
+using Evidgate.Modules.Evidence.Contracts;
 using Mediator;
 using Microsoft.AspNetCore.Http;
 
@@ -33,6 +34,7 @@ internal sealed record RecordManualResultCommand(Guid RunId, JsonElement Body, s
 /// <param name="principals">The caller, who must be a member.</param>
 /// <param name="tenant">The request's own tenant context, whose project must be the run's when set.</param>
 /// <param name="audit">The audit trail.</param>
+/// <param name="files">Reads the files the append names, to refuse a foreign or incomplete one.</param>
 [AuditedAction("authoring.manual_run.result.append")]
 [Permission(Permissions.ManualRun.Write)]
 internal sealed class RecordManualResultCommandHandler(
@@ -40,7 +42,8 @@ internal sealed class RecordManualResultCommandHandler(
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
-    IAuditTrail audit) : ICommandHandler<RecordManualResultCommand, Result<ManualResultDto>>
+    IAuditTrail audit,
+    IManualEvidenceFiles files) : ICommandHandler<RecordManualResultCommand, Result<ManualResultDto>>
 {
     /// <inheritdoc />
     public async ValueTask<Result<ManualResultDto>> Handle(
@@ -123,6 +126,14 @@ internal sealed class RecordManualResultCommandHandler(
             return Result.Failure<ManualResultDto>(ManualRunErrors.NotFound);
         }
 
+        // A failure here discards the result row with the transaction.
+        var linked = new List<ManualEvidenceFile>(request.ArtifactIds.Count);
+        if (request.ArtifactIds.Count > 0
+            && !await LinkArtifactsAsync(orgId, runId, projectId, resultId, request, linked, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Failure<ManualResultDto>(ManualRunErrors.ArtifactUnavailable);
+        }
+
         // Ids and the outcome only: a note is customer text and never reaches the trail.
         audit.Describe(new AuditObject(
             "manual_run",
@@ -138,7 +149,58 @@ internal sealed class RecordManualResultCommandHandler(
 
         var executedAt = new DateTimeOffset(DateTime.SpecifyKind(appended.ExecutedAt, DateTimeKind.Utc));
         return Result.Success(
-            new ManualResultDto(resultId, request.RunCaseId, request.Status, request.Note, memberId, executedAt, appended.Seq),
+            new ManualResultDto(
+                resultId,
+                request.RunCaseId,
+                request.Status,
+                request.Note,
+                memberId,
+                executedAt,
+                appended.Seq,
+                ManualResultFileMapper.Dtos(linked)),
             StatusCodes.Status201Created);
     }
+
+    // Every refused, unknown, foreign, other-tenant, used or incomplete id answers the same 422, so no cause can
+    // be probed; the insert only takes a ready file of this run case and reports how many rows it wrote.
+    private async ValueTask<bool> LinkArtifactsAsync(
+        Guid orgId,
+        Guid runId,
+        Guid projectId,
+        Guid resultId,
+        ManualResultRequest request,
+        List<ManualEvidenceFile> linked,
+        CancellationToken cancellationToken)
+    {
+        var found = await files.ReadAsync(orgId, projectId, request.ArtifactIds, cancellationToken).ConfigureAwait(false);
+        if (found.Count != request.ArtifactIds.Count
+            || found.Any(f => f.RunCaseId != request.RunCaseId || f.State != ReadyState))
+        {
+            return false;
+        }
+
+        var linkIds = Enumerable.Range(0, request.ArtifactIds.Count).Select(_ => Guid.CreateVersion7()).ToArray();
+        var inserted = await db.ExecuteAsync(
+            ManualResultSql.InsertArtifacts,
+            new
+            {
+                ids = linkIds,
+                artifact_ids = request.ArtifactIds.ToArray(),
+                org_id = orgId,
+                project_id = projectId,
+                run_id = runId,
+                run_case_id = request.RunCaseId,
+                result_id = resultId,
+            },
+            cancellationToken).ConfigureAwait(false);
+        if (inserted != request.ArtifactIds.Count)
+        {
+            return false;
+        }
+
+        linked.AddRange(found);
+        return true;
+    }
+
+    private const string ReadyState = "ready";
 }
