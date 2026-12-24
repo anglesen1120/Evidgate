@@ -15,6 +15,7 @@ import {
   NAME_MAX,
   codePointLength,
   isUuid,
+  REF_IDLE,
   type RefCheck,
   type RunState,
 } from './manual-run.model';
@@ -113,6 +114,29 @@ export function clearedField(errors: FieldErrors, field: keyof FieldErrors): Fie
   const next: { -readonly [K in keyof FieldErrors]: FieldErrors[K] } = { ...errors };
   delete next[field];
   return next;
+}
+
+/** The state a reference check starts in for the entered id; `run` says whether to read it. */
+export function startRefCheck(
+  rawId: string,
+  field: 'releaseId' | 'environmentId',
+  errors: FieldErrors,
+): { readonly run: boolean; readonly check: RefCheck; readonly fieldErrors: FieldErrors } {
+  const id = rawId.trim();
+  if (id === '') {
+    return { run: false, check: REF_IDLE, fieldErrors: clearedField(errors, field) };
+  }
+  if (!isUuid(id)) {
+    return { run: false, check: REF_IDLE, fieldErrors: { ...errors, [field]: 'format' } };
+  }
+  return { run: true, check: { kind: 'checking' }, fieldErrors: clearedField(errors, field) };
+}
+
+/** A prefill read that was refused as hidden or unreadable shows as not found; else it failed. */
+export function prefillErrorOf(error: ApiError): 'not-found' | 'failed' {
+  return ['not_found', 'forbidden', 'unauthenticated'].includes(error.kind)
+    ? 'not-found'
+    : 'failed';
 }
 
 function uniqueIds(ids: readonly string[]): readonly string[] {

@@ -1,4 +1,4 @@
-// Shared types and pure helpers of the manual execution screens (13.10.2-T6).
+// Shared types and pure helpers of the manual execution screens.
 // Nothing here calls the API, reads a signal, formats copy or touches the DOM; every text a store
 // emits is a typed value (announcement, problem, refusal) that a template turns into words.
 import type {
@@ -29,7 +29,7 @@ export const FILE_MAX = 10;
 export const CASE_SELECT_MAX = 500;
 export const REQUIREMENT_SELECT_MAX = 50;
 
-/** Paging: the first read, the follow-up pages, and the rail window (design §6). */
+/** Paging: the first read, the follow-up pages, and the rail window. */
 export const FIRST_PAGE_LIMIT = 50;
 export const FOLLOW_PAGE_LIMIT = 200;
 export const RAIL_WINDOW = 50;

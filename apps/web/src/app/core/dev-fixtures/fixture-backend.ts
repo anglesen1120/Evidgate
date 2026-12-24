@@ -98,10 +98,7 @@ import {
 import { RequirementsFixtureScenario } from './fixture-requirements';
 import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
 import { ReportsFixtureScenario } from './fixture-reports';
-import {
-  ManualRunsFixtureScenario,
-  manualRunPermissions,
-} from './fixture-manual-run-scenario';
+import { ManualRunsFixtureScenario, manualRunPermissions } from './fixture-manual-run-scenario';
 import { TrackerFixtureScenario } from './fixture-tracker';
 import { SupportGrantsFixtureScenario } from './fixture-support';
 import { ReportSharesFixtureScenario } from './fixture-report-shares';

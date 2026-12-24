@@ -1,6 +1,6 @@
 // The manual-run fixture scenario: seeded runs behind the `/projects/{p}/manual-runs` and
 // `/manual-runs/{r}` routes, plus the release, environment-revision and permission variants the
-// screens need. States and files of `s777-design.md` §3/§4 are reachable through the operation's
+// screens need. Every screen state and file state is reachable through the operation's
 // `fixture.variant.<operation>` toggle and through file-name triggers.
 //
 // Dev-only, like the rest of `core/dev-fixtures`: see the module comment of `fixture-toggles.ts`.
@@ -11,13 +11,9 @@ import { findFixtureEntryById, type FixtureEntry } from './fixture-catalog';
 import type { ManualRunSummaryDto, ManualRunCaseDto } from '@evidgate/sdk';
 import { commonRefusal, refuse, reply, type VariantFor } from './fixture-manual-run-answers';
 import { handleComplete, handleDownload, handleUploadUrl } from './fixture-manual-run-files';
-import {
-  handleBind,
-  handleClose,
-  handleCreate,
-  handleRecord,
-  handleSummary,
-} from './fixture-manual-run-writes';
+import { handleBind, handleClose, handleCreate, handleSummary } from './fixture-manual-run-writes';
+import { DEFAULT_FIXTURE_VARIANT } from './fixture-toggles';
+import { handleRecord } from './fixture-manual-run-record';
 import {
   MANUAL_ENV_REVISION,
   MANUAL_RELEASE_DRAFT,
@@ -136,6 +132,14 @@ export class ManualRunsFixtureScenario {
         'completeManualEvidenceUpload',
       );
     }
+    return this.summaryAndReferenceEntry(request, path, variantFor);
+  }
+
+  private summaryAndReferenceEntry(
+    request: HttpRequest<unknown>,
+    path: string,
+    variantFor: VariantFor,
+  ): FixtureEntry | undefined {
     const summary = RUN_SUMMARY.exec(path);
     if (summary?.[1] && request.method === 'GET') {
       const run = this.run(summary[1]);
@@ -172,6 +176,14 @@ export class ManualRunsFixtureScenario {
         'bindManualRunRelease',
       );
     }
+    return this.referenceEntry(request, path, variantFor);
+  }
+
+  private referenceEntry(
+    request: HttpRequest<unknown>,
+    path: string,
+    variantFor: VariantFor,
+  ): FixtureEntry | undefined {
     const download = ARTIFACT_DOWNLOAD.exec(path);
     if (download?.[1] && request.method === 'GET') {
       return handleDownload(
@@ -184,24 +196,33 @@ export class ManualRunsFixtureScenario {
     }
     const environment = ENVIRONMENT_REVISION.exec(path);
     if (environment?.[1] && request.method === 'GET') {
-      if (environment[1] !== MANUAL_ENV_REVISION)
-        return refuse(request, 'getEnvironmentRevision', 404, 'not_found');
-      return reply(request, 'getEnvironmentRevision', {
-        revision_id: MANUAL_ENV_REVISION,
-        environment_id: '018f0000-0000-7000-8000-0000000000b1',
-        environment_key: 'staging',
-        project_id: MANUAL_RUN_PROJECT,
-        revision_no: 4,
-        revision_hash: 'sha256:' + 'b2'.repeat(32),
-        base_urls: { web: 'https://staging.example.test' },
-        dependency_versions: {},
-        secret_refs: [],
-        created_at: '2026-11-20T09:00:00.000Z',
-      });
+      return this.environmentRevision(request, environment[1]);
     }
     const releaseOne = RELEASE_ONE.exec(path);
-    if (releaseOne?.[1] && request.method === 'GET') return this.releaseOne(request, releaseOne[1]);
+    if (releaseOne?.[1] && request.method === 'GET') {
+      // A toggled getRelease variant is served by the release corpus, not by this scenario.
+      if (variantFor('getRelease') !== DEFAULT_FIXTURE_VARIANT) return undefined;
+      return this.releaseOne(request, releaseOne[1]);
+    }
     return undefined;
+  }
+
+  private environmentRevision(request: HttpRequest<unknown>, revisionId: string): FixtureEntry {
+    if (revisionId !== MANUAL_ENV_REVISION) {
+      return refuse(request, 'getEnvironmentRevision', 404, 'not_found');
+    }
+    return reply(request, 'getEnvironmentRevision', {
+      revision_id: MANUAL_ENV_REVISION,
+      environment_id: '018f0000-0000-7000-8000-0000000000b1',
+      environment_key: 'staging',
+      project_id: MANUAL_RUN_PROJECT,
+      revision_no: 4,
+      revision_hash: 'sha256:' + 'b2'.repeat(32),
+      base_urls: { web: 'https://staging.example.test' },
+      dependency_versions: {},
+      secret_refs: [],
+      created_at: '2026-11-20T09:00:00.000Z',
+    });
   }
 
   private run(runId: string): RunRecord | undefined {

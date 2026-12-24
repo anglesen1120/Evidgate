@@ -21,12 +21,13 @@ import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
 import {
   CASE_PAGE_LIMIT,
-  clearedField,
   createCreateIo,
   EMPTY_CREATE_STATE,
   refusalFailure,
+  prefillErrorOf,
   refusalFields,
   SEARCH_DEBOUNCE_MS,
+  startRefCheck,
   uncheckedId,
   validateCreate,
   type CreateDraft,
@@ -41,7 +42,6 @@ import {
   CASE_SELECT_MAX,
   environmentCheckOf,
   isUnknownOutcome,
-  isUuid,
   REF_IDLE,
   releaseCheckOf,
   type RefCheck,
@@ -161,67 +161,66 @@ export const ManualRunCreateStore = signalStore(
       noteEdit('selection');
     }
 
+    async function prefillNode(projectId: string, nodeId: string, signal: AbortSignal) {
+      patchState(store, { draft: { ...store.draft(), mode: 'feature_node' } });
+      try {
+        const tree = await store.reads.listTree(projectId, { node_id: nodeId }, signal);
+        if (signal.aborted) return;
+        const node = tree.node ?? null;
+        if (node === null) {
+          patchState(store, { prefillError: 'not-found', prefillPath: null, prefillNodeId: null });
+          return;
+        }
+        patchState(store, {
+          prefillPath: [...(tree.path ?? []).map((entry) => entry.title), node.title],
+          prefillNodeId: node.node_id,
+          prefillRequirementId: null,
+          prefillError: null,
+        });
+      } catch (error) {
+        if (signal.aborted) return;
+        if (!isApiRequestError(error)) throw error;
+        patchState(store, {
+          prefillError: prefillErrorOf(error.error),
+          prefillPath: null,
+          prefillNodeId: null,
+        });
+      }
+    }
+
+    async function prefillRequirement(projectId: string, id: string, signal: AbortSignal) {
+      patchState(store, { draft: { ...store.draft(), mode: 'requirements' } });
+      try {
+        const head = await store.requirements.getRequirement(projectId, id, signal);
+        if (signal.aborted) return;
+        patchState(store, {
+          prefillPath: [head.view.title],
+          prefillNodeId: null,
+          prefillRequirementId: id,
+          prefillError: null,
+        });
+      } catch (error) {
+        if (signal.aborted) return;
+        if (!isApiRequestError(error)) throw error;
+        patchState(store, {
+          prefillError: prefillErrorOf(error.error),
+          prefillPath: null,
+          prefillRequirementId: null,
+        });
+      }
+    }
+
     async function prefillRequest(request: CreatePrefill): Promise<void> {
       const projectId = store.projectId();
       if (projectId === null) return;
       store.io.prefillAbort?.abort();
       const abort = new AbortController();
       store.io.prefillAbort = abort;
-      const { signal } = abort;
       const nodeId = request.nodeId?.trim() || null;
       const requirementId = request.requirementId?.trim() || null;
-      if (nodeId !== null) {
-        patchState(store, { draft: { ...store.draft(), mode: 'feature_node' } });
-        try {
-          const tree = await store.reads.listTree(projectId, { node_id: nodeId }, signal);
-          if (signal.aborted) return;
-          const node = tree.node ?? null;
-          if (node === null) {
-            patchState(store, {
-              prefillError: 'not-found',
-              prefillPath: null,
-              prefillNodeId: null,
-            });
-            return;
-          }
-          patchState(store, {
-            prefillPath: [...(tree.path ?? []).map((entry) => entry.title), node.title],
-            prefillNodeId: node.node_id,
-            prefillRequirementId: null,
-            prefillError: null,
-          });
-        } catch (error) {
-          if (signal.aborted) return;
-          if (!isApiRequestError(error)) throw error;
-          const denied = ['not_found', 'forbidden', 'unauthenticated'].includes(error.error.kind);
-          patchState(store, {
-            prefillError: denied ? 'not-found' : 'failed',
-            prefillPath: null,
-            prefillNodeId: null,
-          });
-        }
-        return;
-      }
-      if (requirementId === null) return;
-      patchState(store, { draft: { ...store.draft(), mode: 'requirements' } });
-      try {
-        const head = await store.requirements.getRequirement(projectId, requirementId, signal);
-        if (signal.aborted) return;
-        patchState(store, {
-          prefillPath: [head.view.title],
-          prefillNodeId: null,
-          prefillRequirementId: requirementId,
-          prefillError: null,
-        });
-      } catch (error) {
-        if (signal.aborted) return;
-        if (!isApiRequestError(error)) throw error;
-        const denied = ['not_found', 'forbidden', 'unauthenticated'].includes(error.error.kind);
-        patchState(store, {
-          prefillError: denied ? 'not-found' : 'failed',
-          prefillPath: null,
-          prefillRequirementId: null,
-        });
+      if (nodeId !== null) await prefillNode(projectId, nodeId, abort.signal);
+      else if (requirementId !== null) {
+        await prefillRequirement(projectId, requirementId, abort.signal);
       }
     }
 
@@ -229,24 +228,9 @@ export const ManualRunCreateStore = signalStore(
       const id = store.draft().releaseId.trim();
       store.io.releaseAbort?.abort();
       store.io.releaseAbort = null;
-      if (id === '') {
-        patchState(store, {
-          releaseCheck: REF_IDLE,
-          fieldErrors: clearedField(store.fieldErrors(), 'releaseId'),
-        });
-        return;
-      }
-      if (!isUuid(id)) {
-        patchState(store, {
-          releaseCheck: REF_IDLE,
-          fieldErrors: { ...store.fieldErrors(), releaseId: 'format' },
-        });
-        return;
-      }
-      patchState(store, {
-        releaseCheck: { kind: 'checking' },
-        fieldErrors: clearedField(store.fieldErrors(), 'releaseId'),
-      });
+      const start = startRefCheck(id, 'releaseId', store.fieldErrors());
+      patchState(store, { releaseCheck: start.check, fieldErrors: start.fieldErrors });
+      if (!start.run) return;
       const abort = new AbortController();
       store.io.releaseAbort = abort;
       try {
@@ -266,24 +250,9 @@ export const ManualRunCreateStore = signalStore(
       const id = store.draft().environmentId.trim();
       store.io.envAbort?.abort();
       store.io.envAbort = null;
-      if (id === '') {
-        patchState(store, {
-          environmentCheck: REF_IDLE,
-          fieldErrors: clearedField(store.fieldErrors(), 'environmentId'),
-        });
-        return;
-      }
-      if (!isUuid(id)) {
-        patchState(store, {
-          environmentCheck: REF_IDLE,
-          fieldErrors: { ...store.fieldErrors(), environmentId: 'format' },
-        });
-        return;
-      }
-      patchState(store, {
-        environmentCheck: { kind: 'checking' },
-        fieldErrors: clearedField(store.fieldErrors(), 'environmentId'),
-      });
+      const start = startRefCheck(id, 'environmentId', store.fieldErrors());
+      patchState(store, { environmentCheck: start.check, fieldErrors: start.fieldErrors });
+      if (!start.run) return;
       const abort = new AbortController();
       store.io.envAbort = abort;
       const { signal } = abort;

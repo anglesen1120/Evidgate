@@ -1,4 +1,4 @@
-// Single-key shortcuts of the run page (design §7): a pure mapping from a key event to one
+// Single-key shortcuts of the run page: a pure mapping from a key event to one
 // command, plus the one stored preference — on or off — in localStorage. Every action also has
 // a button, and the keys are shown beside it while they are on (WCAG 2.1.4).
 import { DOCUMENT } from '@angular/common';
@@ -9,7 +9,7 @@ import type { ResultStatus } from './manual-run.model';
 /** The flag's storage key; its value is `'on'` or `'off'`, absent means on. */
 export const SHORTCUT_STORAGE_KEY = 'evidgate-manual-run-shortcuts';
 
-/** The single keys shown beside the controls and listed in the shortcut help (design §7). */
+/** The single keys shown beside the controls and listed in the shortcut help. */
 export const KEY_LABELS = {
   passed: 'P',
   failed: 'F',

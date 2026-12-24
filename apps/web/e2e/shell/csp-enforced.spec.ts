@@ -223,6 +223,7 @@ const IDS: Readonly<Record<string, string>> = {
   revisionId: suiteFixture.body.id,
   caseId: 'a4430000-0000-4000-8000-000000000001',
   reportId: 'b7140000-0000-4000-9000-000000000001',
+  manualRunId: '018f0000-0000-7000-8100-000000000001',
   requirementId: 'a7130000-0000-4000-8000-000000000002',
   profileId: '018f0000-0000-7000-8000-0000c1322001',
 };

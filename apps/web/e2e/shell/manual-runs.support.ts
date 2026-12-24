@@ -1,5 +1,7 @@
 // Shared helpers of the manual-run browser specs: addresses, grant/variant queries, the request
 // log, keyboard steps, upload interception and the words each locale announces.
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import {
   localePath,
@@ -220,16 +222,12 @@ export async function waitRunReady(page: Page): Promise<void> {
 export interface FixtureCall {
   readonly method: string;
   readonly url: string;
-  readonly headers: Readonly<Record<string, string[]>>;
+  readonly headers: Readonly<Record<string, readonly string[]>>;
 }
 
-interface FixtureWindow extends Window {
-  __evidgateFixtureRequests?: FixtureCall[];
-}
-
-export async function fixtureLog(page: Page): Promise<FixtureCall[]> {
+export async function fixtureLog(page: Page): Promise<readonly FixtureCall[]> {
   return page.evaluate(() => {
-    const log = (window as FixtureWindow).__evidgateFixtureRequests;
+    const log = window.__evidgateFixtureRequests;
     return log ?? [];
   });
 }
@@ -377,5 +375,5 @@ export async function expectHeadingOrder(page: Page, context: string): Promise<v
 }
 
 export function shotsDir(): string {
-  return '/Volumes/Project/evidgate-wt/s777-shots';
+  return process.env['MANUAL_RUN_SHOTS_DIR'] ?? join(tmpdir(), 'manual-run-shots');
 }

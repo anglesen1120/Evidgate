@@ -1,6 +1,5 @@
-import { MANUAL_RUN_NAV_DETAILS } from './manual-run-nav-details';
+import { AUTHORING_NAV_DETAILS } from './authoring-nav-details';
 import type { NavEntry, NavGroupDef, SettingsGroupDef } from './nav.models';
-import { REPORT_NAV_DETAILS } from './report-nav-details';
 import { TRACKER_NAV_ENTRY } from './tracker-nav-entry';
 
 // The route table, sidebar, breadcrumbs and search share these rows; only presentation is grouped.
@@ -191,30 +190,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
   {
     id: 'authoring',
     screenId: '40',
-    details: [
-      {
-        path: ['cases', ':caseId'],
-        label: $localize`:@@shell.screen.case-editor:Test case editor`,
-      },
-      {
-        path: ['import-export'],
-        label: $localize`:@@shell.screen.import-export:Import and export`,
-      },
-      {
-        path: ['requirements'],
-        label: $localize`:@@shell.screen.requirements:Requirements`,
-      },
-      {
-        path: ['requirements', 'new'],
-        label: $localize`:@@shell.screen.requirement-new:New requirement`,
-      },
-      {
-        path: ['requirements', ':requirementId'],
-        label: $localize`:@@shell.screen.requirement-detail:Requirement`,
-      },
-      ...REPORT_NAV_DETAILS,
-      ...MANUAL_RUN_NAV_DETAILS,
-    ],
+    details: AUTHORING_NAV_DETAILS,
     group: 'authoring',
     phase: 'G1',
     order: 1,

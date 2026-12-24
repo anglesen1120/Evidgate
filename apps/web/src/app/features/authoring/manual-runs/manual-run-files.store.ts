@@ -14,7 +14,6 @@ import {
 
 import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
-import { KeyedIntent } from '../../../core/http/keyed-intent';
 import { sha256Of } from '../generation/generation-attachment-models';
 import {
   createFilesIo,
@@ -25,6 +24,7 @@ import {
   itemChange,
   problemOf,
   refusalOf,
+  stagedFile,
   type FilesState,
   type ItemChanges,
   type ManualRunFilesHandlers,
@@ -33,11 +33,9 @@ import {
 import {
   FILE_BLOCKING,
   FILE_MAX,
-  fileKindFor,
   isAccessLost,
   isReadyFile,
   isRunClosed,
-  mediaTypeOf,
   type FileItem,
   type FileProblem,
 } from './manual-run.model';
@@ -304,58 +302,11 @@ export const ManualRunFilesStore = signalStore(
             limitHit = true;
             break;
           }
-          const localId = `file-${++store.io.seq}`;
-          const kind = fileKindFor(file);
-          if (kind === null) {
-            additions.push({
-              localId,
-              name: file.name,
-              bytes: file.size,
-              kind: null,
-              phase: 'refused',
-              progress: null,
-              problem: problemOf('type_not_allowed'),
-            });
-            continue;
-          }
-          if (file.size === 0) {
-            additions.push({
-              localId,
-              name: file.name,
-              bytes: file.size,
-              kind,
-              phase: 'refused',
-              progress: null,
-              problem: problemOf('empty'),
-            });
-            continue;
-          }
-          additions.push({
-            localId,
-            name: file.name,
-            bytes: file.size,
-            kind,
-            phase: 'selecting',
-            progress: null,
-          });
-          const job: UploadJob = {
-            file,
-            runCaseId,
-            localId,
-            kind,
-            mediaType: mediaTypeOf(file),
-            abort: new AbortController(),
-            resume: 'url',
-            uploadIntent: new KeyedIntent(),
-            completeIntent: new KeyedIntent(),
-            artifactId: null,
-            url: null,
-            headers: null,
-            expiresAt: null,
-            sameOrigin: false,
-          };
-          store.io.jobs.set(localId, job);
-          started.push(job);
+          const staged = stagedFile(file, runCaseId, `file-${++store.io.seq}`);
+          additions.push(staged.item);
+          if (staged.job === null) continue;
+          store.io.jobs.set(staged.job.localId, staged.job);
+          started.push(staged.job);
         }
         patchState(store, {
           byCase: { ...store.byCase(), [runCaseId]: [...existing, ...additions] },

@@ -76,10 +76,7 @@ interface CreatePageHarness {
   readonly settle: () => Promise<void>;
 }
 
-async function setup(
-  options: { url?: string; permissions?: readonly string[] } = {},
-): Promise<CreatePageHarness> {
-  const permissions = options.permissions ?? ['authoring:read', 'manual_run:write'];
+function dataStubs() {
   const runs = {
     create: vi.fn<ManualRunsDataService['create']>().mockResolvedValue(created),
     getEnvironmentRevision: vi.fn().mockResolvedValue({ revision_no: 1, name: 'Staging' }),
@@ -97,6 +94,38 @@ async function setup(
     listTree: vi.fn().mockResolvedValue({ items: [], next_cursor: null, node, path: [] }),
     listManualCases: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
   };
+  return { runs, releases, requirements, tree, reads };
+}
+
+function driverFor(
+  router: RouterTestingHarness,
+  settle: () => Promise<void>,
+): Omit<CreatePageHarness, 'runs'> {
+  const host = (): HTMLElement => router.routeNativeElement as HTMLElement;
+  const find = <T extends HTMLElement = HTMLElement>(selector: string): T | null =>
+    host().querySelector<T>(selector);
+  const click = async (selector: string): Promise<void> => {
+    const element = find(selector);
+    if (!element) throw new Error('Missing ' + selector);
+    element.click();
+    await settle();
+  };
+  const type = async (selector: string, value: string): Promise<void> => {
+    const input = find<HTMLInputElement>(selector);
+    if (!input) throw new Error('Missing ' + selector);
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    await settle();
+  };
+  const words = (): string => host().textContent ?? '';
+  return { find, click, type, words, settle };
+}
+
+async function setup(
+  options: { url?: string; permissions?: readonly string[] } = {},
+): Promise<CreatePageHarness> {
+  const permissions = options.permissions ?? ['authoring:read', 'manual_run:write'];
+  const { runs, releases, requirements, tree, reads } = dataStubs();
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
@@ -131,24 +160,7 @@ async function setup(
     router.detectChanges();
   };
   await settle();
-  const host = (): HTMLElement => router.routeNativeElement as HTMLElement;
-  const find = <T extends HTMLElement = HTMLElement>(selector: string): T | null =>
-    host().querySelector<T>(selector);
-  const click = async (selector: string): Promise<void> => {
-    const element = find(selector);
-    if (!element) throw new Error('Missing ' + selector);
-    element.click();
-    await settle();
-  };
-  const type = async (selector: string, value: string): Promise<void> => {
-    const input = find<HTMLInputElement>(selector);
-    if (!input) throw new Error('Missing ' + selector);
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-    await settle();
-  };
-  const words = (): string => host().textContent ?? '';
-  return { runs, find, click, type, words, settle };
+  return { runs, ...driverFor(router, settle) };
 }
 
 async function named(page: CreatePageHarness): Promise<void> {

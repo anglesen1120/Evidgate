@@ -1,4 +1,4 @@
-// Answer builders of the manual-run fixture scenario: a 2xx document and a 00 §9.2 error envelope,
+// Answer builders of the manual-run fixture scenario: a 2xx document and the API error envelope,
 // both in the corpus file format the fixture backend serves.
 //
 // Dev-only, like the rest of `core/dev-fixtures`: see the module comment of `fixture-toggles.ts`.

@@ -58,13 +58,10 @@ async function selectCasesInCreate(page: Page, mode: (typeof MODES)[number]): Pr
   }
 }
 
-async function runFlow(
-  page: Page,
-  locale: ShellLocale,
-  mode: (typeof MODES)[number],
-): Promise<void> {
+type Mode = (typeof MODES)[number];
+
+async function startRun(page: Page, locale: ShellLocale, mode: Mode): Promise<void> {
   const words = WORDS[locale];
-  const labels: Record<string, string> = STATUS[locale];
   await installUploads(page);
   await installDownloads(page);
   await openCreate(
@@ -94,8 +91,11 @@ async function runFlow(
   await waitRunReady(page);
   await expect(page.locator('[data-rail] [data-row]')).toHaveCount(mode.cases);
   await expect(page.locator('[data-latest-title], #manual-run-latest-title')).toBeVisible();
+}
 
-  // Record Passed, Failed, Blocked and Skipped on the four cases.
+async function recordResults(page: Page, locale: ShellLocale, mode: Mode): Promise<void> {
+  const words = WORDS[locale];
+  const labels = STATUS[locale];
   await pressKey(page, 'p');
   await expectAnnounced(page, words.savedAnnounce(labels.passed, mode.cases - 1));
   await expect(page.locator('app-manual-run-latest-result app-status-pill')).toContainText(
@@ -134,7 +134,11 @@ async function runFlow(
   await expect(page.locator('#manual-run-record-title')).toContainText(
     locale === 'en' ? 'Correct the result' : 'Sửa kết quả',
   );
+}
 
+async function attachAndRecord(page: Page, locale: ShellLocale): Promise<void> {
+  const words = WORDS[locale];
+  const labels = STATUS[locale];
   // N focuses the note, Esc returns to the case heading, A opens the file chooser.
   await page.keyboard.press('n');
   await expect(page.locator('#manual-run-note')).toBeFocused();
@@ -157,7 +161,10 @@ async function runFlow(
   await expect(linked).toHaveCount(1);
   await expect(linked).toHaveAttribute('data-linked-state', 'available');
   await expect(linked.locator('[data-download]')).toBeVisible();
+}
 
+async function closeByKeyboard(page: Page, locale: ShellLocale, mode: Mode): Promise<void> {
+  const words = WORDS[locale];
   // Close: open focuses Cancel, Esc returns to Close run, confirm focuses the receipt heading.
   await page.locator('[data-close-run]').focus();
   await page.keyboard.press('Enter');
@@ -188,7 +195,9 @@ async function runFlow(
   await expect(page.locator('[data-receipt-without-result]')).toHaveText('0');
   await expect(page.locator('[data-result-buttons]')).toHaveCount(0);
   await expect(page.locator('[data-add-files]')).toHaveCount(0);
+}
 
+async function openSummary(page: Page): Promise<void> {
   // Summary tab: tab switch keeps focus on the tab and shows the totals and both tables.
   await page.locator('[data-tab="summary"]').focus();
   await page.keyboard.press('Enter');
@@ -199,6 +208,14 @@ async function runFlow(
   ).toBeVisible();
   const status = await liveStatus(page);
   expect(typeof status).toBe('string');
+}
+
+async function runFlow(page: Page, locale: ShellLocale, mode: Mode): Promise<void> {
+  await startRun(page, locale, mode);
+  await recordResults(page, locale, mode);
+  await attachAndRecord(page, locale);
+  await closeByKeyboard(page, locale, mode);
+  await openSummary(page);
 }
 
 for (const locale of ['en', 'vi'] as const satisfies readonly ShellLocale[]) {

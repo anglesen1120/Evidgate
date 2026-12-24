@@ -1,8 +1,15 @@
 // Shared types and pure helpers of the evidence-files pipeline: the job kept outside state (the
 // signed URL never becomes a signal), the failure mapping and the one-shot browser delivery.
 import type { ApiError } from '../../../core/http/api-error';
-import type { KeyedIntent } from '../../../core/http/keyed-intent';
-import type { FileItem, FileKind, FilePhase, FileProblem } from './manual-run.model';
+import { KeyedIntent } from '../../../core/http/keyed-intent';
+import {
+  fileKindFor,
+  mediaTypeOf,
+  type FileItem,
+  type FileKind,
+  type FilePhase,
+  type FileProblem,
+} from './manual-run.model';
 
 /** Why a download press did not deliver a file. */
 export type DownloadProblem =
@@ -176,4 +183,38 @@ export function deliver(url: string, document: Document): void {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
+}
+
+/** One chosen file as its list item, plus the upload job when the file may be sent. */
+export function stagedFile(
+  file: File,
+  runCaseId: string,
+  localId: string,
+): { readonly item: FileItem; readonly job: UploadJob | null } {
+  const kind = fileKindFor(file);
+  const base = { localId, name: file.name, bytes: file.size, progress: null };
+  if (kind === null) {
+    const problem = problemOf('type_not_allowed');
+    return { item: { ...base, kind: null, phase: 'refused', problem }, job: null };
+  }
+  if (file.size === 0) {
+    return { item: { ...base, kind, phase: 'refused', problem: problemOf('empty') }, job: null };
+  }
+  const job: UploadJob = {
+    file,
+    runCaseId,
+    localId,
+    kind,
+    mediaType: mediaTypeOf(file),
+    abort: new AbortController(),
+    resume: 'url',
+    uploadIntent: new KeyedIntent(),
+    completeIntent: new KeyedIntent(),
+    artifactId: null,
+    url: null,
+    headers: null,
+    expiresAt: null,
+    sameOrigin: false,
+  };
+  return { item: { ...base, kind, phase: 'selecting' }, job };
 }
