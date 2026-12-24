@@ -47,13 +47,16 @@ Each claim probes every org that has waiting rows, so its cost grows with the nu
 ## Rolling back
 
 A Worker from before the `parse` queue does not poll it, so rows left there never run. After the new Workers have
-stopped, move the waiting rows back, and repeat once the leases of rows still `active` have expired:
+stopped, move the waiting and dead-lettered rows back (a replay keeps a row's queue), and repeat once the leases of
+rows still `active` have expired. Change only the queue: the `default` queue's own reclaim then requeues an expired
+`active` row, or dead-letters it at its attempt cap. Run it as `evidgate_worker`; this is the one exception to the
+rule in `dead-letter.md` against hand-written updates, because no state changes.
 
 ```sql
 update public.task
-set queue = 'default', state = case when state = 'active' then 'queued' else state end
+set queue = 'default'
 where queue = 'parse'
-  and (state in ('queued', 'retry') or (state = 'active' and locked_until < now()));
+  and (state in ('queued', 'retry', 'dead_letter') or (state = 'active' and locked_until < now()));
 ```
 
 ## Upgrade drain

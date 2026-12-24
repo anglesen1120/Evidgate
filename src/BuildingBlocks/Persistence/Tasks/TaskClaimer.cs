@@ -186,28 +186,28 @@ public sealed partial class TaskClaimer : ITaskClaimer
             RecordParseWait(claimed);
         }
 
-        // 10.3.1-T1.1: the claim is the hop where work exists as an id, so a poll that
-        // found work gets its own span. An idle poll gets none: the loop runs every
-        // `PollIntervalMilliseconds` (1 s by default) per consumer, so a span per empty
-        // poll would bury the real traces under idle markers.
+        TraceClaim(queue, claimed);
+        return claimed;
+    }
+
+    // A poll that found work gets its own span, the hop where work first exists as an id. An idle poll gets none:
+    // every consumer polls each second, so empty spans would bury the real traces.
+    private static void TraceClaim(string queue, IReadOnlyList<TaskClaim> claimed)
+    {
         if (claimed.Count == 0)
         {
-            return claimed;
+            return;
         }
 
         using var activity = TaskCorrelation.Source.StartActivity(ClaimOperationName, ActivityKind.Internal);
         activity?.SetTag("task.queue", queue);
         activity?.SetTag("task.claimed", claimed.Count);
 
-        // A single-row claim names the row it claimed, which is what an operator follows
-        // into the consumer span. A batch has no single id — each row gets its own
-        // `job_id` on the consumer span that runs it.
+        // A batch has no single id: each row gets its own `job_id` on the consumer span that runs it.
         if (claimed.Count == 1)
         {
             activity?.SetTag(TaskCorrelation.JobIdAttribute, claimed[0].Id.ToString("D"));
         }
-
-        return claimed;
     }
 
     private async Task<IEnumerable<TaskClaim>> ClaimFairAsync(

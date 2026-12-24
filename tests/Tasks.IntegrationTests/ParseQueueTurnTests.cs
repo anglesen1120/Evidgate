@@ -70,7 +70,7 @@ public sealed partial class ParseQueueClaimTests
     }
 
     [Fact]
-    public async Task Claim_OwnParseFinishing_MovesTheOrgBackOnce_WithinCapTimesOtherOrgs()
+    public async Task Claim_OwnParsesFinishingJustBeforeItsTurn_DelayTheOrgByExactlyCapRoundsOfTheOthers()
     {
         const int cap = 2;
         const int others = 3;
@@ -78,10 +78,10 @@ public sealed partial class ParseQueueClaimTests
         var owner = _fixture.OwnerConnectionString(database);
         var waiting = Guid.CreateVersion7();
         var baseTime = DateTime.UtcNow.AddDays(-1);
-        await SeedRowsAsync(owner, ParseQueueSettings.QueueName, waiting, 2, "w", baseTime);
+        await SeedRowsAsync(owner, ParseQueueSettings.QueueName, waiting, cap + 1, "w", baseTime);
         for (var index = 0; index < others; index++)
         {
-            await SeedRowsAsync(owner, ParseQueueSettings.QueueName, Guid.CreateVersion7(), 5, $"o{index}", baseTime.AddHours(1 + index));
+            await SeedRowsAsync(owner, ParseQueueSettings.QueueName, Guid.CreateVersion7(), 6, $"o{index}", baseTime.AddHours(1 + index));
         }
 
         await using var host = TasksTestHost.Start(
@@ -92,25 +92,38 @@ public sealed partial class ParseQueueClaimTests
         async Task<TaskClaim> ClaimOneAsync() =>
             (await host.Claimer.ClaimAsync(ParseQueueSettings.QueueName, ParseTypes, batchSize: 50, Token)).ShouldHaveSingleItem();
 
-        var first = await ClaimOneAsync();
-        first.OrgId.ShouldBe(waiting);
+        async Task FinishAsync(TaskClaim claim) => await TaskSql.ExecuteAsync(
+            owner, "update public.task set state = 'done', locked_until = null where id = @id", ("id", claim.Id));
 
-        // The never-served orgs take their turn first; then the waiting org's own parse finishes.
-        for (var index = 0; index < others; index++)
+        // The others finish at once, so the cap never takes them out of the order: only the turn decides.
+        async Task ServeEveryOtherOnceAsync()
         {
-            (await ClaimOneAsync()).OrgId.ShouldNotBe(waiting);
+            for (var index = 0; index < others; index++)
+            {
+                var claim = await ClaimOneAsync();
+                claim.OrgId.ShouldNotBe(waiting);
+                await FinishAsync(claim);
+            }
         }
 
-        await TaskSql.ExecuteAsync(owner, "update public.task set state = 'done', locked_until = null where id = @id", ("id", first.Id));
-
-        var claimsOfOthers = others;
-        while ((await ClaimOneAsync()).OrgId != waiting)
+        // Bring the waiting org to its cap.
+        var busy = new List<TaskClaim>();
+        for (var parse = 0; parse < cap; parse++)
         {
-            claimsOfOthers++;
-            claimsOfOthers.ShouldBeLessThanOrEqualTo(cap * others);
+            var claim = await ClaimOneAsync();
+            claim.OrgId.ShouldBe(waiting);
+            busy.Add(claim);
+            await ServeEveryOtherOnceAsync();
         }
 
-        claimsOfOthers.ShouldBe(cap * others, "one finished parse moves the org behind one more round, never further");
+        // Each parse finishes when the org's turn has just come up: the worst case, C x (N-1) claims of others.
+        foreach (var claim in busy)
+        {
+            await FinishAsync(claim);
+            await ServeEveryOtherOnceAsync();
+        }
+
+        (await ClaimOneAsync()).OrgId.ShouldBe(waiting);
     }
 
     [Fact]
