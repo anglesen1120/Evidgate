@@ -16,10 +16,10 @@ export const TRACKER_PAGE_COPY = {
   disconnect: $localize`:@@tracker.card.disconnect:Disconnect`,
   notConnected: (provider: string) =>
     $localize`:@@tracker.card.not-connected:Optional. Import epics, stories and acceptance criteria from ${provider}:provider:. Read access only.`,
-  connectedSince: (date: string, provider: string) =>
-    $localize`:@@tracker.card.connected-since:Connected on ${date}:date:. Read only: Evidgate never writes to ${provider}:provider:.`,
+  connectedSince: (date: string) =>
+    $localize`:@@tracker.card.connected-since:Connected on ${date}:date:.`,
   needsReauth: (provider: string) =>
-    $localize`:@@tracker.card.needs-reauth:${provider}:provider: no longer accepts this connection. Reconnect to import and sync again. Imported requirements stay.`,
+    $localize`:@@tracker.card.needs-reauth:${provider}:provider: has to be authorised again before Evidgate can read from it. Reconnect to import and sync again. Imported requirements stay.`,
   connect: (provider: string) => $localize`:@@tracker.card.connect:Connect ${provider}:provider:`,
   reconnect: (provider: string) =>
     $localize`:@@tracker.card.reconnect:Reconnect ${provider}:provider:`,
@@ -50,6 +50,40 @@ export const TRACKER_DISCONNECT_COPY = {
     $localize`:@@tracker.disconnect.done:${provider}:provider: disconnected`,
 } as const;
 
+/** The "Filing bugs" block of a card: what Evidgate may create in the tracker, and the refusals. */
+export const TRACKER_WRITE_COPY = {
+  heading: $localize`:@@tracker.write.heading:Filing bugs`,
+  off: (provider: string) =>
+    $localize`:@@tracker.write.off:Evidgate does not create anything in ${provider}:provider:.`,
+  on: $localize`:@@tracker.write.on:Allowed. Evidgate creates an issue only when a person files one from a failed result and confirms it.`,
+  disclosure: (provider: string) =>
+    $localize`:@@tracker.write.disclosure:Each filing sends to ${provider}:provider:: title, steps, expected result, actual result, environment, build label and a link to Evidgate. No files, user names or logs.`,
+  allow: $localize`:@@tracker.write.allow:Allow issue creation`,
+  withdraw: $localize`:@@tracker.write.withdraw:Withdraw issue creation`,
+  reauthRequired: (provider: string) =>
+    $localize`:@@tracker.write.reauth-required:Reconnect ${provider}:provider: before allowing issue creation.`,
+  forbidden: $localize`:@@tracker.write.forbidden:You do not have permission to change issue creation for this project.`,
+  unknown: (provider: string, requestId: string) =>
+    $localize`:@@tracker.write.unknown:Could not open ${provider}:provider:. Request id: ${requestId}:requestId:`,
+} as const;
+
+export const TRACKER_WITHDRAW_COPY = {
+  title: (provider: string) =>
+    $localize`:@@tracker.withdraw.title:Withdraw issue creation for ${provider}:provider:?`,
+  body: (provider: string) =>
+    $localize`:@@tracker.withdraw.body:Evidgate erases its stored ${provider}:provider: access. Until ${provider}:provider: is authorised again, Evidgate cannot read from it: no import or sync, and no new issues. Imported requirements and existing issues stay.`,
+  confirm: $localize`:@@tracker.withdraw.confirm:Withdraw`,
+  busy: $localize`:@@tracker.withdraw.busy:Withdrawing…`,
+  narrow: $localize`:@@tracker.withdraw.narrow:Use a wider screen to withdraw.`,
+  failed: $localize`:@@tracker.withdraw.failed:Could not confirm the withdrawal. Try again.`,
+  unknown: (requestId: string) =>
+    $localize`:@@tracker.withdraw.unknown:Could not withdraw. Request id: ${requestId}:requestId:`,
+  done: (provider: string) =>
+    $localize`:@@tracker.withdraw.done:${provider}:provider:: issue creation withdrawn. Reconnect to read again.`,
+  changed: (provider: string) =>
+    $localize`:@@tracker.withdraw.changed:The ${provider}:provider: connection changed. Check the card.`,
+} as const;
+
 export const TRACKER_CONSENT_COPY = {
   connected: {
     title: (provider: string) =>
@@ -74,10 +108,22 @@ export const TRACKER_CONSENT_COPY = {
     description: () =>
       $localize`:@@tracker.consent.failed.description:Nothing was stored. Try connecting again.`,
   },
+  write_enabled: {
+    title: (provider: string) =>
+      $localize`:@@tracker.consent.write-enabled.title:${provider}:provider:: issue creation is allowed.`,
+    description: () =>
+      $localize`:@@tracker.consent.write-enabled.description:An issue is created only when a person files one and confirms it.`,
+  },
+  write_unchanged: {
+    title: (provider: string) =>
+      $localize`:@@tracker.consent.write-unchanged.title:${provider}:provider:: nothing was changed.`,
+    description: () =>
+      $localize`:@@tracker.consent.write-unchanged.description:Issue creation was not allowed. Reading still works.`,
+  },
 } as const;
 
 export const TRACKER_INCOMPLETE_COPY = {
-  heading: $localize`:@@tracker.incomplete.heading:The connection was not completed`,
-  text: $localize`:@@tracker.incomplete.text:Nothing was connected. The request may have expired or been used already. Sign in if asked, open your project's Integrations page and try again.`,
+  heading: $localize`:@@tracker.incomplete.heading:The authorisation was not completed`,
+  text: $localize`:@@tracker.incomplete.text:Nothing was changed; an existing connection keeps working. The request may have expired or been used already. Sign in if asked, open your project's Integrations page and try again.`,
   link: $localize`:@@tracker.incomplete.link:Go to Evidgate`,
 } as const;

@@ -75,3 +75,8 @@
     }
   }
 </dl>
+@if (footer && footerInputs.runId) {
+  <hlm-dialog-footer class="min-w-0" data-attempt-action>
+    <ng-container *ngComponentOutlet="footer; inputs: footerInputs" />
+  </hlm-dialog-footer>
+}

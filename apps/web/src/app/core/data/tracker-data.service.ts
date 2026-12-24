@@ -5,6 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
   authorizeTrackerConnection,
+  authorizeTrackerWrite,
   disconnectTrackerConnection,
   getTrackerSyncStatus,
   importTrackerIssues,
@@ -20,6 +21,7 @@ import {
   type TrackerImportResponse,
   type TrackerResourceResponse,
   type TrackerSyncStatusDto,
+  withdrawTrackerWrite,
 } from '@evidgate/sdk';
 import { ApiGateway } from '../http/api-gateway';
 import { ApiRequestError } from '../http/api-error';
@@ -105,6 +107,55 @@ export class TrackerDataService {
       authorizationUrl: trackerConsentUrl(provider, answer.authorization_url),
       expiresAt: answer.expires_at,
     };
+  }
+
+  /**
+   * Starts the consent that lets an active connection create issues. Idempotency-Key exempt, like
+   * the read consent: a retry mints a fresh consent and stores nothing. The URL is allowlisted for
+   * the named provider (the caller holds it from the connection list), so a foreign address
+   * answers null and a page never navigates to it.
+   */
+  async authorizeWrite(
+    projectId: string,
+    connectionId: string,
+    provider: TrackerProviderId,
+    signal?: AbortSignal,
+  ): Promise<TrackerAuthorization> {
+    const answer: TrackerAuthorizeResponse = await this.refusing(() =>
+      this.gateway.call((client) =>
+        authorizeTrackerWrite({
+          client,
+          path: { p: projectId, c: connectionId },
+          ...withSignal(signal),
+        }),
+      ),
+    );
+    return {
+      authorizationUrl: trackerConsentUrl(provider, answer.authorization_url),
+      expiresAt: answer.expires_at,
+    };
+  }
+
+  /**
+   * Withdraws the write consent under one key; the stored access is erased and the connection
+   * needs authorising again before it can read. Resolves on 204.
+   */
+  async withdrawWrite(
+    projectId: string,
+    connectionId: string,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.refusing(() =>
+      this.gateway.call((client) =>
+        withdrawTrackerWrite({
+          client,
+          path: { p: projectId, c: connectionId },
+          headers: { 'Idempotency-Key': idempotencyKey },
+          ...withSignal(signal),
+        }),
+      ),
+    );
   }
 
   /** Marks the connection disconnected and clears its tokens; the tracker itself is not called. */

@@ -123,34 +123,64 @@ async function readRelease(host: ReadsHost, runId: string, releaseId: string): P
   }
 }
 
+/**
+ * A save aborts the page read in flight so its older answer is never applied. The caller is
+ * still waiting for the state after that save, so the read starts again from the new one.
+ */
+function retriesAfterSave(
+  host: ReadsHost,
+  abort: AbortController,
+  runId: string,
+  startedLoad: number,
+  startedSave: number,
+): boolean {
+  return (
+    host.io.refreshAbort === abort &&
+    host.runId() === runId &&
+    host.io.loadSeq === startedLoad &&
+    host.io.saveSeq > startedSave
+  );
+}
+
 async function refreshCurrentPage(host: ReadsHost): Promise<boolean> {
   const runId = host.runId();
   if (runId === null) return false;
   const entryIndex = host.io.casePage.get(host.activePosition()) ?? 0;
   const entry: PageEntry = host.io.pages[entryIndex] ?? { cursor: null, limit: FIRST_PAGE_LIMIT };
-  host.io.refreshAbort?.abort();
-  const abort = new AbortController();
-  host.io.refreshAbort = abort;
-  const { signal } = abort;
-  try {
-    const query =
-      entry.cursor === null ? { limit: entry.limit } : { cursor: entry.cursor, limit: entry.limit };
-    const dto = await host.data.get(runId, query, signal);
-    if (signal.aborted || host.runId() !== runId || host.refuseForeign(dto)) return false;
-    host.mergePage(entryIndex, dto.cases);
-    const header = headerOf(dto);
-    const wasClosed = host.header()?.state === 'closed';
-    host.patch({
-      header,
-      ...(header.state === 'closed' && !wasClosed ? { closedByOther: true } : {}),
-    });
-    return true;
-  } catch (error) {
-    if (signal.aborted) return false;
-    if (!isApiRequestError(error)) throw error;
-    if (isRunClosed(error.error)) host.markClosedByOther();
-    else if (isAccessLost(error.error)) host.patch({ lost: true });
-    return false;
+  const startedLoad = host.io.loadSeq;
+  const query =
+    entry.cursor === null ? { limit: entry.limit } : { cursor: entry.cursor, limit: entry.limit };
+  for (;;) {
+    host.io.refreshAbort?.abort();
+    const abort = new AbortController();
+    host.io.refreshAbort = abort;
+    const { signal } = abort;
+    const startedSave = host.io.saveSeq;
+    try {
+      const dto = await host.data.get(runId, query, signal);
+      if (signal.aborted) {
+        if (retriesAfterSave(host, abort, runId, startedLoad, startedSave)) continue;
+        return false;
+      }
+      if (host.runId() !== runId || host.refuseForeign(dto)) return false;
+      host.mergePage(entryIndex, dto.cases);
+      const header = headerOf(dto);
+      const wasClosed = host.header()?.state === 'closed';
+      host.patch({
+        header,
+        ...(header.state === 'closed' && !wasClosed ? { closedByOther: true } : {}),
+      });
+      return true;
+    } catch (error) {
+      if (signal.aborted) {
+        if (retriesAfterSave(host, abort, runId, startedLoad, startedSave)) continue;
+        return false;
+      }
+      if (!isApiRequestError(error)) throw error;
+      if (isRunClosed(error.error)) host.markClosedByOther();
+      else if (isAccessLost(error.error)) host.patch({ lost: true });
+      return false;
+    }
   }
 }
 

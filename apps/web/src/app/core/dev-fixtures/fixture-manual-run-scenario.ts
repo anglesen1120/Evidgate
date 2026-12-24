@@ -14,6 +14,7 @@ import { handleComplete, handleDownload, handleUploadUrl } from './fixture-manua
 import { handleBind, handleClose, handleCreate, handleSummary } from './fixture-manual-run-writes';
 import { DEFAULT_FIXTURE_VARIANT } from './fixture-toggles';
 import { handleRecord } from './fixture-manual-run-record';
+import { manualResultFacts, type ManualResultFacts } from './fixture-manual-run-facts';
 import {
   MANUAL_ENV_REVISION,
   MANUAL_RELEASE_DRAFT,
@@ -43,18 +44,20 @@ const DEFAULT_LIMIT = 50;
 const EXTRA_LIST_ROWS = 32;
 const EXTRA_LIST_BASE = Date.UTC(2026, 10, 1, 8, 0, 0);
 
-/** The three review sessions of the manual-run screens, each a slice of the permission catalog. */
+/** The review sessions of the manual-run screens, each a slice of the permission catalog. */
 export function manualRunPermissions(variant: string): FixtureEntry | undefined {
   const read = ['authoring:read', 'artifact:read', 'project:read', 'organization:read', 'run:read'];
   const write = [...read, 'authoring:write', 'manual_run:write', 'artifact:write'];
   const codes =
     variant === 'manual-run-write'
       ? write
-      : variant === 'manual-run-read'
-        ? read
-        : variant === 'manual-run-no-read'
-          ? ['project:read', 'organization:read']
-          : null;
+      : variant === 'manual-run-file'
+        ? [...write, 'tracker:create_issue']
+        : variant === 'manual-run-read'
+          ? read
+          : variant === 'manual-run-no-read'
+            ? ['project:read', 'organization:read']
+            : null;
   if (codes === null) return undefined;
   return {
     name: variant,
@@ -228,6 +231,11 @@ export class ManualRunsFixtureScenario {
 
   private run(runId: string): RunRecord | undefined {
     return this.state.runs.find((row) => row.runId === runId);
+  }
+
+  /** The filing fixture's view of one result; null when the id is not a seeded or recorded result. */
+  resultFacts(resultId: string): ManualResultFacts | null {
+    return manualResultFacts(this.state, resultId);
   }
 
   private list(request: HttpRequest<unknown>, projectId: string, rawVariant: string): FixtureEntry {

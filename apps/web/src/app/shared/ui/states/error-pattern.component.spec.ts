@@ -156,6 +156,11 @@ describe('ErrorPatternComponent', () => {
     fixture.detectChanges();
     expect(root.querySelector('h4.state-panel__title')?.textContent).toBe('Service unavailable');
     expect(root.querySelector('h2, h3')).toBeNull();
+
+    fixture.componentRef.setInput('headingLevel', 5);
+    fixture.detectChanges();
+    expect(root.querySelector('h5.state-panel__title')?.textContent).toBe('Service unavailable');
+    expect(root.querySelector('h2, h3, h4')).toBeNull();
   });
 
   it('applies the requested heading level to the empty variant without an announcement', () => {

@@ -49,9 +49,9 @@ export const CREDENTIAL_STATUS = {
         </dd>
       </div>
     </dl>
-    <h3 class="my-(--eg-space-4) border-t border-border pt-(--eg-space-4) text-sm font-semibold">
+    <h5 class="my-(--eg-space-4) border-t border-border pt-(--eg-space-4) text-sm font-semibold">
       {{ copy.history }}
-    </h3>
+    </h5>
     <dl class="hlm-field-grid">
       <div>
         <dt>{{ created }}</dt>

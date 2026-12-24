@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, viewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChildren } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import type { TrackerProviderId } from '../../core/data/tracker-data.service';
@@ -12,8 +12,12 @@ import { RequestStateComponent } from '../../shared/ui/states/request-state.comp
 import { TrackerConnectionsStore } from './tracker-connections.store';
 import { TrackerConsentNoticeComponent } from './tracker-consent-notice.component';
 import { TrackerDisconnectDialogComponent } from './tracker-disconnect-dialog.component';
-import { TRACKER_PAGE_COPY } from './tracker-page.copy';
+import { TRACKER_PAGE_COPY, TRACKER_WITHDRAW_COPY } from './tracker-page.copy';
 import { TrackerProviderCardComponent } from './tracker-provider-card.component';
+import { TrackerWithdrawDialogComponent } from './tracker-withdraw-dialog.component';
+import { writeFailureText } from './tracker-write-block.component';
+import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
+import { TrackerWriteStore } from './tracker-write.store';
 
 @Component({
   selector: 'app-tracker-integrations-page',
@@ -28,8 +32,9 @@ import { TrackerProviderCardComponent } from './tracker-provider-card.component'
     TrackerConsentNoticeComponent,
     TrackerProviderCardComponent,
     TrackerDisconnectDialogComponent,
+    TrackerWithdrawDialogComponent,
   ],
-  providers: [TrackerConnectionsStore],
+  providers: [TrackerConnectionsStore, TrackerWriteStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--eg-space-5)' },
   template: `
@@ -72,9 +77,12 @@ import { TrackerProviderCardComponent } from './tracker-provider-card.component'
                 [card]="card"
                 [projectId]="projectId"
                 [canWrite]="store.canWrite()"
-                (connect)="store.connect(card.provider)"
-                (disconnect)="store.openDisconnect(card.provider)"
-                (stale)="store.refresh()"
+                [changed]="write.states()[card.provider].changed"
+                (connect)="write.clearChanged(card.provider); store.connect(card.provider)"
+                (disconnect)="
+                  write.clearChanged(card.provider); store.openDisconnect(card.provider)
+                "
+                (stale)="write.clearChanged(card.provider); store.refresh()"
               />
             }
           }
@@ -82,18 +90,35 @@ import { TrackerProviderCardComponent } from './tracker-provider-card.component'
       </app-request-state>
     }
     <app-live-status [text]="store.announcement()" />
+    <app-live-status data-tracker-write-announcement [text]="writeAnnouncement()" />
     @if (store.disconnectTarget(); as target) {
       <app-tracker-disconnect-dialog
         [provider]="target.provider"
         (dismissed)="closeDisconnect(target.provider, $event)"
       />
     }
+    @if (write.withdrawTarget(); as target) {
+      <app-tracker-withdraw-dialog
+        [provider]="target.provider"
+        (dismissed)="closeWithdraw(target.provider, $event)"
+      />
+    }
   `,
 })
 export class TrackerIntegrationsPage {
   protected readonly store = inject(TrackerConnectionsStore);
+  protected readonly write = inject(TrackerWriteStore);
   private readonly cardViews = viewChildren(TrackerProviderCardComponent);
   protected readonly copy = TRACKER_PAGE_COPY;
+  protected readonly writeAnnouncement = computed(() => {
+    const said = this.write.announcement();
+    if (!said) return '';
+    if (said.kind === 'allow_failed') return writeFailureText(said.provider, said.failure);
+    const name = TRACKER_PROVIDER_NAMES[said.provider];
+    return said.kind === 'withdrawn'
+      ? TRACKER_WITHDRAW_COPY.done(name)
+      : TRACKER_WITHDRAW_COPY.changed(name);
+  });
 
   constructor() {
     const route = inject(ActivatedRoute);
@@ -112,7 +137,15 @@ export class TrackerIntegrationsPage {
 
   protected closeDisconnect(provider: TrackerProviderId, gone: boolean): void {
     this.store.closeDisconnect();
-    if (!gone) return;
+    if (gone) this.focusCard(provider);
+  }
+
+  protected closeWithdraw(provider: TrackerProviderId, toCard: boolean): void {
+    this.write.closeWithdraw();
+    if (toCard) this.focusCard(provider);
+  }
+
+  private focusCard(provider: TrackerProviderId): void {
     this.cardViews()
       .find((view) => view.card().provider === provider)
       ?.focus();

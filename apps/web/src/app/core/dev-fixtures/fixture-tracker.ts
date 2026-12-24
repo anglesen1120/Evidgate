@@ -21,16 +21,24 @@ import {
   invalidEntry,
   liveConnection,
   parseConnectionsVariant,
-  PROVIDER_IDS,
   PROVIDERS,
   sharedRefusal,
+  slotOfConnection,
   successEntry,
   type ProjectTrackers,
   type ProviderSlot,
   type TrackerProviderKey,
 } from './fixture-tracker-state';
-import { cursorIndex, validateImportBody } from './fixture-tracker-validation';
+import {
+  bodyFailure,
+  bodyRefusal,
+  cursorIndex,
+  validateImportBody,
+} from './fixture-tracker-validation';
 import { advanceSync } from './fixture-tracker-sync';
+import { TrackerFilingFixture } from './fixture-tracker-filing';
+import { handleAuthorizeWrite, handleWithdrawWrite } from './fixture-tracker-write';
+import type { ManualResultFacts } from './fixture-manual-run-facts';
 
 type VariantFor = (operation: string) => string;
 
@@ -41,6 +49,7 @@ const PREVIEW = /^\/projects\/([^/]+)\/tracker-connections\/([^/]+)\/import-prev
 const IMPORT = /^\/projects\/([^/]+)\/tracker-connections\/([^/]+)\/import$/;
 const SYNC = /^\/projects\/([^/]+)\/tracker-connections\/([^/]+)\/sync$/;
 const ONE = /^\/projects\/([^/]+)\/tracker-connections\/([^/]+)$/;
+const WRITE_CONSENT = /^\/projects\/([^/]+)\/tracker-connections\/([^/]+)\/write-consent$/;
 
 const STOP_VARIANTS: Readonly<Record<string, NonNullable<TrackerImportResponse['stop_reason']>>> = {
   partial: 'item_cap',
@@ -66,6 +75,14 @@ function normalize(variant: string): string {
 
 export class TrackerFixtureScenario {
   private readonly projects = new Map<string, ProjectTrackers>();
+  private readonly filing = new TrackerFilingFixture({
+    storeOf: (project, variantFor) => this.store(project, variantFor),
+    sources: { manualResult: (id) => this.manualResult(id) },
+  });
+
+  constructor(
+    private readonly manualResult: (id: string) => ManualResultFacts | null = () => null,
+  ) {}
 
   entry(
     request: HttpRequest<unknown>,
@@ -97,11 +114,21 @@ export class TrackerFixtureScenario {
     if (one?.[1] && one[2] && request.method === 'DELETE') {
       return this.disconnect(request, one[1], one[2], variantFor);
     }
+    const write = WRITE_CONSENT.exec(path);
+    if (write?.[1] && write[2]) {
+      const storeOf = (project: string, variants: VariantFor) => this.store(project, variants);
+      if (request.method === 'POST') {
+        return handleAuthorizeWrite(request, write[1], write[2], variantFor, storeOf);
+      }
+      if (request.method === 'DELETE') {
+        return handleWithdrawWrite(request, write[1], write[2], variantFor, storeOf);
+      }
+    }
     const collection = COLLECTION.exec(path);
     if (collection?.[1] && request.method === 'GET') {
       return this.list(request, collection[1], variantFor);
     }
-    return undefined;
+    return this.filing.entry(request, path, variantFor);
   }
 
   /** The project's state, reseeded when the list variant changed; writes live inside it. */
@@ -113,21 +140,14 @@ export class TrackerFixtureScenario {
     const fresh: ProjectTrackers = {
       variant,
       reader: parsed.reader,
+      filing: parsed.filing,
       slots: {
-        jira_cloud: freshSlot('jira_cloud', parsed.states.jira_cloud),
-        linear: freshSlot('linear', parsed.states.linear),
+        jira_cloud: freshSlot('jira_cloud', parsed.states.jira_cloud, parsed.filing.jira_cloud),
+        linear: freshSlot('linear', parsed.states.linear, parsed.filing.linear),
       },
     };
     this.projects.set(project, fresh);
     return fresh;
-  }
-
-  private slotOf(
-    store: ProjectTrackers,
-    connectionId: string,
-  ): { provider: TrackerProviderKey; slot: ProviderSlot } | null {
-    const provider = PROVIDERS.find((key) => PROVIDER_IDS[key] === connectionId);
-    return provider ? { provider, slot: store.slots[provider] } : null;
   }
 
   private refusalFor(
@@ -157,9 +177,14 @@ export class TrackerFixtureScenario {
     const store = this.store(project, variantFor);
     for (const provider of PROVIDERS) {
       const slot = store.slots[provider];
-      if (!slot.pending) continue;
-      slot.pending = false;
-      slot.connection = connectionFor(provider, 'active');
+      if (slot.pending) {
+        slot.pending = false;
+        slot.connection = connectionFor(provider, 'active');
+      }
+      if (slot.pendingWrite) {
+        slot.pendingWrite = false;
+        slot.connection = connectionFor(provider, 'active', store.filing[provider]);
+      }
     }
     const items = PROVIDERS.map((provider) => store.slots[provider].connection).filter(
       (connection): connection is TrackerConnectionDto => connection !== null,
@@ -219,7 +244,7 @@ export class TrackerFixtureScenario {
     if (refusal) return refusal;
     const store = this.store(project, variantFor);
     if (store.reader) return failureEntry(operation, request, 403, 'forbidden');
-    const found = this.slotOf(store, connectionId);
+    const found = slotOfConnection(store, connectionId);
     if (found === null || liveConnection(found.slot) === null) {
       return failureEntry(operation, request, 404, 'not_found');
     }
@@ -259,7 +284,7 @@ export class TrackerFixtureScenario {
     if (refusal) return refusal;
     const store = this.store(project, variantFor);
     if (store.reader) return failureEntry(operation, request, 403, 'forbidden');
-    const found = this.slotOf(store, connectionId);
+    const found = slotOfConnection(store, connectionId);
     if (found === null || liveConnection(found.slot) === null) {
       return failureEntry(operation, request, 404, 'not_found');
     }
@@ -280,11 +305,11 @@ export class TrackerFixtureScenario {
     const variant = normalize(variantFor(operation));
     const refusal =
       this.refusalFor(operation, variant, request, true) ??
-      this.bodyRefusal(operation, variant, request);
+      bodyRefusal(operation, variant, request);
     if (refusal) return refusal;
     const store = this.store(project, variantFor);
     if (store.reader) return failureEntry(operation, request, 403, 'forbidden');
-    const found = this.slotOf(store, connectionId);
+    const found = slotOfConnection(store, connectionId);
     const connection = found?.slot.connection ?? null;
     if (found === null || connection === null || connection.state === 'disconnected') {
       return failureEntry(operation, request, 404, 'not_found');
@@ -298,7 +323,7 @@ export class TrackerFixtureScenario {
       objectBody(request),
       found.slot.boundResource,
     );
-    if (!body.ok) return this.bodyFailure(operation, request, body.status, body.details);
+    if (!body.ok) return bodyFailure(operation, request, body.status, body.details);
     if (variant === 'empty') {
       const empty: TrackerImportPreviewResponse = { items: [], next_cursor: null };
       return successEntry(operation, empty, request);
@@ -323,11 +348,11 @@ export class TrackerFixtureScenario {
     const variant = normalize(variantFor(operation));
     const refusal =
       this.refusalFor(operation, variant, request, true) ??
-      this.bodyRefusal(operation, variant, request);
+      bodyRefusal(operation, variant, request);
     if (refusal) return refusal;
     const store = this.store(project, variantFor);
     if (store.reader) return failureEntry(operation, request, 403, 'forbidden');
-    const found = this.slotOf(store, connectionId);
+    const found = slotOfConnection(store, connectionId);
     const connection = found?.slot.connection ?? null;
     if (found === null || connection === null || connection.state === 'disconnected') {
       return failureEntry(operation, request, 404, 'not_found');
@@ -341,7 +366,7 @@ export class TrackerFixtureScenario {
       objectBody(request),
       found.slot.boundResource,
     );
-    if (!body.ok) return this.bodyFailure(operation, request, body.status, body.details);
+    if (!body.ok) return bodyFailure(operation, request, body.status, body.details);
     const starting =
       body.value.cursor === null ? 0 : cursorIndex(body.value.cursor, SEED_ISSUES.length);
     if (starting < 0) return invalidEntry(operation, request, 'cursor', 'invalid_cursor');
@@ -404,7 +429,7 @@ export class TrackerFixtureScenario {
     const refusal = this.refusalFor(operation, variant, request);
     if (refusal) return refusal;
     const store = this.store(project, variantFor);
-    const found = this.slotOf(store, connectionId);
+    const found = slotOfConnection(store, connectionId);
     if (found === null || liveConnection(found.slot) === null) {
       return failureEntry(operation, request, 404, 'not_found');
     }
@@ -424,7 +449,7 @@ export class TrackerFixtureScenario {
     if (refusal) return refusal;
     const store = this.store(project, variantFor);
     if (store.reader) return failureEntry(operation, request, 403, 'forbidden');
-    const found = this.slotOf(store, connectionId);
+    const found = slotOfConnection(store, connectionId);
     if (found === null || liveConnection(found.slot) === null) {
       return failureEntry(operation, request, 404, 'not_found');
     }
@@ -443,34 +468,6 @@ export class TrackerFixtureScenario {
       slot.sync.next_sync_at > seedInstant(0);
     if (!busy && !throttled) slot.sync = { ...slot.sync, state: 'queued', trigger: 'manual' };
     return successEntry(operation, slot.sync, request, { status: 202 });
-  }
-
-  private bodyRefusal(
-    operation: string,
-    variant: string,
-    request: HttpRequest<unknown>,
-  ): FixtureEntry | undefined {
-    if (variant === 'not-offered')
-      return invalidEntry(operation, request, '/resource_id', 'not_offered');
-    if (variant === 'invalid-filter')
-      return invalidEntry(operation, request, '/query', 'invalid_filter');
-    if (variant === 'invalid-cursor')
-      return invalidEntry(operation, request, 'cursor', 'invalid_cursor');
-    return undefined;
-  }
-
-  private bodyFailure(
-    operation: string,
-    request: HttpRequest<unknown>,
-    status: number,
-    details: readonly { path?: string; reason: string }[],
-  ): FixtureEntry {
-    if (status === 413) return failureEntry(operation, request, 413, 'payload_too_large');
-    const normalized = details.map((detail) => ({
-      ...(detail.path === undefined ? {} : { path: detail.path }),
-      reason: detail.reason,
-    }));
-    return failureEntry(operation, request, status, 'request_invalid', normalized);
   }
 }
 

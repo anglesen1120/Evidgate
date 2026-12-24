@@ -20,9 +20,10 @@ import { DesktopMutationDirective } from '../../shared/ui/narrow/desktop-mutatio
 import { SectionHeaderImports } from '../../shared/ui/page-header';
 import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.component';
 import type { TrackerCard } from './tracker-connections.store';
-import { TRACKER_PAGE_COPY } from './tracker-page.copy';
+import { TRACKER_PAGE_COPY, TRACKER_WITHDRAW_COPY } from './tracker-page.copy';
 import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
 import { TrackerWorkComponent } from './tracker-work.component';
+import { TrackerWriteBlockComponent } from './tracker-write-block.component';
 
 type CardState = 'none' | 'active' | 'needs_reauth' | 'disconnected';
 
@@ -44,6 +45,7 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
     RetryAfterComponent,
     DesktopMutationDirective,
     TrackerWorkComponent,
+    TrackerWriteBlockComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
@@ -73,6 +75,14 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
         />
       } @else {
         <p class="m-0 text-sm text-muted-foreground" data-tracker-summary>{{ summary() }}</p>
+      }
+      @if (changed()) {
+        <app-inline-feedback
+          data-tracker-changed
+          [tone]="'warning'"
+          [title]="changedText()"
+          [announcement]="'off'"
+        />
       }
       @if (card().failure; as failure) {
         <div class="min-w-0" [attr.data-tracker-failure]="failure.kind">
@@ -121,6 +131,13 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
           (connectionStale)="stale.emit()"
         />
       }
+      @if (writable(); as connection) {
+        <app-tracker-write-block
+          [provider]="card().provider"
+          [allowed]="connection.capabilities.create_issue"
+          [canWrite]="canWrite()"
+        />
+      }
       @if (canWrite()) {
         <div *appDesktopMutation class="flex min-w-0 flex-wrap gap-(--eg-space-3)">
           @if (connectLabel(); as label) {
@@ -162,6 +179,8 @@ export class TrackerProviderCardComponent {
   readonly card = input.required<TrackerCard>();
   readonly projectId = input.required<string>();
   readonly canWrite = input.required<boolean>();
+  /** A withdraw found this connection changed; the page's live region already says it. */
+  readonly changed = input.required<boolean>();
   readonly connect = output<void>();
   readonly disconnect = output<void>();
   readonly stale = output<void>();
@@ -171,12 +190,18 @@ export class TrackerProviderCardComponent {
   protected readonly titleId = computed(() => `tracker-${this.card().provider}-title`);
   protected readonly state = computed<CardState>(() => this.card().connection?.state ?? 'none');
   protected readonly pill = computed(() => PILLS[this.state()]);
+  protected readonly changedText = computed(() => TRACKER_WITHDRAW_COPY.changed(this.name()));
   /** The connection the work section and Disconnect act on. */
   protected readonly live = computed(() => {
     const connection = this.card().connection;
     return connection && connection.state !== 'disconnected'
       ? { id: connection.id, state: connection.state }
       : null;
+  });
+  /** The connection whose issue creation can be allowed or withdrawn. */
+  protected readonly writable = computed(() => {
+    const connection = this.card().connection;
+    return connection?.state === 'active' ? connection : null;
   });
   protected readonly summary = computed(() => {
     const connection = this.card().connection;
@@ -187,7 +212,7 @@ export class TrackerProviderCardComponent {
       instant === null
         ? connection.created_at
         : formatDate(instant, shortDateFormat(this.locale), this.locale, 'UTC');
-    return this.copy.connectedSince(date, this.name());
+    return this.copy.connectedSince(date);
   });
   protected readonly connectLabel = computed(() => {
     switch (this.state()) {

@@ -63,9 +63,9 @@ let nextQuickstartId = 0;
       [attr.aria-labelledby]="headingId"
     >
       <header class="grid min-w-0 gap-(--eg-space-2) border-b border-border pb-(--eg-space-4)">
-        <h3 hlmCardTitle [size]="subsectionHeadingSize" class="m-0" [id]="headingId">
+        <h4 hlmCardTitle [size]="subsectionHeadingSize" class="m-0" [id]="headingId">
           {{ heading }}
-        </h3>
+        </h4>
         <p hlmCardDescription class="m-0 text-sm" [id]="hintId">{{ hint }}</p>
       </header>
       <app-command-snippet
