@@ -264,7 +264,7 @@ public sealed partial class ReleaseAggregationTests : IClassFixture<TenancyHostP
         var large = await CountedAggregateAsync(world, six);
 
         large.ShouldBe(small, "the statement count does not grow with the component count");
-        small.ShouldBeLessThanOrEqualTo(6);
+        small.ShouldBeLessThanOrEqualTo(8);
     }
 
     private static Task<ITenantScope> OpenScope(RunCreationTests.World world, CancellationToken cancellationToken) =>
@@ -277,7 +277,9 @@ public sealed partial class ReleaseAggregationTests : IClassFixture<TenancyHostP
         await using var services = world.Api.Services.CreateAsyncScope();
         var scopes = services.ServiceProvider.GetRequiredService<ITenantScopeAccessor>();
         var db = new CountingTenantDb(services.ServiceProvider.GetRequiredService<ITenantDb>());
-        var handler = new AggregateReleaseDecisionCommandHandler(new ReleaseAggregationReader(db, scopes), db, scopes);
+        var components = services.ServiceProvider.GetRequiredService<Evidgate.Modules.Orchestrator.Contracts.IReleaseComponentSetReader>();
+        var manual = services.ServiceProvider.GetRequiredService<Evidgate.Modules.Authoring.Contracts.IManualEvidenceReader>();
+        var handler = new AggregateReleaseDecisionCommandHandler(new ReleaseAggregationReader(db, scopes), db, scopes, components, manual);
 
         await handler.Handle(new AggregateReleaseDecisionCommand(release), cancellationToken);
         await scope.CommitAsync(cancellationToken);

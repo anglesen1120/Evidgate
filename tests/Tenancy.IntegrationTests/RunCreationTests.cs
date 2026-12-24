@@ -248,13 +248,16 @@ public sealed partial class RunCreationTests(PostgresTenancyFixture fixture, Ten
 
     private Task AssertNoRunRowsAsync(World world) => AssertNoRunRowsAsync(_fixture, world);
 
-    /// <summary>No run, planned execution, producer slot or outbox row exists for the world's org.</summary>
+    /// <summary>No run, planned execution or producer slot exists, and no outbox row other than a release activation.</summary>
     internal static async Task AssertNoRunRowsAsync(PostgresTenancyFixture fixture, World world)
     {
         (await fixture.ScalarAsync<long>(world.Database, $"select count(*) from public.run where org_id = '{world.Org}'")).ShouldBe(0);
         (await fixture.ScalarAsync<long>(world.Database, $"select count(*) from public.planned_execution where org_id = '{world.Org}'")).ShouldBe(0);
         (await fixture.ScalarAsync<long>(world.Database, $"select count(*) from public.producer_slot where org_id = '{world.Org}'")).ShouldBe(0);
-        (await fixture.ScalarAsync<long>(world.Database, $"select count(*) from public.outbox where org_id = '{world.Org}'")).ShouldBe(0);
+        (await fixture.ScalarAsync<long>(
+            world.Database,
+            $"select count(*) from public.outbox where org_id = '{world.Org}' "
+            + $"and task_type <> '{Evidgate.Modules.Orchestrator.Contracts.ReleaseActivatedContract.OutboxTaskType}'")).ShouldBe(0);
     }
 
     // ------------------------------------------------------------------ AC1, AC7

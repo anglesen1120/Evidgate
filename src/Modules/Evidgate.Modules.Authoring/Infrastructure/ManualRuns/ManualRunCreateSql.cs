@@ -7,10 +7,10 @@ namespace Evidgate.Modules.Authoring.Infrastructure.ManualRuns;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each mode supplies <c>cand</c> (live cases of the project: id, state, code) and <c>found</c> (how many of the ids the
-/// caller named are live in the project; a node, a requirement or a case outside it is a miss). The shared tail counts
-/// per state, inserts the run only when every named id was found and between one and <c>@max_cases</c> approved cases
-/// remain, and inserts the pinned cases. The pin is the highest <c>version_no</c> of the case, read here.
+/// Each mode supplies <c>cand</c> (live cases of the project: id, state, code, priority) and <c>found</c> (how many of
+/// the ids the caller named are live in the project; a node, a requirement or a case outside it is a miss). The shared
+/// tail counts per state, inserts the run only when every named id was found and between one and <c>@max_cases</c>
+/// approved cases remain, and inserts the pinned cases. The pin is the highest <c>version_no</c> of the case, read here.
 /// </para>
 /// <para>
 /// Order of positions, for every mode: case code by prefix, then by the number in it, then id. Three selections that
@@ -78,60 +78,106 @@ internal static class ManualRunCreateSql
          order by i.position
         """;
 
-    /// <summary>Every live case under a node and its subtree.</summary>
-    internal const string ByNode = """
+    // The candidate selection below is shared with the release decision's manual-evidence reader, which names several
+    // nodes and requirements at once; only the way the subtree starts differs.
+    private const string SubtreeStart = """
         with recursive subtree as (
           select n.id
             from public.feature_node n
-           where n.org_id = @org_id and n.project_id = @project_id and n.id = @node_id::uuid and n.deleted_at is null
+           where n.org_id = @org_id and n.project_id = @project_id and n.deleted_at is null and
+        """;
+
+    private const string SubtreeDescent = """
           union all
           select c.id
             from public.feature_node c
             join subtree s on c.parent_id = s.id
            where c.org_id = @org_id and c.project_id = @project_id and c.deleted_at is null
-        ),
+        )
+        """;
+
+    /// <summary>The subtree of the one node a run is created from.</summary>
+    private const string SubtreeOfNode = $"""
+        {SubtreeStart} n.id = @node_id::uuid
+        {SubtreeDescent}
+        """;
+
+    /// <summary>The subtrees of every node in <c>@node_ids</c>.</summary>
+    internal const string SubtreeOfNodes = $"""
+        {SubtreeStart} n.id = any(@node_ids::uuid[])
+        {SubtreeDescent}
+        """;
+
+    /// <summary>The cases of the checklist items in <c>subtree</c>: id, state, code and priority.</summary>
+    internal const string NodeCandidates = """
+        select t.id, t.state, t.code, t.priority
+          from public.manual_test_case t
+          join public.checklist_item i
+            on i.org_id = t.org_id and i.project_id = t.project_id and i.id = t.checklist_item_id
+         where t.org_id = @org_id and t.project_id = @project_id and t.deleted_at is null
+           and i.deleted_at is null
+           and i.feature_node_id in (select id from subtree)
+        """;
+
+    /// <summary>The links of the live requirements in <c>@ids</c>.</summary>
+    internal const string RequirementLinks = """
+        links as (
+          select l.checklist_item_id, l.manual_test_case_id
+            from public.requirement_link l
+            join public.requirement r
+              on r.org_id = l.org_id and r.project_id = l.project_id and r.id = l.requirement_id
+           where l.org_id = @org_id and l.project_id = @project_id and l.requirement_id = any(@ids::uuid[])
+             and r.deleted_at is null
+        )
+        """;
+
+    /// <summary>How many of <c>@ids</c> are live requirements of the project.</summary>
+    internal const string FoundRequirements = """
+        select count(*)::int as n from public.requirement r
+         where r.org_id = @org_id and r.project_id = @project_id and r.id = any(@ids::uuid[])
+           and r.deleted_at is null
+        """;
+
+    /// <summary>The cases of <c>links</c>, direct or through a linked checklist item: id, state, code and priority.</summary>
+    internal const string RequirementCandidates = """
+        select t.id, t.state, t.code, t.priority
+          from public.manual_test_case t
+          join links l on l.manual_test_case_id = t.id
+         where t.org_id = @org_id and t.project_id = @project_id and t.deleted_at is null
+        union
+        select t.id, t.state, t.code, t.priority
+          from public.manual_test_case t
+          join links l on l.checklist_item_id = t.checklist_item_id
+          join public.checklist_item i
+            on i.org_id = t.org_id and i.project_id = t.project_id and i.id = t.checklist_item_id
+         where t.org_id = @org_id and t.project_id = @project_id and t.deleted_at is null
+           and i.deleted_at is null
+        """;
+
+    /// <summary>Every live case under a node and its subtree.</summary>
+    internal const string ByNode = $"""
+        {SubtreeOfNode},
         found as (
           select count(*)::int as n from public.feature_node n
            where n.org_id = @org_id and n.project_id = @project_id and n.id = @node_id::uuid and n.deleted_at is null
         ),
         cand as (
-          select t.id, t.state, t.code
-            from public.manual_test_case t
-            join public.checklist_item i
-              on i.org_id = t.org_id and i.project_id = t.project_id and i.id = t.checklist_item_id
-           where t.org_id = @org_id and t.project_id = @project_id and t.deleted_at is null
-             and i.deleted_at is null
-             and i.feature_node_id in (select id from subtree)
+          {NodeCandidates}
         )
-        """ + Tail;
+        {Tail}
+        """;
 
     /// <summary>The cases linked to the requirements, directly or through a linked checklist item.</summary>
-    internal const string ByRequirements = """
-        with links as (
-          select l.checklist_item_id, l.manual_test_case_id
-            from public.requirement_link l
-           where l.org_id = @org_id and l.project_id = @project_id and l.requirement_id = any(@ids::uuid[])
-        ),
+    internal const string ByRequirements = $"""
+        with {RequirementLinks},
         found as (
-          select count(*)::int as n from public.requirement r
-           where r.org_id = @org_id and r.project_id = @project_id and r.id = any(@ids::uuid[])
-             and r.deleted_at is null
+          {FoundRequirements}
         ),
         cand as (
-          select t.id, t.state, t.code
-            from public.manual_test_case t
-            join links l on l.manual_test_case_id = t.id
-           where t.org_id = @org_id and t.project_id = @project_id and t.deleted_at is null
-          union
-          select t.id, t.state, t.code
-            from public.manual_test_case t
-            join links l on l.checklist_item_id = t.checklist_item_id
-            join public.checklist_item i
-              on i.org_id = t.org_id and i.project_id = t.project_id and i.id = t.checklist_item_id
-           where t.org_id = @org_id and t.project_id = @project_id and t.deleted_at is null
-             and i.deleted_at is null
+          {RequirementCandidates}
         )
-        """ + Tail;
+        {Tail}
+        """;
 
     /// <summary>The cases the caller named; a missing or deleted one is a miss.</summary>
     internal const string ByCases = """

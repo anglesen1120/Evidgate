@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
@@ -48,7 +50,7 @@ internal sealed class PolicyRevisionContent
         Hash = hash;
     }
 
-    /// <summary>The raw body, exactly the text the handler validated.</summary>
+    /// <summary>The body to store: the validated text, without a member that only restates a default.</summary>
     public string Body { get; }
 
     /// <summary>The <c>sha256:&lt;hex&gt;</c> address of <see cref="Body"/>'s RFC 8785 canonical form.</summary>
@@ -59,7 +61,39 @@ internal sealed class PolicyRevisionContent
     /// <c>policy_revision.hash</c> (finding T1-SEC-S2).
     /// </summary>
     /// <exception cref="JsonCanonicalizationException"><paramref name="body"/> cannot be canonicalised.</exception>
-    public static PolicyRevisionContent Create(string body, IPolicyHasher hasher) => new(body, hasher.Hash(body));
+    public static PolicyRevisionContent Create(string body, IPolicyHasher hasher)
+    {
+        var stored = WithoutDefaults(body);
+        return new(stored, hasher.Hash(stored));
+    }
+
+    // "release_evidence": "automated" says what an absent member says, so both must reach one hash and one row.
+    // A repeated member is left alone for the hasher to refuse.
+    private static string WithoutDefaults(string body)
+    {
+        using var document = JsonDocument.Parse(body);
+        var root = document.RootElement;
+        var members = root.EnumerateObject().Where(member => member.NameEquals("release_evidence")).ToArray();
+        if (members is not [{ Value.ValueKind: JsonValueKind.String } only]
+            || !only.Value.ValueEquals(ReleaseEvidenceModes.Automated))
+        {
+            return body;
+        }
+
+        using var buffer = new MemoryStream(body.Length);
+        using (var writer = new Utf8JsonWriter(buffer))
+        {
+            writer.WriteStartObject();
+            foreach (var member in root.EnumerateObject().Where(member => !member.NameEquals("release_evidence")))
+            {
+                member.WriteTo(writer);
+            }
+
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(buffer.ToArray());
+    }
 }
 
 /// <summary>

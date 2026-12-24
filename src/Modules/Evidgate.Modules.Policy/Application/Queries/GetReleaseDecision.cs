@@ -56,6 +56,9 @@ internal sealed class GetReleaseDecisionQueryHandler(
         }
 
         var components = JsonSerializer.Deserialize<List<ComponentEvaluation>>(row.ComponentEvaluations, Options) ?? [];
+        var manualInputs = row.ManualInputs is null
+            ? []
+            : JsonSerializer.Deserialize<List<ReleaseManualInput>>(row.ManualInputs, Options) ?? [];
         return Result.Success(new ReleaseDecision(
             ReleaseDecisionStatus.Aggregated,
             row.DecisionValue,
@@ -65,6 +68,7 @@ internal sealed class GetReleaseDecisionQueryHandler(
             row.Completeness,
             row.Reasons,
             [.. components.Select(c => new ReleaseComponentDecision(c.ComponentId, c.RunId, c.EvidenceRevision, c.Status, c.Decision, c.Reasons))],
+            manualInputs,
             row.InputsHash,
             row.CreatedAt));
     }
@@ -82,6 +86,8 @@ internal sealed class GetReleaseDecisionQueryHandler(
         public string DecisionValue { get; set; } = string.Empty;
 
         public string[] Reasons { get; set; } = [];
+
+        public string? ManualInputs { get; set; }
 
         public string InputsHash { get; set; } = string.Empty;
 

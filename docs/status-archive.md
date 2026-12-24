@@ -2428,3 +2428,9 @@ The 45 table rows above (13.2.2-T1 and 08.5.5-T2 are the ones added after the S6
 |Requirement coverage shows results only as unavailable|There is no manual-result source yet, so "not executed" cannot be shown and the web coverage guard refuses any other result shape. Found in S713 (#1506, merged 5a64842741c8595c41221367d226d6713d4ba89d).|receiver: 13.10.2-T4; web part 13.10.2-T6.4|
 |Requirement coverage latest manual result (S723)|Coverage still answers the latest manual result as explicitly unavailable; there is no manual-run store to read. Split from the S706 relink row when relink, dismiss and review landed.|13.10.2|
 | `0165` validates its `artifact` checks under ACCESS EXCLUSIVE (S748) | Rule D5 asks for `NOT VALID` plus a later `VALIDATE`; the migration adds them validated in one `ALTER TABLE`. Acceptable only while the table is small. | receiver: the next migration on `public.artifact` |
+
+## Carried rows closed by S771 (moved verbatim from docs/status-carried.md)
+
+| Title | Detail | Receiver |
+|---|---|---|
+| Frozen manual evidence counts in no release decision yet (13.10.2-T5, S765) | Close writes `manual_evidence_revision` and wakes release aggregation, which reads no manual input. The revision has no `.Contracts` reader and no HTTP read; the close receipt carries only its id and hash. The component-set hash it pins comes from `IReleaseComponentSetReader` / `ReleaseComponentSet.Hash`, which aggregation must call to recompute, never re-implement. | receiver: 07.5.5-T3 |

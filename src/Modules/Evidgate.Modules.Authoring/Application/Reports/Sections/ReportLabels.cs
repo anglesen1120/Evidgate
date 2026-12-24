@@ -40,6 +40,10 @@ internal sealed class ReportLabels
         ReleaseDecision = "Release decision",
         Reasons = "Reasons",
         DecisionAbsent = "No release decision is recorded: aggregation is pending or has not produced one",
+        ManualEvidenceMissing = "No manual evidence is recorded",
+        ManualCaseNotPassed = "A required manual case did not pass",
+        ManualCaseNotExecuted = "A required manual case was not executed",
+        ManualReleaseMismatch = "Manual evidence was recorded for a different release component set",
         ManualResults = "Manual results",
         Passed = "Passed",
         Failed = "Failed",
@@ -86,6 +90,10 @@ internal sealed class ReportLabels
         ReleaseDecision = "Quyết định phát hành",
         Reasons = "Lý do",
         DecisionAbsent = "Chưa có quyết định phát hành: việc tổng hợp đang chờ hoặc chưa tạo ra quyết định",
+        ManualEvidenceMissing = "Chưa ghi nhận bằng chứng thủ công",
+        ManualCaseNotPassed = "Ca kiểm thử thủ công bắt buộc không đạt",
+        ManualCaseNotExecuted = "Ca kiểm thử thủ công bắt buộc chưa được thực thi",
+        ManualReleaseMismatch = "Bằng chứng thủ công được ghi cho tập thành phần phát hành khác",
         ManualResults = "Kết quả thủ công",
         Passed = "Đạt",
         Failed = "Không đạt",
@@ -130,6 +138,10 @@ internal sealed class ReportLabels
     internal required string ReleaseDecision { get; init; }
     internal required string Reasons { get; init; }
     internal required string DecisionAbsent { get; init; }
+    internal required string ManualEvidenceMissing { get; init; }
+    internal required string ManualCaseNotPassed { get; init; }
+    internal required string ManualCaseNotExecuted { get; init; }
+    internal required string ManualReleaseMismatch { get; init; }
     internal required string ManualResults { get; init; }
     internal required string Passed { get; init; }
     internal required string Failed { get; init; }
@@ -159,6 +171,17 @@ internal sealed class ReportLabels
         ReportScopeKinds.ManualRun => ManualRun,
         ReportScopeKinds.Release => Release,
         _ => kind,
+    };
+
+    /// <summary>The display text of a manual release-decision reason code, or null for any other code.</summary>
+    /// <param name="reason">A release decision reason code.</param>
+    internal string? ManualReason(string reason) => reason switch
+    {
+        "manual_evidence_missing" => ManualEvidenceMissing,
+        "manual_case_not_passed" => ManualCaseNotPassed,
+        "manual_case_not_executed" => ManualCaseNotExecuted,
+        "manual_release_mismatch" => ManualReleaseMismatch,
+        _ => null,
     };
 
     /// <summary>The display name of a manual result status, or null for a status the contract does not name.</summary>
