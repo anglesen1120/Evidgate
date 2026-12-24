@@ -8,8 +8,8 @@ Screenshots are **local and not committed** (`.local/` is git-ignored):
 - prototype: `.local/s772-fidelity/prototype/26-*.png`.
 
 `{w}` stands for both `1440` and `390`. The app was rendered with the fixtures build. Loading, picker,
-submitting, busy, unconfirmed and other-refusal states were forced through a temporary fixture override in a
-throwaway checkout.
+submitting, busy, unconfirmed and other-refusal states and the emptied later page were forced through a
+temporary fixture override in a throwaway checkout.
 
 Classes: **match**, **contract** (the API has no such data or filter), **system** (the shared app component or
 shell wins), **task** (the task allows the difference), **added** (not in the prototype).
@@ -36,7 +36,7 @@ the contract does not serve". The picker filtering loaded pages only is decision
 | Previous / Next, "no further cursor" | Shared table pager | system | `page-first-{w}`, `page-next-{w}` |
 | (none) | "Test catalog" link, later-imports note | added | `list-unmapped-{w}` |
 | (none) | `?id=` row marker and link-not-on-page notice | added | `id-highlighted-{w}`, `id-not-on-page-{w}` |
-| (none) | A later page emptied by decisions says "No identities on this page" | added | unit spec only, not captured |
+| (none) | A later page emptied by decisions says "No identities on this page" | added | `empty-later-page-{w}` |
 
 ## Dialog
 
@@ -98,6 +98,7 @@ the contract does not serve". The picker filtering loaded pages only is decision
 | Dismiss confirm, submitting | `dialog-{dismiss-confirm,submitting}-1440` | read only |
 | Refusals: conflict, case not found, not found, forbidden, rate limited, unavailable, unconfirmed, other | `refusal-{conflict,case-not-found,not-found,forbidden,rate-limited,unavailable,unconfirmed,other}-1440` | read only |
 | Success notices | `notice-{bound,dismissed}-1440` | read only |
+| Emptied later page | `empty-later-page-1440` | `empty-later-page-390` (decided at 1440, then resized) |
 | Vietnamese: list, dialog | `{list-unmapped,dialog-preselected}-vi-1440` | `{list-unmapped,dialog-preselected}-vi-390` |
 | Dark: list, dialog | `{list-unmapped,dialog-preselected}-dark-1440` | `{list-unmapped,dialog-preselected}-dark-390` |
 
@@ -115,10 +116,9 @@ Screenshots show the state after the fix for rows marked fixed.
 | D6 | minor | Busy refusals nest a second card inside the refusal; the shared retry copy lacks punctuation | open: shared retry component | `refusal-rate-limited-1440`, `refusal-unavailable-1440` |
 | D7 | minor | A viewer without `case:write` sees the same "Resolve" row icon | kept, as the task asks; the list now says it is read only | `readonly-list-1440` |
 
-Not captured again after the last changes: `dialog-readonly-390`, the long-name dialogs, the picker loading,
-no-match and suggestion-unavailable shots, the other refusals, the notices and the Vietnamese and dark
-dialogs. Those dialogs predate the "Test catalog" link. New sentences show in English in the `-vi` shots until
-their translations are added.
+All app screenshots named here were captured from the fixtures build at `104a27849`, with the Vietnamese
+translations in place. The repository's axe check ran on each of the 75 captured states and reported no
+violation.
 
 ## UX guidance checked
 
