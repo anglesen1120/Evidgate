@@ -27,6 +27,30 @@ internal sealed partial class TenantRowFactory
             or ("public.project_testability_snapshot", "score")
             or ("public.generated_script_run", "reason");
 
+    /// <summary>
+    /// A corrupt row of the composite-FK suite fills <c>call_id</c>; the column that travels with it is set here, or a
+    /// CHECK (23514) would answer before the foreign key (23503) under test.
+    /// </summary>
+    private static void ApplyAiCreditRules(string table, Dictionary<string, object> values)
+    {
+        if (!values.ContainsKey("call_id"))
+        {
+            return;
+        }
+
+        // A credit entry that names a call must be a call-bound kind (0135).
+        if (string.Equals(table, "public.ai_credit_entry", StringComparison.Ordinal))
+        {
+            values["kind"] = "reserve";
+        }
+
+        // A transfer record is resolved with its call or not at all.
+        if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
+        {
+            values["resolved_at"] = DateTimeOffset.UtcNow;
+        }
+    }
+
     // The pin tables hold one row per run (0145, 0163): a corrupt row whose run key is not the key under test needs a
     // run of its own, or it duplicates the valid row's (org_id, ai_run_id) key (23505) before its foreign key is
     // reached.
@@ -37,6 +61,15 @@ internal sealed partial class TenantRowFactory
         Dictionary<string, object> values,
         CancellationToken cancellationToken)
     {
+        // One current label per incident is a partial index, which the duplicate repair cannot see: the corrupt author
+        // row takes an incident of its own, or it answers 23505 before its foreign key.
+        if (string.Equals(corruptedForeignKey, "incident_label_created_by_fk", StringComparison.Ordinal))
+        {
+            var sibling = await CreateBesideCacheAsync("public.incident", org, cancellationToken);
+            values["incident_id"] = sibling.Values[TenantFkScan.TenantKeyColumn];
+            return;
+        }
+
         // A write consent names its connection (0183 CHECK ties the intent to it), so the connection key under test
         // needs the write intent, or the CHECK answers before the foreign key.
         if (string.Equals(table, "public.tracker_oauth_state", StringComparison.Ordinal)

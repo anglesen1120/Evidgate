@@ -367,12 +367,14 @@ public sealed partial class IncidentRecordingTests
     {
         (string Evidence, string Source, string? Reason, bool ByHuman, string Constraint)[] cases =
         [
-            ("""[{"type":"error_text","id":"abc"}]""", "model", null, false, "incident_label_evidence_check"),
+            ("""[{"type":"error_text","id":"019f0000-0000-7000-8000-000000000001"}]""", "model", null, false,
+                "incident_label_evidence_check"),
             ("""[{"type":"attempt","id":"019f0000-0000-7000-8000-000000000001","text":"secret"}]""", "model", null, false,
                 "incident_label_evidence_check"),
             ("""[{"type":"artifact","id":"checkout-submit-button"}]""", "model", null, false, "incident_label_evidence_check"),
             ("""[{"type":"rule","id":"checkout-submit"}]""", "model", null, false, "incident_label_evidence_check"),
-            ("""[[{"type":"attempt","id":"abc"}]]""", "model", null, false, "incident_label_evidence_check"),
+            ("""[[{"type":"attempt","id":"019f0000-0000-7000-8000-000000000001"}]]""", "model", null, false,
+                "incident_label_evidence_check"),
             ("""[{"type":"attempt","id":"an error text"}]""", "model", null, false, "incident_label_evidence_check"),
             ("[]", "human", new string('x', 501), true, "incident_label_reason_check"),
         ];
