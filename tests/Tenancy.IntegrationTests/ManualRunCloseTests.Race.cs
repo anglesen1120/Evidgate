@@ -165,14 +165,15 @@ public sealed partial class ManualRunCloseTests
         await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
         var (runId, _, _) = await CreateRunAsync(world, 1);
         (await BindAsync(world, runId, world.ActiveRelease)).Status.ShouldBe(HttpStatusCode.OK);
-        await world.ExecuteAsync("""
+        // The database is shared with classes that run in parallel, so the failure is scoped to this world's tenant.
+        await world.ExecuteAsync($$"""
             create or replace function public.s765_reject_manual_close_outbox() returns trigger language plpgsql as $f$
             begin
                 raise exception 'injected outbox failure' using errcode = 'P0001';
             end
             $f$;
             create trigger s765_reject_manual_close_outbox before insert on public.outbox
-                for each row when (new.task_type = 'authoring.manual_run.closed')
+                for each row when (new.task_type = 'authoring.manual_run.closed' and new.org_id = '{{world.Org:D}}'::uuid)
                 execute function public.s765_reject_manual_close_outbox();
             """);
 
