@@ -10,6 +10,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Authoring.Application.Reports.Sections;
 using Evidgate.Modules.Authoring.Contracts;
 using Mediator;
 using Microsoft.AspNetCore.Http;
@@ -24,8 +25,9 @@ internal sealed record CreateTestReportCommand(Guid ProjectId, JsonElement Body,
     : ICommand<Result<TestReportJobAcceptedDto>>, IIdempotentCommand;
 
 /// <summary>
-/// Handler of <see cref="CreateTestReportCommand"/>: it refuses every request the build could not serve (a scope with
-/// no source, a section no builder serves, an id that is not a live item of the project) before it queues anything.
+/// Handler of <see cref="CreateTestReportCommand"/>: it refuses every request the build could not serve (a section no
+/// builder serves, an id that is not a live item of the project, a release that is not active) before it queues
+/// anything.
 /// </summary>
 /// <param name="db">The tenant-scoped Dapper seam.</param>
 /// <param name="scopes">The open tenant scope.</param>
@@ -33,6 +35,7 @@ internal sealed record CreateTestReportCommand(Guid ProjectId, JsonElement Body,
 /// <param name="tenant">The request's own tenant context.</param>
 /// <param name="reader">The source read, used here only to count the selected ids.</param>
 /// <param name="registry">The registered section builders.</param>
+/// <param name="releaseGate">What a release scope asks for on top.</param>
 /// <param name="outbox">The outbox the build task is written to, in this request's transaction.</param>
 /// <param name="audit">The audit trail.</param>
 [AuditedAction("authoring.report.create")]
@@ -44,6 +47,7 @@ internal sealed class CreateTestReportCommandHandler(
     IRequestTenantContextAccessor tenant,
     TestReportSourceReader reader,
     ReportSectionRegistry registry,
+    ReleaseReportGate releaseGate,
     IOutboxWriter outbox,
     IAuditTrail audit) : ICommandHandler<CreateTestReportCommand, Result<TestReportJobAcceptedDto>>
 {
@@ -115,14 +119,23 @@ internal sealed class CreateTestReportCommandHandler(
     /// <summary>The refusal for a request the build could not serve, or null when it can be queued.</summary>
     private async Task<Error?> RefusalOfAsync(Guid orgId, Guid projectId, ReportRequest request, CancellationToken cancellationToken)
     {
-        if (!ReportScopeKinds.IsSupported(request.ScopeKind))
-        {
-            return AuthoringErrors.Invalid("/scope_kind", "unsupported_scope", "this report scope has no source yet");
-        }
-
         if (registry.FirstUnsupported(request.Sections) is { } unsupported)
         {
             return AuthoringErrors.Invalid($"/sections/{unsupported}", "unsupported_section", "no builder serves this section");
+        }
+
+        if (request.ScopeKind == ReportScopeKinds.Release)
+        {
+            return await releaseGate.RefusalAsync(projectId, request, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Only a release has components, so only a release report can show what their runs found.
+        for (var index = 0; index < request.Sections.Count; index++)
+        {
+            if (request.Sections[index] == ReportSectionIds.AutomatedResults)
+            {
+                return AuthoringErrors.Invalid($"/sections/{index}", "unsupported_section", "this section is for a release scope");
+            }
         }
 
         if (request.ScopeKind == ReportScopeKinds.ManualRun)

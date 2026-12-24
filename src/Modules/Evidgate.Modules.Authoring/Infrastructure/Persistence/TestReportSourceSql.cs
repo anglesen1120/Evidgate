@@ -195,6 +195,105 @@ internal static class TestReportSourceSql
         scope_title as (select name as title from run)
         """ + Tree + RunPinned + RunOutcomes + Rest;
 
+    /// <summary>
+    /// A release scope: the cases of the release's closed manual runs, pinned as the run that gave the latest result
+    /// read them, plus the live manual cases linked to an automated case that ran for one of its components; the live
+    /// requirements that reach any of them; and the results of those closed runs only.
+    /// </summary>
+    internal const string ReadRelease = """
+        with recursive release_latest as (
+          select distinct on (rc.manual_test_case_id)
+                 rc.manual_test_case_id as case_id, rc.authoring_version_id, res.status
+            from public.manual_run run
+            join public.manual_run_case rc
+              on rc.org_id = run.org_id and rc.project_id = run.project_id and rc.manual_run_id = run.id
+            left join lateral (
+                  select m.id, m.status, m.executed_at, m.seq
+                    from public.manual_result m
+                   where m.org_id = rc.org_id and m.manual_run_case_id = rc.id
+                   order by m.seq desc
+                   limit 1) res on true
+           where run.org_id = @org_id and run.project_id = @project_id and run.state = 'closed'
+             and run.release_id = any(@ids)
+           order by rc.manual_test_case_id, res.executed_at desc nulls last, res.seq desc nulls last,
+                    res.id desc nulls last, run.id desc
+        ),
+        case_links as (
+          select m.test_case_id, m.manual_test_case_id
+            from public.manual_case_link m
+           where m.org_id = @org_id and m.project_id = @project_id and m.test_case_id = any(@test_case_ids)
+           order by m.test_case_id, m.manual_test_case_id limit @max_links + 1
+        ),
+        pinned_cases as (
+          select l.case_id as id, (v.content ->> 'checklist_item_id')::uuid as checklist_item_id,
+                 v.content ->> 'code' as code, v.content ->> 'title' as title,
+                 v.content ->> 'description' as description, v.content ->> 'precondition' as precondition,
+                 v.content -> 'steps' as steps, v.content ->> 'priority' as priority, v.content ->> 'state' as state,
+                 v.version_no as pinned_version_no, v.content_hash as pinned_hash
+            from release_latest l
+            join public.authoring_version v
+              on v.org_id = @org_id and v.project_id = @project_id and v.id = l.authoring_version_id
+        ),
+        linked_cases as (
+          select c.id, c.checklist_item_id, c.code, c.title, c.description, c.precondition, c.steps, c.priority, c.state,
+                 av.version_no as pinned_version_no, av.content_hash as pinned_hash
+            from public.manual_test_case c
+            left join lateral (
+              select v.version_no, v.content_hash
+                from public.authoring_version v
+               where v.org_id = @org_id and v.project_id = @project_id
+                 and v.entity_kind = 'manual_test_case' and v.entity_id = c.id
+               order by v.version_no desc limit 1
+            ) av on true
+           where c.org_id = @org_id and c.project_id = @project_id and c.deleted_at is null
+             and c.id in (select manual_test_case_id from case_links)
+             and c.id not in (select case_id from release_latest)
+        ),
+        cases as (
+          select u.* from (select * from pinned_cases union all select * from linked_cases) u
+           order by u.id limit @max_rows + 1
+        ),
+        items as (
+          select i.id, i.feature_node_id, i.title, i.description, i.priority, i.state
+            from public.checklist_item i
+           where i.org_id = @org_id and i.project_id = @project_id and i.deleted_at is null
+             and i.id in (select checklist_item_id from cases)
+           order by i.id limit @max_rows + 1
+        ),
+        links as (
+          select l.id, l.requirement_id, l.requirement_version_id, v.version_no, l.checklist_item_id, l.manual_test_case_id
+            from public.requirement_link l
+            join public.requirement_version v
+              on v.org_id = l.org_id and v.requirement_id = l.requirement_id and v.id = l.requirement_version_id
+            join public.requirement r
+              on r.org_id = l.org_id and r.project_id = l.project_id and r.id = l.requirement_id and r.deleted_at is null
+           where l.org_id = @org_id and l.project_id = @project_id
+             and (l.manual_test_case_id in (select id from cases) or l.checklist_item_id in (select id from items))
+           order by l.id limit @max_links + 1
+        ),
+        reqs as (
+          select r.id, r.kind, r.title, r.external_ref, r.feature_node_id, r.parent_requirement_id,
+                 h.id as version_id, h.version_no, h.body, h.content_hash
+            from public.requirement r
+            join public.requirement_version h
+              on h.org_id = r.org_id and h.requirement_id = r.id and h.version_no = r.head_version_no
+           where r.org_id = @org_id and r.project_id = @project_id and r.deleted_at is null
+             and r.id in (select requirement_id from links)
+           order by r.id limit @max_rows + 1
+        ),
+        node_seed as (
+          select feature_node_id as id from items
+          union
+          select feature_node_id from reqs where feature_node_id is not null
+        ),
+        scope_title as (select null::text as title)
+        """ + Tree + RunPinned + ReleaseOutcomes + Rest + """
+        ,
+          (select coalesce(jsonb_agg(jsonb_build_object(
+              'test_case_id', k.test_case_id, 'manual_test_case_id', k.manual_test_case_id)
+              order by k.test_case_id, k.manual_test_case_id), '[]'::jsonb)::text from case_links k) as case_links
+        """;
+
     /// <summary>The path above the seed nodes and the live nodes on it.</summary>
     private const string Tree = """
         ,
@@ -256,6 +355,14 @@ internal static class TestReportSourceSql
         ,
         manual_results as (
           select l.manual_test_case_id as case_id, l.status from run_latest l where l.status is not null
+        )
+        """;
+
+    /// <summary>The latest results of the release's own closed runs.</summary>
+    private const string ReleaseOutcomes = """
+        ,
+        manual_results as (
+          select l.case_id, l.status from release_latest l where l.status is not null
         )
         """;
 

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Evidgate.Modules.Authoring.Application.Reports;
+using Evidgate.Modules.Authoring.Application.Reports.Sections;
 using Shouldly;
 using Xunit;
 
@@ -47,8 +48,9 @@ public sealed class QAReportBoundaryTests
     public void Body_SectionCountAtTheLimit_AcceptsTheLimitAndRefusesOneMore()
     {
         var ids = new[] { ReportSectionFixture.Feature };
-        var accepted = TestReportBody.Read(Body(ids, ReportSectionFixture.AllSections));
-        var refused = TestReportBody.Read(Body(ids, [.. ReportSectionFixture.AllSections, "extra"]));
+        string[] limit = [.. ReportSectionFixture.AllSections, ReportSectionIds.AutomatedResults];
+        var accepted = TestReportBody.Read(Body(ids, limit));
+        var refused = TestReportBody.Read(Body(ids, [.. limit, "extra"]));
 
         accepted.IsSuccess.ShouldBeTrue();
         accepted.Value.Sections.Count.ShouldBe(TestReportLimits.MaxSections);

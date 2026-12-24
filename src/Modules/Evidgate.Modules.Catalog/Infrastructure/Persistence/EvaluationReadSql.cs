@@ -58,6 +58,18 @@ internal static class EvaluationReadSql
                  as "CoveredMembers"
         """;
 
+    /// <summary>The case behind each asked revision, only for cases of the project.</summary>
+    internal const string CaseNames = """
+        select r.id as "CaseRevisionId",
+               c.id as "CaseId",
+               c.name as "Name"
+          from public.test_revision r
+          join public.test_case c on c.org_id = r.org_id and c.id = r.case_id
+         where r.org_id = @org_id
+           and c.project_id = @project_id
+           and r.id in (select value::uuid from jsonb_array_elements_text(@ids::jsonb))
+        """;
+
     /// <summary>
     /// The case and its display name behind each named test revision. The id batch travels as one JSON text because the
     /// tenant Dapper path refuses a client-side array parameter; the manifest caps a plan at ten thousand executions, so

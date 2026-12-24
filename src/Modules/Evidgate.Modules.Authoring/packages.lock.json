@@ -322,6 +322,9 @@
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
         }
       },
+      "evidgate.modules.policy.contracts": {
+        "type": "Project"
+      },
       "evidgate.modules.tenancy.contracts": {
         "type": "Project"
       },

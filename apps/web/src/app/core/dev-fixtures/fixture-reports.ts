@@ -209,6 +209,14 @@ export class ReportsFixtureScenario {
         return this.failure(request, operation, 422, 'request_invalid', [
           { path: '/selected_ids', reason: 'unknown_selection' },
         ]);
+      case 'release-not-active':
+        return this.failure(request, operation, 422, 'request_invalid', [
+          { path: '/selected_ids', reason: 'release_not_active' },
+        ]);
+      case 'out-of-range':
+        return this.failure(request, operation, 422, 'request_invalid', [
+          { path: '/selected_ids', reason: 'out_of_range' },
+        ]);
       case 'unsupported-scope':
         return this.failure(request, operation, 422, 'request_invalid', [
           { path: '/scope_kind', reason: 'unsupported_scope' },
@@ -409,7 +417,8 @@ export class ReportsFixtureScenario {
     const detail = buildPublishedReport({
       reportId: newUuid(),
       jobId: job.jobId,
-      scopeKind: request.scope_kind === 'requirements' ? 'requirements' : 'feature_nodes',
+      // Validation refused the manual-run scope before the job was stored.
+      scopeKind: request.scope_kind === 'manual_run' ? 'feature_nodes' : request.scope_kind,
       language: request.language,
       selectedIds: request.selected_ids,
       sections: request.sections,

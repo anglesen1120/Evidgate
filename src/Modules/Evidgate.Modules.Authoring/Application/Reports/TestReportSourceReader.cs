@@ -40,7 +40,13 @@ internal sealed class TestReportSourceReader(ITenantDb db)
     /// <param name="projectId">The project of the report.</param>
     /// <param name="request">The validated request.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    internal async Task<ReportSource> ReadAsync(Guid orgId, Guid projectId, ReportRequest request, CancellationToken cancellationToken)
+    /// <param name="automatedCaseIds">For a release scope, the automated cases that ran for one of its components.</param>
+    internal async Task<ReportSource> ReadAsync(
+        Guid orgId,
+        Guid projectId,
+        ReportRequest request,
+        CancellationToken cancellationToken,
+        Guid[]? automatedCaseIds = null)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -49,6 +55,7 @@ internal sealed class TestReportSourceReader(ITenantDb db)
             ReportScopeKinds.FeatureNodes => TestReportSourceSql.ReadFeatureNodes,
             ReportScopeKinds.Requirements => TestReportSourceSql.ReadRequirements,
             ReportScopeKinds.ManualRun => TestReportSourceSql.ReadManualRun,
+            ReportScopeKinds.Release => TestReportSourceSql.ReadRelease,
             _ => throw new ReportBuildException(ReportBuildException.Failed, "the scope kind has no source"),
         };
 
@@ -59,6 +66,7 @@ internal sealed class TestReportSourceReader(ITenantDb db)
                 org_id = orgId,
                 project_id = projectId,
                 ids = request.SelectedIds.ToArray(),
+                test_case_ids = automatedCaseIds ?? [],
                 max_rows = TestReportLimits.MaxRows,
                 max_links = TestReportLimits.MaxLinks,
                 max_case_bugs = TestReportLimits.MaxBugsPerCase,
@@ -83,6 +91,7 @@ internal sealed class TestReportSourceReader(ITenantDb db)
         {
             Bugs = Rows<ReportBug>(row.Bugs, TestReportLimits.MaxRows),
             ManualResults = Rows<ReportManualResult>(row.ManualResults, TestReportLimits.MaxRows),
+            CaseLinks = Rows<ReportCaseLink>(row.CaseLinks, TestReportLimits.MaxLinks),
             ScopeTitle = row.ScopeTitle,
         };
     }
@@ -126,6 +135,8 @@ internal sealed class TestReportSourceReader(ITenantDb db)
         public string Bugs { get; set; } = "[]";
 
         public string ManualResults { get; set; } = "[]";
+
+        public string CaseLinks { get; set; } = "[]";
 
         public string? ScopeTitle { get; set; }
     }

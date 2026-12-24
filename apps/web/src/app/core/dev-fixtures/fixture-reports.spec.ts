@@ -7,6 +7,8 @@ import type {
 import { ReportsDataService, type ReportFormat } from '../data/reports-data.service';
 import { isApiRequestError } from '../http/api-error';
 import { rejectionOf, setupFixtureBackend } from './fixture-backend.test-support';
+import { RELEASE_BINDINGS } from './fixture-catalog-release-rows';
+import { MANUAL_RELEASE_DRAFT, MANUAL_RELEASE_UNKNOWN } from './fixture-manual-run-seed';
 import { REPORT_HTML_TITLE } from './fixture-report-payload';
 import { requirementId } from './fixture-requirement-seed';
 
@@ -128,6 +130,34 @@ describe('test-report fixture scenario', () => {
       kind: seed.scope_kind,
       selected_ids: detail.selected_ids,
     });
+  });
+
+  it('builds a release report and refuses what the server refuses on a release', async () => {
+    const { reports } = setup();
+    const body: CreateTestReportRequest = {
+      scope_kind: 'release',
+      selected_ids: [RELEASE_BINDINGS[0].release_id],
+      sections: ['automated_results'],
+      language: 'en',
+    };
+    const accepted = await reports.createReport('p1', body, 'intent-release');
+    await reports.getJob('p1', accepted.job_id);
+    await reports.getJob('p1', accepted.job_id);
+    const complete = await reports.getJob('p1', accepted.job_id);
+    const detail = await reports.getReport('p1', complete.report_id ?? '');
+    expect(sectionsOf(detail).map((section) => section.id)).toEqual(['automated_results']);
+
+    const refusedAt = async (change: Partial<CreateTestReportRequest>, key: string) =>
+      (await apiErrorOf(reports.createReport('p1', { ...body, ...change }, key), 422)).details;
+    expect(await refusedAt({ selected_ids: [MANUAL_RELEASE_DRAFT] }, 'draft')).toEqual([
+      { path: '/selected_ids', reason: 'release_not_active' },
+    ]);
+    expect(await refusedAt({ selected_ids: [MANUAL_RELEASE_UNKNOWN] }, 'unknown')).toEqual([
+      { path: '/selected_ids', reason: 'unknown_selection' },
+    ]);
+    expect(await refusedAt({ scope_kind: 'feature_nodes', selected_ids: [NODE_A] }, 'n')).toEqual([
+      { path: '/sections/0', reason: 'unsupported_section' },
+    ]);
   });
 
   it('fails jobs with report_too_large and build_failed from the create toggle', async () => {

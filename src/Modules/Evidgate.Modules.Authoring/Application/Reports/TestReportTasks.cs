@@ -97,11 +97,13 @@ internal static class TestReportTasks
 /// </summary>
 /// <param name="db">The tenant-bound database of the open scope.</param>
 /// <param name="reader">The source read.</param>
+/// <param name="releaseReader">The source read of a release scope.</param>
 /// <param name="store">The report table.</param>
 /// <param name="registry">The registered section builders.</param>
 internal sealed class TestReportBuildJob(
     ITenantDb db,
     TestReportSourceReader reader,
+    ReleaseReportSourceReader releaseReader,
     TestReportStore store,
     ReportSectionRegistry registry)
 {
@@ -130,7 +132,9 @@ internal sealed class TestReportBuildJob(
             payload.Language,
             payload.Strategy,
             payload.Environment);
-        var source = await reader.ReadAsync(payload.OrgId, payload.ProjectId, request, cancellationToken).ConfigureAwait(false);
+        var source = request.ScopeKind == ReportScopeKinds.Release
+            ? await releaseReader.ReadAsync(payload.OrgId, payload.ProjectId, request, cancellationToken).ConfigureAwait(false)
+            : await reader.ReadAsync(payload.OrgId, payload.ProjectId, request, cancellationToken).ConfigureAwait(false);
         var snapshot = ReportSnapshotBuilder.Build(source, registry, cancellationToken);
 
         // false means a concurrent delivery published first; both built from one source kind, so either row is the report.

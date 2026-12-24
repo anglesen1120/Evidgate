@@ -45,6 +45,8 @@ internal static class PolicyModule
         services.TryAddScoped<GetLatestLiveDecisionsQuery>();
         services.TryAddScoped<CountLatestLiveDecisionsQuery>();
         services.TryAddScoped<IPolicyContracts, PolicyContracts>();
+        services.TryAddScoped<ReleaseDecisionReader>();
+        services.TryAddScoped<IReleaseDecisionReader>(provider => provider.GetRequiredService<ReleaseDecisionReader>());
 
         // The existence read another module's ordering needs: whether a run already holds a stored live verdict. Scoped
         // like every other module service, so it runs inside the caller's tenant transaction.

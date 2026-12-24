@@ -57,11 +57,13 @@ public sealed class ReportApiTests(PostgresTenancyFixture fixture)
         await using var world = await StartAsync(fixture);
         var seed = await SeedAsync(world);
         var foreign = await SeedAsync(world, world.OtherProject);
-        var before = await Scalar<long>(world, $"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}'");
+        // The database is shared with classes that queue reports of their own.
+        var queued = $"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}' and org_id = '{world.Org:D}'";
+        var before = await Scalar<long>(world, queued);
 
         await Refused(world, new { scope_kind = "manual_run", selected_ids = new[] { seed.Node, Guid.CreateVersion7() }, sections = OneSection, language = "vi" }, "/selected_ids", "out_of_range");
         await Refused(world, Body(seed.Node, scope: "manual_run"), "/selected_ids", "unknown_selection");
-        await Refused(world, Body(seed.Node, scope: "release"), "/scope_kind", "unsupported_scope");
+        await Refused(world, Body(Guid.CreateVersion7(), scope: "release"), "/selected_ids", "unknown_selection");
         await Refused(world, Body(seed.Node, sections: ["execution"]), "/sections/0", "unsupported_section");
         await Refused(world, Body(seed.Node, sections: [TestReportSectionBuilder.Id, "execution"]), "/sections/1", "unsupported_section");
         await Refused(world, Body(Guid.CreateVersion7()), "/selected_ids", "unknown_selection");
@@ -69,7 +71,7 @@ public sealed class ReportApiTests(PostgresTenancyFixture fixture)
         await Refused(world, Body(seed.Node, scope: "requirements"), "/selected_ids", "unknown_selection");
         await Refused(world, new { scope_kind = "feature_nodes", selected_ids = Array.Empty<Guid>(), sections = OneSection, language = "vi" }, "/selected_ids", "out_of_range");
 
-        (await Scalar<long>(world, $"select count(*) from public.outbox where task_type = '{TestReportTasks.TaskType}'")).ShouldBe(before);
+        (await Scalar<long>(world, queued)).ShouldBe(before);
     }
 
     [Fact]

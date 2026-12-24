@@ -5803,6 +5803,14 @@
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.reports.builder.section-automated" datatype="html">
+        <source>Automated results</source>
+        <target>Kết quả tự động</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.reports.builder.language" datatype="html">
         <source>Report language</source>
         <target>Ngôn ngữ báo cáo</target>
@@ -5921,6 +5929,38 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
           <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.need-release" datatype="html">
+        <source>Enter a release ID.</source>
+        <target>Nhập mã bản phát hành.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.unknown-release" datatype="html">
+        <source>No release with this ID in this project.</source>
+        <target>Không có bản phát hành nào mang mã này trong dự án.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.release-not-active" datatype="html">
+        <source>This release is not active yet. Only an active release can be reported.</source>
+        <target>Bản phát hành này chưa hoạt động. Chỉ lập được báo cáo cho bản phát hành đang hoạt động.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.one-release" datatype="html">
+        <source>A release report takes exactly one release.</source>
+        <target>Báo cáo bản phát hành chỉ nhận đúng một bản phát hành.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.reports.builder.too-many-selected" datatype="html">
@@ -7105,6 +7145,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
           <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.report-document.scope-release" datatype="html">
+        <source>Release</source>
+        <target>Bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/report-document/report-document.copy.ts</context>
+          <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.report-document.language-en" datatype="html">
@@ -30936,6 +30984,30 @@
       <trans-unit id="authoring.manual-runs.release.active" datatype="html"><source>Active</source><target>Đang hoạt động</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.draft" datatype="html"><source>Draft. A draft release cannot be bound.</source><target>Bản nháp. Không thể gắn bản phát hành nháp.</target></trans-unit>
       <trans-unit id="authoring.reports.builder.scope-manual-run" datatype="html"><source>Manual run</source><target>Lượt chạy thủ công</target></trans-unit>
+      <trans-unit id="authoring.reports.builder.scope-release" datatype="html">
+        <source>Release</source>
+        <target>Bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.release-note" datatype="html">
+        <source>Only requirements that have a test case in this release are listed. Requirements without one are not listed, so this is not full requirement coverage.</source>
+        <target>Chỉ liệt kê các yêu cầu có ca kiểm thử trong bản phát hành này. Yêu cầu không có ca kiểm thử không được liệt kê, nên đây không phải là độ phủ yêu cầu đầy đủ.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.reports.builder.release-draft" datatype="html">
+        <source>Draft. A draft release cannot be reported.</source>
+        <target>Bản nháp. Không thể lập báo cáo cho bản phát hành nháp.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-builder.copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.reports.builder.run-loading" datatype="html"><source>Reading the manual run…</source><target>Đang đọc lượt chạy thủ công…</target></trans-unit>
       <trans-unit id="authoring.reports.builder.run-open" datatype="html"><source>This manual run is still open. Close it before creating a report.</source><target>Lượt chạy thủ công này đang mở. Hãy đóng lượt chạy trước khi tạo báo cáo.</target></trans-unit>
       <trans-unit id="authoring.reports.builder.run-invalid" datatype="html"><source>This address does not name a manual run.</source><target>Địa chỉ này không chỉ đến lượt chạy thủ công nào.</target></trans-unit>
@@ -30943,6 +31015,14 @@
       <trans-unit id="authoring.reports.builder.run-unreadable" datatype="html"><source>Your role cannot read this manual run.</source><target>Vai trò của bạn không đọc được lượt chạy thủ công này.</target></trans-unit>
       <trans-unit id="authoring.reports.builder.run-failed" datatype="html"><source>Could not read the manual run.</source><target>Không đọc được lượt chạy thủ công.</target></trans-unit>
       <trans-unit id="authoring.reports.history.scope-manual-run" datatype="html"><source>Manual run</source><target>Lượt chạy thủ công</target></trans-unit>
+      <trans-unit id="authoring.reports.history.scope-release" datatype="html">
+        <source>Release</source>
+        <target>Bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/reports/report-history.copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.reports.view.scope-manual-run" datatype="html"><source>Manual run</source><target>Lượt chạy thủ công</target></trans-unit>
       <trans-unit id="shell.screen.manual-runs" datatype="html"><source>Manual runs</source><target>Lượt chạy thủ công</target></trans-unit>
       <trans-unit id="shell.screen.manual-run-new" datatype="html"><source>New manual run</source><target>Lượt chạy thủ công mới</target></trans-unit>

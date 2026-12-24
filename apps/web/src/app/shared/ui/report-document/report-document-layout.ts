@@ -1,7 +1,8 @@
 // Turns the flat block list of a parsed report section into what the screen renders. Refs, codes and
 // titles are server text, so headings and table cells get their format characters made visible.
 import { escapeFormatChars } from '../values/ref-name-display';
-import type { ReportBlock, ReportLanguage, ReportTableBlock } from './report-document';
+import type { ReportBlock, ReportStatusColumn, ReportTableBlock } from './report-blocks';
+import type { ReportLanguage } from './report-document';
 
 export type ReportViewItem =
   | { readonly kind: 'heading'; readonly level: 2 | 3; readonly text: string }
@@ -12,6 +13,7 @@ export type ReportViewItem =
       readonly caption: string;
       readonly columns: readonly string[];
       readonly rows: readonly (readonly string[])[];
+      readonly status?: ReportStatusColumn | undefined;
     }
   | { readonly kind: 'none'; readonly text: string };
 
@@ -52,7 +54,7 @@ function tableItem(block: ReportTableBlock, context: Context): ReportViewItem {
     return { kind: 'none', text: prefix === null ? none : `${first}: ${none}` };
   }
   const caption = prefix === null ? context.heading : `${escapeFormatChars(prefix)}: ${first}`;
-  return { kind: 'table', caption, columns, rows };
+  return { kind: 'table', caption, columns, rows, status: block.status };
 }
 
 export function layoutItems(

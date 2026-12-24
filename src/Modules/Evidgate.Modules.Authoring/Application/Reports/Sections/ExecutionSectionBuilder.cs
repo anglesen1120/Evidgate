@@ -45,15 +45,23 @@ internal sealed class ExecutionSectionBuilder : IReportSectionBuilder
             throw new ReportBuildException(ReportBuildException.Failed, "the release decision has an unknown value");
         }
 
-        return new JsonObject
+        var recorded = new JsonObject
         {
             ["label"] = labels.ReleaseDecision,
             ["state"] = "recorded",
             ["decision"] = decision.Decision,
             ["reasons_label"] = labels.Reasons,
-            ["reasons"] = ReportJson.Array(decision.Reasons.Select(reason =>
-                (JsonNode?)(labels.ManualReason(reason) is { } text ? $"{text} ({reason})" : reason))),
+            ["reasons"] = ReportJson.Array(decision.Reasons.Select(reason => (JsonNode?)labels.ReasonText(reason))),
         };
+
+        // A stored decision carries its id; a payload from before ids existed keeps the same members as before.
+        if (decision.Id is { } id)
+        {
+            recorded["decision_id_label"] = labels.DecisionId;
+            recorded["decision_id"] = id.ToString("D");
+        }
+
+        return recorded;
     }
 
     private static JsonObject Manual(ReportSource source, ReportLabels labels)

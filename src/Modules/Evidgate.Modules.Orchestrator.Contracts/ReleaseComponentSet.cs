@@ -37,7 +37,11 @@ public static class ReleaseComponentSet
 /// <summary>A release's component set and whether it is still open to change.</summary>
 /// <param name="Active">True when the release is active, so its components are final.</param>
 /// <param name="Components">Every component of the release.</param>
-public sealed record ReleaseComponents(bool Active, IReadOnlyList<ReleaseComponentSetMember> Components);
+public sealed record ReleaseComponents(bool Active, IReadOnlyList<ReleaseComponentSetMember> Components)
+{
+    /// <summary>The release's name; customer text.</summary>
+    public string Name { get; init; } = string.Empty;
+}
 
 /// <summary>Reads a release's component set inside the caller's tenant transaction.</summary>
 public interface IReleaseComponentSetReader
