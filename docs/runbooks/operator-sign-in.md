@@ -128,17 +128,22 @@ Also for a suspected account: suspend it in Google Workspace, and rotate the cli
 
 ## Support access
 
-A signed-in operator can read a tenant's **project list** only while a tenant administrator has approved a time-boxed grant that names the operator, the project and the scope. Apart from the plan view under `billing:write` ([plan-assignment](plan-assignment.md)), this is the only tenant-scoped read open to staff.
+A signed-in operator can read a tenant's **project list** or its **usage totals** only while a tenant administrator has approved a time-boxed grant that names the operator and the scope (and, for projects, each project). Apart from the plan view under `billing:write` ([plan-assignment](plan-assignment.md)), these are the only tenant-scoped reads open to staff.
+
+**Find the organization (operator, no grant).** `GET /internal/operator/orgs?limit&cursor` pages through every organization that is not deleted: `{"items": [{"id", "status"}], "next_cursor"}`, 1 to 200 per page (default 50), in id order. It shows no name, contact or project: **look a customer up by the organization id** they give you. Each page writes one `organization_directory.read` row to `public.platform_operator_audit` with the page size and the number returned, never the ids; if that row cannot be written, no page is returned. A limit outside the range and a cursor the route did not issue are 422; 403 `operator_data_off` means `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` is not set.
 
 **Request (operator).** All routes are on the operator origin, need the staff session cookie, and are not in the OpenAPI contract.
 
 - `POST /internal/operator/support-grants` with header `Idempotency-Key` (1 to 128 characters), the `X-XSRF-TOKEN` of the staff session (as for sign-out), and the operator origin. Body: `{"org_id": "<uuid>", "scopes": ["project:read"], "project_ids": ["<uuid>", ...1 to 100], "reason": "<1 to 1000 characters, no secret>", "expires_at": "<RFC 3339>"}`. 201 returns `{id, created_at, expires_at}`; the same key and body returns the same 201.
-- Refusals: 400 missing key or bad body; 401 no session; 404 unknown or deleted org, or a project of another org (one answer for both); 409 `idempotency_conflict` (key reused with a different body) or `too_many_open_requests` (20 open per operator); 422 `scope_not_allowed` (only `project:read` and `billing:write`), `grant_window_too_long` (more than **72 hours** from now), `grant_window_invalid` (in the past), `secret_value_detected` (the reason looks like a credential), `validation_failed`.
+- **Usage totals:** `"scopes": ["usage:read"]` with `"project_ids": []`, because the totals belong to the organization. A request that also names another scope still needs 1 to 100 projects. `billing:write` does not imply `usage:read`.
+- Refusals: 400 missing key or bad body; 401 no session; 404 unknown or deleted org, or a project of another org (one answer for both); 409 `idempotency_conflict` (key reused with a different body) or `too_many_open_requests` (20 open per operator); 422 `scope_not_allowed` (only `project:read`, `billing:write` and `usage:read`), `grant_window_too_long` (more than **72 hours** from now), `grant_window_invalid` (in the past), `secret_value_detected` (the reason looks like a credential), `validation_failed`.
 - `GET /internal/operator/support-grants/mine?cursor&limit` lists the operator's own requests.
 
 **Approve or revoke (tenant administrator).** The request appears in the tenant's support-grant list. `POST /v1/support-grants/{id}/approve` and `…/revoke` (with `Idempotency-Key`) are the existing tenant routes. No mail or webhook tells the administrator: they find the request in the list, so tell them out of band. A grant that is requested but not approved reads nothing.
 
 **Read (operator).** `GET /internal/operator/orgs/{org}/projects` lists only the grant's projects, with `X-Evidgate-Support-Access: <grant id>` and `Cache-Control: no-store`. 403 `no_support_grant` covers no grant, a request not yet approved, another operator's grant and a project outside the grant; 403 `support_grant_expired` covers a revoked or expired grant.
+
+**Usage (operator).** `GET /internal/operator/orgs/{org}/usage` under a `usage:read` grant, with the same access header and `no-store`: the current period and, per metric, `used`, `limit`, `limit_source` (`plan` when the assigned plan's ceiling is the lower limit, `own`, `equal`, or null without a limit), `warned_at`, `blocked_at` and `unavailable_reason`. It is the tenant's own usage summary without the per-project rows. A metric that cannot be reported has a null `used` and says why; it is never zero. An unknown organization gets the same 403 `no_support_grant` as a missing grant.
 
 **Same-identity rule.** An approval is refused (422 `approver_must_differ`) when the approver's linked Google identity (issuer and subject) is the requesting operator's, or when the operator's issuer is not `https://accounts.google.com`, which the guard cannot compare. ⚠️ Limit: two different Google accounts of one person are **not** detected by any database rule; the administrator must know who is asking.
 
@@ -147,7 +152,7 @@ A signed-in operator can read a tenant's **project list** only while a tenant ad
 - `public.audit_log`: `support_grant.request` and, in the same transaction as each read, `support.read`, both with actor type `platform_operator` and closed metadata only.
 - `security_event` type `support_access` (visible to the tenant) on request, approve, revoke, each sensitive read and each refused out-of-scope use (at most one refused event per grant and minute for sequential calls, so it is not a count of attempts). Neither carries the reason text.
 
-**What stays denied.** Every write except the plan assignment under `billing:write`; every other tenant read; any scope other than `project:read` and `billing:write`; any project not named by the grant; any organization other than the grant's; a grant that is unapproved, revoked or past `expires_at`.
+**What stays denied.** Every write except the plan assignment under `billing:write`; every other tenant read; any scope other than `project:read`, `billing:write` and `usage:read`; any project not named by the grant; any organization other than the grant's; a grant that is unapproved, revoked or past `expires_at`.
 
 **Disable support access.** Clear `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` and restart the Api: every tenant-scoped operator route is then denied, while staff sign-in keeps working. To end one grant, the tenant administrator revokes it, which takes effect on the next read. The setting is optional at boot; a present value that is not PostgreSQL or not `Username=evidgate_operator` fails the boot.
 
