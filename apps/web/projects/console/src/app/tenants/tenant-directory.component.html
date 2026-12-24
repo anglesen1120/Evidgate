@@ -1,0 +1,142 @@
+<section hlmCard class="gap-0 pb-0" aria-labelledby="tenants-directory-title">
+  <div hlmCardHeader class="border-b border-border">
+    <h2 #heading hlmCardTitle tabindex="-1" id="tenants-directory-title">{{ context }}</h2>
+  </div>
+
+  <form
+    hlmCardContent
+    class="grid gap-(--eg-space-3) border-b border-border py-(--eg-space-5)"
+    novalidate
+    (ngSubmit)="open()"
+  >
+    <label hlmLabel [for]="field.id">{{ field.label }}</label>
+    <div class="flex flex-wrap gap-(--eg-space-3)">
+      <input
+        hlmInput
+        class="min-w-0 flex-1 basis-[22rem] font-mono"
+        type="text"
+        name="organization"
+        autocomplete="off"
+        spellcheck="false"
+        [id]="field.id"
+        [ngModel]="typed()"
+        (ngModelChange)="typed.set($event)"
+        (blur)="typed() && field.blur()"
+        [forceInvalid]="field.invalid()"
+        [attr.aria-invalid]="field.ariaInvalid()"
+        [aria-describedby]="field.describedBy()"
+      />
+      <button type="submit" hlmBtn [variant]="'outline'" i18n="@@console.tenants.open">Open</button>
+    </div>
+    <p class="m-0 text-xs text-muted-foreground" [id]="field.hintId">{{ field.hint }}</p>
+    <app-field-feedback [field]="field" />
+  </form>
+
+  @if (switchedOff()) {
+    <div hlmCardContent class="py-(--eg-space-5)">
+      <ops-banner [tone]="'warning'" [announce]="'status'">
+        <p class="m-0" i18n="@@console.tenants.switched-off">
+          Staff reads of organization data are switched off on this deployment, so the directory is
+          not available.
+        </p>
+      </ops-banner>
+    </div>
+  } @else if (store.error(); as error) {
+    <div hlmCardContent class="py-(--eg-space-5)">
+      <ops-load-failure
+        [error]="error"
+        [context]="context"
+        (retry)="store.retry()"
+        (back)="back.emit()"
+      />
+    </div>
+  } @else if (store.rows() === null) {
+    <div hlmCardContent class="py-(--eg-space-5)">
+      <app-loading-pattern [layout]="'form'" [busy]="true" />
+    </div>
+  } @else if (rows().length === 0) {
+    <p hlmCardContent class="m-0 py-(--eg-space-5)" i18n="@@console.tenants.directory-empty">
+      There are no organizations yet.
+    </p>
+  } @else {
+    <div hlmTableContainer>
+      <table hlmTable class="w-full max-md:block">
+        <caption class="sr-only" i18n="@@console.tenants.directory-caption">
+          Organizations, by id
+        </caption>
+        <thead hlmTHead class="max-md:sr-only">
+          <tr hlmTr>
+            <th hlmTh scope="col">{{ idColumn }}</th>
+            <th hlmTh scope="col">{{ statusColumn }}</th>
+            <th hlmTh scope="col" class="text-end" i18n="@@console.history.column-actions">
+              Actions
+            </th>
+          </tr>
+        </thead>
+        <tbody hlmTBody class="max-md:block">
+          @for (row of rows(); track row.id) {
+            <tr hlmTr class="max-md:grid max-md:gap-(--eg-space-3) max-md:p-(--eg-space-5)">
+              <th
+                hlmTh
+                scope="row"
+                class="h-auto py-(--eg-space-3) font-normal text-foreground max-md:block max-md:p-0"
+              >
+                <app-copyable-identifier [value]="row.id" [label]="idColumn" [truncate]="false" />
+              </th>
+              <td hlmTd class="max-md:flex max-md:h-auto max-md:justify-between max-md:p-0">
+                <span class="md:hidden" aria-hidden="true">{{ statusColumn }}</span>
+                <code>{{ row.status }}</code>
+              </td>
+              <td hlmTd class="text-end max-md:h-auto max-md:p-0 max-md:text-start">
+                <a
+                  hlmBtn
+                  [variant]="'outline'"
+                  [size]="'sm'"
+                  class="short-action"
+                  [routerLink]="['/tenants', row.id]"
+                  [attr.aria-label]="row.openLabel"
+                  i18n="@@console.tenants.row-open"
+                >
+                  Open
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (store.rows() !== null) {
+    <div
+      class="flex flex-wrap items-center justify-between gap-(--eg-space-3) border-t border-border p-(--eg-space-5)"
+    >
+      <span class="text-xs text-muted-foreground" i18n="@@console.tenants.paged"
+        >Paged by cursor</span
+      >
+      <span class="flex flex-wrap gap-(--eg-space-3)">
+        @if (store.earlier().length > 0) {
+          <button
+            type="button"
+            hlmBtn
+            [variant]="'outline'"
+            [disabled]="store.loading()"
+            (click)="turn('previous')"
+            i18n="@@console.tenants.previous-page"
+          >
+            Previous page
+          </button>
+        }
+        <button
+          type="button"
+          hlmBtn
+          [variant]="'outline'"
+          [disabled]="store.loading() || store.nextCursor() === null"
+          (click)="turn('next')"
+          i18n="@@console.tenants.next-page"
+        >
+          Next page
+        </button>
+      </span>
+    </div>
+  }
+</section>

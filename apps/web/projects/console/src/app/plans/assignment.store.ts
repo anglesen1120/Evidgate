@@ -50,6 +50,8 @@ export interface LateOutcome {
 interface Intent {
   readonly orgId: string;
   readonly revisionId: string;
+  readonly code: string;
+  readonly revision: number;
   /** The assignment's `ETag` when the key was first sent. */
   readonly over: string;
   readonly key: string;
@@ -113,6 +115,9 @@ function liveGrants(grants: readonly SupportGrant[]): LiveGrant[] {
 const assignmentPath = (orgId: string): string =>
   `/orgs/${encodeURIComponent(orgId)}/plan-assignment`;
 
+/** Refusals given before the server looks a key up. */
+const BEFORE_THE_KEY: ReadonlySet<number> = new Set([401, 403, 429, 503]);
+
 export const AssignmentStore = signalStore(
   withState(INITIAL),
   withMethods((store) => {
@@ -120,6 +125,7 @@ export const AssignmentStore = signalStore(
     const catalog = inject(CatalogStore);
     const access = inject(SupportAccess);
     let expiry: ReturnType<typeof setTimeout> | undefined;
+    let sending = false;
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(expiry);
       access.clear();
@@ -129,6 +135,12 @@ export const AssignmentStore = signalStore(
       if (store.orgId() !== orgId) return;
       clearTimeout(expiry);
       access.clear();
+      // A send under way reports itself once answered; one left unanswered would leave with the grant.
+      const left = sending ? null : store.intent();
+      if (left) {
+        const { code, revision } = left;
+        patchState(store, { outcome: { result: 'unknown', orgId, code, revision } });
+      }
       patchState(store, {
         ...NOTHING_READ,
         ended: orgId,
@@ -163,9 +175,12 @@ export const AssignmentStore = signalStore(
       error: ApiError,
       failure: PublishFailure,
       orgId: string,
+      resent: boolean,
     ): Promise<void> => {
-      // An answered refusal settles its key; only an unknown outcome is sent again under it.
-      if (!failure.unconfirmed) patchState(store, { intent: null });
+      // An answered refusal settles its key, unless it is a resend refused before the key was looked
+      // up: the first send is then as unknown as before.
+      const open = failure.unconfirmed || (resent && BEFORE_THE_KEY.has(error.status));
+      if (!open) patchState(store, { intent: null });
       if (error.code === 'no_support_grant') {
         end(orgId);
       } else if (error.code === 'sign_in_required') {
@@ -248,14 +263,15 @@ export const AssignmentStore = signalStore(
         if (orgId === null || etag === null || store.busy()) return;
         const held = store.intent();
         const resent = held?.orgId === orgId && held.revisionId === plan.id ? held : null;
+        const sent = { orgId, code: plan.code, revision: plan.revision };
         const intent = resent ?? {
-          orgId,
+          ...sent,
           revisionId: plan.id,
           over: etag,
           key: crypto.randomUUID(),
         };
-        const sent = { orgId, code: plan.code, revision: plan.revision };
         patchState(store, { busy: true, intent, failure: null, notice: null, outcome: null });
+        sending = true;
         try {
           const { value } = await api.call('PUT', assignmentPath(orgId), readReceiptWire, {
             body: { plan_revision_id: plan.id },
@@ -283,12 +299,16 @@ export const AssignmentStore = signalStore(
         } catch (failure) {
           if (!isApiRequestError(failure)) throw failure;
           const said = assignFailure(failure.error);
-          if (store.orgId() === orgId) await refused(failure.error, said, orgId);
+          if (store.orgId() === orgId) {
+            await refused(failure.error, said, orgId, resent !== null);
+          }
           if (store.orgId() !== orgId) {
-            const result = said.unconfirmed ? 'unknown' : 'not-assigned';
+            // The first send of a resent key may have been applied whatever this answer says.
+            const result = said.unconfirmed || resent ? 'unknown' : 'not-assigned';
             patchState(store, { outcome: { ...sent, result } });
           }
         } finally {
+          sending = false;
           patchState(store, { busy: false });
         }
       },

@@ -1,0 +1,294 @@
+import { provideLayoutTestStubs } from '@web/shared/testing/layout.testing';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { type ConsoleUnderTest, must, page, settle } from '../console.test-support';
+import { byId, inHours, keyOf, text, type } from '../plans/plans.test-support';
+import { GRANT_POLL_MS, GRANT_POLLS } from './grants.store';
+import {
+  accessGrant,
+  arrive,
+  FILE_URL,
+  focused,
+  grantId,
+  MINE_URL,
+  ORG_A,
+  organization,
+  PROJECT,
+  serveMine,
+  tenantReads,
+  usageBody,
+  usageUrl,
+} from './tenants.test-support';
+
+const SCOPE_BOXES = { project: 0, usage: 1, billing: 2 } as const;
+
+const tick = (scope: keyof typeof SCOPE_BOXES): void => {
+  byId(`tenants-scope-${SCOPE_BOXES[scope]}`).click();
+};
+
+const send = (): void => {
+  byId('tenants-request-org')
+    .closest('form')!
+    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+};
+
+const value = (id: string): string => byId<HTMLInputElement>(id).value;
+
+/** A `datetime-local` value this many hours from now, in UTC. */
+const local = (hours: number): string => inHours(hours).slice(0, 16);
+
+async function fill(app: ConsoleUnderTest, reason = 'Example ticket 42'): Promise<void> {
+  await settle(() => byId('tenants-request-org'));
+  type('tenants-request-org', ORG_A);
+  type('tenants-request-projects', `${PROJECT}\n${PROJECT.toUpperCase()}\n`);
+  type('tenants-request-reason', reason);
+}
+
+const posted = (app: ConsoleUnderTest) => app.request('POST', FILE_URL);
+
+const filed = (hours = 24): object => ({
+  id: grantId(9),
+  state: 'requested',
+  expires_at: inHours(hours),
+});
+
+const waiting = (): object =>
+  accessGrant(9, ORG_A, ['project:read'], { state: 'requested', expires_at: inHours(24) });
+
+describe('asking for support access', () => {
+  provideLayoutTestStubs();
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('sends the project scope with each project once', async () => {
+    const app = await arrive();
+    await fill(app);
+
+    send();
+
+    const request = await posted(app);
+    expect(request.request.body).toEqual({
+      org_id: ORG_A,
+      scopes: ['project:read'],
+      project_ids: [PROJECT],
+      reason: 'Example ticket 42',
+      expires_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:00\.000Z$/) as string,
+    });
+    expect(keyOf(request)).not.toBeNull();
+  });
+
+  it('names no project for a usage request', async () => {
+    const app = await arrive();
+    await fill(app);
+    tick('usage');
+    tick('project');
+    await settle(() => expect(document.querySelector('#tenants-request-projects')).toBeNull());
+
+    send();
+
+    expect((await posted(app)).request.body).toMatchObject({
+      scopes: ['usage:read'],
+      project_ids: [],
+    });
+  });
+
+  it('needs projects for a plan change request', async () => {
+    const app = await arrive();
+    await settle(() => byId('tenants-request-org'));
+    type('tenants-request-org', ORG_A);
+    type('tenants-request-reason', 'Example ticket 42');
+    tick('billing');
+    tick('project');
+
+    send();
+    await settle(() => expect(text()).toContain('Enter at least one project id.'));
+    app.http.expectNone(FILE_URL);
+
+    type('tenants-request-projects', PROJECT);
+    send();
+    expect((await posted(app)).request.body).toMatchObject({
+      scopes: ['billing:write'],
+      project_ids: [PROJECT],
+    });
+  });
+
+  it('marks what is missing and sends nothing', async () => {
+    const app = await arrive();
+    await settle(() => byId('tenants-request-org'));
+    tick('project');
+
+    send();
+
+    await settle(() => expect(text()).toContain('Choose at least one scope.'));
+    expect(text()).toContain('Enter the organization id.');
+    expect(text()).toContain('Write why you need access.');
+    await settle(() => expect(document.activeElement?.id).toBe('tenants-request-errors'));
+    app.http.expectNone(FILE_URL);
+  });
+
+  it('allows 72 hours and nothing longer', async () => {
+    const app = await arrive();
+    await fill(app);
+    type('tenants-request-expires', local(73));
+
+    send();
+    await settle(() => expect(text()).toContain('Access can last at most 72 hours.'));
+    app.http.expectNone(FILE_URL);
+
+    type('tenants-request-expires', local(72));
+    send();
+    await posted(app);
+  });
+
+  it('files once when the button is pressed twice', async () => {
+    const app = await arrive();
+    await fill(app);
+
+    send();
+    send();
+
+    await posted(app);
+    app.http.expectNone(FILE_URL);
+  });
+
+  it('keeps the key while unanswered, and takes a new one after a refusal', async () => {
+    const app = await arrive();
+    await fill(app);
+    send();
+    const first = await posted(app);
+
+    app.fail(first, 500, 'internal_error');
+    await serveMine(app, []);
+    await settle(() => expect(text()).toContain('may or may not have been filed'));
+    send();
+    const second = await posted(app);
+    expect(keyOf(second)).toBe(keyOf(first));
+
+    app.fail(second, 409, 'too_many_open_requests');
+    await serveMine(app, []);
+    await settle(() => expect(text()).toContain('too many open requests already'));
+    await settle(() =>
+      expect(document.activeElement?.textContent).toContain('The request was not confirmed'),
+    );
+    send();
+    expect(keyOf(await posted(app))).not.toBe(keyOf(first));
+  });
+
+  it.each([
+    [422, 'secret_value_detected', [], 'tenants-request-reason', 'looks like a credential'],
+    [422, 'grant_window_too_long', [], 'tenants-request-expires', 'at most 72 hours'],
+    [422, 'grant_window_invalid', [], 'tenants-request-expires', 'did not accept this end time'],
+    [422, 'scope_not_allowed', [], 'tenants-request-scopes', 'does not allow one of these scopes'],
+    [
+      422,
+      'request_invalid',
+      [{ path: '/project_ids', reason: 'invalid' }],
+      'tenants-request-projects',
+      'did not accept these project ids',
+    ],
+    [
+      422,
+      'request_invalid',
+      [{ path: '/org_id', reason: 'invalid' }],
+      'tenants-request-org',
+      'did not accept this organization id',
+    ],
+  ] as const)('marks the field for %i %s and keeps what was typed', async (...refusal) => {
+    const [status, code, details, field, message] = refusal;
+    const app = await arrive();
+    await fill(app);
+    send();
+
+    app.fail(await posted(app), status, code, [...details]);
+
+    await settle(() => expect(text()).toContain(message));
+    await settle(() => expect(document.activeElement?.id).toBe('tenants-request-errors'));
+    const summary = byId('tenants-request-errors');
+    expect(summary.querySelector(`a[href$="#${field}"]`) ?? byId(field)).not.toBeNull();
+    expect(value('tenants-request-reason')).toBe('Example ticket 42');
+  });
+
+  it.each([
+    [404, 'not_found', 'No such organization or project was found.'],
+    [409, 'idempotency_conflict', 'already used for a different request'],
+    [403, 'forbidden', 'The server did not accept the request.'],
+  ] as const)('says what %i %s means', async (status, code, message) => {
+    const app = await arrive();
+    await fill(app);
+    send();
+
+    app.fail(await posted(app), status, code);
+    await serveMine(app, []);
+
+    await settle(() => expect(text()).toContain(message));
+    await settle(() => expect(focused()).toContain('The request was not confirmed'));
+    expect(value('tenants-request-reason')).toBe('Example ticket 42');
+  });
+
+  it('follows a filed request from waiting to approved by itself', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const app = await arrive({ url: `/tenants/${ORG_A}` });
+    await fill(app);
+    tick('usage');
+    tick('project');
+    send();
+
+    (await posted(app)).flush(filed());
+    await serveMine(app, [accessGrant(9, ORG_A, ['usage:read'], { state: 'requested' })]);
+    await settle(() => expect(organization()).toContain('Waiting for the administrator'));
+    expect(text()).toContain('An administrator of that organization must approve');
+    await settle(() => expect(focused()).toContain('Request filed'));
+    expect(value('tenants-request-reason')).toBe('');
+
+    await vi.advanceTimersByTimeAsync(GRANT_POLL_MS);
+    await serveMine(app, [accessGrant(9, ORG_A, ['usage:read'])]);
+    (await app.request('GET', usageUrl(ORG_A))).flush(usageBody());
+
+    await settle(() => expect(organization()).toContain('1,200 of 5,000'));
+  });
+
+  it('stops checking after its last read and says so', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const app = await arrive({ url: `/tenants/${ORG_A}` });
+    await fill(app);
+    send();
+    (await posted(app)).flush(filed());
+    await serveMine(app, [waiting()]);
+
+    for (let read = 0; read < GRANT_POLLS; read += 1) {
+      await vi.advanceTimersByTimeAsync(GRANT_POLL_MS);
+      await serveMine(app, [waiting()]);
+    }
+
+    await settle(() => expect(text()).toContain('This screen stopped checking by itself.'));
+    await vi.advanceTimersByTimeAsync(GRANT_POLL_MS * 3);
+    app.http.expectNone(MINE_URL);
+
+    must(
+      [...document.querySelectorAll<HTMLButtonElement>('ops-tenant-organization button')].find(
+        (button) => button.textContent?.trim() === 'Check again',
+      ),
+      'Check again',
+    ).click();
+    await serveMine(app, [waiting()]);
+    await settle(() => expect(text()).not.toContain('This screen stopped checking by itself.'));
+  });
+
+  it('stops checking once the screen is left', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const app = await arrive();
+    await fill(app);
+    send();
+    (await posted(app)).flush(filed());
+    await serveMine(app, [waiting()]);
+    await settle(() => expect(page.text()).toContain('requested'));
+
+    await app.router.navigateByUrl('/plans');
+    app.http.match(() => true);
+    await vi.advanceTimersByTimeAsync(GRANT_POLL_MS * 3);
+
+    app.http.expectNone(MINE_URL);
+    expect(tenantReads(app)).toEqual([]);
+  });
+});

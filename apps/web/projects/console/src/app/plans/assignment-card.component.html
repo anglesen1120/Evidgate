@@ -1,6 +1,8 @@
 <section hlmCard aria-labelledby="assignment-title">
   <div hlmCardHeader class="border-b border-border">
-    <h2 hlmCardTitle id="assignment-title" class="wrap-anywhere">{{ heading() }}</h2>
+    <h2 #title hlmCardTitle id="assignment-title" tabindex="-1" class="wrap-anywhere">
+      {{ heading() }}
+    </h2>
   </div>
   <div hlmCardContent class="grid gap-(--eg-space-5)">
     @if (store.ended()) {
@@ -47,7 +49,7 @@
               </p>
             }
             <p class="m-0" i18n="@@console.plans.no-grant-how">
-              Request a grant through the operator API; a tenant administrator approves it.
+              Request a grant in Tenants and support; a tenant administrator approves it.
             </p>
             <button
               type="button"
@@ -101,7 +103,7 @@
               <code class="ms-(--eg-space-2) wrap-anywhere">{{ shownId() }}</code>
             </p>
             @if (store.assignment()) {
-              <ops-assignment-change />
+              <ops-assignment-change (readRequested)="reread()" />
             } @else if (store.readError(); as error) {
               @if (error.kind === 'forbidden') {
                 <ops-banner [tone]="'destructive'" [heading]="readContext" [takesFocus]="true">
@@ -120,7 +122,7 @@
                 <ops-load-failure
                   [error]="error"
                   [context]="readContext"
-                  (retry)="store.reread()"
+                  (retry)="reread()"
                   (back)="backToSettings()"
                 />
               }
@@ -134,7 +136,7 @@
                   hlmBtn
                   [id]="readId"
                   [variant]="'outline'"
-                  (click)="store.reread()"
+                  (click)="reread()"
                   i18n="@@console.plans.read-assignment"
                 >
                   Read the assignment
@@ -152,6 +154,19 @@
           }
         }
       }
+    }
+    @if (offersTenants()) {
+      <div class="flex flex-wrap">
+        <a
+          hlmBtn
+          [variant]="'outline'"
+          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+          [routerLink]="tenantsLink()"
+          i18n="@@console.plans.open-tenants"
+        >
+          Open Tenants and support
+        </a>
+      </div>
     }
   </div>
 </section>

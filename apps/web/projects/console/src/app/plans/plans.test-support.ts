@@ -1,6 +1,8 @@
 // The plans screen over a fake server: the synthetic plans, grants and assignment a spec serves and
 // what an operator does with the page.
 
+import { expect } from 'vitest';
+
 import {
   ConsoleUnderTest,
   must,
@@ -173,3 +175,40 @@ export async function review(app: ConsoleUnderTest, code: string): Promise<void>
 }
 
 export const text = () => page.text().replace(/\s+/g, ' ');
+
+/** The server's receipt for a move to the starter plan. */
+export const RECEIPT = {
+  id: '00000000-0000-7000-8000-0000000000ab',
+  plan_revision_id: planId(1),
+  limits: [],
+  effective_at: '2030-01-12T14:00:00Z',
+  support_grant_id: '00000000-0000-7000-8000-00000000e0c1',
+  previous_plan_revision_id: planId(2),
+};
+
+/** The dialog's answer, by its label. */
+export const answer = (name: string) =>
+  must(
+    [...(dialog()?.querySelectorAll('button') ?? [])].find(
+      (button) => button.textContent?.trim() === name,
+    ),
+    name,
+  );
+
+/** Confirms a move to the starter plan and returns the change that leaves. */
+export async function send(app: ConsoleUnderTest) {
+  await review(app, 'example-starter');
+  answer('Assign plan').click();
+  return app.request('PUT', ASSIGNMENT_URL);
+}
+
+export const keyOf = (put: { request: { headers: { get(name: string): string | null } } }) =>
+  put.request.headers.get('Idempotency-Key');
+
+/** Sends a change that the server never answers. */
+export async function sendUnanswered(app: ConsoleUnderTest) {
+  const put = await send(app);
+  app.fail(put, 500, 'internal_error');
+  await settle(() => expect(text()).toContain('the plan may or may not have changed'));
+  return put;
+}

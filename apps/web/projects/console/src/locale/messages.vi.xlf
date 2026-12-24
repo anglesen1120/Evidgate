@@ -318,6 +318,418 @@
         <source>Actions</source>
         <target state="translated">Thao tác</target>
       </trans-unit>
+      <trans-unit id="console.tenants.row-open" datatype="html">
+        <source>Open</source>
+        <target state="translated">Mở</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.title" datatype="html">
+        <source>Tenants and support</source>
+        <target state="translated">Tổ chức và hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.org-required" datatype="html">
+        <source>Enter the organization id.</source>
+        <target state="translated">Nhập mã tổ chức.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.org-invalid" datatype="html">
+        <source>This is not an organization id. An id has 36 characters, such as 00000000-0000-4000-8000-000000000000.</source>
+        <target state="translated">Đây không phải mã tổ chức. Mã gồm 36 ký tự, ví dụ 00000000-0000-4000-8000-000000000000.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.scope-required" datatype="html">
+        <source>Choose at least one scope.</source>
+        <target state="translated">Chọn ít nhất một phạm vi.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.projects-required" datatype="html">
+        <source>Enter at least one project id.</source>
+        <target state="translated">Nhập ít nhất một mã dự án.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.projects-invalid" datatype="html">
+        <source>Entry <x id="line" equiv-text="bad + 1"/> is not a project id.</source>
+        <target state="translated">Mục <x id="line" equiv-text="bad + 1"/> không phải mã dự án.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.projects-too-many" datatype="html">
+        <source>Enter at most <x id="count" equiv-text="MAX_PROJECTS"/> project ids.</source>
+        <target state="translated">Nhập tối đa <x id="count" equiv-text="MAX_PROJECTS"/> mã dự án.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.reason-required" datatype="html">
+        <source>Write why you need access.</source>
+        <target state="translated">Hãy ghi lý do bạn cần quyền truy cập.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.reason-too-long" datatype="html">
+        <source>The reason is longer than <x id="count" equiv-text="MAX_REASON"/> characters.</source>
+        <target state="translated">Lý do dài hơn <x id="count" equiv-text="MAX_REASON"/> ký tự.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.expires-too-long" datatype="html">
+        <source>Access can last at most <x id="hours" equiv-text="MAX_HOURS"/> hours. Choose an earlier time.</source>
+        <target state="translated">Quyền truy cập kéo dài tối đa <x id="hours" equiv-text="MAX_HOURS"/> giờ. Chọn thời điểm sớm hơn.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.expires-required" datatype="html">
+        <source>Choose when the access ends.</source>
+        <target state="translated">Chọn thời điểm hết hạn.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.expires-past" datatype="html">
+        <source>The end time must be in the future.</source>
+        <target state="translated">Thời điểm hết hạn phải ở tương lai.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.refused-org" datatype="html">
+        <source>The server did not accept this organization id. Nothing was filed.</source>
+        <target state="translated">Máy chủ không chấp nhận mã tổ chức này. Chưa gửi yêu cầu nào.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.refused-projects" datatype="html">
+        <source>The server did not accept these project ids. Nothing was filed.</source>
+        <target state="translated">Máy chủ không chấp nhận các mã dự án này. Chưa gửi yêu cầu nào.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.refused-reason" datatype="html">
+        <source>The server did not accept this reason. Nothing was filed.</source>
+        <target state="translated">Máy chủ không chấp nhận lý do này. Chưa gửi yêu cầu nào.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.refused-expires" datatype="html">
+        <source>The server did not accept this end time. Nothing was filed.</source>
+        <target state="translated">Máy chủ không chấp nhận thời điểm hết hạn này. Chưa gửi yêu cầu nào.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.secret" datatype="html">
+        <source>The reason looks like a credential. Remove it and send the request again. Nothing was saved.</source>
+        <target state="translated">Lý do trông giống khoá bí mật. Hãy xoá nội dung đó rồi gửi lại. Chưa có gì được lưu.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.refused-scope" datatype="html">
+        <source>The server does not allow one of these scopes. Nothing was filed.</source>
+        <target state="translated">Máy chủ không cho phép một trong các phạm vi này. Chưa gửi yêu cầu nào.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.too-many" datatype="html">
+        <source>There are too many open requests already. Withdraw one under My requests, then file again. Nothing was filed.</source>
+        <target state="translated">Đang có quá nhiều yêu cầu chưa kết thúc. Hãy rút bớt một yêu cầu trong mục Yêu cầu của tôi rồi gửi lại. Chưa gửi yêu cầu nào.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.key-used" datatype="html">
+        <source>This attempt was already used for a different request, so nothing new was filed. Look at My requests, then file again.</source>
+        <target state="translated">Lần gửi này đã dùng cho một yêu cầu khác nên không có yêu cầu mới. Xem mục Yêu cầu của tôi rồi gửi lại.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.no-such" datatype="html">
+        <source>No such organization or project was found. Nothing was filed.</source>
+        <target state="translated">Không tìm thấy tổ chức hoặc dự án đó. Chưa gửi yêu cầu nào.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.csrf" datatype="html">
+        <source>The request could not be verified and nothing was filed. Sign in again.</source>
+        <target state="translated">Không xác minh được yêu cầu nên chưa gửi gì. Hãy đăng nhập lại.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.limited" datatype="html">
+        <source>Too many requests. Nothing was filed. Try again shortly.</source>
+        <target state="translated">Quá nhiều yêu cầu. Chưa gửi gì. Hãy thử lại sau ít phút.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.refused" datatype="html">
+        <source>The server did not accept the request. Nothing was filed.</source>
+        <target state="translated">Máy chủ không chấp nhận yêu cầu. Chưa gửi yêu cầu nào.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.unconfirmed" datatype="html">
+        <source>The server did not confirm the request, so it may or may not have been filed. Press File request again: the same request is not filed twice.</source>
+        <target state="translated">Máy chủ không xác nhận yêu cầu, nên yêu cầu có thể đã hoặc chưa được gửi. Bấm Gửi yêu cầu lần nữa: cùng một yêu cầu sẽ không bị gửi hai lần.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.open" datatype="html">
+        <source>Open</source>
+        <target state="translated">Mở</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.switched-off" datatype="html">
+        <source> Staff reads of organization data are switched off on this deployment, so the directory is not available. </source>
+        <target state="translated"> Việc nhân viên đọc dữ liệu tổ chức đang bị tắt trên bản triển khai này, nên không có danh bạ. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.directory-empty" datatype="html">
+        <source> There are no organizations yet. </source>
+        <target state="translated"> Chưa có tổ chức nào. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.directory-caption" datatype="html">
+        <source> Organizations, by id </source>
+        <target state="translated"> Tổ chức, theo mã </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.paged" datatype="html">
+        <source>Paged by cursor</source>
+        <target state="translated">Phân trang theo con trỏ</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.previous-page" datatype="html">
+        <source> Previous page </source>
+        <target state="translated"> Trang trước </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.next-page" datatype="html">
+        <source> Next page </source>
+        <target state="translated"> Trang sau </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.open-label" datatype="html">
+        <source>Open an organization by its id</source>
+        <target state="translated">Mở một tổ chức bằng mã</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.open-hint" datatype="html">
+        <source>Paste one id. An id that does not exist looks the same as one without a support grant.</source>
+        <target state="translated">Dán một mã. Mã không tồn tại trông giống hệt mã chưa có quyền hỗ trợ.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.column-id" datatype="html">
+        <source>Organization id</source>
+        <target state="translated">Mã tổ chức</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.column-status" datatype="html">
+        <source>Status</source>
+        <target state="translated">Trạng thái</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.directory-title" datatype="html">
+        <source>Organization directory</source>
+        <target state="translated">Danh bạ tổ chức</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.open-row" datatype="html">
+        <source>Open organization ending <x id="org" equiv-text="shortOrgId(id)"/></source>
+        <target state="translated">Mở tổ chức có đuôi <x id="org" equiv-text="shortOrgId(id)"/></target>
+      </trans-unit>
+      <trans-unit id="console.tenants.org-title" datatype="html">
+        <source> Organization <x id="INTERPOLATION" equiv-text="{{ shortId() }}"/> </source>
+        <target state="translated"> Tổ chức <x id="INTERPOLATION" equiv-text="{{ shortId() }}"/> </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.no-grant-body" datatype="html">
+        <source> No approved support grant covers organization <x id="INTERPOLATION" equiv-text="{{ shortId() }}"/>. Nothing was read. </source>
+        <target state="translated"> Không có quyền hỗ trợ đã được duyệt cho tổ chức <x id="INTERPOLATION" equiv-text="{{ shortId() }}"/>. Không có dữ liệu nào được đọc. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.pending-body" datatype="html">
+        <source> The request for organization <x id="INTERPOLATION" equiv-text="{{ shortId() }}"/> is in state <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>requested<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>. An administrator of that organization has to approve it; this console cannot. </source>
+        <target state="translated"> Yêu cầu cho tổ chức <x id="INTERPOLATION" equiv-text="{{ shortId() }}"/> đang ở trạng thái <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/>requested<x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/>. Quản trị viên của tổ chức đó phải duyệt; bảng điều khiển này không thể tự duyệt. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.stopped" datatype="html">
+        <source> This screen stopped checking by itself. Check again for a decision. </source>
+        <target state="translated"> Màn hình đã ngừng tự kiểm tra. Bấm Kiểm tra lại để xem quyết định. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.check-again" datatype="html">
+        <source> Check again </source>
+        <target state="translated"> Kiểm tra lại </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.ended-body" datatype="html">
+        <source> It expired or was revoked. All organization data has been cleared from this screen. </source>
+        <target state="translated"> Quyền đã hết hạn hoặc bị thu hồi. Mọi dữ liệu của tổ chức đã được xoá khỏi màn hình. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.projects-empty" datatype="html">
+        <source> The grant covers no project that exists. </source>
+        <target state="translated"> Quyền được cấp không bao gồm dự án nào đang tồn tại. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.usage-no-grant" datatype="html">
+        <source> Needs a support grant with the usage:read scope. No figure was read. </source>
+        <target state="translated"> Cần quyền hỗ trợ có phạm vi usage:read. Không có số liệu nào được đọc. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.request-usage" datatype="html">
+        <source> Request usage access </source>
+        <target state="translated"> Yêu cầu quyền xem mức dùng </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.period" datatype="html">
+        <source> Period <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/><x id="INTERPOLATION" equiv-text="{{ period() }}"/><x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/></source>
+        <target state="translated"> Kỳ <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/><x id="INTERPOLATION" equiv-text="{{ period() }}"/><x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="console.tenants.none-selected" datatype="html">
+        <source> No organization selected. Changing organization clears everything shown for the previous one. </source>
+        <target state="translated"> Chưa chọn tổ chức. Đổi tổ chức sẽ xoá mọi dữ liệu của tổ chức trước đó khỏi màn hình. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.no-grant-title" datatype="html">
+        <source>Support grant required</source>
+        <target state="translated">Cần quyền hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.pending-title" datatype="html">
+        <source>Waiting for the administrator</source>
+        <target state="translated">Đang chờ quản trị viên duyệt</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.ended-title" datatype="html">
+        <source>The support grant ended</source>
+        <target state="translated">Quyền hỗ trợ đã kết thúc</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.projects-title" datatype="html">
+        <source>Projects covered by the grant</source>
+        <target state="translated">Dự án được cấp quyền</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.usage-title" datatype="html">
+        <source>Organization-wide usage</source>
+        <target state="translated">Mức dùng toàn tổ chức</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.access-until" datatype="html">
+        <source>Support access until <x id="until" equiv-text="time"/> UTC</source>
+        <target state="translated">Đang dùng quyền hỗ trợ đến <x id="until" equiv-text="time"/> UTC</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.unavailable" datatype="html">
+        <source>Unavailable (not zero)</source>
+        <target state="translated">Không có dữ liệu (không phải bằng 0)</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.used-no-limit" datatype="html">
+        <source><x id="used" equiv-text="used"/> · no limit</source>
+        <target state="translated"><x id="used" equiv-text="used"/> · không giới hạn</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.used-of" datatype="html">
+        <source><x id="used" equiv-text="used"/> of <x id="limit" equiv-text="limit"/></source>
+        <target state="translated"><x id="used" equiv-text="used"/> / <x id="limit" equiv-text="limit"/></target>
+      </trans-unit>
+      <trans-unit id="console.tenants.plan-ceiling" datatype="html">
+        <source>plan ceiling</source>
+        <target state="translated">mức trần của gói</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.blocked" datatype="html">
+        <source>blocked <x id="date" equiv-text="day(blockedAt)"/></source>
+        <target state="translated">đã chặn <x id="date" equiv-text="day(blockedAt)"/></target>
+      </trans-unit>
+      <trans-unit id="console.tenants.no-warning" datatype="html">
+        <source>no warning</source>
+        <target state="translated">chưa cảnh báo</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.warned" datatype="html">
+        <source>warned <x id="date" equiv-text="day(warnedAt)"/></source>
+        <target state="translated">đã cảnh báo <x id="date" equiv-text="day(warnedAt)"/></target>
+      </trans-unit>
+      <trans-unit id="console.tenants.request-lead" datatype="html">
+        <source> Another person, an administrator of that organization, must approve the request. </source>
+        <target state="translated"> Người khác, là quản trị viên của tổ chức đó, phải duyệt yêu cầu. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.filing" datatype="html">
+        <source>Filing…</source>
+        <target state="translated">Đang gửi…</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.file" datatype="html">
+        <source>File request</source>
+        <target state="translated">Gửi yêu cầu</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.scope-project" datatype="html">
+        <source>project:read — read projects</source>
+        <target state="translated">project:read — đọc dự án</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.scope-usage" datatype="html">
+        <source>usage:read — read usage</source>
+        <target state="translated">usage:read — đọc mức dùng</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.scope-billing" datatype="html">
+        <source>billing:write — change the organization’s plan</source>
+        <target state="translated">billing:write — đổi gói của tổ chức</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.request-title" datatype="html">
+        <source>Request support access</source>
+        <target state="translated">Yêu cầu quyền hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.scope-legend" datatype="html">
+        <source>Scope</source>
+        <target state="translated">Phạm vi</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.not-filed-title" datatype="html">
+        <source>The request was not confirmed</source>
+        <target state="translated">Yêu cầu chưa được xác nhận</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.projects-label" datatype="html">
+        <source>Project ids, one per line (1 to <x id="count" equiv-text="MAX_PROJECTS"/>)</source>
+        <target state="translated">Mã dự án, mỗi dòng một mã (1 đến <x id="count" equiv-text="MAX_PROJECTS"/>)</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.projects-hint" datatype="html">
+        <source>Take the ids from the customer’s support request; the console cannot list projects before access is approved.</source>
+        <target state="translated">Lấy mã từ yêu cầu hỗ trợ của khách hàng; bảng điều khiển không liệt kê dự án khi chưa có quyền.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.reason-label" datatype="html">
+        <source>Reason (up to <x id="count" equiv-text="MAX_REASON"/> characters)</source>
+        <target state="translated">Lý do (tối đa <x id="count" equiv-text="MAX_REASON"/> ký tự)</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.reason-hint" datatype="html">
+        <source>The organization’s administrator reads this. Do not paste keys or passwords.</source>
+        <target state="translated">Quản trị viên tổ chức đọc được lý do này. Không dán khoá hay mật khẩu.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.expires-label" datatype="html">
+        <source>Access ends (UTC, at most <x id="hours" equiv-text="MAX_HOURS"/> hours from now)</source>
+        <target state="translated">Hết hạn (UTC, tối đa <x id="hours" equiv-text="MAX_HOURS"/> giờ kể từ bây giờ)</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.requests-title" datatype="html">
+        <source> My requests </source>
+        <target state="translated"> Yêu cầu của tôi </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.requests-empty" datatype="html">
+        <source>You have not filed a request yet.</source>
+        <target state="translated">Bạn chưa gửi yêu cầu nào.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.until" datatype="html">
+        <source>until</source>
+        <target state="translated">đến</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.filed-on" datatype="html">
+        <source>filed</source>
+        <target state="translated">gửi</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.withdraw" datatype="html">
+        <source>Withdraw</source>
+        <target state="translated">Rút yêu cầu</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.withdraw-label" datatype="html">
+        <source>Withdraw the request for organization ending <x id="org" equiv-text="org"/></source>
+        <target state="translated">Rút yêu cầu cho tổ chức có đuôi <x id="org" equiv-text="org"/></target>
+      </trans-unit>
+      <trans-unit id="console.tenants.relinquish" datatype="html">
+        <source>Relinquish</source>
+        <target state="translated">Trả lại quyền</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.relinquish-label" datatype="html">
+        <source>Relinquish access to organization ending <x id="org" equiv-text="org"/></source>
+        <target state="translated">Trả lại quyền với tổ chức có đuôi <x id="org" equiv-text="org"/></target>
+      </trans-unit>
+      <trans-unit id="console.tenants.withdrawn-title" datatype="html">
+        <source>Request withdrawn</source>
+        <target state="translated">Đã rút yêu cầu</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.withdrawn-body" datatype="html">
+        <source>The request for organization <x id="org" equiv-text="org"/> can no longer be approved.</source>
+        <target state="translated">Yêu cầu cho tổ chức <x id="org" equiv-text="org"/> không còn được duyệt nữa.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.relinquished-title" datatype="html">
+        <source>Access relinquished</source>
+        <target state="translated">Đã trả lại quyền</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.relinquished-body" datatype="html">
+        <source>Your support access to organization <x id="org" equiv-text="org"/> has ended.</source>
+        <target state="translated">Quyền hỗ trợ của bạn với tổ chức <x id="org" equiv-text="org"/> đã kết thúc.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.already-expired-title" datatype="html">
+        <source>The grant had already expired</source>
+        <target state="translated">Quyền đã hết hạn từ trước</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.already-expired-body" datatype="html">
+        <source>There was nothing left to end for organization <x id="org" equiv-text="org"/>.</source>
+        <target state="translated">Không còn gì để kết thúc với tổ chức <x id="org" equiv-text="org"/>.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.unknown-title" datatype="html">
+        <source>No such request</source>
+        <target state="translated">Không có yêu cầu này</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.unknown-body" datatype="html">
+        <source>The server has no such request for this account. The list was read again.</source>
+        <target state="translated">Máy chủ không có yêu cầu này của tài khoản. Danh sách đã được đọc lại.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.give-refused-title" datatype="html">
+        <source>Nothing was changed</source>
+        <target state="translated">Chưa thay đổi gì</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.give-refused-body" datatype="html">
+        <source>The server did not accept the command. The list was read again.</source>
+        <target state="translated">Máy chủ không chấp nhận lệnh. Danh sách đã được đọc lại.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.give-unconfirmed-title" datatype="html">
+        <source>The server did not confirm</source>
+        <target state="translated">Máy chủ không xác nhận</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.give-unconfirmed-body" datatype="html">
+        <source>The grant may or may not have ended. The list was read again: check it before trying again.</source>
+        <target state="translated">Quyền có thể đã hoặc chưa kết thúc. Danh sách đã được đọc lại: hãy kiểm tra trước khi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.filed-body" datatype="html">
+        <source> An administrator of that organization must approve the request before you can see anything. This console cannot approve it. </source>
+        <target state="translated"> Quản trị viên của tổ chức đó phải duyệt yêu cầu trước khi bạn thấy được dữ liệu. Bảng điều khiển này không thể tự duyệt. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.filed-expires" datatype="html">
+        <source>The request expires</source>
+        <target state="translated">Yêu cầu hết hạn lúc</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.bad-id-body" datatype="html">
+        <source> The address does not name an organization. Open one from the directory or by its id. </source>
+        <target state="translated"> Địa chỉ không trỏ đến tổ chức nào. Hãy mở một tổ chức từ danh bạ hoặc bằng mã. </target>
+      </trans-unit>
+      <trans-unit id="console.tenants.description" datatype="html">
+        <source>The directory holds only organization ids and status. Anything inside an organization needs a support grant approved by that organization’s administrator.</source>
+        <target state="translated">Danh bạ chỉ gồm mã tổ chức và trạng thái. Mọi dữ liệu bên trong một tổ chức cần quyền hỗ trợ do quản trị viên của tổ chức đó duyệt.</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.filed-title" datatype="html">
+        <source>Request filed</source>
+        <target state="translated">Đã gửi yêu cầu</target>
+      </trans-unit>
+      <trans-unit id="console.tenants.bad-id-title" datatype="html">
+        <source>Not an organization id</source>
+        <target state="translated">Không phải mã tổ chức</target>
+      </trans-unit>
       <trans-unit id="console.history.view" datatype="html">
         <source>View</source>
         <target state="translated">Xem</target>
@@ -1563,8 +1975,12 @@
         <target state="translated">Bạn chưa có quyền hỗ trợ billing:write nào được phê duyệt. Chưa đọc dữ liệu của tổ chức nào.</target>
       </trans-unit>
       <trans-unit id="console.plans.no-grant-how" datatype="html">
-        <source> Request a grant through the operator API; a tenant administrator approves it. </source>
-        <target state="translated">Hãy yêu cầu quyền qua API vận hành; quản trị viên của tổ chức sẽ phê duyệt.</target>
+        <source> Request a grant in Tenants and support; a tenant administrator approves it. </source>
+        <target state="translated">Hãy yêu cầu quyền trong Tổ chức và hỗ trợ; quản trị viên của tổ chức sẽ phê duyệt.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.open-tenants" datatype="html">
+        <source> Open Tenants and support </source>
+        <target state="translated">Mở Tổ chức và hỗ trợ</target>
       </trans-unit>
       <trans-unit id="console.plans.check-again" datatype="html">
         <source> Check again </source>
@@ -1631,8 +2047,8 @@
         <target state="translated">Việc gán gói chưa được xác nhận</target>
       </trans-unit>
       <trans-unit id="console.plans.late-unknown" datatype="html">
-        <source>The support grant ended while the change was being sent. Organization <x id="org" equiv-text="org"/> may or may not have been assigned <x id="plan" equiv-text="plan"/>. Read its assignment under a new support grant before trying again.</source>
-        <target state="translated">Quyền hỗ trợ đã kết thúc trong khi thay đổi đang được gửi. Tổ chức <x id="org" equiv-text="org"/> có thể đã hoặc chưa được gán <x id="plan" equiv-text="plan"/>. Hãy đọc gói được gán của tổ chức này bằng quyền hỗ trợ mới trước khi thử lại.</target>
+        <source>The support grant ended before the change was confirmed. Organization <x id="org" equiv-text="org"/> may or may not have been assigned <x id="plan" equiv-text="plan"/>. Read its assignment under a new support grant before trying again.</source>
+        <target state="translated">Quyền hỗ trợ đã kết thúc trước khi thay đổi được xác nhận. Tổ chức <x id="org" equiv-text="org"/> có thể đã hoặc chưa được gán <x id="plan" equiv-text="plan"/>. Hãy đọc gói được gán của tổ chức này bằng quyền hỗ trợ mới trước khi thử lại.</target>
       </trans-unit>
       <trans-unit id="console.plans.assignment-loading" datatype="html">
         <source> Reading the assignment… </source>

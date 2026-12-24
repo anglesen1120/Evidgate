@@ -1,0 +1,108 @@
+<section hlmCard aria-labelledby="tenants-requests-title">
+  <div hlmCardHeader class="border-b border-border">
+    <div class="flex flex-wrap items-center justify-between gap-(--eg-space-3)">
+      <h2
+        #heading
+        hlmCardTitle
+        tabindex="-1"
+        id="tenants-requests-title"
+        i18n="@@console.tenants.requests-title"
+      >
+        My requests
+      </h2>
+      <button
+        type="button"
+        hlmBtn
+        [variant]="'outline'"
+        [size]="'sm'"
+        class="short-action"
+        (click)="store.watch()"
+        i18n="@@console.tenants.check-again"
+      >
+        Check again
+      </button>
+    </div>
+  </div>
+  <div hlmCardContent class="grid gap-(--eg-space-4)">
+    @for (answer of notice() ? [notice()!] : []; track answer.seq) {
+      <ops-banner
+        [tone]="answer.tone"
+        [announce]="answer.tone === 'destructive' ? 'alert' : 'status'"
+        [heading]="answer.heading"
+        [takesFocus]="true"
+      >
+        <p class="m-0">{{ answer.body }}</p>
+        @if (answer.requestId) {
+          <p class="m-0 text-xs">
+            <span i18n="@@console.revision.request">Request id</span>
+            <code class="ms-(--eg-space-2)">{{ answer.requestId }}</code>
+          </p>
+        }
+      </ops-banner>
+    }
+    @if (store.error(); as error) {
+      <ops-load-failure [error]="error" (retry)="store.load()" />
+    }
+    @if (store.stopped()) {
+      <p class="m-0" role="status" i18n="@@console.tenants.stopped">
+        This screen stopped checking by itself. Check again for a decision.
+      </p>
+    }
+    @if (store.rows() === null) {
+      @if (store.loading()) {
+        <app-loading-pattern [layout]="'form'" [busy]="true" />
+      }
+    } @else if (rows().length === 0) {
+      <p class="m-0" i18n="@@console.tenants.requests-empty">You have not filed a request yet.</p>
+    } @else {
+      <ul class="m-0 grid list-none gap-(--eg-space-4) p-0">
+        @for (row of rows(); track row.id) {
+          <li
+            class="grid justify-items-start gap-(--eg-space-2) border-b border-border pb-(--eg-space-4) last:border-b-0 last:pb-0"
+          >
+            <span class="flex flex-wrap items-baseline gap-x-(--eg-space-3) wrap-anywhere">
+              <a
+                class="underline"
+                [routerLink]="['/tenants', row.orgId]"
+                [attr.aria-label]="row.openLabel"
+                ><code>{{ row.org }}</code></a
+              >
+              @for (scope of row.scopes; track scope) {
+                <code class="text-muted-foreground">{{ scope }}</code>
+              }
+            </span>
+            <span class="flex flex-wrap items-baseline gap-x-(--eg-space-3) font-semibold">
+              <code>{{ row.state }}</code>
+              @if (row.ends) {
+                <span class="font-normal">
+                  <span i18n="@@console.tenants.until">until</span>
+                  <app-absolute-time class="ms-(--eg-space-2)" [value]="row.ends" />
+                </span>
+              } @else {
+                <span class="font-normal">
+                  <span i18n="@@console.tenants.filed-on">filed</span>
+                  <app-absolute-time class="ms-(--eg-space-2)" [value]="row.grant.createdAt" />
+                </span>
+              }
+            </span>
+            @if (row.action; as action) {
+              <button
+                type="button"
+                hlmBtn
+                [variant]="'outline'"
+                [size]="'sm'"
+                class="short-action"
+                [attr.aria-label]="action.label"
+                [disabled]="store.busyId() !== null"
+                (focus)="focusedRow = row.id"
+                (click)="store.giveBack(row.grant)"
+              >
+                {{ action.text }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

@@ -1,0 +1,145 @@
+<section hlmCard aria-labelledby="tenants-request-title">
+  <div hlmCardHeader class="border-b border-border">
+    <h2 hlmCardTitle id="tenants-request-title">{{ heading }}</h2>
+  </div>
+  <form hlmCardContent class="grid gap-(--eg-space-4)" novalidate (ngSubmit)="submit()">
+    <p class="m-0" i18n="@@console.tenants.request-lead">
+      Another person, an administrator of that organization, must approve the request.
+    </p>
+    <app-form-error-summary [summaryId]="'tenants-request-errors'" [feedback]="feedback" />
+    @if (store.problem(); as problem) {
+      @if (problem.message) {
+        <ops-banner [tone]="'destructive'" [heading]="problemHeading" [takesFocus]="true">
+          <p class="m-0">{{ problem.message }}</p>
+          @if (problem.requestId) {
+            <p class="m-0 text-xs">
+              <span i18n="@@console.revision.request">Request id</span>
+              <code class="ms-(--eg-space-2)">{{ problem.requestId }}</code>
+            </p>
+          }
+          @if (problem.signInAgain) {
+            <ops-sign-in-again />
+          }
+        </ops-banner>
+      }
+    }
+
+    <fieldset class="m-0 grid min-w-0 gap-(--eg-space-4) border-0 p-0" [disabled]="store.busy()">
+      <div class="grid gap-(--eg-space-2)">
+        <label hlmLabel [for]="org.id">{{ org.label }}</label>
+        <input
+          #orgInput
+          hlmInput
+          class="w-full min-w-0 font-mono"
+          type="text"
+          name="org"
+          autocomplete="off"
+          spellcheck="false"
+          [id]="org.id"
+          [ngModel]="store.draft().orgId"
+          (ngModelChange)="store.edit({ orgId: $event })"
+          (blur)="org.blur()"
+          [forceInvalid]="org.invalid()"
+          [attr.aria-invalid]="org.ariaInvalid()"
+          [aria-describedby]="org.describedBy()"
+        />
+        <app-field-feedback [field]="org" />
+      </div>
+
+      <fieldset
+        class="m-0 grid min-w-0 gap-(--eg-space-3) border-0 p-0"
+        [id]="scope.id"
+        [attr.aria-describedby]="scope.describedBy()"
+        tabindex="-1"
+      >
+        <legend class="mb-(--eg-space-2) p-0 text-sm font-semibold">{{ scope.label }}</legend>
+        @for (option of scopes; track option.scope) {
+          <span class="flex items-center gap-(--eg-space-3)">
+            <hlm-checkbox
+              [inputId]="'tenants-scope-' + $index"
+              [checked]="store.draft().scopes.includes(option.scope)"
+              [disabled]="store.busy()"
+              (checkedChange)="store.check(option.scope, $event === true)"
+            />
+            <label hlmLabel [for]="'tenants-scope-' + $index">{{ option.label }}</label>
+          </span>
+        }
+        <app-field-feedback [field]="scope" />
+      </fieldset>
+
+      @if (withProjects()) {
+        <div class="grid gap-(--eg-space-2)">
+          <label hlmLabel [for]="projects.id">{{ projects.label }}</label>
+          <textarea
+            hlmInput
+            class="h-auto w-full min-w-0 resize-y font-mono"
+            rows="3"
+            name="projects"
+            autocomplete="off"
+            spellcheck="false"
+            [id]="projects.id"
+            [ngModel]="store.draft().projectIds"
+            (ngModelChange)="store.edit({ projectIds: $event })"
+            (blur)="projects.blur()"
+            [forceInvalid]="projects.invalid()"
+            [attr.aria-invalid]="projects.ariaInvalid()"
+            [aria-describedby]="projects.describedBy()"
+          ></textarea>
+          <p class="m-0 text-xs text-muted-foreground" [id]="projects.hintId">
+            {{ projects.hint }}
+          </p>
+          <app-field-feedback [field]="projects" />
+        </div>
+      }
+
+      <div class="grid gap-(--eg-space-2)">
+        <label hlmLabel [for]="reason.id">{{ reason.label }}</label>
+        <textarea
+          hlmInput
+          class="h-auto w-full min-w-0 resize-y"
+          rows="3"
+          name="reason"
+          autocomplete="off"
+          spellcheck="false"
+          [id]="reason.id"
+          [ngModel]="store.draft().reason"
+          (ngModelChange)="store.edit({ reason: $event })"
+          (blur)="reason.blur()"
+          [forceInvalid]="reason.invalid()"
+          [attr.aria-invalid]="reason.ariaInvalid()"
+          [aria-describedby]="reason.describedBy()"
+        ></textarea>
+        <p class="m-0 text-xs text-muted-foreground" [id]="reason.hintId">{{ reason.hint }}</p>
+        <app-field-feedback [field]="reason" />
+      </div>
+
+      <div class="grid gap-(--eg-space-2)">
+        <label hlmLabel [for]="expires.id">{{ expires.label }}</label>
+        <input
+          hlmInput
+          class="w-full min-w-0"
+          type="datetime-local"
+          name="expires"
+          [id]="expires.id"
+          [ngModel]="store.draft().expires"
+          (ngModelChange)="store.edit({ expires: $event })"
+          (blur)="expires.blur()"
+          [forceInvalid]="expires.invalid()"
+          [attr.aria-invalid]="expires.ariaInvalid()"
+          [aria-describedby]="expires.describedBy()"
+        />
+        <app-field-feedback [field]="expires" />
+      </div>
+
+      <div class="flex justify-end">
+        <button type="submit" hlmBtn [disabled]="store.busy()">
+          @if (store.busy()) {
+            <span i18n="@@console.tenants.filing">Filing…</span>
+          } @else {
+            <span i18n="@@console.tenants.file">File request</span>
+          }
+        </button>
+      </div>
+    </fieldset>
+  </form>
+</section>
