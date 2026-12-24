@@ -225,7 +225,8 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
         return item.Id("item_id");
     }
 
-    private async Task<Guid> SeedCaseAsync(World world, Guid item, string code, string state, string? stepsJson = null)
+    private async Task<Guid> SeedCaseAsync(
+        World world, Guid item, string code, string state, string? stepsJson = null, string title = "Cart case")
     {
         var id = Guid.CreateVersion7();
         var steps = stepsJson
@@ -234,7 +235,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests : IClassFix
             world.Database,
             $$"""
             insert into public.manual_test_case (id, org_id, project_id, checklist_item_id, code, title, steps, priority, state, source)
-            values ('{{id:D}}', '{{world.Org:D}}', '{{world.Project:D}}', '{{item:D}}', '{{code}}', 'Cart case',
+            values ('{{id:D}}', '{{world.Org:D}}', '{{world.Project:D}}', '{{item:D}}', '{{code}}', '{{title}}',
                     '{{steps}}'::jsonb,
                     'high', '{{state}}', 'manual')
             """);

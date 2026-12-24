@@ -150,26 +150,28 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
             key ?? NewKey(),
             ifMatch);
 
-    private static object[] AllBoundSteps() =>
+    private static object[] AllBoundSteps(string locatorName = "Save") =>
     [
         new
         {
             no = 1, binding_state = "bound", source = "rules",
-            locator = new { strategy = "role", value = "button", name = "Save" },
+            locator = new { strategy = "role", value = "button", name = locatorName },
             pre_action_check = new { exists = true, unique = true, visible = true, enabled = true },
         },
         new
         {
             no = 2, binding_state = "bound", source = "rules",
-            locator = new { strategy = "role", value = "button", name = "Save" },
+            locator = new { strategy = "role", value = "button", name = locatorName },
             pre_action_check = new { exists = true, unique = true, visible = true, enabled = true },
         },
     ];
 
-    private static async Task<RegisteredScript> RegisterBoundScriptAsync(World world, Guid caseId, string suffix)
+    private static async Task<RegisteredScript> RegisterBoundScriptAsync(
+        World world, Guid caseId, string suffix, string locatorName = "Save")
     {
         var body = Body + "// " + suffix + "\n";
-        var request = RegisterBody(world, caseId, EnvironmentRevision, null, null, body: body, stepsOverride: AllBoundSteps());
+        var request = RegisterBody(
+            world, caseId, EnvironmentRevision, null, null, body: body, stepsOverride: AllBoundSteps(locatorName));
         var created = await world.Client.SendAsync(HttpMethod.Post, world.Scripts, world.As, request, NewKey());
         created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
         var scriptId = created.Id("script_id");

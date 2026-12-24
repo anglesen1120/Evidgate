@@ -214,12 +214,14 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         await using var world = await StartAsync(services => services.AddLogging(logging => logging.AddProvider(logs)));
         var item = await SeedChecklistItemAsync(world);
         var steps = $$"""{"steps":[{"no":1,"action":"{{Canary}} step","expected":"Shown"},{"no":2,"action":"Click pay","expected":"Paid"}]}""";
-        var approved = await SeedCaseAsync(world, item, "GRS-001", "approved", steps);
+        const string titleCanary = "title-canary-do-not-log";
+        const string locatorCanary = "locator-canary-do-not-log";
+        var approved = await SeedCaseAsync(world, item, "GRS-001", "approved", steps, titleCanary);
         await SeedEnvironmentAsync(world, "staging", """{"web":"http://localhost:3000"}""");
 
         // Starts after the seed: the listener is process-wide and Npgsql spans carry the fixture's own SQL text.
         using var telemetry = new TelemetryCapture();
-        var script = await RegisterBoundScriptAsync(world, approved, "leak-" + Canary);
+        var script = await RegisterBoundScriptAsync(world, approved, "leak-" + Canary, locatorCanary);
         script.Content.ShouldContain(Canary);
 
         var bad = await ApproveAsync(world, script.ScriptId, "sha256:" + new string('d', 64));
@@ -252,11 +254,11 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
             $"org_id = '{world.Org:D}' and to_jsonb(audit_log)::text like '%{Canary}%'")).ShouldBe(0);
         seen.ShouldContain("ApproveGeneratedScriptCommand", "the capture is the positive control for the leak assertions");
         seen.ShouldContain(EvidgateTelemetry.ScriptRevisionsMetricName);
-        seen.Where(value => value.Contains(Canary, StringComparison.Ordinal)).ShouldBeEmpty();
         logs.Entries.ShouldNotBeEmpty("the log capture is the positive control for the leak assertions");
         var logged = logs.Entries.SelectMany(entry => entry.Texts).ToArray();
-        foreach (var forbidden in new[] { Canary, "Cart case" })
+        foreach (var forbidden in new[] { Canary, titleCanary, locatorCanary })
         {
+            seen.Where(value => value.Contains(forbidden, StringComparison.Ordinal)).ShouldBeEmpty(forbidden);
             logged.Where(text => text.Contains(forbidden, StringComparison.Ordinal)).ShouldBeEmpty(forbidden);
         }
     }
