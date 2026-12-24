@@ -26,6 +26,7 @@ export type SettingsTabId =
   | 'quota-retention'
   | 'audit'
   | 'security-events'
+  | 'support-access'
   | 'integrations'
   | 'agents';
 
@@ -107,6 +108,14 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
     phase: 'G2',
     group: 'access',
     label: $localize`:@@settings.tab.security-events:Security events`,
+  },
+  {
+    id: 'support-access',
+    segment: 'support-access',
+    permission: 'support:read',
+    phase: 'G2',
+    group: 'access',
+    label: $localize`:@@settings.tab.support-access:Support access`,
   },
   {
     id: 'integrations',

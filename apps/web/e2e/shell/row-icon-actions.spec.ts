@@ -10,7 +10,6 @@ const screens = [
   ['release-decision', 'settings-policy-readonly'],
   ['agent-pools', ''],
   ['webhooks', ''],
-  ['support-access', ''],
   ['run-list', 'settings-policy-readonly'],
 ] as const;
 

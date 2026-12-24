@@ -80,6 +80,9 @@ internal static class UsageModule
         // Each host announces its effective switch because Api and Worker bind it independently.
         services.TryAddScoped<QuotaCounterStore>();
         services.TryAddScoped<IQuotaGate, QuotaGate>();
+        // The warning mail: one handler per warning task, addressed through Identity's tenant admin list and
+        // requested through Notifications, so Usage never reads another module's tables.
+        services.AddTaskHandler<QuotaWarningPayload, QuotaWarningNotifyHandler>();
         // The refusal stamp a caller that answers a block by rolling back discards, written in a scope of its own.
         services.TryAddScoped<IQuotaBlockStamp, QuotaBlockStamp>();
         services.TryAddScoped<QuotaLimitWriter>();

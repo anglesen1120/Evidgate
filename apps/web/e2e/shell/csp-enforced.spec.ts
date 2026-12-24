@@ -133,7 +133,7 @@ const READY: Readonly<Record<string, string>> = {
   MappingResolutionPage: 'app-mapping-resolution-review',
   AgentPoolsReviewPage: 'app-agent-pools-review',
   WebhooksReviewPage: 'app-webhooks-review',
-  SupportAccessReviewPage: 'app-support-access-review',
+  SupportAccessPage: 'app-support-access-page li:first-child [data-support-grant]',
   DeployTargetsReviewPage: 'app-deploy-targets-review',
   GeneratedScriptsPage: 'app-generated-scripts-review',
   UiChangeProposalPage: 'app-ui-change-proposal-review',
@@ -181,6 +181,11 @@ const GRANTS: readonly GrantSet[] = [
     // API token codes, so the dev-only token screen is walked as a rendered page.
     query: '?fixture.variant.listPermissions=settings-api-tokens-write',
     codes: [...grantedCodes(adminGrants), 'api_token:read', 'api_token:write', 'run:read'],
+  },
+  {
+    // The admin rows plus the support codes, for the dev-only support access tab.
+    query: '?fixture.variant.listPermissions=settings-support-access-approve',
+    codes: [...grantedCodes(adminGrants), 'support:read', 'support:approve'],
   },
 ];
 

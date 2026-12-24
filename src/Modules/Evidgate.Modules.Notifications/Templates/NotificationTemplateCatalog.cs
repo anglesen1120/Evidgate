@@ -21,6 +21,19 @@ internal static class NotificationTemplateCatalog
         RequiresLink: false,
         PrintedParameters: [NotificationParameters.OrganizationName, NotificationParameters.ExpiresAt]);
 
+    private static readonly TemplateDefinition SupportGrantRequestedDefinition = new(
+        RequiresLink: false,
+        PrintedParameters:
+        [
+            NotificationParameters.OrganizationName,
+            NotificationParameters.Scopes,
+            NotificationParameters.ExpiresAt,
+        ]);
+
+    private static readonly TemplateDefinition SupportGrantExpiredDefinition = new(
+        RequiresLink: false,
+        PrintedParameters: [NotificationParameters.OrganizationName, NotificationParameters.ExpiresAt]);
+
     private static readonly TemplateDefinition QuotaWarningDefinition = new(
         RequiresLink: false,
         PrintedParameters:
@@ -65,7 +78,7 @@ internal static class NotificationTemplateCatalog
 
         var definition = Definition(template);
         var copy = Copy(template, locale);
-        var cleaned = CleanedValues(definition, parameters, link);
+        var cleaned = CleanedValues(definition, parameters, link, locale);
 
         var text = TemplateSubstitution.Apply(copy.Text, cleaned);
         var html = TemplateSubstitution.Apply(copy.Html, MarkupValues(definition, cleaned, link));
@@ -77,12 +90,16 @@ internal static class NotificationTemplateCatalog
     private static Dictionary<string, string> CleanedValues(
         TemplateDefinition definition,
         IReadOnlyDictionary<string, string> parameters,
-        Uri? link)
+        Uri? link,
+        string locale)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var name in definition.PrintedParameters)
         {
-            values[name] = TemplateSubstitution.Clean(Value(parameters, name));
+            var value = Value(parameters, name);
+            values[name] = name == NotificationParameters.Scopes
+                ? SupportGrantScopes.Describe(locale, value)
+                : TemplateSubstitution.Clean(value);
         }
 
         if (definition.RequiresLink)
@@ -156,6 +173,8 @@ internal static class NotificationTemplateCatalog
             NotificationTemplates.Invite => InviteDefinition,
             NotificationTemplates.SignInLink => SignInLinkDefinition,
             NotificationTemplates.SupportGrant => SupportGrantDefinition,
+            NotificationTemplates.SupportGrantRequested => SupportGrantRequestedDefinition,
+            NotificationTemplates.SupportGrantExpired => SupportGrantExpiredDefinition,
             NotificationTemplates.QuotaWarning => QuotaWarningDefinition,
             _ => throw new ArgumentException("unknown notification template", nameof(template)),
         };

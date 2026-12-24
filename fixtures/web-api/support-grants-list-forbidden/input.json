@@ -1,0 +1,17 @@
+{
+  "operation_id": "listSupportGrants",
+  "variant": "forbidden",
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "forbidden",
+      "message": "Listing support grants is not permitted.",
+      "request_id": "018f4350-0000-7000-8000-000000000704",
+      "retryable": false
+    }
+  },
+  "headers": {
+    "X-Request-Id": "018f4350-0000-7000-8000-000000000704"
+  },
+  "latency_ms": 0
+}

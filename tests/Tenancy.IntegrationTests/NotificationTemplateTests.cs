@@ -18,7 +18,13 @@ public sealed partial class NotificationTemplateTests
     public void EveryTemplate_RendersInBothLocales_WithIdenticalPlaceholderSets()
     {
         NotificationTemplates.All.ShouldBe(
-            [NotificationTemplates.Invite, NotificationTemplates.SupportGrant, NotificationTemplates.QuotaWarning]);
+            [
+                NotificationTemplates.Invite,
+                NotificationTemplates.SupportGrant,
+                NotificationTemplates.SupportGrantRequested,
+                NotificationTemplates.SupportGrantExpired,
+                NotificationTemplates.QuotaWarning,
+            ]);
 
         foreach (var template in NotificationTemplates.All)
         {
@@ -151,6 +157,11 @@ public sealed partial class NotificationTemplateTests
     [InlineData(NotificationTemplates.Invite, NotificationParameters.ExpiresAt)]
     [InlineData(NotificationTemplates.SupportGrant, NotificationParameters.OrganizationName)]
     [InlineData(NotificationTemplates.SupportGrant, NotificationParameters.ExpiresAt)]
+    [InlineData(NotificationTemplates.SupportGrantRequested, NotificationParameters.OrganizationName)]
+    [InlineData(NotificationTemplates.SupportGrantRequested, NotificationParameters.ExpiresAt)]
+    [InlineData(NotificationTemplates.SupportGrantRequested, NotificationParameters.Scopes)]
+    [InlineData(NotificationTemplates.SupportGrantExpired, NotificationParameters.OrganizationName)]
+    [InlineData(NotificationTemplates.SupportGrantExpired, NotificationParameters.ExpiresAt)]
     [InlineData(NotificationTemplates.QuotaWarning, NotificationParameters.OrganizationName)]
     [InlineData(NotificationTemplates.QuotaWarning, NotificationParameters.Metric)]
     [InlineData(NotificationTemplates.QuotaWarning, NotificationParameters.UsedPercent)]
@@ -280,6 +291,17 @@ public sealed partial class NotificationTemplateTests
             NotificationParameters.ExpiresAt,
             NotificationParameters.OrganizationName,
         ],
+        NotificationTemplates.SupportGrantRequested =>
+        [
+            NotificationParameters.ExpiresAt,
+            NotificationParameters.OrganizationName,
+            NotificationParameters.Scopes,
+        ],
+        NotificationTemplates.SupportGrantExpired =>
+        [
+            NotificationParameters.ExpiresAt,
+            NotificationParameters.OrganizationName,
+        ],
         NotificationTemplates.QuotaWarning =>
         [
             NotificationParameters.Metric,
@@ -300,6 +322,17 @@ public sealed partial class NotificationTemplateTests
             [NotificationParameters.InviteVersion] = "3",
         },
         NotificationTemplates.SupportGrant => new(StringComparer.Ordinal)
+        {
+            [NotificationParameters.OrganizationName] = "Acme",
+            [NotificationParameters.ExpiresAt] = Expires,
+        },
+        NotificationTemplates.SupportGrantRequested => new(StringComparer.Ordinal)
+        {
+            [NotificationParameters.OrganizationName] = "Acme",
+            [NotificationParameters.ExpiresAt] = Expires,
+            [NotificationParameters.Scopes] = "project:read,billing:write",
+        },
+        NotificationTemplates.SupportGrantExpired => new(StringComparer.Ordinal)
         {
             [NotificationParameters.OrganizationName] = "Acme",
             [NotificationParameters.ExpiresAt] = Expires,

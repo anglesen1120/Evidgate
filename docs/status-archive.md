@@ -2444,6 +2444,15 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 |---|---|---|
 | Frozen manual evidence counts in no release decision yet (13.10.2-T5, S765) | Close writes `manual_evidence_revision` and wakes release aggregation, which reads no manual input. The revision has no `.Contracts` reader and no HTTP read; the close receipt carries only its id and hash. The component-set hash it pins comes from `IReleaseComponentSetReader` / `ReleaseComponentSet.Hash`, which aggregation must call to recompute, never re-implement. | receiver: 07.5.5-T3 |
 
+## Carried rows closed by S774 (moved verbatim from docs/status-carried.md)
+
+| Title | Detail | Receiver |
+|---|---|---|
+| Support access tab (09.7.1-T1 hand-over, S72) | T1's tab list is the eight tabs of T1.1; the Support access tab in plan §11 is not in `SETTINGS_TABS` | receiver: 09.7.1-T10; hand-over Notes: `plans/features/09-web-ui/09.7.1-administer-without-seeing-secrets-acceptance-an.md:242` |
+| No tenant screen shows a support grant's scopes (13.12.4-T2.1, S770) | A tenant admin approves a `billing:write` grant through the API. An approval screen must show the scope in plain words in vi and en ("change the organization's plan"). | receiver: the support grant approval screen task; check point: before the first pilot assignment |
+| Support grant and quota warning mails have no caller (02.10.1-T2, S752) | Both templates render in vi and en and `INotificationRequester` accepts them; nothing requests them yet. | receiver: 02.10.1-T4 |
+| Support grant requests send no notification (S735) | A filed request is visible only in the tenant grant list; no mail or webhook reaches the approver, so the approval notification of 02.8.1 is in-product only. | receiver: 02.8.1 with a notification channel |
+
 ## Carried rows closed by S775 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |

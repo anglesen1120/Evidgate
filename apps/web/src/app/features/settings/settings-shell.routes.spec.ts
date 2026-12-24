@@ -30,6 +30,7 @@ import { SettingsNoTabsPage } from './settings-no-tabs.page';
 import { SettingsShellPage } from './settings-shell.page';
 import { SettingsTabPlaceholderPage } from './settings-tab-placeholder.page';
 import { routes as shellRoutes } from './settings-shell.routes';
+import { SupportAccessPage } from './support-access/support-access.page';
 import { SETTINGS_TABS, isSettingsTabAvailable } from './settings-tabs';
 
 /** Marker text the not-found stub renders. */
@@ -168,14 +169,17 @@ describe('Settings shell route table (09.7.1-T1.2)', () => {
     expect(tabs?.find((route) => route.path === 'security-events')?.component).toBe(
       SecurityEventsPage,
     );
+    expect(tabs?.find((route) => route.path === 'support-access')?.component).toBe(
+      SupportAccessPage,
+    );
     expect(tabs?.find((route) => route.path === 'quota-retention')?.component).toBe(
       QuotaPanelComponent,
     );
     expect(tabs?.find((route) => route.path === 'api-tokens')?.loadComponent).toEqual(
       expect.any(Function),
     );
-    // Delivered bodies are independent of phase visibility: Secrets and Security events are G2
-    // and Policy is G4, so all three stay hidden in the G1 build even though their bodies exist.
+    // Delivered bodies are independent of phase visibility: Secrets, Security events and Support
+    // access are G2 and Policy is G4, so they stay hidden in the G1 build though bodies exist.
     const delivered = tabs?.filter((route) => route.component !== SettingsTabPlaceholderPage);
     expect(delivered?.map((route) => route.path)).toEqual(
       SETTINGS_TABS.filter((tab) =>
@@ -187,6 +191,7 @@ describe('Settings shell route table (09.7.1-T1.2)', () => {
           'policy',
           'quota-retention',
           'security-events',
+          'support-access',
         ].includes(tab.id),
       ).map((tab) => tab.segment),
     );

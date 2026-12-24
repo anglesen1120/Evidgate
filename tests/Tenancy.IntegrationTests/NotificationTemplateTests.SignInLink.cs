@@ -22,7 +22,13 @@ public sealed partial class NotificationTemplateTests
     {
         NotificationTemplates.All.ShouldNotContain(NotificationTemplates.SignInLink);
         NotificationTemplates.All.ShouldBe(
-            [NotificationTemplates.Invite, NotificationTemplates.SupportGrant, NotificationTemplates.QuotaWarning]);
+            [
+                NotificationTemplates.Invite,
+                NotificationTemplates.SupportGrant,
+                NotificationTemplates.SupportGrantRequested,
+                NotificationTemplates.SupportGrantExpired,
+                NotificationTemplates.QuotaWarning,
+            ]);
 
         var english = Placeholders(NotificationTemplateCatalog.CopyFor(NotificationTemplates.SignInLink, "en"));
         var vietnamese = Placeholders(NotificationTemplateCatalog.CopyFor(NotificationTemplates.SignInLink, "vi"));

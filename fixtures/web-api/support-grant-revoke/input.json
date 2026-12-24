@@ -1,0 +1,9 @@
+{
+  "operation_id": "revokeSupportGrant",
+  "variant": "ok",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f4350-0000-7000-8000-000000000721"
+  },
+  "latency_ms": 0
+}

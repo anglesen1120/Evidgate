@@ -186,6 +186,9 @@
       class="mx-auto box-border flex w-full min-w-0 max-w-[calc(25*var(--eg-space-12))] flex-col gap-(--eg-space-5) p-(--eg-space-4) [overflow-wrap:anywhere] scroll-mt-[calc(2*var(--eg-space-12))] focus-visible:-outline-offset-(--eg-focus-offset) focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring min-[421px]:p-(--eg-space-5) min-[768px]:gap-(--eg-space-7) min-[768px]:p-(--eg-space-6) min-[1280px]:p-(--eg-space-7) [&>router-outlet]:hidden"
       tabindex="-1"
     >
+      @if (session.has('support:read')) {
+        <app-support-access-banner />
+      }
       <app-shell-breadcrumbs />
       <router-outlet />
     </main>

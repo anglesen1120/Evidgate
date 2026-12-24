@@ -91,7 +91,7 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
     expect(
       keyed.map((route) => route.operationId),
       'each cursor-keyed route needs its own page-continuation pin here',
-    ).toEqual(['listProjectAiSettingsVersions', 'listSecurityEvents', 'listCases', 'listRuns', 'listRunAttempts']);
+    ).toEqual(['listProjectAiSettingsVersions', 'listSecurityEvents', 'listCases', 'listRuns', 'listRunAttempts', 'listSupportGrants']);
     for (const route of keyed) {
       expect(
         route.cursorQueryParameter,
@@ -107,6 +107,7 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
       'run-attempts-page-2',
       'run-list-page-2',
       'security-events-list-page-2',
+      'support-grants-list-page-2',
       'catalog-cases-page-2',
       'ai-settings-versions-page-2',
     ]);

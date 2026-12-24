@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
@@ -9,6 +10,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Identity.Domain;
 using Evidgate.Modules.Identity.Infrastructure.Persistence;
+using Evidgate.Modules.Identity.Operators;
 using Mediator;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -35,7 +37,8 @@ internal sealed class ApproveSupportGrantCommandHandler(
     IRequestPrincipalAccessor principals,
     ITenantDb db,
     TimeProvider clock,
-    IAuditTrail audit)
+    IAuditTrail audit,
+    IOutboxWriter outbox)
     : ICommandHandler<ApproveSupportGrantCommand, Result>
 {
     /// <summary>The built-in role an approver must hold, by catalogue code.</summary>
@@ -85,6 +88,10 @@ internal sealed class ApproveSupportGrantCommandHandler(
 
         await SupportAccessEvents.RecordAsync(db, org, approver, SupportAccessEvents.Approved, grant.Id, cancellationToken)
             .ConfigureAwait(false);
+        await SupportGrantNotifications.EnqueueAsync(
+            outbox, grant.Id, SupportGrantNotifications.ApprovedKind, cancellationToken).ConfigureAwait(false);
+        await SupportGrantNotifications.EnqueueAsync(
+            outbox, grant.Id, SupportGrantNotifications.ExpiredKind, cancellationToken).ConfigureAwait(false);
         audit.Describe(new AuditObject("support_grant", grant.Id.ToString("D")));
 
         return Result.Success(StatusCodes.Status200OK);

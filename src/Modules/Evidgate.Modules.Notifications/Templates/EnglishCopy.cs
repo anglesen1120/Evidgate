@@ -10,6 +10,8 @@ internal static class EnglishCopy
         NotificationTemplates.Invite => Invite,
         NotificationTemplates.SignInLink => SignInLink,
         NotificationTemplates.SupportGrant => SupportGrant,
+        NotificationTemplates.SupportGrantRequested => SupportGrantRequested,
+        NotificationTemplates.SupportGrantExpired => SupportGrantExpired,
         NotificationTemplates.QuotaWarning => QuotaWarning,
         _ => throw new ArgumentException("unknown notification template", nameof(template)),
     };
@@ -68,18 +70,51 @@ internal static class EnglishCopy
         <p>Administrators of the organization can revoke the access sooner.</p>
         """);
 
+    private static readonly TemplateCopy SupportGrantRequested = new(
+        "Support access requested for {organization_name} on Evidgate",
+        """
+        Hello,
+
+        Evidgate support has requested temporary access to the organization {organization_name}.
+
+        {scopes}
+
+        The request is valid until {expires_at}. A tenant administrator can approve or ignore it in Evidgate.
+
+        If it is not approved in Evidgate, no access is granted.
+        """,
+        """
+        <p>Hello,</p>
+        <p>Evidgate support has requested temporary access to the organization {organization_name}.</p>
+        <p>{scopes}</p>
+        <p>The request is valid until {expires_at}. A tenant administrator can approve or ignore it in Evidgate.</p>
+        <p>If it is not approved in Evidgate, no access is granted.</p>
+        """);
+
+    private static readonly TemplateCopy SupportGrantExpired = new(
+        "Support access for {organization_name} on Evidgate has expired",
+        """
+        Hello,
+
+        The temporary support access to the organization {organization_name} was valid until {expires_at} and has expired.
+        """,
+        """
+        <p>Hello,</p>
+        <p>The temporary support access to the organization {organization_name} was valid until {expires_at} and has expired.</p>
+        """);
+
     private static readonly TemplateCopy QuotaWarning = new(
         "Quota warning for {organization_name} on Evidgate",
         """
         Hello,
 
-        The organization {organization_name} has used {used_percent}% of its {metric} quota for the period {period}.
+        The organization {organization_name} has a quota warning: the {metric} quota of the organization or of one of its projects is {used_percent}% used for the period {period}.
 
         Review usage in Evidgate before the limit is reached.
         """,
         """
         <p>Hello,</p>
-        <p>The organization {organization_name} has used {used_percent}% of its {metric} quota for the period {period}.</p>
+        <p>The organization {organization_name} has a quota warning: the {metric} quota of the organization or of one of its projects is {used_percent}% used for the period {period}.</p>
         <p>Review usage in Evidgate before the limit is reached.</p>
         """);
 }
