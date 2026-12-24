@@ -1,0 +1,139 @@
+@if (ownsPageHeading) {
+  <app-page-header [title]="copy.title" [description]="copy.description" />
+} @else {
+  <app-section-header [title]="copy.title" [description]="copy.description" />
+}
+
+@if (announced(); as action) {
+  <app-inline-feedback
+    [tone]="'success'"
+    [title]="action === 'approve' ? copy.approved : copy.revoked"
+    data-support-done
+  />
+}
+@if (store.loadError() && store.hasPage()) {
+  <app-inline-feedback
+    [tone]="'warning'"
+    [title]="copy.stale"
+    [actionLabel]="copy.reload"
+    (action)="store.reload()"
+    data-support-refresh-failed
+  />
+}
+@if (canDecide() && decidable()) {
+  <app-desktop-required-notice />
+}
+
+<div #list tabindex="-1" class="min-w-0 outline-none">
+  @if (ownsPageHeading) {
+    <h2 class="sr-only" i18n="@@settings.support.requests">Access requests</h2>
+  }
+  <app-request-state
+    [status]="store.hasPage() ? 'ready' : store.phase()"
+    [loadingLabel]="copy.loading"
+    [error]="store.loadError()"
+    [empty]="store.hasPage() && store.rows().length === 0"
+    [emptyTitle]="copy.empty"
+    [emptyDescription]="copy.emptyDescription"
+    [retryEligible]="retryReady.value() === true"
+    (retry)="store.reload()"
+  >
+    <ul class="m-0 grid min-w-0 list-none gap-4 p-0" [attr.aria-busy]="store.phase() === 'loading'">
+      @for (grant of store.rows(); track grant.id) {
+        <li class="min-w-0">
+          <article
+            hlmCard
+            tabindex="-1"
+            class="min-w-0 gap-4 rounded-xl p-(--eg-space-5) md:p-(--eg-space-6)"
+            [attr.data-support-grant]="grant.id"
+            [attr.data-support-state]="grant.state"
+            [attr.aria-labelledby]="'support-grant-' + grant.id"
+          >
+            <header class="flex min-w-0 flex-wrap items-center justify-between gap-3">
+              <h3 class="m-0 text-base font-semibold" [id]="'support-grant-' + grant.id">
+                <span i18n="@@settings.support.request-from">Request from</span>&ngsp;
+                <app-absolute-time [value]="grant.created_at" />
+              </h3>
+              <app-status-pill
+                [tone]="states[grant.state].tone"
+                [label]="states[grant.state].label"
+              />
+            </header>
+            <app-support-grant-facts [grant]="grant" />
+            @if (allowsAction(grant, 'revoke')) {
+              <footer class="flex min-w-0 flex-wrap items-center justify-end gap-3">
+                @if (!canDecide()) {
+                  <p
+                    class="m-0 mr-auto text-sm text-muted-foreground"
+                    data-support-permission-reason
+                    [id]="'support-reason-' + grant.id"
+                    i18n="@@settings.support.needs-permission"
+                  >
+                    Approving or revoking needs the support approval permission (support:approve).
+                  </p>
+                }
+                <ng-container *appDesktopMutation>
+                  <button
+                    #revoke
+                    hlmBtn
+                    type="button"
+                    [variant]="'outline'"
+                    data-support-revoke
+                    [disabled]="!canDecide() || store.busy()"
+                    [attr.aria-describedby]="
+                      (canDecide() ? '' : 'support-reason-' + grant.id + ' ') +
+                      'support-grant-' +
+                      grant.id
+                    "
+                    (click)="dialog.open(grant.id, 'revoke', revoke)"
+                    i18n="@@settings.support.revoke"
+                  >
+                    Revoke
+                  </button>
+                  @if (allowsAction(grant, 'approve')) {
+                    <button
+                      #approve
+                      hlmBtn
+                      type="button"
+                      data-support-approve
+                      [disabled]="!canDecide() || store.busy()"
+                      [attr.aria-describedby]="
+                        (canDecide() ? '' : 'support-reason-' + grant.id + ' ') +
+                        'support-grant-' +
+                        grant.id
+                      "
+                      (click)="dialog.open(grant.id, 'approve', approve)"
+                      i18n="@@settings.support.approve"
+                    >
+                      Approve
+                    </button>
+                  }
+                </ng-container>
+              </footer>
+            }
+          </article>
+        </li>
+      }
+    </ul>
+  </app-request-state>
+</div>
+
+@if (store.hasPage() && (store.rows().length > 0 || store.pageIndex() > 0)) {
+  <app-data-table-pager
+    [page]="store.pageIndex() + 1"
+    [pageSize]="store.pageSize()"
+    [count]="store.rows().length"
+    [hasNext]="store.nextCursor() !== null"
+    [busy]="store.phase() === 'loading'"
+    [recovering]="store.phase() === 'error'"
+    (previous)="store.previous()"
+    (next)="store.next()"
+    (pageSizeChange)="store.setPageSize($event)"
+  />
+}
+
+<app-support-grant-dialog
+  #dialog
+  (completed)="announced.set($event)"
+  (closed)="restoreFocus($event)"
+/>

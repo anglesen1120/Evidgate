@@ -37,7 +37,7 @@ function reviewMount(
   };
 }
 
-/** The review-only routes of screens 26, 34, 35, 36, 38, 46 and 47. */
+/** The review-only routes of screens 26, 34, 35, 38, 46 and 47. */
 export function setupScriptsReviewRoutes(): Routes {
   /* eslint-disable evidgate/no-feature-cross-import -- review-only file replacement, absent from the production core graph. */
   return [
@@ -54,11 +54,6 @@ export function setupScriptsReviewRoutes(): Routes {
     reviewMount('dev/webhooks', null, () =>
       import('../../features/settings/review-webhooks/webhooks-review.routes').then(
         (m) => m.webhooksReviewRoutes,
-      ),
-    ),
-    reviewMount('dev/support-access', null, () =>
-      import('../../features/settings/review-support-access/support-access-review.routes').then(
-        (m) => m.supportAccessReviewRoutes,
       ),
     ),
     reviewMount('dev/deploy-targets', null, () =>

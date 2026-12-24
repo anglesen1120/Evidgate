@@ -77,7 +77,13 @@ public sealed class OperatorHttpGrantGuardTests(DatabaseFixture fixture)
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        declared.ShouldBe(["GET /internal/operator/orgs/{o:guid}/projects project:read organization"]);
+        // The billing routes name no object: the database checks the grant for the organization in the call.
+        declared.ShouldBe(
+        [
+            "GET /internal/operator/orgs/{o:guid}/plan-assignment billing:write ",
+            "GET /internal/operator/orgs/{o:guid}/projects project:read organization",
+            "PUT /internal/operator/orgs/{o:guid}/plan-assignment billing:write ",
+        ]);
     }
 
     [Fact]

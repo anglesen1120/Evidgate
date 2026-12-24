@@ -30,6 +30,8 @@ import { SecurityEventsPage } from '../../features/settings/security/security-ev
 import { routes as catalogRoutes } from '../../features/catalog/catalog.routes';
 // eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the real review-only authoring page.
 import { AuthoringPage } from '../../features/authoring/authoring.page';
+// eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the review-only route loads the real support access page.
+import { SupportAccessPage } from '../../features/settings/support-access/support-access.page';
 import { ShellComponent } from '../../shell/layout/shell.component';
 import { authGuard, orgScopeGuard, projectScopeGuard } from '../guards';
 import { devRoutes } from './dev-routes.fixtures';
@@ -90,6 +92,19 @@ describe('dev routes (review only)', () => {
     const load = org?.loadComponent;
     if (!load) throw new Error('No Security events review route');
     expect(await load()).toBe(SecurityEventsPage);
+  });
+
+  it('mounts the real Support access page behind the support read gate, review-only', async () => {
+    const route = devRoutes().find((entry) => entry.path === 'dev/settings-support-access');
+    expect(route?.component).toBe(ShellComponent);
+    const org = route?.children?.[0];
+    expect(org?.path).toBe('orgs/:orgId');
+    expect(org?.canMatch?.slice(0, 2)).toEqual([authGuard, orgScopeGuard]);
+    expect(org?.canMatch).toHaveLength(4);
+    expect(org?.data?.['pageHeadingLevel']).toBe(1);
+    const load = org?.loadComponent;
+    if (!load) throw new Error('No Support access review route');
+    expect(await load()).toBe(SupportAccessPage);
   });
 
   it('mounts the real Policy page under the normal authenticated org shell, review-only', async () => {

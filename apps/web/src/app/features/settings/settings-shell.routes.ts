@@ -28,6 +28,7 @@ import { SecurityEventsPage } from './security/security-events.page';
 import { SettingsNoTabsPage } from './settings-no-tabs.page';
 import { SettingsShellPage } from './settings-shell.page';
 import { SettingsTabPlaceholderPage } from './settings-tab-placeholder.page';
+import { SupportAccessPage } from './support-access/support-access.page';
 import { settingsIndexGuard } from './settings-index.guard';
 import { settingsTabGuard } from './settings-tab.guard';
 import { SETTINGS_TABS, type SettingsTabId } from './settings-tabs';
@@ -40,6 +41,7 @@ const TAB_BODIES: Readonly<Partial<Record<SettingsTabId, Type<unknown>>>> = {
   policy: PolicyPage,
   'quota-retention': QuotaPanelComponent,
   'security-events': SecurityEventsPage,
+  'support-access': SupportAccessPage,
 };
 
 /** One child route per tab, in strip order (the id reaches the body through `data.settingsTabId`). */

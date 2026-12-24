@@ -33,6 +33,18 @@ describe('settings retention-write permissions specimen', () => {
     expect(entry?.name).toBe(`permissions-list-${SETTINGS_RETENTION_WRITE_VARIANT}`);
   });
 
+  it('adds the support grants a review session needs, approval only in the approve variant', () => {
+    const codes = (variant: string): readonly string[] =>
+      (
+        findSettingsRetentionWriteFixture(variant)?.document.body as
+          { items: readonly PermissionView[] } | undefined
+      )?.items
+        .map((row) => row.code)
+        .filter((code) => code.startsWith('support:')) ?? [];
+    expect(codes('settings-support-access-read')).toEqual(['support:read']);
+    expect(codes('settings-support-access-approve')).toEqual(['support:approve', 'support:read']);
+  });
+
   it('answers every other toggle with nothing, so the corpus answers as before', () => {
     expect(findSettingsRetentionWriteFixture('settings-admin')).toBeUndefined();
     expect(findSettingsRetentionWriteFixture('settings-admin-usage')).toBeUndefined();

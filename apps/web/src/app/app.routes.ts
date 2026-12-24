@@ -95,6 +95,8 @@ const ENTRY_ROUTES: Readonly<Record<string, () => Promise<Routes>>> = {
   settings: () => import('./features/settings/settings-shell.routes').then((m) => m.routes),
   members: () => import('./features/settings/members/members.routes').then((m) => m.routes),
   audit: () => import('./features/settings/audit/audit.routes').then((m) => m.routes),
+  support: () =>
+    import('./features/settings/support-access/support-access.routes').then((m) => m.routes),
   'ai-settings': () =>
     import('./features/authoring/ai-settings/ai-settings.routes').then((m) => m.routes),
   'pending-changes': () =>

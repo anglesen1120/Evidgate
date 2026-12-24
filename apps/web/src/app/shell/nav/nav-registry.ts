@@ -437,6 +437,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
   {
     id: 'support',
     screenId: '36',
+    settingsTabId: 'support-access',
     parentId: 'settings',
     group: 'administration',
     settingsGroup: 'access',

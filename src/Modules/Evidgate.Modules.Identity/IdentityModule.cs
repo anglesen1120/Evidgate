@@ -125,6 +125,7 @@ internal static class IdentityModule
         // member roles and pending invites (IIdentityDirectory) and the membership
         // lookup (IMembership). Stateless services over the ambient ITenantDb, whose
         // answers RLS scopes to the caller's tenant, so a singleton is safe.
+        services.TryAddSingleton<ITenantAdminMailRecipients, TenantAdminMailRecipients>();
         services.TryAddSingleton<MembershipDirectory>();
         services.TryAddSingleton<IIdentityDirectory>(
             provider => provider.GetRequiredService<MembershipDirectory>());
@@ -173,6 +174,7 @@ internal static class IdentityModule
         // Platform staff sign-in: its own client, cookie, session rows and database role. Not an
         // ICallerAuthenticator, so a staff session never answers for a tenant route.
         services.AddOperatorSignIn(configuration);
+        services.AddTaskHandler<SupportGrantNotifyPayload, SupportGrantNotifyTaskHandler>();
 
         // 02.3.2-T2.1 (§7): the daily session sweeper — the `expired_at` stamp for reporting and the 30-day hard
         // delete of rows past their last deadline, both inside the owner-owned definers of 0048 that the store
