@@ -2758,7 +2758,7 @@ export type ArtifactMetadataView = {
 };
 
 /**
- * The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned once and never logged or audited.
+ * The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is never rendered inline.
  */
 export type DownloadUrlResponse = {
     artifact_id: string;

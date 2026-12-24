@@ -3435,7 +3435,8 @@ paths:
         caller: pending, flagged, unknown, rejected, expired and foreign states give no bytes and no URL. An unknown id, another tenant's id, or an id of a project
         other than the one the request is narrowed to is the one `404 artifact_not_found`; a member's request carries
         no project, so a member of the org reads every project of it. A read that records an audit row, so no
-        `Idempotency-Key`.
+        `Idempotency-Key`. The issued link always downloads: the store answers it `Content-Disposition: attachment`,
+        fixed and part of the signature, so the bytes are never rendered.
       x-permission: artifact:read
       x-version: v1
       parameters:
@@ -19537,7 +19538,8 @@ components:
       type: object
       description: >-
         The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned
-        once and never logged or audited.
+        once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is
+        never rendered inline.
       additionalProperties: false
       required: [artifact_id, download_url, expires_at]
       properties:
