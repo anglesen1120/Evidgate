@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -190,6 +190,162 @@ describe('runChild', () => {
       expect(result.stoppedBy).toBe('shard_timeout');
       expect(await readFile(cleanup, 'utf8')).toBe('cleaned');
     } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('RunChild_TimeoutStop_WaitsForMarkerBeforeSigintAndArmsGraceAfter', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'evidgate-child-'));
+    const marker = join(root, 'stopped-by');
+    const seen = join(root, 'seen');
+    try {
+      const output: string[] = [];
+      const script = `
+        const { existsSync, writeFileSync } = require('node:fs');
+        process.on('SIGINT', () => {
+          writeFileSync(${JSON.stringify(seen)}, existsSync(${JSON.stringify(marker)}) ? 'present' : 'missing');
+          process.exit(0);
+        });
+        process.stdout.write('ready\\n');
+        setInterval(() => {}, 1000);
+      `;
+      let stop: ((reason: GuardStopReason) => void) | undefined;
+      const running = runChild({
+        ...options(script, output),
+        env: { ...process.env },
+        graceMs: 200,
+        beforeTimeoutStop: async () => {
+          await new Promise<void>((resolve) => setTimeout(resolve, 300));
+          await writeFile(marker, 'shard_timeout\n');
+        },
+        guard: (stopGuard) => {
+          stop = stopGuard;
+          return () => undefined;
+        },
+      });
+      await vi.waitFor(() => expect(output.join('')).toContain('ready'));
+
+      stop?.('shard_timeout');
+      const result = await running;
+
+      expect(result.stoppedBy).toBe('shard_timeout');
+      expect(result.code).toBe(0);
+      expect(await readFile(seen, 'utf8')).toBe('present');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('RunChild_TimeoutStop_RejectingHookStillStopsTheChild', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'evidgate-child-'));
+    const seen = join(root, 'seen');
+    try {
+      const output: string[] = [];
+      const script = `
+        const { writeFileSync } = require('node:fs');
+        process.on('SIGINT', () => {
+          writeFileSync(${JSON.stringify(seen)}, 'int');
+          process.exit(0);
+        });
+        process.stdout.write('ready\\n');
+        setInterval(() => {}, 1000);
+      `;
+      let stop: ((reason: GuardStopReason) => void) | undefined;
+      const running = runChild({
+        ...options(script, output),
+        env: { ...process.env },
+        graceMs: 500,
+        beforeTimeoutStop: () => Promise.reject(new Error('marker write failed')),
+        guard: (stopGuard) => {
+          stop = stopGuard;
+          return () => undefined;
+        },
+      });
+      await vi.waitFor(() => expect(output.join('')).toContain('ready'));
+
+      stop?.('shard_timeout');
+      const result = await running;
+
+      expect(result.stoppedBy).toBe('shard_timeout');
+      expect(result.code).toBe(0);
+      expect(await readFile(seen, 'utf8')).toBe('int');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('RunChild_UserSignalWhileReapingGrace_SigkillsTheGroupAtOnce', async () => {
+    if (process.platform === 'win32') return;
+    const root = await mkdtemp(join(tmpdir(), 'evidgate-child-'));
+    const ready = join(root, 'ready');
+    const pidsFile = join(root, 'pids');
+    let pids: number[] = [];
+    let running: ReturnType<typeof runChild> | undefined;
+    const others = process.listeners('SIGINT');
+    process.removeAllListeners('SIGINT');
+    try {
+      const output: string[] = [];
+      const grandchild = `
+        const { writeFileSync } = require('node:fs');
+        process.on('SIGINT', () => {});
+        writeFileSync(${JSON.stringify(ready)}, 'ready');
+        setInterval(() => {}, 1000);
+      `;
+      const script = `
+        const { writeFileSync } = require('node:fs');
+        const { spawn } = require('node:child_process');
+        const other = spawn(process.execPath, ['-e', ${JSON.stringify(grandchild)}], {
+          stdio: 'ignore',
+        });
+        writeFileSync(${JSON.stringify(pidsFile)}, process.pid + ' ' + other.pid);
+        process.on('SIGINT', () => process.exit(0));
+        process.stdout.write('ready\\n');
+        setInterval(() => {}, 1000);
+      `;
+      let stop: ((reason: GuardStopReason) => void) | undefined;
+      running = runChild({
+        ...options(script, output),
+        env: { ...process.env },
+        graceMs: 3000,
+        guard: (stopGuard) => {
+          stop = stopGuard;
+          return () => undefined;
+        },
+      });
+      await vi.waitFor(async () => {
+        expect(output.join('')).toContain('ready');
+        expect(await readFile(ready, 'utf8').catch(() => '')).toBe('ready');
+        expect((await readFile(pidsFile, 'utf8').catch(() => '')).split(' ')).toHaveLength(2);
+      });
+      pids = (await readFile(pidsFile, 'utf8')).split(' ').map(Number);
+      const [wrapperPid, grandchildPid] = pids as [number, number];
+
+      stop?.('shard_timeout');
+      await vi.waitFor(() => expect(processAlive(wrapperPid)).toBe(false), { timeout: 2000 });
+      // Let the direct child's exit event reach runChild; the grandchild is still reaping.
+      await new Promise<void>((resolve) => setTimeout(resolve, 100));
+      expect(processAlive(grandchildPid)).toBe(true);
+
+      const at = Date.now();
+      process.emit('SIGINT', 'SIGINT');
+      const result = await running;
+      const elapsed = Date.now() - at;
+
+      expect(result.stoppedBy).toBe('shard_timeout');
+      expect(result.interrupted).toBe(true);
+      expect(elapsed).toBeLessThan(1000);
+      await vi.waitFor(() => expect(processAlive(grandchildPid)).toBe(false), { timeout: 1000 });
+    } finally {
+      if (pids[0] !== undefined) {
+        try {
+          process.kill(-pids[0], 'SIGKILL');
+        } catch {
+          // The group is already gone.
+        }
+      }
+      await running?.catch(() => undefined);
+      process.removeAllListeners('SIGINT');
+      for (const listener of others) process.on('SIGINT', listener);
       await rm(root, { recursive: true, force: true });
     }
   });

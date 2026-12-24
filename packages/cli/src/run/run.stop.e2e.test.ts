@@ -50,6 +50,36 @@ async function beforeTestsProject(): Promise<Project> {
   });
 }
 
+async function queuedAfterHangingProject(): Promise<Project> {
+  const helper = [
+    "const { existsSync, writeFileSync } = require('node:fs');",
+    "const { join } = require('node:path');",
+    "process.on('SIGINT', () => {",
+    "  const marker = join(process.env.EVIDGATE_SPOOL_DIR || '', process.env.EVIDGATE_RUN_ID || '', 'shard-1', 'stopped-by');",
+    "  writeFileSync('observed', existsSync(marker) ? 'present' : 'missing');",
+    '  process.exit(0);',
+    '});',
+    "writeFileSync('helper-ready', 'up');",
+    'setInterval(() => {}, 1000);',
+  ].join('\n');
+  return createProject({
+    'playwright.config.mjs': `export default { testDir: './e2e', workers: 1, reporter: 'line' };`,
+    'e2e/a.spec.mjs': spec(
+      testBlock(
+        1,
+        'hangs',
+        `const { existsSync, writeFileSync } = await import('node:fs');
+         const { spawn } = await import('node:child_process');
+         const other = spawn(process.execPath, ['-e', ${JSON.stringify(helper)}], { stdio: 'ignore' });
+         while (!existsSync('helper-ready')) await new Promise((resolve) => setTimeout(resolve, 10));
+         writeFileSync('pids', process.pid + ' ' + other.pid);
+         await new Promise(() => {});`,
+      ),
+      testBlock(2, 'queued', 'expect(1).toBe(1);'),
+    ),
+  });
+}
+
 async function partialProject(): Promise<Project> {
   return createProject({
     'playwright.config.mjs': `export default { testDir: './e2e', workers: 1, reporter: 'line' };`,
@@ -231,6 +261,38 @@ describe('run stop reasons', { timeout: 60_000 }, () => {
     expect(server.runs[0]?.finalizeBodies).toEqual([
       expect.objectContaining({ stopped_by: 'shard_timeout' }),
     ]);
+  });
+
+  it('Run_TimeoutWithQueuedTest_SuppressesInterruptedResultsAndExitsFive', async () => {
+    server = await startFakeServer(2);
+    project = await queuedAfterHangingProject();
+    const schedule = new FakeSchedule();
+    const out = capture();
+
+    const running = startRun(['--shard-max-duration', '60'], schedule, out);
+    const pids = await waitPids();
+    expect(pids).toHaveLength(2);
+    await schedule.advance(60_000);
+    const code = await running;
+
+    expect(code).toBe(5);
+    expect(out.stderr.join('')).toContain(
+      'the shard ran past its time limit; recorded results were sent',
+    );
+    await vi.waitFor(() => expect(pids.filter(processAlive)).toEqual([]));
+    await vi.waitFor(async () => {
+      expect(await readFile(join(project.root, 'observed'), 'utf8').catch(() => '')).not.toBe('');
+    });
+    expect(await readFile(join(project.root, 'observed'), 'utf8')).toBe('present');
+    expect(server.runs).toHaveLength(1);
+    expect(server.runs[0]?.finalizeBodies).toEqual([
+      expect.objectContaining({ stopped_by: 'shard_timeout' }),
+    ]);
+    const delivered = server.runs[0]?.events ?? [];
+    // Playwright 1.66 emits nothing for the queued test; the hanging one keeps test.started.
+    expect(delivered.some((event) => event.type === 'test.started')).toBe(true);
+    const finished = delivered.filter((event) => event.type === 'test.finished');
+    expect(finished, JSON.stringify(delivered)).toEqual([]);
   });
 
   it('Run_ShardTimeout_WritesMarkerDeliversStoppedByAndExitsFive', async () => {

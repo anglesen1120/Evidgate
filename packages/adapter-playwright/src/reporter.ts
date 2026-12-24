@@ -13,6 +13,9 @@
 // deadline — and held batches are appended in test-end order before the end markers.
 // Sequence numbers are assigned at append time, never at draft time, so they stay contiguous
 // in either shape.
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
 import type {
   FullConfig,
   FullResult,
@@ -47,6 +50,7 @@ import { resolveProducerIdentity } from './reporterProducer.js';
 import { ReporterWarnings, type ReporterWarning } from './reporterWarnings.js';
 import { loadSidecarIndex, type SidecarFs } from './sidecar.js';
 import { SpoolWriter, type SpoolWriterOptions } from './spool.js';
+import { STOPPED_BY_FILE } from './spoolConfig.js';
 import { attemptOf, mapStatus } from './status.js';
 
 export { MAX_WARNING_ENVELOPES } from './reporterOptions.js';
@@ -230,6 +234,9 @@ export class EvidgateReporter implements Reporter {
     this.guard(() => {
       const writer = this.activeWriter();
       if (writer === undefined) return;
+      // A shard stopped by its time limit ends the interrupted attempt with the marker on
+      // disk: record nothing so the server sees a missing result instead of a failure.
+      if (result.status === 'interrupted' && this.stoppedByMarkerExists()) return;
       const identity = this.identity.identityOf(test);
       this.identity.note(test, identity);
       const mapping = mapStatus({
@@ -309,6 +316,15 @@ export class EvidgateReporter implements Reporter {
   private appendAttempt(writer: SpoolWriter, attempt: AttemptDraft): void {
     this.attempts.append(writer, attempt);
     this.emitSpoolNotices();
+  }
+
+  /** Whether the CLI's shard-timeout marker sits beside this producer's spool. */
+  private stoppedByMarkerExists(): boolean {
+    const producerId = this.producerId;
+    if (producerId === undefined) return false;
+    return existsSync(
+      join(this.settings.spoolDir, this.settings.runId, producerId, STOPPED_BY_FILE),
+    );
   }
 
   /** The writer to emit into, or undefined when this reporter emits nothing. */

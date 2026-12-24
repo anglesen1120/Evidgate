@@ -70,9 +70,7 @@
     "shard_plan": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "shards"
-      ],
+      "required": ["shards"],
       "properties": {
         "shard_max_duration": {
           "type": "integer",

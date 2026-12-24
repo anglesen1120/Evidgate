@@ -1978,12 +1978,16 @@ covered, and `origin` and the hashes remain the caller's statement.
 - The same guard as `runs exec` (§15.5) runs for the whole Playwright process. A
   literal `run_state: canceled` stops the tests (SIGINT, then SIGKILL after 30 s),
   closes the upload broker, sends nothing more, deletes the pointer and exits `4`.
-  When the configured `shard_max_duration` elapses first, the tests are stopped,
-  `stopped-by` (`shard_timeout`) is written to the `shard-1` producer directory,
-  the recorded results are still sent and finalized with `stopped_by: shard_timeout`,
-  stderr says `evidgate: the shard ran past its time limit; recorded results were sent`,
-  and the command exits `5`. Without `--shard-max-duration` only the cancel poll
-  runs and no time limit applies.
+  When the configured `shard_max_duration` elapses first, `stopped-by`
+  (`shard_timeout`) is written to the `shard-1` producer directory before the stop
+  signal (a failed write warns on stderr and still stops the shard), then the tests are
+  stopped. With that marker on disk, the reporter appends no `test.finished` for a
+  Playwright `interrupted` attempt, so the stopped attempt is missing rather than a
+  confirmed failure; the recorded results are still sent and finalized with
+  `stopped_by: shard_timeout`, stderr says
+  `evidgate: the shard ran past its time limit; recorded results were sent`, and the
+  command exits `5`. Without `--shard-max-duration` only the cancel poll runs and no
+  time limit applies.
 
 ### 15.4 Output
 
@@ -2044,19 +2048,21 @@ shell: `<command>` is spawned directly with the arguments after `--` as typed.
   answers: after the configured limit the shard is stopped even when the
   server is unreachable.
 - Stopping sends SIGINT to the child's process group on POSIX and, after a
-  30 s grace, SIGKILL to the group; on Windows, `taskkill /F /T /PID`. A child
-  that ignores SIGINT and its grandchildren are gone after the grace; when the
+  30 s grace measured from that signal, SIGKILL to the group; on Windows,
+  `taskkill /F /T /PID`. For a time limit the `stopped-by` marker is written
+  and awaited before SIGINT is sent; a failed write warns and the stop still runs.
+  A child that ignores SIGINT and its grandchildren are gone after the grace; when the
   direct child exits first during a stop, the group keeps the rest of that grace
-  and is killed once it is empty or the grace ends. A child that exits at the
-  same moment is not a timeout: the guard stops only while the child is still
-  running.
+  and is killed once it is empty or the grace ends, or at once with SIGKILL when a
+  further user SIGINT/SIGTERM/SIGHUP arrives. A child that exits at the same moment
+  is not a timeout: the guard stops only while the child is still running.
 - Exit codes: `4` when canceled (stderr: `evidgate: the run was canceled; the
 shard was stopped`); `5` on the time limit, after writing the marker
   `<spool_dir>/<run_id>/shard-<n>/stopped-by` (mode 0600, atomic, content
-  `shard_timeout`; stderr: `evidgate: the shard ran past its time limit and was
-stopped`, a write failure is a warning and still exits `5`); otherwise the
-  child's own exit code unchanged, or `128 + signal` when the child died from a
-  signal. `runs exec` never sends events, uploads or finalizes; the marker is
+  `shard_timeout`, written before the stop signal; stderr: `evidgate: the shard ran past
+its time limit and was stopped`, a write failure is a warning and still exits `5`);
+  otherwise the child's own exit code unchanged, or `128 + signal` when the child died
+  from a signal. `runs exec` never sends events, uploads or finalizes; the marker is
   read by `runs finalize` (§11.7) or `--stopped-by shard_timeout` supplies it.
 
 ## 16. Generate

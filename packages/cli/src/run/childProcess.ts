@@ -30,6 +30,12 @@ export interface ChildRunOptions {
   readonly errorOutput: Io['stderr'];
   /** When set, the child gets an IPC channel and this receives what it sends. */
   readonly onMessage?: (message: unknown, reply: (answer: Record<string, unknown>) => void) => void;
+  /**
+   * Awaited before the time limit sends its stop signal, so the `stopped-by` marker is on
+   * disk first. A rejection is ignored here; the caller reports its own warning and the
+   * stop still runs.
+   */
+  readonly beforeTimeoutStop?: () => Promise<void> | void;
   /** How long the child gets after the polite signal before SIGKILL. */
   readonly graceMs?: number;
   readonly pipeWaitMs?: number;
@@ -200,7 +206,15 @@ function interruptChild(
     killTree(child, 'SIGKILL');
     return;
   }
-  if (!stillRunning(child, state)) return;
+  if (!stillRunning(child, state)) {
+    // The direct child exited during a guard stop, but its group is still within the grace.
+    // A user signal ends that grace at once instead of waiting for the timer.
+    if (posix && state.stoppedBy !== undefined && groupAlive(child)) {
+      state.interrupted = true;
+      killTree(child, 'SIGKILL');
+    }
+    return;
+  }
   state.interrupted = true;
   // On Windows the console already delivered the event to the child.
   if (posix) killTree(child, 'SIGINT');
@@ -227,18 +241,45 @@ function applyGuardStop(
  * have delivered the exit event yet, so the stop waits one setImmediate (the poll phase runs
  * before check) and re-checks whether the child is still running.
  */
+async function stopForTimeout(
+  child: ChildProcess,
+  posix: boolean,
+  state: ChildState,
+  graceMs: number,
+  options: ChildRunOptions,
+): Promise<void> {
+  // One setImmediate lets an exit at the same moment arrive before the timeout is decided.
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  if (state.stoppedBy !== undefined || !stillRunning(child, state)) return;
+  state.stoppedBy = 'shard_timeout';
+  try {
+    const prepared = options.beforeTimeoutStop?.();
+    if (prepared !== undefined) await prepared;
+  } catch {
+    // The hook reports its own warning; a failed marker write must not skip the stop.
+  }
+  // A user signal during the hook already sent SIGINT and armed the grace.
+  if (state.interrupted) return;
+  if (posix) killTree(child, 'SIGINT');
+  else killTree(child, 'SIGKILL');
+  // A child that exited while the hook ran is reaped by its exit handler; a timer armed now
+  // would only keep the CLI open for the whole grace.
+  if (!state.exited) armKill(child, state, graceMs);
+}
+
 function guardStop(
   child: ChildProcess,
   posix: boolean,
   state: ChildState,
   graceMs: number,
   reason: GuardStopReason,
+  options: ChildRunOptions,
 ): void {
   if (reason !== 'shard_timeout') {
     applyGuardStop(child, posix, state, graceMs, reason);
     return;
   }
-  setImmediate(() => applyGuardStop(child, posix, state, graceMs, reason));
+  void stopForTimeout(child, posix, state, graceMs, options);
 }
 
 function startGuard(
@@ -250,7 +291,7 @@ function startGuard(
   if (options.guard === undefined) return;
   const graceMs = options.graceMs ?? stopGraceMs;
   try {
-    const end = options.guard((reason) => guardStop(child, posix, state, graceMs, reason));
+    const end = options.guard((reason) => guardStop(child, posix, state, graceMs, reason, options));
     state.endGuard = end ?? undefined;
   } catch (error) {
     // A guard that cannot start must not leave the child running unobserved.

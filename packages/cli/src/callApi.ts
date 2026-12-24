@@ -28,7 +28,7 @@ export type RetryPolicy = 'replay-safe' | 'pre-processing' | 'none';
 /** The seams a spec injects so retries are deterministic: no real clock, no real sleep. */
 export interface CallApiDeps {
   /** Virtual sleep; a spec advances its own clock here instead of waiting. */
-  readonly sleep?: (milliseconds: number) => Promise<void>;
+  readonly sleep?: (milliseconds: number, signal?: AbortSignal) => Promise<void>;
   /** Uniform sample in `[0, 1)` for full jitter. */
   readonly random?: () => number;
   /** Clock in milliseconds; it drives the one budget and an HTTP-date `Retry-After`. */
@@ -73,7 +73,10 @@ export async function callApi<TResult extends ApiResult>(
 ): Promise<TResult> {
   const now = options.deps?.now ?? Date.now;
   const random = options.deps?.random ?? Math.random;
-  const sleep = options.deps?.sleep ?? ((milliseconds: number) => delay(milliseconds));
+  const sleep =
+    options.deps?.sleep ??
+    ((milliseconds: number, signal?: AbortSignal) =>
+      signal === undefined ? delay(milliseconds) : delay(milliseconds, undefined, { signal }));
   const stop = options.deps?.signal;
   const fallbackRetryAfterMs = Math.max(options.fallbackRetryAfterMs ?? 0, 0);
   const attempts = clampAttempts(options.maxAttempts);
@@ -125,7 +128,7 @@ export async function callApi<TResult extends ApiResult>(
 
 /** Waits for a retry, or resolves false as soon as the caller aborts. */
 function sleepUnlessAborted(
-  sleep: (milliseconds: number) => Promise<void>,
+  sleep: (milliseconds: number, signal?: AbortSignal) => Promise<void>,
   milliseconds: number,
   signal: AbortSignal | undefined,
 ): Promise<boolean> {
@@ -141,7 +144,7 @@ function sleepUnlessAborted(
       resolve(true);
     };
     signal.addEventListener('abort', onAbort, { once: true });
-    sleep(milliseconds).then(finish, (error: unknown) => {
+    sleep(milliseconds, signal).then(finish, (error: unknown) => {
       signal.removeEventListener('abort', onAbort);
       reject(error instanceof Error ? error : new Error(String(error)));
     });

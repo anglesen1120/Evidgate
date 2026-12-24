@@ -288,4 +288,33 @@ describe('callApi', () => {
 
     expect(clock.sleeps).toEqual([500]);
   });
+
+  it('the_default_sleep_clears_its_retry_timer_when_the_call_aborts', async () => {
+    const timerCount = (): number =>
+      process.getActiveResourcesInfo().filter((name) => name === 'Timeout').length;
+    const tick = (): Promise<void> =>
+      new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+    const before = timerCount();
+    const controller = new AbortController();
+    const stub = respondWith(envelopeResponse(503, true, { 'retry-after': '60' }), okResponse());
+
+    const pending = callApi(stub.operation, {
+      policy: 'replay-safe',
+      maxAttempts: 2,
+      budgetMs: 120_000,
+      deps: { signal: controller.signal, random: () => 0 },
+    });
+    for (let turn = 0; turn < 100 && timerCount() <= before; turn += 1) await tick();
+    expect(timerCount()).toBeGreaterThan(before);
+
+    controller.abort();
+    const result = await pending;
+    for (let turn = 0; turn < 100 && timerCount() > before; turn += 1) await tick();
+
+    expect(result.response?.status).toBe(503);
+    expect(stub.calls).toHaveLength(1);
+    expect(timerCount()).toBe(before);
+  });
 });

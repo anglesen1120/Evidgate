@@ -74,11 +74,13 @@ mint).
 `<n>s`, `<n>m`, `<n>h`) and emit `shard_plan.shard_max_duration`. While a shard
 runs, the CLI polls the run's decision about every 10 s: a literal
 `run_state: canceled` stops the child and exits **4** (sending nothing), and the
-time limit stops it, writes `<spool_dir>/<run_id>/<producer>/stopped-by`
-(`shard_timeout`, 0600), sends the recorded results and exits **5**. A failed
-poll, `5xx`, `429` or a lost network never stops the run; a `401`/`403` stops
-polling with one stderr line. Stopping sends SIGINT to the process group, then
-SIGKILL after 30 s.
+time limit writes `<spool_dir>/<run_id>/<producer>/stopped-by` (`shard_timeout`, 0600) before it stops the shard, sends the recorded results and exits **5** (a
+failed marker write warns and still stops). With that marker on disk the reporter
+omits a Playwright `interrupted` attempt's `test.finished`, so a stopped attempt
+stays missing instead of becoming a failure. A failed poll, `5xx`, `429` or a lost
+network never stops the run; a `401`/`403` stops polling with one stderr line.
+Stopping sends SIGINT to the process group, then SIGKILL after 30 s; a further
+user signal while only the stopped group's grace remains SIGKILLs it at once.
 
 In CI that runs its own sharded command, wrap it:
 
@@ -93,9 +95,9 @@ arguments or environment values. `--manifest` must be the
 exact manifest file the run was created with (the CLI reads it for the shard and
 the limit; it cannot prove it matches the uploaded manifest). Without a limit
 one stderr line says so. The exit code is the child's, `128 + signal`, or 4/5 on
-a stop. `runs exec` sends and finalizes nothing: use `events send` and
-`runs finalize`; finalize reads the `stopped-by` marker, or pass
-`--stopped-by shard_timeout`.
+a stop; a time limit writes the marker before its SIGINT. `runs exec` sends and
+finalizes nothing: use `events send` and `runs finalize`; finalize reads the
+`stopped-by` marker, or pass `--stopped-by shard_timeout`.
 
 ## Quickstart
 

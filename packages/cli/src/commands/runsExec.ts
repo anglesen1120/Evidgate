@@ -97,6 +97,21 @@ async function runExecChild(
       env: { ...context.env, EVIDGATE_RUN_ID: args.runId },
       output: (text) => io.stdout(text),
       errorOutput: (text) => io.stderr(text),
+      beforeTimeoutStop: async () => {
+        if (limit.spoolDir === undefined) return;
+        try {
+          await writeStoppedBy({
+            spoolDir: limit.spoolDir,
+            runId: args.runId,
+            producerId: `shard-${String(args.shard)}`,
+          });
+        } catch {
+          io.stderr(
+            'evidgate: warning: the shard time limit fired but its marker could not be written; ' +
+              "run 'runs finalize' with --stopped-by shard_timeout\n",
+          );
+        }
+      },
       guard: (stop) => {
         const guard = startShardGuard({
           config,
@@ -116,32 +131,16 @@ async function runExecChild(
   }
 }
 
-async function reportExecStop(
-  args: ExecArgs,
-  limit: ExecLimit,
+function reportExecStop(
   result: ChildRunResult,
   context: CommandContext,
-): Promise<ProcessExitCode | undefined> {
+): ProcessExitCode | undefined {
   const { io } = context;
   if (result.stoppedBy === 'canceled') {
     io.stderr('evidgate: the run was canceled; the shard was stopped\n');
     return ExitCode.Canceled;
   }
   if (result.stoppedBy !== 'shard_timeout') return undefined;
-  if (limit.spoolDir !== undefined) {
-    try {
-      await writeStoppedBy({
-        spoolDir: limit.spoolDir,
-        runId: args.runId,
-        producerId: `shard-${String(args.shard)}`,
-      });
-    } catch {
-      io.stderr(
-        'evidgate: warning: the shard time limit fired but its marker could not be written; ' +
-          "run 'runs finalize' with --stopped-by shard_timeout\n",
-      );
-    }
-  }
   io.stderr('evidgate: the shard ran past its time limit and was stopped\n');
   return ExitCode.ShardTimeout;
 }
@@ -166,6 +165,6 @@ export const runsExecCommand: CommandDefinition = {
     const args = parseExecArgs(context);
     const limit = await resolveExecLimit(args, context);
     const result = await runExecChild(args, limit, context);
-    return (await reportExecStop(args, limit, result, context)) ?? childStatus(result);
+    return reportExecStop(result, context) ?? childStatus(result);
   },
 };

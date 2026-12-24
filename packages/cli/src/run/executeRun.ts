@@ -69,6 +69,15 @@ async function spawnTests(job: RunJob, opened: OpenedRun, shim: string): Promise
     output: (text) => (config.json ? io.stderr(text) : io.stdout(text)),
     errorOutput: (text) => io.stderr(text),
     onMessage: broker.handle,
+    beforeTimeoutStop: async () => {
+      try {
+        await writeStoppedBy({ spoolDir: job.spoolDir, runId, producerId: localProducerId });
+      } catch {
+        io.stderr(
+          'evidgate: warning: the shard time limit fired but its marker could not be written\n',
+        );
+      }
+    },
     guard: (stop) => {
       const guard = startShardGuard({
         config,
@@ -177,20 +186,9 @@ export async function executeRun(job: RunJob, opened: OpenedRun): Promise<Execut
       return { stoppedBy: 'canceled' };
     }
     if (result.stoppedBy === 'shard_timeout') {
-      // Persisted first so a resumed delivery still names the reason; the marker goes with
-      // the spool purge after finalize. Run notes alone (global setup or web server, before
-      // any test) cannot be finalized, so keepRecorded then purges them and keeps the marker.
-      try {
-        await writeStoppedBy({
-          spoolDir: job.spoolDir,
-          runId,
-          producerId: localProducerId,
-        });
-      } catch {
-        io.stderr(
-          'evidgate: warning: the shard time limit fired but its marker could not be written\n',
-        );
-      }
+      // The marker was written before the stop signal; run notes alone (global setup or web
+      // server, before any test) cannot be finalized, so keepRecorded purges them and keeps
+      // the marker.
       await keepRecorded(job, runId);
       return { stoppedBy: 'shard_timeout' };
     }

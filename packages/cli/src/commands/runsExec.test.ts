@@ -201,13 +201,21 @@ describe('runs exec', () => {
     const dir = await root();
     const spool = join(dir, 'spool');
     const ready = join(dir, 'ready');
+    const seen = join(dir, 'seen');
     const manifest = await manifestWithLimit();
     const schedule = new FakeSchedule();
     const stub = decisionFetch(() => 'pending');
     const out = capture();
+    const marker = join(spool, runId, producerId, 'stopped-by');
     const child = [
       '-e',
-      `require('node:fs').writeFileSync(${JSON.stringify(ready)}, 'up'); setInterval(() => {}, 1000)`,
+      `const { existsSync, writeFileSync } = require('node:fs');
+       process.on('SIGINT', () => {
+         writeFileSync(${JSON.stringify(seen)}, existsSync(${JSON.stringify(marker)}) ? 'present' : 'missing');
+         process.exit(0);
+       });
+       writeFileSync(${JSON.stringify(ready)}, 'up');
+       setInterval(() => {}, 1000)`,
     ];
 
     const running = main(
@@ -243,8 +251,8 @@ describe('runs exec', () => {
 
     expect(code).toBe(5);
     expect(out.stderr.join('')).toContain('the shard ran past its time limit');
+    expect(await readFile(seen, 'utf8')).toBe('present');
     const markerDir = join(spool, runId, producerId);
-    const marker = join(markerDir, 'stopped-by');
     expect(await readFile(marker, 'utf8')).toBe('shard_timeout\n');
     if (process.platform !== 'win32') {
       expect((await stat(marker)).mode & 0o777).toBe(0o600);
