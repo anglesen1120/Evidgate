@@ -1,0 +1,142 @@
+<section hlmCard aria-labelledby="assignment-title">
+  <div hlmCardHeader class="border-b border-border">
+    <h2 hlmCardTitle id="assignment-title" class="wrap-anywhere">{{ heading() }}</h2>
+  </div>
+  <div hlmCardContent class="grid gap-(--eg-space-5)">
+    @if (store.ended()) {
+      <ops-banner [tone]="'warning'" [heading]="endedHeading" [takesFocus]="true">
+        <p class="m-0">{{ endedBody() }}</p>
+      </ops-banner>
+    }
+
+    @let grants = store.grants();
+    @switch (grants.status) {
+      @case ('loading') {
+        <p
+          class="m-0 text-sm text-muted-foreground"
+          role="status"
+          i18n="@@console.plans.grants-loading"
+        >
+          Reading your support grants…
+        </p>
+      }
+      @case ('failed') {
+        <ops-load-failure
+          [error]="grants.error"
+          [context]="grantsContext"
+          (retry)="store.loadGrants()"
+          (back)="backToSettings()"
+        />
+      }
+      @case ('ready') {
+        @if (store.live().length === 0) {
+          <ops-banner [tone]="'info'" [announce]="'status'" [heading]="noGrantHeading">
+            @if (store.ended()) {
+              <p class="m-0" i18n="@@console.plans.no-other-grant">
+                You have no other approved support grant with billing:write.
+              </p>
+            } @else {
+              <p class="m-0" i18n="@@console.plans.no-grant-body">
+                You have no approved support grant with billing:write. No organization data was
+                read.
+              </p>
+            }
+            <p class="m-0" i18n="@@console.plans.no-grant-how">
+              Request a grant through the operator API; a tenant administrator approves it.
+            </p>
+            <button
+              type="button"
+              hlmBtn
+              [variant]="'outline'"
+              (click)="store.loadGrants()"
+              i18n="@@console.plans.check-again"
+            >
+              Check again
+            </button>
+          </ops-banner>
+        } @else {
+          <div class="grid gap-(--eg-space-3)">
+            <label hlmLabel [for]="orgChoiceId" i18n="@@console.plans.org">Organization</label>
+            <hlm-select
+              [value]="store.orgId()"
+              [itemToString]="orgText"
+              [disabled]="store.busy()"
+              (valueChange)="select($event)"
+            >
+              <hlm-select-trigger
+                class="w-full max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+                [buttonId]="orgChoiceId"
+                [aria-describedby]="'assignment-org-hint'"
+              >
+                <hlm-select-value [placeholder]="orgPlaceholder" />
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal [aria-label]="orgListLabel">
+                @for (orgId of orgIds(); track orgId) {
+                  <hlm-select-item [value]="orgId">{{ orgText(orgId) }}</hlm-select-item>
+                }
+              </hlm-select-content>
+            </hlm-select>
+            <p
+              class="m-0 text-xs text-muted-foreground"
+              id="assignment-org-hint"
+              i18n="@@console.plans.org-hint"
+            >
+              Only organizations with an approved support grant are listed. Each read is recorded,
+              and the organization sees it.
+            </p>
+          </div>
+
+          @if (store.orgId() === null) {
+            <p class="m-0 text-sm" i18n="@@console.plans.nothing-read">
+              No organization data was read yet.
+            </p>
+          } @else {
+            <p class="m-0 text-xs">
+              <span i18n="@@console.plans.org-id">Organization id</span>
+              <code class="ms-(--eg-space-2) wrap-anywhere">{{ shownId() }}</code>
+            </p>
+            @if (store.assignment()) {
+              <ops-assignment-change />
+            } @else if (store.readError(); as error) {
+              @if (error.kind === 'forbidden') {
+                <ops-banner [tone]="'destructive'" [heading]="readContext" [takesFocus]="true">
+                  <p class="m-0" i18n="@@console.plans.read-forbidden">
+                    This operator account may not read this organization's plan. Nothing was
+                    changed. The plan catalog is not affected.
+                  </p>
+                  @if (readRequestId(); as id) {
+                    <p class="m-0 text-xs">
+                      <span i18n="@@console.revision.request">Request id</span>
+                      <code class="ms-(--eg-space-2)">{{ id }}</code>
+                    </p>
+                  }
+                </ops-banner>
+              } @else {
+                <ops-load-failure
+                  [error]="error"
+                  [context]="readContext"
+                  (retry)="store.reread()"
+                  (back)="backToSettings()"
+                />
+              }
+            } @else if (store.reauth()) {
+              <p class="m-0 text-sm" i18n="@@console.plans.read-needs-sign-in">
+                Nothing was read: a recent sign-in is needed.
+              </p>
+            } @else {
+              <p
+                class="m-0 text-sm text-muted-foreground"
+                role="status"
+                i18n="@@console.plans.assignment-loading"
+              >
+                Reading the assignment…
+              </p>
+            }
+          }
+        }
+      }
+    }
+  </div>
+</section>
+
+<ops-reauth-dialog [open]="store.reauth()" [kind]="'command'" (closed)="closeReauth()" />

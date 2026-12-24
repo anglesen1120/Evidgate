@@ -1298,6 +1298,438 @@
         <source>The message was not sent. The server gave a reason this screen does not know.</source>
         <target state="translated">Thư không được gửi. Máy chủ đưa ra lý do mà màn hình này chưa biết.</target>
       </trans-unit>
+      <trans-unit id="console.plans.title" datatype="html">
+        <source>Plans and quotas</source>
+        <target state="translated">Gói và hạn mức</target>
+      </trans-unit>
+      <trans-unit id="console.plans.description" datatype="html">
+        <source>Plans are platform-wide. Assigning one to an organization needs an approved support grant with billing:write.</source>
+        <target state="translated">Gói áp dụng cho toàn nền tảng. Muốn gán gói cho một tổ chức cần có quyền hỗ trợ billing:write đã được phê duyệt.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.catalog-title" datatype="html">
+        <source>Plan catalog</source>
+        <target state="translated">Danh mục gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.catalog-empty" datatype="html">
+        <source>No plan has been published.</source>
+        <target state="translated">Chưa có gói nào được công bố.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.catalog-caption" datatype="html">
+        <source> Plans with the limits of their newest revision </source>
+        <target state="translated">Các gói kèm giới hạn của bản sửa đổi mới nhất</target>
+      </trans-unit>
+      <trans-unit id="console.plans.column-plan" datatype="html">
+        <source>Plan</source>
+        <target state="translated">Gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.column-revision" datatype="html">
+        <source>Revision</source>
+        <target state="translated">Bản sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.plans.column-results" datatype="html">
+        <source>Results per month</source>
+        <target state="translated">Kết quả mỗi tháng</target>
+      </trans-unit>
+      <trans-unit id="console.plans.column-ai-credit" datatype="html">
+        <source>AI credit per month (micro-units)</source>
+        <target state="translated">Tín dụng AI mỗi tháng (đơn vị micro)</target>
+      </trans-unit>
+      <trans-unit id="console.plans.history" datatype="html">
+        <source> History </source>
+        <target state="translated">Lịch sử</target>
+      </trans-unit>
+      <trans-unit id="console.plans.history-of" datatype="html">
+        <source>History of <x id="code" equiv-text="code"/></source>
+        <target state="translated">Lịch sử của <x id="code" equiv-text="code"/></target>
+      </trans-unit>
+      <trans-unit id="console.plans.history-title" datatype="html">
+        <source>Revision history of <x id="code" equiv-text="code"/></source>
+        <target state="translated">Lịch sử bản sửa đổi của <x id="code" equiv-text="code"/></target>
+      </trans-unit>
+      <trans-unit id="console.plans.history-close" datatype="html">
+        <source> Close history </source>
+        <target state="translated">Đóng lịch sử</target>
+      </trans-unit>
+      <trans-unit id="console.plans.publish-title" datatype="html">
+        <source> Publish a plan revision </source>
+        <target state="translated">Công bố bản sửa đổi của gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.choice-list" datatype="html">
+        <source>Plan to revise</source>
+        <target state="translated">Gói cần sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.plans.new-plan" datatype="html">
+        <source>New plan…</source>
+        <target state="translated">Gói mới…</target>
+      </trans-unit>
+      <trans-unit id="console.plans.field-code" datatype="html">
+        <source>Plan code</source>
+        <target state="translated">Mã gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.hint-code" datatype="html">
+        <source>Lowercase letters, digits and -, starting with a letter. It cannot be changed later.</source>
+        <target state="translated">Chữ thường, chữ số và dấu -, bắt đầu bằng chữ cái. Sau này không đổi được.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.field-label" datatype="html">
+        <source>Plan name</source>
+        <target state="translated">Tên gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.field-results" datatype="html">
+        <source>Results per month</source>
+        <target state="translated">Kết quả mỗi tháng</target>
+      </trans-unit>
+      <trans-unit id="console.plans.field-ai-credit" datatype="html">
+        <source>AI credit ceiling per month (micro-units)</source>
+        <target state="translated">Trần tín dụng AI mỗi tháng (đơn vị micro)</target>
+      </trans-unit>
+      <trans-unit id="console.plans.footnote" datatype="html">
+        <source> Only results and AI credit are limited. Runner minutes, storage and other usage are not metered yet. No prices here. </source>
+        <target state="translated">Chỉ kết quả và tín dụng AI bị giới hạn. Phút chạy runner, dung lượng lưu trữ và các mức dùng khác chưa được đo. Ở đây không có giá tiền.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.publish" datatype="html">
+        <source> Publish revision </source>
+        <target state="translated">Công bố bản sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.plans.error-code" datatype="html">
+        <source>Start with a lowercase letter, then use lowercase letters, digits or -, at most 63 characters.</source>
+        <target state="translated">Bắt đầu bằng chữ thường, sau đó là chữ thường, chữ số hoặc dấu -, tối đa 63 ký tự.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.error-code-taken" datatype="html">
+        <source>This code is already in the catalog. Choose it in the Plan list to publish a revision.</source>
+        <target state="translated">Mã này đã có trong danh mục. Hãy chọn mã đó trong danh sách Gói để công bố bản sửa đổi.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.error-label" datatype="html">
+        <source>Enter a name of 1 to 120 characters.</source>
+        <target state="translated">Nhập tên từ 1 đến 120 ký tự.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.publish-first" datatype="html">
+        <source> Publish a plan before assigning one. </source>
+        <target state="translated"> Hãy công bố một gói trước khi gán. </target>
+      </trans-unit>
+      <trans-unit id="console.plans.error-limit" datatype="html">
+        <source>Enter a whole number from 0 to 1,000,000,000,000,000. Nothing was saved.</source>
+        <target state="translated">Nhập số nguyên từ 0 đến 1.000.000.000.000.000. Chưa lưu gì.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.refused-code" datatype="html">
+        <source>The server refused this plan code. Nothing was saved.</source>
+        <target state="translated">Máy chủ từ chối mã gói này. Chưa lưu gì.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.refused-label" datatype="html">
+        <source>The server refused this name. Nothing was saved.</source>
+        <target state="translated">Máy chủ từ chối tên này. Chưa lưu gì.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.refused-limits" datatype="html">
+        <source>The server refused the monthly limits and did not say which one. Nothing was saved.</source>
+        <target state="translated">Máy chủ từ chối giới hạn tháng và không nói rõ giới hạn nào. Chưa lưu gì.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.publish-forbidden" datatype="html">
+        <source>This account may not publish plans. Nothing was saved.</source>
+        <target state="translated">Tài khoản này không được phép công bố gói. Chưa lưu gì.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.stale-unread" datatype="html">
+        <source>The plan changed before your publish, so nothing was saved, and the current plans could not be read.</source>
+        <target state="translated">Gói đã thay đổi trước khi bạn công bố nên chưa lưu gì, và không đọc được các gói hiện tại.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.created-title" datatype="html">
+        <source>New plan published</source>
+        <target state="translated">Đã công bố gói mới</target>
+      </trans-unit>
+      <trans-unit id="console.plans.created-body" datatype="html">
+        <source><x id="code" equiv-text="code"/> revision <x id="revision" equiv-text="revision"/> is in the catalog. No organization is assigned to it yet.</source>
+        <target state="translated">Bản sửa đổi số <x id="revision" equiv-text="revision"/> của <x id="code" equiv-text="code"/> đã có trong danh mục. Chưa tổ chức nào được gán gói này.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.published-title" datatype="html">
+        <source>Revision published</source>
+        <target state="translated">Đã công bố bản sửa đổi</target>
+      </trans-unit>
+      <trans-unit id="console.plans.published-body" datatype="html">
+        <source><x id="code" equiv-text="code"/> revision <x id="revision" equiv-text="revision"/> is in the catalog. An organization keeps the revision it has until you assign this one.</source>
+        <target state="translated">Bản sửa đổi số <x id="revision" equiv-text="revision"/> của <x id="code" equiv-text="code"/> đã có trong danh mục. Tổ chức vẫn giữ bản đang dùng cho đến khi bạn gán bản này.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.not-available" datatype="html">
+        <source>not available</source>
+        <target state="translated">không có dữ liệu</target>
+      </trans-unit>
+      <trans-unit id="console.plans.no-limit" datatype="html">
+        <source>no limit</source>
+        <target state="translated">không giới hạn</target>
+      </trans-unit>
+      <trans-unit id="console.plans.metric-results" datatype="html">
+        <source>Results</source>
+        <target state="translated">Kết quả</target>
+      </trans-unit>
+      <trans-unit id="console.plans.metric-ai-credit" datatype="html">
+        <source>AI credit (micro-units)</source>
+        <target state="translated">Tín dụng AI (đơn vị micro)</target>
+      </trans-unit>
+      <trans-unit id="console.plans.binding-plan" datatype="html">
+        <source><x id="plan" equiv-text="plan"/> (the plan&apos;s limit)</source>
+        <target state="translated"><x id="plan" equiv-text="plan"/> (giới hạn của gói)</target>
+      </trans-unit>
+      <trans-unit id="console.plans.binding-plan-under-cap" datatype="html">
+        <source><x id="plan" equiv-text="plan"/> (the plan&apos;s limit; the organization&apos;s own cap is <x id="own" equiv-text="own"/>)</source>
+        <target state="translated"><x id="plan" equiv-text="plan"/> (giới hạn của gói; trần riêng của tổ chức là <x id="own" equiv-text="own"/>)</target>
+      </trans-unit>
+      <trans-unit id="console.plans.binding-own" datatype="html">
+        <source><x id="own" equiv-text="own"/> (the organization&apos;s own cap; the plan sets no limit)</source>
+        <target state="translated"><x id="own" equiv-text="own"/> (trần riêng của tổ chức; gói không đặt giới hạn)</target>
+      </trans-unit>
+      <trans-unit id="console.plans.binding-own-under-plan" datatype="html">
+        <source><x id="own" equiv-text="own"/> (the organization&apos;s own cap; the plan allows <x id="plan" equiv-text="plan"/>)</source>
+        <target state="translated"><x id="own" equiv-text="own"/> (trần riêng của tổ chức; gói cho phép <x id="plan" equiv-text="plan"/>)</target>
+      </trans-unit>
+      <trans-unit id="console.plans.binding-equal" datatype="html">
+        <source><x id="plan" equiv-text="plan"/> (the plan&apos;s limit and the organization&apos;s own cap are the same)</source>
+        <target state="translated"><x id="plan" equiv-text="plan"/> (giới hạn của gói và trần riêng của tổ chức bằng nhau)</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assignment-title" datatype="html">
+        <source>One organization&apos;s plan</source>
+        <target state="translated">Gói của một tổ chức</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assignment-of" datatype="html">
+        <source>Assignment for organization <x id="org" equiv-text="org"/></source>
+        <target state="translated">Gói được gán cho tổ chức <x id="org" equiv-text="org"/></target>
+      </trans-unit>
+      <trans-unit id="console.plans.grants-loading" datatype="html">
+        <source> Reading your support grants… </source>
+        <target state="translated">Đang đọc các quyền hỗ trợ của bạn…</target>
+      </trans-unit>
+      <trans-unit id="console.plans.grants-failed" datatype="html">
+        <source>Your support grants could not be read</source>
+        <target state="translated">Không đọc được các quyền hỗ trợ của bạn</target>
+      </trans-unit>
+      <trans-unit id="console.plans.no-grant-title" datatype="html">
+        <source>Choose an organization with approved support access</source>
+        <target state="translated">Chọn một tổ chức đã phê duyệt quyền hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="console.plans.no-other-grant" datatype="html">
+        <source> You have no other approved support grant with billing:write. </source>
+        <target state="translated">Bạn không còn quyền hỗ trợ billing:write nào khác được phê duyệt.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.exhausted" datatype="html">
+        <source> Allowance exhausted </source>
+        <target state="translated">Đã dùng hết hạn mức</target>
+      </trans-unit>
+      <trans-unit id="console.plans.effect-detail" datatype="html">
+        <source><x id="used" equiv-text="used"/> used, new limit <x id="limit" equiv-text="limit"/></source>
+        <target state="translated">đã dùng <x id="used" equiv-text="used"/>, giới hạn mới <x id="limit" equiv-text="limit"/></target>
+      </trans-unit>
+      <trans-unit id="console.plans.confirm-refuses" datatype="html">
+        <source>Where nothing is left, new use is refused; there is no overage. Amounts already held for running work still settle.</source>
+        <target state="translated">Phần nào không còn hạn mức thì yêu cầu dùng mới bị từ chối; không tính phí vượt mức. Phần đang giữ cho công việc đang chạy vẫn được quyết toán.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.read-forbidden" datatype="html">
+        <source> This operator account may not read this organization&apos;s plan. Nothing was changed. The plan catalog is not affected. </source>
+        <target state="translated">Tài khoản vận hành này không được đọc gói của tổ chức này. Không có gì thay đổi. Danh mục gói không bị ảnh hưởng.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.no-grant-body" datatype="html">
+        <source> You have no approved support grant with billing:write. No organization data was read. </source>
+        <target state="translated">Bạn chưa có quyền hỗ trợ billing:write nào được phê duyệt. Chưa đọc dữ liệu của tổ chức nào.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.no-grant-how" datatype="html">
+        <source> Request a grant through the operator API; a tenant administrator approves it. </source>
+        <target state="translated">Hãy yêu cầu quyền qua API vận hành; quản trị viên của tổ chức sẽ phê duyệt.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.check-again" datatype="html">
+        <source> Check again </source>
+        <target state="translated">Kiểm tra lại</target>
+      </trans-unit>
+      <trans-unit id="console.plans.org" datatype="html">
+        <source>Organization</source>
+        <target state="translated">Tổ chức</target>
+      </trans-unit>
+      <trans-unit id="console.plans.org-id" datatype="html">
+        <source>Organization id</source>
+        <target state="translated">Mã định danh tổ chức</target>
+      </trans-unit>
+      <trans-unit id="console.plans.org-list" datatype="html">
+        <source>Organizations with approved support access</source>
+        <target state="translated">Các tổ chức đã phê duyệt quyền hỗ trợ</target>
+      </trans-unit>
+      <trans-unit id="console.plans.org-placeholder" datatype="html">
+        <source>Choose an organization</source>
+        <target state="translated">Chọn tổ chức</target>
+      </trans-unit>
+      <trans-unit id="console.plans.org-option" datatype="html">
+        <source><x id="org" equiv-text="org"/> · support access until <x id="until" equiv-text="until"/> UTC</source>
+        <target state="translated"><x id="org" equiv-text="org"/> · được hỗ trợ đến <x id="until" equiv-text="until"/> UTC</target>
+      </trans-unit>
+      <trans-unit id="console.plans.org-hint" datatype="html">
+        <source> Only organizations with an approved support grant are listed. Each read is recorded, and the organization sees it. </source>
+        <target state="translated">Chỉ liệt kê tổ chức đã phê duyệt quyền hỗ trợ. Mỗi lần đọc đều được ghi lại và tổ chức nhìn thấy.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.nothing-read" datatype="html">
+        <source> No organization data was read yet. </source>
+        <target state="translated">Chưa đọc dữ liệu của tổ chức nào.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.ended-title" datatype="html">
+        <source>The support grant ended</source>
+        <target state="translated">Quyền hỗ trợ đã kết thúc</target>
+      </trans-unit>
+      <trans-unit id="console.plans.ended-body" datatype="html">
+        <source>It expired or was revoked, or does not include billing. The data of organization <x id="org" equiv-text="org"/> has been cleared from this screen.</source>
+        <target state="translated">Quyền đã hết hạn, bị thu hồi hoặc không gồm phần tính phí. Dữ liệu của tổ chức <x id="org" equiv-text="org"/> đã được xoá khỏi màn hình này.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.read-needs-sign-in" datatype="html">
+        <source> Nothing was read: a recent sign-in is needed. </source>
+        <target state="translated">Chưa đọc gì: cần đăng nhập lại gần đây.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assignment-loading" datatype="html">
+        <source> Reading the assignment… </source>
+        <target state="translated">Đang đọc gói được gán…</target>
+      </trans-unit>
+      <trans-unit id="console.plans.read-failed" datatype="html">
+        <source>The assignment could not be read</source>
+        <target state="translated">Không đọc được gói được gán</target>
+      </trans-unit>
+      <trans-unit id="console.plans.period" datatype="html">
+        <source>Period</source>
+        <target state="translated">Kỳ</target>
+      </trans-unit>
+      <trans-unit id="console.plans.current-plan" datatype="html">
+        <source>Current plan</source>
+        <target state="translated">Gói hiện tại</target>
+      </trans-unit>
+      <trans-unit id="console.plans.since" datatype="html">
+        <source>Assigned since</source>
+        <target state="translated">Được gán từ</target>
+      </trans-unit>
+      <trans-unit id="console.plans.not-assigned" datatype="html">
+        <source>Not assigned</source>
+        <target state="translated">Chưa gán gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.results-usage" datatype="html">
+        <source> Results: used / committed / left </source>
+        <target state="translated">Kết quả: đã dùng / đã cam kết / còn lại</target>
+      </trans-unit>
+      <trans-unit id="console.plans.results-limit" datatype="html">
+        <source>Results limit</source>
+        <target state="translated">Giới hạn kết quả</target>
+      </trans-unit>
+      <trans-unit id="console.plans.credit-usage" datatype="html">
+        <source> AI credit (micro-units): used / left </source>
+        <target state="translated">Tín dụng AI (đơn vị micro): đã dùng / còn lại</target>
+      </trans-unit>
+      <trans-unit id="console.plans.used-includes-held" datatype="html">
+        <source> Used includes amounts held for calls in progress. </source>
+        <target state="translated">Số đã dùng gồm cả phần đang giữ cho các lần gọi chưa xong.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.credit-limit" datatype="html">
+        <source>AI credit limit</source>
+        <target state="translated">Giới hạn tín dụng AI</target>
+      </trans-unit>
+      <trans-unit id="console.plans.credit-balance" datatype="html">
+        <source> AI credit balance (micro-units) </source>
+        <target state="translated">Số dư tín dụng AI (đơn vị micro)</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assign-label" datatype="html">
+        <source>Plan to assign</source>
+        <target state="translated">Gói sẽ gán</target>
+      </trans-unit>
+      <trans-unit id="console.plans.plan-list" datatype="html">
+        <source>Plan revisions</source>
+        <target state="translated">Các bản sửa đổi của gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.plan-placeholder" datatype="html">
+        <source>Choose a plan</source>
+        <target state="translated">Chọn gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.revision-name" datatype="html">
+        <source><x id="code" equiv-text="code"/> · revision <x id="revision" equiv-text="revision"/></source>
+        <target state="translated"><x id="code" equiv-text="code"/> · bản sửa đổi <x id="revision" equiv-text="revision"/></target>
+      </trans-unit>
+      <trans-unit id="console.plans.is-current" datatype="html">
+        <source>This is the current plan.</source>
+        <target state="translated">Đây là gói hiện tại.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assign-hint" datatype="html">
+        <source> Assigning a plan changes limits only. It posts no credit. </source>
+        <target state="translated">Gán gói chỉ thay đổi giới hạn, không cộng tín dụng.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.review" datatype="html">
+        <source> Review assignment </source>
+        <target state="translated">Xem lại trước khi gán</target>
+      </trans-unit>
+      <trans-unit id="console.plans.read-assignment" datatype="html">
+        <source> Read the assignment </source>
+        <target state="translated">Đọc gói được gán</target>
+      </trans-unit>
+      <trans-unit id="console.plans.confirm" datatype="html">
+        <source>Assign plan</source>
+        <target state="translated">Gán gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.confirm-title" datatype="html">
+        <source>Assign this plan?</source>
+        <target state="translated">Gán gói này?</target>
+      </trans-unit>
+      <trans-unit id="console.plans.confirm-smaller" datatype="html">
+        <source>Assign a smaller plan?</source>
+        <target state="translated">Gán gói nhỏ hơn?</target>
+      </trans-unit>
+      <trans-unit id="console.plans.confirm-body" datatype="html">
+        <source>The new limits apply to the current period, <x id="period" equiv-text="period"/>, from the moment you confirm. Nothing already recorded is changed.</source>
+        <target state="translated">Giới hạn mới áp dụng cho kỳ hiện tại, <x id="period" equiv-text="period"/>, ngay khi bạn xác nhận. Không thay đổi gì đã được ghi nhận.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.new-revision" datatype="html">
+        <source>New plan</source>
+        <target state="translated">Gói mới</target>
+      </trans-unit>
+      <trans-unit id="console.plans.effect-caption" datatype="html">
+        <source> Left in this period </source>
+        <target state="translated">Còn lại trong kỳ này</target>
+      </trans-unit>
+      <trans-unit id="console.plans.effect-metric" datatype="html">
+        <source> Metric </source>
+        <target state="translated">Chỉ số</target>
+      </trans-unit>
+      <trans-unit id="console.plans.effect-before" datatype="html">
+        <source> Now </source>
+        <target state="translated">Hiện tại</target>
+      </trans-unit>
+      <trans-unit id="console.plans.effect-after" datatype="html">
+        <source> After </source>
+        <target state="translated">Sau khi gán</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assigned-title" datatype="html">
+        <source>Plan assigned</source>
+        <target state="translated">Đã gán gói</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assigned-body" datatype="html">
+        <source>Organization <x id="org" equiv-text="org"/> now uses <x id="plan" equiv-text="plan"/>. Assigning a plan posts no credit.</source>
+        <target state="translated">Tổ chức <x id="org" equiv-text="org"/> hiện dùng <x id="plan" equiv-text="plan"/>. Gán gói không cộng tín dụng.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.effective" datatype="html">
+        <source>In effect from</source>
+        <target state="translated">Có hiệu lực từ</target>
+      </trans-unit>
+      <trans-unit id="console.plans.changed-title" datatype="html">
+        <source>The assignment changed before your command</source>
+        <target state="translated">Gói được gán đã thay đổi trước lệnh của bạn</target>
+      </trans-unit>
+      <trans-unit id="console.plans.changed-body" datatype="html">
+        <source> Nothing was changed. The assignment was read again from the server. </source>
+        <target state="translated">Chưa thay đổi gì. Đã đọc lại gói được gán từ máy chủ.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assign-unreconciled" datatype="html">
+        <source>This month&apos;s result counter is above what the ledger holds. Nothing changed: reconcile the counter before assigning a plan.</source>
+        <target state="translated">Bộ đếm kết quả tháng này cao hơn số trong sổ cái. Chưa thay đổi gì: hãy đối soát bộ đếm trước khi gán gói.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assign-key-conflict" datatype="html">
+        <source>This request key was already used for another change. Nothing changed: read the assignment and try again.</source>
+        <target state="translated">Khoá yêu cầu này đã dùng cho một thay đổi khác. Chưa thay đổi gì: hãy đọc lại gói được gán rồi thử lại.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assign-unknown-revision" datatype="html">
+        <source>The chosen plan revision no longer exists. Nothing changed.</source>
+        <target state="translated">Bản sửa đổi đã chọn không còn tồn tại. Chưa thay đổi gì.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assign-forbidden" datatype="html">
+        <source>This account may not assign plans. Nothing changed.</source>
+        <target state="translated">Tài khoản này không được phép gán gói. Chưa thay đổi gì.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.assign-unconfirmed" datatype="html">
+        <source>The server did not confirm the assignment, so the plan may or may not have changed. Read the assignment before trying again.</source>
+        <target state="translated">Máy chủ không xác nhận việc gán, nên gói có thể đã hoặc chưa thay đổi. Hãy đọc lại gói được gán trước khi thử lại.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

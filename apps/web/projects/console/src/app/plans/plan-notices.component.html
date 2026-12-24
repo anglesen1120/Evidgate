@@ -1,0 +1,131 @@
+@if (store.conflict()) {
+  <ops-banner [tone]="'warning'" [heading]="conflictHeading" [takesFocus]="true">
+    <p class="m-0" i18n="@@console.conflict.body">
+      Your change was not saved. The values below were read again from the server.
+    </p>
+    <p class="m-0 text-xs">
+      <span i18n="@@console.conflict.revision">Revision on the server now</span>
+      <code class="ms-(--eg-space-2)">{{ store.base()?.revision }}</code>
+    </p>
+    <table class="w-full border-collapse bg-card text-foreground max-md:block">
+      <caption class="sr-only" i18n="@@console.conflict.caption">
+        Your unsaved values compared with the current values
+      </caption>
+      <thead class="max-md:sr-only">
+        <tr>
+          <th
+            scope="col"
+            class="border border-border p-(--eg-space-4) text-start"
+            i18n="@@console.conflict.field"
+          >
+            Field
+          </th>
+          <th scope="col" class="border border-border p-(--eg-space-4) text-start">
+            {{ yoursLabel }}
+          </th>
+          <th scope="col" class="border border-border p-(--eg-space-4) text-start">
+            {{ currentLabel }}
+          </th>
+        </tr>
+      </thead>
+      <tbody class="max-md:block">
+        @for (row of rows(); track row.label) {
+          <tr class="max-md:block">
+            <th scope="row" class="border border-border p-(--eg-space-4) text-start max-md:block">
+              {{ row.label }}
+            </th>
+            <td class="border border-border p-(--eg-space-4) wrap-anywhere max-md:block">
+              <span class="font-semibold md:hidden" aria-hidden="true">{{ yoursLabel }}: </span
+              >{{ row.yours }}
+            </td>
+            <td class="border border-border p-(--eg-space-4) wrap-anywhere max-md:block">
+              <span class="font-semibold md:hidden" aria-hidden="true">{{ currentLabel }}: </span
+              >{{ row.current }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <div class="flex flex-wrap gap-(--eg-space-3)">
+      <button
+        type="button"
+        hlmBtn
+        [variant]="'outline'"
+        (click)="store.useCurrent()"
+        i18n="@@console.conflict.use-current"
+      >
+        Use the current values
+      </button>
+      <button
+        type="button"
+        hlmBtn
+        [variant]="'outline'"
+        (click)="store.keepMine()"
+        i18n="@@console.conflict.keep"
+      >
+        Keep my values and review
+      </button>
+    </div>
+    <p class="m-0 text-xs" i18n="@@console.conflict.nothing-sent">
+      Nothing is sent until you publish again.
+    </p>
+  </ops-banner>
+}
+
+@if (published(); as published) {
+  <ops-banner
+    [tone]="'success'"
+    [announce]="'status'"
+    [heading]="published.heading"
+    [takesFocus]="true"
+  >
+    <p class="m-0">{{ published.body }}</p>
+  </ops-banner>
+}
+@switch (store.notice()?.kind) {
+  @case ('used-current') {
+    <ops-banner
+      [tone]="'info'"
+      [announce]="'status'"
+      [heading]="usedCurrentHeading"
+      [takesFocus]="true"
+    >
+      <p class="m-0" i18n="@@console.notice.used-current-body">
+        Your unsaved values were dropped and nothing was sent. Change a value to publish again.
+      </p>
+    </ops-banner>
+  }
+  @case ('kept') {
+    <ops-banner [tone]="'info'" [announce]="'status'" [heading]="keptHeading" [takesFocus]="true">
+      <p class="m-0" i18n="@@console.notice.kept-body">
+        They are not saved. Publishing creates a new revision on top of the one now on the server.
+      </p>
+    </ops-banner>
+  }
+}
+
+@if (store.failure(); as failure) {
+  <ops-banner [tone]="'destructive'" [heading]="failure.heading">
+    <p class="m-0">{{ failure.message }}</p>
+    @if (failure.requestId) {
+      <p class="m-0 text-xs">
+        <span i18n="@@console.revision.request">Request id</span>
+        <code class="ms-(--eg-space-2)">{{ failure.requestId }}</code>
+      </p>
+    }
+    @if (failure.signInAgain) {
+      <ops-sign-in-again />
+    }
+    @if (failure.unconfirmed) {
+      <button
+        type="button"
+        hlmBtn
+        [variant]="'outline'"
+        (click)="store.reread()"
+        i18n="@@console.publish.read-again"
+      >
+        Read the current values
+      </button>
+    }
+  </ops-banner>
+}

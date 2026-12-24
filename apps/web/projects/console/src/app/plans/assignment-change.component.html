@@ -1,0 +1,209 @@
+@if (view(); as view) {
+  <dl class="m-0 grid gap-(--eg-space-3) text-sm wrap-anywhere">
+    <div class="grid gap-x-(--eg-space-4) sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <dt class="text-muted-foreground" i18n="@@console.plans.period">Period</dt>
+      <dd class="m-0 font-semibold tabular-nums">{{ view.period }}</dd>
+    </div>
+    <div class="grid gap-x-(--eg-space-4) sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <dt class="text-muted-foreground" i18n="@@console.plans.current-plan">Current plan</dt>
+      <dd class="m-0 font-semibold">{{ view.plan }}</dd>
+    </div>
+    @if (view.since; as since) {
+      <div class="grid gap-x-(--eg-space-4) sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+        <dt class="text-muted-foreground" i18n="@@console.plans.since">Assigned since</dt>
+        <dd class="m-0 font-semibold"><app-absolute-time [value]="since" /></dd>
+      </div>
+    }
+    <div class="grid gap-x-(--eg-space-4) sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <dt class="text-muted-foreground" i18n="@@console.plans.results-usage">
+        Results: used / committed / left
+      </dt>
+      <dd class="m-0">
+        <span class="font-semibold tabular-nums"
+          >{{ view.resultsUsed }} / {{ notAvailable }} / {{ view.resultsLeft }}</span
+        >
+        @if (view.resultsExhausted) {
+          <span class="block font-semibold" i18n="@@console.plans.exhausted">
+            Allowance exhausted
+          </span>
+        }
+      </dd>
+    </div>
+    <div class="grid gap-x-(--eg-space-4) sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <dt class="text-muted-foreground" i18n="@@console.plans.results-limit">Results limit</dt>
+      <dd class="m-0 font-semibold">{{ view.resultsLimit }}</dd>
+    </div>
+    <div class="grid gap-x-(--eg-space-4) sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <dt class="text-muted-foreground" i18n="@@console.plans.credit-usage">
+        AI credit (micro-units): used / left
+      </dt>
+      <dd class="m-0">
+        <span class="font-semibold tabular-nums"
+          >{{ view.creditUsed }} / {{ view.creditLeft }}</span
+        >
+        @if (view.creditExhausted) {
+          <span class="block font-semibold" i18n="@@console.plans.exhausted">
+            Allowance exhausted
+          </span>
+        }
+        <span class="block text-xs text-muted-foreground" i18n="@@console.plans.used-includes-held">
+          Used includes amounts held for calls in progress.
+        </span>
+      </dd>
+    </div>
+    <div class="grid gap-x-(--eg-space-4) sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <dt class="text-muted-foreground" i18n="@@console.plans.credit-limit">AI credit limit</dt>
+      <dd class="m-0 font-semibold">{{ view.creditLimit }}</dd>
+    </div>
+    <div class="grid gap-x-(--eg-space-4) sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+      <dt class="text-muted-foreground" i18n="@@console.plans.credit-balance">
+        AI credit balance (micro-units)
+      </dt>
+      <dd class="m-0 font-semibold">{{ notAvailable }}</dd>
+    </div>
+  </dl>
+}
+
+<div class="grid gap-(--eg-space-3)">
+  <label hlmLabel for="assignment-plan" i18n="@@console.plans.assign-label">Plan to assign</label>
+  <hlm-select
+    [value]="store.chosenId()"
+    [itemToString]="revisionText"
+    [disabled]="store.busy()"
+    (valueChange)="choose($event)"
+  >
+    <hlm-select-trigger
+      class="w-full max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+      [buttonId]="'assignment-plan'"
+      [aria-describedby]="'assignment-plan-hint'"
+    >
+      <hlm-select-value [placeholder]="planPlaceholder" />
+    </hlm-select-trigger>
+    <hlm-select-content *hlmSelectPortal [aria-label]="planListLabel">
+      @for (id of revisionIds(); track id) {
+        <hlm-select-item [value]="id">{{ revisionText(id) }}</hlm-select-item>
+      }
+    </hlm-select-content>
+  </hlm-select>
+  <p class="m-0 text-xs text-muted-foreground" id="assignment-plan-hint">
+    @if (chosen() && isCurrent()) {
+      <span i18n="@@console.plans.is-current">This is the current plan.</span>
+    } @else if (revisionIds().length === 0) {
+      <span i18n="@@console.plans.publish-first">Publish a plan before assigning one.</span>
+    } @else {
+      <span i18n="@@console.plans.assign-hint">
+        Assigning a plan changes limits only. It posts no credit.
+      </span>
+    }
+  </p>
+</div>
+
+@if (store.failure(); as failure) {
+  <ops-banner [tone]="'destructive'" [heading]="failure.heading">
+    <p class="m-0">{{ failure.message }}</p>
+    @if (failure.requestId) {
+      <p class="m-0 text-xs">
+        <span i18n="@@console.revision.request">Request id</span>
+        <code class="ms-(--eg-space-2)">{{ failure.requestId }}</code>
+      </p>
+    }
+    @if (failure.signInAgain) {
+      <ops-sign-in-again />
+    }
+    @if (failure.unconfirmed) {
+      <button
+        type="button"
+        hlmBtn
+        [variant]="'outline'"
+        (click)="store.reread()"
+        i18n="@@console.plans.read-assignment"
+      >
+        Read the assignment
+      </button>
+    }
+  </ops-banner>
+}
+
+<div class="flex flex-wrap justify-end">
+  <button
+    #review
+    type="button"
+    hlmBtn
+    id="assignment-review"
+    [disabled]="!chosen() || isCurrent()"
+    [attr.aria-busy]="store.busy()"
+    [attr.aria-disabled]="store.busy() || !chosen() || isCurrent()"
+    (click)="open()"
+    i18n="@@console.plans.review"
+  >
+    Review assignment
+  </button>
+</div>
+
+<ops-command-dialog
+  [open]="asking() !== null"
+  [title]="asking()?.title ?? ''"
+  [body]="asking()?.body ?? ''"
+  [confirmLabel]="confirmLabel"
+  (confirmed)="confirm()"
+  (dismissed)="dismiss()"
+>
+  @if (asking(); as ask) {
+    <dl class="m-0 grid gap-(--eg-space-3) text-sm">
+      <div>
+        <dt class="text-muted-foreground" i18n="@@console.plans.org-id">Organization id</dt>
+        <dd class="m-0 font-semibold">
+          <code class="wrap-anywhere">{{ ask.orgId }}</code>
+        </dd>
+      </div>
+      <div>
+        <dt class="text-muted-foreground" i18n="@@console.plans.current-plan">Current plan</dt>
+        <dd class="m-0 font-semibold">{{ ask.current }}</dd>
+      </div>
+      <div>
+        <dt class="text-muted-foreground" i18n="@@console.plans.new-revision">New plan</dt>
+        <dd class="m-0 font-semibold">{{ ask.chosen }}</dd>
+      </div>
+    </dl>
+    <table class="w-full border-collapse text-sm">
+      <caption
+        class="pb-(--eg-space-3) text-start text-muted-foreground"
+        i18n="@@console.plans.effect-caption"
+      >
+        Left in this period
+      </caption>
+      <thead>
+        <tr class="border-b border-border">
+          <th scope="col" class="py-(--eg-space-3) text-start" i18n="@@console.plans.effect-metric">
+            Metric
+          </th>
+          <th scope="col" class="p-(--eg-space-3) text-end" i18n="@@console.plans.effect-before">
+            Now
+          </th>
+          <th scope="col" class="py-(--eg-space-3) text-end" i18n="@@console.plans.effect-after">
+            After
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of ask.rows; track row.name) {
+          <tr class="border-b border-border">
+            <th scope="row" class="py-(--eg-space-3) text-start font-normal">
+              {{ row.name }}
+              <span class="block text-xs text-muted-foreground">{{ row.detail }}</span>
+            </th>
+            <td class="p-(--eg-space-3) text-end whitespace-nowrap tabular-nums">
+              {{ row.before }}
+            </td>
+            <td class="py-(--eg-space-3) text-end font-semibold whitespace-nowrap tabular-nums">
+              {{ row.after }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    @if (ask.warning; as warning) {
+      <p class="m-0 text-sm">{{ warning }}</p>
+    }
+  }
+</ops-command-dialog>

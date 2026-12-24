@@ -32,6 +32,11 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./customer-sign-in/customer-sign-in.page').then((m) => m.CustomerSignInPage),
       },
+      {
+        path: 'plans',
+        title: $localize`:@@console.plans.title:Plans and quotas`,
+        loadComponent: () => import('./plans/plans.page').then((m) => m.PlansPage),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'settings' },
     ],
   },
