@@ -758,9 +758,9 @@ export type EvidenceRevision = {
      */
     completeness: 'complete' | 'incomplete';
     /**
-     * `evidence_revision.missing` verbatim: the closed 00 §8.5 reason list (`missing_shard`, `count_mismatch`, `artifact_missing`, `build_mismatch`, `unknown_status`, `setup_error`, `stale_epoch`, `missing_result`). Empty exactly when `completeness` is `complete`.
+     * `evidence_revision.missing` verbatim: the closed 00 §8.5 reason list (`missing_shard`, `count_mismatch`, `artifact_missing`, `build_mismatch`, `unknown_status`, `setup_error`, `stale_epoch`, `missing_result`, `shard_timeout`). Empty exactly when `completeness` is `complete`.
      */
-    missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result'>;
+    missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result' | 'shard_timeout'>;
     /**
      * The `evaluation.id` (0059) evaluated from this revision with `mode` = `live`, or `null` while the revision has no stored live evaluation. A `shadow` evaluation is never served: it is not the verdict the run reports.
      */
@@ -1312,9 +1312,9 @@ export type Decision = unknown & {
     completeness: 'complete' | 'incomplete' | null;
     outcome: 'all_passed' | 'has_failures' | 'no_results' | null;
     /**
-     * Null while pending, never `[]`; closed eight-code list.
+     * Null while pending, never `[]`; closed nine-code list.
      */
-    missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result'> | null;
+    missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result' | 'shard_timeout'> | null;
     /**
      * Closed reason tokens (00 §8.6), ordered by token. `subset_rerun` marks a `failed_subset` rerun: a clean subset is never PASS. `suite_not_covered` marks a run that planned fewer than the required cases of its pinned suite revision under a policy that demands the whole suite (an empty `required_cases`, or `required_suites` naming that suite): the decision is INCONCLUSIVE, never PASS; run the whole suite.
      */
@@ -1330,6 +1330,10 @@ export type Decision = unknown & {
      * Run page URL; null when the deployment has no public base URL.
      */
     url: string | null;
+    /**
+     * The run's current state (00 §8.1), filled for pending and evaluated runs alike. It is not copied from the evaluation row: the CLI polls it to stop the tests of a canceled run. Optional, so a client of an older server still reads the body.
+     */
+    run_state?: 'created' | 'queued' | 'running' | 'collecting' | 'complete' | 'incomplete' | 'canceled' | null;
 };
 
 /**
@@ -5762,6 +5766,10 @@ export type ManifestV1 = {
     };
     shard_plan: {
         /**
+         * Optional time limit in seconds, one value for every shard. The CLI stops a shard that runs longer; absent means no limit
+         */
+        shard_max_duration?: number;
+        /**
          * One entry per producer slot (05.2.1 registers one per shard); the index ranges partition planned_executions exactly (05.1.1-T2.4)
          */
         shards: Array<Shard>;
@@ -8549,6 +8557,10 @@ export type FinalizeRunData = {
          * The hash of the run's own manifest; a mismatch is 422 `manifest_invalid` and closes nothing.
          */
         manifest_hash: string;
+        /**
+         * Optional. The producer's statement that the shard was stopped before its tests ended. Omit it for a shard that ran to its end; `null` or any other value is 422. It is kept from the first close and a repeat never changes it.
+         */
+        stopped_by?: 'shard_timeout';
     };
     headers: {
         /**

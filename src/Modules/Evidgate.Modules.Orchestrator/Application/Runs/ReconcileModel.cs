@@ -50,6 +50,13 @@ internal static class ReconcileMissingCodes
     /// <c>execution_key</c>, plus one counted entry when the bounded coverage read returned only part of the plan.
     /// </summary>
     public const string MissingResult = "missing_result";
+
+    /// <summary>
+    /// A closed shard whose slot carries <c>stopped_by = shard_timeout</c>: the CLI stopped it at its time limit before
+    /// its tests ended, so the shard cannot count as run whatever its events say. One entry per such shard, added beside
+    /// every other reason the shard names (<c>migrations/0194</c>).
+    /// </summary>
+    public const string ShardTimeout = "shard_timeout";
 }
 
 /// <summary>One planned shard as the run's producer slots define it (the shard plan, one row per slot).</summary>
@@ -58,12 +65,17 @@ internal static class ReconcileMissingCodes
 /// <param name="Closed">Whether <c>closed_at</c> is set.</param>
 /// <param name="DeclaredLastSequence">The first close's declared high-water mark; null while the slot is open.</param>
 /// <param name="DeclaredCount">The first close's declared event count; null while the slot is open.</param>
+/// <param name="StoppedBy">
+/// The stop reason the first close stored (<c>shard_timeout</c>); null while the slot is open or when the shard ran to
+/// its end.
+/// </param>
 internal sealed record PlannedShard(
     string ProducerId,
     int ShardIndex,
     bool Closed,
     long? DeclaredLastSequence,
-    int? DeclaredCount);
+    int? DeclaredCount,
+    string? StoppedBy);
 
 /// <summary>
 /// One planned execution of the run that reported no status: a <c>planned_execution</c> row whose

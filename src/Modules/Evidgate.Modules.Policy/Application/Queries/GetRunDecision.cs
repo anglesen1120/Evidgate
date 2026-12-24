@@ -55,14 +55,14 @@ internal sealed class GetRunDecisionQueryHandler(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return Result.Success(row is null ? Decision.Pending(url) : Evaluated(row, url));
+        return Result.Success(row is null ? Decision.Pending(url, plan.RunState) : Evaluated(row, url, plan.RunState));
     }
 
     /// <summary>
     /// The evaluated body: every member is copied from the one row the statement returned, so a response can never mix two
     /// verdicts, and <c>mode</c> is that row's own <c>live</c> slot.
     /// </summary>
-    private static Decision Evaluated(RunDecisionRow row, string? url) =>
+    private static Decision Evaluated(RunDecisionRow row, string? url, string runState) =>
         new(
             DecisionStatus.Evaluated,
             row.DecisionValue,
@@ -76,7 +76,8 @@ internal sealed class GetRunDecisionQueryHandler(
             row.ManifestHash,
             row.EvaluatorVersion,
             row.Mode,
-            url);
+            url,
+            runState);
 
     /// <summary>
     /// 404 <c>not_found</c>: no run with that id is visible to this tenant — one body for an unknown id, another tenant's

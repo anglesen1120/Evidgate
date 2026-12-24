@@ -220,7 +220,8 @@ internal sealed class ProducerRegistry(
         string ownerId,
         long declaredLastSequence,
         int declaredCount,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? stoppedBy = null)
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Ingestion, nameof(CloseSlotAsync));
 
@@ -237,6 +238,14 @@ internal sealed class ProducerRegistry(
         if (declaredLastSequence < 0 || declaredCount < 0)
         {
             return Result.Failure<ProducerSlotClosure>(ProducerSlotErrors.DeclaredOutOfRange);
+        }
+
+        // The stop reason is a closed one-token list (migration 0194): anything else is refused before any SQL,
+        // like the declared values, rather than surfacing as an unhandled 23514.
+        if (stoppedBy is not null
+            && !string.Equals(stoppedBy, ProducerSlotLimits.ShardTimeoutStopReason, StringComparison.Ordinal))
+        {
+            return Result.Failure<ProducerSlotClosure>(ProducerSlotErrors.StopReasonInvalid);
         }
 
         var orgId = scopes.Require().OrgId;
@@ -273,6 +282,7 @@ internal sealed class ProducerRegistry(
                 alreadyClosed,
                 existing.DeclaredLastSequence ?? 0,
                 existing.DeclaredCount ?? 0,
+                existing.StoppedBy,
                 Closed: false));
         }
 
@@ -286,6 +296,7 @@ internal sealed class ProducerRegistry(
                 owner_id = ownerId,
                 declared_last_sequence = declaredLastSequence,
                 declared_count = declaredCount,
+                stopped_by = stoppedBy,
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -298,6 +309,7 @@ internal sealed class ProducerRegistry(
                 closed.ClosedAt!.Value,
                 closed.DeclaredLastSequence ?? declaredLastSequence,
                 closed.DeclaredCount ?? declaredCount,
+                closed.StoppedBy,
                 Closed: true));
         }
 
@@ -317,6 +329,7 @@ internal sealed class ProducerRegistry(
                 racedClosed,
                 after.DeclaredLastSequence ?? 0,
                 after.DeclaredCount ?? 0,
+                after.StoppedBy,
                 Closed: false))
             : Result.Failure<ProducerSlotClosure>(ProducerSlotErrors.UnknownProducer);
     }
@@ -342,7 +355,8 @@ internal sealed class ProducerRegistry(
             row.ClosedAt,
             row.LastSequence,
             row.DeclaredLastSequence,
-            row.DeclaredCount))];
+            row.DeclaredCount,
+            row.StoppedBy))];
     }
 
     /// <summary>The deterministic producer id of a 1-based shard index (T54).</summary>
@@ -369,5 +383,7 @@ internal sealed class ProducerRegistry(
         public long? DeclaredLastSequence { get; set; }
 
         public int? DeclaredCount { get; set; }
+
+        public string? StoppedBy { get; set; }
     }
 }

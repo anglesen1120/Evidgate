@@ -31,14 +31,15 @@ public sealed class RunDecisionDtoContractTests
     [Fact]
     public void Pending_Dto_ValidatesAgainstTheSpecSchema()
     {
-        var json = JsonSerializer.Serialize(Decision.Pending(RunPage), SnakeCase);
+        var json = JsonSerializer.Serialize(Decision.Pending(RunPage, "running"), SnakeCase);
 
         // Every member the schema requires is written, the evaluation ones as explicit nulls: an absent member would
-        // read as a malformed answer, and the schema requires all thirteen.
+        // read as a malformed answer, and the schema requires all fourteen.
         json.ShouldContain("\"status\":\"pending\"", Case.Sensitive);
         json.ShouldContain("\"decision\":null", Case.Sensitive);
         json.ShouldContain("\"missing\":null", Case.Sensitive);
         json.ShouldContain($"\"url\":\"{RunPage}\"", Case.Sensitive);
+        json.ShouldContain("\"run_state\":\"running\"", Case.Sensitive);
 
         ContractSchema.AssertValid(OpenApiSpec.Load(), SchemaName, json, "a pending run-decision body");
     }
@@ -67,7 +68,8 @@ public sealed class RunDecisionDtoContractTests
             "sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809",
             "evaluator-1.4.2",
             "live",
-            RunPage);
+            RunPage,
+            "complete");
 
         var json = JsonSerializer.Serialize(evaluated, SnakeCase);
 
@@ -75,6 +77,7 @@ public sealed class RunDecisionDtoContractTests
         json.ShouldContain("\"decision\":\"PASS\"", Case.Sensitive);
         json.ShouldContain("\"missing\":[\"missing_shard\",\"missing_result\"]", Case.Sensitive);
         json.ShouldContain("\"mode\":\"live\"", Case.Sensitive);
+        json.ShouldContain("\"run_state\":\"complete\"", Case.Sensitive);
 
         ContractSchema.AssertValid(OpenApiSpec.Load(), SchemaName, json, "an evaluated run-decision body");
     }
@@ -99,12 +102,14 @@ public sealed class RunDecisionDtoContractTests
             "sha256:2a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f802",
             "evaluator-1.4.2",
             "live",
-            null);
+            null,
+            "canceled");
 
         var json = JsonSerializer.Serialize(evaluated, SnakeCase);
 
         json.ShouldContain("\"url\":null", Case.Sensitive);
         json.ShouldContain("\"reasons\":[]", Case.Sensitive);
+        json.ShouldContain("\"run_state\":\"canceled\"", Case.Sensitive);
 
         ContractSchema.AssertValid(OpenApiSpec.Load(), SchemaName, json, "an evaluated run-decision body without a run page");
     }
@@ -117,7 +122,7 @@ public sealed class RunDecisionDtoContractTests
     [Fact]
     public void Pending_Dto_ClaimingEvaluated_IsRejected()
     {
-        var pending = Decision.Pending(RunPage);
+        var pending = Decision.Pending(RunPage, "created");
         var instance = JsonNode.Parse(JsonSerializer.Serialize(pending, SnakeCase))!.AsObject();
         instance["status"] = DecisionStatus.Evaluated;
 

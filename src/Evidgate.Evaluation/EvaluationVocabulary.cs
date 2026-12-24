@@ -65,6 +65,9 @@ public enum MissingReasonCode
 
     /// <summary>A planned execution recorded no terminal attempt.</summary>
     MissingResult = 7,
+
+    /// <summary>A closed shard was stopped by the CLI at its time limit before its tests ended.</summary>
+    ShardTimeout = 8,
 }
 
 /// <summary>A normalized terminal status of one case attempt.</summary>
@@ -167,4 +170,10 @@ public enum EvaluationReason
     /// suite: it never passes.
     /// </summary>
     SuiteNotCovered = 21,
+
+    /// <summary>
+    /// A closed shard was stopped by the CLI at its time limit before its tests ended: the run never passes, and an
+    /// existing confirmed failure still decides FAIL.
+    /// </summary>
+    ShardTimeout = 22,
 }

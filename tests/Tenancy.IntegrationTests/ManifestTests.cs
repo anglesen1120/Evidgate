@@ -23,7 +23,7 @@ namespace Tenancy.IntegrationTests;
 /// </summary>
 [Trait("Category", "Docker")]
 [Collection(ExclusiveTenancySuite.Name)]
-public sealed class ManifestTests
+public sealed partial class ManifestTests
 {
     private readonly PostgresTenancyFixture _fixture;
 

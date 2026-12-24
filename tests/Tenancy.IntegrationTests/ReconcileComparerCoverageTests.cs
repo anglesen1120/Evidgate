@@ -156,8 +156,9 @@ public sealed class ReconcileComparerCoverageTests
         int shardIndex = 1,
         bool closed = true,
         long? declaredLastSequence = 0,
-        int? declaredCount = 1) =>
-        new(producerId, shardIndex, closed, declaredLastSequence, declaredCount);
+        int? declaredCount = 1,
+        string? stoppedBy = null) =>
+        new(producerId, shardIndex, closed, declaredLastSequence, declaredCount, stoppedBy);
 
     private static ObservedShard Observed(
         string producerId,

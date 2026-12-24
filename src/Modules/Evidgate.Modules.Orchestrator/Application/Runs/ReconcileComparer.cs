@@ -137,6 +137,16 @@ internal static class ReconcileComparer
 
             closed++;
 
+            // A shard closed with a stop reason did not run to its end, whatever its events say: the reason is added
+            // beside every other one the shard names and is never removed by them (migration 0194).
+            if (shard.StoppedBy is not null)
+            {
+                missing.Add(new ReconcileMissing(
+                    ReconcileMissingCodes.ShardTimeout,
+                    shard.ProducerId,
+                    string.Create(CultureInfo.InvariantCulture, $"shard_index={shard.ShardIndex}")));
+            }
+
             // An absent row means the producer stored no event: zero acknowledged events, no status evidence.
             var seen = observations.TryGetValue(shard.ProducerId, out var row) ? row : NoObservation(shard.ProducerId);
 

@@ -62,6 +62,9 @@ public static partial class EvidgateTelemetry
     /// <summary>Counter of repeat finalizes whose declared values disagree with the stored declaration (05.3.2-T1, the T68/D3 signal).</summary>
     public const string FinalizeDeclarationMismatchMetricName = "evidgate_finalize_declaration_mismatch_total";
 
+    /// <summary>Counter of shards whose first close stored <c>stopped_by = shard_timeout</c> (migration 0194).</summary>
+    public const string ShardTimeoutMetricName = "shard_timeout_total";
+
 
     /// <summary>Histogram of pipeline-handler durations in milliseconds (01.4.2-T4.1, the C2 telemetry stage).</summary>
     public const string PipelineDurationMetricName = "evidgate.pipeline.duration";
@@ -118,6 +121,11 @@ public static partial class EvidgateTelemetry
         FinalizeDeclarationMismatchMetricName,
         unit: "{request}",
         description: "Repeat finalizes whose declared values disagree with the stored declaration (05.3.2-T1, T68/D3). No labels.");
+
+    private static readonly Counter<long> ShardTimeouts = EvidgateMeter.Instance.CreateCounter<long>(
+        ShardTimeoutMetricName,
+        unit: "{shard}",
+        description: "Shards whose first close stored stopped_by = shard_timeout. No labels: never an org, run or shard id.");
 
 
     private static readonly Histogram<double> PipelineDurations = EvidgateMeter.Instance.CreateHistogram<double>(
@@ -251,6 +259,12 @@ public static partial class EvidgateTelemetry
     /// the stored declaration stays authoritative — D3/Q1). No labels; the values themselves are never recorded.
     /// </summary>
     public static void RecordFinalizeDeclarationMismatch() => FinalizeDeclarationMismatch.Add(1);
+
+    /// <summary>
+    /// Counts one shard whose first close stored <c>stopped_by = shard_timeout</c>. No labels: the org, the run and the
+    /// shard are never recorded; the count is per deployment.
+    /// </summary>
+    public static void RecordShardTimeout() => ShardTimeouts.Add(1);
 
     /// <summary>Bounds the protocol-major label to <c>1</c>–<c>8</c> (the majors a v1 server can see) or <c>other</c>, so the tag stays low-cardinality.</summary>
     private static string ProtocolMajorBucket(int? protocolMajor) => protocolMajor switch

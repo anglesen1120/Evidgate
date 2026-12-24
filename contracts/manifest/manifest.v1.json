@@ -70,8 +70,16 @@
     "shard_plan": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["shards"],
+      "required": [
+        "shards"
+      ],
       "properties": {
+        "shard_max_duration": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 86400,
+          "description": "Optional time limit in seconds, one value for every shard. The CLI stops a shard that runs longer; absent means no limit"
+        },
         "shards": {
           "type": "array",
           "minItems": 1,

@@ -40,7 +40,7 @@ namespace Evidgate.Modules.Orchestrator.Application.Runs;
 /// <param name="RunId">The run of the route's <c>{r}</c> segment.</param>
 /// <param name="Body">
 /// The raw UTF-8 request body (<c>producer_id</c>, <c>shard</c>, <c>last_sequence</c>, <c>count</c>,
-/// <c>manifest_hash</c>), at most the route's transport cap.
+/// <c>manifest_hash</c>, optional <c>stopped_by</c>), at most the route's transport cap.
 /// </param>
 /// <param name="IdempotencyKey">The client's <c>Idempotency-Key</c> (00 §9.1, at most 128 characters).</param>
 /// <param name="CredentialId">

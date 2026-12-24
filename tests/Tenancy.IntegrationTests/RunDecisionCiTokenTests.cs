@@ -48,6 +48,7 @@ public sealed class RunDecisionCiTokenTests
         own.Status.ShouldBe(HttpStatusCode.OK);
         own.Text("decision").ShouldBe("PASS");
         own.Text("evaluation_id").ShouldBe(evaluationId.ToString("D"));
+        own.Text("run_state").ShouldBe("created");
 
         // The unknown-run envelope is the yardstick every out-of-scope answer has to match character for character,
         // apart from the per-request `request_id`.
@@ -92,6 +93,27 @@ public sealed class RunDecisionCiTokenTests
         agentAnswer.Status.ShouldBe(HttpStatusCode.Forbidden);
         agentAnswer.ErrorCode.ShouldBe("forbidden");
     }
+
+    [Fact]
+    public async Task MintedCiToken_ReadsRunState_AcrossCreatedRunningAndCanceled()
+    {
+        await using var world = await StartAsync();
+        var runId = await SeedRunAsync(world);
+        var token = await MintAsync(world.Client, world);
+
+        (await GetAsync(world.Client, runId, Bearer(token))).Text("run_state").ShouldBe("created");
+
+        await RunStateWalk.MoveAsync(_fixture, world.Database, runId, "running");
+        (await GetAsync(world.Client, runId, Bearer(token))).Text("run_state").ShouldBe("running");
+
+        await RunStateWalk.MoveAsync(_fixture, world.Database, runId, "canceled");
+        var canceled = await GetAsync(world.Client, runId, Bearer(token));
+        canceled.Status.ShouldBe(HttpStatusCode.OK);
+        canceled.Text("status").ShouldBe("pending");
+        canceled.Text("run_state").ShouldBe("canceled");
+    }
+
+    // ---------------------------------------------------------------- helpers
 
     // ---------------------------------------------------------------- helpers
 

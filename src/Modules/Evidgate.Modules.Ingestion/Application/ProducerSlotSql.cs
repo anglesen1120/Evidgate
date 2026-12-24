@@ -22,7 +22,7 @@ internal static class ProducerSlotSql
     /// <summary>The slots of one run, in shard order (P4, served by the <c>producer_slot_run</c> index).</summary>
     internal const string ReadRunSlots = """
         select id, shard_index, producer_id, bound_token_jti, last_sequence, closed_at,
-               declared_last_sequence, declared_count
+               declared_last_sequence, declared_count, stopped_by
           from public.producer_slot
          where org_id = @org_id
            and run_id = @run_id
@@ -36,7 +36,7 @@ internal static class ProducerSlotSql
     /// </summary>
     internal const string ReadByProducer = """
         select id, shard_index, producer_id, bound_token_jti,
-               last_sequence, closed_at, declared_last_sequence, declared_count
+               last_sequence, closed_at, declared_last_sequence, declared_count, stopped_by
           from public.producer_slot
          where org_id = @org_id
            and run_id = @run_id
@@ -61,18 +61,20 @@ internal static class ProducerSlotSql
     /// <summary>
     /// The one-shot close (T68, AC9): the whole identity guard sits in the <c>WHERE</c> - an unclosed
     /// slot bound to exactly this owner - so the statement itself is the race arbiter and a second
-    /// finalize matches no row. <c>closed_at</c> and the two declared values are written together once.
+    /// finalize matches no row. <c>closed_at</c>, the two declared values and the optional <c>stopped_by</c> are written
+    /// together once; the conditional <c>WHERE</c> is what keeps a repeat from changing any of them.
     /// </summary>
     internal const string CloseIfOpen = """
         update public.producer_slot
            set closed_at = now(),
                declared_last_sequence = @declared_last_sequence,
-               declared_count = @declared_count
+               declared_count = @declared_count,
+               stopped_by = @stopped_by
          where org_id = @org_id
            and run_id = @run_id
            and producer_id = @producer_id
            and closed_at is null
            and bound_token_jti = @owner_id
-        returning id, shard_index, producer_id, closed_at, declared_last_sequence, declared_count
+        returning id, shard_index, producer_id, closed_at, declared_last_sequence, declared_count, stopped_by
         """;
 }
