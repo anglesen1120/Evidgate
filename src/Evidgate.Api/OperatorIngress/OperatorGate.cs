@@ -63,8 +63,11 @@ internal sealed class StaffSessionOperatorGate(IOptions<OperatorAuthOptions> opt
         && NamesOrganization(context)
         && !string.IsNullOrWhiteSpace(options.Value.DataConnectionString);
 
-    private static bool IsGrantedBilling(HttpContext context, OperatorAccessMetadata metadata) =>
-        metadata is { Access: OperatorAccess.Billing, Permission: not null } && NamesOrganization(context);
+    // Switched off with the data connection, like every other tenant-scoped use of a support grant.
+    private bool IsGrantedBilling(HttpContext context, OperatorAccessMetadata metadata) =>
+        metadata is { Access: OperatorAccess.Billing, Permission: not null }
+        && NamesOrganization(context)
+        && !string.IsNullOrWhiteSpace(options.Value.DataConnectionString);
 
     private static bool NamesOrganization(HttpContext context) =>
         context.GetEndpoint() is RouteEndpoint route

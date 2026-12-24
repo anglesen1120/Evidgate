@@ -50,6 +50,70 @@ public sealed class PlanAccessTests(DatabaseFixture fixture)
         assigned.ErrorCode.ShouldBe("no_support_grant");
         viewed.Status.ShouldBe(HttpStatusCode.Forbidden, viewed.Body);
         await ShouldHaveWrittenNothingAsync(world);
+        // The tenant is told of a refused use under a grant it approved: one event per grant and minute.
+        (await world.ScalarAsync<long>(
+            """
+            select count(*) from public.security_event
+             where org_id = @org and type = 'support_access' and details->>'outcome' = 'refused'
+            """,
+            ("org", world.Org))).ShouldBe(scenario is "read_scope" or "expired" or "revoked" ? 1L : 0L);
+    }
+
+    [Fact]
+    public async Task AReplayAfterTheGrantIsRevoked_IsRefused()
+    {
+        using var world = await PlanTestWorld.CreateAsync(fixture);
+        var plan = await world.PlanAsync(100);
+        var key = Guid.CreateVersion7().ToString("D");
+        var first = await world.AssignAsync(plan, key: key);
+        first.Status.ShouldBe(HttpStatusCode.OK, first.Body);
+        using var revoked = await RevokeAsync(world.Tenant, world.Admin, world.GrantId);
+        revoked.StatusCode.ShouldBe(HttpStatusCode.OK, await revoked.Content.ReadAsStringAsync(Token));
+
+        var replay = await world.AssignAsync(plan, key: key);
+
+        replay.Status.ShouldBe(HttpStatusCode.Forbidden, replay.Body);
+        replay.ErrorCode.ShouldBe("no_support_grant");
+        (await world.AssignmentCountAsync()).ShouldBe(1L);
+    }
+
+    [Fact]
+    public async Task WithSupportAccessSwitchedOff_AssignmentAndViewAreRefused()
+    {
+        using var world = await PlanTestWorld.CreateAsync(fixture, withDataConnection: false);
+        var plan = await world.PlanAsync(100);
+
+        var assigned = await world.AssignAsync(plan);
+        var viewed = await world.ViewAsync();
+
+        assigned.Status.ShouldBe(HttpStatusCode.Forbidden, assigned.Body);
+        viewed.Status.ShouldBe(HttpStatusCode.Forbidden, viewed.Body);
+        await ShouldHaveWrittenNothingAsync(world);
+    }
+
+    [Theory]
+    [InlineData(null, HttpStatusCode.PreconditionRequired)]
+    [InlineData("\"not-a-revision\"", HttpStatusCode.BadRequest)]
+    public async Task AWriteWithoutAUsableIfMatch_ChangesNothing(string? ifMatch, HttpStatusCode expected)
+    {
+        using var world = await PlanTestWorld.CreateAsync(fixture);
+        var plan = await world.PlanAsync(100);
+        var code = PlanTestWorld.NewCode();
+
+        var published = await world.SendAsync(
+            HttpMethod.Put, $"/internal/operator/plans/{code}", PlanTestWorld.Terms(1), ifMatch);
+        var assigned = await world.SendAsync(
+            HttpMethod.Put,
+            PlanTestWorld.AssignmentPath(world.Org),
+            $$"""{"plan_revision_id":"{{plan:D}}"}""",
+            ifMatch,
+            Guid.CreateVersion7().ToString("D"));
+
+        published.Status.ShouldBe(expected, published.Body);
+        assigned.Status.ShouldBe(expected, assigned.Body);
+        await ShouldHaveWrittenNothingAsync(world);
+        (await world.ScalarAsync<long>(
+            "select count(*) from public.usage_plan_revision where code = @code", ("code", code))).ShouldBe(0L);
     }
 
     [Theory]

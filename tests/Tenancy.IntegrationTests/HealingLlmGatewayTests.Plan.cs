@@ -22,6 +22,7 @@ public sealed partial class HealingLlmGatewayTests
         await using var unfunded = await StartAsync(UseProvider, creditMicro: null);
         await PlanCeilingSeed.AssignAsync(_fixture, database, unfunded.Org, 1_000_000_000);
         await ShouldBeRefusedBeforeTheProviderAsync(unfunded, provider);
+        (await ReadCreditSnapshotAsync(unfunded)).Entries.ShouldBeEmpty("a plan grants no credit of its own");
 
         // Credit and a ceiling the hold does not fit under; then one it fits.
         await using var funded = await StartAsync(UseProvider);

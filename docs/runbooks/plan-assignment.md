@@ -26,7 +26,7 @@ The assignment applies to the next request, with the usage of the current month.
 
 | Answer | Meaning |
 |---|---|
-| `403 no_support_grant` | No live `billing:write` grant for this organization. |
+| `403 no_support_grant` | No live `billing:write` grant for this organization. With an approved grant of any scope, the tenant also gets a refused `support_access` event. |
 | `403 sign_in_required` | Sign in again. |
 | `409 plan_usage_unreconciled` | First assignment only: the month's counter is above what the ledger and accepted batches account for. Nothing was written; reconcile the usage first. |
 | `412` | The assignment changed since it was read. |
@@ -34,4 +34,5 @@ The assignment applies to the next request, with the usage of the current month.
 ## Limits and rollback
 
 - A refusal at a plan ceiling still points the tenant at the quota raise. A raise lifts only the organization's own cap, never a plan ceiling: assign a plan with a higher limit.
+- Clearing `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` switches support access off, assignment included.
 - To go back, assign the earlier revision again. History is never rewritten, and there is no unassign.

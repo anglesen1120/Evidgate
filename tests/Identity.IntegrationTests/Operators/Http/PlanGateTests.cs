@@ -137,12 +137,17 @@ public sealed class PlanGateTests(DatabaseFixture fixture)
         await using var connection = await world.Host.Fixture.OpenSuperuserAsync(database, Token);
         await using var transaction = await connection.BeginTransactionAsync(Token);
         await using var command = connection.CreateCommand();
+        // The read is taken from the function's own body, so a changed one is the one planned.
+        command.CommandText =
+            "select prosrc from pg_catalog.pg_proc where oid = 'evidgate.usage_plan_results_limit(uuid)'::regprocedure";
+        var body = (string)(await command.ExecuteScalarAsync(Token))!;
+        var start = body.IndexOf("return (", StringComparison.Ordinal) + "return (".Length;
+        var read = body[start..body.IndexOf(");", start, StringComparison.Ordinal)]
+            .Replace("p_org_id", $"'{world.Org:D}'::uuid", StringComparison.Ordinal);
         command.CommandText = $"""
             set local role evidgate_app;
             set local evidgate.org_id = '{world.Org:D}';
-            explain (analyze, buffers)
-            select a.results_limit from public.usage_plan_assignment a
-             where a.org_id = '{world.Org:D}' order by a.seq desc limit 1
+            explain (analyze, buffers) {read}
             """;
         var lines = new List<string>();
         await using var reader = await command.ExecuteReaderAsync(Token);

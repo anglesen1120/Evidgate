@@ -203,7 +203,9 @@ create or replace function evidgate.usage_quota_counter_guard() returns trigger
         using errcode = '23514';
     end if;
 
-    if old.blocked_at is not null and new.blocked_at is null and new.quota_limit <= old.quota_limit then
+    -- The owner-run plan assignment raises the effective ceiling without touching the cap.
+    if old.blocked_at is not null and new.blocked_at is null and new.quota_limit <= old.quota_limit
+       and current_user <> 'evidgate_owner' then
       raise exception 'quota_counter blocked_at may only clear on a raise'
         using errcode = '23514';
     end if;
@@ -348,6 +350,20 @@ as $$
    limit 1
 $$;
 
+-- A refused use by the holder of an approved grant is told to the tenant, as a refused read under one is.
+create or replace function evidgate.usage_plan_refused(p_operator_id uuid, p_org_id uuid, p_request_id text)
+returns void
+language sql
+volatile
+set search_path = ''
+as $$
+  select evidgate.support_access_refused(p_operator_id, g.id, p_request_id)
+    from public.support_grant g
+   where g.operator_user_id = p_operator_id and g.org_id = p_org_id and g.approved_at is not null
+   order by g.expires_at desc, g.id
+   limit 1
+$$;
+
 -- What the gate has admitted this UTC month: what the ledger holds, plus the accepted batches no ledger row
 -- meters yet.
 create or replace function evidgate.usage_plan_results_usage(p_org_id uuid)
@@ -361,7 +377,10 @@ as $$
                 from public.usage_ledger_entry l
                where l.org_id = p_org_id
                  and l.metric = 'results'
-                 and l.period = to_char(now() at time zone 'UTC', 'YYYY-MM')), 0)
+                 and l.period = to_char(now() at time zone 'UTC', 'YYYY-MM')
+                 -- A row moved here from a billed month was admitted then; a correction was never admitted.
+                 and l.original_period is null
+                 and l.adjustment_of is null), 0)
     + coalesce((select sum(b.accepted)
                   from public.event_batch b
                  where b.org_id = p_org_id
@@ -425,6 +444,7 @@ begin
     return;
   end if;
   if evidgate.usage_plan_grant(v_operator, p_org_id) is null then
+    perform evidgate.usage_plan_refused(v_operator, p_org_id, p_request_id);
     return query select 'grant_required'::text, null::uuid, null::bigint, null::uuid, null::bigint,
       null::bigint, null::timestamptz, null::uuid, null::uuid;
     return;
@@ -435,6 +455,7 @@ begin
   -- The check that counts: a revoke that held the audit chain has committed and is seen here.
   v_grant := evidgate.usage_plan_grant(v_operator, p_org_id);
   if v_grant is null then
+    perform evidgate.usage_plan_refused(v_operator, p_org_id, p_request_id);
     return query select 'grant_required'::text, null::uuid, null::bigint, null::uuid, null::bigint,
       null::bigint, null::timestamptz, null::uuid, null::uuid;
     return;
@@ -503,11 +524,13 @@ begin
     do update set used = excluded.used;
   end if;
 
-  -- A refusal stamp describes the old ceiling. A counter with an operator cap keeps its stamp until a raise.
+  -- A refusal stamp describes the old ceiling: it goes when the effective one rises and leaves room.
   update public.quota_counter c
      set blocked_at = null
    where c.org_id = p_org_id and c.project_id is null and c.period = v_period and c.metric = 'results'
-     and c.quota_limit is null and c.blocked_at is not null and c.used < v_revision.results_limit;
+     and c.blocked_at is not null
+     and c.used < least(c.quota_limit, v_revision.results_limit)
+     and least(c.quota_limit, v_revision.results_limit) > least(c.quota_limit, v_current.results_limit);
 
   insert into public.usage_plan_assignment
     (id, org_id, seq, plan_revision_id, results_limit, ai_credit_limit_micro, grant_id, operator_id,
@@ -579,6 +602,7 @@ begin
     v_grant := evidgate.usage_plan_grant(v_operator, p_org_id);
   end if;
   if v_grant is null then
+    perform evidgate.usage_plan_refused(v_operator, p_org_id, p_request_id);
     return query select 'grant_required'::text, null::uuid, null::bigint, null::uuid, null::text, null::bigint,
       null::text, null::bigint, null::bigint, null::timestamptz, null::text, null::numeric, null::numeric,
       null::bigint, null::bigint, null::uuid;
@@ -601,7 +625,7 @@ begin
     select case when v_current.id is null then 'unassigned' else 'assigned' end,
            v_current.id, v_current.seq, v_current.plan_revision_id, r.code, r.seq, r.label,
            v_current.results_limit, v_current.ai_credit_limit_micro, v_current.effective_at, v_period,
-           coalesce(c.used, 0),
+           coalesce(c.used, evidgate.usage_plan_results_usage(p_org_id)),
            c.quota_limit,
            coalesce(case when acc.period_start = date_trunc('month', now() at time zone 'UTC')::date
                          then acc.period_spent_micro end, 0),
@@ -620,6 +644,7 @@ revoke all on function
   evidgate.usage_plan_history(bytea[], text, bigint, integer),
   evidgate.usage_plan_grant(uuid, uuid),
   evidgate.usage_plan_results_usage(uuid),
+  evidgate.usage_plan_refused(uuid, uuid, text),
   evidgate.usage_plan_assign(bytea[], uuid, uuid, uuid, uuid, text, bytea, text, text),
   evidgate.usage_plan_assignment_view(bytea[], uuid, text, text)
   from public, evidgate_app, evidgate_operator, evidgate_worker, evidgate_worker_sched,

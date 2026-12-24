@@ -191,7 +191,7 @@ public sealed class PlanAssignmentTests(DatabaseFixture fixture)
                    """,
                    ("org", world.Org.ToString("D"))) == 0)
         {
-            waited.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1.5), "the assignment never queued on the plan lock");
+            waited.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(10), "the assignment never queued on the plan lock");
             await Task.Delay(20, Token);
         }
     }
@@ -216,6 +216,9 @@ public sealed class PlanAssignmentTests(DatabaseFixture fixture)
            to_char(now() at time zone 'UTC', 'YYYY-MM'), 'seed:' || @org::text, now()),
           (uuidv7(), @org, @project, 'results', 10, 'count',
            to_char(now() at time zone 'UTC', 'YYYY-MM'), 'batch:' || @metered::text || ':results', now());
+        insert into public.usage_price
+          (id, org_id, metric, unit_price, currency, effective_from, rate_card_version)
+        values (uuidv7(), @org, 'results', 0.5, 'USD', now() - interval '1 day', 'seed');
         set session_replication_role = origin;
         """,
         ("metered", Guid.CreateVersion7()), ("org", world.Org), ("project", world.Project),

@@ -23,7 +23,7 @@ A refused browser sign-in lands on the console's sign-in page with a fixed reaso
 Not available yet:
 
 - **The console's host name and edge address allow-list** are deployment work; the ingress host is still `[OPEN]` (OI-13-824 in `plans/features/13-product-phases/13.12.1-console-shell-and-operator-sign-in.md`).
-- **Every other operator route stays closed.** A signed-in operator is still refused by every operator route that opens a tenant scope (for example the dead-letter list and replay), except the one grant-scoped read described in [Support access](#support-access). Signing in grants no tenant, billing or support permission.
+- **Every other operator route stays closed.** A signed-in operator is still refused by every operator route that opens a tenant scope (for example the dead-letter list and replay), except the grant-scoped uses described in [Support access](#support-access): one read, and plan assignment ([plan-assignment](plan-assignment.md)). Signing in grants no tenant, billing or support permission.
 - **No step-up** before destructive commands (OI-13-823 is `[OPEN]`).
 
 Session limits are fixed in the database: 30 minutes idle (each use slides it) and 8 hours absolute (activity never extends it), both judged on the database clock.
@@ -49,7 +49,7 @@ All are optional at boot; a present value that is malformed fails the boot, nami
 | `EVIDGATE__OPERATOR__ASSURANCE__CHECKEDBY`, `…__CHECKEDON` (yyyy-MM-dd), `…__EVIDENCE` | the 2-step verification attestation (see below) |
 | `EVIDGATE__OPERATOR__CONSOLEDIRECTORY` | directory of the built console, default `operator-console` relative to the content root (see [Serving the console](#serving-the-console)) |
 | `EVIDGATE__OPERATOR__CONNECTIONSTRING` | connection string of the `evidgate_operator_auth` role (secret store) |
-| `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` | connection string of the `evidgate_operator` role, used only to serve a read under an approved support grant (secret store; see [Support access](#support-access)). Optional: absent means support access is off. |
+| `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` | connection string of the `evidgate_operator` role, used to serve a read under an approved support grant, and required for plan assignment under one (secret store; see [Support access](#support-access)). Optional: absent means support access is off. |
 
 The role `evidgate_operator_auth` is created by migration 0154 without login. `scripts/env/bootstrap-db.sh <env> credentials` (and `scripts/dev/db-init.sh` in dev) gives it LOGIN and the password `EVIDGATE_OPERATOR_AUTH_PASSWORD`. It can execute the four operator-session functions plus the two that file and list a person's own support requests, and has no table privilege. The dev stack sets only the connection strings, so sign-in stays off there.
 
@@ -133,7 +133,7 @@ A signed-in operator can read a tenant's **project list** only while a tenant ad
 **Request (operator).** All routes are on the operator origin, need the staff session cookie, and are not in the OpenAPI contract.
 
 - `POST /internal/operator/support-grants` with header `Idempotency-Key` (1 to 128 characters), the `X-XSRF-TOKEN` of the staff session (as for sign-out), and the operator origin. Body: `{"org_id": "<uuid>", "scopes": ["project:read"], "project_ids": ["<uuid>", ...1 to 100], "reason": "<1 to 1000 characters, no secret>", "expires_at": "<RFC 3339>"}`. 201 returns `{id, created_at, expires_at}`; the same key and body returns the same 201.
-- Refusals: 400 missing key or bad body; 401 no session; 404 unknown or deleted org, or a project of another org (one answer for both); 409 `idempotency_conflict` (key reused with a different body) or `too_many_open_requests` (20 open per operator); 422 `scope_not_allowed` (only `project:read`), `grant_window_too_long` (more than **72 hours** from now), `grant_window_invalid` (in the past), `secret_value_detected` (the reason looks like a credential), `validation_failed`.
+- Refusals: 400 missing key or bad body; 401 no session; 404 unknown or deleted org, or a project of another org (one answer for both); 409 `idempotency_conflict` (key reused with a different body) or `too_many_open_requests` (20 open per operator); 422 `scope_not_allowed` (only `project:read` and `billing:write`), `grant_window_too_long` (more than **72 hours** from now), `grant_window_invalid` (in the past), `secret_value_detected` (the reason looks like a credential), `validation_failed`.
 - `GET /internal/operator/support-grants/mine?cursor&limit` lists the operator's own requests.
 
 **Approve or revoke (tenant administrator).** The request appears in the tenant's support-grant list. `POST /v1/support-grants/{id}/approve` and `…/revoke` (with `Idempotency-Key`) are the existing tenant routes. No mail or webhook tells the administrator: they find the request in the list, so tell them out of band. A grant that is requested but not approved reads nothing.
@@ -147,7 +147,7 @@ A signed-in operator can read a tenant's **project list** only while a tenant ad
 - `public.audit_log`: `support_grant.request` and, in the same transaction as each read, `support.read`, both with actor type `platform_operator` and closed metadata only.
 - `security_event` type `support_access` (visible to the tenant) on request, approve, revoke, each sensitive read and each refused out-of-scope use (at most one refused event per grant and minute for sequential calls, so it is not a count of attempts). Neither carries the reason text.
 
-**What stays denied.** Every write; every other tenant read; any scope other than `project:read`; any project not named by the grant; any organization other than the grant's; a grant that is unapproved, revoked or past `expires_at`.
+**What stays denied.** Every write except the plan assignment under `billing:write`; every other tenant read; any scope other than `project:read` and `billing:write`; any project not named by the grant; any organization other than the grant's; a grant that is unapproved, revoked or past `expires_at`.
 
 **Disable support access.** Clear `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` and restart the Api: every tenant-scoped operator route is then denied, while staff sign-in keeps working. To end one grant, the tenant administrator revokes it, which takes effect on the next read. The setting is optional at boot; a present value that is not PostgreSQL or not `Username=evidgate_operator` fails the boot.
 

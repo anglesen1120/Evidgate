@@ -78,9 +78,10 @@ internal sealed class PlanTestWorld : IDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    internal static async Task<PlanTestWorld> CreateAsync(DatabaseFixture fixture, string? scope = "billing:write")
+    internal static async Task<PlanTestWorld> CreateAsync(
+        DatabaseFixture fixture, string? scope = "billing:write", bool withDataConnection = true)
     {
-        var world = await OperatorOnlyAsync(CreateHost(fixture), ownsHost: true);
+        var world = await OperatorOnlyAsync(CreateHost(fixture, withDataConnection), ownsHost: true);
         await world.AddOrganizationAsync(scope);
         return world;
     }
