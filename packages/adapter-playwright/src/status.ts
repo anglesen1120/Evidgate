@@ -7,6 +7,9 @@
 // `ext.attempt` is deliberately not emitted: the envelope's own `attempt_no` carries the attempt,
 // and a second copy could disagree.
 
+import { redactUrls, stripAnsi } from './errorRedact.js';
+import { failedLocator, type FailedLocator } from './failedLocator.js';
+
 /** The statuses this adapter produces (`blocked` is server-side only). */
 export type NormalizedStatus = 'passed' | 'failed' | 'skipped' | 'timed_out' | 'error';
 
@@ -33,6 +36,8 @@ export interface StatusMapping {
   unknown?: true;
   /** First line of the first error message, ANSI-stripped, at most 256 chars. */
   error_summary?: string;
+  /** The locator the first real error was waiting for, when the call log names one. */
+  failed_locator?: FailedLocator;
 }
 
 /** Raw Playwright status → normalised status. Looked up by own property only. */
@@ -49,9 +54,6 @@ export const ERROR_SUMMARY_MAX = 256;
 
 /** `contracts/schemas/event-envelope.v1.json` `status.maxLength`. */
 const RAW_STATUS_MAX = 64;
-
-/** CSI sequences (colours, cursor moves) and OSC sequences (hyperlinks, titles). */
-const ANSI_PATTERN = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)?/g;
 
 /** CR/LF pairs and every single-character line terminator, incl. NEL and U+2028/U+2029. */
 const LINE_BREAK = /\r\n|[\n\r\u0085\u2028\u2029]/;
@@ -70,13 +72,6 @@ const UNSAFE_CHARS = /[\p{Cc}\p{Cf}]/gu;
  * a bounded scan instead of a split over every line.
  */
 const ERROR_SCAN_MAX = 16 * ERROR_SUMMARY_MAX;
-
-/**
- * A URL's userinfo and its query/fragment — Playwright's own first lines embed the call URL
- * (`page.goto: net::ERR_… at https://host/path?token=…`), which can carry a credential.
- * Scheme, host and path stay.
- */
-const URL_PATTERN = /\b([a-z][a-z0-9+.-]*:\/\/)([^\s/?#@]*@)?([^\s?#]*)([?#]\S*)?/gi;
 
 /**
  * Maps one attempt. Rules, in order:
@@ -110,6 +105,8 @@ export function mapStatus(input: StatusInput): StatusMapping {
   }
   const summary = errorSummary(input.errors);
   if (summary !== undefined) mapping.error_summary = summary;
+  const locator = failedLocator(input.errors);
+  if (locator !== undefined) mapping.failed_locator = locator;
   return mapping;
 }
 
@@ -129,18 +126,12 @@ export function errorSummary(errors: StatusInput['errors']): string | undefined 
   for (const error of errors ?? []) {
     const text: unknown = error?.message ?? error?.value;
     if (typeof text !== 'string') continue;
-    const stripped = cutUtf16(text, ERROR_SCAN_MAX).replace(ANSI_PATTERN, '');
+    const stripped = stripAnsi(cutUtf16(text, ERROR_SCAN_MAX));
     const firstLine = printable(stripped.split(LINE_BREAK, 1)[0] ?? '').trim();
     if (firstLine.length === 0) continue;
     // Redact the whole (≤ ERROR_SCAN_MAX) line before the cap, so a cut can never fall
     // inside userinfo and leave a credential prefix unredacted.
-    const redacted = firstLine.replace(
-      URL_PATTERN,
-      (_match, scheme: string, userinfo: string | undefined, rest: string, tail?: string) =>
-        `${scheme}${userinfo === undefined ? '' : '[redacted]@'}${rest}` +
-        (tail === undefined ? '' : `${tail[0]}[redacted]`),
-    );
-    return cutUtf16(redacted, ERROR_SUMMARY_MAX);
+    return cutUtf16(redactUrls(firstLine), ERROR_SUMMARY_MAX);
   }
   return undefined;
 }

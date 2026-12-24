@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Shouldly;
 using Xunit;
 
@@ -21,7 +22,31 @@ public sealed class IncidentContractTests
                 .ShouldBe("#/components/schemas/" + schema);
         }
 
-        spec.Schema("IncidentPage")["properties"]?["items"]?["items"]?["$ref"]?.GetValue<string>().ShouldBe("#/components/schemas/Incident");
-        spec.Schema("Incident")["additionalProperties"]?.GetValue<bool>().ShouldBeFalse();
+        spec.Schema("IncidentPage")["properties"]?["items"]?["items"]?["$ref"]?.GetValue<string>()
+            .ShouldBe("#/components/schemas/IncidentListItem");
+        foreach (var schema in new[] { "IncidentListItem", "Incident" })
+        {
+            spec.Schema(schema)["additionalProperties"]?.GetValue<bool>().ShouldBeFalse();
+            var members = spec.Schema(schema)["properties"]!.AsObject().Select(p => p.Key).ToArray();
+            members.ShouldContain("error_class");
+            members.ShouldContain("locator_strategy");
+            foreach (var detailOnly in DetailOnlyMembers)
+            {
+                members.Contains(detailOnly).ShouldBe(schema == "Incident", $"{schema} {detailOnly}");
+            }
+        }
     }
+
+    private static readonly string[] DetailOnlyMembers =
+    [
+        "error_text",
+        "error_text_truncated",
+        "old_locator",
+        "old_locator_name",
+        "locator_action",
+        "dom_artifact_id",
+        "a11y_artifact_id",
+        "trace_artifact_id",
+        "context_missing",
+    ];
 }
