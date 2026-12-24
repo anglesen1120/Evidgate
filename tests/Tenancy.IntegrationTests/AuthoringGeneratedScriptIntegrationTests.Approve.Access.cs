@@ -41,7 +41,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         var producer = await ProducerBearerAsync(world);
         var producerRefused = await ApproveAsync(world, script.ScriptId, script.ContentHash, caller: producer);
         producerRefused.Status.ShouldBe(HttpStatusCode.Forbidden);
-        producerRefused.ErrorCode.ShouldBe("permission_denied");
+        producerRefused.ErrorCode.ShouldBe("forbidden");
 
         (await ApprovalCountsAsync(world)).ShouldBe((0, 0));
 

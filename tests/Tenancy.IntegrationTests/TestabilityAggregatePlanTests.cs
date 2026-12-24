@@ -28,6 +28,9 @@ public sealed class TestabilityAggregatePlanTests(PostgresTenancyFixture fixture
         await SeedAsync(database.Name, project: Project, cases: 2000, scriptsPerCase: 5);
         await SeedAsync(database.Name, project: SiblingProject, cases: 40_000, scriptsPerCase: 1);
 
+        // A bulk load leaves no statistics until autovacuum runs; the plan under test is the one a settled table gets.
+        await fixture.ExecuteAsync(database.Name, "analyze public.manual_test_case; analyze public.generated_script;");
+
         await using var connection = new NpgsqlConnection(fixture.AppConnectionString(database.Name));
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);

@@ -102,7 +102,8 @@ public sealed class ScriptRevisionSchemaTests
         failedLint.ConstraintName.ShouldBe("script_revision_lint_state_check");
 
         await ExecuteAsync(owner, $"update public.generated_script set lint_state = 'passed' where id = @id", ("id", world.Script));
-        await ExecuteAsync(owner, RevisionSql(world, scriptId: await InsertScriptAsync(owner, world, lintState: "passed")));
+        await ExecuteAsync(owner, RevisionSql(
+            world, scriptId: await InsertScriptAsync(owner, world, lintState: "passed"), lintState: "passed"));
         (await ScalarAsync<long>(owner, "select count(*) from public.script_revision where script_id = @id", ("id", world.Script)))
             .ShouldBe(0, "no mismatch stored a row");
     }
@@ -136,12 +137,13 @@ public sealed class ScriptRevisionSchemaTests
         update.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
         update.MessageText.ShouldContain("script_revision is append-only");
 
+        // The steps go first so the revision is the only thing still holding the script.
+        await ExecuteAsync(owner, "delete from public.generated_script_step where id = @id", ("id", world.Step));
         var scriptFirst = await Should.ThrowAsync<PostgresException>(() => ExecuteAsync(
             owner, "delete from public.generated_script where id = @id", ("id", world.Script)));
         scriptFirst.SqlState.ShouldBe(PostgresErrorCodes.ForeignKeyViolation);
         scriptFirst.ConstraintName.ShouldBe("script_revision_script_fk");
 
-        await ExecuteAsync(owner, "delete from public.generated_script_step where id = @id", ("id", world.Step));
         await ExecuteAsync(owner, "delete from public.script_revision where id = @id", ("id", world.Revision));
         await ExecuteAsync(owner, "delete from public.generated_script where id = @id", ("id", world.Script));
 
@@ -191,8 +193,8 @@ public sealed class ScriptRevisionSchemaTests
         await ExecuteAsync(connection, ScriptSql(world, script, caseId));
         await ExecuteAsync(connection,
             "insert into public.generated_script_step " +
-            "(id, org_id, project_id, script_id, step_no, binding_state, binding_source) " +
-            "values (@id, @org_id, @project_id, @script_id, 1, 'unbound', 'none')",
+            "(id, org_id, project_id, script_id, step_no, binding_state, binding_source, reason) " +
+            "values (@id, @org_id, @project_id, @script_id, 1, 'unbound', 'none', 'no_candidate')",
             ("id", step), ("org_id", org), ("project_id", project), ("script_id", script));
         return world;
     }

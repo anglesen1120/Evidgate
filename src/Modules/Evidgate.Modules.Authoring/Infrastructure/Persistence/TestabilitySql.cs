@@ -11,30 +11,30 @@ internal static class TestabilitySql
 
     /// <summary>
     /// One bounded aggregate: the newest script of each approved case at its current version, grouped by the three
-    /// step counts. Each approved case probes the case index of generated_script once, newest first.
+    /// step counts. The lateral limit reads one script per approved case through the case index of generated_script,
+    /// so the cost follows the number of cases and not the number of scripts ever registered.
     /// </summary>
     internal const string Aggregate = """
-        with newest as (
-          select distinct on (s.manual_test_case_id)
-                 s.bound_count, s.unbound_count, s.not_applicable_count
-            from public.manual_test_case c
-            join public.generated_script s
-              on s.org_id = c.org_id
-             and s.project_id = c.project_id
-             and s.manual_test_case_id = c.id
-             and s.manual_case_version_no = c.version
-           where c.org_id = @org_id
-             and c.project_id = @project_id
-             and c.state = 'approved'
-             and c.deleted_at is null
-           order by s.manual_test_case_id, s.created_at desc, s.id desc
-        )
-        select bound_count as bound_count,
-               unbound_count as unbound_count,
-               not_applicable_count as not_applicable_count,
+        select newest.bound_count as bound_count,
+               newest.unbound_count as unbound_count,
+               newest.not_applicable_count as not_applicable_count,
                count(*) as case_count
-          from newest
-         group by bound_count, unbound_count, not_applicable_count
+          from public.manual_test_case c
+         cross join lateral (
+               select s.bound_count, s.unbound_count, s.not_applicable_count
+                 from public.generated_script s
+                where s.org_id = c.org_id
+                  and s.project_id = c.project_id
+                  and s.manual_test_case_id = c.id
+                  and s.manual_case_version_no = c.version
+                order by s.created_at desc, s.id desc
+                limit 1
+               ) newest
+         where c.org_id = @org_id
+           and c.project_id = @project_id
+           and c.state = 'approved'
+           and c.deleted_at is null
+         group by newest.bound_count, newest.unbound_count, newest.not_applicable_count
         """;
 
     /// <summary>Stores one measurement; the id is minted by the caller.</summary>
