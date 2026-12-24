@@ -328,8 +328,12 @@ export const SampleRunStore = signalStore(
         startRequested();
         return;
       }
+      const skipped = store.io.queued;
       store.io.queued = false;
-      if (store.check() === 'busy') patchState(store, { check: 'done' });
+      if (store.check() !== 'busy') return;
+      // A check that did not run, or whose reads failed, has nothing to report.
+      const answered = !skipped && store.pollError() === null && store.decisionError() === null;
+      patchState(store, { check: answered ? 'done' : 'none' });
     }
 
     function reset(): void {

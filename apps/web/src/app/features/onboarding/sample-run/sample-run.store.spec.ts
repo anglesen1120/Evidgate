@@ -153,6 +153,20 @@ describe('SampleRunStore', () => {
     expect(store.decision()?.kind).not.toBe('pending');
   });
 
+  it('reports no outcome for a check whose decision read failed', async () => {
+    get.mockResolvedValue(runIn('complete'));
+    getDecision.mockResolvedValueOnce(PENDING_DECISION);
+    store.start('p-1');
+    await tick();
+    getDecision.mockRejectedValueOnce(failure('unavailable', 503));
+
+    store.checkNow();
+    await tick();
+
+    expect(store.decisionError()).not.toBeNull();
+    expect(store.check()).toBe('none');
+  });
+
   it('still runs that check when the tab was hidden before the read ended', async () => {
     get.mockResolvedValue(runIn('complete'));
     const slow = deferred<unknown>();
