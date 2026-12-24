@@ -71,6 +71,9 @@ public static class OperatorEndpoints
 
         // Grant requests, and the tenant reads a tenant-approved grant opens.
         app.MapSupportOperatorEndpoints();
+
+        // The organization directory, and one organization's usage totals under a grant.
+        app.MapTenantDirectoryOperatorEndpoints();
     }
 
     /// <summary>

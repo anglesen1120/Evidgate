@@ -29,10 +29,15 @@ internal sealed class SupportGrantRequests(OperatorSessions sessions, OperatorSe
 {
     /// <summary>
     /// The scopes a request may name: the read permissions a shipped operator route uses, and <c>billing:write</c>,
-    /// which opens only the plan assignment of the organization and no row-level read.
+    /// which opens only the plan assignment of the organization and no row-level read. <c>usage:read</c> reads the
+    /// organization's totals, so a request for it alone names no project.
     /// </summary>
-    internal static readonly IReadOnlySet<string> Scopes =
-        new HashSet<string>(StringComparer.Ordinal) { Permissions.Project.Read, Permissions.Billing.Write };
+    internal static readonly IReadOnlySet<string> Scopes = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Permissions.Project.Read,
+        Permissions.Billing.Write,
+        Permissions.Usage.Read,
+    };
 
     private const int MaxProjects = 100;
 
@@ -212,9 +217,13 @@ internal sealed class SupportGrantRequests(OperatorSessions sessions, OperatorSe
         }
 
         var projects = body.ProjectIds ?? [];
-        if (projects.Length is 0 or > MaxProjects)
+        var organizationOnly = scopes.All(scope => scope == Permissions.Usage.Read);
+        if (organizationOnly ? projects.Length != 0 : projects.Length is 0 or > MaxProjects)
         {
-            return Invalid($"project_ids must list 1..{MaxProjects} projects", "/project_ids", "out_of_range");
+            return Invalid(
+                $"project_ids must list 1..{MaxProjects} projects, and none for {Permissions.Usage.Read} alone",
+                "/project_ids",
+                "out_of_range");
         }
 
         if (CheckReason(body.Reason, out var reason) is { } reasonRefusal)

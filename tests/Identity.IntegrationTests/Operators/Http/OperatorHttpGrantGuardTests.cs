@@ -77,7 +77,11 @@ public sealed class OperatorHttpGrantGuardTests(DatabaseFixture fixture)
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        declared.ShouldBe(["GET /internal/operator/orgs/{o:guid}/projects project:read organization"]);
+        declared.ShouldBe(
+        [
+            "GET /internal/operator/orgs/{o:guid}/projects project:read organization",
+            "GET /internal/operator/orgs/{o:guid}/usage usage:read usage_summary",
+        ]);
     }
 
     [Fact]

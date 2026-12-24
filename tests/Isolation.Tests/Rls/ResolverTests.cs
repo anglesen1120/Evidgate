@@ -182,6 +182,8 @@ public sealed partial class ResolverTests : HarnessTest
         ["evidgate.usage_plan_history"] = "0178_usage_plan.sql",
         ["evidgate.usage_plan_assign"] = "0178_usage_plan.sql",
         ["evidgate.usage_plan_assignment_view"] = "0178_usage_plan.sql",
+        ["evidgate.operator_organization_directory"] = "0182_identity_tenant_directory.sql",
+        ["evidgate.operator_grant_usage_org"] = "0182_identity_tenant_directory.sql",
     };
 
     private readonly ITestOutputHelper _output;

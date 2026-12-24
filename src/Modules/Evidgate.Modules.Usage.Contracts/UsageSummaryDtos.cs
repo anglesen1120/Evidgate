@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Evidgate.Modules.Usage.Contracts;
 
 /// <summary>
@@ -66,7 +68,15 @@ public sealed record UsageSummaryMetricDto(
     long? RetryAfterSeconds,
     string? UnavailableReason,
     IReadOnlyList<UsageSummaryProjectDto> Projects,
-    UsageSummaryProjectsStatusDto ProjectsStatus);
+    UsageSummaryProjectsStatusDto ProjectsStatus)
+{
+    /// <summary>
+    /// Which ceiling <see cref="Limit"/> is, for the staff console: <c>plan</c>, <c>own</c> (the organization's own
+    /// cap), <c>equal</c>, or null without a limit. Not part of the tenant wire answer.
+    /// </summary>
+    [JsonIgnore]
+    public string? LimitSource { get; init; }
+}
 
 /// <summary>
 /// One metric's project stamps across the whole organization for the period: a count a client can render beside the
