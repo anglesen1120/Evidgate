@@ -1712,4 +1712,3 @@ environment revisions, memberships and project they reference.
 
 - `0194` creates `public.service_identity` and `public.agent_token_issue` (FORCE RLS) with `evidgate.service_identity_guard()` (revocation is final; org, pool and public key never change, for the owner too), the pre-tenant resolver `evidgate_resolve.resolve_service_identity(uuid)`, the purge `evidgate.purge_expired_agent_token_issue(integer)`, and clears `reserved` on `service_identity:read` and `service_identity:write`. New tables, so the running version is unaffected (expand only).
 - Locks: the foreign keys take SHARE ROW EXCLUSIVE on `public.organization`, `public.agent_pool` and `public.membership` until commit; `lock_timeout` 5 s. Numbering: apply only on a tree that holds every number below `0194`. Deploy: the migrator before the API of this change. Rollback: roll the API back first, then as the file header lists.
-
