@@ -128,7 +128,7 @@ Also for a suspected account: suspend it in Google Workspace, and rotate the cli
 
 ## Support access
 
-A signed-in operator can read a tenant's **project list** only while a tenant administrator has approved a time-boxed grant that names the operator, the project and the scope. This is the only tenant-scoped read open to staff.
+A signed-in operator can read a tenant's **project list** only while a tenant administrator has approved a time-boxed grant that names the operator, the project and the scope. Apart from the plan view under `billing:write` ([plan-assignment](plan-assignment.md)), this is the only tenant-scoped read open to staff.
 
 **Request (operator).** All routes are on the operator origin, need the staff session cookie, and are not in the OpenAPI contract.
 

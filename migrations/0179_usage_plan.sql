@@ -204,7 +204,8 @@ create or replace function evidgate.usage_quota_counter_guard() returns trigger
     end if;
 
     -- The owner-run plan assignment raises the effective ceiling without touching the cap.
-    if old.blocked_at is not null and new.blocked_at is null and new.quota_limit <= old.quota_limit
+    if old.blocked_at is not null and new.blocked_at is null
+       and coalesce(new.quota_limit <= old.quota_limit, new.quota_limit is null)
        and current_user <> 'evidgate_owner' then
       raise exception 'quota_counter blocked_at may only clear on a raise'
         using errcode = '23514';

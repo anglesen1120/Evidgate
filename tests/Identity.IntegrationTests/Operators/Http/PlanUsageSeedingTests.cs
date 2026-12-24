@@ -92,6 +92,20 @@ public sealed class PlanUsageSeedingTests(DatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task AStampOnACounterWithoutACap_IsNotClearedByAHandEdit()
+    {
+        using var world = await PlanTestWorld.CreateAsync(fixture);
+        await world.AssignedAsync(await world.PlanAsync(1));
+        await world.SqlAsync(
+            "update public.quota_counter set blocked_at = now() where org_id = @org", ("org", world.Org));
+
+        var refused = await Should.ThrowAsync<Npgsql.PostgresException>(() => world.SqlAsync(
+            "update public.quota_counter set blocked_at = null where org_id = @org", ("org", world.Org)));
+
+        refused.SqlState.ShouldBe("23514");
+    }
+
+    [Fact]
     public async Task APeriodBeforeTheFirstAssignment_IsStillBoundByThePlan()
     {
         using var world = await PlanTestWorld.CreateAsync(fixture);
