@@ -35,11 +35,7 @@ import {
 export type { ReportLanguage };
 
 export type ReportSectionId =
-  | 'test_plan'
-  | 'test_cases'
-  | 'traceability'
-  | 'execution'
-  | 'automated_results';
+  'test_plan' | 'test_cases' | 'traceability' | 'execution' | 'automated_results';
 
 export interface ReportSection {
   readonly id: ReportSectionId;
