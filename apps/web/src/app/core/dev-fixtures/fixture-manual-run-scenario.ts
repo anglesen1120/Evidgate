@@ -14,6 +14,7 @@ import { handleComplete, handleDownload, handleUploadUrl } from './fixture-manua
 import { handleBind, handleClose, handleCreate, handleSummary } from './fixture-manual-run-writes';
 import { DEFAULT_FIXTURE_VARIANT } from './fixture-toggles';
 import { handleRecord } from './fixture-manual-run-record';
+import { manualResultFacts, type ManualResultFacts } from './fixture-manual-run-facts';
 import {
   MANUAL_ENV_REVISION,
   MANUAL_RELEASE_DRAFT,
@@ -228,6 +229,11 @@ export class ManualRunsFixtureScenario {
 
   private run(runId: string): RunRecord | undefined {
     return this.state.runs.find((row) => row.runId === runId);
+  }
+
+  /** The filing fixture's view of one result; null when the id is not a seeded or recorded result. */
+  resultFacts(resultId: string): ManualResultFacts | null {
+    return manualResultFacts(this.state, resultId);
   }
 
   private list(request: HttpRequest<unknown>, projectId: string, rawVariant: string): FixtureEntry {

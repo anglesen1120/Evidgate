@@ -157,7 +157,7 @@ export class FixtureHttpBackend implements HttpBackend {
     this.requirements.head(project, id),
   );
   private readonly reports = new ReportsFixtureScenario();
-  private readonly tracker = new TrackerFixtureScenario();
+  private readonly tracker = new TrackerFixtureScenario((id) => this.manualRuns.resultFacts(id));
   private readonly supportGrants = new SupportGrantsFixtureScenario();
   private readonly reportShares = new ReportSharesFixtureScenario((project, report) =>
     this.reports.detail(project, report),
@@ -461,7 +461,8 @@ export class FixtureHttpBackend implements HttpBackend {
         headers.get('Content-Disposition'),
       );
       const statusText = STATUS_TEXT[status] ?? '';
-      if (status >= 400) {
+      // Status 0 is the transport-failure shape a lost answer takes; it fails like an error.
+      if (status === 0 || status >= 400) {
         const failure = new HttpErrorResponse({
           status,
           statusText,

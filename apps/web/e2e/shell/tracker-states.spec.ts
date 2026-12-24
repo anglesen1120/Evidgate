@@ -37,7 +37,7 @@ const STATE_CASES: readonly {
     name: 'connected',
     list: 'jira-active,linear-active',
     pill: 'Connected',
-    summary: (provider) => `Read only: Evidgate never writes to ${provider}.`,
+    summary: () => 'Connected on ',
     work: true,
   },
   {
@@ -46,7 +46,7 @@ const STATE_CASES: readonly {
     pill: 'Reconnect needed',
     connect: (provider) => `Reconnect ${provider}`,
     reauth: (provider) =>
-      `${provider} no longer accepts this connection. Reconnect to import and sync again. Imported requirements stay.`,
+      `${provider} has to be authorised again before Evidgate can read from it. Reconnect to import and sync again. Imported requirements stay.`,
     work: true,
   },
   {
@@ -99,7 +99,6 @@ for (const state of STATE_CASES) {
         await expect(cardLocator.locator('[data-tracker-disconnect]')).toHaveCount(0);
       }
       if (state.name === 'connected') {
-        await expect(cardLocator.locator('[data-tracker-summary]')).toContainText('Connected on ');
         await expect(cardLocator.locator('[data-open-import]')).toBeVisible();
       }
       await expectNoA11yViolations(page, `${provider} ${state.name}`);
@@ -139,8 +138,14 @@ for (const provider of TRACKER_PROVIDERS) {
       page,
     }) => {
       const name = PROVIDER_NAME[provider];
+      // A read consent is only offered while the connection is not active.
       await page.goto(
-        trackersPath('en', [TRACKER_WRITER, `tracker=${provider}`, `consent=${outcome}`]),
+        trackersPath('en', [
+          TRACKER_WRITER,
+          variant(LIST, 'jira-none,linear-none'),
+          `tracker=${provider}`,
+          `consent=${outcome}`,
+        ]),
       );
       const notice = page.locator(`app-tracker-consent-notice [data-variant="${outcome}"]`);
       if (outcome === 'cancelled') {
@@ -272,13 +277,13 @@ for (const locale of LOCALES) {
 
 const INCOMPLETE = {
   en: {
-    heading: 'The connection was not completed',
-    text: "Nothing was connected. The request may have expired or been used already. Sign in if asked, open your project's Integrations page and try again.",
+    heading: 'The authorisation was not completed',
+    text: "Nothing was changed; an existing connection keeps working. The request may have expired or been used already. Sign in if asked, open your project's Integrations page and try again.",
     link: 'Go to Evidgate',
   },
   vi: {
-    heading: 'Kết nối chưa hoàn tất',
-    text: 'Không có kết nối nào được thiết lập. Yêu cầu có thể đã hết hạn hoặc đã được dùng. Hãy đăng nhập nếu được yêu cầu, mở trang Tích hợp của dự án và thử lại.',
+    heading: 'Việc cấp quyền chưa hoàn tất',
+    text: 'Không có gì thay đổi; kết nối hiện có vẫn hoạt động. Yêu cầu có thể đã hết hạn hoặc đã được dùng. Đăng nhập nếu được hỏi, mở trang Tích hợp của dự án và thử lại.',
     link: 'Đến Evidgate',
   },
 } as const;

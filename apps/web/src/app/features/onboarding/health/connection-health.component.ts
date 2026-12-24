@@ -60,13 +60,13 @@ import type {
       <header
         class="flex min-w-0 flex-wrap items-center justify-between gap-(--eg-space-3) border-b border-border pb-(--eg-space-4)"
       >
-        <h3
+        <h4
           hlmCardTitle
           [size]="subsectionHeadingSize"
           class="m-0"
           id="connection-health-title"
           [textContent]="title"
-        ></h3>
+        ></h4>
         <app-status-pill [tone]="tones[health().state]" [label]="stateLabels[health().state]" />
       </header>
       <p>{{ reasonLabels[health().reason] }}</p>

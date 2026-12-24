@@ -66,6 +66,8 @@ import {
 } from './manual-run.model';
 import { ManualRunStore } from './manual-run.store';
 import { ManualRunsRoute } from './manual-runs-route';
+import { FilingAvailabilityStore } from '../../../shared/tracker-filing/filing-availability.store';
+import { ManualResultFilingComponent } from '../../../shared/ui/tracker-filing/manual-result-filing.component';
 
 /** Where the last press stood, so focus can follow it when the answer changes what is shown. */
 interface Watched {
@@ -94,6 +96,7 @@ interface Watched {
     ManualRunCloseDialogComponent,
     ManualRunFileTrayComponent,
     ManualRunHeaderComponent,
+    ManualResultFilingComponent,
     ManualRunLatestResultComponent,
     ManualRunReceiptComponent,
     ManualRunRecordPanelComponent,
@@ -103,6 +106,7 @@ interface Watched {
     ManualRunUnsentComponent,
   ],
   providers: [
+    FilingAvailabilityStore,
     ManualRunsRoute,
     ManualRunFilesStore,
     ManualRunStore,
@@ -123,6 +127,7 @@ export class ManualRunPage implements UnsentWorkPage {
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly filing = inject(FilingAvailabilityStore);
   protected readonly route = inject(ManualRunsRoute);
   protected readonly store = inject(ManualRunStore);
   protected readonly files = inject(ManualRunFilesStore);

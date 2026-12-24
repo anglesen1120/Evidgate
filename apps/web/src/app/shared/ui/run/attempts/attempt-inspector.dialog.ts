@@ -1,15 +1,31 @@
+import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { HlmDialogHeader, HlmDialogService, HlmDialogTitle } from '@evidgate/ui/dialog';
+import {
+  HlmDialogFooter,
+  HlmDialogHeader,
+  HlmDialogService,
+  HlmDialogTitle,
+} from '@evidgate/ui/dialog';
 import { type BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
 import { CopyableIdentifierComponent } from '../../values/copyable-identifier.component';
 import { escapeFormatChars } from '../../values/ref-name-display';
 import { runValueLabel } from '../../../run/run-value-label';
 import { preHealingFailureFor } from '../../../run/attempt-groups';
 import type { AttemptRow } from '../../../run/attempt-summary';
+import type { AttemptAction, AttemptFollowUp } from './attempt-action';
 
 interface AttemptInspectorInput {
   readonly attempt: AttemptRow;
   readonly attempts: readonly AttemptRow[];
+  readonly action?: AttemptAction | null;
+  readonly runId?: string | null;
+}
+
+/** What the run page lends the inspector for the attempt action its route may provide. */
+export interface AttemptInspectorPage {
+  readonly action: AttemptAction | null;
+  readonly runId: () => string | null;
+  readonly refresh: () => void;
 }
 
 const TITLE = $localize`:@@shared.run.attempts.inspector:Attempt details`;
@@ -17,8 +33,8 @@ const TITLE = $localize`:@@shared.run.attempts.inspector:Attempt details`;
 export function openAttemptInspector(
   dialogs: HlmDialogService,
   input: AttemptInspectorInput,
-): BrnDialogRef<unknown> {
-  return dialogs.open(AttemptInspectorDialog, {
+): BrnDialogRef<AttemptFollowUp> {
+  return dialogs.open<AttemptFollowUp, AttemptInspectorInput>(AttemptInspectorDialog, {
     ariaLabel: TITLE,
     size: 'lg',
     restoreFocus: true,
@@ -26,29 +42,52 @@ export function openAttemptInspector(
   });
 }
 
-// Holds the open inspector so the page can close it on run change or destroy.
+// Holds the open inspector, and what its action opened, so the page can close them on run change or
+// destroy.
 export class AttemptInspectorHandle {
   private readonly dialogs: HlmDialogService;
-  private ref: BrnDialogRef<unknown> | null = null;
+  private readonly page: AttemptInspectorPage | null;
+  private ref: BrnDialogRef<AttemptFollowUp> | null = null;
+  private followUp: { close(): void } | null = null;
 
-  constructor(dialogs: HlmDialogService) {
+  constructor(dialogs: HlmDialogService, page: AttemptInspectorPage | null = null) {
     this.dialogs = dialogs;
+    this.page = page;
   }
 
   open(input: AttemptInspectorInput): void {
     this.close();
-    this.ref = openAttemptInspector(this.dialogs, input);
+    const page = this.page;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const ref = openAttemptInspector(this.dialogs, {
+      ...input,
+      action: page?.action ?? null,
+      runId: page?.runId() ?? null,
+    });
+    this.ref = ref;
+    ref.closed$.subscribe((followUp) => {
+      if (!page || !followUp || this.ref !== ref) return;
+      this.followUp = followUp(this.dialogs, opener, page.refresh);
+    });
   }
 
   close(): void {
     this.ref?.close();
     this.ref = null;
+    this.followUp?.close();
+    this.followUp = null;
   }
 }
 
 @Component({
   selector: 'app-attempt-inspector',
-  imports: [HlmDialogHeader, HlmDialogTitle, CopyableIdentifierComponent],
+  imports: [
+    HlmDialogFooter,
+    HlmDialogHeader,
+    HlmDialogTitle,
+    CopyableIdentifierComponent,
+    NgComponentOutlet,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0 wrap-anywhere' },
   templateUrl: './attempt-inspector.dialog.html',
@@ -56,6 +95,10 @@ export class AttemptInspectorHandle {
 class AttemptInspectorDialog {
   private readonly context = injectBrnDialogContext<AttemptInspectorInput>();
   protected readonly attempt = this.context.attempt;
+  protected readonly footer = this.context.action?.offered(this.attempt)
+    ? this.context.action.footer
+    : null;
+  protected readonly footerInputs = { runId: this.context.runId, attempt: this.attempt };
   // The endpoint pages attempts, so these are only the retries known on the current page.
   protected readonly chain = this.context.attempts
     .filter((row) => row.executionKey === this.attempt.executionKey)

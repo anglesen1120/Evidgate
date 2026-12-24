@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 
 import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
 import { ReleasesDataService } from '../../../core/data/releases-data.service';
+import { TrackerDataService } from '../../../core/data/tracker-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { ManualRunPage } from './manual-run.page';
 import { manualRunLeaveGuard } from './manual-run-leave';
@@ -82,6 +83,7 @@ async function open(
     getArtifactDownloadUrl: vi.fn(),
   };
   const releases = { get: vi.fn().mockResolvedValue({ name: 'Release 1', state: 'active' }) };
+  const trackers = { listConnections: vi.fn().mockResolvedValue({ items: [] }) };
   TestBed.configureTestingModule({
     providers: [
       provideZonelessChangeDetection(),
@@ -95,6 +97,7 @@ async function open(
       ]),
       { provide: ManualRunsDataService, useValue: data },
       { provide: ReleasesDataService, useValue: releases },
+      { provide: TrackerDataService, useValue: trackers },
       {
         provide: SessionStore,
         useValue: {
@@ -111,7 +114,7 @@ async function open(
   const root = harness.routeNativeElement as HTMLElement;
   document.body.append(root);
   await settle();
-  return { data, page, root, releases };
+  return { data, page, root, releases, trackers };
 }
 
 /** Zoneless: let promises, navigation and after-render focus work finish. */
@@ -152,6 +155,26 @@ describe('ManualRunPage', () => {
     const runName = query(root, 'h1');
     expect(runName.textContent).toContain('Sprint');
     expect(runName.textContent).not.toContain('\u202E');
+  });
+
+  it('says nothing about filing to a member who may not file', async () => {
+    const { root, trackers } = await open(ALL, 'open', saved('failed'));
+
+    expect(root.querySelector('app-manual-result-filing')).toBeNull();
+    expect(root.textContent).not.toContain('bug');
+    expect(trackers.listConnections).not.toHaveBeenCalled();
+  });
+
+  it('reads the connections for a failed result only', async () => {
+    const { data, root, trackers } = await open([...ALL, 'tracker:create_issue']);
+    expect(trackers.listConnections).not.toHaveBeenCalled();
+    data.record.mockResolvedValue(saved('failed'));
+
+    press('f');
+    await settle();
+
+    expect(trackers.listConnections).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('[data-filing-no-connection]')).not.toBeNull();
   });
 
   it('records from the keyboard and says what was saved', async () => {

@@ -23,6 +23,7 @@ import type { TrackerCard } from './tracker-connections.store';
 import { TRACKER_PAGE_COPY } from './tracker-page.copy';
 import { TRACKER_PROVIDER_NAMES } from './tracker-work.copy';
 import { TrackerWorkComponent } from './tracker-work.component';
+import { TrackerWriteBlockComponent } from './tracker-write-block.component';
 
 type CardState = 'none' | 'active' | 'needs_reauth' | 'disconnected';
 
@@ -44,6 +45,7 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
     RetryAfterComponent,
     DesktopMutationDirective,
     TrackerWorkComponent,
+    TrackerWriteBlockComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
@@ -121,6 +123,13 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
           (connectionStale)="stale.emit()"
         />
       }
+      @if (writable(); as connection) {
+        <app-tracker-write-block
+          [provider]="card().provider"
+          [allowed]="connection.capabilities.create_issue"
+          [canWrite]="canWrite()"
+        />
+      }
       @if (canWrite()) {
         <div *appDesktopMutation class="flex min-w-0 flex-wrap gap-(--eg-space-3)">
           @if (connectLabel(); as label) {
@@ -178,6 +187,11 @@ export class TrackerProviderCardComponent {
       ? { id: connection.id, state: connection.state }
       : null;
   });
+  /** The connection whose issue creation can be allowed or withdrawn. */
+  protected readonly writable = computed(() => {
+    const connection = this.card().connection;
+    return connection?.state === 'active' ? connection : null;
+  });
   protected readonly summary = computed(() => {
     const connection = this.card().connection;
     if (!connection) return this.copy.notConnected(this.name());
@@ -187,7 +201,7 @@ export class TrackerProviderCardComponent {
       instant === null
         ? connection.created_at
         : formatDate(instant, shortDateFormat(this.locale), this.locale, 'UTC');
-    return this.copy.connectedSince(date, this.name());
+    return this.copy.connectedSince(date);
   });
   protected readonly connectLabel = computed(() => {
     switch (this.state()) {

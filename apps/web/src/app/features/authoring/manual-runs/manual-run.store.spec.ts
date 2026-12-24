@@ -429,7 +429,13 @@ describe('ManualRunStore', () => {
   it('drops a slow refresh answer that lands after a newer saved result', async () => {
     const { store, data } = setup();
     const slow = deferred<ManualRunDetailDto>();
-    data.get.mockResolvedValueOnce(detail([row(1)])).mockReturnValueOnce(slow.promise);
+    data.get
+      .mockResolvedValueOnce(detail([row(1)]))
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValue({
+        ...detail([row(1, result('passed'))]),
+        counts: { ...COUNTS, total: 1, passed: 1, not_executed: 0 },
+      });
     data.record.mockResolvedValue(result('passed'));
     await store.open('r1', 'p1', 1);
 

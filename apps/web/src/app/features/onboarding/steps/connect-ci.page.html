@@ -38,15 +38,15 @@
     <section data-testid="connect-ci-error">
       <!-- The press disabled the control it was made with, so this heading — outside both alerts —
            is where the visitor's place goes; the pattern's own title drops one level below it. -->
-      <h3
+      <h4
         class="connect__failure-heading m-0 text-lg text-foreground"
         id="connect-failure-heading"
         tabindex="-1"
         #failureHeadingEl
       >
         {{ failureHeading }}
-      </h3>
-      <app-error-pattern [error]="error" [headingLevel]="4" />
+      </h4>
+      <app-error-pattern [error]="error" [headingLevel]="5" />
       @if (details().length > 0) {
         <!-- The envelope's field rows as the second, labelled alert: without it a `path`-level
              reason is never spoken, only printed. -->
@@ -135,7 +135,7 @@
       data-testid="connect-token-panel"
       aria-labelledby="connect-token-heading"
     >
-      <h3
+      <h4
         hlmCardTitle
         [size]="subsectionHeadingSize"
         class="m-0 border-b border-border pb-(--eg-space-4) text-foreground"
@@ -144,7 +144,7 @@
         tabindex="-1"
       >
         {{ tokenTitle }}
-      </h3>
+      </h4>
       <p>{{ tokenHint }}</p>
       @if (!tokenPermitted()) {
         <p id="connect-token-permission">{{ tokenPermission }}</p>
