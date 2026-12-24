@@ -1,0 +1,1507 @@
+{
+  "version": "fp1",
+  "vectors": [
+    {
+      "name": "css id and class digits, attribute order",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "div#row-42.item-7[data-b=\"2024\"][data-a=\"x\"] > span:nth-child(2)",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"css\",\"locator_value\":\"div#row-{n}.item-{n}[data-a=\\\"x\\\"][data-b=\\\"{n}\\\"] > span:nth-child(2)\"}",
+      "fingerprint": "sha256:85a7007aaca22bdbf6277a707c6272a1c55feba06564bc4e903ecdaee3b28534"
+    },
+    {
+      "name": "css generated ids",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#\\:r3\\:[aria-controls=\":r1a:\"] #«r2»",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"css\",\"locator_value\":\"#{n}[aria-controls=\\\"{n}\\\"] #{n}\"}",
+      "fingerprint": "sha256:c25275f12d34dead212ebe3af615a4c229ffb0aa9b2cd7aa1944a2c6bf186362"
+    },
+    {
+      "name": "css uuid and hex hash",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-id=\"550e8400-e29b-41d4-a716-446655440000\"] .c-9f86d081884c",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"css\",\"locator_value\":\"[data-id=\\\"{n}\\\"] .c-{n}\"}",
+      "fingerprint": "sha256:9408db8adb79ccf086846968dd10d431e4ce4d15c3f9938bbb48acd833bf4beb"
+    },
+    {
+      "name": "css engine chain",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "data-testid=row-12 >> text=Total 12 >> xpath=//li[2][@id=\"x9\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"css\",\"locator_value\":\"data-testid=row-{n} >> text=Total 12 >> xpath=//li[2][@id=\\\"x{n}\\\"]\"}",
+      "fingerprint": "sha256:f06bb7bd64cf2b466e4518b3eae60970903f002ab6d212468c143067836c7995"
+    },
+    {
+      "name": "css unterminated is used as written",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "div[data-id=\"12",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"css\",\"locator_value\":\"div[data-id=\\\"12\"}",
+      "fingerprint": "sha256:10517109f65ceb3308e259265311e4622abaeed70996a94c7540e4ab5a4c0151"
+    },
+    {
+      "name": "xpath literal and position",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "xpath",
+        "old_locator": "//ul[@data-v='list-33']/li[2]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"xpath\",\"locator_value\":\"//ul[@data-v='list-{n}']/li[2]\"}",
+      "fingerprint": "sha256:2d0544f568fc14289be3b57aa9e3d42f4a800a549766be04d24f76eba7a4059d"
+    },
+    {
+      "name": "testid with uuid",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "order-550e8400-e29b-41d4-a716-446655440000-pay",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"testid\",\"locator_value\":\"order-{n}-pay\"}",
+      "fingerprint": "sha256:dd0eafe1ddd832d1e96cd66d4bafbcce804bd5701e994047241d70e72e27ac26"
+    },
+    {
+      "name": "role with a name",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "button",
+        "old_locator_name": "Lưu đơn",
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":true,\"locator_strategy\":\"role\",\"locator_value\":\"button\"}",
+      "fingerprint": "sha256:fb5eb50d28783e67877576ee4e1128858c1c7956ee00833309044d3c8e2141f2"
+    },
+    {
+      "name": "role without a name",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "button",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"role\",\"locator_value\":\"button\"}",
+      "fingerprint": "sha256:685530ae9917a41fc6aea244244afdacda089e37d6d0ccb715c81ddd3cb407b8"
+    },
+    {
+      "name": "label",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "label",
+        "old_locator": "Mật khẩu",
+        "old_locator_name": null,
+        "locator_action": "fill",
+        "error_text": "TimeoutError: locator.fill: Timeout 30000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.fill\",\"fingerprint\":\"fp1\",\"locator_action\":\"fill\",\"locator_named\":true,\"locator_strategy\":\"label\",\"locator_value\":null}",
+      "fingerprint": "sha256:f714d3d529847b71de99871b07dd50c3eaa7e3e1251303251ebe1a34a545b864"
+    },
+    {
+      "name": "text",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "strict_mode_violation",
+        "locator_strategy": "text",
+        "old_locator": "Tổng cộng 12",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: locator.click: Error: strict mode violation: getByText('Tổng cộng 12') resolved to 2 elements:"
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"strict_mode_violation\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":true,\"locator_strategy\":\"text\",\"locator_value\":null}",
+      "fingerprint": "sha256:74f6391310e6f92cd84083a6c0a5d2ade1d02faea8520b1f88d466675893c0b8"
+    },
+    {
+      "name": "other expression",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "other",
+        "old_locator": "getByPlaceholder('Search 2').first()",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"locator_not_found\",\"error_head\":\"locator.click\",\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"other\",\"locator_value\":\"getByPlaceholder('Search 2').first()\"}",
+      "fingerprint": "sha256:cffd1974d43142a69edb9b423500619b544c32ed6f9542ddcaeb891d536689f7"
+    },
+    {
+      "name": "negated matcher",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "assertion_mismatch",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "toBeVisible",
+        "error_text": "Error: expect(locator).not.toBeVisible() failed"
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"assertion_mismatch\",\"error_head\":\"not toBeVisible\",\"fingerprint\":\"fp1\",\"locator_action\":\"toBeVisible\",\"locator_named\":false,\"locator_strategy\":\"css\",\"locator_value\":\"#submit\"}",
+      "fingerprint": "sha256:7c00d1b0d310547c4c617dd49d62a7473cbc0bde66ff8903c8f0f938cf47c420"
+    },
+    {
+      "name": "navigation call",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "navigation",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/"
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"navigation\",\"error_head\":\"page.goto\",\"fingerprint\":\"fp1\",\"locator_action\":null,\"locator_named\":false,\"locator_strategy\":null,\"locator_value\":null}",
+      "fingerprint": "sha256:4194f36d7749e4943a57cf44570bf8d84b0cb2fc8df45e05efc68fb7c50d1eaa"
+    },
+    {
+      "name": "test timeout has no head",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "timeout",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Test timeout of 30000ms exceeded."
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"timeout\",\"error_head\":null,\"fingerprint\":\"fp1\",\"locator_action\":\"click\",\"locator_named\":false,\"locator_strategy\":\"css\",\"locator_value\":\"#submit\"}",
+      "fingerprint": "sha256:696560ff93ad0022c7d4106daa374cf8e997b983daf0bfef94032ea983314633"
+    },
+    {
+      "name": "other class keeps the line",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "  Error:  order 1,250 failed after 1.5s\n at 2026-12-25T10:11:12.345Z"
+      },
+      "canonical": "{\"case_id\":\"0197a1b2-0000-7000-8000-00000000000a\",\"error_class\":\"other\",\"error_head\":\"Error: order {n} failed after {n}s\",\"fingerprint\":\"fp1\",\"locator_action\":null,\"locator_named\":false,\"locator_strategy\":null,\"locator_value\":null}",
+      "fingerprint": "sha256:e747d63126a8190d2368ab84a67543510f0a46cb0ca9979ea64b9078df1a1ec9"
+    },
+    {
+      "name": "nothing to go on",
+      "input": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": null
+      },
+      "canonical": null,
+      "fingerprint": null
+    }
+  ],
+  "same": [
+    {
+      "name": "css id digits",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#item-1",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#item-98765",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css class digits",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ".col-2 .cell",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ".col-17 .cell",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css attribute digits",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-row=\"3\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-row=\"4410\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css bare attribute value",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-row=r7]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-row=r19]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css uuid attribute",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-id=\"550e8400-e29b-41d4-a716-446655440000\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-id=\"123e4567-e89b-12d3-a456-426614174000\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css hex hash class",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ".a-9f86d081884c",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ".a-2c26b46b68ff",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css react colon id",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#\\:r3\\:",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#\\:r1k\\:",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css react letter id",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[id=\":ra:\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[id=\":r7:\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css react guillemet id",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#«r2»",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#«r14»",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css react underscore id",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#_r_3_",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#_r_b_",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css attribute order",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "input[type=\"text\"][name=\"q\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "input[name=\"q\"][type=\"text\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css attribute order with ids",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "a[href=\"/u/12\"][data-k=\"v1\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "a[data-k=\"v2\"][href=\"/u/99\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css engine testid",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "data-testid=row-1 >> button",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "data-testid=row-2 >> button",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css engine id",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "id=panel-3",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "id=panel-44",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "testid digits",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "cart-item-1",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "cart-item-2048",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "testid uuid",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "order-550e8400-e29b-41d4-a716-446655440000",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "order-123e4567-e89b-12d3-a456-426614174000",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "testid hex",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "file-4b825dc642cb",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "file-e69de29bb2d1",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "testid date",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "day-2026-12-25",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "day-2027-01-02",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "xpath literal digits",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "xpath",
+        "old_locator": "//div[@id=\"user-12\"]/a",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "xpath",
+        "old_locator": "//div[@id=\"user-9001\"]/a",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "xpath contains generated id",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "xpath",
+        "old_locator": "//*[contains(@id,':r5:')]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "xpath",
+        "old_locator": "//*[contains(@id,':rq:')]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "role name vi en",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "button",
+        "old_locator_name": "Save",
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "button",
+        "old_locator_name": "Lưu",
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "role name with count",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "button",
+        "old_locator_name": "Delete 3 items",
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "button",
+        "old_locator_name": "Delete 12 items",
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "label vi en",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "label",
+        "old_locator": "Password",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "label",
+        "old_locator": "Mật khẩu",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "text vi en",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "text",
+        "old_locator": "Welcome back",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "text",
+        "old_locator": "Chào mừng trở lại",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "timeout duration",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 500ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 30000ms exceeded."
+      }
+    },
+    {
+      "name": "error prefix",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: locator.click: Test timeout of 30000ms exceeded."
+      }
+    },
+    {
+      "name": "expected value differs",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "assertion_mismatch",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: expect(locator).toHaveText(expected) failed\n\nExpected: \"Total 12\""
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "assertion_mismatch",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: expect(locator).toHaveText(expected) failed\n\nExpected: \"Tổng 99\""
+      }
+    },
+    {
+      "name": "navigation url differs",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "navigation",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: page.goto: net::ERR_ABORTED at http://a.test/1"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "navigation",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: page.goto: net::ERR_ABORTED at http://b.test/2"
+      }
+    },
+    {
+      "name": "strict mode count differs",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "strict_mode_violation",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: locator.click: Error: strict mode violation: locator('li') resolved to 2 elements:"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "strict_mode_violation",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: locator.click: Error: strict mode violation: locator('li') resolved to 7 elements:"
+      }
+    },
+    {
+      "name": "other class numbers",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: job 17 failed"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: job 90210 failed"
+      }
+    },
+    {
+      "name": "other class duration",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: gave up after 1.5s"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: gave up after 12s"
+      }
+    },
+    {
+      "name": "other class date",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: stale since 2026-12-25T10:11:12Z"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: stale since 2027-03-01T00:00:59Z"
+      }
+    },
+    {
+      "name": "other class uuid",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: order 550e8400-e29b-41d4-a716-446655440000 missing"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: order 123e4567-e89b-12d3-a456-426614174000 missing"
+      }
+    },
+    {
+      "name": "other class white space",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error:  queue   empty"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "  Error: queue empty  "
+      }
+    },
+    {
+      "name": "expected call log ignored",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: boom\nCall log:\n  - waiting 1"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: boom\nCall log:\n  - something else"
+      }
+    }
+  ],
+  "different": [
+    {
+      "name": "strategy testid or css",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "strategy text or label",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "text",
+        "old_locator": "Save",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "label",
+        "old_locator": "Save",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "testid word",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "cart-submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "cart-cancel",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "testid word beside digits",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "tab-1-open",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "testid",
+        "old_locator": "tab-1-closed",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css path",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "form > button",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "nav > button",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css combinator",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "form > button",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "form button",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css nth child",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "li:nth-child(2)",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "li:nth-child(3)",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css tag",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ".x a",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ".x span",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css class word",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ".btn-primary",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": ".btn-danger",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css attribute name",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-a=\"1\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-b=\"1\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css attribute operator",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[id^=\"row-\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[id$=\"row-\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "css has-text kept",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "li:has-text(\"Paid\")",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "li:has-text(\"Void\")",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "xpath position",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "xpath",
+        "old_locator": "//ul/li[2]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "xpath",
+        "old_locator": "//ul/li[3]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "xpath literal word",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "xpath",
+        "old_locator": "//a[@id='help']",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "xpath",
+        "old_locator": "//a[@id='home']",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "role kind",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "button",
+        "old_locator_name": "Save",
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "link",
+        "old_locator_name": "Save",
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "role named or not",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "button",
+        "old_locator_name": "Save",
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "role",
+        "old_locator": "button",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "action",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "fill",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "call name",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.hover: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "error class",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "timeout",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "negation",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "assertion_mismatch",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: expect(locator).toBeVisible() failed"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "assertion_mismatch",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: expect(locator).not.toBeVisible() failed"
+      }
+    },
+    {
+      "name": "matcher",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "assertion_mismatch",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: expect(locator).toHaveText(expected) failed"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "assertion_mismatch",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "Error: expect(locator).toHaveValue(expected) failed"
+      }
+    },
+    {
+      "name": "case",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000b",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "#submit",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "other expression position",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "other",
+        "old_locator": "locator('li').nth(1)",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "other",
+        "old_locator": "locator('li').nth(2)",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "other class words",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: queue empty"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: queue full"
+      }
+    },
+    {
+      "name": "other class language",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Error: not found"
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "other",
+        "locator_strategy": null,
+        "old_locator": null,
+        "old_locator_name": null,
+        "locator_action": null,
+        "error_text": "Lỗi: không tìm thấy"
+      }
+    }
+  ]
+}
