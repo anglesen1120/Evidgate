@@ -289,6 +289,10 @@ internal static class SchemaConventionScan
             "public.usage_plan_assignment",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Append-only plan assignments (migration 0178): `usage_plan_assignment_guard` refuses every UPDATE and every DELETE but the owner's erasure path, so a row keeps effective_at only — no created_at/updated_at/version and no version trigger. `seq` is the organization's own counter, not a concurrency token. Its tenant key, composite grant and revision FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.job_spec",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Immutable job documents (migration 0189): the app role holds column-scoped SELECT + INSERT only, UPDATE/DELETE/TRUNCATE are revoked and `job_spec_immutable` refuses UPDATE for every role and DELETE for every role but `evidgate_owner`, so a document is written once and keeps created_at only — no updated_at/version and no version trigger. Its tenant key, composite run FK, hash key and RLS are NOT exempt."),
     ];
 
     /// <summary>
