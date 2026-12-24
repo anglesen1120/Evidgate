@@ -28,8 +28,26 @@ internal sealed class ManualEvidenceFiles(ITenantDb db) : IManualEvidenceFiles
          order by a.id
         """;
 
+    private const string LockSql = ReadSql + "\n for share of a";
+
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<ManualEvidenceFile>> ReadAsync(
+    public ValueTask<IReadOnlyList<ManualEvidenceFile>> ReadAsync(
+        Guid orgId,
+        Guid projectId,
+        IReadOnlyCollection<Guid> artifactIds,
+        CancellationToken cancellationToken) =>
+        QueryAsync(ReadSql, orgId, projectId, artifactIds, cancellationToken);
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<ManualEvidenceFile>> LockAsync(
+        Guid orgId,
+        Guid projectId,
+        IReadOnlyCollection<Guid> artifactIds,
+        CancellationToken cancellationToken) =>
+        QueryAsync(LockSql, orgId, projectId, artifactIds, cancellationToken);
+
+    private async ValueTask<IReadOnlyList<ManualEvidenceFile>> QueryAsync(
+        string sql,
         Guid orgId,
         Guid projectId,
         IReadOnlyCollection<Guid> artifactIds,
@@ -43,7 +61,7 @@ internal sealed class ManualEvidenceFiles(ITenantDb db) : IManualEvidenceFiles
         }
 
         var rows = await db.QueryAsync<ManualFileRow>(
-            ReadSql,
+            sql,
             new { org_id = orgId, project_id = projectId, ids = artifactIds.ToArray() },
             cancellationToken).ConfigureAwait(false);
 

@@ -63,7 +63,7 @@ internal static class ManualResultBody
     }
 
     /// <summary>
-    /// The optional files to attach: absent or null is none, an array of 1..10 distinct uuids otherwise. Every
+    /// The optional files to attach: absent, null or empty is none, an array of up to 10 distinct uuids otherwise. Every
     /// later check of whether a file may be linked answers one reason, so a bad shape is all this member refuses.
     /// </summary>
     /// <param name="body">The request body.</param>
@@ -83,12 +83,12 @@ internal static class ManualResultBody
         }
 
         var count = value.GetArrayLength();
-        if (count < 1 || count > MaximumArtifactIds)
+        if (count > MaximumArtifactIds)
         {
             return AuthoringErrors.Invalid(
                 "/artifact_ids",
                 "out_of_range",
-                $"artifact_ids must hold between 1 and {MaximumArtifactIds} distinct ids");
+                $"artifact_ids must hold at most {MaximumArtifactIds} distinct ids");
         }
 
         var seen = new HashSet<Guid>(count);

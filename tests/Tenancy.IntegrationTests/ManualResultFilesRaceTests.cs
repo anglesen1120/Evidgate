@@ -40,7 +40,7 @@ public sealed class ManualResultFilesRaceTests(PostgresTenancyFixture fixture, T
         row.GetProperty("result_id").GetGuid().ShouldBe(resultId);
         row.GetProperty("files").EnumerateArray().Single().GetProperty("artifact_id").GetGuid().ShouldBe(artifact);
         (await world.ScalarAsync<int>(
-            $"select canonical_version from public.manual_evidence_revision where manual_run_id = '{runId:D}'")).ShouldBe(2);
+            $"select canonical_version::int from public.manual_evidence_revision where manual_run_id = '{runId:D}'")).ShouldBe(2);
         TestContext.Current.SendDiagnosticMessage(
             string.Create(CultureInfo.InvariantCulture, $"append-first: append={(int)appended.Status} close={(int)closed.Status} files-in-revision=1"));
     }
@@ -69,7 +69,7 @@ public sealed class ManualResultFilesRaceTests(PostgresTenancyFixture fixture, T
             $"select count(*) from public.manual_result_artifact where manual_run_id = '{runId:D}'")).ShouldBe(0);
         var stored = await world.ScalarAsync<string>(
             $"select results::text from public.manual_evidence_revision where manual_run_id = '{runId:D}'");
-        stored.ShouldContain("\"files\":[]");
+        stored.ShouldContain("\"files\": []");
         TestContext.Current.SendDiagnosticMessage(
             string.Create(CultureInfo.InvariantCulture, $"close-first: close={(int)closed.Status} append={(int)refused.Status} results=0 links=0"));
     }

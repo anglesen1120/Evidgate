@@ -68,6 +68,13 @@ internal sealed class ManualEvidenceUploadWorld(
     internal static string CompletePath(Guid run, Guid runCase, Guid artifact) => string.Create(
         CultureInfo.InvariantCulture, $"/v1/manual-runs/{run:D}/cases/{runCase:D}/files/{artifact:D}/complete");
 
+    internal Task<ApiAnswer> CloseRunAsync(Guid run) =>
+        client.SendAsync(
+            HttpMethod.Post,
+            string.Create(CultureInfo.InvariantCulture, $"/v1/manual-runs/{run:D}/close"),
+            Founder,
+            idempotencyKey: Unique.Slug("close"));
+
     internal static async Task<ManualEvidenceUploadWorld> StartAsync(
         PostgresTenancyFixture fixture,
         TenancyHostPool hosts,
@@ -164,7 +171,7 @@ internal sealed class ManualEvidenceUploadWorld(
             Database,
             $"select count(*)::int from public.audit_log where action = 'artifact.download_denied' and object_id = '{artifact:D}'");
 
-    internal static string InputKey(Guid org, Guid project, Guid artifact) => $"org/{org}/{project}/input/{artifact}";
+    internal static string InputKey(Guid org, Guid project, Guid artifact) => $"org/{org}/project/{project}/input/{artifact}";
 
     public async ValueTask DisposeAsync()
     {

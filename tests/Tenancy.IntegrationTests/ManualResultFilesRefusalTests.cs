@@ -51,11 +51,11 @@ public sealed class ManualResultFilesRefusalTests(PostgresTenancyFixture fixture
             AssertUnavailable(refused, cause);
             if (expectedBody is null)
             {
-                expectedBody = refused.Body.GetRawText();
+                expectedBody = WithoutRequestId(refused);
             }
             else
             {
-                refused.Body.GetRawText().ShouldBe(expectedBody, $"'{cause}' must answer exactly like every other cause");
+                WithoutRequestId(refused).ShouldBe(expectedBody, $"'{cause}' must answer exactly like every other cause");
             }
 
             (await ResultCountAsync(world, runId)).ShouldBe(resultsBefore, $"'{cause}' writes no result row");
@@ -140,4 +140,13 @@ public sealed class ManualResultFilesRefusalTests(PostgresTenancyFixture fixture
 
     private static Task<long> LinkCountAsync(ManualRunWorld world, Guid runId) =>
         world.ScalarAsync<long>($"select count(*) from public.manual_result_artifact where manual_run_id = '{runId:D}'");
+
+    /// <summary>The refusal without the per-request trace id, so two refusals can be compared byte for byte.</summary>
+    private static string WithoutRequestId(ApiAnswer answer)
+    {
+        var error = answer.Body.GetProperty("error");
+        return string.Join(
+            '|',
+            error.EnumerateObject().Where(p => p.Name != "request_id").Select(p => p.Name + "=" + p.Value.GetRawText()));
+    }
 }

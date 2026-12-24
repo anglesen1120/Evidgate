@@ -77,9 +77,11 @@ internal static class RequirementCoverageSql
                (select count(*)::integer from links where stale) as stale_link_count,
                (select count(*)::integer from links where stale and review_reason is not null) as reviewed_stale_link_count,
                (select
+
         """ + ManualOutcomeSql.CountsJson + """
 
                   from (select
+
         """ + ManualOutcomeSql.CountColumns + """
 
                           from outcomes o) x)::text as result_counts,

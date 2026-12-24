@@ -8580,14 +8580,6 @@
           <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.links.result-unavailable" datatype="html">
-        <source>Results not available</source>
-        <target>Chưa khả dụng kết quả</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirement-links.copy.ts</context>
-          <context context-type="linenumber">41</context>
-        </context-group>
-      </trans-unit>
 <trans-unit id="authoring.requirements.links.approval-draft" datatype="html">
         <source>Draft</source>
         <target>Bản nháp</target>

@@ -53,8 +53,8 @@ public sealed class ManualEvidenceUploadRefusalTests(PostgresTenancyFixture fixt
         ((int)minted.Status).ShouldBeInRange(200, 299, minted.ErrorMessage);
         var artifact = minted.Id("artifact_id");
         (await AuthoringInputUploadWorld.PutAsync(minted, body)).IsSuccessStatusCode().ShouldBeTrue();
-        await world.ExecuteAsync(
-            $"update public.manual_run set state = 'closed', closed_at = now() where id = '{world.RunId:D}' and org_id = '{world.Org:D}'");
+        var closed = await world.CloseRunAsync(world.RunId);
+        closed.Status.ShouldBe(HttpStatusCode.OK, closed.ErrorMessage);
 
         var mint = await world.MintAsync(
             world.RunId, world.RunCaseId, ManualEvidenceUploadWorld.Screenshot, ManualEvidenceUploadWorld.PngType, body);

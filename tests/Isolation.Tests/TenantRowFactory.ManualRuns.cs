@@ -64,6 +64,29 @@ internal sealed partial class TenantRowFactory
         values["artifact_id"] = artifactId;
     }
 
+    /// <summary>
+    /// A manual result file (0179) has no run or attempt and an input-form key; the run-bound shape a generated
+    /// artifact has would be refused by artifact_run_scope_check before the run case key is asked.
+    /// </summary>
+    private static void ApplyManualArtifactShape(
+        string table,
+        string? corruptedForeignKey,
+        Dictionary<string, object> values)
+    {
+        if (!string.Equals(table, "public.artifact", StringComparison.Ordinal)
+            || !string.Equals(corruptedForeignKey, "artifact_manual_run_case_fk", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        values.Remove("run_id");
+        values.Remove("execution_key");
+        values.Remove("attempt_no");
+        values["kind"] = "screenshot";
+        values["object_key"] = $"org/{values[TenantFkScan.TenantColumn]}/project/{values["project_id"]}"
+            + $"/input/{values[TenantFkScan.TenantKeyColumn]}";
+    }
+
     private async Task GiveManualRunCaseItsVersionAsync(
         Guid org,
         string? corruptedForeignKey,

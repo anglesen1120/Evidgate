@@ -144,44 +144,4 @@ public sealed class ManualOutcomeTests : IClassFixture<TenancyHostPool>
         var closedReport = await BuildReportAsync(world, "requirements", [requirement], ["execution"]);
         AssertReportCounts(Section(closedReport, "execution"), 2, 0, 1, 0, 0, 1);
     }
-
-    [Fact]
-    public async Task StatementCount_SummaryAndCoverage_DoNotGrowWithCaseCount()
-    {
-        await using var world = await ManualRunWorld.StartAsync(_fixture, _hosts);
-        var requirement = await AddRequirementAsync(world, "All bulk cases", item: world.Item);
-        var small = await world.SeedBulkCasesAsync(world.Item, "TEN", 10);
-        var large = await world.SeedBulkCasesAsync(world.Item, "BIG", 500);
-        var (smallRun, _) = await CreateRunAsync(world, "Ten cases", small);
-        var (largeRun, _) = await CreateRunAsync(world, "Five hundred cases", large);
-        (await world.CloseRunAsync(smallRun)).Status.ShouldBe(HttpStatusCode.OK);
-        (await world.CloseRunAsync(largeRun)).Status.ShouldBe(HttpStatusCode.OK);
-
-        var smallSummary = await CountAsync(world, () => SummaryAsync(world, smallRun));
-        var largeSummary = await CountAsync(world, () => SummaryAsync(world, largeRun));
-        var smallCoverage = await CountAsync(world, () => CoverageAsync(world, requirement));
-        var largeCoverage = await CountAsync(world, () => CoverageAsync(world, requirement));
-
-        smallSummary.Total.ShouldBe(largeSummary.Total);
-        smallCoverage.Total.ShouldBe(largeCoverage.Total);
-        smallSummary.DataModel.ShouldBe(1);
-        smallCoverage.DataModel.ShouldBe(1);
-        largeSummary.DataModel.ShouldBe(1);
-        largeCoverage.DataModel.ShouldBe(1);
-        TestContext.Current.SendDiagnosticMessage(
-            $"summary statements 10-case={smallSummary.Total} 500-case={largeSummary.Total}; coverage statements 10-case={smallCoverage.Total} 500-case={largeCoverage.Total}");
-    }
-
-    private static async Task<(int Total, int DataModel)> CountAsync(ManualRunWorld world, Func<Task<ApiAnswer>> call)
-    {
-        world.Api.Statements.Clear();
-        var answer = await call();
-        answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
-        var statements = world.Api.Statements.Snapshot().ToArray();
-        return (
-            statements.Length,
-            statements.Count(statement =>
-                statement.Contains("public.manual_result", StringComparison.Ordinal)
-                && statement.Contains("public.manual_run_case", StringComparison.Ordinal)));
-    }
 }

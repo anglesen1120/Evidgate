@@ -63,4 +63,18 @@ public interface IManualEvidenceFiles
         Guid projectId,
         IReadOnlyCollection<Guid> artifactIds,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="ReadAsync"/> with each row share-locked until the caller's transaction ends, so a file that is
+    /// about to be named by a result cannot change state or be purged first.
+    /// </summary>
+    /// <param name="orgId">The tenant.</param>
+    /// <param name="projectId">The project the files must belong to.</param>
+    /// <param name="artifactIds">The ids to lock.</param>
+    /// <param name="cancellationToken">Cancels the statement.</param>
+    ValueTask<IReadOnlyList<ManualEvidenceFile>> LockAsync(
+        Guid orgId,
+        Guid projectId,
+        IReadOnlyCollection<Guid> artifactIds,
+        CancellationToken cancellationToken);
 }

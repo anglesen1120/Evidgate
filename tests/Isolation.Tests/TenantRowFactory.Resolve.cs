@@ -330,6 +330,8 @@ internal sealed partial class TenantRowFactory
                 + $"/{values[TenantFkScan.TenantKeyColumn]}";
         }
 
+        ApplyManualArtifactShape(table, corruptedForeignKey, values);
+
         // usage_ledger_entry's adjustment CHECK (0046) demands a reason exactly when adjustment_of is
         // set. The corrupt row of the composite-FK suite fills adjustment_of from the other org's row,
         // so the reason has to travel with it — otherwise the CHECK (23514) would answer before the

@@ -97,7 +97,7 @@ public sealed class ManualResultFilesTests(PostgresTenancyFixture fixture, Tenan
         var hash = closed.Body.GetProperty("content_hash").GetString()!;
 
         (await world.ScalarAsync<int>(
-            $"select canonical_version from public.manual_evidence_revision where id = '{revisionId:D}'"))
+            $"select canonical_version::int from public.manual_evidence_revision where id = '{revisionId:D}'"))
             .ShouldBe(2, "a version-2 revision names the result files");
         var stored = await world.ScalarAsync<string>(
             $"select results::text from public.manual_evidence_revision where id = '{revisionId:D}'");

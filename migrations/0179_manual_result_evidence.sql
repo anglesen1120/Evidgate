@@ -7,11 +7,11 @@
 -- Order: after 0178; the migrator refuses a gap.
 -- Lock: artifact takes ACCESS EXCLUSIVE for two nullable columns, the constraint swap and the trigger, with no scan:
 --   the checks and the foreign key are NOT VALID (they bind every new row; existing rows have both columns null and
---   satisfy them). manual_result builds one unique index. The lock_timeout makes a blocked migration fail instead of
---   queueing.
+--   satisfy them). manual_result and manual_run_case each build one index. The lock_timeout makes a blocked migration
+--   fail instead of queueing.
 -- Purge order for the owner erasure path: manual_result_artifact, then the artifacts of manual run cases, then
 --   manual_evidence_revision, manual_result, manual_run_case and manual_run. The app role holds no DELETE.
--- Rollback: stop the routes, drop the table, the two artifact triggers and checks, the foreign key, the columns and
+-- Rollback: stop the routes, drop the table, the case index, the two artifact triggers and checks, the foreign key, the columns and
 --   the canonical_version column, restore artifact_run_scope_check and purge_artifact_metadata from 0153/0165.
 set local lock_timeout = '5s';
 
@@ -61,6 +61,10 @@ begin
   end if;
 end
 $$;
+
+-- Coverage and reports look runs up by case; no earlier key of manual_run_case can seek by case without a run id.
+create index if not exists manual_run_case_case_idx
+  on public.manual_run_case (org_id, project_id, manual_test_case_id);
 
 create table if not exists public.manual_result_artifact (
   id                  uuid not null,

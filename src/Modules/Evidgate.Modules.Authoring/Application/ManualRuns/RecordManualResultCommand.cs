@@ -172,7 +172,7 @@ internal sealed class RecordManualResultCommandHandler(
         List<ManualEvidenceFile> linked,
         CancellationToken cancellationToken)
     {
-        var found = await files.ReadAsync(orgId, projectId, request.ArtifactIds, cancellationToken).ConfigureAwait(false);
+        var found = await files.LockAsync(orgId, projectId, request.ArtifactIds, cancellationToken).ConfigureAwait(false);
         if (found.Count != request.ArtifactIds.Count
             || found.Any(f => f.RunCaseId != request.RunCaseId || f.State != ReadyState))
         {
@@ -185,7 +185,8 @@ internal sealed class RecordManualResultCommandHandler(
             new
             {
                 ids = linkIds,
-                artifact_ids = request.ArtifactIds.ToArray(),
+                artifact_ids = found.Select(f => f.ArtifactId).ToArray(),
+                digests = found.Select(f => f.Sha256).ToArray(),
                 org_id = orgId,
                 project_id = projectId,
                 run_id = runId,

@@ -102,10 +102,10 @@ public static partial class IsolationRouteCases
                 var sibling = w.Acme2.Projects[1];
                 return
                 [
-                    Pair(route, "org A run case and file under own run", ProbeExpect.NotFound, OrgBAdmin(w),
+                    Pair(route, "org A run case and file under own run", ProbeExpect.ArtifactNotFound, OrgBAdmin(w),
                         CompleteManualEvidenceUpload(own.ManualRunId, orgA.ManualRunCaseId, orgA.ManualEvidenceArtifactId),
                         CompleteManualEvidenceUpload(own.ManualRunId, Guid.CreateVersion7(), Guid.CreateVersion7())),
-                    Pair(route, "sibling project's own file under own run", ProbeExpect.NotFound, OrgBAdmin(w),
+                    Pair(route, "sibling project's own file under own run", ProbeExpect.ArtifactNotFound, OrgBAdmin(w),
                         CompleteManualEvidenceUpload(own.ManualRunId, sibling.ManualRunCaseId, sibling.ManualEvidenceArtifactId),
                         CompleteManualEvidenceUpload(own.ManualRunId, Guid.CreateVersion7(), Guid.CreateVersion7())),
                     new(route, "X-Evidgate-Org: A with an org-A id", runner => runner.CallerPairAsync(

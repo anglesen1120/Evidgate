@@ -33,6 +33,7 @@ export class LinksHarness extends ComponentHarness {
   readonly viewActions = this.locatorForAll('[data-target-view]');
   readonly unlinkActions = this.locatorForAll('[data-target-unlink]');
   readonly caseActions = this.locatorForAll('[data-case-view]');
+  private readonly caseResultPills = this.locatorForAll('[data-case-result] .status-pill__label');
   readonly reviewedRows = this.locatorForAll('[data-reviewed-row]');
   readonly relinkActions = this.locatorForAll('[data-link-relink]');
   readonly dismissActions = this.locatorForAll('[data-link-dismiss]');
@@ -54,6 +55,23 @@ export class LinksHarness extends ComponentHarness {
 
   async openUnlink(index = 0): Promise<void> {
     await (await this.unlinkActions())[index]!.click();
+  }
+
+  async openCase(index = 0): Promise<void> {
+    await (await this.caseActions())[index]!.click();
+  }
+
+  async caseResults(): Promise<string[]> {
+    return Promise.all((await this.caseResultPills()).map((label) => label.text()));
+  }
+}
+
+export class CaseDialogHarness extends ComponentHarness {
+  static hostSelector = 'hlm-dialog-content';
+  private readonly pill = this.locatorFor('[data-case-result] .status-pill__label');
+
+  async result(): Promise<string> {
+    return (await this.pill()).text();
   }
 }
 

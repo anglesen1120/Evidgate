@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { REQUIREMENT_COVERAGE_COPY as results } from './requirement-coverage.copy';
 import { REQUIREMENT_LINKS_COPY as copy } from './requirement-links.copy';
 import {
   AddLinkDialogHarness,
+  CaseDialogHarness,
   coverageStore,
   data,
   mount as mountPanel,
@@ -35,7 +37,7 @@ describe('RequirementLinksComponent', () => {
     expect(text.match(/auto-1/g)?.length).toBe(1);
   });
 
-  it('AC4 shows unlinked, draft and approved states and result unavailability without a verdict', async () => {
+  it('AC4 shows unlinked, draft and approved states and each case result in words', async () => {
     const unlinked = await mount(
       coverageStore({
         ...response,
@@ -54,8 +56,25 @@ describe('RequirementLinksComponent', () => {
     const text = await linked.text();
     expect(text).toContain(copy.approvalDraft);
     expect(text).toContain(copy.approvalApproved);
-    expect(text).toContain(copy.resultUnavailable);
-    expect(text).not.toMatch(/\bPASS(ED)?\b/);
+    expect(await linked.caseResults()).toEqual([results.passed, results.notExecuted]);
+  });
+
+  it.each([
+    ['failed', results.failed],
+    ['blocked', results.blocked],
+    ['skipped', results.skipped],
+  ] as const)('names a %s latest result in the row and the case dialog', async (status, label) => {
+    const [first] = response.cases;
+    const harness = await mount(
+      coverageStore({
+        ...response,
+        cases: [{ ...first!, latest_result: { ...first!.latest_result!, status } }],
+      }),
+    );
+
+    expect(await harness.caseResults()).toEqual([label]);
+    await harness.openCase();
+    expect(await (await rootLoader.getHarness(CaseDialogHarness)).result()).toBe(label);
   });
 
   it('AC8 names read-only, stale-view and truncated states in words', async () => {

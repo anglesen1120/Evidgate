@@ -99,7 +99,7 @@ public sealed class ManualResultFilesSchemaTests(PostgresTenancyFixture fixture,
         stored.Length.ShouldBeGreaterThan(0);
         files.ShouldBe(5000);
         (await world.ScalarAsync<int>(
-            $"select canonical_version from public.manual_evidence_revision where manual_run_id = '{runId:D}'")).ShouldBe(2);
+            $"select canonical_version::int from public.manual_evidence_revision where manual_run_id = '{runId:D}'")).ShouldBe(2);
         TestContext.Current.SendDiagnosticMessage(
             string.Create(CultureInfo.InvariantCulture, $"cases=500 files={files} results-bytes={bytes} limit=1048576"));
     }

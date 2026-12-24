@@ -137,6 +137,12 @@ internal sealed class ArtifactDownloadGate(
             return Result.Failure<ArtifactReadRow>(EvidenceErrors.ArtifactStateConflict);
         }
 
+        // Before the scan state, so a caller without authoring:read learns nothing about a run-less file.
+        if (authoringDecision is { IsGranted: false } denied)
+        {
+            return Result.Failure<ArtifactReadRow>(denied.ToError());
+        }
+
         // A manual result file is served only once its scan is clean, whatever the caller may read: a pending,
         // flagged or unscanned file answers the state conflict BEFORE any sensitivity denial is audited, so no
         // denial row is written for bytes that could never be served.
@@ -144,11 +150,6 @@ internal sealed class ArtifactDownloadGate(
             && !string.Equals(row.ScanState, ArtifactScanState.Clean, StringComparison.Ordinal))
         {
             return Result.Failure<ArtifactReadRow>(EvidenceErrors.ArtifactStateConflict);
-        }
-
-        if (authoringDecision is { IsGranted: false } denied)
-        {
-            return Result.Failure<ArtifactReadRow>(denied.ToError());
         }
 
         if (row.ContentGated)

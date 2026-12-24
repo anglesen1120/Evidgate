@@ -100,6 +100,7 @@ internal static class ManualOutcomeSql
         ),
         totals as (
           select
+
         """ + CountColumns + """
 
             from run_latest o
@@ -139,6 +140,7 @@ internal static class ManualOutcomeSql
            group by r.id, r.title, r.external_ref
         )
         select (select
+
         """ + CountsJson + """
 
                   from totals x)::text as counts,

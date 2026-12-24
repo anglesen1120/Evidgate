@@ -139,16 +139,16 @@ internal static class TestReportSourceSql
     /// <summary>
     /// A manual_run scope: the closed run's pinned cases with their PINNED version content (so a later edit cannot
     /// change the report), the live items they point at, the live requirements that reach them, and that run's own
-    /// results. Every case is keyed by the run so two runs of one case never collide in the arrays.
+    /// results. A case is keyed by its manual case id, unique within the one run, so results, links and bugs join it.
     /// </summary>
     internal const string ReadManualRun = """
-        with run as (
+        with recursive run as (
           select r.id, r.name from public.manual_run r
            where r.org_id = @org_id and r.project_id = @project_id and r.state = 'closed' and r.id = any(@ids)
         ),
         run_scope as (select id as manual_run_id from run),
         cases as (
-          select c.id, (v.content ->> 'checklist_item_id')::uuid as checklist_item_id,
+          select c.manual_test_case_id as id, (v.content ->> 'checklist_item_id')::uuid as checklist_item_id,
                  v.content ->> 'code' as code, v.content ->> 'title' as title,
                  v.content ->> 'description' as description, v.content ->> 'precondition' as precondition,
                  v.content -> 'steps' as steps, v.content ->> 'priority' as priority, v.content ->> 'state' as state,
@@ -157,7 +157,7 @@ internal static class TestReportSourceSql
             join public.authoring_version v
               on v.org_id = c.org_id and v.project_id = c.project_id and v.id = c.authoring_version_id
            where c.org_id = @org_id and c.project_id = @project_id and c.manual_run_id in (select id from run)
-           order by c.id limit @max_rows + 1
+           order by c.manual_test_case_id limit @max_rows + 1
         ),
         items as (
           select i.id, i.feature_node_id, i.title, i.description, i.priority, i.state
@@ -240,7 +240,7 @@ internal static class TestReportSourceSql
         scope_cases as (select id as case_id from cases),
         """ + ManualOutcomeSql.ClosedLatest + """
         ,
-        manual_results as (select c.case_id, c.status from closed_latest c)
+        manual_results as (select c.manual_test_case_id as case_id, c.status from closed_latest c)
         """;
 
     /// <summary>The pinned cases already carry their version, so nothing is looked up again.</summary>

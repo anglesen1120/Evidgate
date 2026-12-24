@@ -277,6 +277,10 @@ internal static class SchemaConventionScan
             "public.manual_evidence_revision",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "Immutable manual evidence revisions (migration 0176): the app role holds SELECT + INSERT and the manual_run_record_immutable trigger refuses UPDATE for every role and DELETE for every role but evidgate_owner, so a revision keeps closed_at only — no created_at/updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.manual_result_artifact",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "Append-only links from a manual result to its files (migration 0179): the app role holds SELECT + INSERT and the manual_run_record_immutable trigger refuses UPDATE for every role and DELETE for every role but evidgate_owner; a link is written with its result, whose executed_at dates it, so it keeps no created_at/updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
     ];
 
     /// <summary>

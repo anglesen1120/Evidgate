@@ -25,21 +25,15 @@ internal static class ManualResultSql
         """;
 
     /// <summary>
-    /// Links the files to the appended result. Only a ready file of this run case is selected, so a file that changed
-    /// state since it was read is skipped rather than linked; a file already named by another result is skipped too.
-    /// The caller compares the count with the ids it sent.
+    /// Links the files to the appended result with the digests read under a share lock; the insert trigger refuses a
+    /// file that is not a ready file of this run case, and a file another result names is skipped, so the caller
+    /// compares the count with the ids it sent.
     /// </summary>
     internal const string InsertArtifacts = """
         insert into public.manual_result_artifact
             (id, org_id, project_id, manual_run_id, manual_run_case_id, result_id, artifact_id, sha256)
-        select u.id, @org_id, @project_id, @run_id, @run_case_id, @result_id, a.id, a.checksum
-          from unnest(@ids::uuid[], @artifact_ids::uuid[]) as u(id, artifact_id)
-          join public.artifact a
-            on a.org_id = @org_id and a.id = u.artifact_id
-         where a.project_id = @project_id
-           and a.manual_run_id = @run_id
-           and a.manual_run_case_id = @run_case_id
-           and a.state = 'ready'
+        select u.id, @org_id, @project_id, @run_id, @run_case_id, @result_id, u.artifact_id, u.sha256
+          from unnest(@ids::uuid[], @artifact_ids::uuid[], @digests::text[]) as u(id, artifact_id, sha256)
         on conflict (org_id, artifact_id) do nothing
         """;
 
