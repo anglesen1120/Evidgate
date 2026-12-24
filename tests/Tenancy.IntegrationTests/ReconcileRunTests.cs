@@ -106,11 +106,13 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         string? database = null,
         Action<IServiceCollection>? configure = null,
         int? suiteMemberCount = null,
-        int plannedCount = 0)
+        int plannedCount = 0,
+        int planned = 2)
     {
         var world = await IngestTestWorld.StartAsync(
             _fixture,
             IngestTestWorld.Writer(),
+            planned: planned,
             slots: slots,
             database: database,
             suiteMemberCount: suiteMemberCount,
