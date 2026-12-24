@@ -14,6 +14,13 @@ import { REPORT_RELEASE_IDS } from '../../core/dev-fixtures/fixture-report-relea
 import { buildPublishedReport, reportId } from '../../core/dev-fixtures/fixture-report-seed';
 import { ReportsDataService } from '../../core/data/reports-data.service';
 import { ApiRequestError, type ApiErrorKind } from '../../core/http/api-error';
+import {
+  HOSTILE_CASE,
+  HOSTILE_KEY,
+  HOSTILE_LABEL,
+  HOSTILE_REQUIREMENT,
+  releasePayload,
+} from '../../shared/ui/report-document/report-document.release.testing';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
 import { SharedReportPage } from './shared-report.page';
 
@@ -117,6 +124,20 @@ describe('SharedReportPage', () => {
     expect(main()).toContain('Release');
     expect(page.querySelector('[data-report-section="automated_results"]')).not.toBeNull();
     expect(main()).toContain('this is not full requirement coverage');
+  });
+
+  it('Open_ReleaseReport_KeepsHostileComponentAndCaseNamesAsInertText', async () => {
+    readShared.mockResolvedValue(
+      sharedReport({ scope_kind: 'release', payload: releasePayload() }),
+    );
+
+    await open('/shared/report#abc_123');
+
+    const text = main();
+    for (const value of [HOSTILE_KEY, HOSTILE_LABEL, HOSTILE_CASE, HOSTILE_REQUIREMENT]) {
+      expect(text).toContain(value);
+    }
+    expect(page.querySelectorAll('script, img, b, a[href^="http"]')).toHaveLength(0);
   });
 
   it('Open_AnyLink_KeepsThePageOutOfSearchAndReferrersWhileShown', async () => {
