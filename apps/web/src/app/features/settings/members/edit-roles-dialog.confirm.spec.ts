@@ -88,6 +88,31 @@ describe('EditRolesDialogComponent confirmation and discard', () => {
     expect(store.changeRoles).not.toHaveBeenCalled();
   });
 
+  it('does not let a double-clicked Retry answer the removal confirmation', async () => {
+    store.changeRoles.mockImplementation(() => {
+      const error = { ...lastAdmin, kind: 'rate_limited' as const, retryable: true };
+      store.editState.set({ phase: 'failed', error });
+      return Promise.resolve(false);
+    });
+    const dialog = await open();
+    await (await dialog.option(admin.id)).click();
+    await (await dialog.save()).click();
+    await (await dialog.save()).click();
+    store.changeRoles.mockClear();
+
+    const retry = document.querySelector<HTMLButtonElement>(
+      '[data-members-dialog="edit-roles"] app-retry-after button',
+    )!;
+    // Both clicks land before the view updates.
+    retry.click();
+    retry.click();
+    await fixture.whenStable();
+
+    expect(store.changeRoles).not.toHaveBeenCalled();
+    expect(await dialog.confirmNote()).not.toBeNull();
+    expect(document.querySelector('app-retry-after')).toBeNull();
+  });
+
   it('sends a grant-only change without a confirmation step', async () => {
     const dialog = await open();
     await (await dialog.option(viewer.id)).click();

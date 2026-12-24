@@ -1,13 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  input,
-  output,
-  signal,
-  type Signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { ApiError } from '../../../core/http/api-error';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 
@@ -17,20 +8,6 @@ export function retryAfterHidesMessage(failure: ApiError): boolean {
     failure.kind === 'rate_limited' ||
     (failure.kind === 'unavailable' && failure.retryAfterSeconds !== null)
   );
-}
-
-/** `false` while the latest failure's Retry-After runs. Call it in an injection context. */
-export function retryAfterReady(failure: () => ApiError | null): Signal<boolean> {
-  const ready = signal(true);
-  effect((onCleanup) => {
-    const seconds = failure()?.retryAfterSeconds;
-    ready.set(seconds == null || seconds <= 0);
-    if (seconds != null && seconds > 0) {
-      const timer = setTimeout(() => ready.set(true), seconds * 1000);
-      onCleanup(() => clearTimeout(timer));
-    }
-  });
-  return ready;
 }
 
 /** One failed audit request: the shared error state, plus the message its Retry-After panel omits. */

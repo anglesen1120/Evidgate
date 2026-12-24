@@ -16,6 +16,7 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 
 import { SessionStore } from '../../core/session/session.store';
+import { ShellIconComponent } from '../../shell/layout/shell-icon.component';
 import {
   captureRefreshFocus,
   releaseRefreshFocus,
@@ -51,6 +52,7 @@ import { UsageCreditsStore } from './usage-credits.store';
     CreditUsageTableComponent,
     RetryAfterComponent,
     PageHeaderComponent,
+    ShellIconComponent,
     SectionHeaderComponent,
     ForbiddenPatternComponent,
     InlineFeedbackComponent,

@@ -12,6 +12,7 @@ import { entry, FakeAuditDataService, refused } from './audit-page.test-support'
 import { AuditDataService } from '../../../core/data/audit-data.service';
 import { ApiRequestError } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
+import { NO_PROJECTS } from '../../../core/session/session.types';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { AuditPage } from './audit.page';
 
@@ -25,7 +26,7 @@ const PROJECTS = [
 describe('AuditPage project scope, error actions and recent changes', () => {
   let data: FakeAuditDataService;
   const org = signal<{ id: string; name: string } | null>({ id: 'org1', name: 'Acme' });
-  const projects = signal(PROJECTS);
+  const projects = signal<readonly { id: string; org_id: string; name: string }[]>(PROJECTS);
   const query = new BehaviorSubject<ParamMap>(convertToParamMap({}));
   const navigate = vi.fn((_commands: unknown[], extras: NavigationExtras) => {
     query.next(convertToParamMap(extras.queryParams ?? {}));
@@ -73,6 +74,25 @@ describe('AuditPage project scope, error actions and recent changes', () => {
     expect(data.list.mock.calls.some(([, sent]) => 'project_id' in sent)).toBe(false);
     expect(navigate.mock.lastCall?.[1].queryParams).toMatchObject({ project_id: null });
     expect(root.querySelector('app-audit-export dl')?.textContent).not.toContain('Payments');
+  });
+
+  it('loads nothing for a project link until the project list is read', async () => {
+    projects.set(NO_PROJECTS);
+    query.next(convertToParamMap({ project_id: 'p1' }));
+    const { fixture } = await render();
+    expect(data.list).not.toHaveBeenCalled();
+    projects.set(PROJECTS);
+    await fixture.whenStable();
+    expect(data.list.mock.calls).toEqual([['org1', { limit: 20, project_id: 'p1' }]]);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('drops the project id of an organization that has no project from the URL', async () => {
+    projects.set([]);
+    query.next(convertToParamMap({ project_id: 'p1' }));
+    await render();
+    expect(data.list.mock.calls.some(([, sent]) => 'project_id' in sent)).toBe(false);
+    expect(navigate.mock.lastCall?.[1].queryParams).toMatchObject({ project_id: null });
   });
 
   it('does not carry the project filter to the next organization', async () => {

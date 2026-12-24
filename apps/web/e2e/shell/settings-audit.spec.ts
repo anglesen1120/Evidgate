@@ -329,6 +329,38 @@ test.describe('AC8: the support-access chip marks exactly the flagged rows', () 
   }
 });
 
+// S789 AC6: a table from 1280 to 1920 (1424 is the narrowest beside the rail), ids legible and
+// translated actions whole; raw action codes (font-mono) may clip.
+for (const locale of LOCALES) {
+  test(`the audit table stays legible from 1280 to 1920 (${locale})`, async ({ page }) => {
+    await page.goto(
+      withVariants(settingsTabPath(locale, 'audit'), [
+        SETTINGS_AUDIT_ONLY_GRANTS,
+        AUDIT_SUPPORT_PAGE,
+      ]),
+    );
+    await expectAuditReady(page);
+    for (const width of [1280, 1424, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const table = page.locator('app-audit-page table');
+      await expect(table, `${width}px`).toBeVisible();
+      const previews = await table
+        .locator('app-copyable-identifier .preview')
+        .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+      expect(previews.length, `${width}px`).toBeGreaterThan(0);
+      expect(Math.min(...previews), `${width}px`).toBeGreaterThanOrEqual(74);
+      const cut = await table
+        .locator('td[data-column-priority="primary"] app-data-table-value:not(.font-mono) .value')
+        .evaluateAll((nodes) => nodes.filter((node) => node.scrollWidth > node.clientWidth + 1));
+      expect(cut, `${width}px`).toHaveLength(0);
+      const sideways = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      );
+      expect(sideways, `${width}px`).toBe(false);
+    }
+  });
+}
+
 test.describe('AC7: an org with no audit activity yet', () => {
   for (const locale of LOCALES) {
     test(`the empty page renders the shared empty pattern (${locale})`, async ({ page }) => {

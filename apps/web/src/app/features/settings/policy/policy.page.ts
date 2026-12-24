@@ -155,7 +155,10 @@ export class PolicyPage {
   protected readonly overview = computed(() => {
     const activation = this.store.reads.activation();
     const head = this.store.reads.head();
-    const active = activation.phase === 'ready' && activation.value !== null;
+    // A failed read keeps both activation cards, reading "Unavailable" rather than a guessed value;
+    // a project without an activation, or a caller who may not read it, has none.
+    const active =
+      activation.phase === 'error' || (activation.phase === 'ready' && activation.value !== null);
     const cells: SettingsPageCount[] = [];
     const add = (label: string, icon: NavIconName, content: TemplateRef<unknown> | undefined) => {
       cells.push({ label, icon, hint: '', ...(content && { content }) });
@@ -174,6 +177,7 @@ export class PolicyPage {
     head: $localize`:@@settings.policy.head-revision:Head revision`,
     loaded: $localize`:@@settings.policy.loaded-revisions:Loaded revisions`,
     mode: $localize`:@@settings.policy.activation-mode:Activation mode`,
+    unavailable: $localize`:@@settings.policy.mode-unavailable-short:Unavailable`,
     description: $localize`:@@settings.policy.description:Inspect policy revisions and compare their fields. Open a revision using its identifier.`,
     revisionId: $localize`:@@settings.policy.revision-id:Revision ID`,
     open: $localize`:@@settings.policy.open:Open revision`,

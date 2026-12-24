@@ -156,7 +156,11 @@ type Step = 'edit' | 'confirm' | 'discard';
               }
             </div>
             <app-settings-request-id [error]="error" />
-            @if (error.kind === 'rate_limited' || error.kind === 'unavailable') {
+            <!-- Not while asking: only the footer's destructive button confirms a removal. -->
+            @if (
+              stage() !== 'confirm' &&
+              (error.kind === 'rate_limited' || error.kind === 'unavailable')
+            ) {
               <app-retry-after
                 [kind]="error.kind"
                 [retryAfterSeconds]="error.retryAfterSeconds"
@@ -437,7 +441,8 @@ export class EditRolesDialogComponent {
     if (!this.opened() || !this.viewport.allowsMutation() || !member || !this.canSave()) return;
     if (this.stage() !== 'confirm') {
       if (this.removes().length > 0) return this.moveTo('confirm');
-    } else if (event && event.detail > 1) return; // The second half of a double click.
+      // Only the confirm button confirms: not Retry (no event), nor a double click's second half.
+    } else if (!event || event.detail > 1) return;
     const changes = this.diff().map((change): RoleChange => {
       const key = this.operationKey(change);
       let intent = this.intents.get(key);

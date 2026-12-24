@@ -117,6 +117,11 @@ const MAX_CONFLICT_FIELDS = 100;
             />
             <label hlmLabel for="policy-publish-consent">{{ copy.consent }}</label>
           </div>
+          @if (consentMissing()) {
+            <p id="policy-publish-consent-reason" class="text-xs text-muted-foreground">
+              {{ copy.consentReason }}
+            </p>
+          }
           @if (localError(); as error) {
             <p
               hlmAlert
@@ -171,6 +176,7 @@ const MAX_CONFLICT_FIELDS = 100;
             class="whitespace-normal"
             data-policy-publish-submit
             [disabled]="busy() || seedFailed() || !consent() || !session.has('policy:write')"
+            [attr.aria-describedby]="consentMissing() ? 'policy-publish-consent-reason' : null"
             (click)="submit()"
           >
             {{ copy.publish }}
@@ -228,6 +234,10 @@ export class PublishDialogComponent {
     }),
     computation: () => false,
   });
+  /** Only the acknowledgement keeps Publish dead: the box is live and unticked. */
+  protected readonly consentMissing = computed(
+    () => !this.consent() && !this.busy() && !this.seedFailed(),
+  );
   /** The revision the next publish quotes in `If-Match`, as far as this view has read it. */
   protected readonly base = computed(() => {
     const id = this.store.headRevisionId();
@@ -257,6 +267,7 @@ export class PublishDialogComponent {
     noBase: $localize`:@@settings.policy.publish-base-none:Not reported`,
     revision: $localize`:@@settings.policy.revision:Revision`,
     consent: $localize`:@@settings.policy.publish-consent:I understand this appends a new revision without rewriting prior evaluations.`,
+    consentReason: $localize`:@@settings.policy.publish-consent-reason:Tick the box above to publish.`,
   };
   constructor() {
     effect(() => {

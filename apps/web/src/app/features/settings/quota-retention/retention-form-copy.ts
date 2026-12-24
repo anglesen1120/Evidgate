@@ -22,6 +22,7 @@ export const RETENTION_COPY = {
   warning: (project: string): string =>
     $localize`:@@retention.warning-title:Shorten retention for ${project}:project:?`,
   consent: $localize`:@@retention.consent:I understand that artifacts older than the new window may be deleted and their links may become unavailable.`,
+  consentReason: $localize`:@@retention.consent-reason:Tick the box above to save.`,
   impact: $localize`:@@retention.impact:Artifacts or metadata older than the new window become eligible for deletion. Links may become unavailable. The API does not provide affected counts; no count is estimated.`,
   from: $localize`:@@retention.from:Current window (days)`,
   to: $localize`:@@retention.to:New window (days)`,

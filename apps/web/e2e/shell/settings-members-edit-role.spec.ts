@@ -1,7 +1,15 @@
 // The fixtures backend answers in-process. These tests observe the refetched role set;
 // service tests cover the HTTP request and its idempotency key.
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { MEMBER_ROWS, memberRow, openMemberAction, openMemberMenu } from './member-controls';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  expectMembersReady,
+  expectRefusal,
+  MEMBER_ROWS,
+  memberRow,
+  openMemberAction,
+  openMemberMenu,
+  rowRoleNames,
+} from './member-controls';
 
 import {
   expectedLabel,
@@ -43,25 +51,6 @@ const HELD_ANSWER = '?fixture.latency=2000';
 
 /** The edit dialog of `app-edit-roles-dialog`, selected by its own `data-members-dialog` value. */
 const EDIT_DIALOG = '[data-members-dialog="edit-roles"][data-state="open"]';
-
-/** The tab's own phase hook, awaited before any content claim (loading → ready). */
-async function expectMembersReady(page: Page): Promise<void> {
-  const host = page.locator('app-members-page');
-  await expect(host).toHaveCount(1);
-  await expect(host).toHaveAttribute('data-members-phase', 'ready');
-}
-
-/** The role names a row currently shows, sorted so the case never depends on server order. */
-async function rowRoleNames(row: Locator): Promise<string[]> {
-  const names = await row.locator('.role-name').allInnerTexts();
-  return names.map((name) => name.trim()).sort();
-}
-
-async function expectRefusal(region: Locator, code: string, message: string): Promise<void> {
-  await expect(region).toBeVisible();
-  await expect(region.locator('p').first()).toHaveText(message);
-  await expect(region.locator('[data-members-error-code]')).toHaveText(code);
-}
 
 /** Where a Tab press left focus, relative to the edit dialog. */
 interface DialogFocus {

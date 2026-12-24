@@ -30,6 +30,13 @@ import { AUDIT_ACTOR_TYPE_LABELS } from '../audit/actor-type-labels';
 import { SECURITY_SEVERITY_LABELS, securityTypeLabel } from './security-events.config';
 import { RECORD_VIEW_COPY, recordView } from '../record-view/record-view';
 
+/**
+ * Eleven 12px mono glyphs of preview beside its two buttons, so an id never garbles; where the
+ * columns cannot hold that (900px) the shared table turns into stacked records instead.
+ */
+const IDENTIFIER_MIN =
+  'calc(var(--eg-text-xs) * 6.6 + var(--eg-control-sm) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)';
+
 @Component({
   selector: 'app-security-events-table',
   imports: [
@@ -55,7 +62,13 @@ import { RECORD_VIEW_COPY, recordView } from '../record-view/record-view';
         />
         <app-data-table-value
           class="font-mono text-xs text-muted-foreground"
-          [value]="row.type + ' · ' + row.id"
+          data-security-type
+          [value]="row.type"
+          [truncate]="false"
+        />
+        <app-data-table-value
+          class="font-mono text-xs text-muted-foreground"
+          [value]="row.id"
           [truncate]="!stacked"
         />
         @if (row.type === 'support_access') {
@@ -341,7 +354,12 @@ export class SecurityEventsTableComponent {
         id: 'event',
         header: this.copy.type,
         role: 'identity',
-        width: { min: '14ch', preferred: 'auto', max: '36ch' },
+        // Holds the longest type code, "secret_scanner_alert", in the 12px mono line.
+        width: {
+          min: 'calc(var(--eg-text-xs) * 12 + var(--eg-space-4) * 2)',
+          preferred: 'auto',
+          max: '36ch',
+        },
         cell: (row) => securityTypeLabel(row.type),
         cellTemplate: event,
       },
@@ -358,7 +376,7 @@ export class SecurityEventsTableComponent {
         header: this.copy.actor,
         role: 'identity',
         kind: 'identifier',
-        width: { min: '10ch', preferred: 'auto', max: '26ch' },
+        width: { min: IDENTIFIER_MIN, preferred: 'auto', max: '26ch' },
         cell: (row) => row.actor.id ?? '',
         cellTemplate: actor,
       },
@@ -376,7 +394,7 @@ export class SecurityEventsTableComponent {
         role: 'identity',
         kind: 'identifier',
         width: {
-          min: 'calc(13ch + var(--eg-space-4) * 2)',
+          min: IDENTIFIER_MIN,
           preferred: '10%',
           max: 'calc(24ch + var(--eg-space-4) * 2)',
         },
@@ -387,7 +405,13 @@ export class SecurityEventsTableComponent {
         id: 'details',
         header: this.copy.details,
         role: 'actions',
-        width: { min: '15ch', preferred: '1%', max: '24ch' },
+        // Last in a stacked record; the header text is the column's real minimum.
+        priority: 'secondary',
+        width: {
+          min: 'calc(var(--eg-control-touch) + var(--eg-space-4) * 2)',
+          preferred: '1%',
+          max: '24ch',
+        },
         cell: () => this.copy.details,
         cellTemplate: details,
       },

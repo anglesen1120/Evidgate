@@ -63,28 +63,25 @@
       @if (revisionNo !== undefined) {
         <span class="eg-type-page-title"><app-number-value [value]="revisionNo" /></span>
       }
-      <app-copyable-identifier
-        [value]="current.policy_revision_id"
-        [label]="copy.activeRevision"
-        [compact]="true"
-      />
+      <!-- Not compact: the actions wrap under the value, which a half-width cell would squeeze. -->
+      <app-copyable-identifier [value]="current.policy_revision_id" [label]="copy.activeRevision" />
     </span>
+  } @else {
+    <span class="eg-type-page-title" data-overview-active>{{ copy.unavailable }}</span>
   }
 </ng-template>
 <ng-template #headValue>
   @if (head.value; as revision) {
     <span class="grid min-w-0 gap-1" data-overview-head>
       <span class="eg-type-page-title"><app-number-value [value]="revision.revision_no" /></span>
-      <app-copyable-identifier [value]="revision.id" [label]="copy.head" [compact]="true" />
+      <app-copyable-identifier [value]="revision.id" [label]="copy.head" />
     </span>
   }
 </ng-template>
 <ng-template #modeValue>
-  @if (activation.value; as current) {
-    <span class="grid min-w-0 justify-items-start" data-overview-mode>
-      <app-policy-mode-chip [summary]="true" [mode]="current.mode" />
-    </span>
-  }
+  <span class="grid min-w-0 justify-items-start" data-overview-mode>
+    <app-policy-mode-chip [summary]="true" [mode]="activation.value?.mode" />
+  </span>
 </ng-template>
 @if (store.phase() === 'ready' && overview().length > 0) {
   <app-settings-page-counts class="mb-(--eg-space-6)" [metrics]="overview()" />

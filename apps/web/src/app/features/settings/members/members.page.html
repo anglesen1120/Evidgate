@@ -198,7 +198,13 @@
       aria-labelledby="members-safeguards-title"
       data-members-safeguards
     >
-      <h2 hlmCardTitle [size]="'subsection'" class="m-0" id="members-safeguards-title">
+      <h2
+        hlmCardTitle
+        [size]="'subsection'"
+        class="m-0"
+        id="members-safeguards-title"
+        [attr.aria-level]="ownsPageHeading ? null : 3"
+      >
         <span i18n="@@settings.members.safeguards">Access safeguards</span>
       </h2>
       <p class="m-0" i18n="@@settings.members.safeguard-last-admin">

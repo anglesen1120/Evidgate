@@ -285,12 +285,17 @@ describe('PublishDialogComponent', () => {
     edit(textarea, '{"flaky_budget":9}');
     await fixture.whenStable();
     expect(submit.disabled).toBe(true);
+    const reason = () =>
+      document.getElementById(submit.getAttribute('aria-describedby') ?? '')?.textContent;
+    expect(reason()).toContain('Tick the box above to publish.');
     submit.click();
     await fixture.whenStable();
     expect(store.publish).not.toHaveBeenCalled();
     consentBox().click();
     await fixture.whenStable();
     expect(submit.disabled).toBe(false);
+    expect(submit.hasAttribute('aria-describedby')).toBe(false);
+    expect(document.getElementById('policy-publish-consent-reason')).toBeNull();
     edit(textarea, '{"flaky_budget":10}');
     await fixture.whenStable();
     expect(consentBox().getAttribute('aria-checked')).toBe('false');

@@ -12,6 +12,7 @@ class MemberViewHarness extends ComponentHarness {
   row(id: string) {
     return this.locatorFor(`[data-view-record="member"][data-record-id="${id}"]`)();
   }
+  readonly edit = this.documentRootLocatorFactory().locatorFor('[data-member-dialog-edit]');
   dialog() {
     return this.documentRootLocatorFactory().locatorForOptional('[role="dialog"]')();
   }
@@ -82,6 +83,20 @@ describe('Member list View dialog across reloads', () => {
     await vi.waitFor(async () => expect(await harness.dialog()).not.toBeNull());
     return harness;
   }
+
+  it('still edits roles from the view when a filter has hidden the row, from the heading', async () => {
+    const first = member('m-1', 'first@example.test');
+    await render([first]);
+    fixture.componentRef.setInput('canWrite', true);
+    const edited = vi.fn();
+    fixture.componentInstance.editRoles.subscribe(edited);
+    const harness = await open('m-1');
+    fixture.componentRef.setInput('shown', []);
+    await fixture.whenStable();
+    await (await harness.edit()).click();
+    expect(edited).toHaveBeenCalledExactlyOnceWith({ member: first, opener: heading });
+    expect(await harness.dialog()).toBeNull();
+  });
 
   async function escape(): Promise<void> {
     document

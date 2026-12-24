@@ -174,6 +174,31 @@ describe('PolicyPage', () => {
     expect(await harness.head()).toBeNull();
   });
 
+  it('keeps both activation cards as Unavailable when the activation read fails', async () => {
+    store.reads.activation.set({
+      phase: 'error',
+      value: null,
+      error: {
+        kind: 'unavailable',
+        status: 503,
+        code: 'service_unavailable',
+        message: 'a dependency is busy',
+        requestId: null,
+        retryable: true,
+        details: [],
+        retryAfterSeconds: null,
+      },
+    });
+    const { fixture } = await render();
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(
+      fixture,
+      PolicyOverviewHarness,
+    );
+    expect(await (await harness.active())?.text()).toBe('Unavailable');
+    expect(await (await harness.mode())?.text()).toBe('Unavailable');
+    expect(await harness.head()).not.toBeNull();
+  });
+
   it('shows the no-activation state without hiding the revisions', async () => {
     store.reads.activation.set({ phase: 'empty', value: null, error: null });
     const { root } = await render();

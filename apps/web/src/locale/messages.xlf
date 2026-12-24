@@ -48164,10 +48164,10 @@
         </context-group>
       </trans-unit>
       <trans-unit id="settings.error.request-id" datatype="html">
-        <source>Request ID: <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/><x id="INTERPOLATION" equiv-text="{{ id }}"/><x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/></source>
+        <source>Request ID: <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;font-mono&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ id }}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/settings-request-id.component.ts</context>
-          <context context-type="linenumber">21,23</context>
+          <context context-type="linenumber">22,24</context>
         </context-group>
       </trans-unit>
 <trans-unit id="settings.policy.tab.values" datatype="html"><source>Values</source></trans-unit>
@@ -48189,6 +48189,8 @@
 <trans-unit id="retention.warning-title" datatype="html"><source>Shorten retention for <x id="project" equiv-text="project"/>?</source></trans-unit>
 <trans-unit id="retention.consent" datatype="html"><source>I understand that artifacts older than the new window may be deleted and their links may become unavailable.</source></trans-unit>
 <trans-unit id="usage.credits.refresh-wait" datatype="html"><source>Refresh available after the wait</source></trans-unit>
+<trans-unit id="settings.policy.publish-consent-reason" datatype="html"><source>Tick the box above to publish.</source></trans-unit>
+<trans-unit id="retention.consent-reason" datatype="html"><source>Tick the box above to save.</source></trans-unit>
     </body>
   </file>
 </xliff>

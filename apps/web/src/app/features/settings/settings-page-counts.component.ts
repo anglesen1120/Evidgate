@@ -17,7 +17,10 @@ export interface SettingsPageCount {
   readonly meter?: { readonly value: number; readonly maximum: number; readonly label: string };
 }
 
-/** The joined settings KPI strip: one row when it has room, two columns below 56rem. */
+/**
+ * The joined settings KPI strip: at most four cells a row from 56rem and two below it; a short last
+ * row grows to fill the strip.
+ */
 @Component({
   selector: 'app-settings-page-counts',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,11 +28,11 @@ export interface SettingsPageCount {
   host: { class: '@container block min-w-0' },
   template: `
     <dl
-      class="m-0 grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border @4xl:auto-cols-fr @4xl:grid-flow-col @4xl:grid-cols-none"
+      class="m-0 flex min-w-0 flex-wrap gap-px overflow-hidden rounded-lg border border-border bg-border"
     >
       @for (metric of metrics(); track metric.label; let first = $first) {
         <div
-          class="grid min-w-0 content-start gap-3 bg-card p-(--eg-space-5) md:p-(--eg-space-6) @max-4xl:last:odd:col-span-2"
+          class="box-border grid min-w-0 grow basis-[calc(50%-1px)] content-start gap-3 bg-card p-(--eg-space-5) md:p-(--eg-space-6) @4xl:basis-[calc(25%-1px)]"
           data-page-count
         >
           <dt class="flex min-w-0 items-center gap-2 font-semibold wrap-anywhere">

@@ -23,19 +23,17 @@ import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
 import { SessionStore } from '../../../core/session/session.store';
+import { NO_PROJECTS } from '../../../core/session/session.types';
 import { StatusPillComponent } from '../../../shared/ui/chips/status-pill.component';
 import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
 import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-header.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { SettingsPageCountsComponent } from '../settings-page-counts.component';
+import { retryReadyFor } from '../settings-retry-ready';
 import { settingsTabLink } from '../settings-tab-link';
 import { AUDIT_ACTOR_TYPE_LABELS } from './actor-type-labels';
 import { AuditExportComponent } from './audit-export.component';
-import {
-  AuditFailureComponent,
-  retryAfterHidesMessage,
-  retryAfterReady,
-} from './audit-failure.component';
+import { AuditFailureComponent, retryAfterHidesMessage } from './audit-failure.component';
 import { AuditRecentChangesComponent } from './audit-recent-changes.component';
 import { AuditTableComponent } from './audit-table.component';
 import {
@@ -143,8 +141,8 @@ export class AuditPage {
     const phase = this.store.phase();
     return !this.session.currentOrg() || phase === 'idle' ? 'loading' : phase;
   });
-  protected readonly retryReady = retryAfterReady(
-    () => this.store.pagingError() ?? this.store.loadError(),
+  protected readonly retryReady = retryReadyFor(
+    computed(() => this.store.pagingError() ?? this.store.loadError()),
   );
   protected readonly pagingAlert = this.store.pagingError;
   /** The load error's message, only where the shared Retry-After panel leaves it out. */
@@ -237,6 +235,8 @@ export class AuditPage {
       const query = this.query();
       // Projects load after the org: track them only while the URL names one.
       const projects = query.has('project_id') ? this.orgProjects() : [];
+      // Until the session publishes the read's answer it holds the placeholder, not an empty list.
+      const waiting = query.has('project_id') && this.session.projects() === NO_PROJECTS;
       untracked(() => {
         if (!org) {
           lastOrg = undefined;
@@ -247,10 +247,12 @@ export class AuditPage {
         // A session scope change without route navigation must not carry the former org's filters.
         const scopeChanged = lastOrg !== undefined && org.id !== lastOrg && query === lastQuery;
         const requested = scopeChanged ? { ...EMPTY_AUDIT_FILTERS } : auditFiltersFromQuery(query);
+        // Loading the whole organization first would show rows the link did not ask for.
+        if (requested.projectId !== '' && waiting) return;
         // Never send a project id that is not one of this organization's.
         const known = projects.some((project) => project.id === requested.projectId);
         const filters = known ? requested : { ...requested, projectId: '' };
-        const rejected = !known && requested.projectId !== '' && projects.length > 0;
+        const rejected = !known && requested.projectId !== '';
         lastQuery = query;
         if ((scopeChanged && this.filtered()) || rejected) this.writeQuery(filters);
         if (org.id === lastOrg && sameFilters(filters, this.store.filters())) return;

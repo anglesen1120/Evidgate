@@ -33,19 +33,27 @@ import { AUDIT_ACTOR_TYPE_LABELS } from './actor-type-labels';
 import { supportAccessOf } from './support-access';
 import { RECORD_VIEW_COPY, recordView } from '../record-view/record-view';
 
+// The minima add up to less than the 912px the table has beside the "Recent changes" rail, so it
+// stays a table from 1280px up.
+/** Ten 12px mono glyphs of preview (ids differ at the tail) beside its two buttons. */
 const IDENTIFIER_WIDTH: DataTableColumnWidth = {
-  min: 'calc(13ch + var(--eg-space-4) * 2)',
+  min: 'calc(var(--eg-text-xs) * 6.25 + var(--eg-control-sm) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)',
   preferred: 'auto',
   max: 'calc(28ch + var(--eg-space-4) * 2)',
 };
-const ACTION_WIDTH: DataTableColumnWidth = { min: '12ch', preferred: 'auto', max: '24ch' };
+/** At least the longest word of a translated action ("reconciliation"). */
+const ACTION_WIDTH: DataTableColumnWidth = {
+  min: 'calc(var(--eg-text-xs) * 7.5 + var(--eg-space-4) * 2)',
+  preferred: 'auto',
+  max: '24ch',
+};
 const TIME_WIDTH: DataTableColumnWidth = {
-  min: 'calc(24ch + var(--eg-space-4) * 2)',
+  min: 'calc(14ch + var(--eg-space-4) * 2)',
   preferred: '1%',
   max: 'calc(28ch + var(--eg-space-4) * 2)',
 };
 const DETAILS_WIDTH: DataTableColumnWidth = {
-  min: 'calc(14ch + var(--eg-space-4) * 2)',
+  min: 'calc(var(--eg-control-touch) + var(--eg-space-4) * 2)',
   preferred: '1%',
   max: 'calc(22ch + var(--eg-space-4) * 2)',
 };
@@ -66,16 +74,22 @@ const DETAILS_WIDTH: DataTableColumnWidth = {
     StatusPillComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block min-w-0' },
+  host: { class: '@container block min-w-0' },
   template: `
     <ng-template #timeCell let-row let-stacked="stacked">
-      <app-absolute-time [value]="row.created_at" [class.whitespace-nowrap]="!stacked" />
+      <!-- One line when the table is wide; date over time when the columns need the room. -->
+      <app-absolute-time
+        class="@max-6xl:whitespace-normal @max-6xl:text-balance"
+        [value]="row.created_at"
+        [class.whitespace-nowrap]="!stacked"
+      />
     </ng-template>
     <ng-template #actionCell let-row let-stacked="stacked">
+      <!-- Words wrap; only a raw action code, which has no break point, is clipped. -->
       <app-data-table-value
         [class]="actionLabel(row.action) === row.action ? 'font-mono text-xs' : ''"
         [value]="actionLabel(row.action)"
-        [truncate]="!stacked"
+        [truncate]="!stacked && actionLabel(row.action) === row.action"
         [attr.title]="row.action"
       />
     </ng-template>

@@ -34,7 +34,7 @@ import type { ApiTokenView } from '@evidgate/sdk';
 import { ApiTokenCreateDialogComponent } from './api-token-create-dialog.component';
 import { ApiTokenRevokeDialogComponent } from './api-token-revoke-dialog.component';
 import { API_TOKENS_WRITE_COPY } from './api-tokens-write.copy';
-import { retryReadyFor } from './api-token-retry';
+import { retryReadyFor } from '../settings-retry-ready';
 import { SectionHeaderImports } from '../../../shared/ui/page-header';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';

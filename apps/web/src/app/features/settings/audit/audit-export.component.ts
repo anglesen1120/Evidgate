@@ -10,7 +10,8 @@ import {
 } from '@angular/core';
 import { HlmAlertImports } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
-import { AuditFailureComponent, retryAfterReady } from './audit-failure.component';
+import { retryReadyFor } from '../settings-retry-ready';
+import { AuditFailureComponent } from './audit-failure.component';
 import { AuditStore } from './audit.store';
 import { AUDIT_ACTOR_TYPE_LABELS } from './actor-type-labels';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
@@ -177,7 +178,7 @@ export class AuditExportComponent {
     const state = this.store.exportState();
     return state.phase === 'failed' ? state.error : null;
   });
-  protected readonly retryReady = retryAfterReady(this.failure);
+  protected readonly retryReady = retryReadyFor(this.failure);
   protected readonly appliedActor = computed(() => {
     const actor = this.store.filters().actorType;
     return actor ? AUDIT_ACTOR_TYPE_LABELS[actor] : '';

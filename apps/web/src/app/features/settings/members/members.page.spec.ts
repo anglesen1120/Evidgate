@@ -60,6 +60,10 @@ describe('Members page (09.7.1-T2)', () => {
     const heading = root.querySelector(`header h${level}`);
     expect(heading?.textContent?.trim()).toBe('Members and roles');
     expect(root.querySelector(`header h${level === 1 ? 2 : 1}`)).toBeNull();
+    const safeguards = root.querySelector('#members-safeguards-title')!;
+    expect(safeguards.getAttribute('aria-level') ?? safeguards.tagName.slice(1)).toBe(
+      level === 1 ? '2' : '3',
+    );
   });
   it('renders ready members, pending status, role names and a semantic org-wide matrix', async () => {
     const { root } = await render();

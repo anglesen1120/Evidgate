@@ -17,8 +17,9 @@ import type { ApiError } from '../../core/http/api-error';
   host: { class: 'block min-w-0 empty:hidden' },
   template: `
     @if (requestId(); as id) {
+      <!-- A span, not <code>: inside an alert the only <code> is the server's error code. -->
       <span class="text-xs wrap-anywhere" data-request-id i18n="@@settings.error.request-id"
-        >Request ID: <code>{{ id }}</code></span
+        >Request ID: <span class="font-mono">{{ id }}</span></span
       >
     }
   `,

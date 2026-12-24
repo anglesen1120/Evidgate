@@ -66,6 +66,8 @@ class UsagePageHarness extends ComponentHarness {
   private readonly actions = this.locatorForOptional('[data-usage-action]');
   private readonly projects = this.locatorForOptional('[data-usage-project]');
   readonly refresh = this.locatorFor('[data-usage-refresh]');
+  readonly titleTile = this.locatorForOptional('[data-usage-title-tile] app-shell-icon');
+  readonly bareTitleIcon = this.locatorForOptional('app-page-header h1 hlm-icon');
   private readonly refreshWait = this.locatorForOptional('[data-usage-refresh-wait]');
 
   async refreshWaitText(): Promise<string | null> {
@@ -142,6 +144,13 @@ describe('UsageCreditsPage', () => {
     const root = setup.fixture.nativeElement as HTMLElement;
     expect(root.querySelector('app-loading-pattern')).not.toBeNull();
     expect(root.querySelector('[data-usage-section]')).toBeNull();
+  });
+
+  it('draws the header icon in the soft settings tile, not bare inside the title', async () => {
+    const page = await harnessOf(setUp(vi.fn().mockResolvedValue(VIEW)));
+
+    expect(await page.titleTile()).not.toBeNull();
+    expect(await page.bareTitleIcon()).toBeNull();
   });
 
   it('shows the balance, held, spent, ceiling and UTC month as exact credits', async () => {

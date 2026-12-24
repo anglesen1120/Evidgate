@@ -49,7 +49,7 @@ import {
   PREVIOUS_ID,
   CURRENT_HEAD,
   CURRENT_HEAD_NO,
-  firstDetail,
+  expectVerbatimRefusal,
   POLICY_WRITE,
   POLICY_READONLY,
   CREATE_412,
@@ -351,16 +351,7 @@ for (const locale of LOCALES) {
     await visit(page, locale, [POLICY_WRITE, CREATE_UNKNOWN_FIELD]);
     const dialog = await openPublish(page);
     await submitPublish(dialog);
-    const alert = dialog.locator(SERVER_ERROR);
-    await expect(alert).toBeVisible();
-    await expect(alert).toHaveAttribute('data-error-code', unknownField.body.error.code);
-    await expect(alert.locator('code').first()).toHaveText(unknownField.body.error.code);
-    await expect(alert.locator('p').first()).toHaveText(unknownField.body.error.message);
-    const detail = firstDetail(unknownField);
-    await expect(alert.locator('li code')).toHaveText(detail.path);
-    await expect(alert.locator('li p')).toHaveText(detail.reason);
-    await expect(dialog).toBeVisible();
-    await expect(page.locator(PUBLISHED)).toHaveCount(0);
+    await expectVerbatimRefusal(page, dialog, unknownField);
     await expect(dialog.locator(LOCAL_ERROR)).toHaveCount(0);
   });
 
@@ -369,16 +360,7 @@ for (const locale of LOCALES) {
     await visit(page, locale, [POLICY_WRITE, CREATE_CRITICAL]);
     const dialog = await openPublish(page);
     await submitPublish(dialog);
-    const alert = dialog.locator(SERVER_ERROR);
-    await expect(alert).toBeVisible();
-    await expect(alert).toHaveAttribute('data-error-code', critical.body.error.code);
-    await expect(alert.locator('code').first()).toHaveText(critical.body.error.code);
-    await expect(alert.locator('p').first()).toHaveText(critical.body.error.message);
-    const detail = firstDetail(critical);
-    await expect(alert.locator('li code')).toHaveText(detail.path);
-    await expect(alert.locator('li p')).toHaveText(detail.reason);
-    await expect(dialog).toBeVisible();
-    await expect(page.locator(PUBLISHED)).toHaveCount(0);
+    await expectVerbatimRefusal(page, dialog, critical);
   });
 
   // AC4/P4: the two local refusals happen BEFORE any request; `createPolicyRevision=absent` would

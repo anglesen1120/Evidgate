@@ -117,11 +117,16 @@ describe('RetentionFormComponent', () => {
       'Shorten retention for First project?',
     );
     expect(confirm().disabled).toBe(true);
+    const reason = () =>
+      document.getElementById(confirm().getAttribute('aria-describedby') ?? '')?.textContent;
+    expect(reason()).toContain('Tick the box above to save.');
     confirm().click();
     await h.settle();
     h.http.expectNone((request) => request.method === 'PUT');
     await acknowledge(h);
     expect(confirm().disabled).toBe(false);
+    expect(confirm().hasAttribute('aria-describedby')).toBe(false);
+    expect(document.getElementById('retention-consent-reason')).toBeNull();
     dialogButton('[data-retention-cancel]').click();
     await h.settle();
     submit(h.root);

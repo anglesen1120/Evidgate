@@ -53,6 +53,8 @@ export function recordView<T>(options: RecordViewOptions<T>): RecordView<T> {
 export class RecordView<T> {
   private readonly options: RecordViewOptions<T>;
   private readonly environment: EnvironmentInjector;
+  /** The list's own control that opened the record, when it had focus. */
+  private opener: HTMLElement | null = null;
   private readonly selection = signal<Selection | null>(null);
   private readonly found = computed(() => {
     const selected = this.selection();
@@ -95,6 +97,9 @@ export class RecordView<T> {
   }
 
   open(id: string): void {
+    const active = document.activeElement;
+    this.opener =
+      active instanceof HTMLElement && this.options.root().contains(active) ? active : null;
     this.selection.set({ id, scope: this.options.scope() });
   }
 
@@ -103,20 +108,23 @@ export class RecordView<T> {
     this.selection.set(null);
   }
 
-  /** Close the dialog and give focus back to the row's View button, or else to the heading. */
+  /** Close the dialog; focus returns to its opener, else the row's View button, else the heading. */
   close(): void {
     const selected = this.selection();
     if (selected === null) return;
     const { kind, root, fallback } = this.options;
     const host = root();
     const sameScope = selected.scope === this.options.scope();
+    const opener = this.opener;
     this.selection.set(null);
     const restore = () => {
-      const row = sameScope
-        ? host.querySelector<HTMLElement>(
-            `[data-view-record="${CSS.escape(kind)}"][data-record-id="${CSS.escape(selected.id)}"]`,
-          )
-        : null;
+      const row = !sameScope
+        ? null
+        : opener?.isConnected
+          ? opener
+          : host.querySelector<HTMLElement>(
+              `[data-view-record="${CSS.escape(kind)}"][data-record-id="${CSS.escape(selected.id)}"]`,
+            );
       if (row?.isConnected && !row.matches(':disabled')) row.focus();
       else {
         const target = fallback();

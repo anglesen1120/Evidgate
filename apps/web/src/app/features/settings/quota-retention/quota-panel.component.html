@@ -64,7 +64,10 @@
           class="grid min-w-0 justify-items-start gap-1"
           [attr.data-quota-metric]="metric.metric"
         >
-          <span class="font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums">
+          <!-- A long figure or "Unavailable" does not fit a half-width cell at the large size. -->
+          <span
+            class="font-(family-name:--eg-font-display) text-lg font-bold tabular-nums @sm:text-2xl"
+          >
             <span class="sr-only">{{ copy.used }}:</span>
             <span data-quota-used>
               @if (metric.used === null) {

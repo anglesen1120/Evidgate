@@ -283,6 +283,8 @@ describe('Secrets page refusals and rotation consent against mockup 29', () => {
     const shown = root.querySelectorAll('[data-request-id]');
     expect(shown).toHaveLength(1);
     expect(squash(shown[0]?.textContent)).toBe(`Request ID: ${failure.requestId}`);
+    // Inside the alert, so it is announced with the refusal.
+    expect(shown[0]?.closest('[role="alert"]')?.textContent).toContain(failure.code);
   });
 
   it('leaves the request id to the retry panel when a rotation is rate limited, so it is not shown twice', async () => {

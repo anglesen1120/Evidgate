@@ -78,6 +78,20 @@ for (const locale of LOCALES) {
       );
     });
   }
+  // S789 U1: in a half-width KPI cell the identifier's actions wrap under it instead of squeezing
+  // the value down to a couple of characters.
+  test(`KPI identifiers stay readable at 390px (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await visit(page, locale);
+    for (const cell of ['[data-overview-active]', '[data-overview-head]']) {
+      const identifier = page.locator(`${PAGE} ${cell} app-copyable-identifier`);
+      for (const part of ['.preview-head', '.preview-tail']) {
+        const shown = await identifier.locator(part).evaluate((element) => element.clientWidth);
+        // Six monospace characters or more of the start and of the end.
+        expect(shown, `${cell} ${part}`).toBeGreaterThanOrEqual(48);
+      }
+    }
+  });
   for (const theme of THEMES) {
     for (const width of [320, 390]) {
       test(`policy labels and lookup fit ${width}px (${locale}, ${theme})`, async ({

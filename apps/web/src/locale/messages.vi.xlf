@@ -32133,7 +32133,7 @@
 <trans-unit id="settings.secrets.lifecycle-prepare" datatype="html"><source>Prepare downstream CI before you rotate.</source><target>Chuẩn bị CI phía nhận trước khi luân chuyển.</target></trans-unit>
 <trans-unit id="settings.secrets.lifecycle-replace" datatype="html"><source>The old credential may stop working. No downstream settings change automatically.</source><target>Thông tin xác thực cũ có thể ngừng hoạt động. Cấu hình phía nhận không được tự động cập nhật.</target></trans-unit>
 <trans-unit id="settings.secrets.lifecycle-check" datatype="html"><source>Check the rotation result and the audit log before you update CI.</source><target>Kiểm tra kết quả luân chuyển và nhật ký kiểm toán trước khi cập nhật CI.</target></trans-unit>
-<trans-unit id="settings.error.request-id" datatype="html"><source>Request ID: <x id="START_TAG_CODE" ctype="x-code" equiv-text="&lt;code&gt;"/><x id="INTERPOLATION" equiv-text="{{ id }}"/><x id="CLOSE_TAG_CODE" ctype="x-code" equiv-text="&lt;/code&gt;"/></source><target>Mã yêu cầu: <x id="START_TAG_CODE" ctype="x-code"/><x id="INTERPOLATION"/><x id="CLOSE_TAG_CODE" ctype="x-code"/></target></trans-unit>
+<trans-unit id="settings.error.request-id" datatype="html"><source>Request ID: <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;font-mono&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{ id }}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source><target>Mã yêu cầu: <x id="START_TAG_SPAN" ctype="x-span"/><x id="INTERPOLATION"/><x id="CLOSE_TAG_SPAN" ctype="x-span"/></target></trans-unit>
 <trans-unit id="settings.policy.tab.values" datatype="html"><source>Values</source><target>Giá trị</target></trans-unit>
 <trans-unit id="settings.policy.publish-blocked.loading" datatype="html"><source>Publishing is available after the revisions load.</source><target>Có thể công bố sau khi các bản sửa đổi tải xong.</target></trans-unit>
 <trans-unit id="settings.policy.publish-blocked.no-revision" datatype="html"><source>Open a revision to publish a new one.</source><target>Mở một bản sửa đổi để công bố bản mới.</target></trans-unit>
@@ -32153,6 +32153,8 @@
 <trans-unit id="retention.warning-title" datatype="html"><source>Shorten retention for <x id="project" equiv-text="project"/>?</source><target>Rút ngắn thời hạn lưu giữ của <x id="project" equiv-text="project"/>?</target></trans-unit>
 <trans-unit id="retention.consent" datatype="html"><source>I understand that artifacts older than the new window may be deleted and their links may become unavailable.</source><target>Tôi hiểu rằng hiện vật cũ hơn thời hạn mới có thể bị xoá và liên kết của chúng có thể không còn khả dụng.</target></trans-unit>
 <trans-unit id="usage.credits.refresh-wait" datatype="html"><source>Refresh available after the wait</source><target>Có thể làm mới sau thời gian chờ</target></trans-unit>
+<trans-unit id="settings.policy.publish-consent-reason" datatype="html"><source>Tick the box above to publish.</source><target>Đánh dấu ô ở trên để xuất bản.</target></trans-unit>
+<trans-unit id="retention.consent-reason" datatype="html"><source>Tick the box above to save.</source><target>Đánh dấu ô ở trên để lưu.</target></trans-unit>
     </body>
   </file>
 </xliff>

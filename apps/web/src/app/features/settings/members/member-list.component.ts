@@ -265,14 +265,16 @@ export class MemberListComponent {
     this.recordView.close();
     this.viewingChange.emit(false);
   }
-  /** Closes the view for a follow-up dialog, whose opener is the member's View button. */
+  /** Closes the view for a follow-up dialog; it hands focus back to the row's View button. */
   protected leaveView(
     member: MembershipView,
     next: OutputEmitterRef<{ member: MembershipView; opener: HTMLElement }>,
   ): void {
-    const opener = this.element.nativeElement.querySelector<HTMLElement>(
-      `[data-view-record="member"][data-record-id="${CSS.escape(member.id)}"]`,
-    );
+    // A filter can hide the row of the record on show; the list's heading takes focus then.
+    const opener =
+      this.element.nativeElement.querySelector<HTMLElement>(
+        `[data-view-record="member"][data-record-id="${CSS.escape(member.id)}"]`,
+      ) ?? this.fallbackHeading();
     if (!opener || !this.viewport.allowsMutation() || !this.canWrite()) return;
     this.recordView.dismiss();
     this.viewingChange.emit(false);
@@ -328,6 +330,8 @@ export class MemberListComponent {
         id: 'actions',
         header: this.copy.actions,
         role: 'actions',
+        // Secondary keeps Actions last in the stacked card, which lists primary facts first.
+        priority: 'secondary',
         width: { min: 'max-content' },
         cell: () => this.copy.actions,
         cellTemplate: actions,

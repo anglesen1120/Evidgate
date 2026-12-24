@@ -27,7 +27,7 @@ import { API_TOKENS_WRITE_COPY } from './api-tokens-write.copy';
 import { API_TOKENS_COPY } from './api-tokens.copy';
 import { tokenPermissionChoices } from './api-token-permissions';
 import { ApiTokenWriteErrorComponent } from './api-token-write-error.component';
-import { retryReadyFor } from './api-token-retry';
+import { retryReadyFor } from '../settings-retry-ready';
 import {
   createFormFeedback,
   FieldFeedbackComponent,

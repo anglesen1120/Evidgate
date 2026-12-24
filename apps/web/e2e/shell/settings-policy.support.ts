@@ -77,17 +77,32 @@ export const CURRENT_HEAD_NO = ((): string => {
   return String(row.revision_no);
 })();
 
-/** The one `details[]` row a refusal document carries (its JSON pointer and reason, verbatim). */
-export function firstDetail(document: {
-  readonly body: {
-    readonly error: {
-      readonly details: readonly { readonly path: string; readonly reason: string }[];
+/** The dialog shows the server's refusal verbatim (code, message, pointer and reason) and stays. */
+export async function expectVerbatimRefusal(
+  page: Page,
+  dialog: Locator,
+  document: {
+    readonly body: {
+      readonly error: {
+        readonly code: string;
+        readonly message: string;
+        readonly details: readonly { readonly path: string; readonly reason: string }[];
+      };
     };
-  };
-}): { path: string; reason: string } {
-  const [detail] = document.body.error.details;
+  },
+): Promise<void> {
+  const { code, message, details } = document.body.error;
+  const [detail] = details;
   if (detail === undefined) throw new Error('the refusal document carries no detail row');
-  return detail;
+  const alert = dialog.locator(SERVER_ERROR);
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveAttribute('data-error-code', code);
+  await expect(alert.locator('code').first()).toHaveText(code);
+  await expect(alert.locator('p').first()).toHaveText(message);
+  await expect(alert.locator('li code')).toHaveText(detail.path);
+  await expect(alert.locator('li p')).toHaveText(detail.reason);
+  await expect(dialog).toBeVisible();
+  await expect(page.locator(PUBLISHED)).toHaveCount(0);
 }
 
 export const POLICY_WRITE = '?fixture.variant.listPermissions=settings-policy-write';

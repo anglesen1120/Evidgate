@@ -70,7 +70,7 @@ describe('MemberListComponent', () => {
     await fixture.whenStable();
   }
 
-  it('opens the read-only member facts and returns focus on Escape', async () => {
+  it('opens the read-only member facts from the email link and returns focus to it on Escape', async () => {
     const membership = { ...member('pending'), roles: [role('Audit\u202Eor', 0)] };
     await render([membership]);
     const harness = await TestbedHarnessEnvironment.harnessForFixture(
@@ -91,7 +91,7 @@ describe('MemberListComponent', () => {
     );
     await fixture.whenStable();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(await (await harness.rowView()).isFocused()).toBe(true);
+    expect(await trigger.isFocused()).toBe(true);
   });
 
   it('refreshes the inspected member by id and says it is gone when that member leaves', async () => {
@@ -294,7 +294,7 @@ describe('MemberListComponent', () => {
       expect(records?.textContent).toContain('A long assigned organization role');
       expect(
         [...root.querySelectorAll('.eg-table-fact dt')].map((label) => label.textContent),
-      ).toEqual(['Member', 'Status', 'Actions', 'Organization roles']);
+      ).toEqual(['Member', 'Status', 'Organization roles', 'Actions']);
       const harness = await TestbedHarnessEnvironment.harnessForFixture(
         fixture,
         MemberActionsHarness,
@@ -316,7 +316,7 @@ describe('MemberListComponent', () => {
     expect(root.querySelectorAll('[data-members-actions]')).toHaveLength(1);
     expect(
       [...root.querySelectorAll('.eg-table-fact dt')].map((label) => label.textContent),
-    ).toEqual(['Member', 'Status', 'Actions', 'Organization roles']);
+    ).toEqual(['Member', 'Status', 'Organization roles', 'Actions']);
     memberAction(root, '[data-members-edit-open]');
     expect(document.body.querySelectorAll('[role="menuitem"]')).toHaveLength(4);
   });
