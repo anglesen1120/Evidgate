@@ -16,6 +16,7 @@ internal static class HostileGeneratedShapes
     internal const string HugeAttributesFile = "huge_attributes.xml";
     internal const string SlowAttributesFile = "slow_attributes.xml";
     internal const string NestedArchiveFile = "nested_archive.zip";
+    internal const string LargeNestedArchiveFile = "large_nested_archive.zip";
     internal const string DeepNestingFile = "deep_nesting.xml";
 
     /// <summary>The token-dense JSON target: past the measured 20 MiB stream and into the 24 MiB OOM point.</summary>
@@ -38,6 +39,9 @@ internal static class HostileGeneratedShapes
     /// <summary>Three nested archives inside the outer one, so the walk passes <c>ParsingLimits.MaxNesting</c>.</summary>
     internal const int NestedArchiveLevels = 3;
 
+    /// <summary>The stored leaf of the large nested archive: big enough that a worker buffering it would show.</summary>
+    internal const int LargeLeafBytes = 48 * 1024 * 1024;
+
     /// <summary>Writes every generated shape into <paramref name="directory"/>.</summary>
     /// <param name="directory">The fixture's temp directory.</param>
     internal static void WriteAll(string directory)
@@ -47,6 +51,10 @@ internal static class HostileGeneratedShapes
         WriteAttributes(Path.Combine(directory, HugeAttributesFile), HugeAttributeCount, HugeAttributeValueLength);
         WriteAttributes(Path.Combine(directory, SlowAttributesFile), SlowAttributeCount, valueLength: 0);
         File.WriteAllBytes(Path.Combine(directory, NestedArchiveFile), BuildNestedArchive());
+        using (var large = File.Create(Path.Combine(directory, LargeNestedArchiveFile)))
+        {
+            WriteNestedArchive(large, NestedArchiveLevels, LargeLeafBytes);
+        }
         File.WriteAllBytes(Path.Combine(directory, DeepNestingFile), BuildDeepNesting());
     }
 
@@ -133,7 +141,7 @@ internal static class HostileGeneratedShapes
     internal static byte[] BuildNestedArchive()
     {
         using var output = new MemoryStream();
-        WriteNestedArchive(output, NestedArchiveLevels);
+        WriteNestedArchive(output, NestedArchiveLevels, leafBytes: 1);
         return output.ToArray();
     }
 
@@ -156,7 +164,7 @@ internal static class HostileGeneratedShapes
         return Encoding.UTF8.GetBytes(builder.ToString());
     }
 
-    private static void WriteNestedArchive(Stream destination, int levels)
+    private static void WriteNestedArchive(Stream destination, int levels, int leafBytes)
     {
         using var archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
         var entryName = levels == 0 ? "leaf.txt" : $"level{levels}.zip";
@@ -166,10 +174,16 @@ internal static class HostileGeneratedShapes
 
         if (levels == 0)
         {
-            entryStream.Write("x"u8);
+            var chunk = new byte[Math.Min(leafBytes, 64 * 1024)];
+            chunk.AsSpan().Fill((byte)'x');
+            for (var left = leafBytes; left > 0; left -= chunk.Length)
+            {
+                entryStream.Write(chunk.AsSpan(0, Math.Min(left, chunk.Length)));
+            }
+
             return;
         }
 
-        WriteNestedArchive(entryStream, levels - 1);
+        WriteNestedArchive(entryStream, levels - 1, leafBytes);
     }
 }

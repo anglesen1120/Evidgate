@@ -132,6 +132,27 @@ public sealed class HostileRealChildParseTests(GeneratedHostileFixtures generate
     }
 
     /// <summary>
+    /// Working-set deltas are too noisy to tell a buffered archive from a streamed one, so the worker's own managed
+    /// allocations are bounded by half the input: it may only pipe the bytes through.
+    /// </summary>
+    [Fact]
+    public async Task LargeNestedArchive_IsRejected_WithoutTheWorkerBufferingIt()
+    {
+        var file = HostileGeneratedShapes.LargeNestedArchiveFile;
+        var path = generated.PathOf(file);
+        new FileInfo(path).Length.ShouldBeGreaterThan(HostileGeneratedShapes.LargeLeafBytes);
+        var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
+
+        var result = await RunObservedAsync(ParseRunnerProfile.Archive, mediaType: null, path, file);
+
+        var allocated = GC.GetTotalAllocatedBytes(precise: true) - allocatedBefore;
+        FailureReason(result).ShouldBe("nesting_exceeded");
+        allocated.ShouldBeLessThan(
+            HostileGeneratedShapes.LargeLeafBytes / 2,
+            $"the worker allocated {allocated} bytes while {new FileInfo(path).Length} bytes passed through");
+    }
+
+    /// <summary>
     /// The production caps and the complete-path size row: <c>oversized.bin</c> is refused <c>too_large</c> by the
     /// complete path's kind cap (<c>HostileFixtureTests.CompletePathRejectsAllCorpusObjects</c>), not by the child,
     /// because the production raw-report cap (256 MiB) is well above its 8 KiB.
