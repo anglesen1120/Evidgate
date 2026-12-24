@@ -6,10 +6,13 @@
 #
 # Field rules:
 #   - window_seconds is one owning schedule period: 86400 for the daily retention schedule,
-#     3600 for the hourly orphan sweep.
-#   - statistic: sum aggregates the histogram measurements taken in each window.
-#   - threshold: the window sum must be strictly greater than this value.
+#     3600 for the hourly orphan sweep. A rule with no schedule states its own window.
+#   - statistic: sum aggregates the histogram measurements taken in each window; p95 takes the
+#     0.95 quantile of the measurements recorded in the window (nearest-rank over all values).
+#   - threshold: the window value must be strictly greater than this value.
 #   - consecutive_windows: the number of consecutive windows above threshold before firing.
+#   - selection (optional): comma-separated key="value" label matchers; a measurement counts only when
+#     every matcher equals its label. A rule without selection counts every measurement of the metric.
 #   - runbook: repository-relative path to the operator runbook.
 #   - routing: `none` states plainly that no channel is notified.
 
@@ -42,4 +45,34 @@ rules:
     severity: warning
     owner: evidence-oncall
     runbook: docs/runbooks/orphan-artifact.md
+    routing: none
+
+  - id: parse-queue-wait-high
+    description: >-
+      The p95 parse-queue wait stayed above one minute for two consecutive five-minute windows: parse
+      work is waiting too long behind the per-org cap and the shared slots.
+    metric: evidgate_parse_queue_wait_seconds
+    statistic: p95
+    window_seconds: 300
+    threshold: 60
+    consecutive_windows: 2
+    severity: warning
+    owner: evidence-oncall
+    runbook: docs/runbooks/parse-queue.md
+    routing: none
+
+  - id: parse-crash-rate-high
+    description: >-
+      artifact_parse attempts that ended as parse_crashed (the child died or broke the output protocol)
+      stayed above the threshold across two consecutive hourly windows. raw_report_parse and
+      ingest.reprocess_report do not record this metric.
+    metric: evidgate_artifact_failure_total
+    selection: stage="parse",reason="parse_crashed"
+    statistic: sum
+    window_seconds: 3600
+    threshold: 10
+    consecutive_windows: 2
+    severity: warning
+    owner: evidence-oncall
+    runbook: docs/runbooks/parse-queue.md
     routing: none

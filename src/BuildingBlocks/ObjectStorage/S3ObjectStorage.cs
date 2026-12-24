@@ -279,8 +279,7 @@ internal sealed partial class S3ObjectStorage : IObjectStorage, IDisposable
             if (bytes.LongLength > maxBytes)
             {
                 // Never a truncated success (IObjectStorage.GetAsync): the message names the cap, never the key.
-                throw new InvalidOperationException(
-                    $"the stored object is larger than the {maxBytes}-byte cap the caller stated");
+                throw new ObjectTooLargeException(maxBytes);
             }
 
             return bytes;

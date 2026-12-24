@@ -83,4 +83,27 @@ public static class TaskQueueMetrics
 
     /// <summary>Unit of <see cref="LeaseLostCounterName"/>.</summary>
     public const string LeaseLostUnit = "{row}";
+
+    /// <summary>
+    /// Histogram of how long a parse-queue row waited between becoming due and being claimed: the lease deadline less
+    /// the visibility timeout is the database instant the claim ran, minus <c>available_at</c>. Carries no org.
+    /// </summary>
+    public const string ParseWaitHistogramName = "evidgate_parse_queue_wait_seconds";
+
+    /// <summary>Description of <see cref="ParseWaitHistogramName"/>.</summary>
+    public const string ParseWaitDescription =
+        "Seconds a parse-queue task row waited between becoming due and being claimed.";
+
+    /// <summary>Unit of <see cref="ParseWaitHistogramName"/>.</summary>
+    public const string ParseWaitUnit = "s";
+
+    /// <summary>Gauge of the parse-queue attempts this process is running right now.</summary>
+    public const string ParseSlotsInUseGaugeName = "evidgate_parse_slots_in_use";
+
+    /// <summary>Description of <see cref="ParseSlotsInUseGaugeName"/>.</summary>
+    public const string ParseSlotsInUseDescription =
+        "Parse-queue task attempts currently running in this process.";
+
+    /// <summary>Unit of <see cref="ParseSlotsInUseGaugeName"/>.</summary>
+    public const string ParseSlotsInUseUnit = "{slot}";
 }
