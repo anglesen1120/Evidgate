@@ -435,6 +435,7 @@ The table rows above are the S655 partial parents still open (rows credited by t
 | 13.5.1 | 13.5.1-T5.2, T5.3 (partial T5, no parent credit); recount at the wave gate | #1597 | A project API token reads the approved revision of a generated script; `evidgate scripts pull` and `verify` keep a directory and its `evidgate-scripts.json` list, and `run` and `runs create` send `origin` and the approved script pins, refusing a listed script that changed. No screen and no migration; open items are carried rows (S791) |
 | 09.10.1 | 09.10.1-T11, L, G2; recount at the wave gate | #1598 | Web only: settings screens 27–33 follow the approved mockups; record dialogs keep their record across reloads; consent steps and request ids on refusals. Element table `docs/reviews/S789-settings-fidelity.md`; what stays open is in the carried rows (S663, S667b, S789). |
 | 08.1.2 | 08.1.2-T3 and T4, G2; recount at the wave gate | #1599 | Migration `0194`: versioned incident fingerprint `fp1` (spec `docs/specs/incident-fingerprint-v1.md`), written with the context capture, backfill sweep for older incidents, write-once trigger, additive read members on incident list and detail |
+| 05.5.2 | 05.5.2-T4, M, G2; recount at the wave gate | #1600 | Migration `0195`: finalize `stopped_by`, missing code `shard_timeout` (never PASS), evaluator 1.4.0; decision read serves `run_state`; manifest `shard_plan.shard_max_duration`; CLI `run` and new `runs exec` stop the whole process group on cancel (exit 4) or time limit (exit 5); web reason text vi, en |
 
 ## 3-4. Delivered waves
 
