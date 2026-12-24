@@ -35,6 +35,11 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         var preview = await world.PreviewManualAsync(connection, resultId);
         preview.Status.ShouldBe(HttpStatusCode.OK, preview.ErrorMessage);
         preview.Text("provider").ShouldBe(TrackerProviders.ToWire(provider));
+        var manualRunId = await world.ScalarAsync<Guid>(
+            $"select manual_run_id from public.manual_result where org_id = '{world.Org:D}' and id = '{resultId:D}'");
+        var evidenceUrl = $"https://evidgate.test/orgs/{world.Org:D}/projects/{world.Project:D}/authoring/manual-runs/{manualRunId:D}";
+        preview.Text("evidence_url").ShouldBe(evidenceUrl);
+        preview.Text("description")!.ShouldContain("Left out of this issue");
 
         var filed = await world.FileManualAsync(connection, resultId, preview.Text("content_hash"));
         filed.Status.ShouldBe(HttpStatusCode.OK, filed.ErrorMessage);
@@ -66,6 +71,15 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
             input.GetProperty("description").GetString().ShouldBe(preview.Text("description")!);
         }
 
+        var link = provider == TrackerProvider.JiraCloud
+            ? world.Provider.Requests.Single(r => r.Method == "POST" && r.Url.Contains("/remotelink", StringComparison.Ordinal))
+            : world.Provider.Requests.Single(r => r.Method == "POST" && r.Body.Contains("\"attachmentCreate\"", StringComparison.Ordinal));
+        using var linkBody = JsonDocument.Parse(link.Body);
+        var linkedUrl = provider == TrackerProvider.JiraCloud
+            ? linkBody.RootElement.GetProperty("object").GetProperty("url").GetString()
+            : linkBody.RootElement.GetProperty("variables").GetProperty("input").GetProperty("url").GetString();
+        linkedUrl.ShouldBe(evidenceUrl);
+
         var issue = world.Provider.Issues.Single(i => i.Key != "LINK");
         var stored = await world.ScalarAsync<string>(
             $"select kind || '|' || provider_id || '|' || title from public.tracker_item where org_id = '{world.Org:D}' and id = '{itemId:D}'");
@@ -96,6 +110,8 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         preview.Status.ShouldBe(HttpStatusCode.OK, preview.ErrorMessage);
         preview.Text("title").ShouldBe("Checkout total is wrong");
         preview.Text("description")!.ShouldContain("Expected 10 got 9");
+        preview.Text("evidence_url").ShouldBe(
+            $"https://evidgate.test/orgs/{world.Org:D}/projects/{world.Project:D}/runs/{runId:D}");
 
         var filed = await world.FileAttemptAsync(connection, runId, executionKey, attemptNo, preview.Text("content_hash")!);
         filed.Status.ShouldBe(HttpStatusCode.OK, filed.ErrorMessage);
@@ -103,6 +119,14 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         var itemId = filed.Body.GetProperty("tracker_item_id").GetGuid();
 
         world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(1);
+        var link = provider == TrackerProvider.JiraCloud
+            ? world.Provider.Requests.Single(r => r.Method == "POST" && r.Url.Contains("/remotelink", StringComparison.Ordinal))
+            : world.Provider.Requests.Single(r => r.Method == "POST" && r.Body.Contains("\"attachmentCreate\"", StringComparison.Ordinal));
+        using var linkBody = JsonDocument.Parse(link.Body);
+        var linkedUrl = provider == TrackerProvider.JiraCloud
+            ? linkBody.RootElement.GetProperty("object").GetProperty("url").GetString()
+            : linkBody.RootElement.GetProperty("variables").GetProperty("input").GetProperty("url").GetString();
+        linkedUrl.ShouldBe(preview.Text("evidence_url"));
         (await world.CountAsync("tracker_item", $"id = '{itemId:D}' and kind = 'bug'")).ShouldBe(1);
         (await world.CountAsync("tracker_item_link", $"tracker_item_id = '{itemId:D}' and test_case_id is not null")).ShouldBe(1);
         (await world.ScalarAsync<long>(
@@ -239,6 +263,45 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
         world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(1);
         (await world.ScalarAsync<long>(
             $"select count(*) from public.tracker_item_link where org_id = '{world.Org:D}' and tracker_item_id = '{retry.Body.GetProperty("tracker_item_id").GetGuid():D}'")).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("jira_cloud")]
+    [InlineData("linear")]
+    public async Task LinkAlreadyPresentOnRetry_IsReusedWithoutASecondLinkOrCreate(string wire)
+    {
+        TrackerProviders.TryParse(wire, out var provider).ShouldBeTrue();
+        await using var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts);
+        var connection = await world.ConnectWriteAsync(provider);
+        await world.SeedSelectionAsync(connection);
+        var resultId = await world.CreateFailedManualResultAsync("Existing link", "Link already at provider");
+        var preview = await world.PreviewManualAsync(connection, resultId);
+        var hash = preview.Text("content_hash")!;
+        var evidenceUrl = preview.Text("evidence_url")!;
+
+        world.Provider.FailLink = true;
+        var first = await world.FileManualAsync(connection, resultId, hash);
+        first.Status.ShouldBe(HttpStatusCode.OK, first.ErrorMessage);
+        first.Text("state").ShouldBe("link_failed");
+        var itemId = first.Body.GetProperty("tracker_item_id").GetGuid();
+        var issue = world.Provider.Issues.Single(i => i.Key != "LINK");
+        world.Provider.SeedIssue(new FakeTrackerIssue(issue.ProviderId, "LINK", "link", evidenceUrl, "linked:" + evidenceUrl));
+
+        world.Provider.FailLink = false;
+        var retry = await world.FileManualAsync(connection, resultId, hash, NewKey());
+        retry.Status.ShouldBe(HttpStatusCode.OK, retry.ErrorMessage);
+        retry.Text("state").ShouldBe("linked");
+        retry.Body.GetProperty("tracker_item_id").GetGuid().ShouldBe(itemId);
+        world.Provider.Requests.Where(world.Provider.IsCreate).Count().ShouldBe(1);
+        (await world.CountAsync("tracker_item_link", $"tracker_item_id = '{itemId:D}'")).ShouldBe(1);
+        if (provider == TrackerProvider.JiraCloud)
+        {
+            world.Provider.Requests.Where(r => r.Method == "POST" && r.Url.Contains("/remotelink", StringComparison.Ordinal)).Count().ShouldBe(1);
+        }
+        else
+        {
+            world.Provider.Requests.Where(r => r.Body.Contains("\"attachmentCreate\"", StringComparison.Ordinal)).Count().ShouldBe(1);
+        }
     }
 
     [Fact]

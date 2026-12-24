@@ -55,6 +55,8 @@ internal sealed class FakeTrackerProvider : HttpMessageHandler
 
     public int CreateStatus { get; set; } = 200;
 
+    public string? CreateRefusalBody { get; set; }
+
     public bool RecordCreateEvenOnError { get; set; }
 
     public bool ThrowOnCreate { get; set; }
@@ -121,7 +123,7 @@ internal sealed class FakeTrackerProvider : HttpMessageHandler
 
     public bool IsWrite(RecordedTrackerRequest request) =>
         IsCreate(request)
-        || request.Url.Contains("/remotelink", StringComparison.Ordinal)
+        || (request.Method == "POST" && request.Url.Contains("/remotelink", StringComparison.Ordinal))
         || request.Body.Contains("\"attachmentCreate\"", StringComparison.Ordinal);
 
     protected override async Task<HttpResponseMessage> SendAsync(
@@ -227,7 +229,7 @@ internal sealed class FakeTrackerProvider : HttpMessageHandler
 
             if (CreateStatus is < 200 or >= 300)
             {
-                return CreateFailure((HttpStatusCode)CreateStatus, "{}");
+                return CreateFailure((HttpStatusCode)CreateStatus, CreateRefusalBody ?? "{}");
             }
 
             return Json(HttpStatusCode.Created, $$"""{"id":"{{created!.ProviderId}}","key":"{{created.Key}}"}""");
@@ -318,7 +320,7 @@ internal sealed class FakeTrackerProvider : HttpMessageHandler
 
             if (CreateStatus is < 200 or >= 300)
             {
-                return Json((HttpStatusCode)CreateStatus, "{}");
+                return Json((HttpStatusCode)CreateStatus, CreateRefusalBody ?? "{}");
             }
 
             return Json(HttpStatusCode.OK,

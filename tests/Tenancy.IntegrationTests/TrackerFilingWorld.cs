@@ -66,7 +66,8 @@ internal sealed class TrackerFilingWorld : IAsyncDisposable
 
     public Action<HttpRequestHeaders> As(Guid? user = null) => World.As(user ?? Admin);
 
-    public static async Task<TrackerFilingWorld> StartAsync(PostgresTenancyFixture fixture, TenancyHostPool hosts)
+    public static async Task<TrackerFilingWorld> StartAsync(
+        PostgresTenancyFixture fixture, TenancyHostPool hosts, string? publicBaseUrl = "https://evidgate.test")
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
         var provider = new FakeTrackerProvider();
@@ -77,7 +78,7 @@ internal sealed class TrackerFilingWorld : IAsyncDisposable
 
         var configuration = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ["EVIDGATE:Login:PublicBaseUrl"] = "https://evidgate.test",
+            ["EVIDGATE:Login:PublicBaseUrl"] = publicBaseUrl,
             ["EVIDGATE:TRACKERS:JIRACLOUD:ClientId"] = "jira-client-id",
             ["EVIDGATE:TRACKERS:JIRACLOUD:RedirectUri"] = "https://evidgate.test/v1/tracker-connections/jira_cloud/callback",
             ["EVIDGATE:TRACKERS:JIRACLOUD:CLIENTSECRET"] = "jira-client-secret",
