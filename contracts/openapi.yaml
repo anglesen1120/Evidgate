@@ -5767,6 +5767,167 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /orgs/{o}/service-identities:
+    post:
+      operationId: createServiceIdentity
+      tags: [identity]
+      summary: Create an agent identity of one pool; its enrolment bundle is returned once (02.5.1)
+      description: >-
+        The server makes an ECDSA P-256 key pair, stores only the public half and answers the private half once,
+        inside `bundle`. The identity belongs to exactly one pool (a disabled pool is allowed) and expires at
+        `expires_at`, 90 days ahead when absent and at most 365. An organization holds at most 200 active
+        identities (422 `request_invalid`, reason `too_many_identities`). The response carries a secret and is
+        never replayed, so this route takes no `Idempotency-Key` (README): a retried create makes a second
+        identity the admin revokes. A deployment without a signing key answers 503. The request body is capped
+        at 4096 bytes and is refused with 413 `payload_too_large` before it is parsed.
+      x-permission: service_identity:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateServiceIdentityRequest'
+      responses:
+        '200':
+          description: Identity created; the bundle is returned once and can never be read again
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceIdentityCreatedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    get:
+      operationId: listServiceIdentities
+      tags: [identity]
+      summary: Cursor page of an organization's agent identities, no key material (02.5.1)
+      description: >-
+        Keyset-ordered on `(created_at, id)`. `status` is derived (`active`, `expired` or `revoked`) and
+        `last_seen_at` moves at most once a minute. An unknown organization, or another one, is 404.
+      x-permission: service_identity:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/OrgId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of identities
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceIdentityListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /service-identities/{s}:
+    delete:
+      operationId: revokeServiceIdentity
+      tags: [identity]
+      summary: Revoke an agent identity, immediately and finally (02.5.1)
+      description: >-
+        The next token exchange and the next request with an unexpired token are refused. Revocation is a row
+        state the database never clears, so a repeat answers the same 204 without a second audit row and the
+        route takes no `Idempotency-Key` (README). An unknown id, or one of another org, is 404.
+      x-permission: service_identity:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ServiceIdentityId'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '204':
+          description: Identity revoked (or already revoked)
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /agents/token:
+    post:
+      operationId: exchangeAgentToken
+      tags: [identity]
+      summary: Exchange an agent's signed assertion for a 15-minute agent token (02.5.1)
+      description: >-
+        `assertion` is an ES256 JWT the agent signs with its enrolment key: `iss` and `sub` the identity id,
+        `aud` `urn:evidgate:agents:token`, a `jti` of 1 to 128 visible ASCII characters used once, `iat` and
+        `exp` at most 60 seconds after it, with 30 seconds of clock skew. No other algorithm and no key in the
+        header are accepted. An unknown identity, a wrong key, a malformed, expired or replayed assertion are
+        one identical 401 `unauthenticated`; only a holder of the key hears 401 `identity_revoked` or
+        `identity_expired`. The token carries the organization, the pool and the identity and exactly
+        `job:claim` and `job:execute`; the identity's status is read again on every request that presents it,
+        and no route is open to it yet (403 `permission_denied`). Throttled by caller address and identity id.
+        Every exchange mints a new token, so no `Idempotency-Key` applies (README). The request body is capped
+        at 4096 bytes.
+      x-permission: none
+      x-auth: agent_assertion
+      x-version: v1
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentTokenRequest'
+      responses:
+        '200':
+          description: A token that lives 15 minutes
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/webhook-endpoints:
     post:
       operationId: createWebhookEndpoint
@@ -14198,6 +14359,15 @@ components:
       schema:
         type: string
         format: uuid
+    ServiceIdentityId:
+      name: s
+      in: path
+      required: true
+      description: >-
+        The service identity's id. An id of another org is 404, exactly as an unknown one is (02.9.1).
+      schema:
+        type: string
+        format: uuid
     WebhookEndpointId:
       name: e
       in: path
@@ -19541,6 +19711,102 @@ components:
         expires_at:
           type: [string, 'null']
           format: date-time
+    CreateServiceIdentityRequest:
+      type: object
+      required: [name, pool_id]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        pool_id:
+          type: string
+          format: uuid
+        expires_at:
+          type: [string, 'null']
+          format: date-time
+          description: In the future and at most 365 days ahead; 90 days when absent.
+    ServiceIdentityCreatedResponse:
+      type: object
+      required: [id, name, pool_id, expires_at, bundle]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        pool_id:
+          type: string
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        bundle:
+          $ref: './agent/enrolment-bundle.v1.json'
+    ServiceIdentityView:
+      type: object
+      description: The metadata of an agent identity; no key material.
+      required: [id, name, pool_id, status, expires_at, created_by, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        pool_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [active, expired, revoked]
+          description: Derived from `revoked_at` and `expires_at`; never stored.
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type: [string, 'null']
+          format: date-time
+        last_seen_at:
+          type: [string, 'null']
+          format: date-time
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    ServiceIdentityListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceIdentityView'
+        next_cursor:
+          type: [string, 'null']
+    AgentTokenRequest:
+      type: object
+      required: [assertion]
+      properties:
+        assertion:
+          type: string
+          maxLength: 2048
+          description: The signed ES256 assertion.
+    AgentTokenResponse:
+      type: object
+      required: [token, expires_at, pool_id]
+      properties:
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        pool_id:
+          type: string
+          format: uuid
     ApiTokenView:
       type: object
       description: The metadata of an API token; never the secret or its HMAC.

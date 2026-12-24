@@ -5,6 +5,7 @@ using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
+using Evidgate.Modules.Identity.Agents;
 using Evidgate.Modules.Identity.Application;
 using Evidgate.Modules.Identity.Application.Commands;
 using Evidgate.Modules.Identity.Authorization;
@@ -141,6 +142,7 @@ internal static class IdentityModule
 
         services.AddCiAuthentication(configuration);
         services.AddApiTokens(configuration);
+        services.AddAgentIdentities();
         services.AddInviteMinting(configuration);
         services.AddMagicLink(configuration);
 
@@ -281,6 +283,26 @@ internal static class IdentityModule
         services.TryAddSingleton<IApiTokenDenialAudit, ApiTokenDenialAudit>();
         services.TryAddSingleton<ApiTokenVerifier>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ICallerAuthenticator, ApiTokenAuthenticator>());
+
+        return services;
+    }
+
+    /// <summary>
+    /// Hosted agents' own identities: the create validator, the agent token and its authenticator, and the sweep of
+    /// spent assertion ids. The signing key and the rate limiter are the ones CI authentication registers.
+    /// </summary>
+    private static IServiceCollection AddAgentIdentities(this IServiceCollection services)
+    {
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidator<CreateServiceIdentityCommand>, CreateServiceIdentityCommandValidator>());
+
+        services.AddHttpContextAccessor();
+        services.TryAddSingleton<ServiceIdentityStore>();
+        services.TryAddSingleton<AgentTokens>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ICallerAuthenticator, AgentAuthenticator>());
+
+        services.AddTaskHandler<AgentTokenIssuePurgePayload, AgentTokenIssuePurgeTaskHandler>();
+        services.AddTaskSchedule(AgentTokenIssueSweeps.Purge);
 
         return services;
     }

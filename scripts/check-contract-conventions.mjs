@@ -150,6 +150,10 @@ const EXPECTED = [
   ['/projects/{p}/api-tokens', 'post', 'api_token:write', 'v1'],
   ['/projects/{p}/api-tokens', 'get', 'api_token:read', 'v1'],
   ['/api-tokens/{t}', 'delete', 'api_token:write', 'v1'],
+  ['/orgs/{o}/service-identities', 'post', 'service_identity:write', 'v1'],
+  ['/orgs/{o}/service-identities', 'get', 'service_identity:read', 'v1'],
+  ['/service-identities/{s}', 'delete', 'service_identity:write', 'v1'],
+  ['/agents/token', 'post', 'none', 'v1'],
   // 07.6.3: outbound webhook endpoints and their delivery log — the writes carry `webhook:write`,
   // the reads `webhook:read`; the signing secret is returned once by the create and never read again.
   ['/projects/{p}/webhook-endpoints', 'post', 'webhook:write', 'v1'],
@@ -451,7 +455,8 @@ const INLINE_PARAM_ALLOWED = new Set(['traceparent']);
 // so a replay cannot create a second row or a different answer; tracker consent start creates only a
 // pending consent, nothing connected, so a retry mints a fresh state; the tracker import preview writes nothing and
 // the import upserts on the provider id and appends a version only for a changed body hash, so a replay adds nothing;
-// the generation estimate takes the create body and writes nothing.
+// the generation estimate takes the create body and writes nothing; service-identities answers a one-time private
+// key and its revoke is a row state; agents/token mints a fresh credential from a single-use assertion.
 const IDEM_EXEMPT = new Set([
   'post /ci/token',
   'post /projects/{p}/ingest-tokens',
@@ -487,6 +492,9 @@ const IDEM_EXEMPT = new Set([
   'delete /auth/link/pending',
   'post /auth/link/confirm',
   'delete /api-tokens/{t}',
+  'post /orgs/{o}/service-identities',
+  'delete /service-identities/{s}',
+  'post /agents/token',
   'delete /auth/sessions/{s}',
   'post /auth/sessions/revoke-all',
   'post /auth/users/{u}/sessions/revoke-all',

@@ -10,6 +10,12 @@ var IDEMPOTENCY_EXEMPT = {
     'the response carries a one-time secret and is never replayed, so no key can be honoured (00 §5.7 S3, 02.4.2)',
   'post /projects/{p}/api-tokens':
     'the response carries a one-time secret and is never replayed, so no key can be honoured (00 §5.7 S3, 02.4.4)',
+  'post /orgs/{o}/service-identities':
+    'the response carries the one-time private key and is never replayed, so no key can be honoured (00 §5.7 S3, 02.5.1)',
+  'delete /service-identities/{s}':
+    'revocation is a row state: the first call sets revoked_at and every repeat answers the same 204 without a second audit row (02.5.1)',
+  'post /agents/token':
+    'a successful exchange mints a fresh credential from a single-use assertion; a bearer token is never cached for replay (02.5.1)',
   'post /ingest-tokens/{t}/rotate':
     'the response carries a one-time secret and is never replayed, so no key can be honoured (00 §5.7 S3, 02.4.2)',
   'post /projects/{p}/authoring/reports/{r}/shares':
