@@ -1,3 +1,4 @@
+using Evidgate.Modules.Ingestion.Contracts;
 using System.Buffers;
 using System.Text;
 using System.Text.Json;
@@ -34,6 +35,31 @@ internal static class EventExtAllowList
     /// <param name="ext">The parsed <c>ext</c> object (already known to be an object with a string <c>schema</c>).</param>
     internal static EventExtResidue Build(string type, JsonElement ext)
     {
+        var full = BuildCore(type, ext, FailedLocatorWrite.Validated);
+        if (full.ByteCount <= MaxResidueBytes)
+        {
+            return full;
+        }
+
+        // failed_locator never refuses an event: when its contribution overruns the cap, retry
+        // with the marker and then without the member; the other keys keep their own cap rule.
+        if (!IsAllowed(type, FailedLocator.Key)
+            || !ext.TryGetProperty(FailedLocator.Key, out _))
+        {
+            return full;
+        }
+
+        var marked = BuildCore(type, ext, FailedLocatorWrite.Marker);
+        return marked.ByteCount <= MaxResidueBytes
+            ? marked
+            : BuildCore(type, ext, FailedLocatorWrite.Omitted);
+    }
+
+    private static EventExtResidue BuildCore(
+        string type,
+        JsonElement ext,
+        FailedLocatorWrite failedLocatorWrite)
+    {
         var buffer = new ArrayBufferWriter<byte>(64);
         using (var writer = new Utf8JsonWriter(buffer))
         {
@@ -45,6 +71,19 @@ internal static class EventExtAllowList
                     continue;
                 }
 
+                if (member.Name == FailedLocator.Key
+                    && IsType(type, EventBatchParser.TestFinished))
+                {
+                    if (failedLocatorWrite == FailedLocatorWrite.Omitted)
+                    {
+                        continue;
+                    }
+
+                    writer.WritePropertyName(member.Name);
+                    WriteFailedLocator(writer, member.Value, failedLocatorWrite == FailedLocatorWrite.Marker);
+                    continue;
+                }
+
                 writer.WritePropertyName(member.Name);
                 WriteValue(writer, member.Value);
             }
@@ -53,6 +92,20 @@ internal static class EventExtAllowList
         }
 
         return new EventExtResidue(Encoding.UTF8.GetString(buffer.WrittenSpan), buffer.WrittenCount);
+    }
+
+    // Anything but the closed shape is stored as the marker: the member never refuses the event.
+    private static void WriteFailedLocator(Utf8JsonWriter writer, JsonElement value, bool forceMarker)
+    {
+        if (forceMarker || FailedLocator.TryRead(value) is null)
+        {
+            writer.WriteStartObject();
+            writer.WriteBoolean("rejected", true);
+            writer.WriteEndObject();
+            return;
+        }
+
+        value.WriteTo(writer);
     }
 
     /// <summary>
@@ -79,6 +132,9 @@ internal static class EventExtAllowList
 
         // test.finished status detail (04.3.2-T2).
         "skip_reason" or "error_summary" => IsType(type, EventBatchParser.TestFinished),
+
+        // test.finished locator context, validated to its closed shape or stored as the marker.
+        "failed_locator" => IsType(type, EventBatchParser.TestFinished),
 
         // The identity and test-metadata keys of the test envelopes (04.3.1/04.3.2).
         "title" or "file" or "location" or "project" or "engine" or "category" => IsTestType(type),
@@ -144,3 +200,11 @@ internal static class EventExtAllowList
 /// <param name="Json">The residue as compact JSON; <c>{}</c> when nothing is kept.</param>
 /// <param name="ByteCount">The UTF-8 byte length of <paramref name="Json"/>.</param>
 internal readonly record struct EventExtResidue(string Json, int ByteCount);
+
+/// <summary>How <see cref="EventExtAllowList"/> writes a permitted <c>failed_locator</c> member.</summary>
+internal enum FailedLocatorWrite
+{
+    Validated,
+    Marker,
+    Omitted,
+}
