@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/limits/memory_mb",
+      "reason": "maximum"
+    }
+  ],
+  "comment": "limits-memory-mb-over-maximum"
+}

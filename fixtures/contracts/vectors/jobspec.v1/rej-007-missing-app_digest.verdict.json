@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/app_digest",
+      "reason": "required"
+    }
+  ],
+  "comment": "missing-app_digest"
+}

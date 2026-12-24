@@ -1,0 +1,5 @@
+{
+  "schema": "jobspec.v1",
+  "valid": true,
+  "comment": "cpu_ms, directory, selectors with :line:column, allow_paths, all 8 kinds, secret refs, %20 repo path, 64-hex commit, pre-release engine version, all integers at maximum"
+}

@@ -1,0 +1,27 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/cleanup/0",
+      "reason": "type"
+    },
+    {
+      "index": null,
+      "path": "/collect/0",
+      "reason": "type"
+    },
+    {
+      "index": null,
+      "path": "/execute/0",
+      "reason": "type"
+    },
+    {
+      "index": null,
+      "path": "/prepare/0",
+      "reason": "type"
+    }
+  ],
+  "comment": "every phase element must be an entry object"
+}

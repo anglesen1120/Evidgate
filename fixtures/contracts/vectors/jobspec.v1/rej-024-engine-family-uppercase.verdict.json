@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/engine/family",
+      "reason": "pattern"
+    }
+  ],
+  "comment": "engine-family-uppercase"
+}
