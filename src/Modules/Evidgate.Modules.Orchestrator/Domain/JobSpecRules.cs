@@ -83,9 +83,9 @@ internal static class JobSpecRules
 
     /// <summary>
     /// The secret-shape checks on the document's free strings: every text field and the repository URL through
-    /// <see cref="SecretShape.NameHasSecretRun(string)"/> (the URL also for assignments such as <c>token=</c>), and each
-    /// reference through <see cref="ParameterSecretRule.ReferenceLooksSecret(string)"/>. Hex identifiers, digests and
-    /// commits are shaped by the schema and not treated as random strings here.
+    /// <see cref="SecretShape.NameHasSecretRun(string)"/> (a URL with an encoded space also for <c>token x</c> and
+    /// <c>bearer x</c>), and each reference through <see cref="ParameterSecretRule.ReferenceLooksSecret(string)"/>. Hex
+    /// identifiers, digests and commits are shaped by the schema and not treated as random strings here.
     /// </summary>
     internal static IReadOnlyList<ErrorDetail> SecretDetails(JobSpec spec)
     {
@@ -95,7 +95,8 @@ internal static class JobSpecRules
 
         // Not the shared URL rule: it tests whole path segments for randomness and refuses ordinary repository names.
         var repo = Uri.UnescapeDataString(spec.Repo);
-        if (SecretShape.NameHasSecretRun(repo) || SecretShape.ValueHasCredentialForm(repo))
+        // Only with a space: the marker words alone (client_secret) are ordinary repository names.
+        if (SecretShape.NameHasSecretRun(repo) || (repo.Contains(' ') && SecretShape.ValueHasCredentialForm(repo)))
         {
             details.Add(new ErrorDetail("/repo", SecretValueDetected));
         }

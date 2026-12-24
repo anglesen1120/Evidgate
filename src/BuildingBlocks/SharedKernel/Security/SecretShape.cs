@@ -87,9 +87,8 @@ public static partial class SecretShape
 
     private static bool RunHasSecretPart(string run)
     {
-        var parts = run.Split('-', '_');
-        var randomLength = 0;
-        foreach (var part in parts)
+        var random = new StringBuilder();
+        foreach (var part in run.Split('-', '_'))
         {
             var words = ReadsAsWords(part);
             if ((part.Length >= 20 && part.StartsWith("eyJ", StringComparison.Ordinal))
@@ -99,11 +98,14 @@ public static partial class SecretShape
                 return true;
             }
 
-            randomLength += words ? 0 : part.Length;
+            if (!words)
+            {
+                random.Append(part);
+            }
         }
 
-        // A key that carries '-' or '_' itself: judged whole when much of the run is not words.
-        return parts.Length > 1 && randomLength * 3 > run.Length && ValueLooksSecret(run);
+        // A key that carries '-' or '_' itself: its parts that are not words are judged together.
+        return ValueLooksSecret(random.ToString());
     }
 
     // A prefix after a joiner counts only with a digit behind it, so "east-ASIApacific" stays a name.
@@ -132,7 +134,8 @@ public static partial class SecretShape
         {
             if (text.StartsWith(prefix, StringComparison.Ordinal))
             {
-                return text[prefix.Length..].Split('-', '_').All(ReadsAsWords);
+                // No name part is as long as a token body, however much that body reads as words.
+                return text[prefix.Length..].Split('-', '_').All(part => part.Length < 20 && ReadsAsWords(part));
             }
         }
 

@@ -227,6 +227,13 @@ public sealed class JobSpecRulesUnitTests
     [InlineData("tests/pypi-publishing.spec.ts")]
     [InlineData("tests/checkout-sk-locale-step2.spec.ts")]
     [InlineData("tests/i18n-sk-checkout-v2.spec.ts")]
+    [InlineData("results/run-3f2a9c1e-7b4d-4c3a-9e21-5d6f7a8b9c0d")]
+    [InlineData("results/3f2a9c1e-7b4d-4c3a-9e21-5d6f7a8b9c0d-trace.zip")]
+    [InlineData("results/playwright-report-20261224T101500Z")]
+    [InlineData("screens/iPhone13ProMax-checkout-flow.png")]
+    [InlineData("tests/PROJ1234-TC5678-login-step2.spec.ts")]
+    [InlineData("tests/USER_REGISTRATION_AND_BILLING_FLOW_V2.spec.ts")]
+    [InlineData("results/build-a1b2c3d4e5f6-chromium-linux")]
     [InlineData("src/test/java/OAuth2AuthorizationCodeFlowIntegrationTest.java")]
     [InlineData("src/test/java/Iso8601DateFormattingRoundTripTest.java")]
     [InlineData("playwright-report-chromium-1280x720")]
@@ -253,6 +260,11 @@ public sealed class JobSpecRulesUnitTests
         JobSpecRules.SecretDetails(spec with { Repo = "https://git.example.com/acme/token%20hunter2secretvalue" })
             .ShouldHaveSingleItem().Path.ShouldBe("/repo");
         JobSpecRules.SecretDetails(spec with { Repo = "https://github.com/acme/sk-learn-examples" }).ShouldBeEmpty();
+        JobSpecRules.SecretDetails(spec with { Repo = "https://github.com/acme/client_secret_rotation" }).ShouldBeEmpty();
+        // Assembled here: a token body with two digit groups otherwise reads as words.
+        var token = "npm_" + "abcdefghijkl12mnopqrstuvwx34yzabcdef";
+        JobSpecRules.SecretDetails(spec with { ArtifactPolicy = spec.ArtifactPolicy with { AllowPaths = ["results/" + token] } })
+            .ShouldHaveSingleItem().Path.ShouldBe("/artifact_policy/allow_paths/0");
         JobSpecRules.SecretDetails(spec with { Repo = "https://git.example.com:99999/acme/checkout" })
             .ShouldHaveSingleItem().Reason.ShouldBe(UrlSafety.InvalidUrl);
     }
