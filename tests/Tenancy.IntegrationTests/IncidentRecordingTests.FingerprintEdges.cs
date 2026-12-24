@@ -41,7 +41,21 @@ public sealed partial class IncidentRecordingTests
         mine.Length.ShouldBe(IncidentFingerprintBackfill.BatchSize + 1);
         theirs.Length.ShouldBe(3);
 
-        await RunBackfillAsync(world);
+        var order = new List<Guid>();
+        await RunBackfillAsync(world, new IncidentFingerprintRegistry(
+            "fp1",
+            new Dictionary<string, Func<IncidentFingerprintInput, string?>>(StringComparer.Ordinal)
+            {
+                ["fp1"] = input =>
+                {
+                    order.Add(input.CaseId);
+                    return IncidentFingerprintV1.Compute(input);
+                },
+            }));
+
+        // The second organisation is served between the batches of the first, never after its whole backlog.
+        order.Count.ShouldBe(mine.Length + theirs.Length);
+        order[^1].ShouldBe(world.Plan.Executions[0].CaseId);
 
         foreach (var id in mine)
         {

@@ -23,6 +23,71 @@ internal static class IncidentSelectorText
         return QuotedLiterals(path) ?? path;
     }
 
+    /// <summary>
+    /// The length of the CSS escape at <paramref name="at"/>. A hex escape of a letter or digit also answers that
+    /// character, because <c>CSS.escape</c> writes a leading digit as <c>\31 </c>.
+    /// </summary>
+    private static int Escape(string text, int at, out char decoded)
+    {
+        var end = at + 1;
+        var code = 0;
+        while (end < text.Length && end - at <= MaxHexEscape && char.IsAsciiHexDigit(text[end]))
+        {
+            code = (code * 16) + Uri.FromHex(text[end++]);
+        }
+
+        decoded = '\0';
+        if (end == at + 1)
+        {
+            return Math.Min(2, text.Length - at);
+        }
+
+        if (end < text.Length && text[end] == ' ')
+        {
+            end++;
+        }
+
+        if (code < 128 && char.IsAsciiLetterOrDigit((char)code))
+        {
+            decoded = (char)code;
+        }
+
+        return end - at;
+    }
+
+    /// <summary>A name or attribute value with its escaped letters and digits read; other escapes stay.</summary>
+    private static string Decode(string text)
+    {
+        if (!text.Contains('\\', StringComparison.Ordinal))
+        {
+            return text;
+        }
+
+        var output = new StringBuilder(text.Length);
+        for (var at = 0; at < text.Length;)
+        {
+            if (text[at] != '\\')
+            {
+                output.Append(text[at++]);
+                continue;
+            }
+
+            var length = Escape(text, at, out var decoded);
+            if (decoded == '\0')
+            {
+                output.Append(text, at, length);
+            }
+            else
+            {
+                output.Append(decoded);
+            }
+
+            at += length;
+        }
+
+        return output.ToString();
+    }
+
     /// <summary>Dynamic parts replaced inside quoted literals only, or null when a quote never closes.</summary>
     private static string? QuotedLiterals(string path)
     {
@@ -154,52 +219,13 @@ internal static class IncidentSelectorText
         private void ReadName()
         {
             Copy(1);
-            var name = new StringBuilder();
+            var start = _at;
             while (_at < source.Length && (source[_at] == '\\' || IsNameChar(source[_at])))
             {
-                if (source[_at] == '\\')
-                {
-                    ReadEscape(name);
-                }
-                else
-                {
-                    name.Append(source[_at++]);
-                }
+                _at = source[_at] == '\\' ? _at + Escape(source, _at, out _) : _at + 1;
             }
 
-            _output.Append(IncidentDynamicParts.Replace(name.ToString()));
-        }
-
-        /// <summary>
-        /// One escape of a name. A hex escape of a letter or digit is read as that character, because
-        /// <c>CSS.escape</c> writes a leading digit as <c>\31 </c>; every other escape stays as written.
-        /// </summary>
-        private void ReadEscape(StringBuilder name)
-        {
-            var end = _at + 1;
-            var code = 0;
-            while (end < source.Length && end - _at <= MaxHexEscape && char.IsAsciiHexDigit(source[end]))
-            {
-                code = (code * 16) + Uri.FromHex(source[end++]);
-            }
-
-            var hex = end > _at + 1;
-            if (hex && end < source.Length && source[end] == ' ')
-            {
-                end++;
-            }
-
-            if (hex && code < 128 && char.IsAsciiLetterOrDigit((char)code))
-            {
-                name.Append((char)code);
-            }
-            else
-            {
-                end = hex ? end : Next(_at);
-                name.Append(source, _at, end - _at);
-            }
-
-            _at = end;
+            _output.Append(IncidentDynamicParts.Replace(Decode(source[start.._at])));
         }
 
         private bool ReadAttributes()
@@ -257,7 +283,7 @@ internal static class IncidentSelectorText
                     return null;
                 }
 
-                value = source[i] + IncidentDynamicParts.Replace(source[(i + 1)..close]) + source[close];
+                value = source[i] + IncidentDynamicParts.Replace(Decode(source[(i + 1)..close])) + source[close];
                 i = close + 1;
             }
             else
@@ -265,10 +291,10 @@ internal static class IncidentSelectorText
                 var from = i;
                 while (i < source.Length && source[i] != ']' && !char.IsWhiteSpace(source[i]))
                 {
-                    i = Next(i);
+                    i = source[i] == '\\' ? i + Escape(source, i, out _) : i + 1;
                 }
 
-                value = IncidentDynamicParts.Replace(source[from..i]);
+                value = IncidentDynamicParts.Replace(Decode(source[from..i]));
             }
 
             var end = SkipTo(i, "][\"'");

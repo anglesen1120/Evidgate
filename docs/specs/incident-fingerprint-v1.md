@@ -60,17 +60,19 @@ selectors that touch each other (one compound) are sorted by ordinal order of th
 combinators, pseudo-classes, attribute names and quoted text outside `[…]` stay as written. The same rules
 apply inside the parentheses of a pseudo-class (`:has(#row-4)`, `:not([b][a])`).
 
-In a `#id` or `.class` name, a CSS hex escape of an ASCII letter or digit (up to 6 hex digits and one
-following space) is read as that character before the dynamic parts are replaced, so `#\31 23` is the id
-`123`. Every other escape stays as written.
+In a `#id` or `.class` name and in an attribute value, a CSS hex escape of an ASCII letter or digit (up to 6
+hex digits and one following space) is read as that character before the dynamic parts are replaced, so
+`#\31 23` is the id `123`. Every other escape stays as written.
 
 A `>>` chain is read part by part. A part starting `id=`, `data-testid=`, `data-test-id=` or `data-test=`
 has dynamic parts replaced; `css=` follows these CSS rules; `xpath=`, `//` or `..` follows the XPath rule;
 any other `name=` engine stays as written.
 
 A value with an unterminated quote, bracket or parenthesis, or a closing one with no opener, is used as
-written. An unterminated quote inside a `>>` part of another engine is that engine's text: the part stays as
-written and the parts before it are still normalised. Nothing is ever dropped.
+written. In a `>>` chain, an unterminated quote inside a part whose text is not parsed (such as `text=`) is
+that engine's text, so the parts before it are still normalised; in an `xpath=` part it leaves the whole
+value as written; `id=` and `data-testid=` parts still have their dynamic parts replaced. Nothing is ever
+dropped.
 
 ## Error head
 
@@ -97,6 +99,8 @@ there is nothing that identifies the break.
   a generated id there splits one break into several fingerprints.
 - Attribute values and XPath literals lose only their dynamic parts, so translated text there
   (`[aria-label="…"]`) splits one break into one fingerprint per language.
+- One or two letters after `r` read as a counter, so short words of that shape (`:run:`, `:ref:`, `_r_up_`,
+  and in `«…»` any such word up to 16 letters) become `{n}` and can join two breaks.
 - Build hashes in class names that are not hex keep their letters.
 - Values that differ only in digits (`step-1`, `step-2`) share a fingerprint; so does a literal `{n}`.
 

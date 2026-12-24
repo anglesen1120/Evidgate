@@ -1164,6 +1164,48 @@
         "locator_action": "click",
         "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
       }
+    },
+    {
+      "name": "escaped uuid in a quoted attribute",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-id=\"\\35 50e8400-e29b-41d4-a716-446655440000\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-id=\"\\39 f86d081-884c-4d65-9a2f-eaa0c55ad015\"]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
+    },
+    {
+      "name": "escaped uuid in an unquoted attribute",
+      "a": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-id=\\35 50e8400-e29b-41d4-a716-446655440000]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      },
+      "b": {
+        "case_id": "0197a1b2-0000-7000-8000-00000000000a",
+        "error_class": "locator_not_found",
+        "locator_strategy": "css",
+        "old_locator": "[data-id=\\39 f86d081-884c-4d65-9a2f-eaa0c55ad015]",
+        "old_locator_name": null,
+        "locator_action": "click",
+        "error_text": "TimeoutError: locator.click: Timeout 5000ms exceeded."
+      }
     }
   ],
   "different": [
