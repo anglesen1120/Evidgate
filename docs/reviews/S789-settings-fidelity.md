@@ -286,6 +286,7 @@ Not rendered: write dialogs at 390 (unreachable by design, #1418: actions are hi
 | Per-project breakdown | per-project | Q: "<metric> by project" table + view dialog + pager | added | getUsageSummary projects | n/a | A/quota-per-project{w}, A/quota-view-dialog-project{w} |
 | Per-project "Unavailable" limit | per-project | **wraps mid-word** "Unavai/lable" at 900 and 1440 | **fixed here** | AC6; root `wrap-anywhere`, quota-panel.component.html:2; F13; B/quota-per-project{w}, B/quota-per-project-vi{w} | n/a | A/quota-per-project-1440.png |
 | Pager with no projects | default | orphan **"Showing 0–0"** under KPI cards | **fixed here** | quota-panel.component.html:182-191; F14; B/quota-default{w} | n/a | A/quota-default{w} |
+| Per-project pager inset (31, on Quota and retention) | per-project, 1440 and 390, en/vi | pager text sat flush on the card edge (x 248 / 12); now inset 16 px like the members list. Members (28) and secrets (29) pagers were already inset | fixed here | settings-pager-inset.spec.ts | n/a | AA quota-{en,vi}-light-{w}.png |
 | Deletion impact dialog: title names project | dialog | generic "Review deletion impact" | **fixed here** | retention-form.component.html:174-230; F15; B/quota-retention-confirm-1440.png, B/quota-retention-confirm-vi-1440.png, B/quota-retention-confirm-ticked-1440.png | P/31-dialog-impact-1440.png | A/quota-retention-confirm-1440.png |
 | Dialog: current → proposed ledger | dialog | present | match |  | P/31-dialog-impact-1440.png | A/quota-retention-confirm-1440.png |
 | Dialog: affected rows | dialog | absent | tracked | T:S663; (artifact preview) | P/31-dialog-impact-1440.png | A/quota-retention-confirm-1440.png |
@@ -365,6 +366,7 @@ Errors 401/403/404/429/500/503, hanging loads and export failures are network st
 | Detail "View" button | default | eye icon row action | deviation | ui-rules.md:42; UI63 | P32default-{w}.png | AA audit-default-{w}.png |
 | (app) visible "Audit activity" caption | default | fixed (A11): caption `sr-only` (as security table) | fixed here | - | P32default-{w}.png | AA audit-default-{w}.png |
 | Footer count, Previous/Next | default, paged | shared pager | deviation | ui-rules.md:40; UI26 | P32default-{w}.png | AA audit-paged-{w}.png |
+| Footer pager inset | default, 1440 and 390, en/vi | pager text sat flush on the card edge (x 249 / 13); now inset 16 px (`px-4 py-3`) like the members list. Members (28) and secrets (29) pagers were already inset | fixed here | settings-pager-inset.spec.ts | P32default-{w}.png | AA audit-{en,vi}-light-{w}.png |
 | "Recent changes" rail | default | fixed (A12): side rail of newest loaded rows (action, actor, time), stacks below on narrow | fixed here | ui-rules.md:97 | P32default-{w}.png | AA audit-default-{w}.png |
 | "Chain integrity" panel, result, scope, time | default/verified/running/failed | absent (no SDK operation) | tracked | T:S663; ("chain verification"); receiver 11.5.2-T3; sdk.gen.ts: no verify op | P32default-{w}.png, P32verified/running/failed-{w}.png | AA audit-default-{w}.png |
 | Footnote on excluded metadata / audited exports | default | fixed (A13): add footnote (en+vi). Omit "Exports are audited": the client export reads `listAudit`, not the audited `exportAudit` | fixed here | audit-data.service.ts:14-16 | P32default-{w}.png | AA audit-default-{w}.png |
@@ -419,6 +421,7 @@ Errors 401/403/404/429/500/503, hanging loads and export failures are network st
 | Request ID | default | fixed (S11): copyable identifier; drop `max-w-[12ch]` when stacked | fixed here | security-events-table.component.ts:69-78 | P33default-{w}.png | AA security-default-{w}.png |
 | "View" button | default | eye icon | deviation | ui-rules.md:42; UI63 | P33default-{w}.png | AA security-default-{w}.png |
 | Footer, Previous/Next | default, page 2 | shared pager | deviation | ui-rules.md:40; UI26 | P33default-{w}.png | AA security-page-2-{w}.png |
+| Footer pager inset | default, 1440 and 390, en/vi | pager text and buttons sat flush on the card edges (text x 249 / 13); now inset 16 px (`px-4 py-3`) like the members list. Members (28) and secrets (29) pagers were already inset | fixed here | settings-pager-inset.spec.ts | P33default-{w}.png | AA security-{en,vi}-light-{w}.png |
 | "Safe event data" panel + Read only | default | same (+ V1 injection note: added) | match | - | P33default-{w}.png | AA security-default-{w}.png |
 | Stacked rows | 390 | shared stacked records | match | ui-rules.md:5 | P33default-390.png | AA security-default-390.png |
 | Dialog: two-column rows, footer Close | dialog view, security-auth/probe/long | fixed (S12): as A14 | fixed here | UI39 | P33dialog-view-{w}.png, P33dialog-security-{auth,probe,long}-{w}.png | AA security-dialog-view-{w}.png |

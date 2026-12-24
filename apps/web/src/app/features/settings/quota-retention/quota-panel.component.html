@@ -161,6 +161,7 @@
       }
       @if (projectMetrics()?.length || quota.projectPage() > 1 || quota.hasNextProjectPage()) {
         <app-data-table-pager
+          class="px-4"
           [page]="quota.projectPage()"
           [pageSize]="quota.projectPageSize()"
           [count]="projectCount()"

@@ -271,6 +271,7 @@
     }
     @if (session.currentOrg()) {
       <app-data-table-pager
+        class="px-4 py-3"
         [page]="store.page()"
         [pageSize]="store.pageSize()"
         [count]="store.rows().length"
