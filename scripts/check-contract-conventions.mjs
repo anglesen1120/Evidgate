@@ -440,6 +440,8 @@ const IDEM_EXEMPT = new Set([
   'post /projects/{p}/ingest-tokens',
   'post /projects/{p}/api-tokens',
   'post /projects/{p}/authoring/generations/estimate',
+  // Content idempotent: the same tree writes no catalog or audit row.
+  'post /projects/{p}/case-registrations',
   // Reads the case and environment a script is generated from; writes nothing.
   'post /projects/{p}/generated-scripts/context',
   'post /projects/{p}/authoring/reports/{r}/shares',
