@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/engine/env",
+      "reason": "additional_properties"
+    }
+  ],
+  "comment": "free-command member inside engine"
+}

@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jobspec.v1.json",
+  "title": "JobSpec v1",
+  "description": "The immutable document an agent executes, stored once under sha256 over its RFC 8785 canonical form. Every engine is pinned to an exact version and image digest; every phase entry names one operation of a closed list with typed parameters, so no member carries a command line. Secrets travel as secret:<name> references only. Rules a schema cannot express (the run's own namespace, pinned suite and environment revision, commit and build digest, declared secret references, secret-shaped values) are the server writer's checks.",
+  "$comment": "Patterns end in (?![\\s\\S]), not $: the server's regex engine lets $ match before a final newline.",
+  "x-max-bytes": 65536,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_namespace",
+    "side_effecting",
+    "repo",
+    "commit",
+    "suite_revision_id",
+    "app_digest",
+    "environment_revision_id",
+    "engine",
+    "queue_timeout_s",
+    "execution_timeout_s",
+    "limits",
+    "secret_refs",
+    "artifact_policy",
+    "prepare",
+    "execute",
+    "collect",
+    "cleanup"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "run_namespace": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^run-[0-9a-f]{32}(?![\\s\\S])",
+      "description": "Derived from the run id by the server; scopes what cleanup removes"
+    },
+    "side_effecting": {
+      "type": "boolean",
+      "description": "True when the job changes state outside its workspace, so cleanup must be confirmed"
+    },
+    "repo": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^https://[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*(:[0-9]{1,5})?(/\\.?([A-Za-z0-9_~-]|%20)+(\\.([A-Za-z0-9_~-]|%20)+)*)+/?(?![\\s\\S])",
+      "description": "Test repository over https, without user info, query or fragment"
+    },
+    "commit": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})(?![\\s\\S])"
+    },
+    "suite_revision_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "app_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "environment_revision_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "version", "image_digest"],
+      "properties": {
+        "family": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9-]{0,31}(?![\\s\\S])"
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[0-9]{1,9}(\\.[0-9]{1,9}){2,3}(-(alpha|beta|rc|next)([.-][0-9]{1,20}){0,4})?(?![\\s\\S])",
+          "description": "One exact version; a range or latest is refused"
+        },
+        "image_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "queue_timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 604800
+    },
+    "execution_timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["memory_mb", "wall_clock_s"],
+      "properties": {
+        "cpu_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 604800000
+        },
+        "memory_mb": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 1048576
+        },
+        "wall_clock_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        }
+      }
+    },
+    "secret_refs": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 71,
+        "pattern": "^secret:[A-Za-z0-9_.-]{1,64}(?![\\s\\S])"
+      }
+    },
+    "artifact_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allow_paths", "max_bytes", "kinds", "default_sensitivity"],
+      "properties": {
+        "allow_paths": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/relativePath"
+          },
+          "description": "Workspace-relative files or directories collection may read"
+        },
+        "max_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1099511627776
+        },
+        "kinds": {
+          "type": "array",
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "trace",
+              "video",
+              "screenshot",
+              "raw_report",
+              "dom_snapshot",
+              "a11y_snapshot",
+              "patch",
+              "ui_hierarchy"
+            ]
+          }
+        },
+        "default_sensitivity": {
+          "enum": ["normal", "sensitive"]
+        }
+      }
+    },
+    "prepare": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation", "params"],
+        "properties": {
+          "operation": {
+            "enum": ["install_dependencies"]
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "directory": {
+                "$ref": "#/$defs/relativePath"
+              }
+            }
+          }
+        }
+      }
+    },
+    "execute": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation", "params"],
+        "properties": {
+          "operation": {
+            "enum": ["run_tests"]
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["selectors"],
+            "properties": {
+              "selectors": {
+                "type": "array",
+                "maxItems": 256,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/testSelector"
+                },
+                "description": "Test files, each with an optional :line[:column]; empty runs the whole suite revision"
+              }
+            }
+          }
+        }
+      }
+    },
+    "collect": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation", "params"],
+        "properties": {
+          "operation": {
+            "enum": ["collect_artifacts"]
+          },
+          "params": {
+            "$ref": "#/$defs/noParams"
+          }
+        }
+      }
+    },
+    "cleanup": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation", "params"],
+        "properties": {
+          "operation": {
+            "enum": ["remove_run_data"]
+          },
+          "params": {
+            "$ref": "#/$defs/noParams"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "digest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "noParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "relativePath": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^\\.?[A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF][A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF-]*(\\.[A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF-]+)*(/\\.?[A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF-]+(\\.[A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF-]+)*)*(?![\\s\\S])"
+    },
+    "testSelector": {
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^\\.?[A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF][A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF-]*(\\.[A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF-]+)*(/\\.?[A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF-]+(\\.[A-Za-z0-9_@+\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0300-\\u036F\\u1E00-\\u1EFF-]+)*)*(:[0-9]{1,6}){0,2}(?![\\s\\S])"
+    }
+  }
+}

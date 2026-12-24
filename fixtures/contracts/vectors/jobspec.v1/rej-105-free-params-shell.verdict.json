@@ -1,0 +1,12 @@
+{
+  "schema": "jobspec.v1",
+  "valid": false,
+  "errors": [
+    {
+      "index": null,
+      "path": "/execute/0/params/shell",
+      "reason": "additional_properties"
+    }
+  ],
+  "comment": "free-command member inside run_tests params"
+}

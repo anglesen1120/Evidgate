@@ -1,0 +1,5 @@
+{
+  "schema": "jobspec.v1",
+  "valid": true,
+  "comment": "NFC Vietnamese file names in selector, directory and allow_paths"
+}

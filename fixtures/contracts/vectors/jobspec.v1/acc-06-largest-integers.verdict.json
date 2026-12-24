@@ -1,0 +1,5 @@
+{
+  "schema": "jobspec.v1",
+  "valid": true,
+  "comment": "every integer at its maximum, including max_bytes 1099511627776"
+}

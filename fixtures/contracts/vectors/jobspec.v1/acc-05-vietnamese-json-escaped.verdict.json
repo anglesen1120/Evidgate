@@ -1,0 +1,5 @@
+{
+  "schema": "jobspec.v1",
+  "valid": true,
+  "comment": "the same Vietnamese names written as \\uXXXX escapes (\\u0111 for đ)"
+}
