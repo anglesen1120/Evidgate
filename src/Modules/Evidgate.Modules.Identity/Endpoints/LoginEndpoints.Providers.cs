@@ -46,7 +46,9 @@ public static partial class LoginEndpoints
 
         return Result.Success(new LoginProvidersResponse(
             await LoginProviderCatalog.ListedNamesAsync(providers, clients, cancellationToken).ConfigureAwait(false),
-            MagicLinkEndpoints.IsRequestConfigured(context.RequestServices, magicLinkSecrets, loginOptions.Value)));
+            await MagicLinkEndpoints
+                .IsRequestConfiguredAsync(context.RequestServices, magicLinkSecrets, loginOptions.Value, cancellationToken)
+                .ConfigureAwait(false)));
     }
 }
 

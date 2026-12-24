@@ -269,8 +269,7 @@ public sealed class MagicLinkHttpMailTests(DatabaseFixture fixture, ITestOutputH
             options,
             services.GetRequiredService<IServiceScopeFactory>(),
             new EmailSuppressions(options, dataSource),
-            secrets,
-            new ProductionEnvironment());
+            new DeploymentMailSenderResolver(options, secrets, new ProductionEnvironment()));
     }
 
     private static async Task RequestAndWaitAsync(

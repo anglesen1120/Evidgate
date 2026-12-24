@@ -64,6 +64,8 @@ public static class OperatorEndpoints
         // Live platform settings: reads for any signed-in operator, publish for registered groups only.
         app.MapPlatformSettingsOperatorEndpoints();
 
+        // The operator's mail test: ask for one send under the mail settings revision and read its outcome.
+        app.MapMailDiagnosticOperatorEndpoints();
         // The plan catalogue, and an organization's plan assignment under a billing grant.
         app.MapPlanOperatorEndpoints();
 

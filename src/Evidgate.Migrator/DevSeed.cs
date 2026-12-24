@@ -48,8 +48,12 @@ public static class DevSeed
 
     private const string Sql =
         """
-        insert into public.organization (id, name, slug)
-        values (@org, 'Dev Org', 'dev-org')
+        insert into public.organization (id, name, slug, magic_link_enabled)
+        values (@org, 'Dev Org', 'dev-org',
+                coalesce(
+                    (select (e.new_values -> 'fields' ->> 'default_enabled')::boolean
+                       from evidgate.platform_setting_effective('signin.magic_link') e),
+                    true))
         on conflict (id) do nothing;
 
         insert into public.project (id, org_id, name, slug)

@@ -274,6 +274,7 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         var expectedStaffCommands = new[]
         {
             "POST /internal/operator/healing/switch",
+            "POST /internal/operator/mail/diagnostics",
             "PUT /internal/operator/ai-spend/global-cap",
             "PUT /internal/operator/plans/{code}",
         };

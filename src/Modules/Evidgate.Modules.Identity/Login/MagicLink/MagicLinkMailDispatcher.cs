@@ -52,7 +52,8 @@ internal sealed partial class MagicLinkMailDispatcher : IHostedService, IMagicLi
     }
 
     /// <inheritdoc />
-    public bool IsAvailable => _mailer is { IsAvailable: true };
+    public ValueTask<bool> IsAvailableAsync(CancellationToken cancellationToken) =>
+        _mailer is null ? ValueTask.FromResult(false) : _mailer.IsAvailableAsync(cancellationToken);
 
     /// <inheritdoc />
     public void Post(MagicLinkMail mail)

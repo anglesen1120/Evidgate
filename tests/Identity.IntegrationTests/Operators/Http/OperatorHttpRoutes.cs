@@ -77,6 +77,8 @@ internal static class OperatorHttpRoutes
                 new("GET", "/internal/operator/settings/{group}", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/settings/{group}/history", OperatorAccess.Session, false),
                 new("PUT", "/internal/operator/settings/{group}", OperatorAccess.PlatformCommand, false),
+                new("POST", "/internal/operator/mail/diagnostics", OperatorAccess.PlatformCommand, false),
+                new("GET", "/internal/operator/mail/diagnostics/{id:guid}", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/gate-metrics", OperatorAccess.PlatformCommand, false),
                 new("GET", "/internal/operator/gate-metrics/{gate}/latest", OperatorAccess.PlatformCommand, false),
                 new("GET", "/internal/operator/orgs/{orgId:guid}/usage-ledger", OperatorAccess.TenantScoped, false),

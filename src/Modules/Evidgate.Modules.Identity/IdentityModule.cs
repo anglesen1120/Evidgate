@@ -134,6 +134,8 @@ internal static class IdentityModule
         // 02.1.1-T2 (AC8, T98): the org creator's founder membership, written by
         // Tenancy's CreateOrganization through this contract in the same transaction.
         services.TryAddSingleton<IOrganizationFounder, OrganizationFounder>();
+        // The magic-link default a new organization copies when it is created; the org row is what sign-in reads.
+        services.TryAddSingleton<IOrganizationSignInDefaults, OrganizationSignInDefaults>();
 
         services.AddCiAuthentication(configuration);
         services.AddApiTokens(configuration);
@@ -152,6 +154,7 @@ internal static class IdentityModule
         // Staff can publish each provider's client; the deployment's own values apply until a secret is published.
         services.AddPlatformSettingsGroup(SignInSettings.Google);
         services.AddPlatformSettingsGroup(SignInSettings.Entra);
+        services.AddPlatformSettingsGroup(MagicLinkDefaultSettings.Declare);
         services.TryAddSingleton<SignInSettingsCheck>();
 
         // 02.3.2-T1 (D2/D6): the request-path session layer. The antiforgery pair and its session binding, the

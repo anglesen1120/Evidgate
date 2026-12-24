@@ -4345,6 +4345,46 @@
       "note": "`EVIDGATE:Notifications:ResendWebhookSecret` (resolved through ISecretProvider, never bound): the `whsec_` signing secret of the provider webhook. Absent is valid: `POST /v1/webhooks/email-provider` then answers 503. A present value in another shape fails the boot naming the key."
     },
     {
+      "key": "EVIDGATE__NOTIFICATIONS__ALLOWEDSENDERDOMAINS",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "env-file",
+        "staging": "env-file",
+        "prod": "env-file"
+      },
+      "note": "`EVIDGATE:Notifications:AllowedSenderDomains`: comma-separated domains staff may publish a mail sender on, matched exactly and without regard to case. Empty or absent: every mail provider publish is refused."
+    },
+    {
+      "key": "EVIDGATE__NOTIFICATIONS__DIAGNOSTICRECIPIENT",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "env-file",
+        "staging": "env-file",
+        "prod": "env-file"
+      },
+      "note": "`EVIDGATE:Notifications:DiagnosticRecipient`: the one bare address the operator mail test is sent to. Never taken from a request and never logged. Absent: the mail test is refused. A malformed value fails the boot naming the key."
+    },
+    {
       "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__CAPS__MAXDOCUMENTBYTES",
       "scope": "runtime",
       "consumers": ["api", "worker"],

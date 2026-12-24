@@ -11,6 +11,12 @@ public sealed class EmailMessage
 
     public required string Html { get; init; }
 
+    /// <summary>
+    /// The published mail settings revision this mail may be sent under, or null for whatever is active. A sender
+    /// whose active revision differs refuses it as <c>configuration_changed</c> without calling the provider.
+    /// </summary>
+    public Guid? ConfigurationRevision { get; init; }
+
     public override string ToString() => nameof(EmailMessage);
 }
 
