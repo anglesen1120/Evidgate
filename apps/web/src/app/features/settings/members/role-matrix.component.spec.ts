@@ -94,16 +94,16 @@ describe('RoleMatrixComponent responsive records', () => {
     const headers = root.querySelectorAll<HTMLElement>('thead th[data-column-role="status"]');
     expect(headers).toHaveLength(ROLES.length);
     for (const header of headers) {
-      expect(header.style.getPropertyValue('min-inline-size')).toBe('max-content');
+      expect(header.style.getPropertyValue('min-inline-size')).toBe('min-content');
       expect(header.style.getPropertyValue('inline-size')).toBe('1%');
       expect(header.style.getPropertyValue('max-inline-size')).toBe('none');
-      expect(header.classList.contains('md:whitespace-nowrap')).toBe(true);
+      expect(header.className).not.toContain('whitespace-nowrap');
     }
     for (const cell of root.querySelectorAll<HTMLElement>('tbody td')) {
       expect(cell.style.getPropertyValue('min-inline-size')).toBe('0px');
       expect(cell.style.getPropertyValue('inline-size')).toBe('');
       expect(cell.style.getPropertyValue('max-inline-size')).toBe('none');
-      expect(cell.querySelector('span.md\\:whitespace-nowrap')).not.toBeNull();
+      expect(cell.querySelector('span[class*="whitespace-nowrap"]')).toBeNull();
     }
   });
 
@@ -129,7 +129,7 @@ describe('RoleMatrixComponent responsive records', () => {
     expect(headers.map((header) => header.textContent)).toEqual(roles.map((role) => role.name));
     expect(root.querySelectorAll('tbody td')).toHaveLength(9);
     for (const header of headers)
-      expect(header.style.getPropertyValue('min-inline-size')).toBe('max-content');
+      expect(header.style.getPropertyValue('min-inline-size')).toBe('min-content');
     expectTableSemantics(root);
   });
 
@@ -142,7 +142,7 @@ describe('RoleMatrixComponent responsive records', () => {
     const button = root.querySelector<HTMLButtonElement>('button[aria-controls]');
     if (!button) throw new Error('Expected full-matrix disclosure');
     expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(root.querySelector('#members-full-matrix')?.classList.contains('max-md:hidden')).toBe(
+    expect(root.querySelector('#members-full-matrix')?.classList.contains('@max-5xl:hidden')).toBe(
       true,
     );
     button.click();
@@ -150,21 +150,30 @@ describe('RoleMatrixComponent responsive records', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(button.textContent).toContain('Show granted roles only');
     expect(root.querySelector('[data-members-granted-summary]')).toBeNull();
-    expect(root.querySelector('#members-full-matrix')?.classList.contains('max-md:hidden')).toBe(
+    expect(root.querySelector('#members-full-matrix')?.classList.contains('@max-5xl:hidden')).toBe(
       false,
     );
     const table = root.querySelector('table');
-    expect(table?.classList.contains('max-md:min-w-0')).toBe(true);
-    expect(table?.classList.contains('max-md:max-w-full')).toBe(true);
+    expect(table?.classList.contains('@max-5xl:min-w-0')).toBe(true);
+    expect(table?.classList.contains('@max-5xl:max-w-full')).toBe(true);
     for (const cell of root.querySelectorAll('tbody th, tbody td')) {
-      expect(cell.classList.contains('max-md:w-full')).toBe(true);
-      expect(cell.classList.contains('max-md:min-w-0')).toBe(true);
-      expect(cell.classList.contains('max-md:max-w-full')).toBe(true);
+      expect(cell.classList.contains('@max-5xl:w-full')).toBe(true);
+      expect(cell.classList.contains('@max-5xl:min-w-0')).toBe(true);
+      expect(cell.classList.contains('@max-5xl:max-w-full')).toBe(true);
     }
     button.click();
     await fixture.whenStable();
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(root.querySelector('[data-members-granted-summary]')).not.toBeNull();
+  });
+
+  it('reveals every role and moves focus to the matrix when asked to compare', async () => {
+    const { fixture, root } = await render();
+    fixture.componentInstance.reveal();
+    await fixture.whenStable();
+    const region = root.querySelector<HTMLElement>('#members-full-matrix');
+    expect(region?.classList.contains('@max-5xl:hidden')).toBe(false);
+    expect(document.activeElement).toBe(region);
   });
 
   it('names an empty grant set without inventing assigned roles', async () => {

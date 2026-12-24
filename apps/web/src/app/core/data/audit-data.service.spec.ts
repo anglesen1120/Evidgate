@@ -146,16 +146,33 @@ describe('AuditDataService (09.7.1-T6)', () => {
     await expect(page).resolves.toEqual(EMPTY_PAGE);
   });
 
+  it('list() passes the project filter through as project_id', async () => {
+    const page = service.list('o-1', { project_id: 'project-7' });
+
+    const request = await takeRequest(httpMock, AUDIT_URL);
+    const params = new URL(request.request.urlWithParams).searchParams;
+    expect(params.get('project_id')).toBe('project-7');
+
+    flushPage(request, EMPTY_PAGE);
+    await expect(page).resolves.toEqual(EMPTY_PAGE);
+  });
+
   it('list() leaves an empty filter off the URL instead of sending name=', async () => {
     // `actor_type` has no empty member in its enum, so `''` can only arrive for the free-text and
     // date members; the audit store omits an unset actor selection itself.
-    const page = service.list('o-1', { action: '', object_type: '', from: '', to: '' });
+    const page = service.list('o-1', {
+      action: '',
+      object_type: '',
+      from: '',
+      to: '',
+      project_id: '',
+    });
 
     const request = await takeRequest(httpMock, AUDIT_URL);
     const url = new URL(request.request.urlWithParams);
     // Not merely an empty value per name: an `action=` is a filter that matches nothing.
     expect(url.search).toBe('');
-    for (const name of ['actor_type', 'action', 'object_type', 'from', 'to']) {
+    for (const name of ['actor_type', 'action', 'object_type', 'from', 'to', 'project_id']) {
       expect(url.searchParams.has(name), `${name} reached the URL as an empty filter`).toBe(false);
     }
 

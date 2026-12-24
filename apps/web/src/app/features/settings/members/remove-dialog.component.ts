@@ -20,11 +20,20 @@ import { SessionStore } from '../../../core/session/session.store';
 import { RetryAfterComponent } from '../../../shared/ui/conflict/retry-after.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { MembersStore } from './members.store';
+import { SettingsRequestIdComponent } from '../settings-request-id.component';
+import { memberRoleLabel } from './member-role-label';
+import { memberStatusLabel } from './members.copy';
 import { MEMBERS_COPY } from './member-list.component';
 
 @Component({
   selector: 'app-remove-dialog',
-  imports: [HlmDialogImports, HlmButton, HlmAlertImports, RetryAfterComponent],
+  imports: [
+    SettingsRequestIdComponent,
+    HlmDialogImports,
+    HlmButton,
+    HlmAlertImports,
+    RetryAfterComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hlm-dialog
@@ -53,6 +62,24 @@ import { MEMBERS_COPY } from './member-list.component';
           <p>
             <strong>{{ member()?.invited_email }}</strong>
           </p>
+          @if (member(); as current) {
+            <dl class="hlm-field-grid [&_dd]:m-0 [&_dt]:text-xs" data-members-remove-facts>
+              <div>
+                <dt>{{ copy.status }}</dt>
+                <dd>{{ statusLabel(current.status) }}</dd>
+              </div>
+              <div>
+                <dt>{{ copy.roles }}</dt>
+                <dd class="wrap-anywhere">
+                  @for (role of current.roles; track role.id) {
+                    <bdi class="block">{{ roleLabel(role) }}</bdi>
+                  } @empty {
+                    {{ copy.noRoles }}
+                  }
+                </dd>
+              </div>
+            </dl>
+          }
           @if (store.removeState().error; as error) {
             <div
               #errorSummary
@@ -68,13 +95,14 @@ import { MEMBERS_COPY } from './member-list.component';
               <p id="members-remove-error-message">{{ error.message }}</p>
               <code id="members-remove-error-code" data-members-error-code>{{ error.code }}</code>
             </div>
+            <app-settings-request-id [error]="error" />
             @if (error.kind === 'rate_limited' || error.kind === 'unavailable') {
               <app-retry-after
                 [kind]="error.kind"
                 [retryAfterSeconds]="error.retryAfterSeconds"
                 [retryEligible]="retryReady() && error.retryable"
                 [busy]="busy()"
-                [code]="error.code"
+                [code]="null"
                 [requestId]="error.requestId"
                 (retry)="submit()"
               />
@@ -111,6 +139,8 @@ export class RemoveDialogComponent {
   protected readonly session = inject(SessionStore);
   protected readonly viewport = inject(NarrowMutationPolicy);
   protected readonly copy = MEMBERS_COPY;
+  protected readonly roleLabel = memberRoleLabel;
+  protected readonly statusLabel = memberStatusLabel;
   readonly completed = output<void>();
   protected readonly opened = signal(false);
   protected readonly member = signal<MembershipView | null>(null);

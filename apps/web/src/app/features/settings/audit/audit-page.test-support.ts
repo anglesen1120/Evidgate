@@ -8,7 +8,7 @@ import type { ApiError } from '../../../core/http/api-error';
 
 export class AuditSummaryHarness extends ComponentHarness {
   static hostSelector = 'app-audit-page';
-  readonly values = this.locatorForAll('[data-audit-summary] [data-audit-value]');
+  readonly values = this.locatorForAll('[data-audit-summary] [data-page-count] dd > :first-child');
   readonly next = this.locatorFor('[data-page="next"]');
   readonly previous = this.locatorFor('[data-page="previous"]');
   readonly retry = this.locatorFor('[data-audit-paging-error] button');

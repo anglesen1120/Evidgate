@@ -155,6 +155,9 @@ describe('Members synchronous narrow mutation guards', () => {
           content,
           '[data-members-role-option] button[role="checkbox"]',
         ).click();
+        fixture.detectChanges();
+        // Removing a role asks first; the guard below is on the confirming click.
+        element<HTMLButtonElement>(content, '[data-members-submit]').click();
       }
       fixture.detectChanges();
       const submit = element<HTMLButtonElement>(content, '[data-members-submit]');

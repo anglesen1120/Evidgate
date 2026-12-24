@@ -15,8 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, type ParamMap } from '@angular/router';
-import { HlmAlertImports } from '@evidgate/ui/alert';
+import { ActivatedRoute, Router, RouterLink, type ParamMap } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 import { HlmIcon } from '@evidgate/ui/icon';
@@ -24,13 +23,18 @@ import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
 import { SessionStore } from '../../../core/session/session.store';
-import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
+import { NO_PROJECTS } from '../../../core/session/session.types';
 import { StatusPillComponent } from '../../../shared/ui/chips/status-pill.component';
 import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
 import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-header.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
+import { SettingsPageCountsComponent } from '../settings-page-counts.component';
+import { retryReadyFor } from '../settings-retry-ready';
+import { settingsTabLink } from '../settings-tab-link';
 import { AUDIT_ACTOR_TYPE_LABELS } from './actor-type-labels';
 import { AuditExportComponent } from './audit-export.component';
+import { AuditFailureComponent, retryAfterHidesMessage } from './audit-failure.component';
+import { AuditRecentChangesComponent } from './audit-recent-changes.component';
 import { AuditTableComponent } from './audit-table.component';
 import {
   AUDIT_EXPORT_CAP,
@@ -46,11 +50,13 @@ import { supportAccessOf } from './support-access';
     FilterToolbarComponent,
     FieldHintComponent,
     FormsModule,
-    HlmAlertImports,
+    RouterLink,
     HlmButton,
     HlmCardImports,
     HlmIcon,
-    ShellIconComponent,
+    SettingsPageCountsComponent,
+    AuditFailureComponent,
+    AuditRecentChangesComponent,
     StatusPillComponent,
     DataTablePagerComponent,
     SectionHeaderComponent,
@@ -89,9 +95,22 @@ export class AuditPage {
   protected readonly ownsPageHeading = this.route.snapshot.data['pageHeadingLevel'] === 1;
 
   protected readonly secondaryCount = computed(() => {
-    const { actorType, objectType, from, to } = this.store.filters();
-    return Number(!!actorType) + Number(!!objectType) + Number(!!from) + Number(!!to);
+    const { actorType, objectType, projectId, from, to } = this.store.filters();
+    return [actorType, objectType, projectId, from, to].filter(Boolean).length;
   });
+  /** The current org's projects only: the store may briefly hold none while they load. */
+  protected readonly orgProjects = computed(() => {
+    const orgId = this.session.currentOrg()?.id;
+    return this.session.projects().filter((project) => project.org_id === orgId);
+  });
+  protected readonly projectName = computed(() => {
+    const id = this.store.filters().projectId;
+    return this.orgProjects().find((project) => project.id === id)?.name ?? '';
+  });
+  protected readonly projectLabel = (value: unknown): string =>
+    this.orgProjects().find((project) => project.id === value)?.name ?? this.copy.allProjects;
+  protected readonly securityLink = computed(() => this.tabLink('security-events'));
+  protected readonly supportLink = computed(() => this.tabLink('support-access'));
 
   protected readonly actorLabel = (value: unknown): string => {
     if (typeof value !== 'string' || !value) return this.copy.anyActor;
@@ -110,6 +129,7 @@ export class AuditPage {
       draft.actorType !== applied.actorType ||
       draft.action !== applied.action ||
       draft.objectType !== applied.objectType ||
+      draft.projectId !== applied.projectId ||
       this.toIso(draft.from, applied.from) !== applied.from ||
       this.toIso(draft.to, applied.to) !== applied.to
     );
@@ -121,15 +141,32 @@ export class AuditPage {
     const phase = this.store.phase();
     return !this.session.currentOrg() || phase === 'idle' ? 'loading' : phase;
   });
-  protected readonly retryReady = signal(true);
+  protected readonly retryReady = retryReadyFor(
+    computed(() => this.store.pagingError() ?? this.store.loadError()),
+  );
   protected readonly pagingAlert = this.store.pagingError;
-  private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('heading');
+  /** The load error's message, only where the shared Retry-After panel leaves it out. */
+  protected readonly hiddenLoadMessage = computed(() => {
+    const failure = this.store.loadError();
+    return this.status() === 'error' && failure && retryAfterHidesMessage(failure)
+      ? failure.message
+      : null;
+  });
+  protected readonly viewing = signal(false);
+  protected readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('heading');
+  protected fallbackHeading(): HTMLElement | null {
+    return this.heading()?.nativeElement ?? null;
+  }
   private readonly table = viewChild(AuditTableComponent);
   protected readonly copy = {
     title: $localize`:@@settings.audit.title:Audit log`,
     loading: $localize`:@@settings.audit.loading:Loading audit activity…`,
     description: $localize`:@@settings.audit.description:Trace administrative changes to an actor, request and immutable audit record.`,
     newestFirst: $localize`:@@settings.audit.newest-first:Newest first`,
+    securityEvents: $localize`:@@settings.audit.security-link:Security events`,
+    project: $localize`:@@settings.audit.project:Project`,
+    allProjects: $localize`:@@settings.audit.all-projects:All projects`,
+    projectHint: $localize`:@@settings.audit.project-hint:Only actions recorded with a project tag match; an empty result does not prove nothing happened.`,
     actorType: $localize`:@@settings.audit.actor-type:Actor type`,
     anyActor: $localize`:@@settings.audit.any-actor:Any actor`,
     user: AUDIT_ACTOR_TYPE_LABELS.user,
@@ -154,35 +191,37 @@ export class AuditPage {
     noMatchTitle: $localize`:@@settings.audit.no-match-title:No results match these filters`,
     noMatchDescription: $localize`:@@settings.audit.no-match-description:Clear or narrow the filters to review audit activity.`,
     loadingPage: $localize`:@@settings.audit.loading-page:Loading activity page…`,
-    retry: $localize`:@@settings.audit.page-retry:Retry loading page`,
   };
   protected readonly activity = $localize`:@@settings.audit-activity:Administrative activity`;
   protected readonly summary = computed(() => {
     const rows = this.store.rows();
     const supportCount = rows.reduce((n, row) => n + Number(supportAccessOf(row) !== null), 0);
+    const project = this.projectName();
     return [
       {
         label: $localize`:@@settings.audit.recorded-activity:Recorded activity`,
-        caption: $localize`:@@settings.audit-loaded-records:Loaded records`,
+        hint: $localize`:@@settings.audit-loaded-records:Loaded records`,
         value: formatNumber(rows.length, this.locale),
         icon: 'clock',
       },
       {
         label: $localize`:@@settings.audit.support:Support access`,
-        caption: $localize`:@@settings.audit-loaded-support:Loaded support records`,
+        hint: $localize`:@@settings.audit-loaded-support:Loaded support records`,
         value: formatNumber(supportCount, this.locale),
         icon: 'people',
       },
       {
         label: $localize`:@@settings.audit.export-bound:Export bound`,
-        caption: $localize`:@@settings.audit-export-limit:Maximum rows per export`,
+        hint: $localize`:@@settings.audit-export-limit:Maximum rows per export`,
         value: formatNumber(AUDIT_EXPORT_CAP, this.locale),
         icon: 'folder',
       },
       {
         label: $localize`:@@settings.audit-record-scope:Record scope`,
-        caption: this.session.currentOrg()?.name,
-        value: $localize`:@@settings.audit.export-organization:Organization`,
+        hint: project
+          ? $localize`:@@settings.audit.scope-project-hint:Records tagged with this project`
+          : (this.session.currentOrg()?.name ?? ''),
+        value: project || $localize`:@@settings.audit.export-organization:Organization`,
         icon: 'shield',
       },
     ] as const;
@@ -194,6 +233,10 @@ export class AuditPage {
     effect(() => {
       const org = this.session.currentOrg();
       const query = this.query();
+      // Projects load after the org: track them only while the URL names one.
+      const projects = query.has('project_id') ? this.orgProjects() : [];
+      // Until the session publishes the read's answer it holds the placeholder, not an empty list.
+      const waiting = query.has('project_id') && this.session.projects() === NO_PROJECTS;
       untracked(() => {
         if (!org) {
           lastOrg = undefined;
@@ -203,9 +246,15 @@ export class AuditPage {
         }
         // A session scope change without route navigation must not carry the former org's filters.
         const scopeChanged = lastOrg !== undefined && org.id !== lastOrg && query === lastQuery;
-        const filters = scopeChanged ? { ...EMPTY_AUDIT_FILTERS } : auditFiltersFromQuery(query);
+        const requested = scopeChanged ? { ...EMPTY_AUDIT_FILTERS } : auditFiltersFromQuery(query);
+        // Loading the whole organization first would show rows the link did not ask for.
+        if (requested.projectId !== '' && waiting) return;
+        // Never send a project id that is not one of this organization's.
+        const known = projects.some((project) => project.id === requested.projectId);
+        const filters = known ? requested : { ...requested, projectId: '' };
+        const rejected = !known && requested.projectId !== '';
         lastQuery = query;
-        if (scopeChanged && this.filtered()) this.writeQuery(filters);
+        if ((scopeChanged && this.filtered()) || rejected) this.writeQuery(filters);
         if (org.id === lastOrg && sameFilters(filters, this.store.filters())) return;
         lastOrg = org.id;
         this.draft.set({
@@ -219,14 +268,10 @@ export class AuditPage {
         void this.store.load(org.id, filters);
       });
     });
-    effect((onCleanup) => {
-      const seconds = (this.store.pagingError() ?? this.store.loadError())?.retryAfterSeconds;
-      this.retryReady.set(seconds == null || seconds <= 0);
-      if (seconds != null && seconds > 0) {
-        const timer = setTimeout(() => this.retryReady.set(true), seconds * 1000);
-        onCleanup(() => clearTimeout(timer));
-      }
-    });
+  }
+
+  private tabLink(id: 'security-events' | 'support-access'): readonly string[] | null {
+    return settingsTabLink(this.session.currentOrg()?.id, id, (code) => this.session.has(code));
   }
 
   protected updateDraft(change: Partial<AuditFilters>): void {
@@ -278,6 +323,7 @@ export class AuditPage {
         actor_type: filters.actorType || null,
         action: filters.action || null,
         object_type: filters.objectType || null,
+        project_id: filters.projectId || null,
         from: filters.from || null,
         to: filters.to || null,
       },
@@ -354,6 +400,7 @@ function auditFiltersFromQuery(query: ParamMap): AuditFilters {
       : '',
     action: (query.get('action') ?? '').slice(0, 128),
     objectType: (query.get('object_type') ?? '').slice(0, 64),
+    projectId: query.get('project_id') ?? '',
     ...canonicalRange(query.get('from'), query.get('to')),
   };
 }
@@ -363,6 +410,7 @@ function sameFilters(a: AuditFilters, b: AuditFilters): boolean {
     a.actorType === b.actorType &&
     a.action === b.action &&
     a.objectType === b.objectType &&
+    a.projectId === b.projectId &&
     a.from === b.from &&
     a.to === b.to
   );

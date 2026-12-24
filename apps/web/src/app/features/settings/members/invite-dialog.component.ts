@@ -29,6 +29,7 @@ import {
 import { RetryAfterComponent } from '../../../shared/ui/conflict/retry-after.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { MembersStore } from './members.store';
+import { SettingsRequestIdComponent } from '../settings-request-id.component';
 import { MEMBERS_COPY } from './member-list.component';
 import { memberRoleLabel } from './member-role-label';
 import { RoleScopePreviewComponent } from './role-scope-preview.component';
@@ -38,6 +39,7 @@ import { InviteRevealComponent } from './invite-reveal.component';
 @Component({
   selector: 'app-invite-dialog',
   imports: [
+    SettingsRequestIdComponent,
     HlmCheckbox,
     HlmLabel,
     HlmInput,
@@ -146,6 +148,7 @@ import { InviteRevealComponent } from './invite-reveal.component';
                     error.code
                   }}</code>
                 </div>
+                <app-settings-request-id [error]="error" />
                 <p class="text-sm text-muted-foreground">
                   {{
                     editableRefusal()
@@ -161,7 +164,7 @@ import { InviteRevealComponent } from './invite-reveal.component';
                     [retryAfterSeconds]="error.retryAfterSeconds"
                     [retryEligible]="retryReady() && error.retryable"
                     [busy]="busy()"
-                    [code]="error.code"
+                    [code]="null"
                     [requestId]="error.requestId"
                     (retry)="submit($event)"
                   />

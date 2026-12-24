@@ -40,7 +40,7 @@ describe('AuditPage', () => {
   const providers = () => [
     provideZonelessChangeDetection(),
     { provide: AuditDataService, useValue: data },
-    { provide: SessionStore, useValue: { currentOrg: org } },
+    { provide: SessionStore, useValue: { currentOrg: org, projects: () => [], has: () => false } },
     { provide: Router, useValue: { navigate } },
     {
       provide: ActivatedRoute,
@@ -121,6 +121,7 @@ describe('AuditPage', () => {
       actorType: 'system',
       action: 'run.create',
       objectType: 'run',
+      projectId: '',
       from: '2026-11-01T06:30:00.000Z',
       to: '2026-11-01T08:00:00.000Z',
     });
@@ -157,6 +158,7 @@ describe('AuditPage', () => {
       actorType: 'ci_producer',
       action: 'run.created',
       objectType: 'run',
+      projectId: '',
       from: new Date('2026-10-20T10:30').toISOString(),
       to: new Date('2026-10-21T10:30').toISOString(),
     });
@@ -318,6 +320,7 @@ describe('AuditPage', () => {
     });
     expect(root.querySelector('[data-audit-row]')).toBeNull();
     expect(root.querySelector('[data-audit-summary]')).toBeNull();
+    expect(root.querySelector('app-audit-recent-changes')).toBeNull();
     pending.resolve({ items: [], next_cursor: null });
     await fixture.whenStable();
   });
@@ -376,7 +379,7 @@ describe('AuditPage', () => {
     expect(entryPage.root.querySelector('h1')?.textContent).toContain('Audit log');
     expect(
       [...entryPage.root.querySelectorAll('h2')].map((heading) => heading.textContent?.trim()),
-    ).toEqual(['Administrative activity']);
+    ).toEqual(['Administrative activity', 'Recent changes']);
   });
   it('reuses one shared server pager below the results without a retained-row cap', async () => {
     const entries = Array.from({ length: 45 }, (_, index) => entry(`row-${index}`));

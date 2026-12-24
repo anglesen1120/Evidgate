@@ -136,7 +136,10 @@ describe('AuditExportComponent', () => {
     if (!action) throw new Error('Expected export action');
     expect(action.classList.contains('w-fit')).toBe(true);
     expect(action.classList.contains('max-w-full')).toBe(true);
-    expect(action.classList.contains('@xl:col-start-2')).toBe(true);
+    // The actions group (header link and export) holds the header grid cell, not the button.
+    expect(action.closest('[data-audit-actions]')?.classList.contains('@xl:col-start-2')).toBe(
+      true,
+    );
     expect(action.getAttribute('aria-describedby')).toBe('audit-export-scope-title');
     expect(data.list).not.toHaveBeenCalled();
   });
@@ -334,13 +337,17 @@ describe('AuditExportComponent', () => {
       actorType: 'system',
       action: 'run.created',
       objectType: 'run',
+      projectId: '',
       from: '2026-10-20T00:00:00.000Z',
       to: '2026-10-21T00:00:00.000Z',
     });
     data.list.mockClear();
     const { fixture, root } = await render();
+    fixture.componentRef.setInput('orgName', 'Acme Retail');
+    await fixture.whenStable();
     const scope = root.querySelector('section[aria-labelledby="audit-export-scope-title"]');
-    expect(scope?.textContent).toContain('org1');
+    expect(scope?.textContent).toContain('Acme Retail');
+    expect(scope?.textContent).not.toContain('org1');
     expect(scope?.textContent).toContain('System');
     expect(scope?.textContent).toContain('run.created');
     expect(scope?.textContent).toContain('run');
@@ -376,7 +383,14 @@ describe('AuditExportComponent', () => {
       const store = TestBed.inject(AuditStore);
       const from = '2026-10-20T07:30:00.125+07:00';
       const to = '2026-10-21T07:30:00.125+07:00';
-      await store.load('org1', { actorType: '', action: '', objectType: '', from, to });
+      await store.load('org1', {
+        actorType: '',
+        action: '',
+        objectType: '',
+        projectId: '',
+        from,
+        to,
+      });
       const { root } = await render();
       const times = root.querySelectorAll('time');
       expect([...times].map((time) => time.getAttribute('datetime'))).toEqual([from, to]);

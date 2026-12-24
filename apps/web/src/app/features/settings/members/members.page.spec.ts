@@ -60,6 +60,10 @@ describe('Members page (09.7.1-T2)', () => {
     const heading = root.querySelector(`header h${level}`);
     expect(heading?.textContent?.trim()).toBe('Members and roles');
     expect(root.querySelector(`header h${level === 1 ? 2 : 1}`)).toBeNull();
+    const safeguards = root.querySelector('#members-safeguards-title')!;
+    expect(safeguards.getAttribute('aria-level') ?? safeguards.tagName.slice(1)).toBe(
+      level === 1 ? '2' : '3',
+    );
   });
   it('renders ready members, pending status, role names and a semantic org-wide matrix', async () => {
     const { root } = await render();
@@ -107,6 +111,8 @@ describe('Members page (09.7.1-T2)', () => {
     checkbox.click();
     fixture.detectChanges();
     button(dialog, '[data-members-submit]').click();
+    fixture.detectChanges();
+    button(dialog, '[data-members-submit]').click(); // Removal is confirmed.
     await fixture.whenStable();
     fixture.detectChanges();
     expect(store.changeRoles).toHaveBeenCalledTimes(1);
@@ -147,6 +153,8 @@ describe('Members page (09.7.1-T2)', () => {
     checkbox.click();
     fixture.detectChanges();
     button(dialog, '[data-members-submit]').click();
+    fixture.detectChanges();
+    button(dialog, '[data-members-submit]').click(); // Removal is confirmed.
     fixture.detectChanges();
     expect(dialog.isConnected && dialog.getAttribute('data-state') === 'open').toBe(true);
 
@@ -189,6 +197,8 @@ describe('Members page (09.7.1-T2)', () => {
     checkbox.click();
     fixture.detectChanges();
     button(dialog, '[data-members-submit]').click();
+    fixture.detectChanges();
+    button(dialog, '[data-members-submit]').click(); // Removal is confirmed.
     fixture.detectChanges();
     const row = root.querySelector('[data-row-id="owner"]')!;
     expect(row.querySelector('.role-name')?.textContent?.trim()).toBe('Tenant admin');

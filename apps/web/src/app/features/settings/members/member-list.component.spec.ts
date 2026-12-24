@@ -70,7 +70,7 @@ describe('MemberListComponent', () => {
     await fixture.whenStable();
   }
 
-  it('opens the read-only member facts and returns focus on Escape', async () => {
+  it('opens the read-only member facts from the email link and returns focus to it on Escape', async () => {
     const membership = { ...member('pending'), roles: [role('Audit\u202Eor', 0)] };
     await render([membership]);
     const harness = await TestbedHarnessEnvironment.harnessForFixture(
@@ -94,7 +94,7 @@ describe('MemberListComponent', () => {
     expect(await trigger.isFocused()).toBe(true);
   });
 
-  it('refreshes the inspected member by id and closes permanently when that member leaves', async () => {
+  it('refreshes the inspected member by id and says it is gone when that member leaves', async () => {
     const inspected = member('pending');
     const unrelated = member('removed');
     await render([inspected, unrelated]);
@@ -111,9 +111,60 @@ describe('MemberListComponent', () => {
     expect(dialog?.textContent).toContain(refreshed.invited_email);
     expect(dialog?.textContent).not.toContain(inspected.invited_email);
     await render([unrelated]);
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBe(dialog);
+    expect(dialog?.textContent).toContain('Record no longer available');
+    expect(dialog?.textContent).toContain('This record is no longer in the list.');
+    expect(dialog?.textContent).not.toContain(refreshed.invited_email);
+    expect(dialog?.textContent).not.toContain(unrelated.invited_email);
     await render([refreshed, unrelated]);
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBe(dialog);
+    expect(dialog?.textContent).toContain(refreshed.invited_email);
+  });
+  it('returns focus to the list heading when the viewed member is gone and closes', async () => {
+    const heading = document.createElement('h2');
+    heading.tabIndex = -1;
+    document.body.append(heading);
+    try {
+      const inspected = member('pending');
+      await render([inspected]);
+      fixture.componentRef.setInput('fallbackHeading', heading);
+      await fixture.whenStable();
+      const harness = await TestbedHarnessEnvironment.harnessForFixture(
+        fixture,
+        MemberActionsHarness,
+      );
+      await (await harness.rowView()).click();
+      await render([member('removed')]);
+      document
+        .querySelector('[role="dialog"]')
+        ?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+        );
+      await fixture.whenStable();
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.activeElement).toBe(heading);
+    } finally {
+      heading.remove();
+    }
+  });
+  it('never shows a member from another organization after scope changes', async () => {
+    const inspected = member('pending');
+    await render([inspected]);
+    fixture.componentRef.setInput('scope', 'org1');
+    await fixture.whenStable();
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(
+      fixture,
+      MemberActionsHarness,
+    );
+    await (await harness.rowView()).click();
+    fixture.componentRef.setInput('scope', 'org2');
+    fixture.componentRef.setInput('members', [member('active')]);
+    await fixture.whenStable();
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.textContent).toContain('Record no longer available');
+    expect(dialog?.textContent).not.toContain(inspected.invited_email);
+    expect(dialog?.textContent).not.toContain('active@example.test');
   });
   it.each([
     ['pending', 'Invitation pending'],
@@ -161,7 +212,7 @@ describe('MemberListComponent', () => {
     expect(await view.isFocused()).toBe(true);
     expect(
       Array.from(root.querySelectorAll('thead th'), (cell) => cell.textContent.trim()),
-    ).toEqual(['Member', 'Organization roles', 'Status', 'Actions']);
+    ).toEqual(['Member', 'Status', 'Organization roles', 'Actions']);
     expect(root.querySelector('[data-members-actions]')).toBeNull();
     expect(root.querySelector('app-data-table')).not.toBeNull();
     expect(root.querySelector('app-data-table')?.textContent).toContain('Members and invitations');
@@ -243,7 +294,7 @@ describe('MemberListComponent', () => {
       expect(records?.textContent).toContain('A long assigned organization role');
       expect(
         [...root.querySelectorAll('.eg-table-fact dt')].map((label) => label.textContent),
-      ).toEqual(['Member', 'Status', 'Actions', 'Organization roles']);
+      ).toEqual(['Member', 'Status', 'Organization roles', 'Actions']);
       const harness = await TestbedHarnessEnvironment.harnessForFixture(
         fixture,
         MemberActionsHarness,
@@ -265,7 +316,7 @@ describe('MemberListComponent', () => {
     expect(root.querySelectorAll('[data-members-actions]')).toHaveLength(1);
     expect(
       [...root.querySelectorAll('.eg-table-fact dt')].map((label) => label.textContent),
-    ).toEqual(['Member', 'Status', 'Actions', 'Organization roles']);
+    ).toEqual(['Member', 'Status', 'Organization roles', 'Actions']);
     memberAction(root, '[data-members-edit-open]');
     expect(document.body.querySelectorAll('[role="menuitem"]')).toHaveLength(4);
   });

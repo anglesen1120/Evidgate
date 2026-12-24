@@ -1,24 +1,52 @@
-<app-page-header [title]="copy.title" [description]="copy.description">
-  @if (orgName(); as name) {
-    <p pageHeaderContext class="m-0 text-sm text-muted-foreground wrap-anywhere">
-      <bdi>{{ name }}</bdi>
-    </p>
-  }
-  @if (store.permitted()) {
-    <button
-      appPageHeaderActions
-      hlmBtn
-      data-usage-refresh
-      type="button"
-      [variant]="'outline'"
-      class="min-h-(--eg-control-touch) whitespace-normal"
-      [attr.aria-disabled]="store.loading() || !store.retryReady()"
-      (click)="store.refresh()"
-    >
-      {{ copy.refresh }}
-    </button>
-  }
-</app-page-header>
+@if (orgName(); as name) {
+  <p class="m-0 text-sm text-muted-foreground wrap-anywhere">
+    <bdi>{{ name }}</bdi>
+  </p>
+}
+<!-- The soft icon tile of the other settings headers, beside the shared page header. -->
+<div
+  class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-(--eg-space-4) md:items-center"
+>
+  <span
+    class="grid size-(--eg-space-10) place-items-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent)"
+    data-usage-title-tile
+  >
+    <app-shell-icon [name]="'grid'" class="size-(--eg-space-6)" />
+  </span>
+  <app-page-header [title]="copy.title" [description]="copy.description">
+    @if (store.permitted()) {
+      <div appPageHeaderActions class="grid min-w-0 justify-items-start gap-1 sm:justify-items-end">
+        <!-- A server wait disables the control and says why; a read in flight keeps its focus. -->
+        <button
+          #refreshButton
+          hlmBtn
+          data-usage-refresh
+          type="button"
+          [variant]="'outline'"
+          class="min-h-(--eg-control-touch) whitespace-normal"
+          [disabled]="!store.retryReady()"
+          [attr.aria-disabled]="store.retryReady() && store.loading()"
+          [attr.aria-busy]="store.loading()"
+          [attr.aria-describedby]="store.retryReady() ? null : 'usage-refresh-wait'"
+          (click)="refresh()"
+        >
+          {{ copy.refresh }}
+        </button>
+        @if (!store.retryReady()) {
+          <p
+            #refreshWait
+            id="usage-refresh-wait"
+            tabindex="-1"
+            class="m-0 text-xs text-muted-foreground"
+            data-usage-refresh-wait
+          >
+            {{ copy.refreshWait }}
+          </p>
+        }
+      </div>
+    }
+  </app-page-header>
+</div>
 
 @if (!store.permitted()) {
   <app-forbidden-pattern />

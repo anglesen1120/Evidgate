@@ -71,8 +71,17 @@ export async function rotationConfirmation(page: Page): Promise<Locator> {
   return dialog;
 }
 
+/** Rotate stays disabled until downstream CI is confirmed ready. */
+export async function consentToRotation(confirmation: Locator): Promise<void> {
+  const submit = confirmation.locator('[data-rotation-confirm-submit]');
+  await expect(submit).toBeDisabled();
+  await confirmation.getByRole('checkbox').click();
+  await expect(submit).toBeEnabled();
+}
+
 export async function approveRotation(page: Page): Promise<void> {
   const confirmation = await rotationConfirmation(page);
+  await consentToRotation(confirmation);
   await confirmation.locator('[data-rotation-confirm-submit]').click();
   await expect(confirmation).not.toBeVisible();
 }
@@ -103,6 +112,7 @@ export async function reveal(page: Page, confirmationA11yLabel?: string): Promis
   if (confirmationA11yLabel !== undefined) {
     await expectNoA11yViolations(page, confirmationA11yLabel);
   }
+  await consentToRotation(confirmation);
   await confirmation.locator('[data-rotation-confirm-submit]').click();
   await expect(confirmation).not.toBeVisible();
   const dialog = page.locator(DIALOG);

@@ -19,9 +19,10 @@
 // name: the client derives them from the `tenant_assignable` catalogue rows alone
 // (`core/session/effective-permissions.source.ts`), and `membership:write` alone decides whether the
 // invite and remove controls exist at all.
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import {
   expectIntactWords,
+  expectMembersReady,
   MEMBER_ROWS,
   memberRow,
   openMemberAction,
@@ -125,13 +126,6 @@ const INVITED_EMAIL = membershipCreateOk.body.invited_email;
 
 /** The role whose scope preview the invite case opens. */
 const TENANT_ADMIN_ROLE_ID = tenantAdminRoleId();
-
-/** The tab's own phase hook, awaited before any content claim (loading → ready). */
-async function expectMembersReady(page: Page): Promise<void> {
-  const host = page.locator('app-members-page');
-  await expect(host).toHaveCount(1);
-  await expect(host).toHaveAttribute('data-members-phase', 'ready');
-}
 
 /**
  * The rendered mutation error, compared with the server's own `message` as one whole string: the

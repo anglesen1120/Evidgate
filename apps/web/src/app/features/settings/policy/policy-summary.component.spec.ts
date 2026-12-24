@@ -235,10 +235,29 @@ describe('PolicySummaryComponent', () => {
     const emitted = vi.fn();
     fixture.componentInstance.retry.subscribe(emitted);
     const retry = root.querySelector<HTMLButtonElement>('[data-policy-reads-retry]');
-    expect(retry?.getAttribute('aria-disabled')).toBe('true');
+    expect(retry?.disabled).toBe(true);
+    expect(retry?.getAttribute('aria-describedby')).toBe(waiting?.id);
     retry?.click();
     await fixture.whenStable();
     expect(emitted).not.toHaveBeenCalled();
+  });
+
+  it('parks the focus on the wait sentence while disabled and gives it back afterwards', async () => {
+    const { fixture, root } = await render(READY_ACTIVATION, {
+      phase: 'error',
+      value: null,
+      error: RATE_LIMITED,
+    });
+    const retry = root.querySelector<HTMLButtonElement>('[data-policy-reads-retry]');
+    retry?.focus();
+    retry?.click();
+    fixture.componentRef.setInput('waiting', true);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(root.querySelector('[data-policy-reads-waiting]'));
+
+    fixture.componentRef.setInput('waiting', false);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(retry);
   });
 
   it('keeps the focus of its own retry across a failure that repeats', async () => {

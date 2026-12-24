@@ -15,6 +15,7 @@ import {
   rotateButton,
   confirmRotation,
   chooseSecretProject,
+  consentToRotation,
 } from './secrets-page.testing';
 
 describe('Secret rotation explicit consent', () => {
@@ -119,9 +120,10 @@ describe('Secret rotation explicit consent', () => {
     async (change) => {
       const { root, fixture } = await renderSecretsPage();
       rotateButton(root).click();
-      await fixture.whenStable();
+      await consentToRotation(fixture);
       const confirm = document.querySelector<HTMLButtonElement>('[data-rotation-confirm-submit]');
       if (!confirm) throw new Error('Missing explicit confirm');
+      expect(confirm.disabled).toBe(false);
       if (change === 'narrow') wide.set(false);
       if (change === 'permission') writable.set(false);
       if (change === 'inactive') store.rows.set([{ ...base, status: 'rotated' }]);
@@ -130,6 +132,27 @@ describe('Secret rotation explicit consent', () => {
       expect(store.rotate).not.toHaveBeenCalled();
     },
   );
+
+  it('keeps Rotate disabled, with the reason beside it, until downstream CI is confirmed', async () => {
+    const { root, fixture } = await renderSecretsPage();
+    rotateButton(root).click();
+    await fixture.whenStable();
+    const confirm = document.querySelector<HTMLButtonElement>('[data-rotation-confirm-submit]');
+    if (!confirm) throw new Error('Missing explicit confirm');
+    expect(confirm.disabled).toBe(true);
+    expect(confirm.getAttribute('aria-describedby')).toBe('rotation-consent-reason');
+    expect(document.getElementById('rotation-consent-reason')?.textContent).toContain(
+      'Tick the box',
+    );
+    confirm.click();
+    await fixture.whenStable();
+    expect(store.rotate).not.toHaveBeenCalled();
+    await consentToRotation(fixture);
+    expect(confirm.disabled).toBe(false);
+    confirm.click();
+    await fixture.whenStable();
+    expect(store.rotate).toHaveBeenCalledTimes(1);
+  });
 
   it('cancels old-project consent when project selection moves', async () => {
     const { root, fixture } = await renderSecretsPage();

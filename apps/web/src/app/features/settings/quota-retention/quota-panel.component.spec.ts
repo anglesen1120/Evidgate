@@ -1,50 +1,33 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { UsageSummaryDto, UsageSummaryMetricDto, UsageSummaryProjectDto } from '@evidgate/sdk';
+import type { UsageSummaryDto, UsageSummaryProjectDto } from '@evidgate/sdk';
 
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
+import type { ApiError } from '../../../core/http/api-error';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { DataTableCellComponent } from '../../../shared/ui/data-table/data-table-cell.component';
 import { DataTableComponent } from '../../../shared/ui/data-table/data-table.component';
 import { QuotaPanelComponent } from './quota-panel.component';
-import { QuotaPanelHarness } from './quota-panel.testing';
+import { metric, project, QuotaPanelHarness } from './quota-panel.testing';
 import { QuotaStore, type QuotaLoadState } from './quota.store';
 
 provideLayoutTestStubs();
 
-function metric(changes: Partial<UsageSummaryMetricDto> = {}): UsageSummaryMetricDto {
-  return {
-    metric: 'egress_gb',
-    scope: 'tenant',
-    used: null,
-    limit: null,
-    warned_at: null,
-    blocked_at: null,
-    retry_after_seconds: null,
-    unavailable_reason: 'The egress producer is unavailable.',
-    projects: [],
-    projects_status: { blocked_count: 0, warned_count: 0 },
-    ...changes,
-  };
-}
-
-/** One project's counter under a metric; below both lines unless the test says otherwise. */
-function project(changes: Partial<UsageSummaryProjectDto> = {}): UsageSummaryProjectDto {
-  return {
-    project_id: 'project-one',
-    scope: 'project',
-    used: 1,
-    limit: 100,
-    warned_at: null,
-    blocked_at: null,
-    retry_after_seconds: null,
-    ...changes,
-  };
-}
+const REFUSED: ApiError = {
+  kind: 'rate_limited',
+  status: 429,
+  code: 'rate_limited',
+  message: 'private diagnostic',
+  details: [],
+  requestId: null,
+  retryable: true,
+  retryAfterSeconds: null,
+};
 
 describe('QuotaPanelComponent', () => {
+  const orgId = signal<string | null>('org');
   const usageSummary = signal<UsageSummaryDto | null>(null);
   const loadState = signal<QuotaLoadState>('ready');
   const load = vi.fn();
@@ -57,6 +40,7 @@ describe('QuotaPanelComponent', () => {
   const previousProjectPage = vi.fn();
   const setProjectPageSize = vi.fn();
   const retryProjectPage = vi.fn();
+  const readError = signal<ApiError | null>(null);
 
   beforeEach(() => {
     usageSummary.set({
@@ -70,6 +54,7 @@ describe('QuotaPanelComponent', () => {
     projectPageSize.set(20);
     projectPaging.set(false);
     projectPagingError.set(false);
+    readError.set(null);
     vi.clearAllMocks();
     TestBed.configureTestingModule({
       imports: [QuotaPanelComponent],
@@ -78,6 +63,7 @@ describe('QuotaPanelComponent', () => {
         {
           provide: QuotaStore,
           useValue: {
+            orgId,
             usageSummary,
             loadState,
             load,
@@ -91,6 +77,7 @@ describe('QuotaPanelComponent', () => {
             previousProjectPage,
             setProjectPageSize,
             retryProjectPage,
+            readError,
           },
         },
       ],
@@ -133,7 +120,7 @@ describe('QuotaPanelComponent', () => {
     expect(row).toBeDefined();
     expect(await row?.text()).toContain('Unavailable');
     expect(await row?.text()).not.toContain('0');
-    expect(root.querySelector('[data-quota-meter]')).toBeNull();
+    expect(root.querySelector('meter')).toBeNull();
     expect(root.querySelector('[data-quota-reason]')?.textContent?.trim()).toBe(
       'Not measured yet.',
     );
@@ -179,7 +166,8 @@ describe('QuotaPanelComponent', () => {
     const { root } = await render();
     expect(root.querySelector('[data-quota-used]')?.textContent?.trim()).toBe('0');
     expect(root.querySelector('[data-quota-limit]')?.textContent?.trim()).toBe('100');
-    expect(root.querySelector<HTMLElement>('[data-quota-meter] > div')?.style.width).toBe('0%');
+    const meter = root.querySelector('meter');
+    expect([meter?.value, meter?.max]).toEqual([0, 100]);
     expect(load).toHaveBeenCalledOnce();
     expect(root.querySelector('[data-quota-reason]')).toBeNull();
   });
@@ -201,7 +189,9 @@ describe('QuotaPanelComponent', () => {
     });
     const { root } = await render();
     expect(root.textContent).toContain(severity === 'blocked' ? 'Limit reached' : 'Near limit');
-    expect(root.querySelector<HTMLElement>('[data-quota-meter] > div')?.style.width).toBe('80%');
+    const meter = root.querySelector('meter');
+    expect([meter?.value, meter?.max]).toEqual([80, 100]);
+    expect(meter?.getAttribute('aria-label')).toBe('Egress (GB)');
     expect(root.querySelector('time')?.textContent).toContain('UTC');
     expect(root.querySelector('time')?.getAttribute('datetime')).toBe('2026-11-01T00:00:00Z');
   });
@@ -254,7 +244,7 @@ describe('QuotaPanelComponent', () => {
     expect(await actions[1]?.getAttribute('aria-label')).not.toContain('project-one');
   });
 
-  it('distinguishes the organization counter from its project breakdown in heading navigation', async () => {
+  it('distinguishes the organization counter from its project breakdown by name', async () => {
     usageSummary.set({
       period: '2026-11',
       project: null,
@@ -262,7 +252,7 @@ describe('QuotaPanelComponent', () => {
       next_cursor: null,
     });
     const { harness } = await render();
-    expect(await (await harness.metricHeading()).text()).toBe('Results');
+    expect(await (await harness.metricTerm()).text()).toBe('Results');
     expect(await (await harness.projectHeading()).text()).toBe('Results by project');
   });
 
@@ -346,23 +336,34 @@ describe('QuotaPanelComponent', () => {
     expect(setProjectPageSize).not.toHaveBeenCalled();
   });
 
-  it('derives the metric ids from the row index rather than the served metric key', async () => {
-    usageSummary.set({
-      period: '2026-11',
-      project: null,
-      metrics: [
-        metric({ metric: 'results', unavailable_reason: null }),
-        metric({ metric: 'egress_gb', unavailable_reason: null }),
-      ],
-      next_cursor: null,
-    });
+  it('shows why the summary could not be read, with the request id and the wait', async () => {
+    loadState.set('unavailable');
+    usageSummary.set(null);
+    readError.set({ ...REFUSED, requestId: 'req-usage-1', retryAfterSeconds: 30 });
     const { root } = await render();
-    const sections = root.querySelectorAll('[data-quota-metric]');
-    expect(sections[0]?.querySelector('h3')?.id).toBe('quota-metric-0');
-    expect(sections[1]?.querySelector('h3')?.id).toBe('quota-metric-1');
-    expect(sections[0]?.getAttribute('aria-labelledby')).toBe('quota-metric-0');
-    expect(sections[1]?.getAttribute('aria-labelledby')).toBe('quota-metric-1');
+    const note = root.querySelector('[data-quota-unavailable]');
+    expect(note?.querySelector('[data-request-id]')?.textContent).toContain('req-usage-1');
+    expect(note?.querySelector('[data-error-retry-after]')?.textContent).toContain('30');
+    expect(note?.textContent).not.toContain('private diagnostic');
   });
+
+  it('reloads from the header once, and not while a read is in flight', async () => {
+    const { harness, fixture } = await render();
+    await (await harness.refresh()).click();
+    expect(reload).toHaveBeenCalledOnce();
+    projectPaging.set(true);
+    await fixture.whenStable();
+    const refresh = await harness.refresh();
+    expect(await refresh.getAttribute('aria-disabled')).toBe('true');
+    await refresh.click();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('draws no pager when there is no project table to page', async () => {
+    const { harness } = await render();
+    expect(await harness.pagers()).toHaveLength(0);
+  });
+
   it('keeps exact fractions, large counters and measurement labels without compact notation', async () => {
     usageSummary.set({
       period: '2026-11',

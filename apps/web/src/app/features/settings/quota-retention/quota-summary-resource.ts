@@ -2,6 +2,7 @@ import { computed, linkedSignal, resource, type Signal, type WritableSignal } fr
 import type { UsageSummaryDto } from '@evidgate/sdk';
 
 import { QuotaDataService } from '../../../core/data/quota-data.service';
+import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 
 type ReadOutcome = { readonly value: UsageSummaryDto | null } | { readonly error: unknown };
 interface ProjectPagingState {
@@ -14,6 +15,8 @@ interface ServedPage {
   readonly request: ProjectPagingState;
   readonly value: UsageSummaryDto | null;
   readonly failed: boolean;
+  /** What the last read was refused with, when it said so. */
+  readonly error: ApiError | null;
 }
 interface ReadResult {
   readonly request: ProjectPagingState;
@@ -53,11 +56,12 @@ function retainPage(source: PageSource, old: ServedPage | null | undefined): Ser
   if (source.result?.request !== current) return current.navigation ? retained : null;
   const outcome = source.result.outcome;
   if ('error' in outcome) {
+    const error = isApiRequestError(outcome.error) ? outcome.error.error : null;
     return current.navigation && retained
-      ? { ...retained, failed: true }
-      : { request: current, value: null, failed: true };
+      ? { ...retained, failed: true, error }
+      : { request: current, value: null, failed: true, error };
   }
-  return { request: current, value: outcome.value, failed: false };
+  return { request: current, value: outcome.value, failed: false, error: null };
 }
 
 function pageActions(
@@ -134,6 +138,7 @@ export function quotaSummaryRead(options: QuotaSummaryReadOptions) {
   const pageSize = computed(() => served()?.request.limit ?? request()?.limit ?? 20);
   const pagingError = computed(() => served()?.failed === true && summary() !== null);
   const hasNext = computed(() => summary()?.next_cursor != null);
+  const readError = computed(() => served()?.error ?? null);
   function reload(): void {
     if (!started()) {
       start();
@@ -153,6 +158,7 @@ export function quotaSummaryRead(options: QuotaSummaryReadOptions) {
     pageSize,
     pagingError,
     hasNext,
+    readError,
     ...pageActions(request, served, paging, scope),
     retry: () => {
       if (pagingError()) response.reload();
