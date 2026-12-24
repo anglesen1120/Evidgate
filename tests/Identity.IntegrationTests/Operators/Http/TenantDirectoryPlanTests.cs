@@ -101,7 +101,8 @@ public sealed class TenantDirectoryPlanTests(DatabaseFixture fixture)
             }
         }
 
-        ids.Count.ShouldBe(200);
+        // The definer hands out one row past the page when a further page exists.
+        ids.Count.ShouldBe(201);
         ids[0].ShouldBeGreaterThan(after);
         lock (notices)
         {
