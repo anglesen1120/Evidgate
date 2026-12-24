@@ -61,6 +61,7 @@ internal sealed class GetReleaseQueryHandler(
             row.Version,
             [.. components.Select(component => new ReleaseComponentDetail(
                 component.ComponentKey,
+                component.Label,
                 component.Digest,
                 component.EnvironmentRevisionId))],
             bindings));
@@ -89,8 +90,10 @@ internal sealed class GetReleaseQueryHandler(
     {
         public string ComponentKey { get; set; } = string.Empty;
 
-        public string Digest { get; set; } = string.Empty;
+        public string? Label { get; set; }
 
-        public Guid EnvironmentRevisionId { get; set; }
+        public string? Digest { get; set; }
+
+        public Guid? EnvironmentRevisionId { get; set; }
     }
 }

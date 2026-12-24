@@ -119,7 +119,8 @@ public sealed class ManualRunReadTests : IClassFixture<TenancyHostPool>
         Refused(await world.GetRunAsync(runId, "?limit=201"), "/limit", "out_of_range");
         Refused(await world.GetRunAsync(runId, "?limit=0"), "/limit", "out_of_range");
 
-        await world.ExecuteAsync($"update public.manual_run set state = 'closed', closed_at = now() where id = '{runId:D}'");
+        var receipt = await world.CloseRunAsync(runId);
+        receipt.Status.ShouldBe(HttpStatusCode.OK, receipt.ErrorMessage);
         var closed = await world.GetRunAsync(runId);
         closed.Status.ShouldBe(HttpStatusCode.OK, closed.ErrorMessage);
         closed.Body.GetProperty("state").GetString().ShouldBe("closed");

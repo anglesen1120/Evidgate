@@ -134,8 +134,7 @@ public sealed partial class ManualRunSchemaTests
             values (gen_random_uuid(), '{world.Org:D}', '{world.Project:D}', 'label nfd', '{decomposedLabel}')
             """))!.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
 
-        (await ProbeAsync($"update public.manual_run set state = 'closed', closed_at = now() where id = '{runId:D}'"))
-            .ShouldBeNull();
+        (await ProbeAsync(CloseWithRevisionSql(runId))).ShouldBeNull();
 
         (await AppRefusalAsync(world, $"delete from public.manual_run_case where id = '{runCase1:D}'"))
             .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
@@ -147,7 +146,7 @@ public sealed partial class ManualRunSchemaTests
         (await AppRefusalAsync(world, $"update public.manual_run set release_id = '{world.ActiveRelease:D}' where id = '{runId:D}'"))
             .ShouldBe(PostgresErrorCodes.CheckViolation);
         (await AppRefusalAsync(world, $"update public.manual_run set state = 'open', closed_at = null where id = '{runId:D}'"))
-            .ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+            .ShouldBe(PostgresErrorCodes.CheckViolation);
         (await AppRefusalAsync(world, $"""
             insert into public.manual_result
                 (id, org_id, project_id, manual_run_id, manual_run_case_id, seq, status, executed_by)
@@ -165,6 +164,6 @@ public sealed partial class ManualRunSchemaTests
 
         TestContext.Current.TestOutputHelper?.WriteLine(
             "schema 0172: immutable name/label/env/delete=23514; duplicate pin=23505 manual_run_case_case_key; wrong version=23503; " +
-            "sibling release/env=23503; status/note/label checks=23514; app role delete case/insert state/reopen=42501; closed update release/app result/superuser result=23514");
+            "sibling release/env=23503; status/note/label checks=23514; app role delete case/insert state=42501; reopen/closed update release/app result/superuser result=23514");
     }
 }

@@ -291,7 +291,7 @@ internal sealed class BindReleaseRunHandler(
     {
         public string ComponentKey { get; set; } = string.Empty;
 
-        public string Digest { get; set; } = string.Empty;
+        public string? Digest { get; set; }
     }
 
     /// <summary>One stored binding with the digest its component declares.</summary>

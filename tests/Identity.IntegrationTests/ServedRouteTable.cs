@@ -1311,6 +1311,8 @@ internal static class RouteRequests
             new(HttpMethod.Post, $"/v1/manual-runs/{Guid.CreateVersion7()}/release",
                 new JsonObject { ["release_id"] = Guid.CreateVersion7().ToString() },
                 IdempotencyKey: Key()));
+        Add("POST", "/v1/manual-runs/{r}/close", _ =>
+            new(HttpMethod.Post, $"/v1/manual-runs/{Guid.CreateVersion7()}/close", IdempotencyKey: Key()));
 
         // The tracker connection routes.
         Add("POST", "/v1/projects/{p}/tracker-connections/{provider}/authorize", ctx =>

@@ -23,6 +23,9 @@
     <ProjectReference Include="..\Evidgate.Modules.Catalog.Contracts\Evidgate.Modules.Catalog.Contracts.csproj" />
     <!-- The frozen revision and the attempt statuses its freeze stamp admits: Evidence owns those tables. -->
     <ProjectReference Include="..\Evidgate.Modules.Evidence.Contracts\Evidgate.Modules.Evidence.Contracts.csproj" />
+    <!-- The manual-run closed event this module consumes: its task type constant and payload (declared by the module
+         that writes the outbox row, so the two sides cannot drift). -->
+    <ProjectReference Include="..\Evidgate.Modules.Authoring.Contracts\Evidgate.Modules.Authoring.Contracts.csproj" />
     <!-- The pure evaluator: no framework dependency, so the verdict is computed without a database. -->
     <ProjectReference Include="..\..\Evidgate.Evaluation\Evidgate.Evaluation.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\SharedKernel\Evidgate.BuildingBlocks.SharedKernel.csproj" />

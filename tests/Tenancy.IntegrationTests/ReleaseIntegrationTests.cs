@@ -7,6 +7,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -29,8 +30,12 @@ public sealed partial class ReleaseIntegrationTests : IClassFixture<TenancyHostP
     /// <summary>A well-formed content address of the requested fill character.</summary>
     private static string Digest(char fill) => "sha256:" + new string(fill, 64);
 
-    /// <summary>One <c>components[]</c> member of the create body.</summary>
-    private sealed record Component(string component_key, string digest, Guid environment_revision_id);
+    /// <summary>One <c>components[]</c> member of the create body; null members are omitted so old bodies stay exact.</summary>
+    private sealed record Component(
+        string component_key,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? digest = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? environment_revision_id = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? label = null);
 
     /// <summary>The create body: a name, the components and an optional state (the default is the server's draft).</summary>
     private static string Body(string name, IReadOnlyList<Component> components, string? state = null)

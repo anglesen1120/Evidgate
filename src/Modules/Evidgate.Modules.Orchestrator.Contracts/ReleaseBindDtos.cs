@@ -21,9 +21,9 @@ public sealed record ReleaseBindMismatch(string ComponentKey, string Reason);
 /// </summary>
 /// <param name="ComponentKey">The release component the run did not match.</param>
 /// <param name="Reason"><c>digest_mismatch</c> (the run recorded another digest for the key) or <c>component_missing</c> (the run recorded nothing usable for it).</param>
-/// <param name="ExpectedDigest">The digest the release requires.</param>
+/// <param name="ExpectedDigest">The digest the release requires, or null for a component that names only a label.</param>
 /// <param name="ActualDigest">The digest the run recorded, or null when it recorded none.</param>
-public sealed record ReleaseMismatch(string ComponentKey, string Reason, string ExpectedDigest, string? ActualDigest);
+public sealed record ReleaseMismatch(string ComponentKey, string Reason, string? ExpectedDigest, string? ActualDigest);
 
 /// <summary>
 /// The <c>201</c> answer of <c>POST /v1/releases/{id}/runs</c>: the components bound for the pair after this call — a
@@ -32,7 +32,7 @@ public sealed record ReleaseMismatch(string ComponentKey, string Reason, string 
 /// <param name="ReleaseId">The release from the route.</param>
 /// <param name="RunId">The run the body named.</param>
 /// <param name="Bound">Every component currently bound for the pair, ordered by component key.</param>
-/// <param name="Mismatched">Every release component the run does not match, ordered by component key: key and reason only.</param>
+/// <param name="Mismatched">Every release component the run does not match, ordered by component key: key and reason only. A component that names only a label never matches, and is reported as <c>component_missing</c>.</param>
 public sealed record ReleaseBindResult(
     Guid ReleaseId,
     Guid RunId,

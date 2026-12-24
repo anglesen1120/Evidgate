@@ -65,9 +65,10 @@ internal sealed class ReleaseBindingReader(ITenantDb db, ITenantScopeAccessor sc
         using var document = JsonDocument.Parse(releaseComponents);
         foreach (var element in document.RootElement.EnumerateArray())
         {
+            // The aggregate document always carries the member; a label-only component writes it as JSON null.
             components.Add(new ReleaseComponentDigest(
                 element.GetProperty("component_key").GetString()!,
-                element.GetProperty("digest").GetString()!));
+                element.GetProperty("digest").GetString()));
         }
 
         return components;

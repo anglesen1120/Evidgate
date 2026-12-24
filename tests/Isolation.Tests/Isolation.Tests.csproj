@@ -47,6 +47,10 @@
     <Compile Include="..\Shared\ContainerStartReaper.cs" Link="ContainerStartReaper.cs" />
     <Compile Include="..\Shared\ContractSchemaWarmup.cs" Link="ContractSchemaWarmup.cs" />
     <Compile Include="..\Shared\TemplateDatabase.cs" Link="TemplateDatabase.cs" />
+    <!-- The generated script register probes must name the server's content-derived id: the production rule is
+         internal to Authoring, so it is linked rather than copied. -->
+    <Compile Include="..\..\src\Modules\Evidgate.Modules.Authoring\Domain\GeneratedScriptIdentity.cs"
+             Link="GeneratedScriptIdentity.cs" />
     <!-- 01.6.1-T2: the shared harness is linked source, exactly as
          tests/Foundation.IntegrationTests adopts it (tests/README.md). -->
     <Compile Include="..\Shared\DatabaseFixture.cs" Link="Shared/DatabaseFixture.cs" />

@@ -3117,6 +3117,7 @@
 <trans-unit id="runs.detail.release.active" datatype="html"><source>Active</source><target>Đang hoạt động</target></trans-unit>
 <trans-unit id="runs.detail.release.components" datatype="html"><source>Release components</source><target>Thành phần bản phát hành</target></trans-unit>
 <trans-unit id="runs.detail.release.component" datatype="html"><source>Component</source><target>Thành phần</target></trans-unit>
+      <trans-unit id="runs.detail.release.label" datatype="html"><source>Build label</source><target>Nhãn bản dựng</target></trans-unit>
 <trans-unit id="runs.detail.release.digest" datatype="html"><source>Digest</source><target>Mã băm</target></trans-unit>
 <trans-unit id="runs.detail.release.environment" datatype="html"><source>Environment revision</source><target>Phiên bản môi trường</target></trans-unit>
 <trans-unit id="runs.detail.release.bound" datatype="html"><source>Bound</source><target>Đã gắn</target></trans-unit>

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Evidgate.Modules.Orchestrator.Contracts;
 
 /// <summary>The 201 body of <c>POST /v1/projects/{p}/releases</c>: the id of the declared release.</summary>
@@ -29,9 +31,16 @@ public sealed record ReleaseDetail(
     IReadOnlyList<ReleaseBoundRun> BoundRuns);
 
 /// <summary>
-/// One component of a release: the key, the digest it was built at and the environment revision it was built for.
+/// One component of a release: the key, and the free build label, the digest it was built at and the environment
+/// revision it was built for. Each of the three is left out of the body when the component has none, so a release
+/// declared before labels existed reads back byte for byte as it always did.
 /// </summary>
 /// <param name="ComponentKey">The component's key inside its release.</param>
+/// <param name="Label">The free build label the declaration named, if any. Never matched against a run.</param>
 /// <param name="Digest">The build digest, <c>sha256:</c> + 64 lower-case hex. A build identifier, never a secret.</param>
 /// <param name="EnvironmentRevisionId">The environment revision the digest was built for.</param>
-public sealed record ReleaseComponentDetail(string ComponentKey, string Digest, Guid EnvironmentRevisionId);
+public sealed record ReleaseComponentDetail(
+    string ComponentKey,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Label,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Digest,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? EnvironmentRevisionId);

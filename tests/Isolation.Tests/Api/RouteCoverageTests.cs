@@ -259,6 +259,7 @@ public sealed class RouteCoverageTests
         ("GET", "/v1/manual-runs/{r}", "authoring:read"),
         ("POST", "/v1/manual-runs/{r}/results", "manual_run:write"),
         ("POST", "/v1/manual-runs/{r}/release", "manual_run:write"),
+        ("POST", "/v1/manual-runs/{r}/close", "manual_run:write"),
     ];
 
     /// <summary>
