@@ -1281,6 +1281,9 @@ public static partial class IsolationRouteCases
         // The report history, one report and one job outcome of the test-case reports.
         .. ReportCases(),
 
+        // The CI catalog push route.
+        .. CaseRegistrationCases(),
+
         // The manual run create, list, detail, result and release-bind routes.
         .. ManualRunCases(),
 

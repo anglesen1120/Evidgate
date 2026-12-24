@@ -46,6 +46,10 @@ internal static class CatalogModule
         services.TryAddScoped<ICaseImportMatcher, CaseImportMatcher>();
         services.TryAddScoped<ITestRevisionStore, TestRevisionStore>();
         services.TryAddSingleton<SuiteRevisionPlanner>();
+        services.TryAddScoped<SuiteWriter>();
+        services.TryAddSingleton<SuiteManifestReader>();
+        services.TryAddScoped<SuiteRegistrar>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<RegisterCasesCommand>, RegisterCasesCommandValidator>());
         services.TryAddScoped<ICatalogContracts, CatalogContracts>();
         services.TryAddScoped<IIncidentRevisionFrameworks, IncidentRevisionFrameworks>();
 
