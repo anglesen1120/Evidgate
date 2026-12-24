@@ -164,7 +164,8 @@ public sealed partial class ReleaseIntegrationTests
         await AssertNothingSurvivedAsync(world, key);
         (await _fixture.ScalarAsync<long>(
             world.Database,
-            $"select count(*) from public.outbox where org_id = '{world.Org:D}'"))
+            $"select count(*) from public.outbox where org_id = '{world.Org:D}' "
+            + $"and task_type <> '{Evidgate.Modules.Orchestrator.Contracts.ReleaseActivatedContract.OutboxTaskType}'"))
             .ShouldBe(0, "both events were inserted before the flush failed, so the rollback must remove them");
     }
 }

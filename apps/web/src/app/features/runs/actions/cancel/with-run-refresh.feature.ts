@@ -3,7 +3,7 @@ import type { RunStateDto } from '@evidgate/sdk';
 import { patchState, signalStoreFeature, type, withMethods } from '@ngrx/signals';
 import { RunsDataService } from '../../../../core/data/runs-data.service';
 import { isApiRequestError, type ApiError } from '../../../../core/http/api-error';
-import { refusesAccess } from '../../detail/decision/decision-refusal';
+import { refusesAccess } from '../../../../shared/run/decision-refusal';
 import { manifestFromRun, type ManifestSummary } from '../../detail/manifest-summary';
 import type { RunDetailStatus } from '../../detail/run-detail.store';
 import { isTerminalRun } from './cancel-run-state';

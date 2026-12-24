@@ -27,7 +27,7 @@ describe('OnboardingProgressService (09.2.1-T1.2)', () => {
     expect(progress.sampleRun).toBeNull();
     expect(data.projectReadIds).toEqual(['p-1']);
     expect(data.projectCalls).toEqual([]);
-    expect(data.runQueries).toEqual([{ limit: 1 }]);
+    expect(data.runQueries).toEqual([{ limit: 50 }]);
   });
 
   it('reads runs and activation together, before either answers', async () => {

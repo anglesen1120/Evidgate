@@ -1,0 +1,224 @@
+<div
+  #root
+  tabindex="-1"
+  class="grid min-w-0 gap-(--eg-space-5) text-(length:--eg-text-sm) focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset) [&_p]:m-0"
+  data-testid="onboarding-sample-run"
+  (focusin)="rememberFocus($event)"
+>
+  <p class="sr-only" role="status" data-testid="onboarding-sample-announcement">
+    {{ announcement() }}
+  </p>
+
+  @if (store.phase() === 'loading') {
+    <app-loading-pattern [label]="copy.loading" [announceProgress]="false" />
+  } @else if (store.phase() === 'failed') {
+    @switch (loadPattern()) {
+      @case ('forbidden') {
+        <app-forbidden-pattern />
+      }
+      @case ('not_found') {
+        <app-not-found-pattern />
+      }
+      @default {
+        <app-error-pattern
+          [error]="store.loadError()"
+          [headingLevel]="3"
+          [retryDisabled]="store.waiting()"
+          (retry)="store.checkNow()"
+        />
+      }
+    }
+  } @else {
+    <section
+      hlmCard
+      class="min-w-0 gap-(--eg-space-4) p-(--eg-space-5) shadow-none data-[stage=incomplete]:border-(--eg-warning-fg) data-[stage=incomplete]:bg-(--eg-warning-bg)"
+      aria-labelledby="onboarding-sample-title"
+      [attr.data-stage]="stage()"
+      data-testid="onboarding-sample-status"
+    >
+      <div class="flex min-w-0 flex-wrap items-center justify-between gap-(--eg-space-3)">
+        <h3
+          hlmCardTitle
+          [size]="subsectionSize"
+          id="onboarding-sample-title"
+          class="m-0 min-w-0 wrap-anywhere"
+        >
+          {{ title() }}
+        </h3>
+        @if (store.run(); as run) {
+          <app-run-state-pill [state]="run.state" />
+        }
+      </div>
+      <p class="max-w-prose" data-testid="onboarding-sample-message">{{ message() }}</p>
+      @if (store.canceled()) {
+        <div
+          hlmAlert
+          role="note"
+          class="grid min-w-0 justify-items-start gap-(--eg-space-2) border-(--eg-warning-fg) bg-(--eg-warning-bg) text-(--eg-text)"
+          data-testid="onboarding-sample-canceled"
+        >
+          <p class="font-semibold">{{ copy.canceledTitle }}</p>
+          <p class="max-w-prose">{{ copy.canceledNote }}</p>
+          @if (runsLink(); as link) {
+            <a
+              hlmBtn
+              [variant]="'outline'"
+              class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              [routerLink]="link"
+              data-testid="onboarding-sample-open-runs"
+              >{{ copy.openRuns }}</a
+            >
+          }
+        </div>
+      }
+      @if (store.run(); as run) {
+        <div class="grid min-w-0 gap-(--eg-space-1)">
+          <span class="text-xs text-muted-foreground">{{ copy.runId }}</span>
+          <span class="flex min-w-0 items-center gap-(--eg-space-2)">
+            <bdi class="min-w-0 font-mono wrap-anywhere" data-testid="onboarding-sample-run-id">{{
+              run.run_id
+            }}</bdi>
+            <app-copy-value-button [value]="run.run_id" [label]="copy.runId" [iconOnly]="true" />
+          </span>
+        </div>
+        @if (frozenRevision(); as frozen) {
+          <div class="grid min-w-0 gap-(--eg-space-1)">
+            <span class="text-xs text-muted-foreground">{{ copy.evidenceRevision }}</span>
+            <span class="wrap-anywhere" data-testid="onboarding-sample-revision">{{ frozen }}</span>
+          </div>
+        }
+        @if (runLink(); as link) {
+          <div class="flex flex-wrap gap-(--eg-space-3)">
+            <a
+              hlmBtn
+              [variant]="'outline'"
+              class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              [routerLink]="link"
+              data-testid="onboarding-sample-open-run"
+              >{{ copy.openRun }}</a
+            >
+          </div>
+        }
+      }
+      @if (store.pollError(); as error) {
+        <div
+          hlmAlert
+          role="note"
+          class="grid min-w-0 gap-(--eg-space-1) border-(--eg-danger-fg) bg-(--eg-danger-bg) text-(--eg-text)"
+          data-testid="onboarding-sample-poll-error"
+        >
+          <p>{{ copy.pollFailed }}</p>
+          @if (error.requestId) {
+            <p class="text-xs">
+              {{ copy.requestId }}: <bdi class="font-mono wrap-anywhere">{{ error.requestId }}</bdi>
+            </p>
+          }
+        </div>
+      }
+      @if (!store.terminal() && !store.stopped() && !checking()) {
+        <p class="text-xs text-muted-foreground" data-testid="onboarding-sample-checking">
+          {{ copy.checking }}
+        </p>
+      } @else if (store.stopped() || decisionPending() || checking()) {
+        <div
+          class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)"
+          data-testid="onboarding-sample-stopped"
+        >
+          <p class="min-w-0 flex-1 text-muted-foreground">{{ checkNote() }}</p>
+          <button
+            type="button"
+            hlmBtn
+            [variant]="'outline'"
+            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+            [attr.aria-disabled]="store.waiting() || checking()"
+            [attr.aria-busy]="checking()"
+            (click)="store.checkNow()"
+            data-testid="onboarding-sample-check"
+          >
+            {{ checking() ? copy.checkingNow : copy.checkNow }}
+          </button>
+        </div>
+      }
+    </section>
+
+    @if (stage() === 'waiting') {
+      <section
+        hlmCard
+        class="min-w-0 gap-(--eg-space-4) p-(--eg-space-5) shadow-none"
+        aria-labelledby="onboarding-sample-commands-title"
+        data-testid="onboarding-sample-commands"
+      >
+        <header class="grid min-w-0 gap-(--eg-space-2) border-b border-border pb-(--eg-space-4)">
+          <h3
+            hlmCardTitle
+            [size]="subsectionSize"
+            id="onboarding-sample-commands-title"
+            class="m-0"
+          >
+            {{ copy.commandsTitle }}
+          </h3>
+          <p class="text-muted-foreground" id="onboarding-sample-commands-hint">
+            {{ copy.commandsHint }}
+          </p>
+        </header>
+        <div class="grid min-w-0 gap-(--eg-space-2)" data-testid="onboarding-sample-requirements">
+          <h4 class="m-0 text-sm font-semibold">{{ copy.needsTitle }}</h4>
+          <ul class="m-0 grid min-w-0 list-disc gap-(--eg-space-2) ps-(--eg-space-5) wrap-anywhere">
+            <li>{{ copy.needsRuntime }}</li>
+            <li>{{ copy.needsInstall }}</li>
+            <li>{{ copy.needsCaseIds }}</li>
+            <li>{{ copy.needsToken }}</li>
+            <li>{{ needsRevisions }}</li>
+          </ul>
+        </div>
+        <app-command-snippet
+          [testId]="'onboarding-sample'"
+          [snippet]="commands()"
+          [copyLabel]="copy.commandsCopy"
+          [copiedMessage]="copy.commandsCopied"
+          [failedMessage]="copy.commandsFailed"
+          [labelledBy]="'onboarding-sample-commands-title'"
+          [describedBy]="'onboarding-sample-commands-hint'"
+        />
+      </section>
+    }
+
+    @if (store.run(); as run) {
+      <app-run-timeline
+        [state]="run.state"
+        [stateHistory]="run.state_history"
+        [afterCancelEvents]="run.after_cancel_events"
+      />
+      @if (store.hasResults()) {
+        <app-decision-view
+          [decision]="store.decision()"
+          [updating]="store.decisionUpdating()"
+          [shadowIgnored]="store.shadowIgnored()"
+          [error]="store.decisionError()"
+          [retryEligible]="!store.waiting()"
+          (retry)="store.retryResults()"
+        />
+        <app-attempts-table
+          [attempts]="store.attempts()"
+          [status]="store.attemptsStatus()"
+          [error]="store.attemptsError()"
+          [paging]="false"
+          (inspect)="inspect($event)"
+          (retry)="store.retryResults()"
+        />
+        @if (store.moreAttempts()) {
+          <p class="text-muted-foreground" data-testid="onboarding-sample-more-attempts">
+            {{ runLink() ? copy.moreAttempts : copy.moreAttemptsOnly }}
+            @if (runLink(); as link) {
+              <a
+                class="inline-flex min-h-(--eg-control-touch) items-center text-primary underline"
+                [routerLink]="link"
+                >{{ copy.openRun }}</a
+              >
+            }
+          </p>
+        }
+      }
+    }
+  }
+</div>

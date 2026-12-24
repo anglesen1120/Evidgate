@@ -27,12 +27,13 @@
 
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import type { PolicyActivationStateDto, ProjectDto } from '@evidgate/sdk';
+import type { PolicyActivationStateDto, ProjectDto, RunStateDto } from '@evidgate/sdk';
 
 import { isApiRequestError } from '../../core/http/api-error';
 import { SessionStore } from '../../core/session/session.store';
 import {
   OnboardingProgressService,
+  withSampleRun,
   type OnboardingProgress,
 } from './data/onboarding-progress.service';
 import {
@@ -198,6 +199,18 @@ export const OnboardingStore = signalStore(
             currentStep: deriveCurrentStep(done),
           },
         });
+      },
+
+      /** The sample step's run as just read; it updates done marks, never the viewed step. */
+      recordSampleRun(orgId: string, projectId: string, run: RunStateDto | null): void {
+        const progress = store.progress();
+        if (
+          store.status() !== 'ready' ||
+          progress?.project?.org_id !== orgId ||
+          progress.project.id !== projectId
+        )
+          return;
+        patchState(store, { progress: withSampleRun(progress, run) });
       },
 
       /**

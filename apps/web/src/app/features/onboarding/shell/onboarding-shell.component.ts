@@ -40,6 +40,7 @@ import {
 } from '../../../shared/ui/states';
 import { REQUIRED_STEPS, canSelectStep, type StepNumber } from '../data/step-derivation';
 import { OnboardingStore } from '../onboarding.store';
+import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingRecordDialogComponent } from '../onboarding-record-view.component';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { ConnectCiPage } from '../steps/connect-ci.page';
@@ -74,6 +75,7 @@ import { revealViewedStep } from './viewed-step-scroll';
     EvidencePanelComponent,
     OnboardingRecordDialogComponent,
     StepPendingComponent,
+    OnboardingSampleRunComponent,
     ErrorPatternComponent,
     ForbiddenPatternComponent,
     LoadingPatternComponent,

@@ -6,7 +6,7 @@ import type { ListRunsData, RunPage } from '@evidgate/sdk';
 
 import { RunsDataService } from '../../../core/data/runs-data.service';
 import { newUuid } from '../../../core/http/random-id';
-import { readDecisionBody, type ReceivedDecision } from './decision-reader';
+import { readDecisionBody, type ReceivedDecision } from '../../../shared/run/decision-reader';
 import type { CreatedRun, CreateRunInput } from './run-actions.types';
 
 /** One request of the run list, including its server-side filters. */

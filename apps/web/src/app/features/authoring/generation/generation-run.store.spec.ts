@@ -3,7 +3,8 @@ import type { GenerationDetailDto } from '@evidgate/sdk';
 
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
 import { ApiRequestError, type ApiError } from '../../../core/http/api-error';
-import { GenerationRunStore, RUN_FAST_POLL_MS, RUN_STILL_AFTER_MS } from './generation-run.store';
+import { POLL_FAST_MS, POLL_STOP_AFTER_MS } from '../../../shared/time/poll-cadence';
+import { GenerationRunStore } from './generation-run.store';
 import { outputRef } from './generation-stages.testing';
 import { deferred } from './generation.testing';
 
@@ -108,7 +109,7 @@ describe('GenerationRunStore', () => {
       etag: '"3"',
       retryAfterSeconds: null,
     });
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS);
     expect(read).toHaveBeenCalledTimes(2);
     const runningAnnouncement = store.announcement();
     expect(runningAnnouncement).toContain('running');
@@ -119,13 +120,13 @@ describe('GenerationRunStore', () => {
       etag: '"4"',
       retryAfterSeconds: null,
     });
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS);
     expect(store.announcement()).toBe(runningAnnouncement);
 
     read.mockRejectedValueOnce(
       apiFailure({ kind: 'rate_limited', status: 429, code: 'rate_limited', retryAfterSeconds: 5 }),
     );
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS);
     expect(store.waiting()).toBe(true);
     expect(store.error()?.kind).toBe('rate_limited');
     const callsAfterLimit = read.mock.calls.length;
@@ -152,7 +153,7 @@ describe('GenerationRunStore', () => {
     const before = store.announcement();
 
     setHidden(true);
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS * 5);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS * 5);
     expect(read).toHaveBeenCalledTimes(1);
 
     read.mockResolvedValueOnce({
@@ -172,7 +173,7 @@ describe('GenerationRunStore', () => {
       etag: '"4"',
       retryAfterSeconds: null,
     });
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS);
     expect(store.announcement()).toBe(afterReturn);
   });
 
@@ -184,10 +185,10 @@ describe('GenerationRunStore', () => {
     });
     store.watch('project-1', 'g1');
     await flush();
-    await vi.advanceTimersByTimeAsync(RUN_STILL_AFTER_MS + 60_000);
+    await vi.advanceTimersByTimeAsync(POLL_STOP_AFTER_MS + 60_000);
     expect(store.stillRunning()).toBe(true);
     const stoppedCalls = read.mock.calls.length;
-    await vi.advanceTimersByTimeAsync(RUN_STILL_AFTER_MS);
+    await vi.advanceTimersByTimeAsync(POLL_STOP_AFTER_MS);
     expect(read).toHaveBeenCalledTimes(stoppedCalls);
 
     await store.refresh();
@@ -199,7 +200,7 @@ describe('GenerationRunStore', () => {
     store.watch('project-1', 'g1');
     await flush();
     store.stop();
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS * 5);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS * 5);
     expect(read).toHaveBeenCalledTimes(1);
 
     read.mockRejectedValueOnce(
@@ -209,7 +210,7 @@ describe('GenerationRunStore', () => {
     await flush();
     expect(store.error()?.kind).toBe('forbidden');
     expect(store.detail()).toBeNull();
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS * 5);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS * 5);
     expect(read).toHaveBeenCalledTimes(2);
   });
 
@@ -235,7 +236,7 @@ describe('GenerationRunStore', () => {
     expect(await first).toEqual({ state: 'canceled', changed: true });
     expect(store.detail()?.state).toBe('canceled');
     expect(store.canCancel()).toBe(false);
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS * 5);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS * 5);
     expect(read).toHaveBeenCalledTimes(1);
   });
 
@@ -264,7 +265,7 @@ describe('GenerationRunStore', () => {
       etag: '"3"',
       retryAfterSeconds: null,
     });
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS);
     expect(store.detail()?.state).toBe('succeeded');
     expect(store.detail()?.output_refs).toEqual(output_refs);
     expect(store.error()).toBeNull();
@@ -282,7 +283,7 @@ describe('GenerationRunStore', () => {
     await store.cancel();
     expect(store.cancelWaiting()).toBe(true);
 
-    await vi.advanceTimersByTimeAsync(RUN_FAST_POLL_MS * 2);
+    await vi.advanceTimersByTimeAsync(POLL_FAST_MS * 2);
     expect(store.cancelWaiting()).toBe(true);
     expect(await store.cancel()).toBeNull();
     expect(cancel).toHaveBeenCalledTimes(1);

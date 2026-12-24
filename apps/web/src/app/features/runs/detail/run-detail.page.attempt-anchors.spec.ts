@@ -14,7 +14,7 @@ import type { RunAttemptPage } from '@evidgate/sdk';
 import { ApiRequestError } from '../../../core/http/api-error';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { routes } from '../runs.routes';
-import { attemptAnchorId } from './evidence/run-evidence-anchors';
+import { attemptAnchorId } from '../../../shared/run/run-evidence-anchors';
 import { deferred } from './run-detail-store.fixtures';
 import { RunDetailPage } from './run-detail.page';
 import {

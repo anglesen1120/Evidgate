@@ -18,10 +18,11 @@
 // it says nothing about the activation and the wizard must not publish a step it did not read.
 
 import { inject, Injectable } from '@angular/core';
-import type { PolicyActivationStateDto, ProjectDto, RunStateDto, RunSummary } from '@evidgate/sdk';
+import type { PolicyActivationStateDto, ProjectDto, RunStateDto } from '@evidgate/sdk';
 
 import { OnboardingDataService } from '../../../core/data/onboarding-data.service';
 import { ApiRequestError, isApiRequestError } from '../../../core/http/api-error';
+import { selectSampleRun } from './sample-run-selection';
 import {
   deriveCurrentStep,
   NO_STEPS_DONE,
@@ -31,12 +32,28 @@ import {
 
 /**
  * The one run state pair that completes step 3 (00 §8.1 terminal collection states, plan §6).
- * `canceled` is terminal too but completes nothing: the wizard offers a retry for it instead.
+ * `canceled` is terminal too but completes nothing, and a canceled run is never the sample run.
  */
 const STEP_THREE_DONE: Partial<Record<RunStateDto['state'], true>> = {
   complete: true,
   incomplete: true,
 };
+
+/**
+ * Progress with the sample run as just read: a finished collection completes step 3, an evidence
+ * revision step 4. The load and the step that watches the run derive them the same way.
+ */
+export function withSampleRun(
+  progress: OnboardingProgress,
+  sampleRun: RunStateDto | null,
+): OnboardingProgress {
+  const done: StepsDone = {
+    ...progress.done,
+    3: sampleRun !== null && STEP_THREE_DONE[sampleRun.state] === true,
+    4: sampleRun !== null && sampleRun.current_evidence_revision_id !== null,
+  };
+  return { ...progress, sampleRun, done, currentStep: deriveCurrentStep(done) };
+}
 
 /**
  * Step 5's input as one closed set (09.2.1-T5.2): what the project-keyed activation read answered.
@@ -62,7 +79,7 @@ export interface OnboardingProgress {
    * step 5's panel can say which of the two it is instead of implying the other.
    */
   readonly activation: ProgressActivation;
-  /** The oldest run of the project with its current evidence revision, if any. */
+  /** The oldest run that was not canceled, with its current evidence revision, if any. */
   readonly sampleRun: RunStateDto | null;
   readonly currentStep: WizardStep;
 }
@@ -96,30 +113,27 @@ export class OnboardingProgressService {
       };
     }
 
-    const [runs, activation] = await Promise.all([
-      this.data.listRuns(project.id, { limit: 1 }),
+    const [selection, activation] = await Promise.all([
+      selectSampleRun({
+        list: (query) => this.data.listRuns(project.id, query),
+        get: (runId) => this.data.getRun(runId),
+      }),
       this.readActivation(project.id),
     ]);
-    const oldest = pickOldestRun(runs.items);
-    const sampleRun = oldest === null ? null : await this.data.getRun(oldest.run_id);
 
     const done: StepsDone = {
+      ...NO_STEPS_DONE,
       1: true,
-      2: false, // Optional credential management is never a required completion gate.
-      3: sampleRun !== null && STEP_THREE_DONE[sampleRun.state] === true,
-      4: sampleRun !== null && sampleRun.current_evidence_revision_id !== null,
+      // Step 2, optional credential management, is never a required completion gate.
       // An activation the server answered is the only proof of step 5: a refused or absent read
       // leaves it open (the `forbidden` and `none` states say which).
       5: activation.kind === 'active',
     };
 
-    return {
-      project,
-      done,
-      activation,
-      sampleRun,
-      currentStep: deriveCurrentStep(done),
-    };
+    return withSampleRun(
+      { project, done, activation, sampleRun: null, currentStep: deriveCurrentStep(done) },
+      selection.run,
+    );
   }
 
   /**
@@ -161,21 +175,6 @@ export class OnboardingProgressService {
     const project = await this.data.getProject(projectId);
     return project.org_id === orgId ? project : null;
   }
-}
-
-/**
- * The oldest run of the page. The server already orders `(created_at, id)` ascending, so the first
- * row is normally it; choosing explicitly keeps the sample run stable if a page ever carries more
- * than one row, and an equal `created_at` keeps the cursor order (`<` not `<=`).
- */
-function pickOldestRun(items: readonly RunSummary[]): RunSummary | null {
-  let oldest: RunSummary | null = null;
-  for (const item of items) {
-    if (oldest === null || item.created_at < oldest.created_at) {
-      oldest = item;
-    }
-  }
-  return oldest;
 }
 
 /**

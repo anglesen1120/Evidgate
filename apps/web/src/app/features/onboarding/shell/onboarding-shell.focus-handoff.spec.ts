@@ -26,9 +26,11 @@ import { OnboardingStore } from '../onboarding.store';
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
+import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingShellComponent } from './onboarding-shell.component';
 import {
   NO_TRACKER_CONNECTIONS,
+  SampleRunStub,
   shellStore,
   type ShellStore,
   type StubScope,
@@ -168,8 +170,17 @@ describe('OnboardingShellComponent focus handoff', () => {
       ],
     })
       .overrideComponent(OnboardingShellComponent, {
-        remove: { imports: [CreateProjectPage, ConnectCiPage, EnableCollectionPage] },
-        add: { imports: [CreateProjectStub, ConnectCiStub, EnableCollectionStub] },
+        remove: {
+          imports: [
+            CreateProjectPage,
+            ConnectCiPage,
+            EnableCollectionPage,
+            OnboardingSampleRunComponent,
+          ],
+        },
+        add: {
+          imports: [CreateProjectStub, ConnectCiStub, EnableCollectionStub, SampleRunStub],
+        },
       })
       .compileComponents();
     fixture = TestBed.createComponent(ShellHostComponent);

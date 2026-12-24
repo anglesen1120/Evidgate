@@ -1678,6 +1678,11 @@ environment revisions, memberships and project they reference.
 - `0179` adds `artifact.manual_run_id` and `manual_run_case_id` (the second run-less owner, `screenshot`, `video` and `trace` only), `public.manual_result_artifact` (append-only, one result per file, at most ten per result), `manual_evidence_revision.canonical_version`, a case index on `manual_run_case`, and a metadata purge that keeps a row a result names. The new checks and the foreign key on `artifact` are `NOT VALID`: they bind every new row, and existing rows have both columns null.
 - Locks: ACCESS EXCLUSIVE on `artifact` for two nullable columns, the constraint swap and the trigger, with no scan; `manual_result` and `manual_run_case` each build one index; `lock_timeout` 5 s. Numbering: `0179` follows `0178`; the migrator refuses a gap. Deploy: the migrator before the API and Worker of this change.
 
+## Notes on manual evidence in the release decision (`0180`)
+
+- `0180` adds `public.release_decision.manual_inputs` and `manual_inputs_hash` (both null for an automated aggregate, both set otherwise) and widens `release_decision_reasons_check` with the four manual reason codes. No grant, RLS or trigger change; stored rows are untouched.
+- Locks: ACCESS EXCLUSIVE on `release_decision` while the columns and checks are added and validated; `lock_timeout` 5 s. Numbering: the migrator refuses a gap, so apply only on a tree that holds every number below `0180`. Deploy: the migrator before the API and Worker of this change. Rollback: roll the applications back first; the narrower reason list can only be restored while no row holds a manual code.
+
 ## Notes on the organization directory and the usage read (`0182`)
 
 - `0182` adds `evidgate.operator_organization_directory` and `evidgate.operator_grant_usage_org` (EXECUTE: `evidgate_operator` only), two `platform_operator_audit` columns (`page_limit`, `row_count`) with their check, the support scope `usage:read` (a request for it alone names no project), column-level SELECT for `evidgate_operator` on `quota_counter` and `usage_plan_assignment`, and one `usage:read` row policy on each of those and `usage_rollup`.

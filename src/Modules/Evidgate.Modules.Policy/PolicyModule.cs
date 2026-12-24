@@ -84,6 +84,9 @@ internal static class PolicyModule
         services.AddTaskHandler<ReleaseBoundPayload, ReleaseAggregateOnBindTaskHandler>();
         services.AddOutboxSubscription(ManualRunClosedContract.OutboxTaskType, ReleaseAggregateContract.ManualClosedTaskType);
         services.AddTaskHandler<ManualRunClosedPayload, ReleaseAggregateOnManualClosedTaskHandler>();
+        services.AddOutboxSubscription(ReleaseActivatedContract.OutboxTaskType, ReleaseAggregateContract.ActivatedTaskType);
+        services.AddTaskHandler<ReleaseActivatedPayload, ReleaseAggregateOnActivatedTaskHandler>();
+        services.AddTaskHandler<ReleaseManualSweepPayload, ReleaseManualSweepTaskHandler>();
 
         // The hourly expiry sweep: a platform task (the scan spans tenants) whose per-org writes run in tenant scopes.
         // Every Worker fires the schedule and the unique fire key elects one row; the Api composes the same module and

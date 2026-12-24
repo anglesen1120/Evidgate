@@ -6,12 +6,12 @@ import { ApiRequestError, isApiRequestError, type ApiError } from '../../../core
 import { takeKeysetPage } from '../../../shared/keyset-walk';
 import { RunDataService } from '../data/run-data.service';
 import { withRunRefresh } from '../actions/cancel/with-run-refresh.feature';
-import { toDecisionCandidate } from './decision/decision-mapper';
-import { refusesAccess } from './decision/decision-refusal';
-import type { DecisionViewModel } from './decision/decision-view-model';
+import { toDecisionCandidate } from '../../../shared/run/decision-mapper';
+import { refusesAccess } from '../../../shared/run/decision-refusal';
+import type { DecisionViewModel } from '../../../shared/run/decision-view-model';
 import { manifestFromRun, UNAVAILABLE_MANIFEST, type ManifestSummary } from './manifest-summary';
 import { withRunDetailRelease } from './release/run-detail-release.feature';
-import { toAttemptRow, type AttemptRow } from './attempts/attempt-summary';
+import { toAttemptRow, type AttemptRow } from '../../../shared/run/attempt-summary';
 import { isCanonicalRevisionNo } from './revision-pin';
 import {
   newestRevision,

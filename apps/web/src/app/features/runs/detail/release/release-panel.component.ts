@@ -29,7 +29,7 @@ import { ForbiddenPatternComponent } from '../../../../shared/ui/states/forbidde
 import { LoadingPatternComponent } from '../../../../shared/ui/states/loading-pattern.component';
 import { NotFoundPatternComponent } from '../../../../shared/ui/states/not-found-pattern.component';
 import { escapeFormatChars } from '../../../../shared/ui/values/ref-name-display';
-import { RUN_DETAIL_NOT_PROVIDED } from '../run-value-label';
+import { RUN_DETAIL_NOT_PROVIDED } from '../../../../shared/run/run-value-label';
 import type {
   ReleaseComponentView,
   ReleaseDetailViewModel,

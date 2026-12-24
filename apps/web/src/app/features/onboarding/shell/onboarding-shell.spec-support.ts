@@ -22,7 +22,7 @@ import {
   type ParamMap,
 } from '@angular/router';
 import { vi, type Mock } from 'vitest';
-import type { PolicyActivationStateDto } from '@evidgate/sdk';
+import type { PolicyActivationStateDto, RunStateDto } from '@evidgate/sdk';
 import { BehaviorSubject, Subject } from 'rxjs';
 
 import { TrackerDataService } from '../../../core/data/tracker-data.service';
@@ -30,6 +30,7 @@ import { canSelectStep, type StepNumber } from '../data/step-derivation';
 import type { OnboardingProgress } from '../data/onboarding-progress.service';
 import { OnboardingViewport } from '../onboarding-viewport.testing';
 import { OnboardingStore } from '../onboarding.store';
+import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { CreateProjectPage } from '../steps/create-project.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
@@ -67,6 +68,9 @@ export interface ShellStore {
   readonly canSkip: Signal<boolean>;
   readonly load: Mock<(orgId: string, projectId: string | null) => Promise<void>>;
   readonly recordActivation: Mock<(orgId: string, activation: PolicyActivationStateDto) => void>;
+  readonly recordSampleRun: Mock<
+    (orgId: string, projectId: string, run: RunStateDto | null) => void
+  >;
   readonly consumeCreated: Mock<(orgId: string, projectId: string | null) => boolean>;
   readonly selectStep: Mock<(step: StepNumber) => void>;
   readonly next: Mock<() => void>;
@@ -114,6 +118,7 @@ export function shellStore(options: ShellStoreOptions = {}): ShellStore {
     failure: signal<'forbidden' | 'not-found' | 'unavailable' | null>(null),
     progress: signal<OnboardingProgress | null>(null),
     recordActivation: vi.fn<(orgId: string, activation: PolicyActivationStateDto) => void>(),
+    recordSampleRun: vi.fn<(orgId: string, projectId: string, run: RunStateDto | null) => void>(),
     viewStep,
     currentStep,
     done,
@@ -175,6 +180,16 @@ export class EnableCollectionStub {
   readonly orgId = input.required<string>();
   readonly projectId = input.required<string>();
   readonly activationConfirmed = output<PolicyActivationStateDto>();
+}
+
+@Component({
+  selector: 'app-onboarding-sample-run',
+  template: '<div data-testid="sample-run-step">{{ orgId() }} {{ projectId() }}</div>',
+})
+export class SampleRunStub {
+  readonly orgId = input.required<string>();
+  readonly projectId = input.required<string>();
+  readonly runObserved = output<RunStateDto>();
 }
 
 /**
@@ -257,9 +272,23 @@ export async function mountShell(options: MountOptions = {}): Promise<MountedShe
   })
     .overrideDirective(ShellRouterLinkStub, { set: { selector: '[routerLink]' } })
     .overrideComponent(OnboardingShellComponent, {
-      remove: { imports: [CreateProjectPage, ConnectCiPage, EnableCollectionPage, RouterLink] },
+      remove: {
+        imports: [
+          CreateProjectPage,
+          ConnectCiPage,
+          EnableCollectionPage,
+          OnboardingSampleRunComponent,
+          RouterLink,
+        ],
+      },
       add: {
-        imports: [CreateProjectStub, ConnectCiStub, EnableCollectionStub, ShellRouterLinkStub],
+        imports: [
+          CreateProjectStub,
+          ConnectCiStub,
+          EnableCollectionStub,
+          SampleRunStub,
+          ShellRouterLinkStub,
+        ],
       },
     })
     .overrideComponent(StepPendingComponent, {
