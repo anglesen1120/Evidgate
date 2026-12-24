@@ -26,6 +26,7 @@ class SampleRunHarness extends ComponentHarness {
   readonly commands = this.locatorForOptional('[data-testid="onboarding-sample-snippet"]');
   readonly announcement = this.locatorFor('[data-testid="onboarding-sample-announcement"]');
   readonly runsLink = this.locatorForOptional('[data-testid="onboarding-sample-open-runs"]');
+  readonly runLink = this.locatorForOptional('[data-testid="onboarding-sample-open-run"]');
   readonly canceledNote = this.locatorForOptional('[data-testid="onboarding-sample-canceled"]');
   readonly check = this.locatorForOptional('[data-testid="onboarding-sample-check"]');
   readonly checking = this.locatorForOptional('[data-testid="onboarding-sample-checking"]');
@@ -238,6 +239,9 @@ describe('OnboardingSampleRunComponent', () => {
     const note = await harness.moreAttempts();
     expect(note).not.toBeNull();
     expect(await note?.text()).toContain('Open this run');
+    expect(await (await harness.runLink())?.getAttribute('href')).toBe(
+      '/orgs/o-1/projects/p-1/runs/r-1',
+    );
   });
 
   it('links to no run screen and names no suite page the build does not serve', async () => {
@@ -245,6 +249,7 @@ describe('OnboardingSampleRunComponent', () => {
     listAttempts.mockResolvedValue({ ...attemptPage(), next_cursor: 'next' });
     const harness = await render();
     const shown = await text(harness);
+    expect(await harness.runLink()).toBeNull();
     expect(shown).toContain('r-1');
     expect(shown).toContain('Only the first attempts are shown here.');
     expect(shown).not.toMatch(/Open this run|Open Runs|Open the run/);
