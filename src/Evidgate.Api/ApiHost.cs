@@ -316,7 +316,11 @@ public static partial class ApiHost
         // The tenant's support-grant decisions and list: only approve, revoke and list are served; the operator's
         // request route stays unmapped in this change.
         app.MapSupportGrantEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
+        // An organization's agent identities: user routes, tenant-resolved like every other.
+        app.MapServiceIdentityEndpoints().AddEndpointFilter<TenantResolutionFilter>().AddEndpointFilter<ResultEndpointFilter>();
         app.MapCiTokenEndpoints().AddEndpointFilter<ResultEndpointFilter>();
+        // The agent token exchange is pre-tenant, like the CI one.
+        app.MapAgentTokenEndpoints().AddEndpointFilter<ResultEndpointFilter>();
         // Report share links: the anonymous shared-report read resolves its own tenant (no TenantResolutionFilter);
         // the share headers and throttle filter runs first, then the envelope filter.
         app.MapSharedReportEndpoints().AddEndpointFilter<ReportShareEndpointFilter>().AddEndpointFilter<ResultEndpointFilter>();

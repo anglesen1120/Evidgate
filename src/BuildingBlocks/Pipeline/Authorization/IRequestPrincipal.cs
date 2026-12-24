@@ -11,8 +11,8 @@ public enum PrincipalKind
     Member,
 
     /// <summary>
-    /// A service identity — the CI producer of FR-02-7 or an agent of 02.5. Its
-    /// permission set travels in the token claims and is bounded by the catalogue.
+    /// A service identity — the CI producer of FR-02-7. Its permission set travels in
+    /// the token claims and is bounded by the catalogue.
     /// </summary>
     ServicePrincipal,
 
@@ -27,6 +27,12 @@ public enum PrincipalKind
     /// what its creator still holds, minus the token deny set.
     /// </summary>
     ApiToken,
+
+    /// <summary>
+    /// A hosted agent's own service identity: one organization, one agent pool and no project. It holds only the
+    /// agent token's claims, never a CI producer's.
+    /// </summary>
+    Agent,
 }
 
 /// <summary>
@@ -55,8 +61,9 @@ public interface IRequestPrincipal
 
     /// <summary>
     /// The permission strings the token carries, for
-    /// <see cref="PrincipalKind.ServicePrincipal"/> and <see cref="PrincipalKind.ApiToken"/>. The set must be a
-    /// subset of the catalogue: a claim the catalogue does not declare denies the request.
+    /// <see cref="PrincipalKind.ServicePrincipal"/>, <see cref="PrincipalKind.ApiToken"/> and
+    /// <see cref="PrincipalKind.Agent"/>. The set must be a subset of the catalogue: a claim the catalogue does not
+    /// declare denies the request.
     /// </summary>
     IReadOnlyCollection<string> ClaimedPermissions { get; }
 
@@ -75,6 +82,9 @@ public interface IRequestPrincipal
     /// membership row is the actor an action by the token is recorded as, and a re-invited member is a new row.
     /// </summary>
     Guid? TokenCreatorMembershipId { get; }
+
+    /// <summary>The one agent pool of a <see cref="PrincipalKind.Agent"/>; null for every other kind.</summary>
+    Guid? PoolId => null;
 }
 
 /// <summary>
@@ -94,8 +104,10 @@ public sealed class RequestPrincipal : IRequestPrincipal
         IReadOnlyCollection<string> claimedPermissions,
         string? verifiedEmail = null,
         string? credentialId = null,
-        Guid? tokenCreatorMembershipId = null)
+        Guid? tokenCreatorMembershipId = null,
+        Guid? poolId = null)
     {
+        PoolId = poolId;
         Kind = kind;
         UserId = userId;
         ProjectScope = projectScope;
@@ -141,6 +153,23 @@ public sealed class RequestPrincipal : IRequestPrincipal
             tokenCreatorMembershipId: creatorMembershipId);
     }
 
+    /// <summary>A hosted agent whose identity was proven, or is about to be verified by the token exchange.</summary>
+    /// <param name="identityId">The service identity; audit rows key on it.</param>
+    /// <param name="poolId">The one pool it belongs to.</param>
+    /// <param name="permissions">The agent token's claims; none while the exchange is still verifying.</param>
+    public static RequestPrincipal Agent(Guid identityId, Guid poolId, IReadOnlyCollection<string> permissions)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+
+        return new RequestPrincipal(
+            PrincipalKind.Agent,
+            userId: null,
+            projectScope: null,
+            permissions,
+            credentialId: identityId.ToString("D"),
+            poolId: poolId);
+    }
+
     /// <summary>
     /// An Evidgate staff caller. 02.8.1 replaces this with the grant-carrying
     /// operator principal; until then the evaluator denies the kind outright.
@@ -168,4 +197,7 @@ public sealed class RequestPrincipal : IRequestPrincipal
 
     /// <inheritdoc />
     public Guid? TokenCreatorMembershipId { get; }
+
+    /// <inheritdoc />
+    public Guid? PoolId { get; }
 }

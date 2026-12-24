@@ -72,9 +72,9 @@ public sealed class AuthorizationBehaviour<TMessage, TResponse>(
             // verifies the secret and lifecycle before issuing a credential.
             _ = tenant.Require();
 
-            return principals.Current is { Kind: PrincipalKind.ServicePrincipal }
+            return principals.Current is { Kind: PrincipalKind.ServicePrincipal or PrincipalKind.Agent }
                 ? await RunAuditedAsync(message, next, cancellationToken).ConfigureAwait(false)
-                : ResultFactory.Failure<TResponse>(Error.Forbidden("a verified CI credential is required"));
+                : ResultFactory.Failure<TResponse>(Error.Forbidden("a verified machine credential is required"));
         }
 
         if (permission is null)

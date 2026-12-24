@@ -256,6 +256,9 @@ public static partial class IsolationRouteCases
             // approves or revokes one (the world is shared by the whole collection), so this set is stable.
             new(Get("/v1/orgs/{o}/support-grants"), "org B's support grants", bAdmin, $"/v1/orgs/{b.Id}/support-grants?limit=1", "id",
                 Fixed(b.SupportGrantIds), aAdmin, $"/v1/orgs/{a.Id}/support-grants?limit=1"),
+            // 0195: the org's agent identities, two owner-seeded per org, so limit=1 pages twice.
+            new(Get("/v1/orgs/{o}/service-identities"), "org B's service identities", bAdmin, $"/v1/orgs/{b.Id}/service-identities?limit=1", "id",
+                Fixed(b.ServiceIdentityIds), aAdmin, $"/v1/orgs/{a.Id}/service-identities?limit=1"),
             new(Get("/v1/roles"), "built-in roles only, identical to org A's list", bAdmin, "/v1/roles?limit=1", "id",
                 runner => runner.WalkIdsAsync(aAdmin, "/v1/roles?limit=1", "id"), aAdmin, "/v1/roles?limit=1",
                 item => OrgIdOf(item) is { } org && org != b.Id ? $"role {IdOf(item, "id")} belongs to org {org}" : null),
@@ -810,6 +813,35 @@ public static partial class IsolationRouteCases
         OrgCase("GET", "/v1/orgs/{o}/agent-pools/{pool}", o => new(HttpMethod.Get, $"/v1/orgs/{o}/agent-pools/{Guid.CreateVersion7()}")),
         OrgCase("PATCH", "/v1/orgs/{o}/agent-pools/{pool}", o => new(HttpMethod.Patch, $"/v1/orgs/{o}/agent-pools/{Guid.CreateVersion7()}",
             new JsonObject { ["state"] = "disabled" }, "\"1\"")),
+
+        // ---- Service identities (0195): {o}'s identities refused at tenant resolution; an org-A id is invisible ----
+        OrgCase("GET", "/v1/orgs/{o}/service-identities", o => new(HttpMethod.Get, $"/v1/orgs/{o}/service-identities?limit=1")),
+        OrgCase("POST", "/v1/orgs/{o}/service-identities", o => new(HttpMethod.Post, $"/v1/orgs/{o}/service-identities",
+            new JsonObject { ["name"] = "intruder", ["pool_id"] = Guid.CreateVersion7().ToString("D") })),
+        Case("DELETE", "/v1/service-identities/{s}", (route, w) =>
+        [
+            Pair(route, "org A identity id in {s}", ProbeExpect.NotFound, OrgBAdmin(w),
+                new(HttpMethod.Delete, $"/v1/service-identities/{w.Acme.ServiceIdentityIds[0]}"),
+                new(HttpMethod.Delete, $"/v1/service-identities/{Guid.CreateVersion7()}")),
+        ],
+            (route, w) =>
+            [
+                Pair(route, "org A identity id in {s}", ProbeExpect.ServiceRefused, OrgBService(w),
+                    new(HttpMethod.Delete, $"/v1/service-identities/{w.Acme.ServiceIdentityIds[0]}"),
+                    new(HttpMethod.Delete, $"/v1/service-identities/{Guid.CreateVersion7()}")),
+            ]),
+
+        // ---- Agent token exchange (0195): pre-tenant, the assertion alone picks the identity's tenant ---------------
+        Case("POST", "/v1/agents/token", (route, w) =>
+        [
+            new(route, "exchange stays pre-tenant: org B's member headers cannot select a tenant", runner => runner.PreTenantAnswerAsync(
+                route,
+                "exchange stays pre-tenant: org B's member headers cannot select a tenant",
+                w,
+                new ProbeRequest(HttpMethod.Post, "/v1/agents/token", new JsonObject { ["assertion"] = "probe" }),
+                StatusCodes.Status401Unauthorized,
+                "unauthenticated")),
+        ]),
 
         // ---- Support grants (SupportGrantEndpoints.cs; 02.8.1 §5) ------------------------------------------------
         // {o} is the resolved tenant, so the list case is the usual two halves of OrgCase. A grant id is org-level,

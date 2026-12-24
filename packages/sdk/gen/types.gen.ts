@@ -2308,6 +2308,61 @@ export type CreateIngestTokenRequest = {
     expires_at?: string | null;
 };
 
+export type CreateServiceIdentityRequest = {
+    name: string;
+    pool_id: string;
+    /**
+     * In the future and at most 365 days ahead; 90 days when absent.
+     */
+    expires_at?: string | null;
+};
+
+export type ServiceIdentityCreatedResponse = {
+    id: string;
+    name: string;
+    pool_id: string;
+    expires_at: string;
+    bundle: EnrolmentBundleV1;
+};
+
+export type EnrolmentBundle = EnrolmentBundleV1;
+
+/**
+ * The metadata of an agent identity; no key material.
+ */
+export type ServiceIdentityView = {
+    id: string;
+    name: string;
+    pool_id: string;
+    /**
+     * Derived from `revoked_at` and `expires_at`; never stored.
+     */
+    status: 'active' | 'expired' | 'revoked';
+    expires_at: string;
+    revoked_at?: string | null;
+    last_seen_at?: string | null;
+    created_by: string;
+    created_at: string;
+};
+
+export type ServiceIdentityListResponse = {
+    items: Array<ServiceIdentityView>;
+    next_cursor?: string | null;
+};
+
+export type AgentTokenRequest = {
+    /**
+     * The signed ES256 assertion.
+     */
+    assertion: string;
+};
+
+export type AgentTokenResponse = {
+    token: string;
+    expires_at: string;
+    pool_id: string;
+};
+
 /**
  * The metadata of an API token; never the secret or its HMAC.
  */
@@ -5774,6 +5829,30 @@ export type RedactionRule = {
 };
 
 /**
+ * EnrolmentBundle v1
+ *
+ * Everything a hosted agent needs to authenticate as one service identity of one pool. The server answers it once, when the identity is created, and keeps only the public half of the key: keep the file as a secret. The agent signs an ES256 JWT (header alg ES256 and no key header; iss and sub the identity_id; aud urn:evidgate:agents:token; a random jti; iat; exp at most 60 seconds after iat) and sends it as {"assertion": "..."} to POST /v1/agents/token, which answers a token that lives 15 minutes.
+ */
+export type EnrolmentBundleV1 = {
+    version: 1;
+    identity_id: string;
+    pool_id: string;
+    pool_key: string;
+    /**
+     * ECDSA P-256 private key, PKCS#8 PEM.
+     */
+    private_key: string;
+    /**
+     * sha256: followed by the lowercase hex SHA-256 of the DER SubjectPublicKeyInfo.
+     */
+    public_key_fingerprint: string;
+    /**
+     * The deployment's public address, when one is configured.
+     */
+    api_base_url?: string | null;
+};
+
+/**
  * Manifest v1
  *
  * The run manifest accepted by POST /v1/projects/{p}/manifests (05.1.1-T1.1/T1.2, 00 §9.3). It declares the suite revision, the planned executions (case revision × variant params × target env), the matrix those executions cover, the shard plan that partitions them and the per-environment needs. Bounds are encoded here: at most 1000000 planned executions and 1000000 matrix case revisions (the largest configurable MaxManifestExecutions), 256 shards, 32 target environments, 1000 variants in the matrix (the largest configurable MaxManifestVariants); the transport cap is 33554432 bytes (32 MiB, the published manifest_bytes cap of 04.1.3-T1, which a deployment may lower through EVIDGATE__INGESTION__MAXMANIFESTBYTES). The configured caps are what refuse a plan over their value, with 422 cap_exceeded. Semantic checks — unknown case revision, secret literal in variant params, matrix coverage — are 05.1.1-T2's; this schema only fixes the shape.
@@ -6404,6 +6483,11 @@ export type IngestTokenId = string;
  * The API token's id. An id of another org is 404, exactly as an unknown one is (02.9.1).
  */
 export type ApiTokenId = string;
+
+/**
+ * The service identity's id. An id of another org is 404, exactly as an unknown one is (02.9.1).
+ */
+export type ServiceIdentityId = string;
 
 /**
  * The webhook endpoint's id. An id of another org or project, or of a deleted endpoint, is 404, exactly as an unknown one is (02.9.1).
@@ -12717,6 +12801,205 @@ export type RevokeApiTokenResponses = {
 };
 
 export type RevokeApiTokenResponse = RevokeApiTokenResponses[keyof RevokeApiTokenResponses];
+
+export type ListServiceIdentitiesData = {
+    body?: never;
+    path: {
+        o: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/orgs/{o}/service-identities';
+};
+
+export type ListServiceIdentitiesErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListServiceIdentitiesError = ListServiceIdentitiesErrors[keyof ListServiceIdentitiesErrors];
+
+export type ListServiceIdentitiesResponses = {
+    /**
+     * Page of identities
+     */
+    200: ServiceIdentityListResponse;
+};
+
+export type ListServiceIdentitiesResponse = ListServiceIdentitiesResponses[keyof ListServiceIdentitiesResponses];
+
+export type CreateServiceIdentityData = {
+    body: CreateServiceIdentityRequest;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        o: string;
+    };
+    query?: never;
+    url: '/orgs/{o}/service-identities';
+};
+
+export type CreateServiceIdentityErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateServiceIdentityError = CreateServiceIdentityErrors[keyof CreateServiceIdentityErrors];
+
+export type CreateServiceIdentityResponses = {
+    /**
+     * Identity created; the bundle is returned once and can never be read again
+     */
+    200: ServiceIdentityCreatedResponse;
+};
+
+export type CreateServiceIdentityResponse = CreateServiceIdentityResponses[keyof CreateServiceIdentityResponses];
+
+export type RevokeServiceIdentityData = {
+    body?: never;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        /**
+         * The service identity's id. An id of another org is 404, exactly as an unknown one is (02.9.1).
+         */
+        s: string;
+    };
+    query?: never;
+    url: '/service-identities/{s}';
+};
+
+export type RevokeServiceIdentityErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RevokeServiceIdentityError = RevokeServiceIdentityErrors[keyof RevokeServiceIdentityErrors];
+
+export type RevokeServiceIdentityResponses = {
+    /**
+     * Identity revoked (or already revoked)
+     */
+    204: void;
+};
+
+export type RevokeServiceIdentityResponse = RevokeServiceIdentityResponses[keyof RevokeServiceIdentityResponses];
+
+export type ExchangeAgentTokenData = {
+    body: AgentTokenRequest;
+    path?: never;
+    query?: never;
+    url: '/agents/token';
+};
+
+export type ExchangeAgentTokenErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ExchangeAgentTokenError = ExchangeAgentTokenErrors[keyof ExchangeAgentTokenErrors];
+
+export type ExchangeAgentTokenResponses = {
+    /**
+     * A token that lives 15 minutes
+     */
+    200: AgentTokenResponse;
+};
+
+export type ExchangeAgentTokenResponse = ExchangeAgentTokenResponses[keyof ExchangeAgentTokenResponses];
 
 export type ListWebhookEndpointsData = {
     body?: never;

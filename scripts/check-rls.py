@@ -87,6 +87,12 @@ DEFINER_AUDIT_EXEMPT = {
         "created 0169_healing_console_switch_recent_sign_in.sql (bytea[]): read-only age check of the caller's own "
         "staff session, asked before a secret is sent to an outside check; the act that follows writes the audit row"
     ),
+    "evidgate.purge_expired_agent_token_issue": (
+        "created 0195_identity_service_identity.sql (integer): bounded retention sweep of spent assertion ids "
+        "24 hours past their expiry across every org, like purge_expired_idempotency; the scheduled task row "
+        "is where the fire and its row count are observed, and an audit row per call would have to pick one org "
+        "for a cross-tenant delete"
+    ),
     "evidgate.purge_expired_idempotency": "T80 sweep: bounded cross-tenant delete of expired rows; the function writes no audit row itself, the caller IdempotencyPurgeTaskHandler records the removed total of each task fire through evidgate.record_sweep_audit",
     "evidgate.purge_expired_ci_token_issue": "Historical 0019 purger, dropped by 0134; lint checks each CREATE independently of later DROP statements",
     "evidgate.purge_expired_authoring_changes": (
