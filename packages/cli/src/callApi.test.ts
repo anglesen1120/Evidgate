@@ -16,7 +16,7 @@ import {
 
 /** The injected seams plus what the spec needs to assert what was waited. */
 interface FakeClock {
-  readonly deps: Required<CallApiDeps>;
+  readonly deps: Required<Omit<CallApiDeps, 'signal'>>;
   readonly sleeps: number[];
   readonly at: () => number;
 }
