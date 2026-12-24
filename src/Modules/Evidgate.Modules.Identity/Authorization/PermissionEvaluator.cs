@@ -152,10 +152,12 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
     internal static readonly IReadOnlySet<string> ServiceRoleCeiling = new HashSet<string>(StringComparer.Ordinal)
     {
         Permissions.Artifact.Write,
+        Permissions.Case.Write,
         Permissions.Decision.Read,
         Permissions.Event.Write,
         Permissions.Run.Create,
         Permissions.Suite.PlanRead,
+        Permissions.Suite.Write,
         Permissions.Job.Claim,
         Permissions.Job.Execute,
     };

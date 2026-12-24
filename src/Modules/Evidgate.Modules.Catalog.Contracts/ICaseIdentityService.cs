@@ -84,6 +84,12 @@ public static class CaseSyncCodes
 /// <param name="Message">A human-readable reason for conflicts and warnings.</param>
 public sealed record CaseSyncEntry(string Path, string Result, Guid? CaseId = null, string? Code = null, string? Message = null);
 
+/// <summary>A case of the pushed tree and the revision that holds its pushed content.</summary>
+/// <param name="AnnotationId">The durable id the file or sidecar declares.</param>
+/// <param name="CaseId">The catalog case.</param>
+/// <param name="RevisionHash">The content identity of the case's revision for this tree.</param>
+public sealed record ResolvedCase(Guid AnnotationId, Guid CaseId, string RevisionHash);
+
 /// <summary>The sync report <c>RegisterDiscoveredAsync</c> returns to its caller.</summary>
 /// <param name="Entries">One row per file with something to say, in path order.</param>
 /// <param name="Registered">New cases.</param>
@@ -112,7 +118,11 @@ public sealed record CaseSyncReport(
 /// active cases) or <c>incomplete_tree</c> (the sweep would mark more than half of at least ten active cases missing) —
 /// both refuse a tree that looks truncated; the caller fails the sync and rolls back.
 /// </param>
-public sealed record CaseSyncOutcome(CaseSyncReport? Report, string? Failure)
+/// <param name="Resolved">
+/// Every case of the tree this registration resolved, unchanged ones included; a conflicting or unreadable file has
+/// none. Null on failure.
+/// </param>
+public sealed record CaseSyncOutcome(CaseSyncReport? Report, string? Failure, IReadOnlyList<ResolvedCase>? Resolved = null)
 {
     /// <summary>True when the registration ran.</summary>
     public bool Succeeded => Report is not null;

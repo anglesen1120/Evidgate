@@ -170,6 +170,7 @@ const EXPECTED = [
   ['/projects/{p}/case-import-mappings', 'get', 'case:read', 'v1'],
   ['/projects/{p}/case-import-mappings', 'post', 'case:write', 'v1'],
   ['/case-import-mappings/{m}/resolve', 'post', 'case:write', 'v1'],
+  ['/projects/{p}/case-registrations', 'post', 'case:write', 'v1'],
   ['/projects/{p}/cases', 'get', 'case:read', 'v1'],
   ['/projects/{p}/cases/{c}', 'patch', 'case:write', 'v1'],
   ['/cases/{c}', 'get', 'case:read', 'v1'],
@@ -446,6 +447,8 @@ const IDEM_EXEMPT = new Set([
   'post /projects/{p}/ingest-tokens',
   'post /projects/{p}/api-tokens',
   'post /projects/{p}/authoring/generations/estimate',
+  // Content idempotent: the same tree writes no catalog or audit row.
+  'post /projects/{p}/case-registrations',
   // Reads the case and environment a script is generated from; writes nothing.
   'post /projects/{p}/generated-scripts/context',
   'post /projects/{p}/authoring/reports/{r}/shares',

@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Catalog.UnitTests</RootNamespace>
+    <!-- The suite manifest tests load the Corvus schema set, which compiles its validators at runtime and finds the
+         reference assemblies only through this property (as tests/Contract.Tests does). -->
+    <PreserveCompilationContext>true</PreserveCompilationContext>
   </PropertyGroup>
   <ItemGroup>
     <!-- OutputType, Microsoft.NET.Test.Sdk, xunit.v3, Shouldly and NSubstitute come from

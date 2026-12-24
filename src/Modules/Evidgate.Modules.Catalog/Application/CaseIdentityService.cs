@@ -298,7 +298,8 @@ internal sealed class CaseIdentityService(
                 missing,
                 reactivated,
                 appended),
-            null);
+            null,
+            [.. found.Cases.Select((item, index) => new ResolvedCase(item.Id, revisions[index].CaseId, revisions[index].RevisionHash))]);
     }
 
     // The tenant Dapper path is read-only and refuses array parameters (see StringArrayTypeHandler), so lists travel

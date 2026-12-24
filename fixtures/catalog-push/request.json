@@ -1,0 +1,14 @@
+{
+  "commit_sha": "0123456789abcdef0123456789abcdef01234567",
+  "files": [
+    {
+      "path": "checkout/login.spec.ts",
+      "content": "import { test } from '@playwright/test';\n\n// evidgate.id: 018f2f0e-8a52-7c4b-9d3e-5a1b2c3d4e5f\ntest('signs in', async () => {});\n"
+    },
+    {
+      "path": "checkout/test_cart.py",
+      "content": "import pytest\n\n\n# evidgate.id: 018f2f0e-8a52-7c4b-9d3e-5a1b2c3d4e60\ndef test_cart_total():\n    pass\n"
+    }
+  ],
+  "suites_manifest": "version: 1\nsuites:\n  - slug: checkout-smoke\n    name: Checkout smoke\n    members:\n      - evidgate.id: 018f2f0e-8a52-7c4b-9d3e-5a1b2c3d4e5f\n        ref: login\n      - evidgate.id: 018f2f0e-8a52-7c4b-9d3e-5a1b2c3d4e60\n        ref: cart\n"
+}

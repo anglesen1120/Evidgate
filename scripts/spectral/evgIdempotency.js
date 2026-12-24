@@ -18,6 +18,8 @@ var IDEMPOTENCY_EXEMPT = {
     'revocation is a row state: the first call sets revoked_at and every repeat answers the same 204 without a second audit row, so a key could change nothing (13.10.3)',
   'post /projects/{p}/authoring/generations/estimate':
     'a read expressed as POST because it takes the create body: nothing is stored, held or sent, so a replay can change nothing (13.3.1)',
+  'post /projects/{p}/case-registrations':
+    'content idempotent: cases are keyed by evidgate.id, revisions by hash and suites by slug, so the same tree writes no catalog or audit row (03.4.3)',
   'post /projects/{p}/generated-scripts/context':
     'a read expressed as POST because it takes a body: it stores no resource and sends nothing, so a replay only writes another read audit row (13.5.1)',
   'post /projects/{p}/tracker-connections/{provider}/authorize':

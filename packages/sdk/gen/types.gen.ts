@@ -1331,6 +1331,75 @@ export type ProjectListResponse = {
     next_cursor: string | null;
 };
 
+export type RegisterCasesRequest = {
+    commit_sha: string;
+    /**
+     * Every annotated test file and sidecar of the tree; each path once.
+     */
+    files: Array<RegisterCasesFile>;
+    /**
+     * Text of `evidgate.suites.yaml`; needs `suite:write` when present.
+     */
+    suites_manifest?: string | null;
+};
+
+export type RegisterCasesFile = {
+    /**
+     * Repository-relative, forward slashes, no `.` or `..` segment, no control character.
+     */
+    path: string;
+    /**
+     * The file text; a sidecar is at most 1 MiB.
+     */
+    content: string;
+};
+
+export type CaseRegistrationReport = {
+    cases: CaseSyncReport;
+    /**
+     * One row per suite of the manifest, in manifest order.
+     */
+    suites: Array<RegisteredSuite>;
+};
+
+export type CaseSyncReport = {
+    /**
+     * One row per file with something to say; an unchanged case has none.
+     */
+    entries: Array<CaseSyncEntry>;
+    registered: number;
+    renamed: number;
+    /**
+     * Cases whose identity is unchanged (same id, same path); new content is counted in `revisions`.
+     */
+    unchanged: number;
+    conflicts: number;
+    warnings: number;
+    missing: number;
+    reactivated: number;
+    /**
+     * New case content; a changed case is also counted in `unchanged` when its identity is unchanged.
+     */
+    revisions: number;
+};
+
+export type CaseSyncEntry = {
+    path: string;
+    result: 'registered' | 'renamed' | 'reactivated' | 'unchanged' | 'duplicate_case_id' | 'id_source_conflict' | 'warning';
+    case_id?: string | null;
+    code?: string | null;
+    message?: string | null;
+};
+
+export type RegisteredSuite = {
+    slug: string;
+    suite_id: string;
+    suite_revision_id: string;
+    revision_no: number;
+    result: 'created' | 'updated' | 'unchanged';
+    warnings: Array<string>;
+};
+
 /**
  * A test case (03.1.1). Its identity (`annotation_id`, `first_seen_commit`) never changes.
  */
@@ -1978,7 +2047,7 @@ export type IngestTokenListResponse = {
 export type CreateIngestTokenRequest = {
     name: string;
     /**
-     * Subset of the permission codes `event:write`, `artifact:write`, `run:create`, `decision:read` and `suite:plan_read`; default all five.
+     * Subset of the permission codes `event:write`, `artifact:write`, `run:create`, `decision:read`, `suite:plan_read`, `case:write` and `suite:write`; default the first five. `case:write` and `suite:write` are never granted by default, and the caller must hold them to give them.
      */
     scopes?: Array<string> | null;
     expires_at?: string | null;
@@ -13155,6 +13224,65 @@ export type SetCaseRequirementRefResponses = {
 };
 
 export type SetCaseRequirementRefResponse = SetCaseRequirementRefResponses[keyof SetCaseRequirementRefResponses];
+
+export type RegisterCasesData = {
+    body: RegisterCasesRequest;
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/case-registrations';
+};
+
+export type RegisterCasesErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RegisterCasesError = RegisterCasesErrors[keyof RegisterCasesErrors];
+
+export type RegisterCasesResponses = {
+    /**
+     * What was registered, per file and per suite
+     */
+    200: CaseRegistrationReport;
+};
+
+export type RegisterCasesResponse = RegisterCasesResponses[keyof RegisterCasesResponses];
 
 export type ListCaseImportMappingsData = {
     body?: never;
