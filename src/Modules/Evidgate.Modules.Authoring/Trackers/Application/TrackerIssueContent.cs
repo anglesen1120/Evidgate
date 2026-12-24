@@ -49,9 +49,14 @@ internal sealed class TrackerIssueContent(SecretRedactor redactor)
             actions.Add("(further steps are in Evidgate)");
         }
 
-        var blocks = new List<TrackerTextBlock>(5);
+        var blocks = new List<TrackerTextBlock>(6);
         Block(blocks, "Steps", actions);
         Block(blocks, "Expected", expected);
+        if (facts.Steps.Count > 0)
+        {
+            blocks.Add(new TrackerTextBlock("Test data", ["Left out of this issue; it stays in Evidgate."]));
+        }
+
         Block(blocks, "Actual", Lines(Safe(facts.Actual, MaxActual)));
         Block(blocks, "Environment", Lines(Safe(facts.Environment, MaxName)));
         Block(blocks, "Build", Lines(Safe(facts.Build, MaxName)));

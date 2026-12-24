@@ -116,6 +116,10 @@ internal sealed class TrackerFilingPlanner(
             : Result.Failure<TrackerFilingPlan>(draft.Error!);
     }
 
+    // The web app serves project screens only under their organization.
+    private string ProjectPath(Guid projectId) =>
+        string.Create(CultureInfo.InvariantCulture, $"/orgs/{tenant.Require().OrgId:D}/projects/{projectId:D}");
+
     // The stored selection names one Jira project or one Linear team; a free JQL query names none.
     private static TrackerIssueTarget? Target(TrackerProvider provider, TrackerStoredTarget stored)
     {
@@ -156,7 +160,7 @@ internal sealed class TrackerFilingPlanner(
         }
 
         var url = links.Value.Link(string.Create(
-            CultureInfo.InvariantCulture, $"/projects/{projectId:D}/authoring/manual-runs/{row.ManualRunId:D}"));
+            CultureInfo.InvariantCulture, $"{ProjectPath(projectId)}/authoring/manual-runs/{row.ManualRunId:D}"));
         if (url is null)
         {
             return Result.Failure<TrackerIssueFacts>(TrackerFilingErrors.NoPublicAddress);
@@ -197,7 +201,7 @@ internal sealed class TrackerFilingPlanner(
         }
 
         var url = links.Value.Link(string.Create(
-            CultureInfo.InvariantCulture, $"/projects/{projectId:D}/runs/{source.RunId:D}"));
+            CultureInfo.InvariantCulture, $"{ProjectPath(projectId)}/runs/{source.RunId:D}"));
         return url is null
             ? Result.Failure<TrackerIssueFacts>(TrackerFilingErrors.NoPublicAddress)
             : Result.Success(new TrackerIssueFacts(
