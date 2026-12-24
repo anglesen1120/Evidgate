@@ -258,15 +258,21 @@ internal static class UsageReadStoreSql
         counters as (
             select s.scope, s.project_id, s.scope_key, s.project_created_at,
                    c.metric, c.used,
-                   least(c.quota_limit,
-                         case when c.project_id is null and c.metric = 'results'
-                              then (select results_limit from plan) end) as quota_limit,
+                   least(c.quota_limit, ceiling.results_limit) as quota_limit,
+                   case
+                       when ceiling.results_limit is null then case when c.quota_limit is not null then 'own' end
+                       when c.quota_limit is null or ceiling.results_limit < c.quota_limit then 'plan'
+                       when ceiling.results_limit = c.quota_limit then 'equal'
+                       else 'own'
+                   end as limit_source,
                    c.warned_at, c.blocked_at
             from scopes as s
             join public.quota_counter as c
               on c.org_id = @org_id
              and c.period = @period
              and coalesce(c.project_id, '00000000-0000-0000-0000-000000000000'::uuid) = s.scope_key
+            left join plan as ceiling
+              on c.project_id is null and c.metric = 'results'
         ),
         project_rollups as (
             select s.project_id, s.project_created_at, r.metric, sum(r.total_quantity) as used
@@ -299,11 +305,11 @@ internal static class UsageReadStoreSql
         ),
         rows as (
             select scope, project_id, project_created_at, metric, used, quota_limit, warned_at, blocked_at,
-                   null::bigint as blocked_projects, null::bigint as warned_projects
+                   null::bigint as blocked_projects, null::bigint as warned_projects, limit_source
             from counters
             union all
             select 'tenant'::text, null::uuid, null::timestamptz, t.metric, t.used,
-                   null::numeric, null::timestamptz, null::timestamptz, null::bigint, null::bigint
+                   null::numeric, null::timestamptz, null::timestamptz, null::bigint, null::bigint, null::text
             from tenant_rollups as t
             where not exists (
                 select 1
@@ -312,7 +318,7 @@ internal static class UsageReadStoreSql
                   and c.metric = t.metric)
             union all
             select 'project'::text, p.project_id, p.project_created_at, p.metric, p.used,
-                   null::numeric, null::timestamptz, null::timestamptz, null::bigint, null::bigint
+                   null::numeric, null::timestamptz, null::timestamptz, null::bigint, null::bigint, null::text
             from project_rollups as p
             where not exists (
                 select 1
@@ -322,15 +328,16 @@ internal static class UsageReadStoreSql
                   and c.metric = p.metric)
         )
         select scope, project_id, project_created_at, metric, used, quota_limit, warned_at, blocked_at,
-               blocked_projects, warned_projects, false as project_missing
+               blocked_projects, warned_projects, limit_source, false as project_missing
         from rows
         union all
         select 'alerts'::text, null::uuid, null::timestamptz, a.metric, null::numeric, null::numeric,
-               null::timestamptz, null::timestamptz, a.blocked_projects, a.warned_projects, false as project_missing
+               null::timestamptz, null::timestamptz, a.blocked_projects, a.warned_projects, null::text,
+               false as project_missing
         from project_alerts as a
         union all
         select 'tenant'::text, null::uuid, null::timestamptz, null::text, null::numeric, null::numeric,
-               null::timestamptz, null::timestamptz, null::bigint, null::bigint, true as project_missing
+               null::timestamptz, null::timestamptz, null::bigint, null::bigint, null::text, true as project_missing
         where not (select visible from project_visible)
         """;
 }

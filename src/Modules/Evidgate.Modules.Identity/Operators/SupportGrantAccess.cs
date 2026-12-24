@@ -3,7 +3,6 @@ using Evidgate.BuildingBlocks.Observability.Correlation;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
-using Microsoft.Extensions.Options;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -13,7 +12,7 @@ namespace Evidgate.Modules.Identity.Operators;
 /// Which tenant-approved grant, if any, opens one operator request. It reads through the <c>evidgate_operator</c>
 /// login, the only one the grant-bound row-level policies admit, and asks the database once per request.
 /// </summary>
-internal sealed class SupportGrantAccess(IOptions<OperatorAuthOptions> options) : IAsyncDisposable
+internal sealed class SupportGrantAccess(OperatorDataSource data)
 {
     /// <summary>403: the operator holds no approved grant that covers what was asked.</summary>
     internal static readonly Error NoGrant = Error.Denied(
@@ -23,19 +22,16 @@ internal sealed class SupportGrantAccess(IOptions<OperatorAuthOptions> options) 
     internal static readonly Error GrantEnded = Error.Denied(
         "support_grant_expired", "the support grant has expired or was revoked");
 
-    private readonly Lazy<NpgsqlDataSource> _dataSource = new(
-        () => new NpgsqlDataSourceBuilder(options.Value.DataConnectionString).Build());
-
     /// <summary>The grant to run the request under, or why there is none.</summary>
     internal async Task<Result<SupportReadGrant>> ResolveAsync(
         Guid operatorId, Guid orgId, Guid? projectId, string permission, string objectType, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(options.Value.DataConnectionString))
+        if (data.Value is not { } dataSource)
         {
             return Result.Failure<SupportReadGrant>(NoGrant);
         }
 
-        await using var command = _dataSource.Value.CreateCommand(
+        await using var command = dataSource.CreateCommand(
             "select grant_id, scopes, project_ids, active from evidgate.operator_grant_lookup(@operator_id, @org_id)");
         command.Parameters.AddWithValue("operator_id", operatorId);
         command.Parameters.AddWithValue("org_id", orgId);
@@ -59,7 +55,7 @@ internal sealed class SupportGrantAccess(IOptions<OperatorAuthOptions> options) 
                     && (projectId is not { } project || projects.Contains(project)))
                 {
                     return Result.Success(new SupportReadGrant(
-                        operatorId, reader.GetGuid(0), orgId, permission, objectType, SupportRequestIds.RequestId, _dataSource.Value));
+                        operatorId, reader.GetGuid(0), orgId, permission, objectType, SupportRequestIds.RequestId, dataSource));
                 }
             }
         }
@@ -69,15 +65,14 @@ internal sealed class SupportGrantAccess(IOptions<OperatorAuthOptions> options) 
             return Result.Failure<SupportReadGrant>(NoGrant);
         }
 
-        await RecordRefusedUseAsync(operatorId, grantId, cancellationToken).ConfigureAwait(false);
+        await RecordRefusedUseAsync(dataSource, operatorId, grantId, cancellationToken).ConfigureAwait(false);
         return Result.Failure<SupportReadGrant>(anyActive ? NoGrant : GrantEnded);
     }
 
-    public ValueTask DisposeAsync() => _dataSource.IsValueCreated ? _dataSource.Value.DisposeAsync() : ValueTask.CompletedTask;
-
-    private async Task RecordRefusedUseAsync(Guid operatorId, Guid grantId, CancellationToken cancellationToken)
+    private static async Task RecordRefusedUseAsync(
+        NpgsqlDataSource dataSource, Guid operatorId, Guid grantId, CancellationToken cancellationToken)
     {
-        await using var command = _dataSource.Value.CreateCommand(
+        await using var command = dataSource.CreateCommand(
             "select evidgate.support_access_refused(@operator_id, @grant_id, @request_id)");
         command.Parameters.AddWithValue("operator_id", operatorId);
         command.Parameters.AddWithValue("grant_id", grantId);

@@ -68,6 +68,8 @@ internal static class OperatorHttpRoutes
                 new("POST", "/internal/operator/support-grants", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/support-grants/mine", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/orgs/{o:guid}/projects", OperatorAccess.TenantScoped, false),
+                new("GET", "/internal/operator/orgs", OperatorAccess.Session, false),
+                new("GET", "/internal/operator/orgs/{o:guid}/usage", OperatorAccess.TenantScoped, false),
                 new("POST", "/internal/operator/session/sign-out", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/tasks/dead-letter", OperatorAccess.TenantScoped, false),
                 new("POST", "/internal/operator/tasks/dead-letter/{id:guid}/replay", OperatorAccess.TenantScoped, false),
