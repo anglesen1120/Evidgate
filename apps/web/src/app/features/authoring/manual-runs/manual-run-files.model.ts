@@ -141,8 +141,6 @@ export function refusalOf(error: ApiError): FileProblem | null {
     case 'media_type_not_allowed':
     case 'kind_unknown':
       return problemOf('type_not_allowed', error.code);
-    case 'quota_exceeded':
-      return problemOf('quota', error.code);
     default:
       return problemOf('type_not_allowed', error.code);
   }

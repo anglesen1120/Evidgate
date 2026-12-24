@@ -300,6 +300,8 @@ describe('ManualRunCreatePage', () => {
     await page.type('#manual-run-name', 'Changed');
     await page.click('#report-pick-n1');
     await page.type('#manual-run-build', '9.9.9');
+    expect(page.find<HTMLButtonElement>('#report-pick-n1')?.disabled).toBe(true);
+    expect(page.find('#report-pick-n1')?.getAttribute('aria-checked')).toBe('true');
 
     pending.reject(refused({ kind: 'network', status: 0, code: 'network_error', retryable: true }));
     await page.settle();

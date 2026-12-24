@@ -96,6 +96,7 @@
         }
         <app-report-picker-list
           [items]="items()"
+          [locked]="locked()"
           (checkedChange)="check($event)"
           (expandedChange)="expand($event)"
           (more)="picker.loadNodes($event)"
