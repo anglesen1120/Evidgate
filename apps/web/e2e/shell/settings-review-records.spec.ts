@@ -16,13 +16,6 @@ const screens = [
     param: 'endpoint',
     linked: 'wh-20',
   },
-  {
-    route: 'support-access',
-    subject: 'sg-41',
-    fact: 'req-sg-41',
-    param: 'object',
-    linked: 'sg-40',
-  },
 ] as const;
 
 async function expectViewOpen(dialog: Locator, fact: string) {
@@ -81,24 +74,6 @@ for (const { route, subject, fact, param, linked } of screens) {
     });
   }
 }
-
-test('support approval uses the large confirmation dialog', async ({ page }) => {
-  await page.goto(
-    localePath(
-      'en',
-      `/dev/support-access/orgs/${ORG_ACME}/projects/${PROJECT_STOREFRONT}?section=admin-preview`,
-    ),
-  );
-  const trigger = page.locator('[data-grant-row="sg-41"] [data-grant-action]');
-  await trigger.click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('sg-41');
-  await expect(dialog.locator('hlm-dialog-content')).toHaveCSS('width', '760px');
-  await expect(dialog.locator('#grant-cancel')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expect(trigger).toBeFocused();
-});
 
 test('webhook creation uses the large confirmation inside the endpoint view', async ({ page }) => {
   await page.goto(

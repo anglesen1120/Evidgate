@@ -55,6 +55,8 @@ export const ENUM_MEMBERS = new Map([
   // changes screen sends and matches it.
   ['target_kind', new Set(['checklist_item'])],
   ['provider', new Set(['github_actions'])],
+  // Support grant scopes; the support access tab matches them to say what each one allows.
+  ['scopes', new Set(['project:read', 'billing:write'])],
   [
     'status',
     new Set(['pending_verification', 'active', 'disabled', 'rotated', 'expired', 'revoked']),

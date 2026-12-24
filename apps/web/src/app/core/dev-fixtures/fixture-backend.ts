@@ -103,6 +103,7 @@ import {
   manualRunPermissions,
 } from './fixture-manual-run-scenario';
 import { TrackerFixtureScenario } from './fixture-tracker';
+import { SupportGrantsFixtureScenario } from './fixture-support';
 import { ReportSharesFixtureScenario } from './fixture-report-shares';
 
 import {
@@ -156,6 +157,7 @@ export class FixtureHttpBackend implements HttpBackend {
   );
   private readonly reports = new ReportsFixtureScenario();
   private readonly tracker = new TrackerFixtureScenario();
+  private readonly supportGrants = new SupportGrantsFixtureScenario();
   private readonly reportShares = new ReportSharesFixtureScenario((project, report) =>
     this.reports.detail(project, report),
   );
@@ -284,6 +286,10 @@ export class FixtureHttpBackend implements HttpBackend {
       this.toggles.variantFor(operation),
     );
     if (tracker !== undefined) return tracker;
+    const support = this.supportGrants.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (support !== undefined) return support;
     const share = this.reportShares.entry(request, relativePath, (operation) =>
       this.toggles.variantFor(operation),
     );

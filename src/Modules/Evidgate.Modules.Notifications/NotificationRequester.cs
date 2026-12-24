@@ -57,6 +57,17 @@ internal sealed class NotificationRequester(
             NotificationParameters.OrganizationName,
             NotificationParameters.ExpiresAt,
         },
+        [NotificationTemplates.SupportGrantRequested] = new(StringComparer.Ordinal)
+        {
+            NotificationParameters.OrganizationName,
+            NotificationParameters.Scopes,
+            NotificationParameters.ExpiresAt,
+        },
+        [NotificationTemplates.SupportGrantExpired] = new(StringComparer.Ordinal)
+        {
+            NotificationParameters.OrganizationName,
+            NotificationParameters.ExpiresAt,
+        },
         [NotificationTemplates.QuotaWarning] = new(StringComparer.Ordinal)
         {
             NotificationParameters.OrganizationName,

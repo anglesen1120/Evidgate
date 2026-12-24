@@ -28,9 +28,8 @@ internal sealed record QuotaWarningPayload(
 /// <c>warned_at</c> from null to a stamp. It is written through the outbox inside the metering
 /// transaction, so the counter change and the notification commit or roll back together.
 /// <para>
-/// No handler serves this type in this build: delivery (the notification channel and its audience) is a
-/// later story's, and a no-op handler would report a warning as delivered. Until then a dispatched row
-/// waits unclaimed in the task queue, which is the visible backlog that story drains.
+/// <see cref="QuotaWarningNotifyHandler"/> serves this type: it turns the payload into one mail request per
+/// tenant administrator through the Notifications channel, and drops a warning that is not for the current month.
 /// </para>
 /// </summary>
 internal static class QuotaWarningTask

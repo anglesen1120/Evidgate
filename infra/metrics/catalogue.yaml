@@ -450,7 +450,7 @@ entries:
     meter: evidgate
     kind: counter
     unit: '{notification}'
-    description: Notifications that reached a terminal outcome, counted once after the transaction commits, by closed template (invite, support_grant, quota_warning) and closed result (sent, failed, expired, dead_letter, suppressed). Never an address, a domain or an id.
+    description: Notifications that reached a terminal outcome, counted once after the transaction commits, by closed template (invite, support_grant, support_grant_requested, support_grant_expired, quota_warning) and closed result (sent, failed, expired, dead_letter, suppressed). Never an address, a domain or an id.
     labels: [template, result]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Notification.cs
 

@@ -1,0 +1,17 @@
+{
+  "operation_id": "approveSupportGrant",
+  "variant": "precondition_failed",
+  "status": 412,
+  "body": {
+    "error": {
+      "code": "precondition_failed",
+      "message": "The grant moved during the request.",
+      "request_id": "018f4350-0000-7000-8000-000000000716",
+      "retryable": false
+    }
+  },
+  "headers": {
+    "X-Request-Id": "018f4350-0000-7000-8000-000000000716"
+  },
+  "latency_ms": 0
+}
