@@ -24,6 +24,7 @@ public sealed class PlanAccessTests(DatabaseFixture fixture)
     [InlineData("expired")]
     [InlineData("revoked")]
     [InlineData("other_organization")]
+    [InlineData("other_operator")]
     public async Task WithoutALiveBillingGrantOnTheOrganization_AssignmentAndViewAreRefused(string scenario)
     {
         using var world = await PlanTestWorld.CreateAsync(
@@ -39,6 +40,13 @@ public sealed class PlanAccessTests(DatabaseFixture fixture)
                 var otherProject = await SeedProjectAsync(world.Host, other, "other-project");
                 var otherAdmin = await world.Host.SignInMemberAsync(world.Tenant, other, otherProject);
                 await world.ApprovedGrantAsync(other, otherProject, otherAdmin, "billing:write");
+                break;
+            case "other_operator":
+                var colleague = "op-colleague-" + Guid.CreateVersion7().ToString("N")[..8];
+                await world.Host.SeedOperatorAsync(colleague);
+                await SeedGrantAsync(
+                    world.Host, world.Org, await world.Host.OperatorIdAsync(colleague), [world.Project],
+                    scope: "billing:write");
                 break;
         }
 
