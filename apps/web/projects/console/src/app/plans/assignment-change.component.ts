@@ -22,7 +22,15 @@ import { BannerComponent } from '../ui/banner.component';
 import { CommandDialogComponent } from '../ui/command-dialog.component';
 import { AssignmentStore } from './assignment.store';
 import { CatalogStore } from './catalog.store';
-import { leftNow, leftUnder, limitUnder, METRICS, smallerPlan, usageOf } from './plan-limits';
+import {
+  leavesNothing,
+  leftNow,
+  leftUnder,
+  limitUnder,
+  METRICS,
+  smallerPlan,
+  usageOf,
+} from './plan-limits';
 import { METRIC_NAMES, NOT_AVAILABLE, planNumbers } from './plan-text';
 import type { PlanRevision } from './plan-wire';
 
@@ -34,7 +42,7 @@ interface Ask {
   readonly orgId: string;
   readonly current: string;
   readonly chosen: string;
-  /** Said only for a smaller plan: what happens to new and running work. */
+  /** Said for a smaller plan, or one that leaves nothing: what happens to new and running work. */
   readonly warning: string | null;
   readonly rows: readonly {
     readonly name: string;
@@ -76,7 +84,7 @@ export class AssignmentChangeComponent {
   protected readonly revisionIds = computed(() => this.catalog.plans().map((plan) => plan.id));
   protected readonly revisionText = (id: string): string => {
     const plan = this.catalog.plans().find((entry) => entry.id === id);
-    return plan ? this.named(plan.code, plan.revision) : id;
+    return plan ? this.named(plan.code, plan.revision) : '';
   };
   protected readonly chosen = computed(
     () => this.catalog.plans().find((plan) => plan.id === this.store.chosenId()) ?? null,
@@ -153,9 +161,10 @@ export class AssignmentChangeComponent {
       title: smaller
         ? $localize`:@@console.plans.confirm-smaller:Assign a smaller plan?`
         : $localize`:@@console.plans.confirm-title:Assign this plan?`,
-      warning: smaller
-        ? $localize`:@@console.plans.confirm-refuses:Where nothing is left, new use is refused; there is no overage. Amounts already held for running work still settle.`
-        : null,
+      warning:
+        smaller || leavesNothing(usage, plan)
+          ? $localize`:@@console.plans.confirm-refuses:Where nothing is left, new use is refused; there is no overage. Amounts already held for running work still settle.`
+          : null,
       body: $localize`:@@console.plans.confirm-body:The new limits apply to the current period, ${period}:period:, from the moment you confirm. Nothing already recorded is changed.`,
       orgId: escapeFormatChars(orgId),
       current: this.currentName(),

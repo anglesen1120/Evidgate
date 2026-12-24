@@ -1,5 +1,5 @@
 import { provideLayoutTestStubs } from '@web/shared/testing/layout.testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   type ConsoleUnderTest,
@@ -60,8 +60,37 @@ async function send(app: ConsoleUnderTest) {
   return app.request('PUT', ASSIGNMENT_URL);
 }
 
+/** The server's assignment after someone else moved the organization to another plan. */
+const MOVED = assignment({
+  id: '00000000-0000-7000-8000-0000000000ac',
+  plan_revision_id: planId(7),
+  plan_code: 'example-pilot',
+  plan_revision: 1,
+});
+const MOVED_ETAG = '"00000000-0000-7000-8000-0000000000ac"';
+
+const keyOf = (put: { request: { headers: { get(name: string): string | null } } }) =>
+  put.request.headers.get('Idempotency-Key');
+
+/** Sends a change that the server never answers. */
+async function sendUnanswered(app: ConsoleUnderTest) {
+  const put = await send(app);
+  app.fail(put, 500, 'internal_error');
+  await settle(() => expect(text()).toContain('the plan may or may not have changed'));
+  return put;
+}
+
+async function reread(app: ConsoleUnderTest, body: object, etag: string): Promise<void> {
+  page.button('Read the assignment').click();
+  (await app.request('GET', ASSIGNMENT_URL)).flush(body, { headers: { ETag: etag } });
+  await settle(() => byId('assignment-review'));
+}
+
 describe('one organization on the plans screen', () => {
   provideLayoutTestStubs();
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('reads no organization without a live billing grant', async () => {
     const app = await screen({
@@ -258,19 +287,135 @@ describe('one organization on the plans screen', () => {
   it('retries an unanswered change under the same request key', async () => {
     const app = await screen();
     await openOrg(app);
-    const first = await send(app);
-    const key = first.request.headers.get('Idempotency-Key');
-    app.fail(first, 500, 'internal_error');
-    await settle(() => expect(text()).toContain('the plan may or may not have changed'));
-    page.button('Read the assignment').click();
-    (await app.request('GET', ASSIGNMENT_URL)).flush(assignment(), {
-      headers: { ETag: ASSIGNMENT_ETAG },
-    });
-    await settle(() => byId('assignment-review'));
+    const first = await sendUnanswered(app);
+    await reread(app, assignment(), ASSIGNMENT_ETAG);
 
     const second = await send(app);
 
-    expect(second.request.headers.get('Idempotency-Key')).toBe(key);
+    expect(keyOf(second)).toBe(keyOf(first));
+  });
+
+  it('drops the request key once the assignment has moved on', async () => {
+    const app = await screen();
+    await openOrg(app);
+    const first = await sendUnanswered(app);
+    await reread(app, MOVED, MOVED_ETAG);
+
+    const second = await send(app);
+
+    expect(keyOf(second)).not.toBe(keyOf(first));
+    expect(second.request.headers.get('If-Match')).toBe(MOVED_ETAG);
+  });
+
+  it('does not report a resent change that another one has since replaced', async () => {
+    const app = await screen();
+    await openOrg(app);
+    const first = await sendUnanswered(app);
+    const second = await send(app);
+    expect(keyOf(second)).toBe(keyOf(first));
+
+    second.flush(receipt);
+    (await app.request('GET', ASSIGNMENT_URL)).flush(MOVED, { headers: { ETag: MOVED_ETAG } });
+
+    await settle(() => expect(text()).toContain('The assignment changed before your command'));
+    expect(text()).not.toContain('Plan assigned');
+    expect(text()).not.toContain('now uses');
+  });
+
+  it('mints a new request key after an answered refusal', async () => {
+    const app = await screen();
+    await openOrg(app);
+    const first = await send(app);
+    app.fail(first, 403, 'sign_in_required');
+    await settle(() => expect(text()).toContain('Sign in again to continue'));
+    page.button('Cancel').click();
+    await settle(() => expect(text()).not.toContain('Sign in again to continue'));
+
+    const second = await send(app);
+
+    expect(keyOf(second)).not.toBe(keyOf(first));
+  });
+
+  it('says nothing was read, and offers the read, after the sign-in is cancelled', async () => {
+    const app = await screen();
+    await pick('assignment-org', ORG.slice(-12));
+    app.fail(await app.request('GET', ASSIGNMENT_URL), 403, 'sign_in_required');
+    await settle(() => expect(text()).toContain('Sign in again to continue'));
+
+    page.button('Cancel').click();
+
+    await settle(() => expect(document.activeElement).toBe(byId('assignment-read')));
+    expect(text()).toContain('Nothing was read: a recent sign-in is needed.');
+    expect(text()).not.toContain('Reading the assignment');
+    await reread(app, assignment(), ASSIGNMENT_ETAG);
+    expect(text()).not.toContain('Nothing was read');
+  });
+
+  it.each([
+    [200, 'The plan was assigned', 'was assigned example-starter · revision 2.'],
+    [409, 'The plan was not assigned', 'was not assigned example-starter · revision 2.'],
+    [500, 'The assignment was not confirmed', 'may or may not have been assigned'],
+  ])('reports a %i that arrives after the grant ended', async (status, heading, said) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const app = await screen({ grants: [grant(ORG, { expires_at: inHours(1 / 12) })] });
+    await openOrg(app);
+    const put = await send(app);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    await settle(() => expect(text()).toContain('The support grant ended'));
+
+    if (status === 200) put.flush(receipt);
+    else app.fail(put, status, status === 409 ? 'plan_usage_unreconciled' : 'internal_error');
+
+    await settle(() => expect(text()).toContain(heading));
+    expect(text()).toContain(`Organization ${ORG} ${said}`);
+    // Only the outcome stays: nothing that was read, and no further read of the organization.
+    expect(text()).not.toContain('2,500');
+    expect(text()).not.toContain('example-team · revision 3');
+    expect(reads(app)).toEqual([]);
+  });
+
+  it('shows no choice once a publish takes the chosen revision out of the catalog', async () => {
+    const app = await screen();
+    await openOrg(app);
+    await pick('assignment-plan', 'example-starter');
+    await settle(() => expect(byId<HTMLButtonElement>('assignment-review').disabled).toBe(false));
+
+    page.button('Publish revision').click();
+    (await app.request('PUT', planUrl('example-starter'))).flush(
+      plan(5, 'example-starter', 3, 1_000, 500_000),
+    );
+
+    await settle(() => expect(byId('assignment-plan').textContent).toContain('Choose a plan'));
+    expect(byId('assignment-plan').textContent).not.toContain(planId(1));
+    expect(byId<HTMLButtonElement>('assignment-review').disabled).toBe(true);
+  });
+
+  it.each([
+    [
+      'an unassigned organization already over the new limits',
+      assignment({
+        status: 'unassigned',
+        id: null,
+        plan_revision_id: null,
+        plan_code: null,
+        plan_revision: null,
+        label: null,
+        effective_at: null,
+        usage: [line('results', null, 1_200), line('ai_credit', null, 0)],
+      }),
+    ],
+    [
+      'a change that shrinks one limit and grows another',
+      assignment({ usage: [line('results', 10_000, 2_500), line('ai_credit', 100, 0)] }),
+    ],
+  ])('warns of refused use for %s', async (_case, body) => {
+    const app = await screen();
+    await openOrg(app, body);
+
+    await review(app, 'example-starter');
+
+    expect(dialog()?.textContent).toContain('Assign this plan?');
+    expect(dialog()?.textContent).toContain('new use is refused; there is no overage');
   });
 
   it('clears the organization when the server says the grant is gone', async () => {

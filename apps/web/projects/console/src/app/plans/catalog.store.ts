@@ -8,9 +8,10 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import { OperatorApi } from '../api/operator-api';
 import type { PublishFailure } from '../settings/publish-failure';
-import type { ScreenState } from '../settings/settings.store';
+import type { Conflict, ScreenState } from '../settings/settings.store';
 import { PlanHistoryStore } from './history.store';
 import { type DraftField, draftOf, EMPTY_DRAFT, planBody, type PlanDraft } from './plan-draft';
+import { limitOf } from './plan-limits';
 import { planFailure, type Refused, refusedField } from './plan-refusal';
 import { type PlanRevision, readPlanPageWire, readPlanRevisionWire } from './plan-wire';
 import { pageQuery, readAllPages } from './read-pages';
@@ -27,7 +28,9 @@ export type CatalogNotice =
       readonly created: boolean;
     }
   | { readonly kind: 'used-current' }
-  | { readonly kind: 'kept' };
+  | { readonly kind: 'kept' }
+  /** The read after a publish found a newer revision that says what the form says. */
+  | { readonly kind: 'already-held' };
 
 interface CatalogState {
   readonly screen: ScreenState;
@@ -40,14 +43,16 @@ interface CatalogState {
   readonly base: PlanRevision | null;
   readonly busy: boolean;
   readonly reauth: boolean;
-  /** Someone else published first; nothing is sent until the operator picks whose values to hold. */
-  readonly conflict: boolean;
+  /** A newer revision under typed values; nothing is sent until the operator picks whose to hold. */
+  readonly conflict: Conflict | null;
+  /** How a publish that still waits for the catalog to be read again ended. */
+  readonly unread: Conflict | null;
   readonly notice: CatalogNotice | null;
   readonly failure: PublishFailure | null;
   readonly refused: Refused;
 }
 
-const CLEAR = { conflict: false, notice: null, failure: null, refused: {} } as const;
+const CLEAR = { conflict: null, unread: null, notice: null, failure: null, refused: {} } as const;
 
 const INITIAL: CatalogState = {
   ...CLEAR,
@@ -60,14 +65,29 @@ const INITIAL: CatalogState = {
   reauth: false,
 };
 
-function unreadAfterStale(error: ApiError): PublishFailure {
+/** The read after a publish failed: says what is still known about that publish, and offers it again. */
+function unreadFailure(error: ApiError, publish: Conflict): PublishFailure {
   return {
-    message: $localize`:@@console.plans.stale-unread:The plan changed before your publish, so nothing was saved, and the current plans could not be read.`,
+    message:
+      publish === 'refused'
+        ? $localize`:@@console.plans.stale-unread:The plan changed before your publish, so nothing was saved, and the current plans could not be read.`
+        : $localize`:@@console.plans.reread-unread:The current plans could not be read, so it is still unknown whether your publish was saved. Read the current values before publishing again.`,
     requestId: error.requestId === null ? null : escapeFormatChars(error.requestId),
     reasons: {},
     unconfirmed: true,
     signInAgain: false,
   };
+}
+
+/** Whether `plan` already says what the form would publish; an empty field is never a zero. */
+function holds(plan: PlanRevision, draft: PlanDraft): boolean {
+  const same = (typed: string, limit: number | null): boolean =>
+    typed !== '' && Number(typed) === limit;
+  return (
+    draft.label.trim() === plan.label &&
+    same(draft.results, limitOf(plan, 'results')) &&
+    same(draft.aiCredit, limitOf(plan, 'ai_credit'))
+  );
 }
 
 export const CatalogStore = signalStore(
@@ -95,16 +115,22 @@ export const CatalogStore = signalStore(
       }
       if (error.kind === 'precondition_failed') {
         try {
-          patchState(store, { conflict: (await rebase(code)) !== null });
+          patchState(store, { conflict: (await rebase(code)) === null ? null : 'refused' });
         } catch (failure) {
           if (!isApiRequestError(failure)) throw failure;
-          patchState(store, { failure: unreadAfterStale(failure.error) });
+          patchState(store, {
+            unread: 'refused',
+            failure: unreadFailure(failure.error, 'refused'),
+          });
         }
         return;
       }
       const field = refusedField(error);
       if (field) patchState(store, { refused: field });
-      else if (error.kind !== 'unauthenticated') patchState(store, { failure: planFailure(error) });
+      else if (error.kind !== 'unauthenticated') {
+        const failure = planFailure(error);
+        patchState(store, { failure, unread: failure.unconfirmed ? 'unanswered' : null });
+      }
     };
 
     const fill = (plan: PlanRevision | null): void => {
@@ -177,26 +203,44 @@ export const CatalogStore = signalStore(
         const current = store.base();
         if (!current) return;
         patchState(store, {
-          conflict: false,
+          conflict: null,
           draft: draftOf(current),
           notice: { kind: 'used-current' },
         });
       },
       keepMine(): void {
-        patchState(store, { conflict: false, notice: { kind: 'kept' } });
+        patchState(store, { conflict: null, notice: { kind: 'kept' } });
       },
       /** What the publish notice says about who is assigned stops being true once one is. */
       clearPublished(): void {
         if (store.notice()?.kind === 'published') patchState(store, { notice: null });
       },
-      /** After an unanswered publish: the server's catalog again, with what was typed kept. */
+      /**
+       * After a publish whose outcome, or the revision that beat it, is still unread: the catalog
+       * again, with what was typed kept. A revision that moved under the typed values is compared
+       * first, or publishing would replace it unnoticed.
+       */
       async reread(): Promise<void> {
-        patchState(store, { failure: null });
+        const publish = store.unread();
+        if (publish === null || store.busy()) return;
+        const before = store.base();
+        // The form stays still: another plan chosen now would be moved back by this answer.
+        patchState(store, { busy: true });
         try {
-          await rebase(store.target() ?? store.draft().code);
+          const current = await rebase(store.target() ?? store.draft().code);
+          patchState(store, { failure: null, unread: null });
+          if (current === null || current.id === before?.id) return;
+          patchState(
+            store,
+            holds(current, store.draft())
+              ? { notice: { kind: 'already-held' } }
+              : { conflict: publish },
+          );
         } catch (failure) {
           if (!isApiRequestError(failure)) throw failure;
-          patchState(store, { failure: planFailure(failure.error) });
+          patchState(store, { failure: unreadFailure(failure.error, publish) });
+        } finally {
+          patchState(store, { busy: false });
         }
       },
       closeReauth(): void {

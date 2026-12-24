@@ -12,6 +12,7 @@ import {
 } from './checks';
 import { OperatorMock } from './operator-mock';
 import {
+  openOrg,
   openPlans,
   ORG_SELECT,
   PLAN_DATA,
@@ -84,6 +85,24 @@ test('a plan is chosen, reviewed and dismissed from the keyboard, and focus retu
   await expect(page.locator(REVIEW)).toBeFocused();
   expect(mock.calls.filter((call) => call.startsWith('PUT'))).toEqual([]);
   expect(problems).toEqual([]);
+});
+
+test('the top bar names the organization only while its data is on the screen', async ({
+  page,
+}) => {
+  await OperatorMock.install(page);
+  const badge = page.locator('header [data-support-access]');
+  await openPlans(page, 'en');
+  await expect(badge).toHaveCount(0);
+
+  await openOrg(page, 'en');
+  await expect(badge).toHaveText(
+    'Support access: organization …0000000000a1 until 1/12/2030, 6:00:00 PM UTC',
+  );
+  await page.locator('nav a[href$="/settings"]').first().click();
+
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(badge).toHaveCount(0);
 });
 
 for (const state of PLAN_STATES) {

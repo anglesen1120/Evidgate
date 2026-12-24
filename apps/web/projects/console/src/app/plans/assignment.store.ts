@@ -9,6 +9,7 @@ import { clampTimerDelay } from '@web/shared/time/timer-delay';
 import { OperatorApi, unreadableAnswer } from '../api/operator-api';
 import { type PublishFailure, sessionUnchecked } from '../settings/publish-failure';
 import type { ScreenState } from '../settings/settings.store';
+import { type LiveGrant, SupportAccess } from '../shell/support-access';
 import { assignFailure } from './assign-refusal';
 import { CatalogStore } from './catalog.store';
 import {
@@ -24,12 +25,6 @@ import { pageQuery, readAllPages } from './read-pages';
 /** A grant lasts at most 72 hours from filing, so a row filed before this cannot still be live. */
 const OLDEST_LIVE_MS = 4 * 24 * 3_600_000;
 
-/** The newest live billing grant of one organization. */
-export interface LiveGrant {
-  readonly orgId: string;
-  readonly expiresAt: string;
-}
-
 export type AssignmentNotice =
   | {
       readonly kind: 'assigned';
@@ -40,10 +35,23 @@ export type AssignmentNotice =
     }
   | { readonly kind: 'changed' };
 
+/**
+ * What became of a change whose organization left the screen before it was answered. It names the
+ * organization and the plan and holds nothing that was read.
+ */
+export interface LateOutcome {
+  readonly result: 'assigned' | 'not-assigned' | 'unknown';
+  readonly orgId: string;
+  readonly code: string;
+  readonly revision: number;
+}
+
 /** The key of one confirmed change, sent again when its outcome is unknown. */
 interface Intent {
   readonly orgId: string;
   readonly revisionId: string;
+  /** The assignment's `ETag` when the key was first sent. */
+  readonly over: string;
   readonly key: string;
 }
 
@@ -54,6 +62,8 @@ interface AssignmentState {
   readonly assignment: Assignment | null;
   readonly etag: string | null;
   readonly readError: ApiError | null;
+  /** Nothing was read because a recent sign-in is needed, whether or not the dialog is open. */
+  readonly needsSignIn: boolean;
   /** The organization whose grant ended while it was on screen. */
   readonly ended: string | null;
   readonly chosenId: string | null;
@@ -61,6 +71,7 @@ interface AssignmentState {
   readonly busy: boolean;
   readonly reauth: boolean;
   readonly notice: AssignmentNotice | null;
+  readonly outcome: LateOutcome | null;
   readonly failure: PublishFailure | null;
   readonly intent: Intent | null;
 }
@@ -70,6 +81,7 @@ const NOTHING_READ = {
   assignment: null,
   etag: null,
   readError: null,
+  needsSignIn: false,
   chosenId: null,
   notice: null,
   failure: null,
@@ -81,6 +93,7 @@ const INITIAL: AssignmentState = {
   grants: { status: 'loading' },
   live: [],
   ended: null,
+  outcome: null,
   busy: false,
   reauth: false,
 };
@@ -105,13 +118,17 @@ export const AssignmentStore = signalStore(
   withMethods((store) => {
     const api = inject(OperatorApi);
     const catalog = inject(CatalogStore);
-    const destroy = inject(DestroyRef);
+    const access = inject(SupportAccess);
     let expiry: ReturnType<typeof setTimeout> | undefined;
-    destroy.onDestroy(() => clearTimeout(expiry));
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(expiry);
+      access.clear();
+    });
 
     const end = (orgId: string): void => {
       if (store.orgId() !== orgId) return;
       clearTimeout(expiry);
+      access.clear();
       patchState(store, {
         ...NOTHING_READ,
         ended: orgId,
@@ -121,34 +138,43 @@ export const AssignmentStore = signalStore(
     };
 
     const read = async (orgId: string): Promise<void> => {
-      patchState(store, { assignment: null, etag: null, readError: null });
+      patchState(store, { assignment: null, etag: null, readError: null, needsSignIn: false });
       try {
         const answer = await api.call('GET', assignmentPath(orgId), readAssignmentWire);
         if (store.orgId() !== orgId) return;
         if (answer.etag === null) throw new ApiRequestError(unreadableAnswer(200));
-        patchState(store, { assignment: answer.value, etag: answer.etag });
+        // The server answers a key it knows before comparing revisions, so a key outlives only the
+        // assignment it was sent over: after another change it would report one it does not make.
+        const held = store.intent();
+        const intent = held?.over === answer.etag ? held : null;
+        patchState(store, { assignment: answer.value, etag: answer.etag, intent });
       } catch (failure) {
         if (!isApiRequestError(failure)) throw failure;
         if (store.orgId() !== orgId) return;
         const { error } = failure;
         if (error.code === 'no_support_grant') end(orgId);
-        else if (error.code === 'sign_in_required') patchState(store, { reauth: true });
-        else if (error.kind !== 'unauthenticated') patchState(store, { readError: error });
+        else if (error.code === 'sign_in_required') {
+          patchState(store, { needsSignIn: true, reauth: true });
+        } else if (error.kind !== 'unauthenticated') patchState(store, { readError: error });
       }
     };
 
-    const refused = async (error: ApiError, orgId: string): Promise<void> => {
+    const refused = async (
+      error: ApiError,
+      failure: PublishFailure,
+      orgId: string,
+    ): Promise<void> => {
+      // An answered refusal settles its key; only an unknown outcome is sent again under it.
+      if (!failure.unconfirmed) patchState(store, { intent: null });
       if (error.code === 'no_support_grant') {
         end(orgId);
       } else if (error.code === 'sign_in_required') {
         patchState(store, { reauth: true });
       } else if (error.kind === 'precondition_failed') {
-        patchState(store, { intent: null, notice: { kind: 'changed' } });
+        patchState(store, { notice: { kind: 'changed' } });
         await read(orgId);
       } else if (error.kind !== 'unauthenticated') {
-        const failure = assignFailure(error);
-        // Only an unknown outcome is retried under the same key.
-        patchState(store, { failure, intent: failure.unconfirmed ? store.intent() : null });
+        patchState(store, { failure });
       }
     };
 
@@ -185,7 +211,8 @@ export const AssignmentStore = signalStore(
         clearTimeout(expiry);
         const left = Date.parse(grant.expiresAt) - Date.now();
         expiry = setTimeout(() => end(orgId), clampTimerDelay(left));
-        patchState(store, { ...NOTHING_READ, orgId, ended: null });
+        access.show(grant);
+        patchState(store, { ...NOTHING_READ, orgId, ended: null, outcome: null });
         await read(orgId);
       },
       choose(chosenId: string): void {
@@ -220,11 +247,15 @@ export const AssignmentStore = signalStore(
         const etag = store.etag();
         if (orgId === null || etag === null || store.busy()) return;
         const held = store.intent();
-        const intent: Intent =
-          held?.orgId === orgId && held.revisionId === plan.id
-            ? held
-            : { orgId, revisionId: plan.id, key: crypto.randomUUID() };
-        patchState(store, { busy: true, intent, failure: null, notice: null });
+        const resent = held?.orgId === orgId && held.revisionId === plan.id ? held : null;
+        const intent = resent ?? {
+          orgId,
+          revisionId: plan.id,
+          over: etag,
+          key: crypto.randomUUID(),
+        };
+        const sent = { orgId, code: plan.code, revision: plan.revision };
+        patchState(store, { busy: true, intent, failure: null, notice: null, outcome: null });
         try {
           const { value } = await api.call('PUT', assignmentPath(orgId), readReceiptWire, {
             body: { plan_revision_id: plan.id },
@@ -232,16 +263,31 @@ export const AssignmentStore = signalStore(
             idempotencyKey: intent.key,
           });
           catalog.clearPublished();
-          if (store.orgId() !== orgId) return;
-          const { code, revision } = plan;
-          patchState(store, {
-            intent: null,
-            notice: { kind: 'assigned', orgId, code, revision, effectiveAt: value.effectiveAt },
-          });
-          await read(orgId);
+          if (store.orgId() === orgId) {
+            const { effectiveAt } = value;
+            patchState(store, {
+              intent: null,
+              notice: { kind: 'assigned', ...sent, effectiveAt },
+            });
+            await read(orgId);
+            // A resent key is answered from the first time, which may have been replaced since.
+            const now = store.assignment();
+            if (resent && now && now.planRevisionId !== plan.id) {
+              patchState(store, { notice: { kind: 'changed' } });
+            }
+          }
+          // The grant ended under the change: the organization is dropped, its outcome is not.
+          if (store.orgId() !== orgId) {
+            patchState(store, { outcome: { ...sent, result: 'assigned' } });
+          }
         } catch (failure) {
           if (!isApiRequestError(failure)) throw failure;
-          if (store.orgId() === orgId) await refused(failure.error, orgId);
+          const said = assignFailure(failure.error);
+          if (store.orgId() === orgId) await refused(failure.error, said, orgId);
+          if (store.orgId() !== orgId) {
+            const result = said.unconfirmed ? 'unknown' : 'not-assigned';
+            patchState(store, { outcome: { ...sent, result } });
+          }
         } finally {
           patchState(store, { busy: false });
         }

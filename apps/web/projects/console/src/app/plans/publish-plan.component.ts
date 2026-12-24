@@ -26,6 +26,7 @@ import { ReauthDialogComponent } from '../session/reauth-dialog.component';
 import { CatalogStore } from './catalog.store';
 import { codeProblem, type DraftField, labelProblem, limitProblem } from './plan-draft';
 
+export const PUBLISH_TITLE_ID = 'publish-plan-title';
 /** Not a plan code: a code starts with a letter. */
 const NEW_PLAN = '+new';
 
@@ -51,9 +52,11 @@ export class PublishPlanComponent {
   private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('publish');
   private readonly form = viewChild.required<ElementRef<HTMLFormElement>>('form');
 
+  protected readonly titleId = PUBLISH_TITLE_ID;
   protected readonly newPlan = NEW_PLAN;
   protected readonly choiceListLabel = $localize`:@@console.plans.choice-list:Plan to revise`;
   protected readonly creating = computed(() => this.store.target() === null);
+  protected readonly compared = computed(() => this.store.conflict() !== null);
   protected readonly choices = computed(() => this.store.plans().map((plan) => plan.code));
   protected readonly choiceText = (code: string): string =>
     code === NEW_PLAN ? $localize`:@@console.plans.new-plan:New plan…` : code;
@@ -119,7 +122,7 @@ export class PublishPlanComponent {
 
   protected async submit(event: Event): Promise<void> {
     event.preventDefault();
-    if (this.store.busy() || this.store.conflict() || !this.feedback.submit()) return;
+    if (this.store.busy() || this.compared() || !this.feedback.submit()) return;
     await this.store.publish();
     // A field the server refused gets the focus, as one refused here gets the summary.
     if (Object.values(this.store.refused()).some(Boolean)) {

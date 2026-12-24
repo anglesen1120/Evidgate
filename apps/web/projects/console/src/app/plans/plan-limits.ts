@@ -53,6 +53,10 @@ export function leftUnder(line: UsageLine | undefined, plan: PlanRevision, metri
   return line && typeof limit === 'number' ? room(limit, line.used) : 'unavailable';
 }
 
+/** True when `plan` would leave some metric with nothing, so new use of it is refused. */
+export const leavesNothing = (usage: readonly UsageLine[], plan: PlanRevision): boolean =>
+  METRICS.some((metric) => leftUnder(usageOf(usage, metric), plan, metric) === 0);
+
 /**
  * True only when every metric can be compared, none grows and at least one shrinks; a limit where
  * the current plan has none counts as shrinking.

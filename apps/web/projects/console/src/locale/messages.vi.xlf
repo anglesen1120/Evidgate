@@ -50,6 +50,10 @@
         <source>session ends</source>
         <target state="translated">phiên kết thúc lúc</target>
       </trans-unit>
+      <trans-unit id="console.shell.support-access" datatype="html">
+        <source>Support access: organization <x id="org" equiv-text="org"/> until <x id="until" equiv-text="until"/> UTC</source>
+        <target state="translated">Quyền hỗ trợ: tổ chức <x id="org" equiv-text="org"/> đến <x id="until" equiv-text="until"/> UTC</target>
+      </trans-unit>
       <trans-unit id="console.shell.theme" datatype="html">
         <source>Theme</source>
         <target state="translated">Giao diện sáng/tối</target>
@@ -1434,6 +1438,30 @@
         <source>This account may not publish plans. Nothing was saved.</source>
         <target state="translated">Tài khoản này không được phép công bố gói. Chưa lưu gì.</target>
       </trans-unit>
+      <trans-unit id="console.history.loading" datatype="html">
+        <source>Loading…</source>
+        <target state="translated">Đang tải…</target>
+      </trans-unit>
+      <trans-unit id="console.plans.reread-unread" datatype="html">
+        <source>The current plans could not be read, so it is still unknown whether your publish was saved. Read the current values before publishing again.</source>
+        <target state="translated">Không đọc được các gói hiện tại nên vẫn chưa biết lần công bố của bạn đã được lưu hay chưa. Hãy đọc giá trị hiện tại trước khi công bố lại.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.unconfirmed-title" datatype="html">
+        <source>The publish is not confirmed</source>
+        <target state="translated">Lần công bố chưa được xác nhận</target>
+      </trans-unit>
+      <trans-unit id="console.plans.not-published-title" datatype="html">
+        <source>The plan was not published</source>
+        <target state="translated">Gói chưa được công bố</target>
+      </trans-unit>
+      <trans-unit id="console.plans.held-title" datatype="html">
+        <source>The server already holds these values</source>
+        <target state="translated">Máy chủ đã có các giá trị này</target>
+      </trans-unit>
+      <trans-unit id="console.plans.held-body" datatype="html">
+        <source> Revision <x id="INTERPOLATION" equiv-text="{{ store.base()?.revision }}"/> already has them, so you do not need to publish again. </source>
+        <target state="translated">Bản sửa đổi <x id="INTERPOLATION" equiv-text="{{ store.base()?.revision }}"/> đã có các giá trị đó, nên bạn không cần công bố lại.</target>
+      </trans-unit>
       <trans-unit id="console.plans.stale-unread" datatype="html">
         <source>The plan changed before your publish, so nothing was saved, and the current plans could not be read.</source>
         <target state="translated">Gói đã thay đổi trước khi bạn công bố nên chưa lưu gì, và không đọc được các gói hiện tại.</target>
@@ -1581,6 +1609,30 @@
       <trans-unit id="console.plans.read-needs-sign-in" datatype="html">
         <source> Nothing was read: a recent sign-in is needed. </source>
         <target state="translated">Chưa đọc gì: cần đăng nhập lại gần đây.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.late-assigned-title" datatype="html">
+        <source>The plan was assigned</source>
+        <target state="translated">Gói đã được gán</target>
+      </trans-unit>
+      <trans-unit id="console.plans.late-assigned" datatype="html">
+        <source>The support grant ended while the change was being sent. Organization <x id="org" equiv-text="org"/> was assigned <x id="plan" equiv-text="plan"/>.</source>
+        <target state="translated">Quyền hỗ trợ đã kết thúc trong khi thay đổi đang được gửi. Tổ chức <x id="org" equiv-text="org"/> đã được gán <x id="plan" equiv-text="plan"/>.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.late-refused-title" datatype="html">
+        <source>The plan was not assigned</source>
+        <target state="translated">Gói chưa được gán</target>
+      </trans-unit>
+      <trans-unit id="console.plans.late-refused" datatype="html">
+        <source>The support grant ended while the change was being sent. Organization <x id="org" equiv-text="org"/> was not assigned <x id="plan" equiv-text="plan"/>.</source>
+        <target state="translated">Quyền hỗ trợ đã kết thúc trong khi thay đổi đang được gửi. Tổ chức <x id="org" equiv-text="org"/> chưa được gán <x id="plan" equiv-text="plan"/>.</target>
+      </trans-unit>
+      <trans-unit id="console.plans.late-unknown-title" datatype="html">
+        <source>The assignment was not confirmed</source>
+        <target state="translated">Việc gán gói chưa được xác nhận</target>
+      </trans-unit>
+      <trans-unit id="console.plans.late-unknown" datatype="html">
+        <source>The support grant ended while the change was being sent. Organization <x id="org" equiv-text="org"/> may or may not have been assigned <x id="plan" equiv-text="plan"/>. Read its assignment under a new support grant before trying again.</source>
+        <target state="translated">Quyền hỗ trợ đã kết thúc trong khi thay đổi đang được gửi. Tổ chức <x id="org" equiv-text="org"/> có thể đã hoặc chưa được gán <x id="plan" equiv-text="plan"/>. Hãy đọc gói được gán của tổ chức này bằng quyền hỗ trợ mới trước khi thử lại.</target>
       </trans-unit>
       <trans-unit id="console.plans.assignment-loading" datatype="html">
         <source> Reading the assignment… </source>

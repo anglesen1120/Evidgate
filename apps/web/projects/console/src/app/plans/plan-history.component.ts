@@ -44,6 +44,9 @@ export class PlanHistoryComponent {
   );
   protected readonly shownCount = computed(() => {
     const count = this.store.items().length;
+    if (!this.store.loaded()) {
+      return this.store.loading() ? $localize`:@@console.history.loading:Loading…` : '';
+    }
     return count === 1
       ? $localize`:@@console.history.shown-one:Showing 1 revision`
       : $localize`:@@console.history.shown:Showing ${count}:count: revisions`;

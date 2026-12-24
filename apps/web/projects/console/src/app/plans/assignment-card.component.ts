@@ -20,15 +20,44 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 
 import { ReauthDialogComponent } from '../session/reauth-dialog.component';
 import { LoadFailureComponent } from '../settings/load-failure.component';
-import { BannerComponent } from '../ui/banner.component';
+import { shortOrgId } from '../shell/support-access';
+import { BannerComponent, type BannerTone } from '../ui/banner.component';
 import { AssignmentChangeComponent } from './assignment-change.component';
-import { AssignmentStore } from './assignment.store';
+import { AssignmentStore, type LateOutcome } from './assignment.store';
 
 export const ORG_CHOICE_ID = 'assignment-org';
 export const REVIEW_ID = 'assignment-review';
+export const READ_ID = 'assignment-read';
 
-/** Enough of an id to tell organizations apart in a list; the whole id is shown once one is open. */
-const shortId = (orgId: string): string => `…${escapeFormatChars(orgId.slice(-12))}`;
+/** How a change that outlived its organization on screen is reported. */
+function lateText({ result, orgId, code, revision }: LateOutcome): {
+  readonly tone: BannerTone;
+  readonly heading: string;
+  readonly body: string;
+} {
+  const org = escapeFormatChars(orgId);
+  const plan = $localize`:@@console.plans.revision-name:${escapeFormatChars(code)}:code: · revision ${revision}:revision:`;
+  switch (result) {
+    case 'assigned':
+      return {
+        tone: 'success',
+        heading: $localize`:@@console.plans.late-assigned-title:The plan was assigned`,
+        body: $localize`:@@console.plans.late-assigned:The support grant ended while the change was being sent. Organization ${org}:org: was assigned ${plan}:plan:.`,
+      };
+    case 'not-assigned':
+      return {
+        tone: 'warning',
+        heading: $localize`:@@console.plans.late-refused-title:The plan was not assigned`,
+        body: $localize`:@@console.plans.late-refused:The support grant ended while the change was being sent. Organization ${org}:org: was not assigned ${plan}:plan:.`,
+      };
+    case 'unknown':
+      return {
+        tone: 'destructive',
+        heading: $localize`:@@console.plans.late-unknown-title:The assignment was not confirmed`,
+        body: $localize`:@@console.plans.late-unknown:The support grant ended while the change was being sent. Organization ${org}:org: may or may not have been assigned ${plan}:plan:. Read its assignment under a new support grant before trying again.`,
+      };
+  }
+}
 
 @Component({
   selector: 'ops-assignment-card',
@@ -54,6 +83,11 @@ export class AssignmentCardComponent {
   protected readonly store = inject(AssignmentStore);
 
   protected readonly orgChoiceId = ORG_CHOICE_ID;
+  protected readonly readId = READ_ID;
+  protected readonly late = computed(() => {
+    const outcome = this.store.outcome();
+    return outcome === null ? null : lateText(outcome);
+  });
   protected readonly orgListLabel = $localize`:@@console.plans.org-list:Organizations with approved support access`;
   protected readonly orgPlaceholder = $localize`:@@console.plans.org-placeholder:Choose an organization`;
   protected readonly endedHeading = $localize`:@@console.plans.ended-title:The support grant ended`;
@@ -65,16 +99,16 @@ export class AssignmentCardComponent {
     const orgId = this.store.orgId();
     return orgId === null
       ? $localize`:@@console.plans.assignment-title:One organization's plan`
-      : $localize`:@@console.plans.assignment-of:Assignment for organization ${shortId(orgId)}:org:`;
+      : $localize`:@@console.plans.assignment-of:Assignment for organization ${shortOrgId(orgId)}:org:`;
   });
 
   protected readonly orgIds = computed(() => this.store.live().map((grant) => grant.orgId));
   protected readonly orgText = (orgId: string): string => {
     const grant = this.store.live().find((entry) => entry.orgId === orgId);
-    if (!grant) return shortId(orgId);
+    if (!grant) return shortOrgId(orgId);
     const format = shortDateFormat(this.locale, true, 'medium');
     const until = formatDate(grant.expiresAt, format, this.locale, 'UTC');
-    return $localize`:@@console.plans.org-option:${shortId(orgId)}:org: · support access until ${until}:until: UTC`;
+    return $localize`:@@console.plans.org-option:${shortOrgId(orgId)}:org: · support access until ${until}:until: UTC`;
   };
   protected readonly shownId = computed(() => escapeFormatChars(this.store.orgId() ?? ''));
   protected readonly readRequestId = computed(() => {
@@ -102,9 +136,10 @@ export class AssignmentCardComponent {
     this.store.closeReauth();
     afterNextRender(
       () =>
-        (
-          this.document.getElementById(REVIEW_ID) ?? this.document.getElementById(ORG_CHOICE_ID)
-        )?.focus(),
+        [REVIEW_ID, READ_ID, ORG_CHOICE_ID]
+          .map((id) => this.document.getElementById(id))
+          .find((element) => element !== null)
+          ?.focus(),
       { injector: this.injector },
     );
   }

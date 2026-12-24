@@ -66,8 +66,9 @@
 
 <div class="grid gap-(--eg-space-3)">
   <label hlmLabel for="assignment-plan" i18n="@@console.plans.assign-label">Plan to assign</label>
+  <!-- A choice a newer publish took out of the catalog shows as no choice. -->
   <hlm-select
-    [value]="store.chosenId()"
+    [value]="chosen()?.id ?? null"
     [itemToString]="revisionText"
     [disabled]="store.busy()"
     (valueChange)="choose($event)"

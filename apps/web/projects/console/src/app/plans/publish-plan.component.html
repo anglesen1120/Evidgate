@@ -1,6 +1,6 @@
-<section hlmCard aria-labelledby="publish-plan-title">
+<section hlmCard [attr.aria-labelledby]="titleId">
   <div hlmCardHeader class="border-b border-border">
-    <h2 hlmCardTitle id="publish-plan-title" i18n="@@console.plans.publish-title">
+    <h2 hlmCardTitle [id]="titleId" tabindex="-1" i18n="@@console.plans.publish-title">
       Publish a plan revision
     </h2>
   </div>
@@ -15,7 +15,7 @@
         <hlm-select
           [value]="store.target() ?? newPlan"
           [itemToString]="choiceText"
-          [disabled]="store.busy() || store.conflict()"
+          [disabled]="store.busy() || compared()"
           (valueChange)="choose($event)"
         >
           <hlm-select-trigger
@@ -74,9 +74,9 @@
           #publish
           type="submit"
           hlmBtn
-          [disabled]="store.conflict()"
+          [disabled]="compared()"
           [attr.aria-busy]="store.busy()"
-          [attr.aria-disabled]="store.busy() || store.conflict()"
+          [attr.aria-disabled]="store.busy() || compared()"
           i18n="@@console.plans.publish"
         >
           Publish revision

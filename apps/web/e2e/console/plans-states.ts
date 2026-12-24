@@ -33,6 +33,8 @@ export async function openPlans(page: Page, locale: Locale): Promise<void> {
 async function choose(page: Page, select: string, option: string | RegExp): Promise<void> {
   await page.locator(select).click();
   await page.locator('hlm-select-item').filter({ hasText: option }).click();
+  // The leaving list still covers what is under it.
+  await expect(page.locator('hlm-select-item')).toHaveCount(0);
 }
 
 export async function openOrg(page: Page, locale: Locale): Promise<void> {
@@ -184,6 +186,31 @@ export const PLAN_STATES: readonly PlanState[] = [
     await openOrg(page, locale);
     await mock.elapse(6 * 60_000);
     await expect(banner(page, 'warning').locator('h2')).toBeFocused();
+  }),
+  state('grant-expired-sending', null, async (page, mock, locale) => {
+    mock.plans.grantExpiresAt = '2030-01-12T14:05:00Z';
+    await openOrg(page, locale);
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/plan-assignment', async (route) => {
+      if (route.request().method() === 'PUT') await held;
+      await route.fallback();
+    });
+    await review(page, 'example-starter');
+    await confirmLast(page);
+    await mock.elapse(6 * 60_000);
+    await expect(banner(page, 'warning').locator('h2')).toBeVisible();
+    release();
+    // Either the answer or the request's own time limit comes first; both end in an outcome.
+    await expect(page.locator('ops-assignment-card ops-banner h2').nth(1)).toBeFocused();
+  }),
+  state('read-needs-sign-in', null, async (page, mock, locale) => {
+    mock.script('planAssignment', refuse(403, 'sign_in_required'));
+    await openPlans(page, locale);
+    await choose(page, ORG_SELECT, ORG.slice(-12));
+    await page.locator(`${DIALOG} [data-cancel]`).click();
+    await expect(page.locator(DIALOG)).toHaveCount(0);
+    await expect(page.locator('#assignment-read')).toBeFocused();
   }),
   state('refused', 'refused', async (page, mock, locale) => {
     mock.script('planAssignment', refuse(403, 'forbidden'));

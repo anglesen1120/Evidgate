@@ -1,5 +1,5 @@
-// The revisions of the one plan whose history is open, newest first. An answer for a plan that is no
-// longer open is dropped.
+// The revisions of the one plan whose history is open, newest first. An answer overtaken by a later
+// read or by closing is dropped.
 
 import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
@@ -17,6 +17,8 @@ interface HistoryState {
   readonly items: readonly PlanRevision[];
   readonly seen: ReadonlySet<string>;
   readonly nextCursor: string | null;
+  /** A page has been read, so the number of rows shown means something. */
+  readonly loaded: boolean;
   readonly loading: boolean;
   readonly error: ApiError | null;
 }
@@ -26,6 +28,7 @@ const CLOSED: HistoryState = {
   items: [],
   seen: new Set(),
   nextCursor: null,
+  loaded: false,
   loading: false,
   error: null,
 };
@@ -33,12 +36,15 @@ const CLOSED: HistoryState = {
 export const PlanHistoryStore = signalStore(
   withState(CLOSED),
   withMethods((store, api = inject(OperatorApi)) => {
+    let latest = 0;
     const read = async (code: string, cursor: string | null): Promise<void> => {
+      // A page asked for before a reload continues from a cursor that no longer lines up.
+      const turn = ++latest;
       patchState(store, { loading: true, error: null });
       try {
         const path = `/plans/${encodeURIComponent(code)}${pageQuery(PAGE_SIZE, cursor)}`;
         const { value } = await api.call('GET', path, readPlanPageWire);
-        if (store.code() !== code) return;
+        if (turn !== latest) return;
         const step = takeKeysetPage({
           cursor,
           items: value.items,
@@ -55,11 +61,12 @@ export const PlanHistoryStore = signalStore(
           items: cursor === null ? step.fresh : [...store.items(), ...step.fresh],
           seen: step.seen,
           nextCursor: step.nextCursor,
+          loaded: true,
           loading: false,
         });
       } catch (failure) {
         if (!isApiRequestError(failure)) throw failure;
-        if (store.code() === code) patchState(store, { loading: false, error: failure.error });
+        if (turn === latest) patchState(store, { loading: false, error: failure.error });
       }
     };
 
@@ -79,6 +86,7 @@ export const PlanHistoryStore = signalStore(
         if (code !== null) await read(code, null);
       },
       close(): void {
+        latest += 1;
         patchState(store, CLOSED);
       },
     };

@@ -203,6 +203,168 @@ describe('the plan catalog', () => {
     expect(field('results').value).toBe('1234');
   });
 
+  const heading = () => document.activeElement?.textContent?.trim();
+  const publishButton = () => page.button('Publish revision');
+  const FOREIGN = plan(6, 'example-starter', 3, 3_000, 600_000);
+
+  /** A publish of 1500 results that ended as `status` says, with its banner up. */
+  async function ended(status: 412 | 500): Promise<ConsoleUnderTest> {
+    const app = await screen();
+    type('plan-field-results', '1500');
+    send();
+    const put = await app.request('PUT', planUrl('example-starter'));
+    app.fail(put, status, status === 412 ? 'precondition_failed' : 'internal_error');
+    return app;
+  }
+
+  async function readAgain(app: ConsoleUnderTest, current: object): Promise<void> {
+    (await settle(() => page.button('Read the current values'))).click();
+    (await app.request('GET', PLANS_URL)).flush({ items: [current, TEAM], next_cursor: null });
+  }
+
+  it('compares a revision found by a later read of a refused publish before it can be replaced', async () => {
+    const app = await ended(412);
+    app.fail(await app.request('GET', PLANS_URL), 503, 'dependency_unavailable');
+    await settle(() => expect(text()).toContain('so nothing was saved'));
+
+    await readAgain(app, FOREIGN);
+
+    await settle(() => expect(heading()).toBe('Someone else published a newer revision'));
+    expect(text()).toContain('Your change was not saved.');
+    expect(field('results').value).toBe('1500');
+    expect(publishButton().getAttribute('aria-disabled')).toBe('true');
+    send();
+    await app.expectNoPublish();
+
+    page.button('Keep my values and review').click();
+    await settle(() => expect(text()).toContain('Your values are still in the form'));
+    send();
+    const put = await app.request('PUT', planUrl('example-starter'));
+    expect(put.request.headers.get('If-Match')).toBe(`"${planId(6)}"`);
+  });
+
+  it('compares after an unanswered publish without claiming that nothing was saved', async () => {
+    const app = await ended(500);
+
+    await readAgain(app, FOREIGN);
+
+    await settle(() => expect(heading()).toBe('The server holds a newer revision'));
+    expect(text()).toContain('Yours (in the form)');
+    expect(text()).not.toContain('not saved');
+    send();
+    await app.expectNoPublish();
+  });
+
+  it('says the server already holds the values an unanswered publish sent', async () => {
+    const app = await ended(500);
+
+    await readAgain(app, plan(6, 'example-starter', 3, 1_500, 500_000));
+
+    await settle(() => expect(heading()).toBe('The server already holds these values'));
+    expect(text()).toContain('Revision 3 already has them');
+    expect(document.querySelector('ops-plan-notices table')).toBeNull();
+  });
+
+  it('keeps an unanswered publish unknown, and readable again, when the read fails', async () => {
+    const app = await ended(500);
+    const button = await settle(() => page.button('Read the current values'));
+    button.focus();
+    button.click();
+
+    app.fail(await app.request('GET', PLANS_URL), 503, 'dependency_unavailable');
+
+    await settle(() => expect(text()).toContain('still unknown whether your publish was saved'));
+    expect(document.activeElement).toBe(button);
+    expect(text()).toContain('The publish is not confirmed');
+    expect(text()).not.toMatch(/nothing was (saved|changed)/i);
+    await readAgain(app, STARTER);
+    await settle(() => expect(text()).not.toContain('still unknown'));
+  });
+
+  it('holds the form still while the plans are read again', async () => {
+    const app = await ended(500);
+    (await settle(() => page.button('Read the current values'))).click();
+    const read = await app.request('GET', PLANS_URL);
+
+    await settle(() => expect(field('results').readOnly).toBe(true));
+    expect(byId<HTMLButtonElement>('plan-choice').disabled).toBe(true);
+    send();
+    await app.expectNoPublish();
+
+    read.flush({ items: [STARTER, TEAM], next_cursor: null });
+    await settle(() => expect(field('results').readOnly).toBe(false));
+  });
+
+  it('moves the focus to the form title when a read finds the plan unchanged', async () => {
+    const app = await ended(500);
+    await settle(() => expect(heading()).toBe('The publish is not confirmed'));
+    page.button('Read the current values').focus();
+
+    await readAgain(app, STARTER);
+
+    await settle(() => expect(heading()).toBe('Publish a plan revision'));
+  });
+
+  it('brings a refused publish into view by focusing its heading', async () => {
+    const app = await screen();
+    send();
+    app.fail(await app.request('PUT', planUrl('example-starter')), 403, 'forbidden');
+
+    await settle(() => expect(heading()).toBe('The plan was not published'));
+  });
+
+  it('shows a dash, not zero, for a limit field emptied during a comparison', async () => {
+    await stale();
+
+    type('plan-field-results', '');
+
+    await settle(() => {
+      const row = document.querySelectorAll('ops-plan-notices tbody tr')[1];
+      expect(row?.querySelector('td')?.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/: —$/);
+    });
+  });
+
+  it('drops an older page that arrives after a publish reloaded the history', async () => {
+    const app = await screen();
+    page.labelled('History of example-starter').click();
+    (await app.request('GET', historyUrl('example-starter'))).flush({
+      items: [STARTER],
+      next_cursor: 'older',
+    });
+    await settle(() => expect(text()).toContain('Showing 1 revision'));
+    page.button('Load older').click();
+    const overtaken = await app.request('GET', historyUrl('example-starter', 'older'));
+
+    send();
+    const published = plan(4, 'example-starter', 3, 1_000, 500_000);
+    (await app.request('PUT', planUrl('example-starter'))).flush(published);
+    (await app.request('GET', historyUrl('example-starter'))).flush({
+      items: [published, STARTER],
+      next_cursor: 'older-now',
+    });
+    await settle(() => expect(text()).toContain('Showing 2 revisions'));
+    overtaken.flush({ items: [plan(5, 'example-starter', 1, 1, 1)], next_cursor: null });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(text()).toContain('Showing 2 revisions');
+    page.button('Load older').click();
+    await app.request('GET', historyUrl('example-starter', 'older-now'));
+  });
+
+  it('counts revisions only once they have been read', async () => {
+    const app = await screen();
+    page.labelled('History of example-team').click();
+    const first = await app.request('GET', historyUrl('example-team'));
+    await settle(() => expect(text()).toContain('Loading…'));
+    expect(text()).not.toContain('Showing');
+
+    app.fail(first, 503, 'dependency_unavailable');
+
+    await settle(() => expect(text()).toContain('The revision history could not be loaded.'));
+    expect(text()).not.toContain('Showing');
+    expect(text()).not.toContain('Loading…');
+  });
+
   it('shows every revision of a plan, older ones on request', async () => {
     const app = await screen();
     page.labelled('History of example-team').click();

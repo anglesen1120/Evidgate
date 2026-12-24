@@ -8,6 +8,11 @@
         <p class="m-0">{{ endedBody() }}</p>
       </ops-banner>
     }
+    @if (late(); as late) {
+      <ops-banner [tone]="late.tone" [heading]="late.heading" [takesFocus]="true">
+        <p class="m-0">{{ late.body }}</p>
+      </ops-banner>
+    }
 
     @let grants = store.grants();
     @switch (grants.status) {
@@ -119,10 +124,22 @@
                   (back)="backToSettings()"
                 />
               }
-            } @else if (store.reauth()) {
-              <p class="m-0 text-sm" i18n="@@console.plans.read-needs-sign-in">
-                Nothing was read: a recent sign-in is needed.
-              </p>
+            } @else if (store.needsSignIn()) {
+              <div class="grid justify-items-start gap-(--eg-space-3)">
+                <p class="m-0 text-sm" role="status" i18n="@@console.plans.read-needs-sign-in">
+                  Nothing was read: a recent sign-in is needed.
+                </p>
+                <button
+                  type="button"
+                  hlmBtn
+                  [id]="readId"
+                  [variant]="'outline'"
+                  (click)="store.reread()"
+                  i18n="@@console.plans.read-assignment"
+                >
+                  Read the assignment
+                </button>
+              </div>
             } @else {
               <p
                 class="m-0 text-sm text-muted-foreground"

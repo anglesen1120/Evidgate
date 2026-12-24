@@ -1,15 +1,15 @@
 @if (store.conflict()) {
-  <ops-banner [tone]="'warning'" [heading]="conflictHeading" [takesFocus]="true">
-    <p class="m-0" i18n="@@console.conflict.body">
-      Your change was not saved. The values below were read again from the server.
-    </p>
+  <ops-banner [tone]="'warning'" [heading]="copy().heading" [takesFocus]="true">
+    <p class="m-0">{{ copy().body }}</p>
     <p class="m-0 text-xs">
       <span i18n="@@console.conflict.revision">Revision on the server now</span>
       <code class="ms-(--eg-space-2)">{{ store.base()?.revision }}</code>
     </p>
     <table class="w-full border-collapse bg-card text-foreground max-md:block">
-      <caption class="sr-only" i18n="@@console.conflict.caption">
-        Your unsaved values compared with the current values
+      <caption class="sr-only">
+        {{
+          copy().caption
+        }}
       </caption>
       <thead class="max-md:sr-only">
         <tr>
@@ -21,7 +21,7 @@
             Field
           </th>
           <th scope="col" class="border border-border p-(--eg-space-4) text-start">
-            {{ yoursLabel }}
+            {{ copy().yours }}
           </th>
           <th scope="col" class="border border-border p-(--eg-space-4) text-start">
             {{ currentLabel }}
@@ -35,7 +35,7 @@
               {{ row.label }}
             </th>
             <td class="border border-border p-(--eg-space-4) wrap-anywhere max-md:block">
-              <span class="font-semibold md:hidden" aria-hidden="true">{{ yoursLabel }}: </span
+              <span class="font-semibold md:hidden" aria-hidden="true">{{ copy().yours }}: </span
               >{{ row.yours }}
             </td>
             <td class="border border-border p-(--eg-space-4) wrap-anywhere max-md:block">
@@ -102,10 +102,17 @@
       </p>
     </ops-banner>
   }
+  @case ('already-held') {
+    <ops-banner [tone]="'info'" [announce]="'status'" [heading]="heldHeading" [takesFocus]="true">
+      <p class="m-0" i18n="@@console.plans.held-body">
+        Revision {{ store.base()?.revision }} already has them, so you do not need to publish again.
+      </p>
+    </ops-banner>
+  }
 }
 
 @if (store.failure(); as failure) {
-  <ops-banner [tone]="'destructive'" [heading]="failure.heading">
+  <ops-banner [tone]="'destructive'" [heading]="failureHeading()" [takesFocus]="true">
     <p class="m-0">{{ failure.message }}</p>
     @if (failure.requestId) {
       <p class="m-0 text-xs">
@@ -121,7 +128,9 @@
         type="button"
         hlmBtn
         [variant]="'outline'"
-        (click)="store.reread()"
+        [attr.aria-busy]="store.busy()"
+        [attr.aria-disabled]="store.busy()"
+        (click)="readAgain()"
         i18n="@@console.publish.read-again"
       >
         Read the current values
