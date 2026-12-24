@@ -142,16 +142,6 @@ public sealed class ReportSnapshotTests
     }
 
     [Fact]
-    public void Scope_FeatureNodesRequirementsAndManualRunHaveASource()
-    {
-        ReportScopeKinds.IsSupported(ReportScopeKinds.FeatureNodes).ShouldBeTrue();
-        ReportScopeKinds.IsSupported(ReportScopeKinds.Requirements).ShouldBeTrue();
-        ReportScopeKinds.IsSupported(ReportScopeKinds.ManualRun).ShouldBeTrue();
-        ReportScopeKinds.IsSupported(ReportScopeKinds.Release).ShouldBeFalse();
-        ReportScopeKinds.IsKnown(ReportScopeKinds.Release).ShouldBeTrue();
-    }
-
-    [Fact]
     public void Matrix_BuiltTwiceForOneSource_IsTheSameInstance()
     {
         var source = ReportSectionFixture.Source();

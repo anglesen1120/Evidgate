@@ -28,9 +28,19 @@ public sealed class ReportSectionHashTests
             {
                 ManualResults = [new ReportManualResult(ReportSectionFixture.CurrentCase, ManualStatuses.Failed)],
             },
+            ["automated_results"] = source => source with
+            {
+                Components =
+                [
+                    new ReportAutomatedComponent(
+                        "api", null, null, ReportSectionFixture.Id(30), 1, "PASS", [],
+                        [new ReportAutomatedCase(ReportSectionFixture.Id(31), "Alpha", ReportOutcomes.Passed)]),
+                ],
+            },
         };
 
-        changes.Keys.Order(StringComparer.Ordinal).ShouldBe(ReportSectionFixture.AllSections.Order(StringComparer.Ordinal));
+        changes.Keys.Order(StringComparer.Ordinal)
+            .ShouldBe(ReportSectionFixture.AllSections.Append(ReportSectionIds.AutomatedResults).Order(StringComparer.Ordinal));
         foreach (var (section, change) in changes)
         {
             var baseline = ReportSnapshotBuilder.Build(Only(section), registry, CancellationToken.None);
