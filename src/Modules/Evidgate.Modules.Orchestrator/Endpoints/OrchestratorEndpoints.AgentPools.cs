@@ -28,6 +28,8 @@ public static partial class OrchestratorEndpoints
             .WithJsonBodyLimit()
             .Accepts<AgentPoolCreateRequest>("application/json")
             .Produces<AgentPoolDto>(StatusCodes.Status201Created)
+            // Replaces the 200 inferred from the Result<T> return type, which would publish the envelope's schemas.
+            .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
