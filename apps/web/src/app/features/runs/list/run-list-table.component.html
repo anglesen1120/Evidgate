@@ -89,6 +89,11 @@
 </ng-template>
 <ng-template #scopeCell let-row let-value="value">
   <div class="scope-cell grid min-w-0 justify-items-start gap-(--eg-space-2)">
+    @if (row.rerun_scope) {
+      <div class="min-w-0" data-run-rerun-scope>
+        {{ row.rerun_scope === 'failed_subset' ? copy.failedSubset : copy.fullRerun }}
+      </div>
+    }
     @if (row.rerun_label) {
       <span class="scope-rerun block min-w-0 max-w-full" data-run-rerun>
         <strong>{{ copy.rerun }}</strong>
@@ -106,8 +111,16 @@
         </bdi>
       </span>
     }
-    @if (!row.rerun_label && !row.reprocess_label) {
+    @if (!row.rerun_label && !row.reprocess_label && !row.rerun_scope) {
       <span>{{ row.parent_run_id ? copy.child : copy.original }}</span>
+    }
+    @if (row.parent_run_id) {
+      <div class="eg-type-caption min-w-0 max-w-full text-muted-foreground" data-run-parent>
+        <span aria-hidden="true"
+          >↳ <span class="font-mono">{{ shortId(displayRef(row.parent_run_id), 11) }}</span></span
+        >
+        <span class="sr-only">{{ copy.parent }} {{ displayRef(row.parent_run_id) }}</span>
+      </div>
     }
   </div>
 </ng-template>

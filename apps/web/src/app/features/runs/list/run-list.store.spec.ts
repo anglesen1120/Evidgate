@@ -45,6 +45,8 @@ describe('RunListStore (09.3.1-T1)', () => {
       expect(store.filters()).toEqual({
         state: 'complete',
         decision: 'PASS',
+        completeness: '',
+        rerunScope: '',
         scope: 'rerun',
         refName: 'refs/heads/main',
       });
@@ -229,6 +231,8 @@ describe('RunListStore (09.3.1-T1)', () => {
         run(2, { parent_run_id: 'run-1', rerun_label: 'subset:smoke' }),
         run(3, { parent_run_id: 'run-1', reprocess_label: 'evidence:reprocess' }),
         run(4, { parent_run_id: 'run-1' }),
+        // The server serves the recorded scope and no label.
+        run(6, { parent_run_id: 'run-1', rerun_scope: 'full' }),
         // Both labels: the two scopes are independent, so this row is in each of them.
         run(5, {
           parent_run_id: 'run-1',
@@ -239,7 +243,7 @@ describe('RunListStore (09.3.1-T1)', () => {
 
       await store.init('p-1');
       await store.setFilters({ scope: 'rerun' });
-      expect(store.visibleRows().map((row) => row.run_id)).toEqual(['run-2', 'run-5']);
+      expect(store.visibleRows().map((row) => row.run_id)).toEqual(['run-2', 'run-6', 'run-5']);
 
       await store.setFilters({ scope: 'reprocess' });
       expect(store.visibleRows().map((row) => row.run_id)).toEqual(['run-3', 'run-5']);
@@ -248,7 +252,34 @@ describe('RunListStore (09.3.1-T1)', () => {
       expect(store.visibleRows().map((row) => row.run_id)).toEqual(['run-1']);
 
       await store.setFilters({ scope: '' });
-      expect(store.visibleRows()).toHaveLength(5);
+      expect(store.visibleRows()).toHaveLength(6);
+    });
+
+    it('sends completeness and rerun scope to the server and round-trips them in the URL', async () => {
+      data.all = rows(3);
+      await store.init('p-1', { completeness: 'incomplete', rerunScope: 'failed_subset' });
+
+      expect(data.calls[0]?.request).toEqual({
+        limit: RUN_LIST_PAGE_LIMIT,
+        completeness: 'incomplete',
+        rerunScope: 'failed_subset',
+      });
+      expect(store.toQuery()).toEqual({
+        completeness: 'incomplete',
+        rerunScope: 'failed_subset',
+      });
+
+      await store.setFilters({ completeness: 'complete' });
+      expect(data.calls.at(-1)?.request).toMatchObject({ completeness: 'complete' });
+      await store.setFilters({ rerunScope: '' });
+      expect(data.calls.at(-1)?.request).not.toHaveProperty('rerunScope');
+    });
+
+    it('drops a completeness or rerun scope the contract does not declare', async () => {
+      await store.init('p-1', { completeness: 'pending', rerunScope: 'partial' });
+      expect(store.filters().completeness).toBe('');
+      expect(store.filters().rerunScope).toBe('');
+      expect(data.calls[0]?.request).toEqual({ limit: RUN_LIST_PAGE_LIMIT });
     });
 
     it('requests State changes on page one and clears them back to the full list', async () => {
@@ -305,6 +336,8 @@ describe('RunListStore (09.3.1-T1)', () => {
       expect(store.filters()).toEqual({
         state: 'complete',
         decision: '',
+        completeness: '',
+        rerunScope: '',
         scope: '',
         refName: 'refs/heads/main',
       });

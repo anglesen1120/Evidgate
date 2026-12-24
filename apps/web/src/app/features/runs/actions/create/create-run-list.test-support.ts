@@ -7,7 +7,14 @@ import { NarrowMutationPolicy } from '../../../../shared/ui/narrow';
 import { RunDataService } from '../../data/run-data.service';
 import { type RunListFilters } from '../../list/run-list.store';
 
-export const emptyFilters: RunListFilters = { state: '', decision: '', scope: '', refName: '' };
+export const emptyFilters: RunListFilters = {
+  state: '',
+  decision: '',
+  completeness: '',
+  rerunScope: '',
+  scope: '',
+  refName: '',
+};
 export const run: RunSummary = {
   run_id: '018f0000-0000-7000-8000-000000000021',
   state: 'complete',
@@ -55,6 +62,8 @@ export function pageStore() {
       filters.set({
         state: (query['state'] ?? '') as RunListFilters['state'],
         decision: (query['decision'] ?? '') as RunListFilters['decision'],
+        completeness: (query['completeness'] ?? '') as RunListFilters['completeness'],
+        rerunScope: (query['rerunScope'] ?? '') as RunListFilters['rerunScope'],
         scope: (query['scope'] ?? '') as RunListFilters['scope'],
         refName: query['ref'] ?? '',
       });
@@ -69,6 +78,8 @@ export function pageStore() {
         Object.entries({
           state: filters().state,
           decision: filters().decision,
+          completeness: filters().completeness,
+          rerunScope: filters().rerunScope,
           scope: filters().scope,
           ref: filters().refName,
           cursor: cursor(),

@@ -123,6 +123,8 @@ describe('RunListPage', () => {
     expect(store.init).toHaveBeenCalledWith('project-1', {
       state: 'complete',
       decision: 'PASS',
+      completeness: undefined,
+      rerunScope: undefined,
       scope: 'rerun',
       ref: 'release/việt',
       cursor: undefined,
@@ -139,7 +141,13 @@ describe('RunListPage', () => {
   it('summarizes only loaded runs, keeping stored FAIL separate from collection state', async () => {
     store.rows.set([
       { ...run, state: 'collecting', decision: null },
-      { ...run, run_id: 'second', state: 'complete', decision: 'FAIL', rerun_label: 'retry' },
+      {
+        ...run,
+        run_id: 'second',
+        state: 'complete',
+        decision: 'FAIL',
+        rerun_scope: 'failed_subset',
+      },
       { ...run, run_id: 'third', state: 'incomplete', decision: 'INCONCLUSIVE' },
     ]);
     const { fixture, root } = await render(true);
@@ -276,6 +284,8 @@ describe('RunListPage', () => {
     expect(store.setFilters).toHaveBeenLastCalledWith({
       state: 'running',
       decision: 'PASS',
+      completeness: '',
+      rerunScope: '',
       scope: 'original',
       refName: 'main',
     });
@@ -289,6 +299,8 @@ describe('RunListPage', () => {
         queryParams: {
           state: 'running',
           decision: 'PASS',
+          completeness: null,
+          rerunScope: null,
           scope: 'original',
           ref: 'main',
           cursor: null,
@@ -310,6 +322,8 @@ describe('RunListPage', () => {
         queryParams: {
           state: null,
           decision: null,
+          completeness: null,
+          rerunScope: null,
           scope: null,
           ref: null,
           cursor: null,

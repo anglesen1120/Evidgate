@@ -12,7 +12,7 @@ import {
 
 const COPY = {
   en: {
-    hint: 'Run scope filters this page only. State, decision and ref name filter all project runs.',
+    hint: 'Run scope filters this page only. The other filters search all project runs.',
     scope: 'Run scope (this page only)',
     state: 'State',
     decision: 'Decision',
@@ -20,7 +20,7 @@ const COPY = {
     order: 'Run (oldest first)',
   },
   vi: {
-    hint: 'Phạm vi lượt chạy chỉ lọc trang này. Trạng thái, quyết định và tên tham chiếu lọc tất cả lượt chạy của dự án.',
+    hint: 'Phạm vi lượt chạy chỉ lọc trang này. Các bộ lọc khác tìm trên tất cả lượt chạy của dự án.',
     scope: 'Phạm vi lượt chạy (chỉ trang này)',
     state: 'Trạng thái',
     decision: 'Quyết định',
