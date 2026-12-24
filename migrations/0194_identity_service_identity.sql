@@ -157,7 +157,7 @@ create policy agent_token_issue_owner_backfill on public.agent_token_issue
 revoke all on public.agent_token_issue from public;
 revoke all on public.agent_token_issue from evidgate_app, evidgate_operator, evidgate_worker, evidgate_worker_sched;
 grant select on public.agent_token_issue to evidgate_app;
-grant insert (org_id, service_identity_id, assertion_id, expires_at) on public.agent_token_issue to evidgate_app;
+grant insert (id, org_id, service_identity_id, assertion_id, expires_at) on public.agent_token_issue to evidgate_app;
 
 -- The token exchange names no organization: the identity id in the assertion picks one, and the assertion is then
 -- verified inside that tenant scope. Nothing here proves the caller, so the lookup returns two ids and writes nothing.
