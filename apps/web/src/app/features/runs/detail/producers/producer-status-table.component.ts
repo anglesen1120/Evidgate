@@ -25,8 +25,8 @@ import { EmptyPatternComponent } from '../../../../shared/ui/states/empty-patter
 import { ErrorPatternComponent } from '../../../../shared/ui/states/error-pattern.component';
 import { LoadingPatternComponent } from '../../../../shared/ui/states/loading-pattern.component';
 import { escapeFormatChars } from '../../../../shared/ui/values/ref-name-display';
-import { producerAnchorId } from '../evidence/run-evidence-anchors';
-import { RUN_DETAIL_NOT_PROVIDED, runValueLabel } from '../run-value-label';
+import { producerAnchorId } from '../../../../shared/run/run-evidence-anchors';
+import { RUN_DETAIL_NOT_PROVIDED, runValueLabel } from '../../../../shared/run/run-value-label';
 import type { ProducerSlot, ProducerStatus } from './producer-slots';
 
 export interface ProducerPaging {

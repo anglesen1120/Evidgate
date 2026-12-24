@@ -3,8 +3,8 @@ import viLocale from '@angular/common/locales/vi';
 import { LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideLayoutTestStubs } from '../../../../shared/testing/layout.testing';
-import { DataTableComponent } from '../../../../shared/ui/data-table/data-table.component';
+import { provideLayoutTestStubs } from '../../../testing/layout.testing';
+import { DataTableComponent } from '../../data-table/data-table.component';
 import { AttemptsTableComponent } from './attempts-table.component';
 import { inspect, render, row } from './attempts-table.test-support';
 

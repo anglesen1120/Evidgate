@@ -1,4 +1,4 @@
-import { MISSING_CODES, type MissingCode } from './decision/decision-view-model';
+import { MISSING_CODES, type MissingCode } from './decision-view-model';
 
 /** The diagnostic code remains visible beside this explanation on both evidence surfaces. */
 export function missingReasonExplanation(code: MissingCode): string {

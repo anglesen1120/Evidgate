@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { type ApiError } from '../../../../core/http/api-error';
-import type { DecisionViewModel } from './decision-view-model';
+import type { DecisionViewModel } from '../../../run/decision-view-model';
 import { DecisionViewComponent } from './decision-view.component';
 
 const EVALUATED: DecisionViewModel = {

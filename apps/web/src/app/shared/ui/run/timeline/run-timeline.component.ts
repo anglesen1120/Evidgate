@@ -9,16 +9,17 @@ import {
 import type { RunStateDto } from '@evidgate/sdk';
 import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
 import { HlmAlert } from '@evidgate/ui/alert';
-import { AbsoluteTimeComponent } from '../../../../shared/time/absolute-time.component';
-import { formatDuration } from '../../../../shared/time/format-duration';
-import { rfc3339InstantMs } from '../../../../shared/time/rfc3339-instant';
+import { AbsoluteTimeComponent } from '../../../time/absolute-time.component';
+import { formatDuration } from '../../../time/format-duration';
+import { rfc3339InstantMs } from '../../../time/rfc3339-instant';
+import { StatusPillComponent, type StatusTone } from '../../chips/status-pill.component';
+import { RUN_STATE_TONES, type RunState } from '../../chips/run-state-tone';
 import {
-  StatusPillComponent,
-  type StatusTone,
-} from '../../../../shared/ui/chips/status-pill.component';
-import { RUN_STATE_TONES, type RunState } from '../../../../shared/ui/chips/run-state-tone';
-import { runTimelineSteps, type TimelineStep, type TimelineStepStatus } from './run-timeline-steps';
-import { RUN_DETAIL_NOT_PROVIDED } from '../run-value-label';
+  runTimelineSteps,
+  type TimelineStep,
+  type TimelineStepStatus,
+} from '../../../run/run-timeline-steps';
+import { RUN_DETAIL_NOT_PROVIDED } from '../../../run/run-value-label';
 
 /** Served transitions supply step times; legacy runs retain an explicitly unknown history. */
 @Component({

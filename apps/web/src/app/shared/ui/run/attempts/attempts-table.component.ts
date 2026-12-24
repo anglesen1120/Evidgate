@@ -14,31 +14,25 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
-import { RowActionComponent } from '../../../../shared/ui/data-table/row-action.component';
+import { RowActionComponent } from '../../data-table/row-action.component';
 import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
-import { DataTableComponent } from '../../../../shared/ui/data-table/data-table.component';
+import { DataTableComponent } from '../../data-table/data-table.component';
 import type { ApiError } from '../../../../core/http/api-error';
-import { formatDuration } from '../../../../shared/time/format-duration';
-import {
-  StatusPillComponent,
-  type StatusTone,
-} from '../../../../shared/ui/chips/status-pill.component';
-import { EmptyPatternComponent } from '../../../../shared/ui/states/empty-pattern.component';
-import { ErrorPatternComponent } from '../../../../shared/ui/states/error-pattern.component';
-import { LoadingPatternComponent } from '../../../../shared/ui/states/loading-pattern.component';
-import { CopyValueButtonComponent } from '../../../../shared/ui/values/copy-value-button.component';
-import { DataTableValueComponent } from '../../../../shared/ui/data-table/data-table-value.component';
-import type {
-  DataTableCellContext,
-  DataTableColumn,
-} from '../../../../shared/ui/data-table/data-table-column';
-import { NumberValueComponent } from '../../../../shared/ui/values/number-value.component';
-import { escapeFormatChars } from '../../../../shared/ui/values/ref-name-display';
-import { attemptAnchorId } from '../evidence/run-evidence-anchors';
-import { RUN_DETAIL_NOT_PROVIDED, runValueLabel } from '../run-value-label';
-import { groupAttempts } from './attempt-groups';
-import { DataTablePagerComponent } from '../../../../shared/ui/data-table/data-table-pager.component';
-import type { AttemptRow } from './attempt-summary';
+import { formatDuration } from '../../../time/format-duration';
+import { StatusPillComponent, type StatusTone } from '../../chips/status-pill.component';
+import { EmptyPatternComponent } from '../../states/empty-pattern.component';
+import { ErrorPatternComponent } from '../../states/error-pattern.component';
+import { LoadingPatternComponent } from '../../states/loading-pattern.component';
+import { CopyValueButtonComponent } from '../../values/copy-value-button.component';
+import { DataTableValueComponent } from '../../data-table/data-table-value.component';
+import type { DataTableCellContext, DataTableColumn } from '../../data-table/data-table-column';
+import { NumberValueComponent } from '../../values/number-value.component';
+import { escapeFormatChars } from '../../values/ref-name-display';
+import { attemptAnchorId } from '../../../run/run-evidence-anchors';
+import { RUN_DETAIL_NOT_PROVIDED, runValueLabel } from '../../../run/run-value-label';
+import { groupAttempts } from '../../../run/attempt-groups';
+import { DataTablePagerComponent } from '../../data-table/data-table-pager.component';
+import type { AttemptRow } from '../../../run/attempt-summary';
 
 interface AttemptEntry {
   readonly attempt: AttemptRow;

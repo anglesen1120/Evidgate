@@ -1,7 +1,7 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { HlmDialogService } from '@evidgate/ui/dialog';
 import { openAttemptInspector } from './attempt-inspector.dialog';
-import type { AttemptRow } from './attempt-summary';
+import type { AttemptRow } from '../../../run/attempt-summary';
 import { AttemptsTableComponent } from './attempts-table.component';
 
 export function row(overrides: Partial<AttemptRow> = {}): AttemptRow {

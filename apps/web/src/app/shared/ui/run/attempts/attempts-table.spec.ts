@@ -1,10 +1,10 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideLayoutTestStubs } from '../../../../shared/testing/layout.testing';
-import { DataTableComponent } from '../../../../shared/ui/data-table/data-table.component';
-import { groupAttempts } from './attempt-groups';
-import type { AttemptRow } from './attempt-summary';
+import { provideLayoutTestStubs } from '../../../testing/layout.testing';
+import { DataTableComponent } from '../../data-table/data-table.component';
+import { groupAttempts } from '../../../run/attempt-groups';
+import type { AttemptRow } from '../../../run/attempt-summary';
 import { AttemptsTableComponent } from './attempts-table.component';
 import { inspect, render, row, rows } from './attempts-table.test-support';
 

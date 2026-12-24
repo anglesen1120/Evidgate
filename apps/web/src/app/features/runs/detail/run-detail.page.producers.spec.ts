@@ -11,7 +11,7 @@ import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { RunDataService } from '../data/run-data.service';
 import { DENY_CANCEL_SESSION } from '../actions/cancel/cancel-run.test-support';
 import { routes } from '../runs.routes';
-import { attemptAnchorId, producerAnchorId } from './evidence/run-evidence-anchors';
+import { attemptAnchorId, producerAnchorId } from '../../../shared/run/run-evidence-anchors';
 import { deferred, pendingBody, run } from './run-detail-store.fixtures';
 import { RunDetailPage } from './run-detail.page';
 

@@ -11,20 +11,20 @@ import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
 
 import type { ApiError } from '../../../../core/http/api-error';
-import { DecisionChipComponent } from '../../../../shared/ui/verdict/decision-chip.component';
-import { EvidenceBadgeComponent } from '../../../../shared/ui/verdict/evidence-badge.component';
-import { OutcomePillComponent } from '../../../../shared/ui/verdict/outcome-pill.component';
-import { RetryAfterComponent } from '../../../../shared/ui/conflict';
-import { ErrorPatternComponent } from '../../../../shared/ui/states/error-pattern.component';
-import { ForbiddenPatternComponent } from '../../../../shared/ui/states/forbidden-pattern.component';
-import { LoadingPatternComponent } from '../../../../shared/ui/states/loading-pattern.component';
-import { NotFoundPatternComponent } from '../../../../shared/ui/states/not-found-pattern.component';
-import { patternForError } from '../../../../shared/ui/states/state-pattern';
-import { CopyValueButtonComponent } from '../../../../shared/ui/values/copy-value-button.component';
-import type { DecisionViewModel } from './decision-view-model';
-import { refusesAccess } from './decision-refusal';
-import { runValueLabel } from '../run-value-label';
-import { decisionReasonExplanation } from '../reason-explanation';
+import { DecisionChipComponent } from '../../verdict/decision-chip.component';
+import { EvidenceBadgeComponent } from '../../verdict/evidence-badge.component';
+import { OutcomePillComponent } from '../../verdict/outcome-pill.component';
+import { RetryAfterComponent } from '../../conflict/index';
+import { ErrorPatternComponent } from '../../states/error-pattern.component';
+import { ForbiddenPatternComponent } from '../../states/forbidden-pattern.component';
+import { LoadingPatternComponent } from '../../states/loading-pattern.component';
+import { NotFoundPatternComponent } from '../../states/not-found-pattern.component';
+import { patternForError } from '../../states/state-pattern';
+import { CopyValueButtonComponent } from '../../values/copy-value-button.component';
+import type { DecisionViewModel } from '../../../run/decision-view-model';
+import { refusesAccess } from '../../../run/decision-refusal';
+import { runValueLabel } from '../../../run/run-value-label';
+import { decisionReasonExplanation } from '../../../run/reason-explanation';
 
 /**
  * The live-decision region. Every value comes from one accepted body; the component decides how to

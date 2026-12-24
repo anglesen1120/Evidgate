@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AttemptsTableComponent } from '../attempts/attempts-table.component';
-import type { AttemptRow } from '../attempts/attempt-summary';
+import { AttemptsTableComponent } from '../ui/run/attempts/attempts-table.component';
+import type { AttemptRow } from './attempt-summary';
 import {
   attemptAnchorId,
   decodeEvidenceAnchor,

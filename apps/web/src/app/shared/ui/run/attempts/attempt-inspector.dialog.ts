@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { HlmDialogHeader, HlmDialogService, HlmDialogTitle } from '@evidgate/ui/dialog';
 import { type BrnDialogRef, injectBrnDialogContext } from '@spartan-ng/brain/dialog';
-import { CopyableIdentifierComponent } from '../../../../shared/ui/values/copyable-identifier.component';
-import { escapeFormatChars } from '../../../../shared/ui/values/ref-name-display';
-import { runValueLabel } from '../run-value-label';
-import { preHealingFailureFor } from './attempt-groups';
-import type { AttemptRow } from './attempt-summary';
+import { CopyableIdentifierComponent } from '../../values/copyable-identifier.component';
+import { escapeFormatChars } from '../../values/ref-name-display';
+import { runValueLabel } from '../../../run/run-value-label';
+import { preHealingFailureFor } from '../../../run/attempt-groups';
+import type { AttemptRow } from '../../../run/attempt-summary';
 
 interface AttemptInspectorInput {
   readonly attempt: AttemptRow;

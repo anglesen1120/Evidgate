@@ -1,4 +1,4 @@
-import { readDecisionBody, type ReceivedDecision } from '../../data/decision-reader';
+import { readDecisionBody, type ReceivedDecision } from './decision-reader';
 import { toDecisionCandidate } from './decision-mapper';
 
 /**

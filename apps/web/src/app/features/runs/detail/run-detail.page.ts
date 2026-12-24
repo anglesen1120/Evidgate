@@ -29,10 +29,13 @@ import { PageHeaderImports } from '../../../shared/ui/page-header';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
 import { CancelRunActionComponent } from '../actions/cancel/cancel-run-action.component';
-import { AttemptsTableComponent } from './attempts/attempts-table.component';
-import { DecisionViewComponent } from './decision/decision-view.component';
+import { AttemptsTableComponent } from '../../../shared/ui/run/attempts/attempts-table.component';
+import { DecisionViewComponent } from '../../../shared/ui/run/decision/decision-view.component';
 import { EvidencePanelComponent } from './evidence/evidence-panel.component';
-import { decodeEvidenceAnchor, resolveEvidenceAnchor } from './evidence/run-evidence-anchors';
+import {
+  decodeEvidenceAnchor,
+  resolveEvidenceAnchor,
+} from '../../../shared/run/run-evidence-anchors';
 import { ManifestPanelComponent } from './manifest-panel.component';
 import { producerSlotsFromRun } from './producers/producer-slots';
 import {
@@ -45,13 +48,13 @@ import { parsePinnedRevision } from './revision-pin';
 import { RunContextComponent } from './run-context.component';
 import { NumberValueComponent } from '../../../shared/ui/values/number-value.component';
 import { RunBreadcrumbItem } from '../../../shell/layout/shell-breadcrumbs.run-item';
-import { AttemptInspectorHandle } from './attempts/attempt-inspector.dialog';
-import type { AttemptRow } from './attempts/attempt-summary';
+import { AttemptInspectorHandle } from '../../../shared/ui/run/attempts/attempt-inspector.dialog';
+import type { AttemptRow } from '../../../shared/run/attempt-summary';
 import { observeVerdictHeight, revealSelectedTab } from './run-detail-layout';
 import { RunHeaderComponent } from './run-header.component';
 import { RunDetailStore } from './run-detail.store';
-import { RunTimelineComponent } from './timeline/run-timeline.component';
-import { runValueLabel } from './run-value-label';
+import { RunTimelineComponent } from '../../../shared/ui/run/timeline/run-timeline.component';
+import { runValueLabel } from '../../../shared/run/run-value-label';
 
 @Component({
   selector: 'app-run-detail-page',

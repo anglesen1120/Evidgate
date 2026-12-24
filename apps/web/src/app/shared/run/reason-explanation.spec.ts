@@ -1,5 +1,5 @@
 import { clearTranslations, loadTranslations } from '@angular/localize';
-import { MISSING_CODES } from './decision/decision-view-model';
+import { MISSING_CODES } from './decision-view-model';
 import { decisionReasonExplanation, missingReasonExplanation } from './reason-explanation';
 
 const DECISION_REASONS = [

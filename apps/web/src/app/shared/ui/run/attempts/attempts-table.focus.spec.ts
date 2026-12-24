@@ -3,7 +3,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { ApiError } from '../../../../core/http/api-error';
-import { provideLayoutTestStubs } from '../../../../shared/testing/layout.testing';
+import { provideLayoutTestStubs } from '../../../testing/layout.testing';
 import { AttemptsTableComponent } from './attempts-table.component';
 import { render, row } from './attempts-table.test-support';
 

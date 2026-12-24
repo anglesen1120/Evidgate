@@ -8,7 +8,7 @@
 // unknown `missing` literal is kept as a literal for the caller to render, never dropped or mapped
 // onto one of the eight codes.
 
-import { MAX_PROVENANCE_LENGTH, type ReceivedDecision } from '../../data/decision-reader';
+import { MAX_PROVENANCE_LENGTH, type ReceivedDecision } from './decision-reader';
 import type { DecisionViewModel } from './decision-view-model';
 
 /** A served body that may not fill the live slot; the caller keeps its accepted snapshot. */

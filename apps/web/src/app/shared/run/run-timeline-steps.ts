@@ -1,6 +1,6 @@
 import type { RunStateDto, RunStateTransition } from '@evidgate/sdk';
-import { rfc3339InstantMs } from '../../../../shared/time/rfc3339-instant';
-import type { RunState } from '../../../../shared/ui/chips/run-state-tone';
+import { rfc3339InstantMs } from '../time/rfc3339-instant';
+import type { RunState } from '../ui/chips/run-state-tone';
 
 /** How a step of the run-state timeline stands relative to the run's current state. */
 export type TimelineStepStatus = 'reached' | 'current' | 'upcoming' | 'not-reached' | 'unrecorded';

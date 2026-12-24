@@ -1,5 +1,5 @@
 import type { RunStateDto, RunStateTransition } from '@evidgate/sdk';
-import type { RunState } from '../../../../shared/ui/chips/run-state-tone';
+import type { RunState } from '../ui/chips/run-state-tone';
 import { runTimelineSteps, type TimelineStepStatus } from './run-timeline-steps';
 
 const MAIN_PATH: readonly RunState[] = ['created', 'queued', 'running', 'collecting', 'complete'];

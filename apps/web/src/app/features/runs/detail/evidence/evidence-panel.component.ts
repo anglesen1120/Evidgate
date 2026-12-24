@@ -20,11 +20,11 @@ import { LoadingPatternComponent } from '../../../../shared/ui/states/loading-pa
 import { CopyValueButtonComponent } from '../../../../shared/ui/values/copy-value-button.component';
 import { NumberValueComponent } from '../../../../shared/ui/values/number-value.component';
 import { ShellIconComponent } from '../../../../shell/layout/shell-icon.component';
-import type { DecisionViewModel } from '../decision/decision-view-model';
+import type { DecisionViewModel } from '../../../../shared/run/decision-view-model';
 import type { RevisionsStatus } from '../revision-walk';
 import { EvidenceRevisionSelectorComponent } from './evidence-revision-selector.component';
 import { missingReasonEntries, type ConfirmedMissingTarget } from './missing-reasons';
-import { resolveEvidenceAnchor } from './run-evidence-anchors';
+import { resolveEvidenceAnchor } from '../../../../shared/run/run-evidence-anchors';
 
 /** Revision reads and refusals remain visible even when the independent decision read fails. */
 @Component({
