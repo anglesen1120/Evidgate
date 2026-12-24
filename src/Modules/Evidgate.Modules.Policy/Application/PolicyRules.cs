@@ -145,14 +145,19 @@ internal static class PolicyBodyPaths
 
 /// <summary>
 /// The cheap pre-check of 07.1.1-T3 finding S1: the schema engine is the expensive path, so a body that is
-/// obviously out of bounds is refused before it runs. Every array and every number of <c>policy-revision.v1</c> is
-/// a top-level member, so the check is complete for this contract; a member the closed schema does not declare is
-/// left to the schema, so it keeps its own code (AC3). One pass over the top-level members, no per-element
-/// allocation beyond the enumeration itself.
+/// obviously out of bounds is refused before it runs. Every number of <c>policy-revision.v1</c> is a top-level
+/// member, and its only nested arrays are the id lists of <c>manual_required</c>, so the check is complete; a
+/// member the closed schema does not declare is left to the schema, so it keeps its own code (AC3).
 /// </summary>
 internal static class PolicyBodyBounds
 {
-    /// <summary>The <c>maxItems</c> of every array member of <c>policy-revision.v1</c> (contracts/schemas/policy-revision.v1.json).</summary>
+    /// <summary>The object member whose own members are the only nested arrays of the schema.</summary>
+    private const string ManualRequired = "manual_required";
+
+    /// <summary>The <c>maxItems</c> of the two id lists of <see cref="ManualRequired"/>.</summary>
+    private const int MaxSelectorIds = 1000;
+
+    /// <summary>The <c>maxItems</c> of every top-level array of <c>policy-revision.v1</c> (contracts/schemas/policy-revision.v1.json).</summary>
     private static readonly Dictionary<string, int> MaxItems = new(StringComparer.Ordinal)
     {
         ["required_suites"] = 1000,
@@ -201,6 +206,13 @@ internal static class PolicyBodyBounds
                     [new ErrorDetail("/" + member.Name, TooManyItemsReason)]);
             }
 
+            if (value.ValueKind == JsonValueKind.Object
+                && string.Equals(member.Name, ManualRequired, StringComparison.Ordinal)
+                && CheckSelector(value) is { } selectorError)
+            {
+                return selectorError;
+            }
+
             if (value.ValueKind == JsonValueKind.Number
                 && NumberMembers.Contains(member.Name)
                 && value.GetRawText().Length > MaxNumberLength)
@@ -208,6 +220,21 @@ internal static class PolicyBodyBounds
                 return PolicyErrors.PolicyInvalid(
                     "the body carries a number literal longer than the canonical form allows",
                     [new ErrorDetail("/" + member.Name, NumberTooLongReason)]);
+            }
+        }
+
+        return null;
+    }
+
+    private static Error? CheckSelector(JsonElement selector)
+    {
+        foreach (var member in selector.EnumerateObject())
+        {
+            if (member.Value.ValueKind == JsonValueKind.Array && member.Value.GetArrayLength() > MaxSelectorIds)
+            {
+                return PolicyErrors.PolicyInvalid(
+                    "the body carries an array larger than policy-revision.v1 allows",
+                    [new ErrorDetail($"/{ManualRequired}/{member.Name}", TooManyItemsReason)]);
             }
         }
 
