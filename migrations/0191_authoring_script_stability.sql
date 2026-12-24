@@ -154,8 +154,8 @@ create table if not exists public.generated_script_run (
   constraint generated_script_run_reason_check check (
     (outcome = 'excluded') = (reason is not null)
     and (reason is null
-         or reason in ('script_retired', 'origin_not_ci', 'hash_mismatch', 'no_linked_case', 'case_not_run',
-                       'build_incomplete', 'before_approval'))),
+         or reason in ('script_retired', 'origin_not_ci', 'fork_run', 'hash_mismatch', 'no_linked_case',
+                       'case_not_run', 'build_incomplete', 'before_approval'))),
   constraint generated_script_run_origin_check check (run_origin in ('ci', 'local', 'unknown')),
   constraint generated_script_run_build_check check (
     outcome = 'excluded'
@@ -167,6 +167,10 @@ create table if not exists public.generated_script_run (
 
 create index if not exists generated_script_run_history_idx
   on public.generated_script_run (org_id, script_id, finished_at desc, run_id desc);
+-- The counted history stops at a limit; excluded runs (every local one) must not be walked to reach it.
+create index if not exists generated_script_run_counted_idx
+  on public.generated_script_run (org_id, script_id, finished_at desc, run_id desc)
+  where outcome <> 'excluded';
 
 create or replace function evidgate.script_run_immutable() returns trigger
   language plpgsql

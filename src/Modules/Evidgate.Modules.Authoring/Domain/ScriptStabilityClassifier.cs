@@ -116,7 +116,8 @@ internal static class ScriptStabilityClassifier
 
     /// <summary>
     /// The <c>sha256:</c> digest of the RFC 8785 canonical form of the stored component map; null when the map is
-    /// missing or empty (<c>{}</c>).
+    /// missing, empty (<c>{}</c>) or has no canonical form (a number past double range), which leaves the build
+    /// incomplete instead of failing every later refresh of the script.
     /// </summary>
     /// <param name="componentsJson">The run's component map as stored.</param>
     internal static string? ComponentsHashOf(string? componentsJson)
@@ -133,7 +134,14 @@ internal static class ScriptStabilityClassifier
             return null;
         }
 
-        return CanonicalHash.Compute(document.RootElement);
+        try
+        {
+            return CanonicalHash.Compute(document.RootElement);
+        }
+        catch (JsonCanonicalizationException)
+        {
+            return null;
+        }
     }
 
     private static string? ExcludedReason(
@@ -152,6 +160,12 @@ internal static class ScriptStabilityClassifier
         if (!string.Equals(facts.Origin, OriginCi, StringComparison.Ordinal))
         {
             return Reason.OriginNotCi;
+        }
+
+        // A fork run is advisory only: its author controls what ran, so it proves nothing about the script.
+        if (facts.IsFork)
+        {
+            return Reason.ForkRun;
         }
 
         if (!string.Equals(pinHash, revision.ContentHash, StringComparison.Ordinal))
@@ -183,7 +197,8 @@ internal static class ScriptStabilityClassifier
 
     private static string Verdict(ScriptRunFacts facts)
     {
-        if (facts.PassedFirst == facts.Required)
+        // A rerun of the failed executions is itself a retry: passing there is never a first-attempt pass.
+        if (facts.PassedFirst == facts.Required && !facts.PartialRerun)
         {
             return Outcome.Green;
         }

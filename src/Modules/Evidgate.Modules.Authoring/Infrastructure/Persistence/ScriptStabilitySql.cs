@@ -12,7 +12,7 @@ internal static class ScriptStabilitySql
     /// approved revision visible.
     /// </summary>
     internal const string ScriptForNoKeyUpdate = """
-        select g.id as script_id, g.state, g.version, g.unbound_count,
+        select g.id as script_id, g.state, g.version, g.unbound_count, g.activated_at,
                r.content_hash as revision_hash, r.test_case_id, r.approved_at
           from public.generated_script g
           left join public.script_revision r
@@ -45,7 +45,7 @@ internal static class ScriptStabilitySql
 
     /// <summary>
     /// Inserts one evidence row per finished pin; a row already projected for the same evidence revision is skipped
-    /// by the primary key, so a replay or a lost race adds nothing.
+    /// by the unique key on run and evidence revision, so a replay or a lost race adds nothing.
     /// </summary>
     internal const string InsertEvidence = """
         insert into public.generated_script_run
@@ -211,6 +211,8 @@ internal sealed class ScriptStabilityScriptRow
     public int Version { get; set; }
 
     public int UnboundCount { get; set; }
+
+    public DateTimeOffset? ActivatedAt { get; set; }
 
     public string? RevisionHash { get; set; }
 

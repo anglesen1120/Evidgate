@@ -67,6 +67,26 @@ public sealed class ScriptStabilitySweepTests : IClassFixture<TenancyHostPool>
     }
 
     [Fact]
+    public async Task ScriptStabilitySweep_TimeBudgetSpent_StartsNoFurtherScript()
+    {
+        var reader = new Authoring.StabilityFactsReader();
+        await using var database = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await _authoring.StartStabilityWorldAsync(reader, database.Name);
+        var env = await _authoring.SeedStabilityEnvAsync(world, Authoring.LeakTitle, Authoring.LeakStepsJson, Authoring.LeakFile);
+        var first = await Authoring.ApproveStabilityScriptAsync(world, env, "budget-one", Authoring.LeakLocator);
+        var second = await Authoring.ApproveStabilityScriptAsync(world, env, "budget-two", Authoring.LeakLocator);
+        _ = await _authoring.QueueRunsAsync(world, first, reader, 1, green: true, startMinute: 5);
+        _ = await _authoring.QueueRunsAsync(world, second, reader, 1, green: true, startMinute: 6);
+
+        await BuildHandler(world, new BudgetSpentAfterOneScript())
+            .HandleAsync(new ScriptStabilitySweepPayload(), null, Token);
+
+        var left = await _authoring.StabilityPendingCountAsync(world, first.ScriptId)
+            + await _authoring.StabilityPendingCountAsync(world, second.ScriptId);
+        left.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task ScriptStabilitySweep_DueRead_IsBoundedOldestFirstAndSkipsPendingAfterTheFireStart()
     {
         var reader = new Authoring.StabilityFactsReader();
@@ -147,12 +167,22 @@ public sealed class ScriptStabilitySweepTests : IClassFixture<TenancyHostPool>
         touched.ShouldBeGreaterThan(before);
     }
 
-    private ScriptStabilitySweepTaskHandler BuildHandler(World world) =>
+    private ScriptStabilitySweepTaskHandler BuildHandler(World world, TimeProvider? clock = null) =>
         new(
             new ScriptStabilitySweepStore(new SweepRoleSource(_fixture, world.Database)),
             world.Api.Services.GetRequiredService<ITenantScopeFactory>(),
             world.Api.Services.GetRequiredService<ITenantDb>(),
             world.Api.Services.GetRequiredService<IAuditTrail>(),
             world.Api.Services.GetRequiredService<IServiceScopeFactory>(),
+            clock ?? TimeProvider.System,
             NullLogger<ScriptStabilitySweepTaskHandler>.Instance);
+
+    /// <summary>Reads the same instant for the deadline and the first script, then one hour later.</summary>
+    private sealed class BudgetSpentAfterOneScript : TimeProvider
+    {
+        private static readonly DateTimeOffset Start = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        private int _reads;
+
+        public override DateTimeOffset GetUtcNow() => ++_reads <= 2 ? Start : Start.AddHours(1);
+    }
 }

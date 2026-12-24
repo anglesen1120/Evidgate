@@ -14,7 +14,8 @@ internal static class ScriptRunFactsSql
             from jsonb_to_recordset(@run_ids::jsonb) as w(run_id uuid)
         ),
         runs as (
-          select r.id, r.state, r.updated_at, r.origin, r.environment_revision_id,
+          select r.id, r.state, r.updated_at, r.origin, r.environment_revision_id, r.is_fork,
+                 (r.rerun_scope is not distinct from 'failed_subset') as partial_rerun,
                  coalesce(r.test_commit, r.head_sha) as test_commit,
                  r.components::text as components
             from wanted w
@@ -83,7 +84,9 @@ internal static class ScriptRunFactsSql
                coalesce(e.required, 0) as "Required",
                coalesce(e.passed_first, 0) as "PassedFirst",
                coalesce(e.passed_later, 0) as "PassedLater",
-               e.attempt_no as "AttemptNo"
+               e.attempt_no as "AttemptNo",
+               f.is_fork as "IsFork",
+               f.partial_rerun as "PartialRerun"
           from finished f
           left join execs e on e.run_id = f.id
         """;

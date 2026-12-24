@@ -13794,7 +13794,8 @@ paths:
         that needed a retry or failed between them; an `active` script becomes `flaky` when any counted run
         needs a retry or fails; a `flaky` one becomes `active` again after three green runs of one build
         finished after that run. A run that failed because the product is broken counts like any other
-        failure.
+        failure. A run of a fork ref does not count, and a rerun of only the failed executions is never
+        green on the first attempt.
         Only runs a caller declared `ci`, pinned to the approved revision and finished after the approval
         count. No other state change is possible here.
       x-permission: script:generate
@@ -15972,6 +15973,7 @@ components:
             [
               script_retired,
               origin_not_ci,
+              fork_run,
               hash_mismatch,
               no_linked_case,
               case_not_run,

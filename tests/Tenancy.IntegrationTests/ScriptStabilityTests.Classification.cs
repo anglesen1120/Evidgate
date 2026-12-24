@@ -162,6 +162,30 @@ public sealed partial class ScriptStabilityTests
         after.Evidence!.Outcome.ShouldBe("green");
     }
 
+    [Theory]
+    [InlineData("ci")]
+    [InlineData("local")]
+    public void ComponentNumberPastDoubleRange_IsExcluded_NotThrown(string origin)
+    {
+        var decision = Classify(GreenRun() with { Origin = origin, ComponentsJson = "{\"api\": 1e400}" });
+
+        decision.Action.ShouldBe(ScriptPendingAction.Write);
+        decision.Evidence.ShouldNotBeNull().ComponentsHash.ShouldBeNull();
+        AssertExcluded(decision, origin == "ci" ? "build_incomplete" : "origin_not_ci");
+    }
+
+    [Fact]
+    public void ForkRun_IsExcluded()
+    {
+        AssertExcluded(Classify(GreenRun() with { IsFork = true }), "fork_run");
+    }
+
+    [Fact]
+    public void RerunOfFailedExecutionsIsNeverAFirstAttemptGreen()
+    {
+        Classify(GreenRun() with { PartialRerun = true }).Evidence.ShouldNotBeNull().Outcome.ShouldBe("retry_green");
+    }
+
     [Fact]
     public void GreenRetryGreenAndRed()
     {

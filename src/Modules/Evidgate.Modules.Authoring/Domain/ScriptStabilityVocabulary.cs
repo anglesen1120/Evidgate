@@ -26,6 +26,7 @@ internal static class ScriptStabilityVocabulary
     {
         internal const string ScriptRetired = "script_retired";
         internal const string OriginNotCi = "origin_not_ci";
+        internal const string ForkRun = "fork_run";
         internal const string HashMismatch = "hash_mismatch";
         internal const string NoLinkedCase = "no_linked_case";
         internal const string CaseNotRun = "case_not_run";

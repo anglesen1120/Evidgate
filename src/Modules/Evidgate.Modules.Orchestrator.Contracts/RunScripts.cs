@@ -55,6 +55,8 @@ public interface IRunScriptPins
 /// <param name="PassedFirst">Required executions whose latest attempt passed and is attempt 1.</param>
 /// <param name="PassedLater">Required executions whose latest attempt passed after an earlier one.</param>
 /// <param name="AttemptNo">The highest latest attempt number among the required executions, or null without attempts.</param>
+/// <param name="IsFork">The run's ref comes from a fork, so it is advisory only.</param>
+/// <param name="PartialRerun">The run repeats only the failed executions of another run.</param>
 public sealed record ScriptRunFacts(
     Guid RunId,
     bool Canceled,
@@ -70,7 +72,9 @@ public sealed record ScriptRunFacts(
     int Required,
     int PassedFirst,
     int PassedLater,
-    int? AttemptNo);
+    int? AttemptNo,
+    bool IsFork = false,
+    bool PartialRerun = false);
 
 /// <summary>Reads run facts for script stability inside the caller's tenant transaction.</summary>
 public interface IScriptRunFactsReader

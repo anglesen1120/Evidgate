@@ -5,7 +5,8 @@ namespace Evidgate.Modules.Authoring.Domain;
 /// <summary>One counted run as the policy sees it.</summary>
 /// <param name="Green">The run passed every required execution on its first attempt; a retry-green run is not green.</param>
 /// <param name="Build">The build the run tested.</param>
-internal readonly record struct ScriptStabilityRun(bool Green, ScriptBuild Build);
+/// <param name="FinishedAt">When the run first finished.</param>
+internal readonly record struct ScriptStabilityRun(bool Green, ScriptBuild Build, DateTimeOffset FinishedAt = default);
 
 /// <summary>What the policy decides about one script.</summary>
 /// <param name="State">The script state after the history.</param>
@@ -32,7 +33,15 @@ internal static class ScriptStabilityPolicy
     /// <param name="state">The stored state.</param>
     /// <param name="activatable">The script has an approved revision and no unbound step; only then may a draft activate.</param>
     /// <param name="history">The counted runs, oldest first.</param>
-    internal static ScriptStabilityVerdict Evaluate(string state, bool activatable, IReadOnlyList<ScriptStabilityRun> history)
+    /// <param name="activatedAt">
+    /// When the script first became active, or null. The window can have lost the activating streak, so a run finished
+    /// after this instant is judged as a run of an active script, never by the draft rule.
+    /// </param>
+    internal static ScriptStabilityVerdict Evaluate(
+        string state,
+        bool activatable,
+        IReadOnlyList<ScriptStabilityRun> history,
+        DateTimeOffset? activatedAt = null)
     {
         ArgumentNullException.ThrowIfNull(history);
 
@@ -44,6 +53,7 @@ internal static class ScriptStabilityPolicy
         var failed = false;
         foreach (var run in history)
         {
+            activated = activated || run.FinishedAt > activatedAt;
             if (run.Green)
             {
                 var streak = streaks.GetValueOrDefault(run.Build) + 1;

@@ -1,5 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Evidgate.BuildingBlocks.Observability;
+using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -125,6 +131,38 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
         (await AuditCountAsync(world, "authoring.script.retire", script.ScriptId)).ShouldBe(1);
 
         foreach (var text in responses.Select(ErrorBodyText).Append(audit))
+        {
+            foreach (var canary in new[] { LeakTitle, LeakStep, LeakLocator, LeakFile })
+            {
+                text.ShouldNotContain(canary);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task StabilityRoutes_LogsAndTelemetry_ContainNoTitleStepLocatorOrFileName()
+    {
+        var logs = new CapturingLoggerProvider();
+        var reader = new StabilityFactsReader();
+        await using var world = await StartAsync(services =>
+        {
+            services.RemoveAll<IScriptRunFactsReader>();
+            services.AddSingleton<IScriptRunFactsReader>(reader);
+            services.AddLogging(logging => logging.AddProvider(logs));
+        });
+        var env = await SeedStabilityEnvAsync(world, LeakTitle, LeakStepsJson, LeakFile);
+        var script = await ApproveStabilityScriptAsync(world, env, "leak-observability", LeakLocator);
+
+        using var telemetry = new TelemetryCapture();
+        var responses = await LeakRefusalsAsync(world, script);
+        responses.AddRange(await LeakSuccessesAsync(world, script, reader));
+
+        var seen = telemetry.Values;
+        var logged = logs.Entries.SelectMany(entry => entry.Texts).ToArray();
+        seen.ShouldContain("CheckScriptStabilityCommand", "the telemetry capture is the positive control");
+        seen.ShouldContain(EvidgateTelemetry.ScriptStabilityMetricName);
+        logs.Entries.ShouldNotBeEmpty("the log capture is the positive control for the leak assertions");
+        foreach (var text in seen.Concat(logged))
         {
             foreach (var canary in new[] { LeakTitle, LeakStep, LeakLocator, LeakFile })
             {

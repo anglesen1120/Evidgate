@@ -93,7 +93,7 @@ internal sealed class ActivateGeneratedScriptCommandHandler(
 
         if (outcome.PreviousVersion != expectedVersion)
         {
-            return Result.Failure<ScriptStateResponse>(AuthoringRequestScope.Stale("generated script", outcome.Version));
+            return Result.Failure<ScriptStateResponse>(AuthoringRequestScope.Stale("generated script", outcome.PreviousVersion));
         }
 
         if (string.Equals(outcome.State, State.Retired, StringComparison.Ordinal))

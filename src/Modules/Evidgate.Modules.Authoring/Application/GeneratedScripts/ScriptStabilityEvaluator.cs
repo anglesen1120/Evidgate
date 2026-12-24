@@ -76,7 +76,8 @@ internal sealed class ScriptStabilityEvaluator(
         var verdict = ScriptStabilityPolicy.Evaluate(
             script.State,
             revision is not null && script.UnboundCount == 0,
-            ToHistory(historyRows));
+            ToHistory(historyRows),
+            script.ActivatedAt);
         var (state, version) = await ApplyStateAsync(
             orgId, projectId, script, verdict.State, cancellationToken).ConfigureAwait(false);
 
@@ -317,7 +318,8 @@ internal sealed class ScriptStabilityEvaluator(
             var row = rows[i];
             history.Add(new ScriptStabilityRun(
                 string.Equals(row.Outcome, Outcome.Green, StringComparison.Ordinal),
-                new ScriptBuild(row.TestCommit!, row.EnvironmentRevisionId!.Value, row.ComponentsHash!, row.CaseRevisionId!.Value)));
+                new ScriptBuild(row.TestCommit!, row.EnvironmentRevisionId!.Value, row.ComponentsHash!, row.CaseRevisionId!.Value),
+                row.FinishedAt));
         }
 
         return history;

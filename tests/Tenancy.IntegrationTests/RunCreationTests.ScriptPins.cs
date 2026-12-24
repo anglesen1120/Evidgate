@@ -28,6 +28,12 @@ public sealed partial class RunCreationTests
         plain.Status.ShouldBe(HttpStatusCode.Created, plain.ErrorMessage);
         (await ScalarAsync<string>(world, "select origin from public.run where id = @id", ("id", plain.Id("run_id"))))
             .ShouldBe("unknown");
+        foreach (var table in new[] { "script_run_pin", "script_run_pending" })
+        {
+            (await ScalarAsync<long>(
+                world, $"select count(*) from public.{table} where org_id = @org and run_id = @run",
+                ("org", world.Org), ("run", plain.Id("run_id")))).ShouldBe(0);
+        }
 
         var body = $$"""{"manifest_id":"{{world.ManifestId}}","origin":"ci","script_revisions":{{pins}}}""";
         var answer = await CreateRunAsync(world, body);
@@ -185,6 +191,76 @@ public sealed partial class RunCreationTests
                 ("org", world.Org),
                 ("run", childRun))).ShouldBe(2, scope);
         }
+    }
+
+    /// <summary>A newer approval leaves the parent run's pin, pending row and evidence untouched; its rerun copies the parent pin.</summary>
+    [Fact]
+    public async Task NewerApproval_LeavesParentPinPendingAndRerunUnchanged()
+    {
+        await using var world = await StartAsync(_fixture, hosts: _hosts);
+        var first = await SeedScriptAsync(world, approved: true);
+        var parent = await CreateRunAsync(
+            world,
+            $$"""{"manifest_id":"{{world.ManifestId}}","origin":"ci","script_revisions":[{"script_id":"{{first.Script:D}}","content_hash":"{{first.Hash}}"}]}""");
+        parent.Status.ShouldBe(HttpStatusCode.Created, parent.ErrorMessage);
+        var parentRun = parent.Id("run_id");
+        await InsertOneFailedAttemptAsync(world, parentRun);
+        await PointAtRevisionAsync(world, parentRun, await AddEvidenceRevisionAsync(world, parentRun));
+
+        var newer = await SeedNewerApprovalAsync(world, first);
+        await AssertPinAndPendingAsync(world, parentRun, first);
+        (await ScalarAsync<long>(
+            world,
+            "select count(*) from public.generated_script_run where org_id = @org and run_id = @run",
+            ("org", world.Org), ("run", parentRun))).ShouldBe(0);
+
+        var child = await RerunAsync(world, parentRun, """{"rerun_scope":"full"}""");
+        child.Status.ShouldBe(HttpStatusCode.Created, child.ErrorMessage);
+        await AssertPinAndPendingAsync(world, child.Id("run_id"), first);
+        (await ScalarAsync<long>(
+            world,
+            "select count(*) from public.script_run_pin where org_id = @org and run_id = @run and script_id = @newer",
+            ("org", world.Org), ("run", child.Id("run_id")), ("newer", newer))).ShouldBe(0);
+    }
+
+    private async Task<Guid> SeedNewerApprovalAsync(World world, SeededScript first)
+    {
+        var scriptId = Guid.CreateVersion7();
+        var content = $"// evidgate.script: {scriptId:D}\nimport {{ test }} from '@playwright/test';\n";
+        var hash = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+        await ExecuteAsync(world, """
+            insert into public.generated_script
+              (id, org_id, project_id, manual_test_case_id, manual_case_version_no, test_case_id, environment_name,
+               environment_url_hash, state, content, content_hash, lint_state, bound_count, unbound_count,
+               not_applicable_count, created_by)
+            select @id, org_id, project_id, manual_test_case_id, manual_case_version_no, test_case_id, environment_name,
+                   environment_url_hash, 'draft', @content, @hash, lint_state, bound_count, unbound_count,
+                   not_applicable_count, created_by
+              from public.generated_script where id = @first
+            """,
+            ("id", scriptId), ("content", content), ("hash", hash), ("first", first.Script));
+        await ExecuteAsync(world, """
+            insert into public.script_revision
+              (id, org_id, project_id, script_id, manual_test_case_id, manual_case_version_no, test_case_id,
+               content, content_hash, lint_state, approved_by)
+            select @id, org_id, project_id, @script, manual_test_case_id, manual_case_version_no, test_case_id,
+                   @content, @hash, lint_state, approved_by
+              from public.generated_script where id = @script
+            """,
+            ("id", Guid.CreateVersion7()), ("script", scriptId), ("content", content), ("hash", hash));
+        return scriptId;
+    }
+
+    private async Task AssertPinAndPendingAsync(World world, Guid runId, SeededScript script)
+    {
+        (await ColumnAsync(
+            world,
+            "select script_id::text || '|' || content_hash from public.script_run_pin where org_id = @org and run_id = @run",
+            ("org", world.Org), ("run", runId))).ShouldBe([$"{script.Script:D}|{script.Hash}"]);
+        (await ColumnAsync(
+            world,
+            "select script_id::text from public.script_run_pending where org_id = @org and run_id = @run",
+            ("org", world.Org), ("run", runId))).ShouldBe([script.Script.ToString()]);
     }
 
     // ------------------------------------------------------------------ helpers

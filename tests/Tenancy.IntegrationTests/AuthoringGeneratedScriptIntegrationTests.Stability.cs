@@ -271,6 +271,24 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
     }
 
     [Fact]
+    public async Task StabilityRefresh_RunWithoutPin_IsExcludedAndWritesNoEvidence()
+    {
+        var reader = new StabilityFactsReader();
+        await using var world = await StartStabilityWorldAsync(reader);
+        var script = await SeedStabilityScriptAsync(world, "no-pin");
+        var run = await SeedStabilityRunAsync(world, script.Env.EnvironmentRevisionId);
+        var revision = await SeedEvidenceRevisionAsync(world, run, 1);
+        reader.Facts[run] = FactsFor(run, revision, 1, script);
+
+        var outcome = (await RefreshStabilityAsync(world, script.ScriptId)).ShouldNotBeNull();
+        outcome.State.ShouldBe("draft");
+        outcome.Projected.ShouldBe(0);
+        outcome.Greens.ShouldBe(0);
+        outcome.Signal.ShouldBe("no_evidence");
+        (await StabilityEvidenceCountAsync(world, script.ScriptId)).ShouldBe(0);
+        (await StabilityPendingCountAsync(world, script.ScriptId)).ShouldBe(0);
+    }
+    [Fact]
     public async Task StabilityRefresh_DraftWithUnboundStepDoesNotActivate()
     {
         var reader = new StabilityFactsReader();

@@ -169,7 +169,7 @@ export type ScriptStabilitySummaryDto = {
 export type ScriptRunEvidenceDto = {
     run_id: string;
     outcome: 'green' | 'retry_green' | 'red' | 'excluded';
-    reason?: 'script_retired' | 'origin_not_ci' | 'hash_mismatch' | 'no_linked_case' | 'case_not_run' | 'build_incomplete' | 'before_approval';
+    reason?: 'script_retired' | 'origin_not_ci' | 'fork_run' | 'hash_mismatch' | 'no_linked_case' | 'case_not_run' | 'build_incomplete' | 'before_approval';
     /**
      * Declared by the caller of the run; not verified.
      */

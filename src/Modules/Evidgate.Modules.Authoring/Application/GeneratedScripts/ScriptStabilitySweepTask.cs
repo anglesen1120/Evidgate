@@ -29,6 +29,9 @@ internal static class ScriptStabilitySweep
     /// <summary>Batches one fire runs; a backlog beyond this waits for the next fire.</summary>
     public const int MaxBatches = 20;
 
+    /// <summary>One fire starts no refresh after this long, so it finishes inside the task lease.</summary>
+    public static readonly TimeSpan TimeBudget = TimeSpan.FromSeconds(200);
+
     /// <summary>The schedule that fires this task on the maintenance queue.</summary>
     public static ScheduleDefinition Schedule { get; } = new(
         name: ScheduleName,
@@ -49,6 +52,7 @@ internal static class ScriptStabilitySweep
 /// <param name="db">The tenant-scoped Dapper seam.</param>
 /// <param name="audit">The audit trail; a state move records one entry under the system actor.</param>
 /// <param name="serviceScopes">Creates the scope the scoped stability evaluator resolves from.</param>
+/// <param name="clock">Measures the time budget of one fire.</param>
 /// <param name="logger">Where counts and failed script ids land; never content or a title.</param>
 internal sealed partial class ScriptStabilitySweepTaskHandler(
     ScriptStabilitySweepStore sweepStore,
@@ -56,6 +60,7 @@ internal sealed partial class ScriptStabilitySweepTaskHandler(
     ITenantDb db,
     IAuditTrail audit,
     IServiceScopeFactory serviceScopes,
+    TimeProvider clock,
     ILogger<ScriptStabilitySweepTaskHandler> logger) : ITaskHandler<ScriptStabilitySweepPayload>
 {
     private static readonly AuditActor SystemActor = new(AuditActorTypes.System, "system");
@@ -79,8 +84,10 @@ internal sealed partial class ScriptStabilitySweepTaskHandler(
         List<Exception>? failures = null;
         var refreshed = 0;
         var changed = 0;
+        var deadline = clock.GetUtcNow() + ScriptStabilitySweep.TimeBudget;
+        var expired = false;
 
-        for (var batch = 0; batch < ScriptStabilitySweep.MaxBatches; batch++)
+        for (var batch = 0; batch < ScriptStabilitySweep.MaxBatches && !expired; batch++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var due = await sweepStore.DueAsync(before, ScriptStabilitySweep.BatchSize, cancellationToken).ConfigureAwait(false);
@@ -92,6 +99,13 @@ internal sealed partial class ScriptStabilitySweepTaskHandler(
             foreach (var item in due)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (clock.GetUtcNow() >= deadline)
+                {
+                    // The oldest check goes first, so the next fire continues where this one stopped.
+                    expired = true;
+                    break;
+                }
+
                 try
                 {
                     refreshed++;

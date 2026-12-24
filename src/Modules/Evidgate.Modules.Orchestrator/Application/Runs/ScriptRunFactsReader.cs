@@ -58,7 +58,9 @@ internal sealed class ScriptRunFactsReader(ITenantDb db, ITenantScopeAccessor sc
                 row.Required,
                 row.PassedFirst,
                 row.PassedLater,
-                row.AttemptNo)),
+                row.AttemptNo,
+                row.IsFork,
+                row.PartialRerun)),
         ];
     }
 
@@ -93,5 +95,9 @@ internal sealed class ScriptRunFactsReader(ITenantDb db, ITenantScopeAccessor sc
         public int PassedLater { get; set; }
 
         public int? AttemptNo { get; set; }
+
+        public bool IsFork { get; set; }
+
+        public bool PartialRerun { get; set; }
     }
 }
