@@ -158,7 +158,11 @@ export class CancelRunDialogComponent {
   constructor() {
     this.destroyRef.onDestroy(() =>
       queueMicrotask(() => {
-        if (this.opener?.isConnected) this.opener.focus();
+        if (!this.opener?.isConnected) return;
+        this.opener.focus();
+        // A trigger disabled by a revoked permission cannot take focus back; its reason can.
+        if (this.document.activeElement !== this.opener)
+          this.document.getElementById('run-cancel-disabled-reason')?.focus();
       }),
     );
   }

@@ -46,7 +46,7 @@ for (const locale of LOCALES) {
       await seedStoredTheme(page, theme);
       await page.goto(path(locale));
       const trigger = page.locator('[data-run-cancel-trigger]');
-      await expect(trigger).not.toHaveAttribute('aria-disabled', 'true');
+      await expect(trigger).toBeEnabled();
       await trigger.focus();
       await page.keyboard.press('Enter');
       const dialog = page.getByRole('alertdialog');
@@ -98,7 +98,7 @@ for (const locale of LOCALES) {
       await seedStoredTheme(page, theme);
       await page.goto(path(locale, 'detail-collecting'));
       const trigger = page.locator('[data-run-cancel-trigger]');
-      await expect(trigger).not.toHaveAttribute('aria-disabled', 'true');
+      await expect(trigger).toBeEnabled();
       await page.locator('app-page-header a[href]').focus();
       // Identity, the backed mutation, ref/commit provenance and revision actions follow in DOM order.
       const summary = page.locator('app-run-header');
@@ -130,7 +130,7 @@ for (const locale of LOCALES) {
       const trigger = page.locator('[data-run-cancel-trigger]');
       for (const dismiss of ['escape', 'close']) {
         await page.setViewportSize({ width: 1280, height: 900 });
-        await expect(trigger).not.toHaveAttribute('aria-disabled', 'true');
+        await expect(trigger).toBeEnabled();
         await trigger.focus();
         await page.keyboard.press('Enter');
         const dialog = page.getByRole('alertdialog');
@@ -153,10 +153,9 @@ for (const locale of LOCALES) {
   test(`cancel permission is denied without opening a dialog (${locale})`, async ({ page }) => {
     await page.goto(path(locale, 'detail-collecting', 'settings-policy-readonly'));
     const trigger = page.locator('[data-run-cancel-trigger]');
-    await expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    await expect(trigger).toBeDisabled();
     await expect(page.locator('#run-cancel-disabled-reason')).toContainText('run:cancel');
-    await trigger.focus();
-    await page.keyboard.press('Enter');
+    await trigger.click({ force: true });
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
   });
 
@@ -180,7 +179,7 @@ for (const locale of LOCALES) {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(path(locale, 'detail-collecting'));
     const trigger = page.locator('[data-run-cancel-trigger]');
-    await expect(trigger).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(trigger).toBeEnabled();
     await expect(
       page.getByText(locale === 'vi' ? 'máy tính để bàn' : 'desktop-sized window'),
     ).toHaveCount(0);

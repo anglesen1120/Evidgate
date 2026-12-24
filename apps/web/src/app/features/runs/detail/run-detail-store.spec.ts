@@ -119,6 +119,7 @@ describe('RunDetailStore', () => {
       const wire = first.items[3]!;
       expect(store.attempts()).toHaveLength(first.items.length);
       expect(store.attempts()![3]).toEqual({
+        attemptId: wire.attempt_id,
         executionKey: wire.execution_key,
         attemptNo: wire.attempt_no,
         rawStatus: wire.raw_status,

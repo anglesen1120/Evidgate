@@ -24,11 +24,11 @@ class CancelActionHarness extends ComponentHarness {
     await trigger.focus();
     await trigger.click();
   }
-  async disabled(): Promise<string | null> {
-    return (await this.trigger()).getAttribute('aria-disabled');
+  async disabled(): Promise<boolean> {
+    return (await this.trigger()).getProperty<boolean>('disabled');
   }
-  async tabIndex(): Promise<string | null> {
-    return (await this.trigger()).getAttribute('tabindex');
+  async reasonFocused(): Promise<boolean> {
+    return (await this.reason()).isFocused();
   }
   async focused(): Promise<boolean> {
     return (await this.trigger()).isFocused();
@@ -115,13 +115,13 @@ describe('CancelRunActionComponent', () => {
 
   it('exposes a disabled-with-reason permission state and opens only the authorized positive control', async () => {
     const h = await setup(false);
-    expect(await h.action.disabled()).toBe('true');
-    expect(await h.action.tabIndex()).toBe('-1');
+    expect(await h.action.disabled()).toBe(true);
+    expect(await (await h.action.reason()).text()).toContain('run:cancel');
     await h.action.open();
     expect(await h.loader.hasHarness(CancelDialogHarness)).toBe(false);
     expect(h.cancelRun).not.toHaveBeenCalled();
     h.allowed.set(true);
-    expect(await h.action.tabIndex()).toBe('0');
+    expect(await h.action.disabled()).toBe(false);
     await h.action.open();
     expect(await h.loader.hasHarness(CancelDialogHarness)).toBe(true);
     expect(h.cancelRun).not.toHaveBeenCalled();
@@ -148,12 +148,13 @@ describe('CancelRunActionComponent', () => {
     expect(await h.action.focused()).toBe(true);
   });
 
-  it('dismisses when permission is revoked and returns keyboard focus to the trigger', async () => {
+  it('dismisses when permission is revoked and moves focus to the reason of the disabled trigger', async () => {
     const h = await setup();
     await h.action.open();
     h.allowed.set(false);
     expect(await h.loader.hasHarness(CancelDialogHarness)).toBe(false);
-    expect(await h.action.focused()).toBe(true);
+    expect(await h.action.disabled()).toBe(true);
+    expect(await h.action.reasonFocused()).toBe(true);
     expect(h.cancelRun).not.toHaveBeenCalled();
   });
 

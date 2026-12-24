@@ -14,7 +14,9 @@ async function targetGeometry(target: Locator) {
   return target.evaluate((target) => {
     const identity = target.closest('[data-attempt-identity]')!;
     const number = identity.querySelector('.attempt-number')!;
-    const row = identity.firstElementChild!;
+    // The execution key sits above the attempt number, the attempt id on its own line below it.
+    const idLine = target.closest('[data-attempt-id]');
+    const row = idLine ?? identity.firstElementChild!;
     const box = target.getBoundingClientRect();
     const rowBox = row.getBoundingClientRect();
     const numberBox = number.getBoundingClientRect();
@@ -30,6 +32,9 @@ async function targetGeometry(target: Locator) {
       rowBottom: rowBox.bottom,
       bottom: box.bottom,
       numberTop: numberBox.top,
+      numberBottom: numberBox.bottom,
+      top: box.top,
+      isIdControl: idLine !== null,
       hits,
     };
   });
@@ -103,7 +108,7 @@ for (const locale of LOCALES) {
         `.eg-table-record:has(#attempt-${failedAttempt.execution_key}-${failedAttempt.attempt_no})`,
       );
       await expect(record.locator('[data-attempt-identity] .value')).toHaveClass(/clipped/);
-      const target = record.locator('[data-attempt-identity] app-copy-value-button button');
+      const target = record.locator('[data-attempt-identity] app-copy-value-button button').first();
       const covered = await placeUnderVerdict(target);
       expect(covered.scroll).toBeGreaterThan(0);
       expect(covered.visibleHeight).toBeGreaterThanOrEqual(12);
@@ -138,7 +143,11 @@ for (const locale of LOCALES) {
             expect(geometry.width, message).toBeGreaterThanOrEqual(24);
             expect(geometry.height, message).toBeGreaterThanOrEqual(24);
             expect(geometry.bottom, message).toBeLessThanOrEqual(geometry.rowBottom + 1);
-            expect(geometry.bottom, message).toBeLessThanOrEqual(geometry.numberTop + 1);
+            if (geometry.isIdControl) {
+              expect(geometry.top, message).toBeGreaterThanOrEqual(geometry.numberBottom - 1);
+            } else {
+              expect(geometry.bottom, message).toBeLessThanOrEqual(geometry.numberTop + 1);
+            }
             expect(geometry.hits, message).toEqual(Array(9).fill(true));
           }
         }

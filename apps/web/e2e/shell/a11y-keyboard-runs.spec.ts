@@ -114,7 +114,11 @@ test('the list, a row and the way back are keyboard-reachable and identifiable',
   );
   await expect(attempts.locator('[data-attempt-row]')).toHaveCount(7);
   await expect(attempts.locator('button[appRowAction]')).toHaveCount(7);
-  await expect(attempts.locator('app-copy-value-button button')).toHaveCount(7);
+  // Two per row: the execution key and the attempt id, which says whose it is.
+  await expect(attempts.locator('app-copy-value-button button')).toHaveCount(14);
+  await expect(attempts.getByRole('button', { name: /^Copy ID of attempt \d+ of / })).toHaveCount(
+    7,
+  );
   await tabThroughTableScroller(page, attempts);
   for (const control of await attempts
     .locator('app-data-table button, app-data-table [tabindex="0"]:not([role="region"])')
@@ -161,6 +165,8 @@ test('the list, a row and the way back are keyboard-reachable and identifiable',
   ).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('combobox', { name: 'Evidence revision' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-section-link="producers"]')).toBeFocused();
   await expect(page.locator('app-evidence-panel app-copy-value-button button')).toHaveCount(0);
   const producers = page.locator('#producers');
   await tabThroughTableScroller(page, producers);
@@ -171,10 +177,15 @@ test('the list, a row and the way back are keyboard-reachable and identifiable',
   );
   await evidenceTab.focus();
   await page.keyboard.press('End');
-  await expect(page.locator('[data-run-tab="context"]')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('tabpanel')).toBeFocused();
+  const contextTab = page.locator('[data-run-tab="context"]');
+  await expect(contextTab).toBeFocused();
+  // The URL selects the tab, so the panels swap after the arrow key. Tab only once they have, or
+  // focus enters the outgoing panel and falls to the document when that panel is hidden.
   const context = page.locator('app-run-context');
+  await expect(context).toBeVisible();
+  await expect(contextTab).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tabpanel', { name: 'Context' })).toBeFocused();
   await tabThroughRunControls(page, context.locator('section > dl'), 1);
   await enterRunDetails(page, context.locator('details'));
   await tabThroughRunControls(page, context.locator('details'), 2);
