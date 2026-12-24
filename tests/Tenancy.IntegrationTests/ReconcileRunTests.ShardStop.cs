@@ -65,6 +65,8 @@ public sealed partial class ReconcileRunTests
             database: owned.Name,
             slots: 2,
             boundOwnerId: IngestTestWorld.OwnerId,
+            // Both planned executions must be free: the events posted below record their attempts.
+            attemptsSkip: 2,
             configure: services =>
             {
                 services.AddSingleton(capture);
