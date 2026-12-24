@@ -2,9 +2,8 @@
 // see one. A directive (`// @ts-ignore`, `/* eslint-disable */`, `/// <reference>`) changes how
 // tools read the file, so the only comment allowed is the script's own id header.
 //
-// The scan is token by token. A template or a regex literal could make it split the text
-// wrongly, but the grammar refuses both, so the scan is exact wherever the tree is accepted and
-// only the count of extra reports can differ where it is not.
+// The scan is token by token. A substituting template or a regex literal could make it split the
+// text wrongly, but the parse refuses both before the grammar runs.
 import ts from 'typescript';
 
 import type { Sink } from './grammarShapes.js';

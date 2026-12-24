@@ -24,6 +24,9 @@ Both refuse as `input_invalid` a text with a regular expression, a division, a `
 substitution, more than six nested parentheses or more than 64 nested brackets. No emitted script
 has any of them, and each lets the parser take unbounded time or stack.
 
+The parser and scanner have other short inputs they do not finish in useful time. Each entry point
+therefore runs under a 30-second watchdog (`node:vm`) and answers `input_invalid` when it fires.
+
 The rules are listed in [`contracts/healing/validation-reasons.json`](../../contracts/healing/validation-reasons.json);
 a test keeps the file and the code equal.
 

@@ -3,8 +3,9 @@
 // assertion_weakened) and has no top-level verdict. No mechanics allowlist exists yet, so a
 // clean report must not be read as accepting the patch. A subject changed to another element
 // keeps the same signature and is out of scope here; that needs a semantic check.
+import { withinBudget } from './budget.js';
 import { collectAssertions, ContextTable, type AssertionSite } from './detectors/assertions.js';
-import { parseScript } from './parse.js';
+import { parseScript, resetParser } from './parse.js';
 import {
   MAX_FINDINGS,
   REASON_SPEC_VERSION,
@@ -177,23 +178,36 @@ function pairReport(
 export function comparePatchDetectors(baseline: string, patched: string): PatchDetectorReport {
   let side: Side = 'baseline';
   try {
-    const base = parseScript(baseline);
-    if (!base.ok) {
-      const refusals: Refusal[] = [{ source: 'baseline', rule: base.rule }];
-      const patch = parseScript(patched);
-      if (!patch.ok) refusals.push({ source: 'patched', rule: patch.rule });
-      return refusalReport(refusals);
-    }
-    side = 'patched';
-    const patch = parseScript(patched);
-    if (!patch.ok) return refusalReport([{ source: 'patched', rule: patch.rule }]);
-    const table = new ContextTable();
-    side = 'baseline';
-    const baseSites = collectAssertions(base.source, table);
-    side = 'patched';
-    const patchedSites = collectAssertions(patch.source, table);
-    return pairReport(baseSites, patchedSites, base.source);
+    return withinBudget(() =>
+      compareSides(baseline, patched, (reading) => {
+        side = reading;
+      }),
+    );
   } catch {
+    resetParser();
     return refusalReport([{ source: side, rule: 'input_syntax' }]);
   }
+}
+
+function compareSides(
+  baseline: string,
+  patched: string,
+  reading: (side: Side) => void,
+): PatchDetectorReport {
+  const base = parseScript(baseline);
+  if (!base.ok) {
+    const refusals: Refusal[] = [{ source: 'baseline', rule: base.rule }];
+    const patch = parseScript(patched);
+    if (!patch.ok) refusals.push({ source: 'patched', rule: patch.rule });
+    return refusalReport(refusals);
+  }
+  reading('patched');
+  const patch = parseScript(patched);
+  if (!patch.ok) return refusalReport([{ source: 'patched', rule: patch.rule }]);
+  const table = new ContextTable();
+  reading('baseline');
+  const baseSites = collectAssertions(base.source, table);
+  reading('patched');
+  const patchedSites = collectAssertions(patch.source, table);
+  return pairReport(baseSites, patchedSites, base.source);
 }

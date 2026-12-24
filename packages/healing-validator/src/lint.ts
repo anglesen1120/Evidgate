@@ -3,10 +3,11 @@
 import ts from 'typescript';
 
 import { allNodes, memberName } from './ast.js';
+import { withinBudget } from './budget.js';
 import { FORBIDDEN_DETECTORS } from './detectors/forbidden.js';
 import { LOCATOR_DETECTORS } from './detectors/locator.js';
 import { grammarViolations } from './grammar.js';
-import { parseScript } from './parse.js';
+import { parseScript, resetParser } from './parse.js';
 import { MAX_FINDINGS, REASON_SPEC_VERSION, RULES, reasonFor, type RuleId } from './rules.js';
 
 import type { CheckResult, Detector, Finding, LintResult, Violation } from './types.js';
@@ -128,11 +129,13 @@ function judge(source: ts.SourceFile): LintResult {
 
 /** Judges one generated script on its own. Never throws and never passes what it cannot read. */
 export function lintScript(text: string): LintResult {
-  const parsed = parseScript(text);
-  if (!parsed.ok) return refusedInput(parsed.rule);
   try {
-    return judge(parsed.source);
+    return withinBudget(() => {
+      const parsed = parseScript(text);
+      return parsed.ok ? judge(parsed.source) : refusedInput(parsed.rule);
+    });
   } catch {
+    resetParser();
     return refusedInput('input_syntax');
   }
 }

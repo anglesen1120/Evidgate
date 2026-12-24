@@ -68,6 +68,7 @@ describe('cssRefusal', () => {
     ['h2~p', 'locator_positional_css'],
     ['ul:has(+ div)', 'locator_positional_css'],
     ['[data-x="a"] + li', 'locator_positional_css'],
+    ['[a="]"] + [b="]"]', 'locator_positional_css'],
   ])('cssRefusal(%j) is %s', (selector, rule) => {
     expect(cssRefusal(selector)).toBe(rule);
   });
@@ -93,6 +94,7 @@ describe('cssRefusal', () => {
     'input[type="text"]',
     '[class~="primary"]',
     '[data-x="a+b"]',
+    '[data-x="a]+b"]',
     'a:has-text("C++ ~ guide")',
   ])('cssRefusal(%j) accepts it', (selector) => {
     expect(cssRefusal(selector)).toBeUndefined();

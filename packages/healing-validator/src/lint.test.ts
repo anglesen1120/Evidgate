@@ -226,6 +226,11 @@ const hostile: readonly (readonly [string, string, string])[] = [
     `/*${' '.repeat(500_000)}*/a${'.skip'.repeat(100_000)};`,
     'skip_fixme_injected',
   ],
+  [
+    'a selector of unclosed brackets',
+    `await page.locator("a${'['.repeat(1_000_000)}").click();`,
+    'unknown_construct',
+  ],
   ['a long binary chain', `${'a+'.repeat(400_000)}a;`, 'unknown_construct'],
   [
     'a deeply nested conditional',

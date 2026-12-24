@@ -16,7 +16,8 @@ export const MAX_PAREN_DEPTH = 6;
 /**
  * Tokens no emitted script has and the pre-scan cannot follow: after `<` the parser tries type
  * arguments and reads the same text again, and after `/` or `${` only the parser knows where a
- * regular expression or template ends, which hides brackets from the depth count.
+ * regular expression or template ends, which hides brackets from the depth count. The pre-scan
+ * answers the common cases at once; the time budget bounds the rest.
  */
 const unsupported: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.LessThanToken,
@@ -46,7 +47,7 @@ interface ParsedSourceFile extends ts.SourceFile {
 
 const loneSurrogate = /\p{Surrogate}/u;
 
-/** Whether the parser could take unbounded time or stack on the text; judged on tokens only. */
+/** Whether a known shape would make the parser slow or overflow it; judged on tokens only. */
 function tooCostly(text: string): boolean {
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, ts.LanguageVariant.Standard, text);
   const open: ts.SyntaxKind[] = [];
@@ -80,6 +81,11 @@ function createSource(text: string): ts.SourceFile {
   );
 }
 
+/** A parse cut off mid-file leaves the shared parser dirty; one complete parse resets it. */
+export function resetParser(): void {
+  createSource('');
+}
+
 export function parseScript(text: string): ParseResult {
   // A UTF-16 unit is at least one UTF-8 byte, so the length check spares encoding a huge input.
   if (text.length > MAX_SOURCE_BYTES || Buffer.byteLength(text, 'utf8') > MAX_SOURCE_BYTES) {
@@ -92,8 +98,7 @@ export function parseScript(text: string): ParseResult {
     if (tooCostly(text)) return refused;
     source = createSource(text);
   } catch {
-    // A stack overflow leaves the shared parser mid-file; one complete parse resets it.
-    createSource('');
+    resetParser();
     return refused;
   }
   return source.parseDiagnostics?.length === 0 ? { ok: true, source } : refused;

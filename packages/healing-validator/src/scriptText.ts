@@ -36,9 +36,26 @@ const namedEngine = /(^|[\s>+~,])\*?(css|text|role|id|data-testid|internal:[\w-]
 const engineHead = /^\s*(["']|[a-z0-9_+:*-]+\s*=)/i;
 const positionalPseudo =
   /:(nth-|first|last|eq\(|lt\(|gt\(|right-of\(|left-of\(|above\(|below\(|near\()/i;
-/** `a + b` and `a ~ b` pick by place among siblings; quotes and brackets may hold either sign. */
-const quotedOrAttribute = /"[^"]*"|'[^']*'|\[[^\]]*\]/g;
-const siblingCombinator = /[+~]/;
+/**
+ * `a + b` and `a ~ b` pick by place among siblings; quotes and brackets may hold either sign.
+ * One pass: a regex over unclosed brackets rescans the rest of the selector from each of them.
+ */
+function hasSiblingCombinator(selector: string): boolean {
+  let quote: string | undefined;
+  let inBrackets = false;
+  for (const char of selector) {
+    if (quote !== undefined) {
+      if (char === quote) quote = undefined;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+    } else if (char === '[' || char === ']') {
+      inBrackets = char === '[';
+    } else if (!inBrackets && (char === '+' || char === '~')) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * Why a CSS selector is outside the locator policy, or `undefined` when it is inside. An
@@ -61,7 +78,7 @@ export function cssRefusal(selector: string): RuleId | undefined {
     selector.includes('\\') ||
     selector.includes('/*') ||
     positionalPseudo.test(selector) ||
-    siblingCombinator.test(selector.replace(quotedOrAttribute, ''))
+    hasSiblingCombinator(selector)
   ) {
     return 'locator_positional_css';
   }
