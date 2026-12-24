@@ -144,6 +144,19 @@ describe('the test message', () => {
     await settle(() => expect(send().getAttribute('aria-disabled')).toBe('false'));
   });
 
+  it('names no wait when the server asks for none', async () => {
+    const app = await screen();
+    send().click();
+    (await app.request('POST', TEST_URL)).flush(
+      { error: { code: 'rate_limited', message: 'x', request_id: 'req-example-9999' } },
+      { status: 429, statusText: 'rate_limited', headers: { 'Retry-After': '0' } },
+    );
+
+    await settle(() => expect(card()).toContain('Try again later'));
+    expect(card()).not.toContain('Wait about');
+    expect(send().getAttribute('aria-disabled')).toBe('false');
+  });
+
   it.each([
     ['diagnostic_recipient_missing', 'no test recipient configured'],
     ['mail_disabled', 'Outgoing mail is turned off'],

@@ -466,6 +466,14 @@
         <source>The server did not confirm the publish, so it may or may not have been saved. Read the current values before publishing again.</source>
         <target state="translated">Máy chủ không xác nhận việc công bố, nên có thể đã lưu hoặc chưa. Hãy đọc giá trị hiện tại trước khi công bố lại.</target>
       </trans-unit>
+      <trans-unit id="console.publish.not-saved-title" datatype="html">
+        <source>The change was not saved</source>
+        <target state="translated">Thay đổi chưa được lưu</target>
+      </trans-unit>
+      <trans-unit id="console.publish.unconfirmed-title" datatype="html">
+        <source>The change may not have been saved</source>
+        <target state="translated">Thay đổi có thể chưa được lưu</target>
+      </trans-unit>
       <trans-unit id="console.publish.read-again" datatype="html">
         <source>Read the current values</source>
         <target state="translated">Đọc giá trị hiện tại</target>

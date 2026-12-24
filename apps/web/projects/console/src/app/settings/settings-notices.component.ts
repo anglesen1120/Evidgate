@@ -28,6 +28,10 @@ export class SettingsNoticesComponent {
   });
   protected readonly usedCurrentHeading = $localize`:@@console.notice.used-current-title:The form shows the current values`;
   protected readonly keptHeading = $localize`:@@console.notice.kept-title:Your values are still in the form`;
+  // A refusal needs a heading even when the server's gives none: it is what focus lands on, so the
+  // operator sees the answer from the button far below.
+  protected readonly notSavedHeading = $localize`:@@console.publish.not-saved-title:The change was not saved`;
+  protected readonly unconfirmedHeading = $localize`:@@console.publish.unconfirmed-title:The change may not have been saved`;
 
   protected copiedText(revision: number): string {
     return $localize`:@@console.notice.copied:The value of revision ${revision}:revision: is now in the form. Nothing is published.`;

@@ -29,6 +29,8 @@ const SETTINGS_READS = [
 ] as const;
 
 const banner = (page: Page, tone: string) => page.locator(`ops-banner [data-tone="${tone}"]`);
+/** The consent dialog hands focus back to Publish, far below the answer: the banner has to take it. */
+const REFUSAL_FOCUSED = 'ops-banner [data-tone="destructive"] h2:focus';
 
 export async function openSignIn(page: Page, locale: Locale): Promise<void> {
   await page.goto(consolePath(locale, 'customer-sign-in'));
@@ -266,13 +268,8 @@ export const SIGN_IN_STATES: readonly State[] = [
   refused('invalid', 'invalid', rejected('client_rejected'), '[aria-invalid="true"]'),
   refused('not-verified', null, rejected('not_verified'), '[aria-invalid="true"]'),
   refused('timeout', null, rejected('validation_timeout'), '[aria-invalid="true"]'),
-  refused(
-    'secret-unavailable',
-    null,
-    refuse(409, 'secret_unavailable'),
-    'ops-banner [data-tone="destructive"]',
-  ),
-  refused('publish-unconfirmed', null, { kind: 'lost' }, 'ops-banner [data-tone="destructive"]'),
+  refused('secret-unavailable', null, refuse(409, 'secret_unavailable'), REFUSAL_FOCUSED),
+  refused('publish-unconfirmed', null, { kind: 'lost' }, REFUSAL_FOCUSED),
   refused('publish-refused', null, refuse(403, 'forbidden'), 'ops-load-failure'),
   state('consent', null, async (page, _mock, locale) => {
     await openSignIn(page, locale);

@@ -199,7 +199,8 @@ function refusalText(error: ApiError): string | null {
 }
 
 function waitText(seconds: number | null): string {
-  if (seconds === null) {
+  // No usable pause reads like none at all: Send stays enabled, so no wait may be named.
+  if (seconds === null || !Number.isFinite(seconds) || seconds <= 0) {
     return $localize`:@@console.mail-test.limited:Test sends are limited to three per hour for the whole platform. Nothing was sent. Try again later.`;
   }
   const minutes = Math.max(1, Math.ceil(seconds / 60));
