@@ -44,13 +44,18 @@ internal sealed class ReleaseComponentSetReader(ITenantDb db, ITenantScopeAccess
 
         return new ReleaseComponents(
             string.Equals(rows[0].State, ReleaseStates.Active, StringComparison.Ordinal),
-            components);
+            components)
+        {
+            Name = rows[0].Name,
+        };
     }
 
     /// <summary>One row of the left join: the release's state and one component, whose columns are all null when it has none.</summary>
     private sealed class ComponentSetRow
     {
         public string State { get; set; } = string.Empty;
+
+        public string Name { get; set; } = string.Empty;
 
         public string? ComponentKey { get; set; }
 
