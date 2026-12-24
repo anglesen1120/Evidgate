@@ -3811,12 +3811,12 @@ export type ManualRunCloseDto = {
 };
 
 /**
- * Body of `createTestReport`. `selected_ids` name feature nodes or requirements of the project according to `scope_kind`; `strategy` and `environment` are free text that is copied into the report. The whole task payload must fit 64 KiB.
+ * Body of `createTestReport`. `selected_ids` name feature nodes, requirements, one manual run or one release of the project according to `scope_kind`; `strategy` and `environment` are free text that is copied into the report. The whole task payload must fit 64 KiB.
  */
 export type CreateTestReportRequest = {
     scope_kind: 'feature_nodes' | 'requirements' | 'manual_run' | 'release';
     selected_ids: Array<string>;
-    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution' | 'automated_results'>;
     language: 'vi' | 'en';
     strategy?: string | null;
     environment?: string | null;
@@ -3861,7 +3861,7 @@ export type TestReportDetailDto = {
     created_at: string;
     schema_version: number;
     selected_ids: Array<string>;
-    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution' | 'automated_results'>;
     payload: {
         [key: string]: unknown;
     };
@@ -3906,7 +3906,7 @@ export type SharedTestReportDto = {
     created_at: string;
     expires_at: string;
     schema_version: number;
-    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution'>;
+    sections: Array<'test_plan' | 'test_cases' | 'traceability' | 'execution' | 'automated_results'>;
     payload: {
         [key: string]: unknown;
     };
