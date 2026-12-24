@@ -1,7 +1,7 @@
 // Reads of the run store: the background page walk, the header re-read, the release check and
 // the one-page re-read of the active case. Every read aborts the previous one and ignores an
 // answer from another run or page sequence.
-import type { ManualRunCaseDto } from '@evidgate/sdk';
+import type { ManualRunCaseDto, ManualRunDetailDto } from '@evidgate/sdk';
 
 import type { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
 import type { ReleasesDataService } from '../../../core/data/releases-data.service';
@@ -34,6 +34,7 @@ export interface ReadsHost {
   say(announcement: ManualRunAnnouncement): void;
   mergePage(entryIndex: number, rows: readonly ManualRunCaseDto[]): void;
   markClosedByOther(): void;
+  refuseForeign(dto: ManualRunDetailDto): boolean;
 }
 
 export interface ReadActions {
@@ -59,7 +60,7 @@ async function walk(host: ReadsHost): Promise<void> {
     const used = cursor;
     try {
       const dto = await host.data.get(runId, { cursor: used, limit: FOLLOW_PAGE_LIMIT }, signal);
-      if (signal.aborted || host.runId() !== runId) return;
+      if (signal.aborted || host.runId() !== runId || host.refuseForeign(dto)) return;
       const index = host.io.pages.push({ cursor: used, limit: FOLLOW_PAGE_LIMIT }) - 1;
       host.mergePage(index, dto.cases);
       host.io.nextCursor = dto.next_cursor;
@@ -89,7 +90,7 @@ async function rereadHeader(host: ReadsHost): Promise<void> {
   const before = host.header();
   try {
     const dto = await host.data.get(runId, { limit: 1 }, abort.signal);
-    if (abort.signal.aborted || host.runId() !== runId) return;
+    if (abort.signal.aborted || host.runId() !== runId || host.refuseForeign(dto)) return;
     const header = headerOf(dto);
     host.patch({ header });
     if (header.releaseId !== null && header.releaseId !== before?.releaseId) {
@@ -135,7 +136,7 @@ async function refreshCurrentPage(host: ReadsHost): Promise<boolean> {
     const query =
       entry.cursor === null ? { limit: entry.limit } : { cursor: entry.cursor, limit: entry.limit };
     const dto = await host.data.get(runId, query, signal);
-    if (signal.aborted || host.runId() !== runId) return false;
+    if (signal.aborted || host.runId() !== runId || host.refuseForeign(dto)) return false;
     host.mergePage(entryIndex, dto.cases);
     const header = headerOf(dto);
     const wasClosed = host.header()?.state === 'closed';

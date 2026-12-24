@@ -68,6 +68,7 @@ async function open(
   permissions: readonly string[] = ALL,
   state: 'open' | 'closed' = 'open',
   latest: ManualResultDto | null = null,
+  projectId = 'p1',
 ) {
   const data = {
     get: vi.fn().mockResolvedValue(detail(state, latest)),
@@ -99,7 +100,7 @@ async function open(
         useValue: {
           has: (permission: string) => permissions.includes(permission),
           currentOrg: () => ({ id: 'o1' }),
-          currentProject: () => ({ id: 'p1' }),
+          currentProject: () => ({ id: projectId }),
           onSessionEnd: () => () => undefined,
         },
       },
@@ -184,6 +185,17 @@ describe('ManualRunPage', () => {
     const { root } = await open(permissions, state);
 
     expect(document.activeElement).toBe(query(root, 'h1'));
+  });
+
+  it('shows another project’s run as not found and reads nothing more', async () => {
+    const { data, releases, root } = await open(ALL, 'open', null, 'p2');
+
+    expect(root.querySelector('app-manual-run-header')).toBeNull();
+    expect(root.querySelector('app-not-found-pattern')).not.toBeNull();
+    expect(root.textContent).not.toContain('Sprint');
+    expect(data.get).toHaveBeenCalledTimes(1);
+    expect(releases.get).not.toHaveBeenCalled();
+    expect(data.summary).not.toHaveBeenCalled();
   });
 
   it('moves focus to the closed notice when a bind finds the run closed', async () => {

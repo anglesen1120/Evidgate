@@ -195,8 +195,10 @@ export class ManualRunPage implements UnsentWorkPage {
   constructor() {
     effect(() => {
       const runId = this.route.manualRunId();
-      if (runId === null || !this.route.canRead()) return;
-      untracked(() => void this.store.open(runId, this.route.case()));
+      // The scope is absent without `authoring:read`, and changes when the project does.
+      const projectId = this.route.scope()?.projectId;
+      if (runId === null || !projectId) return;
+      untracked(() => void this.store.open(runId, projectId, this.route.case()));
     });
     this.followUrl();
     this.followSummary();
@@ -217,7 +219,8 @@ export class ManualRunPage implements UnsentWorkPage {
 
   protected reload(): void {
     const runId = this.route.manualRunId();
-    if (runId !== null) void this.store.open(runId, this.route.case());
+    const projectId = this.route.scope()?.projectId;
+    if (runId !== null && projectId) void this.store.open(runId, projectId, this.route.case());
   }
 
   protected openRow(position: number): void {

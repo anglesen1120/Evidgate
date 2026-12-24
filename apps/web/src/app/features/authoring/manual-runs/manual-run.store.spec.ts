@@ -139,7 +139,7 @@ function setup() {
     ],
   });
   const store = TestBed.inject(ManualRunStore);
-  return { store, data };
+  return { store, data, releases };
 }
 
 describe('ManualRunStore', () => {
@@ -159,7 +159,7 @@ describe('ManualRunStore', () => {
       return Promise.resolve(detail(page.rows, { nextCursor: page.next, caseCount: 500 }));
     });
 
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
     await vi.waitFor(() => expect(store.allLoaded()).toBe(true));
 
     expect(data.get.mock.calls.map((call: readonly unknown[]) => call[1])).toEqual([
@@ -172,6 +172,35 @@ describe('ManualRunStore', () => {
     expect(store.total()).toBe(500);
     expect(store.railRows()).toHaveLength(50);
     expect(store.railRows()[0]?.position).toBe(1);
+  });
+
+  it('shows a run of another project as unknown, with no follow-up read', async () => {
+    const { store, data, releases } = setup();
+    data.get.mockResolvedValue({
+      ...detail([row(1)], { nextCursor: 'c2', caseCount: 60 }),
+      release_id: 'rel-1',
+    });
+
+    await store.open('r1', 'p2', 1);
+
+    expect(store.status()).toBe('error');
+    expect(store.loadError()?.kind).toBe('not_found');
+    expect(store.header()).toBeNull();
+    expect(store.cases()).toEqual({});
+    expect(data.get).toHaveBeenCalledTimes(1);
+    expect(releases.get).not.toHaveBeenCalled();
+  });
+
+  it('hides the run when a header re-read answers for another project', async () => {
+    const { store, data } = setup();
+    data.get.mockResolvedValueOnce(detail([row(1)]));
+    await store.open('r1', 'p1', 1);
+    data.get.mockResolvedValue({ ...detail([row(1)]), project_id: 'p2' });
+
+    await store.refreshCase();
+
+    expect(store.status()).toBe('error');
+    expect(store.header()).toBeNull();
   });
 
   it('ignores a stale answer of an earlier run and aborts its read', async () => {
@@ -188,8 +217,8 @@ describe('ManualRunStore', () => {
       });
     });
 
-    const openingFirst = store.open('r1', 1);
-    await store.open('r2', 1);
+    const openingFirst = store.open('r1', 'p1', 1);
+    await store.open('r2', 'p1', 1);
     expect(signals[0]?.aborted).toBe(true);
     first.resolve({ ...detail([row(1)], { caseCount: 1 }), name: 'Run 1' });
     await openingFirst;
@@ -204,7 +233,7 @@ describe('ManualRunStore', () => {
     data.get.mockResolvedValue(detail([row(1)]));
     const pending = deferred<ManualResultDto>();
     data.record.mockReturnValue(pending.promise);
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     store.setNote('looks right');
     store.record('passed');
@@ -231,7 +260,7 @@ describe('ManualRunStore', () => {
         apiError({ kind: 'network', status: 0, code: 'network', retryable: true }),
       )
       .mockResolvedValueOnce(result('failed'));
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     store.setNote('fails here');
     store.record('failed');
@@ -260,7 +289,7 @@ describe('ManualRunStore', () => {
     data.record
       .mockRejectedValueOnce(apiError({ kind: 'validation', status: 422, code: 'request_invalid' }))
       .mockResolvedValueOnce(result('passed'));
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     store.setNote('keep me');
     store.record('passed');
@@ -288,7 +317,7 @@ describe('ManualRunStore', () => {
     data.record.mockRejectedValue(
       apiError({ kind: 'conflict', status: 409, code: 'manual_run_closed' }),
     );
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     store.setNote('still mine');
     store.record('passed');
@@ -309,7 +338,7 @@ describe('ManualRunStore', () => {
   it('ignores a case press while a file is still blocking the result', async () => {
     const { store, data } = setup();
     data.get.mockResolvedValue(detail([row(1)]));
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     store.files.add('rc-1', [
       new File([new Uint8Array([1, 2])], 'note.txt', { type: 'text/plain' }),
@@ -325,7 +354,7 @@ describe('ManualRunStore', () => {
     data.bind
       .mockRejectedValueOnce(apiError({ kind: 'not_found', status: 404, code: 'not_found' }))
       .mockResolvedValueOnce({ run_id: 'r1', release_id: 'rel-1' });
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     const refused = await store.bind('rel-1');
     expect(refused).toEqual(expect.objectContaining({ kind: 'refused' }));
@@ -350,7 +379,7 @@ describe('ManualRunStore', () => {
         (_runId: string, body: { run_case_id: string; status: ManualResultDto['status'] }) =>
           Promise.resolve(base(body)),
       );
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     store.setNote('A note');
     store.record('passed');
@@ -383,7 +412,7 @@ describe('ManualRunStore', () => {
     data.record.mockRejectedValueOnce(
       apiError({ kind: 'idempotency_conflict', status: 409, code: 'idempotency_conflict' }),
     );
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     store.record('passed');
     await vi.waitFor(() => expect(store.activeDraft()?.intent?.state).toBe('refused'));
@@ -402,7 +431,7 @@ describe('ManualRunStore', () => {
     const slow = deferred<ManualRunDetailDto>();
     data.get.mockResolvedValueOnce(detail([row(1)])).mockReturnValueOnce(slow.promise);
     data.record.mockResolvedValue(result('passed'));
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     const refreshing = store.refreshCase();
     await vi.waitFor(() => expect(data.get).toHaveBeenCalledTimes(2));
@@ -425,7 +454,7 @@ describe('ManualRunStore', () => {
       .mockResolvedValue(detail([row(1)], { state: 'closed', closedAt: '2026-12-20T11:00:00Z' }));
     const pending = deferred<never>();
     data.requestUpload.mockReturnValue(pending.promise);
-    await store.open('r1', 1);
+    await store.open('r1', 'p1', 1);
 
     store.files.add('rc-1', [
       new File([new Uint8Array([1, 2, 3])], 'shot.png', { type: 'image/png' }),

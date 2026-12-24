@@ -41,10 +41,10 @@ import {
   type RecordBlock,
   type RefCheck,
   type ResultStatus,
-  type RunHeader,
   type UnsentItem,
 } from './manual-run.model';
 import {
+  abortRunCalls,
   createRunIo,
   draftHasWork,
   EMPTY_RUN_STATE,
@@ -53,6 +53,7 @@ import {
   railPageOf,
   railRowsOf,
   recordBlockOf,
+  UNKNOWN_RUN,
   type RunDraft,
   type RunState,
 } from './manual-run-run.model';
@@ -179,15 +180,18 @@ export const ManualRunStore = signalStore(
     }
 
     function abortAll(): void {
-      store.io.loadAbort?.abort();
-      store.io.walkAbort?.abort();
-      store.io.refreshAbort?.abort();
-      store.io.headerAbort?.abort();
-      store.io.releaseAbort?.abort();
-      store.io.recordAbort?.abort();
-      store.io.bindAbort?.abort();
-      store.io.recordAbort = null;
+      abortRunCalls(store.io);
       store.files.abortAll();
+    }
+
+    /** True when the answer is another project's run; the page then knows nothing about it. */
+    function refuseForeign(dto: ManualRunDetailDto): boolean {
+      if (dto.project_id === store.io.projectId) return false;
+      abortAll();
+      store.io.frozen.clear();
+      const runId = store.runId();
+      patchState(store, { ...EMPTY_RUN_STATE, runId, status: 'error', loadError: UNKNOWN_RUN });
+      return true;
     }
 
     function mergePage(entryIndex: number, rows: readonly ManualRunCaseDto[]): void {
@@ -197,10 +201,6 @@ export const ManualRunStore = signalStore(
         store.io.casePage.set(row.position, entryIndex);
       }
       patchState(store, { cases });
-    }
-
-    function headersOf(dto: ManualRunDetailDto): RunHeader {
-      return headerOf(dto);
     }
 
     function markClosedByOther(): void {
@@ -266,6 +266,7 @@ export const ManualRunStore = signalStore(
       say,
       mergePage,
       markClosedByOther,
+      refuseForeign,
     });
     const records = createRecordActions({
       data: store.data,
@@ -288,7 +289,7 @@ export const ManualRunStore = signalStore(
 
     return {
       /** Opens a run at `position` (or the first case without a result, else 1). */
-      async open(runId: string, position: number | null): Promise<void> {
+      async open(runId: string, projectId: string, position: number | null): Promise<void> {
         abortAll();
         const loadSeq = ++store.io.loadSeq;
         store.io.frozen.clear();
@@ -296,6 +297,7 @@ export const ManualRunStore = signalStore(
         store.io.pages = [];
         store.io.casePage.clear();
         store.io.waitingForAll = false;
+        store.io.projectId = projectId;
         store.io.bindIntent.settle(null);
         store.files.bind(runId, filesHandlers());
         patchState(store, { ...EMPTY_RUN_STATE, runId, status: 'loading' });
@@ -304,8 +306,8 @@ export const ManualRunStore = signalStore(
         const { signal } = abort;
         try {
           const dto = await store.data.get(runId, { limit: FIRST_PAGE_LIMIT }, signal);
-          if (signal.aborted || store.io.loadSeq !== loadSeq) return;
-          const header = headersOf(dto);
+          if (signal.aborted || store.io.loadSeq !== loadSeq || refuseForeign(dto)) return;
+          const header = headerOf(dto);
           const cases: Record<number, ManualRunCaseView> = {};
           for (const row of dto.cases) {
             cases[row.position] = caseViewOf(row);
@@ -479,13 +481,7 @@ export const ManualRunStore = signalStore(
       },
       onDestroy: () => {
         unregister?.();
-        store.io.loadAbort?.abort();
-        store.io.walkAbort?.abort();
-        store.io.refreshAbort?.abort();
-        store.io.headerAbort?.abort();
-        store.io.releaseAbort?.abort();
-        store.io.recordAbort?.abort();
-        store.io.bindAbort?.abort();
+        abortRunCalls(store.io);
         store.files.abortAll();
         store.files.bind(null, null);
       },

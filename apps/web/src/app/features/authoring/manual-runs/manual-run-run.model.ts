@@ -87,7 +87,36 @@ export interface RunIo {
   readonly casePage: Map<number, number>;
   waitingForAll: boolean;
   loadSeq: number;
+  /** The project of the URL the run was opened under; a run of another one is never shown. */
+  projectId: string | null;
 }
+
+export function abortRunCalls(io: RunIo): void {
+  for (const call of [
+    io.loadAbort,
+    io.walkAbort,
+    io.refreshAbort,
+    io.headerAbort,
+    io.releaseAbort,
+    io.recordAbort,
+    io.bindAbort,
+  ]) {
+    call?.abort();
+  }
+  io.recordAbort = null;
+}
+
+/** What a run that does not exist answers; a run of another project is shown the same way. */
+export const UNKNOWN_RUN: ApiError = {
+  kind: 'not_found',
+  status: 404,
+  code: 'not_found',
+  message: 'not_found',
+  requestId: null,
+  retryable: false,
+  details: [],
+  retryAfterSeconds: null,
+};
 
 export function createRunIo(): RunIo {
   return {
@@ -105,6 +134,7 @@ export function createRunIo(): RunIo {
     casePage: new Map(),
     waitingForAll: false,
     loadSeq: 0,
+    projectId: null,
   };
 }
 
