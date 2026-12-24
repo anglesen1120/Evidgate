@@ -109,7 +109,7 @@
         "completeness": "complete",
         "decision": null,
         "parent_run_id": "018f0000-0000-7000-8000-000000000022",
-        "rerun_label": "failed_subset",
+        "rerun_label": "subset:smoke",
         "reprocess_label": null,
         "rerun_scope": "full"
       },
