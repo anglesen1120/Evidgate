@@ -82,10 +82,10 @@ internal static class JobSpecRules
         [.. verdict.Errors.Select(error => new ErrorDetail(JsonBody.SafePath(error), error.Reason, error.Index))];
 
     /// <summary>
-    /// The secret-shape checks on the document's free strings: the repository URL through <see cref="UrlSafety.Problem(string, string)"/>,
-    /// every other text field on its whole value and on each <c>/</c>, <c>:</c> and <c>.</c> piece, and each reference through
-    /// <see cref="ParameterSecretRule.ReferenceLooksSecret(string)"/>. Hex identifiers, digests and commits are shaped by the schema
-    /// and not treated as random strings here.
+    /// The secret-shape checks on the document's free strings: every text field and the repository URL through
+    /// <see cref="SecretShape.NameHasSecretRun(string)"/>, and each reference through
+    /// <see cref="ParameterSecretRule.ReferenceLooksSecret(string)"/>. Hex identifiers, digests and commits are shaped by
+    /// the schema and not treated as random strings here.
     /// </summary>
     internal static IReadOnlyList<ErrorDetail> SecretDetails(JobSpec spec)
     {
@@ -93,9 +93,15 @@ internal static class JobSpecRules
 
         var details = new List<ErrorDetail>();
 
-        if (UrlSafety.Problem("repo", spec.Repo) is { } repoReason)
+        // The shared URL rule tests each whole path segment for randomness, which refuses ordinary repository names, so
+        // only its "not a URL" answer is taken from it.
+        if (SecretShape.NameHasSecretRun(Uri.UnescapeDataString(spec.Repo)))
         {
-            details.Add(new ErrorDetail("/repo", repoReason));
+            details.Add(new ErrorDetail("/repo", SecretValueDetected));
+        }
+        else if (UrlSafety.Problem("repo", spec.Repo) == UrlSafety.InvalidUrl)
+        {
+            details.Add(new ErrorDetail("/repo", UrlSafety.InvalidUrl));
         }
 
         AddSecretText(details, "/engine/family", spec.Engine.Family);
@@ -191,22 +197,12 @@ internal static class JobSpecRules
         return details;
     }
 
-    /// <summary>One free-text field: a credential form anywhere, or a secret-looking piece between separators.</summary>
+    /// <summary>One free-text field.</summary>
     private static void AddSecretText(List<ErrorDetail> details, string path, string value)
     {
-        if (SecretShape.ValueHasCredentialForm(value))
+        if (SecretShape.NameHasSecretRun(value))
         {
             details.Add(new ErrorDetail(path, SecretValueDetected));
-            return;
-        }
-
-        foreach (var piece in value.Split(['/', ':', '.']))
-        {
-            if (piece.Length > 0 && SecretShape.ValueLooksSecret(piece))
-            {
-                details.Add(new ErrorDetail(path, SecretValueDetected));
-                return;
-            }
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -30,6 +31,10 @@ public static partial class SecretShape
         "x-amz-signature", "x-amz-credential", "sig=", "token ", "bearer ",
     ];
 
+    // The characters one token can be made of; anything else ends a run inside a path or a URL.
+    private static readonly SearchValues<char> TokenRunCharacters =
+        SearchValues.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+=_-");
+
     // The markers that assign a value, for the prose rule, which judges a short or spaced value too.
     private static readonly string[] AssignmentMarkers = [.. EmbeddedMarkers.Where(marker => marker.EndsWith('='))];
 
@@ -47,15 +52,96 @@ public static partial class SecretShape
             return true;
         }
 
+        return HasTokenPrefix(name) || (name.Length >= 16 && !name.Contains('_', StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// True when a file name, path or URL carries a secret. Each run of token characters is judged on its own, so a
+    /// token next to <c>@</c>, <c>~</c>, a word or an extension is seen: a vendor prefix, an encoded JWT part, or a
+    /// part between <c>-</c> and <c>_</c> with a secret's shape. Parts made of words are left alone, so a long
+    /// descriptive or camel-case name is not taken for a key; a key with no prefix and only short parts is missed.
+    /// </summary>
+    /// <param name="name">The file name, path, selector or URL.</param>
+    public static bool NameHasSecretRun(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        var rest = name.AsSpan();
+        while (!rest.IsEmpty)
+        {
+            var end = rest.IndexOfAnyExcept(TokenRunCharacters);
+            var run = (end < 0 ? rest : rest[..end]).ToString();
+            rest = end < 0 ? [] : rest[(end + 1)..];
+
+            if (RunHasTokenPrefix(run))
+            {
+                return true;
+            }
+
+            foreach (var part in run.Split('-', '_'))
+            {
+                if ((part.Length >= 20 && part.StartsWith("eyJ", StringComparison.Ordinal))
+                    || (ValueLooksSecret(part) && ((part.Length >= 32 && HexRun().IsMatch(part)) || !ReadsAsWords(part))))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // A prefix after a joiner counts only with a digit behind it, so words such as "run-sk-navigation" stay names.
+    private static bool RunHasTokenPrefix(string run)
+    {
+        if (HasTokenPrefix(run))
+        {
+            return true;
+        }
+
+        for (var start = 1; start < run.Length; start++)
+        {
+            if (run[start - 1] is '-' or '_' or '+' or '=')
+            {
+                var tail = run[start..];
+                if (HasTokenPrefix(tail) && tail.AsSpan().ContainsAnyInRange('0', '9'))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool HasTokenPrefix(string text)
+    {
         foreach (var prefix in TokenPrefixes)
         {
-            if (name.StartsWith(prefix, StringComparison.Ordinal) && name.Length >= prefix.Length + 8)
+            if (text.StartsWith(prefix, StringComparison.Ordinal) && text.Length >= prefix.Length + 8)
             {
                 return true;
             }
         }
 
-        return name.Length >= 16 && !name.Contains('_', StringComparison.Ordinal);
+        return false;
+    }
+
+    // Words and numbers change character class every few letters (OAuth2LoginTest); random text does so far more often.
+    private static bool ReadsAsWords(string text)
+    {
+        var chunks = 1;
+        for (var index = 1; index < text.Length; index++)
+        {
+            var (previous, current) = (text[index - 1], text[index]);
+            if (char.IsAsciiDigit(previous) != char.IsAsciiDigit(current)
+                || (char.IsAsciiLetterLower(previous) && char.IsAsciiLetterUpper(current)))
+            {
+                chunks++;
+            }
+        }
+
+        return text.Length >= chunks * 3;
     }
 
     /// <summary>True when the key names a secret (<c>api_token</c>, <c>apiKey</c>, <c>Password</c>, <c>client-secret</c>).</summary>
@@ -150,12 +236,9 @@ public static partial class SecretShape
             return true;
         }
 
-        foreach (var prefix in TokenPrefixes)
+        if (HasTokenPrefix(trimmed))
         {
-            if (trimmed.StartsWith(prefix, StringComparison.Ordinal) && trimmed.Length >= prefix.Length + 8)
-            {
-                return true;
-            }
+            return true;
         }
 
         if (Test(match, ref running, SecretPattern.Jwt, trimmed) || Test(match, ref running, SecretPattern.UrlCredentials, trimmed))

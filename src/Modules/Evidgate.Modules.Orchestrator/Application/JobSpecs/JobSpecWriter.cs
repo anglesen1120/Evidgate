@@ -31,27 +31,10 @@ internal sealed class JobSpecWriter(ITenantDb db, ITenantScopeAccessor scopes, L
         // The tenant-scope guard runs before any statement; local refusals below send nothing either way.
         var scope = scopes.Require();
 
-        var canonical = Canonicalize(spec);
+        var canonical = CheckDocument(runId, spec);
         if (canonical.Refusal is { } refusal)
         {
             return Result.Failure<string>(refusal);
-        }
-
-        var verdict = schemas.Value.Validate(JobSpecCodec.SchemaKey, canonical.Utf8);
-        if (!verdict.IsValid)
-        {
-            return Result.Failure<string>(JobSpecRules.Invalid(JobSpecRules.SchemaDetails(verdict)));
-        }
-
-        var details = new List<ErrorDetail>(JobSpecRules.SecretDetails(spec));
-        if (JobSpecRules.NamespaceDetails(runId, spec.RunNamespace) is { } namespaceDetail)
-        {
-            details.Add(namespaceDetail);
-        }
-
-        if (details.Count > 0)
-        {
-            return Result.Failure<string>(JobSpecRules.Invalid(details));
         }
 
         // Statement 1: the run and its pinned environment revision. An unknown run and another tenant's run answer
@@ -77,7 +60,13 @@ internal sealed class JobSpecWriter(ITenantDb db, ITenantScopeAccessor scopes, L
             return Result.Failure<string>(JobSpecRules.Invalid(pinnedDetails));
         }
 
-        var hash = JobSpecCodec.Hash(canonical.Utf8);
+        return await StoreAsync(scope.OrgId, runId, canonical.Utf8, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Statements 2 and 3: stores the text once under its hash and checks which run owns the stored row.</summary>
+    private async ValueTask<Result<string>> StoreAsync(Guid orgId, Guid runId, byte[] utf8, CancellationToken cancellationToken)
+    {
+        var hash = JobSpecCodec.Hash(utf8);
 
         // Statement 2: the insert that writes nothing when the hash is already stored in this organization.
         await db.ExecuteAsync(
@@ -85,17 +74,17 @@ internal sealed class JobSpecWriter(ITenantDb db, ITenantScopeAccessor scopes, L
             new
             {
                 id = Guid.CreateVersion7(),
-                org_id = scope.OrgId,
+                org_id = orgId,
                 run_id = runId,
                 job_spec_hash = hash,
-                spec = JobSpecCodec.Text(canonical.Utf8),
+                spec = JobSpecCodec.Text(utf8),
             },
             cancellationToken).ConfigureAwait(false);
 
         // Statement 3 always runs: the stored row's run tells a same-run replay from another run's document.
         var storedRunId = await db.QuerySingleOrDefaultAsync<Guid?>(
             JobSpecSql.SelectHash,
-            new { org_id = scope.OrgId, job_spec_hash = hash },
+            new { org_id = orgId, job_spec_hash = hash },
             cancellationToken).ConfigureAwait(false);
         if (storedRunId is null)
         {
@@ -105,6 +94,30 @@ internal sealed class JobSpecWriter(ITenantDb db, ITenantScopeAccessor scopes, L
         return storedRunId.Value == runId
             ? Result.Success(hash)
             : Result.Failure<string>(JobSpecRules.RunConflict);
+    }
+
+    /// <summary>Every check that needs no statement: canonical form, schema, secret shapes and the run's namespace.</summary>
+    private (byte[] Utf8, Error? Refusal) CheckDocument(Guid runId, JobSpec spec)
+    {
+        var canonical = Canonicalize(spec);
+        if (canonical.Refusal is not null)
+        {
+            return canonical;
+        }
+
+        var verdict = schemas.Value.Validate(JobSpecCodec.SchemaKey, canonical.Utf8);
+        if (!verdict.IsValid)
+        {
+            return ([], JobSpecRules.Invalid(JobSpecRules.SchemaDetails(verdict)));
+        }
+
+        var details = new List<ErrorDetail>(JobSpecRules.SecretDetails(spec));
+        if (JobSpecRules.NamespaceDetails(runId, spec.RunNamespace) is { } namespaceDetail)
+        {
+            details.Add(namespaceDetail);
+        }
+
+        return details.Count > 0 ? ([], JobSpecRules.Invalid(details)) : canonical;
     }
 
     /// <summary>The canonical UTF-8 bytes, or the 422 a record that cannot be serialised or canonicalised gets.</summary>

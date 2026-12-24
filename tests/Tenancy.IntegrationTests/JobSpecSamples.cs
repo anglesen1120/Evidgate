@@ -27,7 +27,7 @@ internal static class JobSpecSamples
     internal static readonly string DefaultComponents =
         $$"""{"api":"{{AppDigest}}","web":"{{SecondaryDigest}}"}""";
 
-    /// <summary>A schema-valid document for one run, with every optional member present and one secret declared by the environment.</summary>
+    /// <summary>A schema-valid document for one run; the optional members are absent and it lists no secret reference.</summary>
     internal static JobSpec Valid(Guid runId, Guid suiteRevisionId, Guid environmentRevisionId) => new(
         SchemaVersion: 1,
         RunNamespace: JobSpec.NamespaceOf(runId),

@@ -169,6 +169,8 @@ public sealed class JobSpecRulesUnitTests
             (spec with { Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams(["tests/" + JobSpecSamples.SecretValue + ".ts"]))] }, "/execute/0/params/selectors/0"),
             (spec with { ArtifactPolicy = spec.ArtifactPolicy with { AllowPaths = ["results/" + JobSpecSamples.SecretValue + "/out.png"] } }, "/artifact_policy/allow_paths/0"),
             (spec with { SecretRefs = ["secret:" + JobSpecSamples.SecretValue] }, "/secret_refs/0"),
+            (spec with { Engine = spec.Engine with { Family = "sk-abcdefgh" } }, "/engine/family"),
+            (spec with { Engine = spec.Engine with { Version = "1.0.0+" + JobSpecSamples.SecretValue } }, "/engine/version"),
         };
 
         foreach (var (candidate, path) in cases)
@@ -188,6 +190,54 @@ public sealed class JobSpecRulesUnitTests
         var invalidUrl = JobSpecRules.SecretDetails(spec with { Repo = "not-a-url" }).ShouldHaveSingleItem();
         invalidUrl.Path.ShouldBe("/repo");
         invalidUrl.Reason.ShouldBe(UrlSafety.InvalidUrl);
+    }
+
+    [Theory]
+    [InlineData("tests/@ghp_16C7e42F292c6912E7710c838347Ae178B4a.spec.ts")]
+    [InlineData("tests/~ghp_16C7e42F292c6912E7710c838347Ae178B4a")]
+    [InlineData("tests/run-ghp_16C7e42F292c6912E7710c838347Ae178B4a")]
+    [InlineData("tests/aghp_16C7e42F292c6912E7710c838347Ae178B4a")]
+    [InlineData("tests/4f9d2c7a1be84d05a6c3f1029bd7e8a4c5f6a1b2.spec.ts")]
+    [InlineData("results/q7Zk2Lm9Xc4Vb8Nn3Qw6Er1Ty5Ui0Op2As")]
+    [InlineData("results/x-eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig")]
+    [InlineData("results/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9/out.png")]
+    public void SecretInsideAPathIsRefused(string path)
+    {
+        var spec = Sample();
+
+        var details = JobSpecRules.SecretDetails(spec with { ArtifactPolicy = spec.ArtifactPolicy with { AllowPaths = [path] } });
+
+        details.ShouldHaveSingleItem().Reason.ShouldBe(JobSpecRules.SecretValueDetected);
+    }
+
+    [Theory]
+    [InlineData("tests/login-with-2fa-and-backup-code.spec.ts")]
+    [InlineData("tests/checkout-with-saved-card-3ds2-challenge.spec.ts:12:4")]
+    [InlineData("tests/US-1234-user-can-reset-password.spec.ts")]
+    [InlineData("tests/auth/access_token.spec.ts")]
+    [InlineData("tests/auth/client_secret_rotation.spec.ts")]
+    [InlineData("tests/run-sk-navigation-tests.spec.ts")]
+    [InlineData("src/test/java/OAuth2AuthorizationCodeFlowIntegrationTest.java")]
+    [InlineData("src/test/java/Iso8601DateFormattingRoundTripTest.java")]
+    [InlineData("playwright-report-chromium-1280x720")]
+    [InlineData("results/018f0000-0000-7000-8000-000000000012")]
+    public void OrdinaryLongNamesAreAccepted(string path)
+    {
+        var spec = Sample();
+
+        JobSpecRules.SecretDetails(spec with { ArtifactPolicy = spec.ArtifactPolicy with { AllowPaths = [path] } }).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void RepositoryAddresses_AreJudgedRunByRun()
+    {
+        var spec = Sample();
+
+        JobSpecRules.SecretDetails(spec with { Repo = "https://github.com/acme/checkout-web-e2e-tests-v2.git" }).ShouldBeEmpty();
+        JobSpecRules.SecretDetails(spec with { Repo = "https://git.example.com/acme/4f9d2c7a1be84d05a6c3f1029bd7e8a4c5f6a1b2.git" })
+            .ShouldHaveSingleItem().Path.ShouldBe("/repo");
+        JobSpecRules.SecretDetails(spec with { Repo = "https://github.com/acme/~ghp_16C7e42F292c6912E7710c838347Ae178B4a" })
+            .ShouldHaveSingleItem().Path.ShouldBe("/repo");
     }
 
     [Fact]
@@ -216,6 +266,8 @@ public sealed class JobSpecRulesUnitTests
             spec with { SuiteRevisionId = OtherId },
             spec with { AppDigest = JobSpecSamples.OtherDigest },
             spec with { EnvironmentRevisionId = OtherId },
+            spec with { Engine = spec.Engine with { Family = "cypress" } },
+            spec with { RunNamespace = JobSpec.NamespaceOf(OtherId) },
             spec with { Engine = spec.Engine with { Version = "1.51.0" } },
             spec with { Engine = spec.Engine with { ImageDigest = JobSpecSamples.OtherDigest } },
             spec with { QueueTimeoutS = spec.QueueTimeoutS + 1 },

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -49,7 +50,7 @@ internal sealed class JobSpecReader(ITenantDb db, ITenantScopeAccessor scopes) :
         {
             canonical = JobSpecCodec.Canonicalize(row.Spec);
         }
-        catch (Exception exception) when (exception is JsonCanonicalizationException or ArgumentException)
+        catch (Exception exception) when (exception is JsonException or JsonCanonicalizationException or ArgumentException)
         {
             return Result.Failure<StoredJobSpec>(JobSpecRules.Corrupt);
         }

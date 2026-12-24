@@ -71,7 +71,6 @@ public sealed partial class JobSpecStoreTests(PostgresTenancyFixture fixture, Te
         var spec = JobSpecSamples.Valid(runId, world.SuiteRevision, world.EnvironmentRevision);
         var token = TestContext.Current.CancellationToken;
         using var firstWritten = new SemaphoreSlim(0, 1);
-        using var secondStarted = new SemaphoreSlim(0, 1);
         using var releaseFirst = new SemaphoreSlim(0, 1);
         Task<string> first;
         Task<string> second;
@@ -88,14 +87,22 @@ public sealed partial class JobSpecStoreTests(PostgresTenancyFixture fixture, Te
             second = Task.Run(async () =>
             {
                 await firstWritten.WaitAsync(token).ConfigureAwait(false);
-                secondStarted.Release();
                 return await WriteInOwnScopeAsync(world, runId, spec, beforeCommit: null, token).ConfigureAwait(false);
             });
         }
 
-        (await secondStarted.WaitAsync(TimeSpan.FromSeconds(30), token)).ShouldBeTrue();
-        await Task.Delay(300, token);
-        second.IsCompleted.ShouldBeFalse("the second writer's insert waits on the first writer's uncommitted row");
+        // The database itself says the second insert is waiting on the first writer's uncommitted row.
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (await _fixture.ScalarAsync<long>(
+            world.Database,
+            "select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' "
+                + "and query like 'insert into public.job_spec%'") == 0)
+        {
+            second.IsCompleted.ShouldBeFalse("the second writer finished without waiting on the first");
+            DateTimeOffset.UtcNow.ShouldBeLessThan(deadline);
+            await Task.Delay(25, token);
+        }
+
         releaseFirst.Release();
 
         var hashes = await Task.WhenAll(first, second);

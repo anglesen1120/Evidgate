@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -188,21 +189,36 @@ public sealed partial class JobSpecStoreTests
         var spec = JobSpecSamples.Valid(runId, world.SuiteRevision, world.EnvironmentRevision) with
         {
             Repo = "https://github.com/" + Marker + "/checkout",
+            Prepare = [new JobSpecStep<InstallDependenciesParams>("install_dependencies", new InstallDependenciesParams("packages/" + Marker))],
+            Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams(["tests/" + Marker + "/login.spec.ts"]))],
+            ArtifactPolicy = JobSpecSamples.Valid(runId, world.SuiteRevision, world.EnvironmentRevision).ArtifactPolicy with
+            {
+                AllowPaths = ["results/" + Marker],
+            },
+            SecretRefs = ["secret:API_TOKEN"],
         };
 
         var written = await world.WriteAsync(runId, spec);
         var read = await world.ReadAsync(written.Value);
         var refused = await world.WriteAsync(
             runId, spec with { Repo = "https://github.com/acme/" + JobSpecSamples.SecretValue });
+        var refusedParams = await world.WriteAsync(
+            runId,
+            spec with
+            {
+                Execute = [new JobSpecStep<RunTestsParams>("run_tests", new RunTestsParams(["tests/@" + JobSpecSamples.SecretValue + ".ts"]))],
+            });
 
         written.IsSuccess.ShouldBeTrue(written.Error?.Message);
         read.IsSuccess.ShouldBeTrue(read.Error?.Message);
         refused.IsSuccess.ShouldBeFalse();
+        refusedParams.IsSuccess.ShouldBeFalse();
         var logTexts = logs.Entries.SelectMany(entry => entry.Texts).ToArray();
         logTexts.ShouldNotBeEmpty();
         var captured = logTexts.Concat(telemetry.Texts).ToArray();
         captured.ShouldNotContain(text => text.Contains(Marker, StringComparison.Ordinal));
         captured.ShouldNotContain(text => text.Contains(JobSpecSamples.SecretValue, StringComparison.Ordinal));
+        captured.ShouldNotContain(text => text.Contains("secret:API_TOKEN", StringComparison.Ordinal));
         (await _fixture.ScalarAsync<long>(
             world.Database, $"select count(*) from public.audit_log where org_id = '{world.Org:D}'")).ShouldBe(auditBefore);
         TestContext.Current.SendDiagnosticMessage(
