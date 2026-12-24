@@ -17,6 +17,19 @@ public sealed record ReleaseComponentDecision(
     [property: JsonPropertyName("decision")] string? DecisionValue,
     IReadOnlyList<string> Reasons);
 
+/// <summary>One frozen manual evidence revision of a stored aggregate: ids, hash, status and codes only.</summary>
+/// <param name="ManualRunId">The closed manual run.</param>
+/// <param name="ManualEvidenceRevisionId">The revision that froze it.</param>
+/// <param name="ContentHash">The revision's content hash.</param>
+/// <param name="Status"><c>counted</c>, <c>superseded</c> or <c>mismatch</c>.</param>
+/// <param name="Reasons">The closed manual reason codes, verbatim.</param>
+public sealed record ReleaseManualInput(
+    Guid ManualRunId,
+    Guid ManualEvidenceRevisionId,
+    string ContentHash,
+    string Status,
+    IReadOnlyList<string> Reasons);
+
 /// <summary>
 /// The one body of <c>GET /v1/releases/{id}/decision</c>. A release that has no stored aggregate yet answers
 /// <c>status: pending</c> with every other member null: no verdict is invented, and "pending" is a read projection, never a
@@ -30,6 +43,7 @@ public sealed record ReleaseComponentDecision(
 /// <param name="Completeness"><c>complete</c> only when every component is evaluated; null while pending.</param>
 /// <param name="Reasons">Distinct component and release-level reason codes; null while pending.</param>
 /// <param name="Components">One entry per declared component, in component-key order; null while pending.</param>
+/// <param name="ManualInputs">The manual evidence revisions the aggregate used; empty for an automated aggregate, null while pending.</param>
 /// <param name="InputsHash">The content address of the aggregated inputs; null while pending.</param>
 /// <param name="CreatedAt">When the row was stored; null while pending.</param>
 public sealed record ReleaseDecision(
@@ -41,13 +55,14 @@ public sealed record ReleaseDecision(
     string? Completeness,
     IReadOnlyList<string>? Reasons,
     IReadOnlyList<ReleaseComponentDecision>? Components,
+    IReadOnlyList<ReleaseManualInput>? ManualInputs,
     string? InputsHash,
     DateTimeOffset? CreatedAt)
 {
     /// <summary>A release with no stored aggregate.</summary>
     /// <param name="releaseId">The release asked about.</param>
     public static ReleaseDecision Pending(Guid releaseId) =>
-        new(ReleaseDecisionStatus.Pending, null, releaseId, null, null, null, null, null, null, null);
+        new(ReleaseDecisionStatus.Pending, null, releaseId, null, null, null, null, null, null, null, null);
 }
 
 /// <summary>The two values of <see cref="ReleaseDecision.Status"/>.</summary>

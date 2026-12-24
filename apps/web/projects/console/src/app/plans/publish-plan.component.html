@@ -1,0 +1,89 @@
+<section hlmCard [attr.aria-labelledby]="titleId">
+  <div hlmCardHeader class="border-b border-border">
+    <h2 hlmCardTitle [id]="titleId" tabindex="-1" i18n="@@console.plans.publish-title">
+      Publish a plan revision
+    </h2>
+  </div>
+  <div hlmCardContent>
+    <form #form class="grid gap-(--eg-space-5)" novalidate (submit)="submit($event)">
+      @if (feedback.summary().length > 0) {
+        <app-form-error-summary [summaryId]="'publish-plan-errors'" [feedback]="feedback" />
+      }
+
+      <div class="grid gap-(--eg-space-3)">
+        <label hlmLabel for="plan-choice" i18n="@@console.plans.column-plan">Plan</label>
+        <hlm-select
+          [value]="store.target() ?? newPlan"
+          [itemToString]="choiceText"
+          [disabled]="store.busy() || compared()"
+          (valueChange)="choose($event)"
+        >
+          <hlm-select-trigger
+            class="w-full max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+            [buttonId]="'plan-choice'"
+          >
+            <hlm-select-value />
+          </hlm-select-trigger>
+          <hlm-select-content *hlmSelectPortal [aria-label]="choiceListLabel">
+            @for (code of choices(); track code) {
+              <hlm-select-item [value]="code">{{ code }}</hlm-select-item>
+            }
+            <hlm-select-item [value]="newPlan">{{ choiceText(newPlan) }}</hlm-select-item>
+          </hlm-select-content>
+        </hlm-select>
+      </div>
+
+      @for (row of rows; track row.name) {
+        @if (row.name !== 'code' || creating()) {
+          <div class="grid gap-(--eg-space-3)">
+            <label hlmLabel [for]="row.field.id">{{ row.label }}</label>
+            <input
+              hlmInput
+              type="text"
+              [attr.inputmode]="row.numeric ? 'numeric' : null"
+              autocomplete="off"
+              [attr.autocapitalize]="row.name === 'code' ? 'off' : null"
+              [attr.spellcheck]="row.name === 'code' ? 'false' : null"
+              class="w-full"
+              [id]="row.field.id"
+              [value]="store.draft()[row.name]"
+              [readOnly]="store.busy()"
+              [forceInvalid]="row.field.invalid()"
+              [attr.aria-invalid]="row.field.ariaInvalid()"
+              [aria-describedby]="row.field.describedBy()"
+              (input)="edit(row.name, $event)"
+              (blur)="row.field.blur()"
+            />
+            <app-field-feedback [field]="row.field" />
+            @if (row.hint) {
+              <p class="m-0 text-xs text-muted-foreground" [id]="row.field.hintId">
+                {{ row.hint }}
+              </p>
+            }
+          </div>
+        }
+      }
+
+      <p class="m-0 text-xs text-muted-foreground" i18n="@@console.plans.footnote">
+        Only results and AI credit are limited. Runner minutes, storage and other usage are not
+        metered yet. No prices here.
+      </p>
+
+      <div class="flex flex-wrap justify-end">
+        <button
+          #publish
+          type="submit"
+          hlmBtn
+          [disabled]="compared()"
+          [attr.aria-busy]="store.busy()"
+          [attr.aria-disabled]="store.busy() || compared()"
+          i18n="@@console.plans.publish"
+        >
+          Publish revision
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<ops-reauth-dialog [open]="store.reauth()" [kind]="'command'" (closed)="closeReauth()" />

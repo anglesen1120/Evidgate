@@ -15,6 +15,8 @@ interface FieldCopy {
   readonly hint?: string;
   /** The row's name in a conflict comparison, where `label` alone would be ambiguous. */
   readonly rowLabel?: string;
+  /** The text for a refusal reason this field words itself; `null` leaves it to `invalid`. */
+  refusal?(reason: string): string | null;
 }
 
 export type SettingsField = FieldCopy &
@@ -28,6 +30,12 @@ export type SettingsField = FieldCopy &
       }
     /** Text without spaces or control characters, such as an identifier. */
     | { readonly kind: 'text' }
+    /** One line that may hold spaces, such as a sender with a display name. */
+    | { readonly kind: 'line' }
+    /** A switch, held in the draft as `true` or `false`; `on` and `off` name the two values. */
+    | { readonly kind: 'boolean'; readonly on: string; readonly off: string }
+    /** The one value the server takes: shown as `shown`, never edited, sent as stored. */
+    | { readonly kind: 'fixed'; readonly shown: string }
     /** One of the values the server offers; without any, the stored value can only be kept. */
     | {
         readonly kind: 'choice';
@@ -110,7 +118,14 @@ export function fieldText(value: unknown): string {
 
 /** A stored value as the input holds it, unescaped so that publishing sends it back unchanged. */
 export function fieldDraft(value: unknown): string {
-  return typeof value === 'number' || typeof value === 'string' ? String(value) : '';
+  return typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean'
+    ? String(value)
+    : '';
+}
+
+/** The fields an operator can change. */
+export function editableFields(group: SettingsGroup): readonly SettingsField[] {
+  return group.fields.filter((field) => field.kind !== 'fixed');
 }
 
 function isUnset(field: SettingsField, value: unknown): boolean {
@@ -125,7 +140,13 @@ function isUnset(field: SettingsField, value: unknown): boolean {
 /** A field's stored value as text to show, naming the number that means nothing is set. */
 export function shownValue(field: SettingsField, value: unknown): string {
   if (field.kind === 'number' && field.unset && isUnset(field, value)) return field.unset.label;
+  if (field.kind === 'boolean' && typeof value === 'boolean') return value ? field.on : field.off;
   return fieldText(value);
+}
+
+/** A typed value as text to show. */
+export function shownDraft(field: SettingsField, draft: string): string {
+  return field.kind === 'boolean' ? shownValue(field, draft === 'true') : escapeFormatChars(draft);
 }
 
 /** A field's stored value as its input holds it. */
@@ -136,6 +157,8 @@ export function draftValue(field: SettingsField, value: unknown): string {
 /** What publishing sends for a field, from the typed `draft` and the `stored` value. */
 export function sentValue(field: SettingsField, draft: string, stored: unknown): unknown {
   if (field.kind === 'number') return Number(draft);
+  if (field.kind === 'boolean') return draft === 'true';
+  if (field.kind === 'fixed') return stored;
   // With nothing to choose from, the server takes only the stored value back, even a blank one.
   return field.kind === 'choice' && field.choices().length === 0 ? stored : draft;
 }
@@ -148,6 +171,9 @@ export function inForce(view: SettingsView | undefined, name: string): unknown {
 
 export function accepts(field: SettingsField, draft: string): boolean {
   if (field.kind === 'text') return draft !== '' && !/[\s\p{Cc}]/u.test(draft);
+  if (field.kind === 'line') return draft.trim() !== '' && !/\p{Cc}/u.test(draft);
+  if (field.kind === 'boolean') return draft === 'true' || draft === 'false';
+  if (field.kind === 'fixed') return true;
   if (field.kind === 'choice') {
     const choices = field.choices();
     return choices.length === 0 || choices.includes(draft);

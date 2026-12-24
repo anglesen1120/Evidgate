@@ -20,7 +20,7 @@ import { escapeFormatChars } from '@web/shared/ui/values/ref-name-display';
 import type { SettingsHistoryItem } from '../api/operator-wire';
 import { ActorComponent } from './actor.component';
 import { RevisionDialogComponent } from './revision-dialog.component';
-import { fieldId, shownValue } from './settings-group';
+import { editableFields, fieldId, shownValue } from './settings-group';
 import type { SettingsStore } from './settings.store';
 
 @Component({
@@ -71,8 +71,8 @@ export class RevisionHistoryComponent {
   );
 
   protected change(item: SettingsHistoryItem): string {
-    return this.store()
-      .group.fields.map((field) => {
+    return editableFields(this.store().group)
+      .map((field) => {
         const before =
           item.before === null ? '—' : shownValue(field, item.before[field.name]) || '—';
         return `${before} → ${shownValue(field, item.after[field.name]) || '—'}`;
@@ -109,7 +109,7 @@ export class RevisionHistoryComponent {
     this.viewed.set(null);
     this.store().copy(item);
     const { group } = this.store();
-    const [field] = group.fields;
+    const [field] = editableFields(group);
     if (field) this.focusLater(() => this.document.getElementById(fieldId(group, field.name)));
   }
 

@@ -110,7 +110,8 @@ export function secretRefusalText(reason: string): string {
 
 function waitMessage(error: ApiError): string {
   const seconds = error.retryAfterSeconds;
-  return seconds === null
+  // No usable pause reads like none at all.
+  return seconds === null || !Number.isFinite(seconds) || seconds <= 0
     ? $localize`:@@console.publish.rate-limited:Too many requests. Nothing was saved. Try again shortly.`
     : $localize`:@@console.publish.rate-limited-wait:Too many requests. Nothing was saved. Wait ${seconds}:seconds: seconds, then try again.`;
 }

@@ -13,9 +13,8 @@ import {
   sessionBody,
   settle,
 } from '../console.test-support';
+import { ENTRA_URL, GOOGLE_URL, serveMailGroups } from './sign-in.test-support';
 
-const GOOGLE_URL = '/internal/operator/settings/signin.google';
-const ENTRA_URL = '/internal/operator/settings/signin.entra';
 const MARKER = 'Mk7-never-render-this-secret';
 
 interface Served {
@@ -66,6 +65,7 @@ async function screen(google: Served = GOOGLE, entra: Served = ENTRA): Promise<C
   (await app.request('GET', SESSION_URL)).flush(sessionBody());
   await serve(app, GOOGLE_URL, 2, google);
   await serve(app, ENTRA_URL, 1, entra);
+  await serveMailGroups(app);
   await settle(() => secretInput('google'));
   return app;
 }
