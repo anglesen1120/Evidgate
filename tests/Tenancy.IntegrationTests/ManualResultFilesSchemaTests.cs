@@ -71,12 +71,13 @@ public sealed class ManualResultFilesSchemaTests(PostgresTenancyFixture fixture,
             insert into public.artifact
               (id, org_id, project_id, manual_run_id, manual_run_case_id, kind, object_key, media_type, checksum,
                sensitivity, scan_state, state, bytes, file_name)
-            select a.id, '{world.Org:D}', '{world.Project:D}', '{runId:D}', c.id, 'screenshot',
+            select a.id, '{world.Org:D}', '{world.Project:D}', '{runId:D}', a.case_id, 'screenshot',
                    'org/{world.Org:D}/project/{world.Project:D}/input/' || a.id::text, 'image/png', {checksum},
                    'normal', 'pending', 'ready', 1048576, 'capture-with-a-long-name-' || a.n::text || '.png'
-              from public.manual_run_case c
-             cross join lateral (select gen_random_uuid() as id, g as n from generate_series(1, 10) g) a
-             where c.manual_run_id = '{runId:D}';
+              from (select gen_random_uuid() as id, c.id as case_id, g.n
+                      from public.manual_run_case c
+                     cross join generate_series(1, 10) as g(n)
+                     where c.manual_run_id = '{runId:D}') a;
 
             insert into public.manual_result_artifact
               (id, org_id, project_id, manual_run_id, manual_run_case_id, result_id, artifact_id, sha256)

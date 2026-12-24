@@ -119,7 +119,7 @@ public sealed class ManualResultFilesTests(PostgresTenancyFixture fixture, Tenan
         ManualEvidenceSnapshot.ContentHash(runId, null, null, rows).ShouldBe(hash, "the frozen hash covers both files");
         ManualEvidenceSnapshot.ContentHash(
                 runId, null, null,
-                rows.Select(r => r.Files is null
+                rows.Select(r => r.Files is not { Count: 2 }
                     ? r
                     : r with { Files = [new(r.Files[0].ArtifactId, "sha256:" + new string('f', 64)), r.Files[1]] }).ToList())
             .ShouldNotBe(hash, "a different digest gives a different frozen hash");
