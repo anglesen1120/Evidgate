@@ -1813,11 +1813,7 @@ export const setCaseRequirementRef = <ThrowOnError extends boolean = false>(opti
  * `suites_manifest` is the text of `evidgate.suites.yaml` (`contracts/catalog/suites.v1.json`; YAML without anchors, aliases, tags or duplicate keys). Each suite is found by project and `slug`, or created. Its revision is appended only when the content differs; shard strategy, retry policy and environment requirements are carried over from the suite's current revision.
  */
 export const registerCases = <ThrowOnError extends boolean = false>(options: Options<RegisterCasesData, ThrowOnError>): RequestResult<RegisterCasesResponses, RegisterCasesErrors, ThrowOnError> => (options.client ?? client).post<RegisterCasesResponses, RegisterCasesErrors, ThrowOnError>({
-    security: [{
-            in: 'cookie',
-            name: '__Host-evidgate_session',
-            type: 'apiKey'
-        }, { scheme: 'bearer', type: 'http' }],
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/projects/{p}/case-registrations',
     ...options,
     headers: {

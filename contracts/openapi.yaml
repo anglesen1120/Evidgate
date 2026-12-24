@@ -6173,6 +6173,8 @@ paths:
     post:
       operationId: registerCases
       tags: [catalog]
+      security:
+        - bearerToken: []
       summary: Register the test cases and suites of a project's tree from CI
       description: >-
         CI only: the caller is a `ci_producer` token exchanged from an ingest token that was created with the

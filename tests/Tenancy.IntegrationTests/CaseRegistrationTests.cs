@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Testing;
 using Shouldly;
 using Xunit;
 
@@ -28,6 +29,30 @@ public sealed class CaseRegistrationTests(PostgresTenancyFixture fixture)
     private static JsonElement Suite(ApiAnswer answer) => answer.Body.GetProperty("suites").EnumerateArray().Single();
 
     private static string[] Scopes => ["case:write", "suite:write"];
+
+    // The CLI test pins that this file is byte for byte what `catalog push` sends for its tree.
+    [Fact]
+    public async Task Push_TheBodyTheCliSends_IsReadableAsCasesSuiteAndPlan()
+    {
+        await using var world = await CaseRegistrationWorld.StartAsync(_fixture);
+        using var bearer = (await world.BearerAsync(world.Project, Scopes)).Client;
+        var body = await File.ReadAllTextAsync(
+            Path.Combine(RepositoryPaths.RepoRoot, "fixtures", "catalog-push", "request.json"), TestContext.Current.CancellationToken);
+
+        var pushed = await world.PushAsync(bearer, null, body);
+
+        pushed.Status.ShouldBe(HttpStatusCode.OK, pushed.ErrorMessage);
+        foreach (var entry in Cases(pushed).GetProperty("entries").EnumerateArray())
+        {
+            var read = await world.Client.SendAsync(HttpMethod.Get, $"/v1/cases/{entry.GetProperty("case_id").GetGuid():D}", world.Admin);
+            read.Status.ShouldBe(HttpStatusCode.OK, read.ErrorMessage);
+        }
+
+        var revision = Suite(pushed).GetProperty("suite_revision_id").GetGuid();
+        (await world.RevisionAsync(revision)).Body.GetProperty("members").GetArrayLength().ShouldBe(2);
+        var plan = await world.Client.SendAsync(HttpMethod.Get, $"/v1/suite-revisions/{revision:D}/execution-plan", world.Admin);
+        plan.Status.ShouldBe(HttpStatusCode.OK, plan.ErrorMessage);
+    }
 
     [Fact]
     public async Task Push_FirstTime_RegistersCasesAndSuite()
