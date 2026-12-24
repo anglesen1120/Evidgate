@@ -514,4 +514,4 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 
 | Function | Non-owner EXECUTE | Scope and return shape | Audit boundary |
 |---|---|---|---|
-| `evidgate.tenant_admin_mail_recipients(integer)` | `evidgate_app` | Active memberships of the current tenant holding the built-in `tenant_admin` role (oldest membership first, at most the clamped limit): membership id, invited address, account language (`en` when unset), organization name and the total count before the limit. | Read only. |
+| `evidgate.tenant_admin_mail_recipients(integer)` | `evidgate_app` | Active memberships of the current tenant holding the built-in `tenant_admin` role (oldest membership first, at most the clamped limit; a linked account that is not `active` is left out): membership id, invited address, account language (`en` when unset), organization name and the total count before the limit. | Read only. |
