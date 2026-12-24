@@ -5,7 +5,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 
 namespace Evidgate.Modules.Healing.Application;
 
-/// <summary>One incident as the list and the detail read answer it: no attempt payload and no error text.</summary>
+/// <summary>One incident as the list answers it: the context's two classifying members, never the masked error text or files.</summary>
 /// <param name="Id">The incident id.</param>
 /// <param name="ProjectId">The project of the failing run.</param>
 /// <param name="RunId">The run the failure belongs to.</param>
@@ -20,6 +20,52 @@ namespace Evidgate.Modules.Healing.Application;
 /// <param name="CreatedAt">When the incident was recorded.</param>
 /// <param name="UpdatedAt">When it last changed.</param>
 /// <param name="Version">The row version.</param>
+/// <param name="ErrorClass">The failure's class, or null while no context was captured.</param>
+/// <param name="LocatorStrategy">How the failed locator was written, or null when none was captured.</param>
+internal sealed record IncidentListItem(
+    Guid Id,
+    Guid ProjectId,
+    Guid RunId,
+    Guid AttemptId,
+    Guid CaseId,
+    Guid CaseRevisionId,
+    string ExecutionKey,
+    string Engine,
+    string State,
+    string ContextState,
+    int AttemptCount,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt,
+    int Version,
+    string? ErrorClass,
+    string? LocatorStrategy);
+
+/// <summary>One incident as the detail answers it: the list members plus the captured context. Every context member is null for an incident without one.</summary>
+/// <param name="Id">The incident id.</param>
+/// <param name="ProjectId">The project of the failing run.</param>
+/// <param name="RunId">The run the failure belongs to.</param>
+/// <param name="AttemptId">The first failing attempt.</param>
+/// <param name="CaseId">The failing test case.</param>
+/// <param name="CaseRevisionId">The case revision that ran.</param>
+/// <param name="ExecutionKey">The planned execution's key (64 lowercase hex).</param>
+/// <param name="Engine">The framework that ran the case.</param>
+/// <param name="State"><c>open</c>, <c>triaged</c> or <c>closed</c>.</param>
+/// <param name="ContextState"><c>pending</c>, <c>complete</c> or <c>partial</c>.</param>
+/// <param name="AttemptCount">The failing attempt plus its recorded retries.</param>
+/// <param name="CreatedAt">When the incident was recorded.</param>
+/// <param name="UpdatedAt">When it last changed.</param>
+/// <param name="Version">The row version.</param>
+/// <param name="ErrorClass">The failure's class.</param>
+/// <param name="LocatorStrategy">How the failed locator was written.</param>
+/// <param name="ErrorText">The masked first error text, cut at 8192 bytes.</param>
+/// <param name="ErrorTextTruncated">Whether the error text was cut.</param>
+/// <param name="OldLocator">The masked failed locator value.</param>
+/// <param name="OldLocatorName">The masked accessible name of a role locator.</param>
+/// <param name="LocatorAction">The action or matcher that used the locator.</param>
+/// <param name="DomArtifactId">The failing attempt's ready DOM snapshot.</param>
+/// <param name="A11yArtifactId">The failing attempt's ready accessibility snapshot.</param>
+/// <param name="TraceArtifactId">The failing attempt's ready trace.</param>
+/// <param name="ContextMissing">Sorted codes of what the capture could not provide, or null without a capture.</param>
 internal sealed record Incident(
     Guid Id,
     Guid ProjectId,
@@ -34,12 +80,23 @@ internal sealed record Incident(
     int AttemptCount,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    int Version);
+    int Version,
+    string? ErrorClass,
+    string? LocatorStrategy,
+    string? ErrorText,
+    bool? ErrorTextTruncated,
+    string? OldLocator,
+    string? OldLocatorName,
+    string? LocatorAction,
+    Guid? DomArtifactId,
+    Guid? A11yArtifactId,
+    Guid? TraceArtifactId,
+    string[]? ContextMissing);
 
 /// <summary>A cursor page of incidents, newest first.</summary>
 /// <param name="Items">The page.</param>
 /// <param name="NextCursor">Opaque position of the next page, or null on the last one.</param>
-internal sealed record IncidentPage(IReadOnlyList<Incident> Items, string? NextCursor);
+internal sealed record IncidentPage(IReadOnlyList<IncidentListItem> Items, string? NextCursor);
 
 /// <summary>The filters and bounds of one incident list read; shared by the endpoint binding and the handler.</summary>
 internal static class IncidentListRules
@@ -99,7 +156,17 @@ internal static class IncidentSql
         id, project_id, run_id, attempt_id, case_id, case_revision_id, execution_key, engine, state, context_state,
         (1 + (select count(*) from public.incident_attempt a
                where a.org_id = incident.org_id and a.incident_id = incident.id))::integer as attempt_count,
-        created_at, updated_at, version
+        created_at, updated_at, version, error_class, locator_strategy
+        """;
+
+    // The jsonb array of codes becomes text[] in the statement itself, in stored order; a null column stays null.
+    private const string DetailColumns = Columns + """
+        ,
+        error_text, error_text_truncated, old_locator, old_locator_name, locator_action,
+        dom_artifact_id, a11y_artifact_id, trace_artifact_id,
+        case when jsonb_typeof(context_missing) = 'array'
+             then array(select c from jsonb_array_elements_text(context_missing) with ordinality as t(c, n) order by n)
+        end as context_missing
         """;
 
     private const string Filters = """
@@ -129,7 +196,7 @@ internal static class IncidentSql
          limit @take
         """;
 
-    internal const string ById = "select " + Columns + """
+    internal const string ById = "select " + DetailColumns + """
 
           from public.incident
          where org_id = @org_id::uuid and id = @id::uuid
@@ -140,14 +207,14 @@ internal static class IncidentSql
 internal sealed class IncidentReadStore(ITenantDb db, ITenantScopeAccessor scopes)
 {
     /// <summary>One keyset page: <paramref name="take"/> rows (the caller asks for one more than it returns).</summary>
-    internal Task<IReadOnlyList<Incident>> ListAsync(
+    internal Task<IReadOnlyList<IncidentListItem>> ListAsync(
         Guid projectId,
         string? state,
         string? executionKey,
         (DateTimeOffset CreatedAt, Guid Id)? after,
         int take,
         CancellationToken cancellationToken) =>
-        db.QueryAsync<Incident>(
+        db.QueryAsync<IncidentListItem>(
             after is null ? IncidentSql.FirstPage : IncidentSql.NextPage,
             new
             {

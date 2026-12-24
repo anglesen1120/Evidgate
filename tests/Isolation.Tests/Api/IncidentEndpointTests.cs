@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Shouldly;
 using Xunit;
@@ -34,6 +35,79 @@ public sealed class IncidentEndpointTests(ApiIsolationFixture fixture)
         (await runner.SendAsync(viewer, Get($"/v1/incidents/{ownProject.IncidentIds[0]}"))).Status.ShouldBe((int)HttpStatusCode.Forbidden);
         (await runner.SendAsync(viewer, Get($"/v1/projects/{ownProject.Id}/incidents"))).Status.ShouldBe((int)HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task list_carries_the_classifying_members_and_detail_carries_all()
+    {
+        var runner = new RouteProbeRunner(fixture);
+        var org = fixture.World.Acme;
+        var project = org.Projects[0];
+        var bareId = project.IncidentIds[0];
+        var capturedId = project.IncidentIds[^1];
+        var caller = Triage(org);
+
+        var list = await runner.SendAsync(caller, Get($"/v1/projects/{project.Id}/incidents"));
+        list.Status.ShouldBe((int)HttpStatusCode.OK);
+        var rows = list.Json!.Value.GetProperty("items").EnumerateArray().ToArray();
+        foreach (var row in rows)
+        {
+            var members = row.EnumerateObject().Select(p => p.Name).ToArray();
+            members.ShouldContain("error_class");
+            members.ShouldContain("locator_strategy");
+            foreach (var detailOnly in DetailOnlyMembers)
+            {
+                members.ShouldNotContain(detailOnly);
+            }
+        }
+
+        var captured = rows.Single(row => row.GetProperty("id").GetGuid() == capturedId);
+        captured.GetProperty("error_class").GetString().ShouldBe("timeout");
+        captured.GetProperty("locator_strategy").GetString().ShouldBe("role");
+        var bare = rows.Single(row => row.GetProperty("id").GetGuid() == bareId);
+        bare.GetProperty("error_class").ValueKind.ShouldBe(JsonValueKind.Null);
+        bare.GetProperty("locator_strategy").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        var capturedDetail = await runner.SendAsync(caller, Get($"/v1/incidents/{capturedId}"));
+        capturedDetail.Status.ShouldBe((int)HttpStatusCode.OK);
+        var detail = capturedDetail.Json!.Value;
+        detail.GetProperty("error_class").GetString().ShouldBe("timeout");
+        detail.GetProperty("locator_strategy").GetString().ShouldBe("role");
+        detail.GetProperty("error_text").GetString().ShouldBe("Error: locator.click: Timeout 30000ms exceeded.");
+        detail.GetProperty("error_text_truncated").GetBoolean().ShouldBeFalse();
+        detail.GetProperty("old_locator").GetString().ShouldBe("button#save");
+        detail.GetProperty("old_locator_name").GetString().ShouldBe("Save");
+        detail.GetProperty("locator_action").GetString().ShouldBe("click");
+        detail.GetProperty("dom_artifact_id").ValueKind.ShouldBe(JsonValueKind.Null);
+        detail.GetProperty("a11y_artifact_id").ValueKind.ShouldBe(JsonValueKind.Null);
+        detail.GetProperty("trace_artifact_id").ValueKind.ShouldBe(JsonValueKind.Null);
+        detail.GetProperty("context_missing").EnumerateArray().Select(code => code.GetString()!).ToArray()
+            .ShouldBe(PendingFileCodes);
+
+        var bareDetail = await runner.SendAsync(caller, Get($"/v1/incidents/{bareId}"));
+        bareDetail.Status.ShouldBe((int)HttpStatusCode.OK);
+        foreach (var member in ClassifyingMembers.Concat(DetailOnlyMembers))
+        {
+            bareDetail.Json!.Value.TryGetProperty(member, out var value).ShouldBeTrue("detail " + member);
+            value.ValueKind.ShouldBe(JsonValueKind.Null, "detail " + member);
+        }
+    }
+
+    private static readonly string[] ClassifyingMembers = ["error_class", "locator_strategy"];
+
+    private static readonly string[] PendingFileCodes = ["a11y_pending", "trace_pending"];
+
+    private static readonly string[] DetailOnlyMembers =
+    [
+        "error_text",
+        "error_text_truncated",
+        "old_locator",
+        "old_locator_name",
+        "locator_action",
+        "dom_artifact_id",
+        "a11y_artifact_id",
+        "trace_artifact_id",
+        "context_missing",
+    ];
 
     [Fact]
     public async Task list_incidents_keyset_and_filters()
