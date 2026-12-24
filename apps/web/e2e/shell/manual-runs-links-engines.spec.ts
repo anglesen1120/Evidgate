@@ -9,16 +9,15 @@ for (const engine of ['chromium', 'webkit'] as const) {
     browser,
   }, testInfo) => {
     const installed = `${process.env['HOME'] ?? ''}/Library/Caches/ms-playwright/webkit-2388/pw_run.sh`;
-    const executablePath = [installed, webkit.executablePath()].find((path) => existsSync(path));
+    const executablePath =
+      [installed, webkit.executablePath()].find((path) => existsSync(path)) ?? '';
     test.skip(
-      engine === 'webkit' && executablePath === undefined,
+      engine === 'webkit' && executablePath === '',
       'WebKit is not installed: run `npx playwright install webkit`',
     );
-    const owned =
-      engine === 'webkit'
-        ? // The project's `channel: chrome` would otherwise be inherited, which WebKit rejects.
-          await webkit.launch({ channel: undefined, executablePath })
-        : undefined;
+    // With an explicit path the project's inherited `channel: chrome`, which WebKit rejects,
+    // is never looked up.
+    const owned = engine === 'webkit' ? await webkit.launch({ executablePath }) : undefined;
     const context = await (owned ?? browser).newContext({
       baseURL: fixturesBaseUrl(),
       viewport: { width: 1440, height: 900 },
