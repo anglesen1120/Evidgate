@@ -61,6 +61,11 @@ public static class EvidenceEndpoints
             .Produces<DownloadUrlResponse>(StatusCodes.Status200OK)
             .WithSummary("Issue a short-lived presigned download URL for one artifact");
 
+        group.MapGet("/runs/{r:guid}/reports", ListRunReportsAsync)
+            .AllowApiToken()
+            .Produces<RunReportPage>(StatusCodes.Status200OK)
+            .WithSummary("List one run's stored reports, newest first");
+
         group.MapGet("/runs/{r:guid}/reports/{report_id:guid}/comparison", GetReportComparisonAsync)
             .AllowApiToken()
             .Produces<ReportComparison>(StatusCodes.Status200OK)
@@ -267,13 +272,31 @@ public static class EvidenceEndpoints
     {
         context.Response.Headers.CacheControl = NoStore;
 
-        if (ComparisonLimitError(context.Request.Query["limit"], out var limit) is { } error)
+        if (ReportLimitError(context.Request.Query["limit"], out var limit) is { } error)
         {
             return Result.Failure<ReportComparison>(error);
         }
 
         return await mediator.Send(
             new Application.Reports.GetReportComparison(r, report_id, Blank(context.Request.Query["cursor"]), limit),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<RunReportPage>> ListRunReportsAsync(
+        Guid r,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = NoStore;
+
+        if (ReportLimitError(context.Request.Query["limit"], out var limit) is { } error)
+        {
+            return Result.Failure<RunReportPage>(error);
+        }
+
+        return await mediator.Send(
+            new Application.Reports.ListRunReports(r, Blank(context.Request.Query["cursor"]), limit),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -304,14 +327,14 @@ public static class EvidenceEndpoints
     internal static string IdempotencyKey(HttpContext context) => context.Request.Headers["Idempotency-Key"].ToString();
 
     /// <summary>
-    /// The comparison page size: absent or blank keeps the default. A value that is not the canonical decimal
+    /// The report reads' page size: absent or blank keeps the default. A value that is not the canonical decimal
     /// spelling of an integer is the route's 400 (malformed), while a canonical integer outside 1–200 — a negative
     /// one included — is the list 422 with <c>details[].path</c> = <c>limit</c>, exactly as the evidence-revision
     /// list binds the same member.
     /// </summary>
     /// <param name="raw">The raw query value.</param>
     /// <param name="limit">The page size the query uses.</param>
-    private static Error? ComparisonLimitError(string? raw, out int limit)
+    private static Error? ReportLimitError(string? raw, out int limit)
     {
         limit = DefaultLimit;
 

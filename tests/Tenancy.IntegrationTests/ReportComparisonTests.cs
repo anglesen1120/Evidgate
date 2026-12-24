@@ -68,8 +68,8 @@ public sealed partial class ReportComparisonTests : IClassFixture<TenancyHostPoo
         answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
         Keys(answer.Body).ShouldBe(
         [
-            "cases", "discrepancies", "next_cursor", "parser_id", "parser_version", "producer_kind",
-            "raw_report_artifact_id", "reason", "report_id", "run_id", "summary",
+            "cases", "discrepancies", "discrepancy_counts", "next_cursor", "parser_id", "parser_version",
+            "producer_kind", "raw_report_artifact_id", "reason", "report_id", "run_id", "summary",
         ]);
         Keys(Cases(answer)[0]).ShouldBe(["case_ref", "declared_status", "discrepancies", "observed_events"]);
         Keys(answer.Body.GetProperty("summary")).ShouldBe(
@@ -164,6 +164,7 @@ public sealed partial class ReportComparisonTests : IClassFixture<TenancyHostPoo
 
         answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
         Codes(answer).ShouldBe(["count_mismatch", "status_mismatch"]);
+        Counts(answer).ShouldBe([("count_mismatch", 1), ("status_mismatch", 2)]);
     }
 
     /// <summary>AC: a malformed row serves the derived <c>malformed</c> code and no case at all.</summary>
@@ -178,6 +179,7 @@ public sealed partial class ReportComparisonTests : IClassFixture<TenancyHostPoo
 
         answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
         Codes(answer).ShouldBe(["malformed"]);
+        Counts(answer).ShouldBeEmpty("a derived code holds no stored count, so none is invented");
         answer.Body.GetProperty("reason").GetString().ShouldBe("malformed");
         Cases(answer).ShouldBeEmpty();
         answer.Body.GetProperty("next_cursor").ValueKind.ShouldBe(JsonValueKind.Null);

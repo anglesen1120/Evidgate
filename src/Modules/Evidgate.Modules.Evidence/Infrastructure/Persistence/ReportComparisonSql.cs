@@ -41,6 +41,10 @@ internal static class ReportComparisonSql
                        from jsonb_array_elements(rr.discrepancies) with ordinality as d(e, n)
                       group by d.e ->> 'code'
                       order by min(d.n)) as discrepancy_codes,
+               array(select sum((d.e ->> 'count')::numeric)::int
+                       from jsonb_array_elements(rr.discrepancies) with ordinality as d(e, n)
+                      group by d.e ->> 'code'
+                      order by min(d.n)) as discrepancy_counts,
                a.project_id
           from public.raw_report rr
           join public.artifact a

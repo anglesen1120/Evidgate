@@ -30,6 +30,7 @@ public sealed class ApiTokenOpenRouteTableTests
         "GET /v1/runs/{r}",
         "GET /v1/runs/{r}/attempts",
         "GET /v1/runs/{r}/decision",
+        "GET /v1/runs/{r}/reports",
         "GET /v1/runs/{r}/reports/{report_id}/comparison",
         "GET /v1/runs/{run_id}/evidence-revisions",
     ];
