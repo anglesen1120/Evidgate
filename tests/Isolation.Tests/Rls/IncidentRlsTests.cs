@@ -57,10 +57,8 @@ public sealed partial class IncidentRlsTests(DatabaseFixture fixture) : HarnessT
         }
     }
 
-    [Theory]
-    [InlineData("partial", "complete")]
-    [InlineData("complete", "partial")]
-    public async Task incident_states_only_advance_along_declared_edges(string settled, string other)
+    [Fact]
+    public async Task incident_states_only_advance_along_declared_edges()
     {
         var org = Guid.CreateVersion7();
         await using var scope = await TenantScope.BeginAsync(Fixture.AppConnectionString, org);
@@ -68,12 +66,17 @@ public sealed partial class IncidentRlsTests(DatabaseFixture fixture) : HarnessT
         var id = ("id", row.Values["id"]);
         (await scope.ScalarAsync<bool>("select state = 'open' and context_state = 'pending' and version = 1 from public.incident where id = @id", id)).ShouldBeTrue();
         const string state = "update public.incident set state = @to where id = @id returning version";
-        const string context = "update public.incident set context_state = @to where id = @id returning version";
+        const string context = """
+            update public.incident set context_state = @to, context_settled_at = coalesce(context_settled_at, now())
+             where id = @id returning version
+            """;
         await RejectTransitionAsync(scope, state, id, "closed");
         (await scope.ScalarAsync<int>(state, id, ("to", "triaged"))).ShouldBe(2);
         await RejectTransitionAsync(scope, state, id, "open");
-        (await scope.ScalarAsync<int>(context, id, ("to", settled))).ShouldBe(3);
-        await RejectTransitionAsync(scope, context, id, other);
+        // The seeded incident has no captured context, so it can only settle as partial.
+        await RejectTransitionAsync(scope, context, id, "complete");
+        (await scope.ScalarAsync<int>(context, id, ("to", "partial"))).ShouldBe(3);
+        await RejectTransitionAsync(scope, context, id, "complete");
         await RejectTransitionAsync(scope, context, id, "pending");
         (await scope.ScalarAsync<int>(state, id, ("to", "closed"))).ShouldBe(4);
         await RejectTransitionAsync(scope, state, id, "triaged");

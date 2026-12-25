@@ -1,9 +1,11 @@
 namespace Evidgate.Modules.Evidence.Contracts;
 
 /// <summary>
-/// The one call 05's reconciler makes into Evidence to freeze a run's evidence. It is a cross-module service call,
-/// <b>not</b> a Mediator query or command: it runs <b>inside the caller's ambient tenant transaction</b> and never opens,
-/// commits or rolls back a transaction, so the caller's rollback undoes the <c>attempt_id</c> resolution it performed.
+/// The call that freezes a run's evidence, made by the run reconciler; Healing also calls it, with no requirements,
+/// once a run's late window is closed, to bind late files to their attempts (no revision). It is a cross-module
+/// service call, <b>not</b> a Mediator query or command: it runs <b>inside the caller's ambient tenant
+/// transaction</b> and never opens, commits or rolls back a transaction, so the caller's rollback undoes the
+/// <c>attempt_id</c> resolution it performed.
 /// It makes no network call and writes no outbox row.
 /// <para>
 /// Reading is one statement and writing is at most one statement, whatever the number of artifacts or requirements: the

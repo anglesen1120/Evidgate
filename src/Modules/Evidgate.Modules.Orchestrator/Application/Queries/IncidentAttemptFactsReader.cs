@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
@@ -26,4 +27,24 @@ internal sealed class IncidentAttemptFactsReader(ITenantDb db, ITenantScopeAcces
 
         return row;
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<Guid, int>> FindAttemptNumbersAsync(
+        Guid projectId, Guid runId, IReadOnlyCollection<Guid> attemptIds, CancellationToken cancellationToken)
+    {
+        var rows = await db.QueryAsync<AttemptNumber>(
+            IncidentAttemptFactsSql.Numbers,
+            new
+            {
+                org_id = scopes.Require().OrgId,
+                project_id = projectId,
+                run_id = runId,
+                attempt_ids = JsonSerializer.Serialize(attemptIds),
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        return rows.ToDictionary(row => row.AttemptId, row => row.AttemptNo);
+    }
+
+    private sealed record AttemptNumber(Guid AttemptId, int AttemptNo);
 }
