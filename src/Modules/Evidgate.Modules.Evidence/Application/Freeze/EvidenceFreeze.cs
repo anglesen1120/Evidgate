@@ -20,8 +20,8 @@ namespace Evidgate.Modules.Evidence.Application.Freeze;
 /// <c>(execution_key, attempt_no)</c> resolves to; a report still awaiting its parse verdict is left out, so the caller
 /// reports it as a missing requirement instead of freezing evidence a later rejection would contradict. The requirement
 /// comparison, the orphan classification and the hash are decided entirely in memory over that result, and at most one
-/// <c>UPDATE</c> persists the pairs that resolved for the first time — two statements whatever the number of artifacts
-/// or requirements.
+/// <c>UPDATE</c> persists the pairs that resolved for the first time. With the read of the run's unread reports that is
+/// three statements whatever the number of artifacts or requirements.
 /// </para>
 /// <para>
 /// Both bounds fail closed instead of handing back a result the stored rows disagree with: a run above

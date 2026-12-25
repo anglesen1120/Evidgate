@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Evidence.Application;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Evidence.Domain;
@@ -32,8 +33,19 @@ public sealed partial class EvidenceRawReportParseTests
         await AssertRefusedAfterMappedCaseAsync(MidstreamOutcome.BrokenPipe, ParseRunRejection.Crashed);
 
     [Fact]
-    public async Task KilledChildAfterAMappedCase_WritesOnlyTheRefusal() =>
-        await AssertRefusedAfterMappedCaseAsync(MidstreamOutcome.Killed, ParseRunRejection.Crashed);
+    public async Task KilledChildAfterAMappedCase_WritesNothingAndAsksForARetry()
+    {
+        var world = await StartAsync();
+        await using var _ = world;
+        await SeedOneCaseAsync(world);
+        var artifactId = await SeedArtifactAsync(world, MidstreamScripts.OneCaseBody);
+
+        var retry = await Should.ThrowAsync<TaskRetryException>(() => ParseAsync(
+            world, artifactId, ProducerKind, runner: MidstreamChildRunner.For(MidstreamOutcome.Killed)));
+
+        retry.Message.ShouldBe("parse_child_killed");
+        await AssertNothingWrittenAsync(world, artifactId, refusals: 0);
+    }
 
     [Fact]
     public async Task WallClockAfterAMappedCase_WritesOnlyTheTimeoutRefusal() =>

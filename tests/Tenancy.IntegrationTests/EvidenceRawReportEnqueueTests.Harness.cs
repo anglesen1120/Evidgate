@@ -206,7 +206,7 @@ public sealed partial class EvidenceRawReportEnqueueTests
     {
         await _fixture.ExecuteAsync(world.Database, $$"""
             insert into public.artifact_kind_policy (id, org_id, project_id, kind, max_bytes, media_types, default_sensitivity, capture_enabled)
-            values ('{{Guid.CreateVersion7()}}', '{{world.Org}}', '{{world.Project}}', '{{kind}}', {{Cap}}, array['{{mediaType}}']::text[], 'normal', true)
+            values ('{{Guid.CreateVersion7()}}', '{{world.Org}}', '{{world.Project}}', '{{kind}}', {{Cap}}, array['{{mediaType.Split(';')[0].ToLowerInvariant()}}']::text[], 'normal', true)
             on conflict (org_id, project_id, kind) do nothing
             """);
 

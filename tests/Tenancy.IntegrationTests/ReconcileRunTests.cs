@@ -1453,7 +1453,8 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         var moduleStatements = statements
             .Where(statement => statement.Contains("public.", StringComparison.Ordinal))
             .ToList();
-        moduleStatements.Count.ShouldBeLessThanOrEqualTo(4, string.Join(Environment.NewLine, statements));
+        // One of them asks whether a report of the run is still being read.
+        moduleStatements.Count.ShouldBeLessThanOrEqualTo(5, string.Join(Environment.NewLine, statements));
 
         // One aggregate for the whole run: three events must not become three statements.
         statements.Count(statement => statement.Contains("public.event", StringComparison.Ordinal))
@@ -2216,7 +2217,8 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         var moduleStatements = statements
             .Where(statement => statement.Contains("public.", StringComparison.Ordinal))
             .ToList();
-        moduleStatements.Count.ShouldBeLessThanOrEqualTo(16, string.Join(Environment.NewLine, statements));
+        // Two of them read the run's reports: the wait for an open parse and the freeze's unread ones.
+        moduleStatements.Count.ShouldBeLessThanOrEqualTo(18, string.Join(Environment.NewLine, statements));
 
         statements.Count(statement => statement.Contains("insert into public.evidence_revision", StringComparison.Ordinal))
             .ShouldBe(1, string.Join(Environment.NewLine, statements));

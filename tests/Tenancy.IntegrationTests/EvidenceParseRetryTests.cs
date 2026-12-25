@@ -79,6 +79,9 @@ public sealed class EvidenceParseRetryTests(PostgresTenancyFixture fixture, Seaw
         var runId = await RunRowSeeder.SeedRunAsync(_fixture, database, org);
         var artifactId = await SeedReadyAsync(database, org, project, runId);
 
+        // The outbox row the completion writes; the API host never dispatches it itself.
+        await InsertParseOutboxAsync(database, org, artifactId);
+
         var (taskId, queue) = await DispatchParseTaskAsync(host, database);
 
         var consumer = host.Services.GetRequiredService<TaskConsumer>();

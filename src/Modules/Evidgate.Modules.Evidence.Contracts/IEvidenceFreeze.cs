@@ -8,7 +8,7 @@ namespace Evidgate.Modules.Evidence.Contracts;
 /// <c>attempt_id</c> resolution it performed.
 /// It makes no network call and writes no outbox row.
 /// <para>
-/// Reading is one statement and writing is at most one statement, whatever the number of artifacts or requirements: the
+/// Reading is two statements (the ready artifacts, then the run's reports) and writing is at most one, whatever the number of artifacts or requirements: the
 /// <c>ready</c> artifacts of the run are left-joined to <c>case_attempt</c> by <c>(execution_key, attempt_no)</c>, and the
 /// pairs that resolved for the first time are persisted by one idempotent <c>UPDATE … WHERE attempt_id IS NULL</c>. A raw
 /// report counts only once its parse verdict exists: an unfinished <c>artifact_parse</c> task row or an undispatched

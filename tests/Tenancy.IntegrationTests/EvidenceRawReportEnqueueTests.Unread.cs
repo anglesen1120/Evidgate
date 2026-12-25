@@ -194,6 +194,7 @@ public sealed partial class EvidenceRawReportEnqueueTests
         await using var world = await StartAsync(outOfProcess: true);
         var runId = await SeedRunAsync(world, hint);
         var artifactId = await UploadReportAsync(world, runId, nothingMapped ? NothingMappedBody : MappableUploadBody);
+        await RunStateWalk.MoveAsync(_fixture, world.Database, runId, "collecting");
         await PassDeadlineAsync(world, runId);
         (await ReconcileAsync(world, runId)).ShouldBeTrue();
         (await RevisionsAsync(world, runId)).ShouldHaveSingleItem().ShouldContain("artifact_missing");
@@ -248,12 +249,9 @@ public sealed partial class EvidenceRawReportEnqueueTests
         var runId = await SeedRunAsync(world, ProducerKind);
         var broken = await UploadReportAsync(world, runId, TruncatedBody);
         await ParseAsync(world, broken);
+        var viewer = await AddMemberAsync(_fixture, world.Database, world.Org, "viewer");
         await using var reader = _hosts.WithPrincipal(
-            world.Database,
-            world.Org,
-            world.Project,
-            RequestPrincipal.Service(projectScope: null, [Permissions.Run.Read], credentialId: IngestTestWorld.OwnerId),
-            _store.Configuration());
+            world.Database, world.Org, world.Project, RequestPrincipal.Member(viewer));
         using var client = reader.CreateClient();
 
         var answer = await client.SendAsync(HttpMethod.Get, $"/v1/runs/{runId:D}/reports", _ => { });
@@ -282,7 +280,7 @@ public sealed partial class EvidenceRawReportEnqueueTests
         await _fixture.ExecuteAsync(
             world.Database,
             "update public.producer_slot set closed_at = now(), declared_last_sequence = 0, declared_count = 0 "
-            + $"where org_id = '{world.Org:D}' and run_id = '{runId:D}'");
+            + $"where org_id = '{world.Org:D}' and run_id = '{runId:D}' and closed_at is null");
     }
 
     // True when the attempt finished; false when it put itself back to wait for a report. The payload is the newest

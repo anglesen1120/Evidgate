@@ -1,8 +1,9 @@
 // A report's results are billed like reporter events: one ledger row, whichever of the usage message and the hourly
 // repair gets there first and however often the parse task runs.
-using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Ingestion.Application;
+using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Sweeps;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,17 +34,31 @@ public sealed partial class EvidenceRawReportEnqueueTests
         await SweepAsync(world);
         (await LedgerRowsAsync(world)).ShouldBe(1, "the sweep bills the batch whose usage message is still waiting");
 
-        await world.Host.Services.GetRequiredService<OutboxDispatcher>().DispatchBatchAsync(token);
-        (await world.Host.Services.GetRequiredService<TaskConsumer>().PollOnceAsync("default", token))
-            .ShouldBeGreaterThan(0);
+        await DeliverUsageMessageAsync(world);
         await SweepAsync(world);
 
-        (await _fixture.ScalarAsync<string>(
-            world.Database, "select state from public.task where task_type = 'usage.batch_accepted'")).ShouldBe("done");
-        (await LedgerRowsAsync(world)).ShouldBe(1);
+        (await LedgerRowsAsync(world)).ShouldBe(1, "the late message finds the batch already billed");
         (await _fixture.ScalarAsync<decimal>(
             world.Database, $"select sum(quantity) from public.usage_ledger_entry where org_id = '{world.Org:D}'"))
             .ShouldBe(1m);
+    }
+
+    // The message the parse wrote, handed to the real metering handler the way the queue would deliver it.
+    private async Task DeliverUsageMessageAsync(World world)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var services = world.Host.Services;
+        var payload = await _fixture.ScalarAsync<string>(
+            world.Database,
+            $"select payload::text from public.outbox where org_id = '{world.Org:D}' "
+            + $"and task_type = '{UsageBatchAcceptedContract.TaskType}'");
+        var invoker = new TaskHandlerAdapter<MeterEventBatchPayload>(
+            ActivatorUtilities.CreateInstance<MeterEventBatchTaskHandler>(services));
+
+        await using var scope = await services.GetRequiredService<ITenantScopeFactory>()
+            .BeginAsync(world.Org, world.Project, cancellationToken: token);
+        await invoker.InvokeAsync(payload, scope, token);
+        await scope.CommitAsync(token);
     }
 
     private static Task SweepAsync(World world) =>
