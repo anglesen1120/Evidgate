@@ -71,9 +71,9 @@ host: {"supervisorReachesSink":true}
 guest: SEE total own hits=2
 guest: SEE marker-written
 === ch: the job container's mounts of host paths
+~/s807/harness/host -> /harness rw=false
 ~/s807/out/isolation/ch-peer -> /out rw=true
 ~/s807/cache -> /cache rw=false
-~/s807/harness/host -> /harness rw=false
 
 === ch: what the first guest saw as root
 SEE id uid=0(root) gid=0(root) groups=0(root)
@@ -145,3 +145,4 @@ host: {"vmmThread":"Name: _net4_qp0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 99
 host: {"vmmView":["processes: node-MainThread node-MainThread node-MainThread cloud-hyperviso sh cat","images: /run/job/scratch.img /run/job/results.img","disks:","shadow: refused","sink from the VMM user: refused"]}
 host: {"supervisorReachesSink":true}
 === ch: second guest still running after the search: true
+isolation failures: 0
