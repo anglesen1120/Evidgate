@@ -18,6 +18,7 @@ import {
   THEMES,
   type ShellLocale,
 } from './support';
+import { doubleTextSize } from './text-size.support';
 
 const WIDTHS = [1440, 900, 768, 390] as const;
 /** Writes are desktop only below 768px, so a driven state is reached here and then resized. */
@@ -298,28 +299,6 @@ async function lengthenCopy(page: Page): Promise<void> {
       const text = (node.textContent ?? '').trim();
       if (!text || node.parentElement?.closest('script, style, textarea')) continue;
       node.textContent = `${node.textContent} ${text.slice(0, Math.ceil(text.length * 0.4))}`;
-    }
-  });
-}
-
-/**
- * Text-only zoom to 200%: the type tokens are pixel values, which a root font size cannot move,
- * so every element's computed size and line height are doubled.
- */
-async function doubleTextSize(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const measured = [...document.body.querySelectorAll<HTMLElement>('*')].map((element) => {
-      const style = getComputedStyle(element);
-      return {
-        element,
-        size: Number.parseFloat(style.fontSize),
-        line: Number.parseFloat(style.lineHeight),
-      };
-    });
-    for (const { element, size, line } of measured) {
-      element.style?.setProperty('font-size', `${size * 2}px`, 'important');
-      if (!Number.isNaN(line))
-        element.style?.setProperty('line-height', `${line * 2}px`, 'important');
     }
   });
 }

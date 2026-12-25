@@ -87,6 +87,9 @@ public sealed class IsolationProject
     /// </summary>
     public required Guid ReleaseId { get; init; }
 
+    /// <summary>The project's releases, <see cref="ReleaseId"/> first: at least two, so <c>GET /v1/projects/{p}/releases</c> pages at limit 1.</summary>
+    public required IReadOnlyList<Guid> ReleaseIds { get; init; }
+
     /// <summary>
     /// The project's runs (<c>{r}</c> of <c>/v1/runs/{r}</c>), all created from <see cref="ManifestId"/> (05.3.1):
     /// at least two, so <c>GET /v1/projects/{p}/runs</c> pages at limit 1 (05.2.2-T2). The first carries a
@@ -874,9 +877,9 @@ public sealed class IsolationWorld
                     HttpStatusCode.Created).ConfigureAwait(false)).GetProperty("run_id").GetGuid());
             }
 
-            // One active release through the route, so the isolation probes address a real row by id instead of
+            // Active releases through the route, so the isolation probes address a real row by id instead of
             // writing an org-A release of their own while a snapshot is being compared.
-            var release = await SeedReleaseAsync(project, org, admin, environmentRevision).ConfigureAwait(false);
+            var releases = await SeedReleasesAsync(project, org, admin, environmentRevision).ConfigureAwait(false);
 
             var waivers = new List<Guid>();
             for (var i = 0; i < WaiversPerProject; i++)
@@ -1238,7 +1241,8 @@ public sealed class IsolationWorld
                 EnvironmentRevisionId = environmentRevision,
                 PolicyRevisionId = policyRevision,
                 ManifestId = manifest,
-                ReleaseId = release,
+                ReleaseId = releases[0],
+                ReleaseIds = releases,
                 RunIds = runs,
                 CaseImportIds = await CaseImportReadSeed.SeedAsync(ownerConnectionString, org, project, cancellationToken).ConfigureAwait(false),
                 IncidentIds = await IncidentReadSeed.SeedAsync(ownerConnectionString, org, project, runs[1], cancellationToken).ConfigureAwait(false),
@@ -1339,28 +1343,35 @@ public sealed class IsolationWorld
         }
 
         /// <summary>
-        /// One active release of <paramref name="environmentRevision"/> through <c>POST /v1/projects/{p}/releases</c>:
-        /// one <c>web</c> component at a fixed digest, so a cross-tenant read or bind names a real row.
+        /// Two active releases of <paramref name="environmentRevision"/> through <c>POST /v1/projects/{p}/releases</c>:
+        /// one <c>web</c> component at a fixed digest each, so a cross-tenant read or bind names a real row and the
+        /// release list pages at limit 1.
         /// </summary>
-        private async Task<Guid> SeedReleaseAsync(Guid project, Guid org, IsolationUser admin, Guid environmentRevision)
+        private async Task<IReadOnlyList<Guid>> SeedReleasesAsync(Guid project, Guid org, IsolationUser admin, Guid environmentRevision)
         {
-            var created = await SendAsync(
-                HttpMethod.Post,
-                $"/v1/projects/{project}/releases",
-                admin,
-                org,
-                new
-                {
-                    name = "isolation seed release",
-                    state = "active",
-                    components = new[]
+            var ids = new List<Guid>();
+            foreach (var name in new[] { "isolation seed release", "isolation seed release 2" })
+            {
+                var created = await SendAsync(
+                    HttpMethod.Post,
+                    $"/v1/projects/{project}/releases",
+                    admin,
+                    org,
+                    new
                     {
-                        new { component_key = "web", digest = "sha256:" + new string('a', 64), environment_revision_id = environmentRevision },
+                        name,
+                        state = "active",
+                        components = new[]
+                        {
+                            new { component_key = "web", digest = "sha256:" + new string('a', 64), environment_revision_id = environmentRevision },
+                        },
                     },
-                },
-                HttpStatusCode.Created).ConfigureAwait(false);
+                    HttpStatusCode.Created).ConfigureAwait(false);
 
-            return created.GetProperty("release_id").GetGuid();
+                ids.Add(created.GetProperty("release_id").GetGuid());
+            }
+
+            return ids;
         }
 
         /// <summary>

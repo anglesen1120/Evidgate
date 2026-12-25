@@ -5,6 +5,9 @@ import { dirname, resolve } from 'node:path';
 import { checkApiUrl, CliError, readFileBounded } from '@evidgate/cli/shared';
 import { parseDocument } from 'yaml';
 
+import { parseSandbox } from './sandbox/config.js';
+import type { SandboxConfig } from './sandbox/types.js';
+
 /** Where the agent finds one secret: an environment variable or a file of its own host. */
 export type SecretSource = { readonly env: string } | { readonly file: string };
 
@@ -14,6 +17,8 @@ export interface AgentConfig {
   readonly keyFile: string;
   /** By secret name, the part after `secret:` in a job's reference. */
   readonly secrets: ReadonlyMap<string, SecretSource>;
+  /** Present when the file configures how jobs run in containers. */
+  readonly sandbox?: SandboxConfig;
 }
 
 const maxConfigBytes = 64 * 1024;
@@ -37,6 +42,11 @@ export function parseConfig(text: string, baseDirectory: string): AgentConfig {
     'identity_id',
     'key_file',
     'secrets',
+    'sandbox',
+    'engines',
+    'repositories',
+    'registry',
+    'egress',
   ]);
   const api = checkApiUrl(required(root, 'api_url'));
   if ('problem' in api) {
@@ -46,11 +56,14 @@ export function parseConfig(text: string, baseDirectory: string): AgentConfig {
   if (!identityPattern.test(identityId)) {
     throw invalid('identity_id must be the lower-case UUID of the service identity');
   }
+  const secrets = secretSources(root.get('secrets'), baseDirectory);
+  const sandbox = parseSandbox(root, new Set(secrets.keys()), baseDirectory);
   return Object.freeze({
     apiUrl: api.url,
     identityId,
     keyFile: resolve(baseDirectory, required(root, 'key_file')),
-    secrets: secretSources(root.get('secrets'), baseDirectory),
+    secrets,
+    ...(sandbox === undefined ? {} : { sandbox }),
   });
 }
 
@@ -99,7 +112,11 @@ function secretSources(value: unknown, baseDirectory: string): ReadonlyMap<strin
   return sources;
 }
 
-function members(value: unknown, where: string, known: readonly string[]): Map<string, unknown> {
+export function members(
+  value: unknown,
+  where: string,
+  known: readonly string[],
+): Map<string, unknown> {
   if (!(value instanceof Map)) {
     throw invalid(`${where} must be a mapping`);
   }
@@ -113,7 +130,7 @@ function members(value: unknown, where: string, known: readonly string[]): Map<s
   return result;
 }
 
-function required(values: ReadonlyMap<string, unknown>, key: string): string {
+export function required(values: ReadonlyMap<string, unknown>, key: string): string {
   const value = values.get(key);
   if (typeof value !== 'string' || value.length === 0) {
     throw invalid(`${key} must be a non-empty string`);
@@ -121,6 +138,6 @@ function required(values: ReadonlyMap<string, unknown>, key: string): string {
   return value;
 }
 
-function invalid(problem: string): CliError {
+export function invalid(problem: string): CliError {
   return new CliError(problem, { code: 'invalid_config' });
 }

@@ -44,3 +44,31 @@ public sealed record ReleaseComponentDetail(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Label,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Digest,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? EnvironmentRevisionId);
+
+/// <summary>
+/// One row of <c>GET /v1/projects/{p}/releases</c>: the header and component count, plus, for a caller holding
+/// <c>decision:read</c>, the state of the release's stored decision. Without that permission the three decision members
+/// are null and Policy is never asked, so a null never claims a release is pending when it only may not be read.
+/// </summary>
+/// <param name="ReleaseId">The release's id.</param>
+/// <param name="Name">The declaration's name.</param>
+/// <param name="State"><c>draft</c> or <c>active</c>.</param>
+/// <param name="CreatedAt">When the declaration was stored.</param>
+/// <param name="ComponentCount">How many components the release declares.</param>
+/// <param name="DecisionStatus"><c>pending</c> without a stored aggregate, <c>aggregated</c> with one; null without <c>decision:read</c>.</param>
+/// <param name="Decision"><c>PASS</c>, <c>FAIL</c> or <c>INCONCLUSIVE</c> from the newest stored aggregate; null while pending or without <c>decision:read</c>.</param>
+/// <param name="Completeness"><c>complete</c> or <c>incomplete</c> from the newest stored aggregate; null while pending or without <c>decision:read</c>.</param>
+public sealed record ReleaseSummary(
+    Guid ReleaseId,
+    string Name,
+    string State,
+    DateTimeOffset CreatedAt,
+    int ComponentCount,
+    string? DecisionStatus,
+    string? Decision,
+    string? Completeness);
+
+/// <summary>The 200 body of <c>GET /v1/projects/{p}/releases</c>: a keyset page newest first.</summary>
+/// <param name="Items">Releases in <c>(created_at desc, id desc)</c> order.</param>
+/// <param name="NextCursor">Opaque cursor, or null on the last page.</param>
+public sealed record ReleasePage(IReadOnlyList<ReleaseSummary> Items, string? NextCursor);

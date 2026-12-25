@@ -42,6 +42,10 @@ internal static class ReleaseEndpoints
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Declare a release from the exact build digest of each component");
 
+        group.MapGet("/projects/{p}/releases", ListReleasesAsync)
+            .Produces<ReleasePage>(StatusCodes.Status200OK)
+            .WithSummary("Cursor list of a project's releases, newest first, with component count and stored decision");
+
         group.MapGet("/releases/{id}", GetReleaseAsync)
             .AllowApiToken()
             .Produces<ReleaseDetail>(StatusCodes.Status200OK)
@@ -95,6 +99,27 @@ internal static class ReleaseEndpoints
 
         return await mediator.Send(
             new CreateReleaseCommand(p, bytes, OrchestratorEndpoints.Sha256(bytes), OrchestratorEndpoints.IdempotencyKey(context)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// <c>GET /v1/projects/{p}/releases</c>: the project's releases newest first, a keyset page. The delegate binds
+    /// <c>cursor</c> and <c>limit</c> exactly like the run list; the handler owns the project check, the tenant scope,
+    /// the page and the second <c>decision:read</c> gate.
+    /// </summary>
+    private static async Task<Result<ReleasePage>> ListReleasesAsync(
+        Guid p,
+        HttpContext context,
+        IMediator mediator,
+        CancellationToken cancellationToken)
+    {
+        if (OrchestratorEndpoints.LimitError(context.Request.Query["limit"], out var limit) is { } error)
+        {
+            return Result.Failure<ReleasePage>(error);
+        }
+
+        return await mediator.Send(
+            new ListReleasesQuery(p, OrchestratorEndpoints.Blank(context.Request.Query["cursor"]), limit),
             cancellationToken).ConfigureAwait(false);
     }
 

@@ -1,5 +1,5 @@
-// `evidgate-agent check`: read the configuration, sign in once and resolve every configured secret. It
-// never claims a job.
+// `evidgate-agent check`: read the configuration, sign in once and resolve every configured secret,
+// and when the file configures a sandbox, ask whether this host can hold it. It never claims a job.
 import { CliError, formatCliError, redact } from '@evidgate/cli/shared';
 
 import { loadEnrolmentKey } from './assertion.js';
@@ -7,6 +7,7 @@ import { createAgentClient } from './client.js';
 import { systemClock } from './clock.js';
 import { loadConfig } from './config.js';
 import { createLog } from './log.js';
+import { hostFacts, preflightSandbox } from './sandbox/start.js';
 import { resolveSecrets } from './secrets.js';
 import { createSession, errorCode } from './session.js';
 
@@ -47,8 +48,14 @@ export async function check(options: CheckOptions): Promise<number> {
         code: 'secret_unavailable',
       });
     }
+    if (config.sandbox !== undefined) {
+      await preflightSandbox(config.sandbox, hostFacts(options.env));
+    }
+    const sandbox = config.sandbox === undefined ? '' : '; this host can hold the sandbox';
     options.stdout(
-      redact(`signed in to ${config.apiUrl}; ${secrets.values.size} secret(s) resolved\n`),
+      redact(
+        `signed in to ${config.apiUrl}; ${secrets.values.size} secret(s) resolved${sandbox}\n`,
+      ),
     );
     return 0;
   } catch (error) {

@@ -130,6 +130,26 @@ internal static class ReleaseDecisionSql
         """;
 
     /// <summary>
+    /// The newest aggregate's verdict and completeness of each named release, driven from the id array and probing
+    /// <c>release_decision_release_created_idx</c> once per release, so one page of releases costs one statement.
+    /// A release with no aggregate yields no row.
+    /// </summary>
+    internal const string LatestOfReleases = """
+        select u.release_id as "ReleaseId",
+               d.decision as "DecisionValue",
+               d.completeness as "Completeness"
+          from unnest(@ids::uuid[]) as u(release_id)
+         cross join lateral (
+              select x.decision, x.completeness
+                from public.release_decision x
+               where x.org_id = @org_id
+                 and x.release_id = u.release_id
+               order by x.created_at desc, x.id desc
+               limit 1
+          ) d
+        """;
+
+    /// <summary>
     /// The release's newest aggregate: one row from <c>release_decision_release_created_idx</c>, no sort. The read
     /// takes no lock and writes nothing.
     /// </summary>

@@ -102,6 +102,7 @@ const EXPECTED = [
   ['/runs/{r}/reports/{report_id}/comparison', 'get', 'run:read', 'v1'],
   ['/runs/{r}/reprocess', 'post', 'run:create', 'v1'],
   ['/projects/{p}/releases', 'post', 'run:create', 'v1'],
+  ['/projects/{p}/releases', 'get', 'run:read', 'v1'],
   ['/releases/{id}', 'get', 'run:read', 'v1'],
   ['/releases/{id}/runs', 'post', 'run:create', 'v1'],
   ['/releases/{id}/decision', 'get', 'decision:read', 'v1'],

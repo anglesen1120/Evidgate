@@ -126,7 +126,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     id: 'releases',
     screenId: '21',
     group: 'quality',
-    phase: 'G4',
+    phase: 'G2',
     order: 3,
     icon: 'shield',
     scope: 'project',

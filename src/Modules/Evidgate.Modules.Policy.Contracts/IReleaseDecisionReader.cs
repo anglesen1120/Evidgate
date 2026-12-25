@@ -11,4 +11,16 @@ public interface IReleaseDecisionReader
     /// <param name="projectId">The project the deciding policy must belong to.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     ValueTask<ReleaseDecision?> FindLatestAsync(Guid releaseId, Guid projectId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The verdict and completeness of the newest stored decision of each named release, in one statement for the whole
+    /// batch: the same row <see cref="FindLatestAsync"/> serves, newest by <c>created_at</c> then id. A release with no
+    /// stored decision is absent from the answer. A pure read; the caller checks the read permission and passes only
+    /// ids it already scoped.
+    /// </summary>
+    /// <param name="releaseIds">At most 200 release ids, one page of a list read; empty input performs no query.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    ValueTask<IReadOnlyList<ReleaseDecisionSummary>> FindLatestSummariesAsync(
+        IReadOnlyList<Guid> releaseIds,
+        CancellationToken cancellationToken);
 }

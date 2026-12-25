@@ -1,0 +1,115 @@
+<section
+  #context
+  hlmCard
+  tabindex="-1"
+  aria-labelledby="release-context"
+  class="min-w-0 focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-offset-(--eg-focus-offset) focus-visible:outline-(--eg-focus) focus-visible:outline-solid"
+>
+  <header hlmCardHeader class="border-b border-border pb-3">
+    <app-section-header [title]="copy.context" [titleId]="'release-context'" />
+  </header>
+  <div hlmCardContent class="grid min-w-0 gap-4">
+    @for (entry of entries(); track entry.componentKey) {
+      <article
+        #fact
+        tabindex="-1"
+        [attr.data-component]="entry.componentKey"
+        class="min-w-0 border-0 border-s-2 border-solid border-(--eg-border-control) ps-3 focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-offset-(--eg-focus-offset) focus-visible:outline-(--eg-focus) focus-visible:outline-solid"
+        [class.border-s-(--eg-warning-fg)]="entry.evaluation?.status === 'missing'"
+      >
+        <h3 class="eg-type-body m-0 font-semibold">
+          <bdi>{{ escape(entry.componentKey) }}</bdi>
+          @if (status(entry); as word) {
+            — {{ word.label }}
+          }
+        </h3>
+        @for (line of reasons(entry); track line.text) {
+          <p class="m-0 text-sm">{{ line.text }}</p>
+        }
+        @if (entry.evaluation?.runId; as runId) {
+          <a
+            hlmBtn
+            [variant]="'link'"
+            class="h-auto justify-start gap-1 p-0 whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+            [routerLink]="['../../runs', runId]"
+            [queryParams]="runQuery(entry, runId)"
+            [appReleaseReturnFocus]="
+              'context:' + view().header.releaseId + ':' + entry.componentKey + ':' + runId
+            "
+          >
+            {{ copy.run }} <bdi class="font-mono">…{{ shortId(runId) }}</bdi>
+            @if (entry.evaluation.evidenceRevision !== null) {
+              · {{ copy.evidenceRevision(entry.evaluation.evidenceRevision) }}
+            }
+            <span class="sr-only"
+              ><bdi>{{ runId }}</bdi></span
+            >
+          </a>
+        }
+      </article>
+    } @empty {
+      <p class="m-0 text-sm text-muted-foreground" data-context-empty>{{ emptyText() }}</p>
+    }
+    @if (view().decision?.manualInputs; as inputs) {
+      @if (inputs.length > 0) {
+        <div class="grid min-w-0 gap-2" data-manual-evidence>
+          <h3 class="eg-type-body m-0 font-semibold">{{ copy.manual }}</h3>
+          <ul class="m-0 grid list-none gap-2 p-0 text-sm">
+            @for (manual of inputs; track manual.revisionId) {
+              <li class="min-w-0">
+                {{ copy.manualRun }}
+                <bdi class="font-mono">…{{ shortId(manual.manualRunId) }}</bdi> —
+                {{ manualStatus[manual.status] }}
+                @for (code of manual.reasons; track code) {
+                  <span class="block">{{ reasonText(code) }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    }
+  </div>
+</section>
+@if (stored(); as decision) {
+  <section hlmCard aria-labelledby="release-policy" class="min-w-0">
+    <header hlmCardHeader class="border-b border-border pb-3">
+      <app-section-header [title]="copy.policy" [titleId]="'release-policy'" />
+    </header>
+    <div hlmCardContent class="grid min-w-0 gap-3 text-sm">
+      <dl class="m-0 grid min-w-0 gap-2 [&_dd]:m-0 [&_dt]:text-muted-foreground">
+        <div class="min-w-0">
+          <dt>{{ copy.policyRevision }}</dt>
+          <dd>
+            @if (decision.policyRevisionId; as revision) {
+              <app-copyable-identifier
+                [value]="revision"
+                [label]="copy.policyRevision"
+                [iconOnlyCopy]="true"
+              />
+            } @else {
+              {{ copy.noPolicy }}
+            }
+          </dd>
+        </div>
+        @if (decision.decisionId; as decisionId) {
+          <div class="min-w-0">
+            <dt>{{ copy.decisionId }}</dt>
+            <dd>
+              <app-copyable-identifier
+                [value]="decisionId"
+                [label]="copy.decisionId"
+                [iconOnlyCopy]="true"
+              />
+            </dd>
+          </div>
+        }
+        <div>
+          <dt>{{ copy.evaluatedAt }}</dt>
+          <dd><app-absolute-time [value]="decision.evaluatedAt" /></dd>
+        </div>
+      </dl>
+      <p class="m-0">{{ copy.policyNote }}</p>
+    </div>
+  </section>
+}

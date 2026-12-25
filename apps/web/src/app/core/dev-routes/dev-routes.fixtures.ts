@@ -47,6 +47,7 @@ import type { Routes } from '@angular/router';
 
 import { authGuard, orgScopeGuard, permissionGuard, projectScopeGuard } from '../guards';
 import { ShellComponent } from '../../shell/layout/shell.component';
+import { ENTRY_ACTIVE, isEntryIdActive } from '../../shell/nav/entry-active';
 import { ATTEMPT_FILING_PROVIDER } from '../../shared/tracker-filing/attempt-filing.component';
 import { setupScriptsReviewRoutes } from './dev-routes.setup-scripts.fixtures';
 
@@ -361,12 +362,80 @@ export function devRoutes(): Routes {
         (m) => m.StudioReviewMergeReviewPage,
       ),
     ),
-    reviewScreen('dev/release-view', 'run:read', () =>
-      // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only file replacement, absent from the production core graph.
-      import('../../features/releases/release-view/release-view-review.page').then(
-        (m) => m.ReleaseViewReviewPage,
-      ),
-    ),
+    // The real releases area (list, one release and the bound run it links to) under the product
+    // project scope and permission gates; only the phase gate is omitted, and the entry reads as
+    // open so the run detail's release link renders on this address.
+    {
+      path: 'dev/releases',
+      component: ShellComponent,
+      providers: [
+        {
+          provide: ENTRY_ACTIVE,
+          useValue: (id: string) => id === 'releases' || isEntryIdActive(id),
+        },
+      ],
+      children: [
+        {
+          path: 'orgs/:orgId',
+          canMatch: [authGuard, orgScopeGuard],
+          children: [
+            {
+              path: 'projects/:projectId',
+              canMatch: [projectScopeGuard, permissionGuard('run:read')],
+              data: { pageHeadingLevel: 1 },
+              children: [
+                {
+                  path: 'releases',
+                  data: { pageHeadingLevel: 1 },
+                  children: [
+                    {
+                      path: '',
+                      pathMatch: 'full',
+                      loadComponent: () =>
+                        // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only file replacement; real releases list under the product guards.
+                        import('../../features/releases/release-list/release-list.page').then(
+                          (m) => m.ReleaseListPage,
+                        ),
+                    },
+                    {
+                      path: ':releaseId',
+                      loadComponent: () =>
+                        // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only file replacement; real release view under the product guards.
+                        import('../../features/releases/release-view/release-view.page').then(
+                          (m) => m.ReleaseViewPage,
+                        ),
+                    },
+                  ],
+                },
+                {
+                  path: 'runs',
+                  data: { pageHeadingLevel: 1 },
+                  children: [
+                    {
+                      path: '',
+                      pathMatch: 'full',
+                      loadComponent: () =>
+                        // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only file replacement; back-to-runs target under identical product guards.
+                        import('../../features/runs/list/run-list.page').then((m) => m.RunListPage),
+                    },
+                    {
+                      path: ':runId',
+                      data: { runBreadcrumb: true },
+                      providers: [ATTEMPT_FILING_PROVIDER],
+                      loadComponent: () =>
+                        // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only file replacement; real run detail, no product phase change.
+                        import('../../features/runs/detail/run-detail.page').then(
+                          (m) => m.RunDetailPage,
+                        ),
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
     reviewScreen('dev/quality-overview', 'run:read', () =>
       // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only file replacement, absent from the production core graph.
       import('../../features/quality/overview/quality-overview-review.page').then(

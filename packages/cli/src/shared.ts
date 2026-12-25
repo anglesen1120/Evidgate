@@ -9,4 +9,7 @@ export { contractSchemaTexts } from './contracts.generated.js';
 export { CliError, escapeControlCharacters, formatCliError } from './errors.js';
 export { minDerivedFormLength, redact, redacted, registerSecret, resetSecrets } from './redact.js';
 export { backoffDelay, retryAfter } from './senderRetry.js';
+export { acquireSpoolLock } from './spoolLockAcquire.js';
+export { releaseSpoolLock } from './spoolLockRelease.js';
+export type { HeldSpoolLock } from './spoolLockTypes.js';
 export { compileSchemaDocuments, type ContractValidationError } from './validate.js';

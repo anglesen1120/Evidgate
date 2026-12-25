@@ -14,6 +14,10 @@ import { UiGalleryComponent } from '../../shared/ui/gallery';
 import { HealingSwitchPage } from '../../features/availability/healing-switch.page';
 // eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the dev-only route's real component identity; production core never imports this page.
 import { RunListPage } from '../../features/runs/list/run-list.page';
+// eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the review-only route loads the real release pages.
+import { ReleaseListPage } from '../../features/releases/release-list/release-list.page';
+// eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the review-only route loads the real release pages.
+import { ReleaseViewPage } from '../../features/releases/release-view/release-view.page';
 // eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the review-only route loads the real product detail page.
 import { RunDetailPage } from '../../features/runs/detail/run-detail.page';
 // eslint-disable-next-line evidgate/no-feature-cross-import -- verifies the dev-only route's real component identity; production core never imports this page.
@@ -224,13 +228,43 @@ describe('dev routes (review only)', () => {
     expect(await load()).toBe(AuthoringPage);
   });
 
-  it('mounts each review-only studio, decision, release and quality screen once, behind the project scope', () => {
+  it('mounts the real releases list and view on their project-relative paths', async () => {
+    const route = devRoutes().find((entry) => entry.path === 'dev/releases');
+    expect(route?.component).toBe(ShellComponent);
+    // The dev address opens the entry so the run detail's release link renders there.
+    const active = route?.providers?.find((provider) => 'provide' in provider);
+    if (active === undefined || !('useValue' in active)) throw new Error('no ENTRY_ACTIVE');
+    const isActive = active.useValue as (id: string) => boolean;
+    expect(isActive('releases')).toBe(true);
+    const org = route?.children?.[0];
+    expect(org?.path).toBe('orgs/:orgId');
+    expect(org?.canMatch).toEqual([authGuard, orgScopeGuard]);
+    const project = org?.children?.[0];
+    expect(project?.path).toBe('projects/:projectId');
+    expect(project?.canMatch?.[0]).toBe(projectScopeGuard);
+    expect(project?.canMatch).toHaveLength(2);
+    const segment = (name: string) => project?.children?.find((entry) => entry.path === name);
+    const releases = segment('releases');
+    expect(releases?.children?.map((entry) => entry.path)).toEqual(['', ':releaseId']);
+    const list = releases?.children?.[0]?.loadComponent;
+    const view = releases?.children?.[1]?.loadComponent;
+    if (!list || !view) throw new Error('no lazy release review route');
+    expect(await list()).toBe(ReleaseListPage);
+    expect(await view()).toBe(ReleaseViewPage);
+    const runs = segment('runs');
+    expect(runs?.children?.map((entry) => entry.path)).toEqual(['', ':runId']);
+    expect(await runs?.children?.[0]?.loadComponent?.()).toBe(RunListPage);
+    const runDetail = segment('runs')?.children?.[1]?.loadComponent;
+    if (!runDetail) throw new Error('no lazy run detail review route');
+    expect(await runDetail()).toBe(RunDetailPage);
+  });
+
+  it('mounts each review-only studio, decision and quality screen once, behind the project scope', () => {
     const paths = [
       'dev/release-decision',
       'dev/studio-gallery',
       'dev/studio-draft-editor',
       'dev/studio-review-merge',
-      'dev/release-view',
       'dev/quality-overview',
     ];
     for (const path of paths) {
