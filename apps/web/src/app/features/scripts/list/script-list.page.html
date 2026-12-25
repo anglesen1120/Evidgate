@@ -1,0 +1,203 @@
+<header class="flex min-w-0 items-start gap-3">
+  <span
+    class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
+  >
+    <app-shell-icon name="code" />
+  </span>
+  <app-page-header class="min-w-0 grow" [title]="copy.title" [description]="copy.description" />
+</header>
+
+@if (forbidden()) {
+  <app-empty-pattern data-scripts-forbidden [icon]="'lucideOctagonX'" [title]="copy.forbidden" />
+} @else {
+  <app-script-testability
+    [testability]="store.testability()"
+    [status]="store.testabilityStatus()"
+    [error]="store.testabilityError()"
+    (reload)="store.reloadTestability()"
+  />
+  <section
+    class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--eg-space-4) rounded-lg border border-border bg-card p-(--eg-space-5)"
+    aria-labelledby="script-inventory-title"
+  >
+    <div class="min-w-0">
+      <h2 id="script-inventory-title" class="m-0 text-base font-semibold">{{ copy.inventory }}</h2>
+      <p class="m-0 mt-(--eg-space-1) text-sm text-muted-foreground">{{ copy.inventoryHelp }}</p>
+    </div>
+    <app-script-filters
+      [filters]="store.filters()"
+      [caseCode]="caseCode()"
+      (patch)="applyFilters($event)"
+    />
+    <app-request-state
+      class="block min-w-0"
+      [tableLoading]="true"
+      [loadingLabel]="copy.loading"
+      [status]="status()"
+      [error]="store.loadError()"
+      [empty]="store.empty() && store.page() === 1"
+      [emptyTitle]="store.filtered() ? copy.noMatchTitle : copy.emptyTitle"
+      [emptyDescription]="store.filtered() ? copy.noMatchText : copy.emptyText"
+      [emptyActionLabel]="store.filtered() ? copy.clearFilters : undefined"
+      [retryEligible]="retryReady()"
+      (emptyAction)="applyFilters({ state: null, caseId: null, revisionState: null })"
+      (retry)="store.retry()"
+    >
+      <div
+        class="min-w-0 max-h-[70dvh] overflow-auto"
+        role="region"
+        tabindex="0"
+        data-script-scroll
+        [attr.aria-label]="copy.table"
+      >
+        <app-data-table
+          class="[&_.caption]:sr-only"
+          [rows]="store.rows()"
+          [columns]="columns()"
+          [rowId]="rowId"
+          [caption]="copy.table"
+          [fitToContainer]="true"
+        />
+      </div>
+    </app-request-state>
+    @if (store.pagingError(); as failure) {
+      <app-request-state
+        data-script-paging-error
+        [status]="'error'"
+        [error]="failure"
+        [retryEligible]="retryReady()"
+        (retry)="store.retry()"
+      />
+    }
+    @if (store.repeatedCursor()) {
+      <app-inline-feedback
+        data-script-repeated-cursor
+        [tone]="'warning'"
+        [title]="copy.repeatedTitle"
+        [description]="copy.repeatedText"
+      />
+    }
+    @if (status() === 'ready' && (store.rows().length > 0 || store.page() > 1)) {
+      <app-data-table-pager
+        class="block min-w-0"
+        [page]="store.page()"
+        [pageSize]="store.pageSize()"
+        [total]="null"
+        [count]="store.rows().length"
+        [hasNext]="store.hasNext()"
+        (previous)="store.previous()"
+        (next)="store.next()"
+        (pageSizeChange)="store.setPageSize($event)"
+      />
+    }
+  </section>
+  <app-script-generation-panel [orgId]="orgId()" [projectId]="projectId()" />
+}
+
+@if (scriptId(); as id) {
+  @for (scriptId of [id]; track scriptId) {
+    <app-script-dialog
+      [orgId]="orgId()"
+      [projectId]="projectId()"
+      [scriptId]="scriptId"
+      [testability]="store.testability()"
+      [testabilityStatus]="store.testabilityStatus()"
+      [testabilityError]="store.testabilityError()"
+      (testabilityReload)="store.reloadTestability()"
+      (dismissed)="closeScript()"
+      (changed)="store.refresh()"
+    />
+  }
+}
+
+<ng-template #scriptCell let-row>
+  <span class="grid min-w-0 gap-(--eg-space-1)">
+    <a
+      hlmBtn
+      [variant]="'link'"
+      class="h-auto max-w-full justify-start p-0 text-start font-mono text-xs font-semibold whitespace-normal underline wrap-anywhere pointer-coarse:min-h-(--eg-control-touch)"
+      [routerLink]="[]"
+      [queryParams]="{ script: row.script_id }"
+      [queryParamsHandling]="'merge'"
+      [state]="openState"
+      [attr.data-script-return]="'link:' + row.script_id"
+      (click)="remember('link', row.script_id)"
+    >
+      {{ row.script_id }}
+    </a>
+    <span class="text-xs text-muted-foreground">
+      <bdi>{{ escape(row.environment_key) }}</bdi>
+      @if (row.unbound_count > 0) {
+        ·
+        <ng-container i18n="@@scripts.list.unbound-count"
+          >{{ row.unbound_count }} unbound steps</ng-container
+        >
+      }
+      @if (row.lint_state !== 'passed') {
+        · {{ badges(row).lint.label }}
+      }
+    </span>
+  </span>
+</ng-template>
+<ng-template #caseCell let-row>
+  <span class="grid min-w-0 justify-items-start gap-(--eg-space-1)">
+    <a
+      hlmBtn
+      [variant]="'link'"
+      class="h-auto max-w-full justify-start p-0 text-start whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+      [routerLink]="[
+        '/orgs',
+        orgId(),
+        'projects',
+        projectId(),
+        'authoring',
+        'cases',
+        row.manual_case.id,
+      ]"
+    >
+      <bdi>{{ caseLabel(row) }}</bdi>
+    </a>
+    @if (!store.filters().caseId) {
+      <button
+        hlmBtn
+        type="button"
+        data-only-case
+        [variant]="'ghost'"
+        [size]="'sm'"
+        class="h-auto px-(--eg-space-1) text-xs whitespace-normal text-muted-foreground pointer-coarse:min-h-(--eg-control-touch)"
+        (click)="applyFilters({ caseId: row.manual_case.id })"
+      >
+        {{ copy.onlyThisCase }}
+      </button>
+    }
+  </span>
+</ng-template>
+<ng-template #stateCell let-row>
+  @let state = badges(row).state;
+  <app-status-pill [tone]="state.tone" [label]="state.label" />
+</ng-template>
+<ng-template #revisionCell let-row>
+  @let revision = badges(row).revision;
+  <app-status-pill [tone]="revision.tone" [label]="revision.label" />
+</ng-template>
+<ng-template #stabilityCell let-row>
+  <span class="grid min-w-0 justify-items-start gap-(--eg-space-1)">
+    @let signal = badges(row).signal;
+    <app-status-pill [tone]="signal.tone" [label]="signal.label" />
+    @if (row.stability.build; as build) {
+      <code class="text-xs">{{ escape(build.test_commit.slice(0, 8)) }}</code>
+    } @else {
+      <span class="text-xs text-muted-foreground">{{ copy.noBuild }}</span>
+    }
+  </span>
+</ng-template>
+<ng-template #actionCell let-row>
+  <button
+    appRowAction
+    [icon]="'lucideEye'"
+    [label]="viewLabel(row)"
+    [attr.aria-label]="viewLabel(row)"
+    [attr.data-script-return]="'view:' + row.script_id"
+    (click)="view(row.script_id)"
+  ></button>
+</ng-template>

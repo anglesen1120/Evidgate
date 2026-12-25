@@ -1,0 +1,221 @@
+<hlm-dialog
+  [state]="'open'"
+  [restoreFocus]="false"
+  [aria-modal]="true"
+  [aria-labelledby]="'script-dialog-title'"
+  [autoFocus]="'#script-dialog-title'"
+  (closed)="dismissed.emit()"
+>
+  <hlm-dialog-content
+    *hlmDialogPortal
+    [showCloseButton]="false"
+    [size]="'xl'"
+    class="wrap-anywhere"
+    data-script-dialog
+    [attr.data-detail-status]="store.status()"
+  >
+    <header hlmDialogHeader>
+      <h2 hlmDialogTitle>
+        <span id="script-dialog-title" tabindex="-1">
+          {{ copy.title }}
+          @if (heading()) {
+            <bdi>{{ heading() }}</bdi>
+          }
+        </span>
+      </h2>
+    </header>
+
+    @if (forbidden() && !store.script()) {
+      <app-empty-pattern data-script-forbidden [icon]="'lucideOctagonX'" [title]="copy.forbidden" />
+    } @else if (store.script(); as script) {
+      @if (store.outcome(); as outcome) {
+        <app-script-outcome [outcome]="outcome" (reload)="store.reload()" />
+      }
+      @if (store.loadError(); as failure) {
+        <app-inline-feedback
+          data-script-stale-read
+          [tone]="'warning'"
+          [title]="copy.staleReadTitle"
+          [description]="copy.staleReadText"
+          [actionLabel]="copy.reload"
+          [actionDisabled]="!ready()"
+          (action)="store.reload()"
+        >
+          @if (failure.requestId) {
+            <p class="m-0 text-xs">
+              <code>{{ failure.requestId }}</code>
+            </p>
+          }
+        </app-inline-feedback>
+      }
+
+      <app-script-testability
+        [nested]="true"
+        [testability]="testability()"
+        [status]="testabilityStatus()"
+        [error]="testabilityError()"
+        (reload)="testabilityReload.emit()"
+      />
+
+      <dl
+        class="m-0 grid min-w-0 gap-(--eg-space-3) sm:grid-cols-2 [&_dd]:m-0 [&_dt]:text-sm [&_dt]:text-muted-foreground"
+        data-script-facts
+      >
+        <div>
+          <dt>{{ copy.status }}</dt>
+          <dd>
+            <app-status-pill
+              [tone]="states[script.state].tone"
+              [label]="states[script.state].label"
+            />
+          </dd>
+        </div>
+        <div>
+          <dt>{{ copy.lint }}</dt>
+          <dd>
+            <app-status-pill
+              [tone]="lint[script.lint_state].tone"
+              [label]="lint[script.lint_state].label"
+            />
+          </dd>
+        </div>
+        <div>
+          <dt>{{ copy.manualCase }}</dt>
+          <dd>
+            <a
+              class="underline underline-offset-4 pointer-coarse:inline-flex pointer-coarse:min-h-(--eg-control-touch) pointer-coarse:items-center"
+              [routerLink]="[
+                '/orgs',
+                orgId(),
+                'projects',
+                projectId(),
+                'authoring',
+                'cases',
+                script.manual_case.id,
+              ]"
+              ><bdi>{{ heading() }}</bdi></a
+            >
+          </dd>
+        </div>
+        <div>
+          <dt>{{ copy.automatedCase }}</dt>
+          <dd>
+            @if (script.test_case_id) {
+              <code class="text-xs">{{ script.test_case_id }}</code>
+            } @else {
+              {{ copy.notLinked }}
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>{{ copy.environment }}</dt>
+          <dd>
+            <bdi>{{ escape(script.environment_key) }}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ copy.scriptId }}</dt>
+          <dd>
+            <code class="text-xs">{{ script.script_id }}</code>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ copy.created }}</dt>
+          <dd><app-absolute-time [value]="script.created_at" /></dd>
+        </div>
+        @if (script.activated_at; as at) {
+          <div>
+            <dt>{{ copy.activated }}</dt>
+            <dd><app-absolute-time [value]="at" /></dd>
+          </div>
+        }
+        @if (script.retired_at; as at) {
+          <div>
+            <dt>{{ copy.retired }}</dt>
+            <dd>
+              <app-absolute-time [value]="at" />
+              @if (script.retire_reason; as reason) {
+                · {{ copy.retireReason }}: {{ retireReasons[reason] }}
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <section class="grid min-w-0 gap-(--eg-space-2)" data-revision>
+        <h3 class="m-0 text-base font-semibold">{{ copy.revisionHeading }}</h3>
+        @if (script.revision.state === 'approved') {
+          <p class="m-0 max-w-prose text-sm">{{ copy.revisionApproved }}</p>
+          @if (script.revision.approved_at; as at) {
+            <p class="m-0 text-sm">{{ copy.approvedAt }}: <app-absolute-time [value]="at" /></p>
+          }
+          @if (script.revision.content_hash; as hash) {
+            <p class="m-0 text-sm">
+              {{ copy.revisionHash }}: <code class="text-xs">{{ hash }}</code>
+            </p>
+          }
+          @if (script.revision.lint_state; as revisionLint) {
+            <app-status-pill [tone]="lint[revisionLint].tone" [label]="lint[revisionLint].label" />
+          }
+          <p class="m-0 text-sm">
+            <code>{{ commands.pull }}</code>
+          </p>
+          <p class="m-0 text-sm">
+            <code>{{ commands.verify }}</code>
+          </p>
+        } @else {
+          <p class="m-0 max-w-prose text-sm">
+            {{ script.state === 'retired' ? copy.revisionRetired : copy.revisionNone }}
+          </p>
+        }
+      </section>
+
+      <app-script-stability
+        [stability]="script.stability"
+        [orgId]="orgId()"
+        [projectId]="projectId()"
+      />
+      <app-script-steps [steps]="script.steps" [lintState]="script.lint_state" />
+      <app-script-source
+        [status]="store.sourceStatus()"
+        [source]="store.source()"
+        [error]="store.sourceError()"
+        [current]="store.sourceCurrent()"
+        (show)="store.showSource()"
+        (hide)="store.hideSource()"
+      />
+    } @else {
+      <app-request-state
+        [status]="store.status() === 'error' ? 'error' : 'loading'"
+        [loadingLabel]="copy.loading"
+        [error]="store.loadError()"
+        [retryEligible]="ready()"
+        (retry)="store.reload()"
+      />
+    }
+
+    <footer hlmDialogFooter class="flex-wrap max-md:grid max-md:grid-cols-2">
+      <button
+        hlmBtn
+        type="button"
+        data-script-close
+        class="max-md:min-h-(--eg-control-touch)"
+        [variant]="'outline'"
+        (click)="dismissed.emit()"
+      >
+        {{ copy.close }}
+      </button>
+      @if (canWrite() && store.script(); as script) {
+        <app-script-actions
+          [script]="script"
+          [approvable]="store.sourceStatus() === 'shown' && store.sourceCurrent()"
+          [pending]="store.pending()"
+          (approve)="store.approve()"
+          (check)="store.checkStability()"
+          (activate)="store.activate()"
+          (retire)="store.retire($event)"
+        />
+      }
+    </footer>
+  </hlm-dialog-content>
+</hlm-dialog>

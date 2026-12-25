@@ -3034,6 +3034,38 @@
 <trans-unit id="runs.list.page-pagination" datatype="html"><source>Run pages</source><target>Các trang lượt chạy</target></trans-unit>
 <trans-unit id="runs.list.page-retry" datatype="html"><source>Retry page</source><target>Tải lại trang</target></trans-unit>
 <trans-unit id="runs.list.page-filtered-count" datatype="html"><source>On this page before filtering by scope: <x id="count" equiv-text="count"/></source><target>Số lượt chạy trên trang này trước khi lọc theo phạm vi: <x id="count" equiv-text="count"/></target></trans-unit>
+      <trans-unit id="scripts.dialog.testability-counts" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ counts().bound }}"/> bound, <x id="INTERPOLATION_1" equiv-text="{{ counts().unbound }}"/> unbound, <x id="INTERPOLATION_2" equiv-text="{{ counts().notApplicable }}"/> not applicable.</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ counts().bound }}"/> đã liên kết, <x id="INTERPOLATION_1" equiv-text="{{ counts().unbound }}"/> chưa liên kết, <x id="INTERPOLATION_2" equiv-text="{{ counts().notApplicable }}"/> không áp dụng.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/detail/script-steps.component.ts</context>
+          <context context-type="linenumber">41,43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.unbound-count" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ row.unbound_count }}"/> unbound steps</source>
+        <target><x id="INTERPOLATION" equiv-text="{{ row.unbound_count }}"/> bước chưa liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/list/script-list.page.html</context>
+          <context context-type="linenumber">129,130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.view" datatype="html">
+        <source>View script for <x id="code" equiv-text="code"/></source>
+        <target>Xem tập lệnh của <x id="code" equiv-text="code"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/list/script-list.page.ts</context>
+          <context context-type="linenumber">269</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.counts" datatype="html">
+        <source>Steps: <x id="INTERPOLATION" equiv-text="{{ counts.bound }}"/> bound, <x id="INTERPOLATION_1" equiv-text="{{ counts.unbound }}"/> unbound, <x id="INTERPOLATION_2" equiv-text="{{ counts.not_applicable }}"/> not applicable, from <x id="INTERPOLATION_3" equiv-text="{{ counts.cases }}"/> measured cases.</source>
+        <target>Số bước: <x id="INTERPOLATION" equiv-text="{{ counts.bound }}"/> đã liên kết, <x id="INTERPOLATION_1" equiv-text="{{ counts.unbound }}"/> chưa liên kết, <x id="INTERPOLATION_2" equiv-text="{{ counts.not_applicable }}"/> không áp dụng, từ <x id="INTERPOLATION_3" equiv-text="{{ counts.cases }}"/> ca kiểm thử được đo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/list/script-testability.component.ts</context>
+          <context context-type="linenumber">67,69</context>
+        </context-group>
+      </trans-unit>
 <trans-unit id="runs.list.ref-invalid" datatype="html"><source>Ref name not applied: use 1 to 255 characters with no control characters.</source><target>Tên tham chiếu không được áp dụng: dùng từ 1 đến 255 ký tự và không có ký tự điều khiển.</target></trans-unit>
 <trans-unit id="runs.list.table-caption" datatype="html"><source>Project runs</source><target>Lượt chạy của dự án</target></trans-unit>
 <trans-unit id="runs.list.column-id" datatype="html"><source>Run id</source><target>Mã lượt chạy</target></trans-unit>
@@ -23430,1086 +23462,6 @@
           <context context-type="linenumber">113</context>
         </context-group>
       </trans-unit>
-<trans-unit id="review.generated-scripts.testability.no-evidence" datatype="html">
-        <source>No evidence yet. Approve a case and register a script with element steps to measure a score.</source>
-        <target>Chưa có bằng chứng. Hãy duyệt một ca và đăng ký kịch bản có bước phần tử để đo điểm.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">9</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.testability.measured-at" datatype="html">
-        <source>Measured at</source>
-        <target>Đo lúc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">13</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.revision.none" datatype="html">
-        <source>Not approved</source>
-        <target>Chưa được duyệt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">16</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.revision.approved" datatype="html">
-        <source>Approved revision</source>
-        <target>Bản sửa đổi đã duyệt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">17</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.title" datatype="html">
-        <source>Generated scripts</source>
-        <target>Kịch bản được tạo</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">2</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.intro" datatype="html">
-        <source>Inspect generated Playwright scripts, their evidence and pull requests.</source>
-        <target>Xem kịch bản Playwright đã tạo, bằng chứng và yêu cầu hợp nhất.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">3</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.as-of" datatype="html">
-        <source>As of</source>
-        <target>Tính đến</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">4</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.inventory" datatype="html">
-        <source>Script inventory</source>
-        <target>Danh sách kịch bản</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">5</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.inventory-help" datatype="html">
-        <source>Select a script to inspect its binding, stability attempts and repository delivery.</source>
-        <target>Chọn kịch bản để xem liên kết, từng lần thử và trạng thái chuyển mã.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">6</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.scope" datatype="html">
-        <source>Illustrative · storefront-web</source>
-        <target>Minh hoạ · storefront-web</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">7</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.find" datatype="html">
-        <source>Find script or case</source>
-        <target>Tìm kịch bản hoặc ca</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">8</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.status-filter" datatype="html">
-        <source>Script status</source>
-        <target>Trạng thái kịch bản</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">9</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.pr-filter" datatype="html">
-        <source>PR state</source>
-        <target>Trạng thái PR</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">10</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.all-statuses" datatype="html">
-        <source>All statuses</source>
-        <target>Mọi trạng thái</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">11</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.all-prs" datatype="html">
-        <source>All pull requests</source>
-        <target>Mọi yêu cầu hợp nhất</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">12</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.reset" datatype="html">
-        <source>Reset</source>
-        <target>Đặt lại</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">13</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.script" datatype="html">
-        <source>Script</source>
-        <target>Kịch bản</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">14</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.manual" datatype="html">
-        <source>Manual case</source>
-        <target>Ca thủ công</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.automated" datatype="html">
-        <source>Automated identity</source>
-        <target>Định danh tự động</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">16</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.status" datatype="html">
-        <source>Status</source>
-        <target>Trạng thái</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">17</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.stability" datatype="html">
-        <source>Stability / build</source>
-        <target>Độ ổn định / bản dựng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">18</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.pr" datatype="html">
-        <source>Pull request</source>
-        <target>Yêu cầu hợp nhất</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.not-linked" datatype="html">
-        <source>Not linked</source>
-        <target>Chưa liên kết</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">20</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.active" datatype="html">
-        <source>Active</source>
-        <target>Đang hoạt động</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">21</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.draft" datatype="html">
-        <source>Draft</source>
-        <target>Bản nháp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">22</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.flaky" datatype="html">
-        <source>Flaky</source>
-        <target>Chập chờn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">23</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.merged" datatype="html">
-        <source>Merged</source>
-        <target>Đã hợp nhất</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">24</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.open" datatype="html">
-        <source>Open</source>
-        <target>Đang mở</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">25</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.closed" datatype="html">
-        <source>Closed</source>
-        <target>Đã đóng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">26</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.not-created" datatype="html">
-        <source>Not created</source>
-        <target>Chưa tạo</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">27</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.previous" datatype="html">
-        <source>Previous</source>
-        <target>Trước</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">28</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.next" datatype="html">
-        <source>Next</source>
-        <target>Sau</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">29</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.count" datatype="html">
-        <source>of</source>
-        <target>trên</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">30</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.cursor" datatype="html">
-        <source>scripts · no further cursor</source>
-        <target>kịch bản · không còn trang tiếp theo</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">31</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.customer" datatype="html">
-        <source>Customer-side generation</source>
-        <target>Tạo phía khách hàng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">32</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.requires" datatype="html">
-        <source>Requires an approved case, environment URL and seed test. Missing seed halts generation.</source>
-        <target>Cần ca đã duyệt, URL môi trường và kiểm thử hạt giống. Nếu thiếu hạt giống, quá trình tạo sẽ dừng.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">33</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.ci" datatype="html">
-        <source>CI evidence</source>
-        <target>Bằng chứng CI</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">34</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.local" datatype="html">
-        <source>Local evidence</source>
-        <target>Bằng chứng cục bộ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">35</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.local-run" datatype="html">
-        <source>run-1843 · evidgate run · Linh’s laptop</source>
-        <target>run-1843 · evidgate run · máy của Linh</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">36</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.repository" datatype="html">
-        <source>Repository delivery</source>
-        <target>Chuyển mã qua kho</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">37</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.pr-only" datatype="html">
-        <source>Pull request only. No hosted execution.</source>
-        <target>Chỉ qua yêu cầu hợp nhất. Không chạy trên máy chủ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">38</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.source" datatype="html">
-        <source>Generated source · read-only</source>
-        <target>Mã nguồn đã tạo · chỉ đọc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">39</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.copy" datatype="html">
-        <source>Copy</source>
-        <target>Sao chép</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">40</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.download" datatype="html">
-        <source>Download</source>
-        <target>Tải xuống</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">41</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.export-hint" datatype="html">
-        <source>Copy and download are unavailable in this review.</source>
-        <target>Không thể sao chép hoặc tải xuống trong bản xem xét này.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">42</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.close" datatype="html">
-        <source>Close</source>
-        <target>Đóng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">43</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.bindings" datatype="html">
-        <source>Bindings by step</source>
-        <target>Liên kết theo bước</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">44</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.lint" datatype="html">
-        <source>Locator-policy lint</source>
-        <target>Kiểm tra chính sách bộ định vị</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">45</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.attempts" datatype="html">
-        <source>Original stability attempts and retries</source>
-        <target>Lần thử độ ổn định gốc và lần chạy lại</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">46</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.approved" datatype="html">
-        <source>Approved manual case</source>
-        <target>Ca thủ công đã duyệt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">47</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.run-evidence" datatype="html">
-        <source>Run / evidence</source>
-        <target>Lượt chạy / bằng chứng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">48</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.annotation" datatype="html">
-        <source>Annotation</source>
-        <target>Chú thích</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">49</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.not-supplied" datatype="html">
-        <source>Not supplied</source>
-        <target>Chưa cung cấp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">50</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.retry" datatype="html">
-        <source>Retry</source>
-        <target>Chạy lại</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">51</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.reload" datatype="html">
-        <source>Reload linked version</source>
-        <target>Tải lại phiên bản liên kết</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">52</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.clear" datatype="html">
-        <source>Clear filters</source>
-        <target>Xoá bộ lọc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">53</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.unavailable" datatype="html">
-        <source>Unavailable</source>
-        <target>Không khả dụng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">54</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.mixed-build" datatype="html">
-        <source>1 green on b-317; 2 green on b-318</source>
-        <target>1 lượt đạt trên b-317; 2 lượt đạt trên b-318</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">55</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.not-one-build" datatype="html">
-        <source>Not 3/3 on one build</source>
-        <target>Không đạt 3/3 trên cùng một bản dựng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">56</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.no-measure" datatype="html">
-        <source>No measurement supplied</source>
-        <target>Chưa cung cấp số đo</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">57</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.no-build" datatype="html">
-        <source>Not run</source>
-        <target>Chưa chạy</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">58</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.policy" datatype="html">
-        <source>Prefer role, label or test id, then text, then CSS. Reject absolute XPath, nth(), force: true, skip/fixme and catch-and-ignore.</source>
-        <target>Ưu tiên vai trò, nhãn hoặc test id, rồi văn bản, cuối cùng là CSS. Từ chối XPath tuyệt đối, nth(), force: true, skip/fixme và bắt lỗi rồi bỏ qua.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">59</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.preview" datatype="html">
-        <source>Illustrative project data. Changes stay in this preview.</source>
-        <target>Dữ liệu dự án minh hoạ. Thay đổi chỉ có hiệu lực trong bản xem trước.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">60</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.locator" datatype="html">
-        <source>Binding</source>
-        <target>Liên kết phần tử</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">61</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.step" datatype="html">
-        <source>Step / action</source>
-        <target>Bước / hành động</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">62</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.rule" datatype="html">
-        <source>Rule</source>
-        <target>Quy tắc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">63</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.result" datatype="html">
-        <source>Result</source>
-        <target>Kết quả</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">64</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.attempt" datatype="html">
-        <source>Attempt</source>
-        <target>Lần thử</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">65</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.build" datatype="html">
-        <source>Build</source>
-        <target>Bản dựng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">66</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.original" datatype="html">
-        <source>Original detail</source>
-        <target>Chi tiết gốc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">67</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.reason" datatype="html">
-        <source>Supplied reason</source>
-        <target>Lý do được cung cấp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">68</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.sign-in" datatype="html">
-        <source>Sign in again</source>
-        <target>Đăng nhập lại</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">69</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.testability" datatype="html">
-        <source>Testability</source>
-        <target>Khả năng kiểm thử</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">70</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.measured" datatype="html">
-        <source>Measured 2026-10-21T09:20:00Z</source>
-        <target>Đo lúc 2026-10-21T09:20:00Z</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">71</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.same-build" datatype="html">
-        <source>3/3 green on one build</source>
-        <target>3/3 đạt trên một bản dựng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">72</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.unbound" datatype="html">
-        <source>Unbound steps</source>
-        <target>Bước chưa liên kết</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">73</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.unbound-detail" datatype="html">
-        <source>gs-0043 · draft</source>
-        <target>gs-0043 · bản nháp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">74</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.retained" datatype="html">
-        <source>Original failure retained</source>
-        <target>Giữ lại lỗi gốc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">75</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.checkout" datatype="html">
-        <source>Confirm order shows the total</source>
-        <target>Xác nhận đơn hàng hiển thị tổng tiền</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">76</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.address" datatype="html">
-        <source>Required delivery address</source>
-        <target>Địa chỉ giao hàng bắt buộc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">77</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.discount" datatype="html">
-        <source>Apply a discount code</source>
-        <target>Áp dụng mã giảm giá</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">78</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.stable" datatype="html">
-        <source>3/3 green · b-318</source>
-        <target>3/3 đạt · b-318</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">79</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.unbound-count" datatype="html">
-        <source>2 unbound steps</source>
-        <target>2 bước chưa liên kết</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">80</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.retry-build" datatype="html">
-        <source>1/3 green on retry · b-318</source>
-        <target>1/3 đạt khi chạy lại · b-318</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">81</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.open-checkout" datatype="html">
-        <source>Open checkout</source>
-        <target>Mở trang thanh toán</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">82</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.place" datatype="html">
-        <source>Place order</source>
-        <target>Đặt hàng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">83</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.confirm" datatype="html">
-        <source>Confirm heading</source>
-        <target>Xác nhận tiêu đề</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">84</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.fill" datatype="html">
-        <source>Fill delivery address</source>
-        <target>Điền địa chỉ giao hàng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">85</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.apply" datatype="html">
-        <source>Apply discount code</source>
-        <target>Áp dụng mã giảm giá</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">86</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.total" datatype="html">
-        <source>Confirm total</source>
-        <target>Xác nhận tổng tiền</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">87</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.bound" datatype="html">
-        <source>Bound</source>
-        <target>Đã liên kết</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">88</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.not-bound" datatype="html">
-        <source>Unbound</source>
-        <target>Chưa liên kết</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">89</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.no-locator" datatype="html">
-        <source>No stable locator supplied.</source>
-        <target>Không có bộ định vị ổn định được cung cấp.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">90</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.no-binding" datatype="html">
-        <source>Locator binding not supplied.</source>
-        <target>Không có liên kết bộ định vị được cung cấp.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">91</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.green" datatype="html">
-        <source>Pass</source>
-        <target>Đạt</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">92</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.ok" datatype="html">
-        <source>No assertion failure recorded.</source>
-        <target>Không ghi nhận lỗi khẳng định.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">93</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.not-eligible" datatype="html">
-        <source>Draft with unbound steps is not eligible for stability attempts.</source>
-        <target>Bản nháp có bước chưa liên kết không đủ điều kiện chạy độ ổn định.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">94</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.retry-ok" datatype="html">
-        <source>No assertion failure on retry.</source>
-        <target>Không có lỗi khẳng định khi chạy lại.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">95</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.stale-subtotal" datatype="html">
-        <source>Expected total; received stale subtotal.</source>
-        <target>Mong đợi tổng; nhận tạm tính cũ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">96</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.missing-attempt" datatype="html">
-        <source>Original attempt detail not supplied.</source>
-        <target>Chưa cung cấp chi tiết lần thử gốc.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">97</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.rejected-lint" datatype="html">
-        <source>Lint rejected</source>
-        <target>Kiểm tra bị từ chối</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">98</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.no-matches" datatype="html">
-        <source>No matching scripts</source>
-        <target>Không có kịch bản phù hợp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">99</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.no-matches-detail" datatype="html">
-        <source>Clear the filters to inspect all three scripts.</source>
-        <target>Xoá bộ lọc để xem cả ba kịch bản.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">100</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.requested-record" datatype="html">
-        <source>Requested record unavailable</source>
-        <target>Bản ghi yêu cầu không khả dụng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">7</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.no-record" datatype="html">
-        <source>No matching record in this preview.</source>
-        <target>Không có bản ghi tương ứng trong bản xem trước.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">8</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-loading" datatype="html">
-        <source>Loading</source>
-        <target>Đang tải</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">13</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-loading-detail" datatype="html">
-        <source>Reading the requested project scope.</source>
-        <target>Đang đọc dữ liệu trong phạm vi dự án.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">14</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-empty" datatype="html">
-        <source>No generated scripts in this project</source>
-        <target>Dự án chưa có kịch bản được tạo</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-empty-detail" datatype="html">
-        <source>Scripts appear only after a customer-side generation with an approved case, environment URL and seed test. No script is fabricated here.</source>
-        <target>Kịch bản chỉ xuất hiện sau khi tạo phía khách hàng với ca đã duyệt, URL môi trường và kiểm thử hạt giống. Không kịch bản nào được tạo ở đây.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">20</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-error" datatype="html">
-        <source>Generated scripts could not be loaded</source>
-        <target>Không thể tải kịch bản được tạo</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">25</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-error-detail" datatype="html">
-        <source>Retry keeps the supplied testability score and filters. No generation, run or PR action is started.</source>
-        <target>Thử lại giữ điểm khả năng kiểm thử và bộ lọc đã cung cấp. Không bắt đầu tạo, chạy hay thao tác PR.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">26</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-403" datatype="html">
-        <source>You do not have access to generated scripts</source>
-        <target>Bạn không có quyền truy cập kịch bản được tạo</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">31</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-403-detail" datatype="html">
-        <source>Case read access is required. Script provenance and step metadata are not disclosed.</source>
-        <target>Cần quyền đọc ca kiểm thử. Nguồn gốc kịch bản và siêu dữ liệu từng bước không được tiết lộ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">32</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-404" datatype="html">
-        <source>Script not found</source>
-        <target>Không tìm thấy kịch bản</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">37</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-404-detail" datatype="html">
-        <source>The script may have moved, or you may not have access. Existence details are not disclosed.</source>
-        <target>Kịch bản có thể đã di chuyển hoặc bạn không có quyền. Không tiết lộ thông tin về sự tồn tại.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">38</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-401" datatype="html">
-        <source>Your session expired</source>
-        <target>Phiên đăng nhập đã hết hạn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">43</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-401-detail" datatype="html">
-        <source>Sign in again. The open drawer, filters and cursor are not submitted automatically.</source>
-        <target>Đăng nhập lại. Ngăn kéo đang mở, bộ lọc và con trỏ không được tự động gửi.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">44</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-429" datatype="html">
-        <source>Too many requests</source>
-        <target>Quá nhiều yêu cầu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">49</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-429-detail" datatype="html">
-        <source>The server asked the client to wait. Nothing is retried automatically and the script table stays unchanged.</source>
-        <target>Máy chủ yêu cầu chờ. Không có yêu cầu nào tự động thử lại và bảng kịch bản không đổi.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">50</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-412" datatype="html">
-        <source>The script changed while you were working</source>
-        <target>Kịch bản đã thay đổi trong khi bạn đang làm việc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">55</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-412-detail" datatype="html">
-        <source>This read page demonstrates a linked edit only: base rv-12, current rv-13, selected drawer content retained. Reload is explicit.</source>
-        <target>Trang đọc này chỉ minh hoạ sửa được liên kết: gốc rv-12, hiện tại rv-13, nội dung ngăn kéo đã chọn được giữ. Tải lại là thao tác rõ ràng.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">56</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-nomatch" datatype="html">
-        <source>No matching scripts</source>
-        <target>Không có kịch bản phù hợp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">61</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-nomatch-detail" datatype="html">
-        <source>Clear the filters to inspect all three scripts.</source>
-        <target>Xoá bộ lọc để xem cả ba kịch bản.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">62</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-mixed" datatype="html">
-        <source>Mixed builds</source>
-        <target>Bản dựng hỗn hợp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">67</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-mixed-detail" datatype="html">
-        <source>One green attempt on b-317, two on b-318. Not 3/3 on one build.</source>
-        <target>Một lượt đạt trên b-317, hai lượt trên b-318. Không phải 3/3 trên cùng bản dựng.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">68</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-reject" datatype="html">
-        <source>Lint rejected</source>
-        <target>Kiểm tra bị từ chối</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">73</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-reject-detail" datatype="html">
-        <source>Step 02: absolute XPath and force: true were rejected. No policy approval is supplied.</source>
-        <target>Bước 02: XPath tuyệt đối và force: true bị từ chối. Chưa có chấp thuận chính sách.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">74</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-nolint" datatype="html">
-        <source>Lint unavailable</source>
-        <target>Không có kết quả kiểm tra</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">79</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-nolint-detail" datatype="html">
-        <source>No result was supplied. Missing lint is not a pass.</source>
-        <target>Không cung cấp kết quả. Thiếu kiểm tra không có nghĩa là đạt.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">80</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-seed" datatype="html">
-        <source>Generation halted · missing seed</source>
-        <target>Dừng tạo · thiếu kiểm thử hạt giống</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">85</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-seed-detail" datatype="html">
-        <source>Approved case and environment URL are present. The seed supplier remains an open contract question.</source>
-        <target>Có ca đã duyệt và URL môi trường. Bên cung cấp kiểm thử hạt giống vẫn chưa được xác định.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">86</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-score" datatype="html">
-        <source>Score unavailable</source>
-        <target>Không có điểm</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">91</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-score-detail" datatype="html">
-        <source>No measurement was supplied; this is not a score of zero.</source>
-        <target>Không có số đo; đây không phải điểm bằng không.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">92</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-closed" datatype="html">
-        <source>Closed PR specimen</source>
-        <target>Mẫu PR đã đóng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">97</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.generated-scripts.state-closed-detail" datatype="html">
-        <source>No PR URL supplied. Repository state does not change a run or the supplied stability.</source>
-        <target>Không cung cấp URL PR. Trạng thái kho không thay đổi lượt chạy hoặc độ ổn định.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.states.ts</context>
-          <context context-type="linenumber">98</context>
-        </context-group>
-      </trans-unit>
 <trans-unit id="review.ui-change-proposal.title" datatype="html">
         <source>UI-change proposal</source>
         <target>Đề xuất do giao diện thay đổi</target>
@@ -25516,6 +24468,1718 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/review/ui-change-proposal.states.ts</context>
           <context context-type="linenumber">110</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.title" datatype="html">
+        <source>Generated scripts</source>
+        <target>Tập lệnh đã sinh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.description" datatype="html">
+        <source>Playwright scripts generated from approved manual test cases. Generation runs on your side.</source>
+        <target>Tập lệnh Playwright được sinh từ các ca kiểm thử thủ công đã phê duyệt. Việc sinh chạy ở phía bạn.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.forbidden" datatype="html">
+        <source>You need the authoring:read permission on this project to see generated scripts.</source>
+        <target>Bạn cần quyền authoring:read trên dự án này để xem các tập lệnh đã sinh.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.table" datatype="html">
+        <source>Generated scripts</source>
+        <target>Tập lệnh đã sinh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.inventory" datatype="html">
+        <source>Script inventory</source>
+        <target>Danh mục tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.inventory-help" datatype="html">
+        <source>Open a script to read its steps and source, approve it and check its stability.</source>
+        <target>Mở một tập lệnh để đọc các bước và mã nguồn, phê duyệt và kiểm tra độ ổn định.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.loading" datatype="html">
+        <source>Loading generated scripts</source>
+        <target>Đang tải tập lệnh đã sinh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.empty-title" datatype="html">
+        <source>No generated scripts in this project</source>
+        <target>Dự án này chưa có tập lệnh nào được sinh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.empty-text" datatype="html">
+        <source>Scripts appear only after a customer-side generation of an approved manual case. Nothing is created here.</source>
+        <target>Tập lệnh chỉ xuất hiện sau khi phía khách hàng sinh từ một ca kiểm thử thủ công đã phê duyệt. Màn hình này không tạo gì.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.no-match-title" datatype="html">
+        <source>No matching scripts</source>
+        <target>Không có tập lệnh phù hợp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.no-match-text" datatype="html">
+        <source>Clear the filters to see every script of the project.</source>
+        <target>Xoá bộ lọc để xem mọi tập lệnh của dự án.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.clear-filters" datatype="html">
+        <source>Clear filters</source>
+        <target>Xoá bộ lọc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.repeated-title" datatype="html">
+        <source>The next page is unavailable</source>
+        <target>Không mở được trang tiếp theo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.repeated-text" datatype="html">
+        <source>The server repeated a page marker, so the list stops here.</source>
+        <target>Máy chủ trả lại dấu trang đã dùng nên danh sách dừng ở đây.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.script" datatype="html">
+        <source>Script</source>
+        <target>Tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.manual-case" datatype="html">
+        <source>Manual case</source>
+        <target>Ca kiểm thử thủ công</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.status" datatype="html">
+        <source>Status</source>
+        <target>Trạng thái</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.revision" datatype="html">
+        <source>Script revision</source>
+        <target>Phiên bản tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.stability" datatype="html">
+        <source>Stability / build</source>
+        <target>Độ ổn định / bản dựng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.actions" datatype="html">
+        <source>Actions</source>
+        <target>Thao tác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.only-this-case" datatype="html">
+        <source>Only this case</source>
+        <target>Chỉ ca này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.list.no-build" datatype="html">
+        <source>No build</source>
+        <target>Chưa có bản dựng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.filters.label" datatype="html">
+        <source>Script filters</source>
+        <target>Bộ lọc tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.filters.state" datatype="html">
+        <source>Script status</source>
+        <target>Trạng thái tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.filters.revision" datatype="html">
+        <source>Script revision</source>
+        <target>Phiên bản tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.filters.all-states" datatype="html">
+        <source>All statuses</source>
+        <target>Mọi trạng thái</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.filters.all-revisions" datatype="html">
+        <source>Any revision</source>
+        <target>Mọi phiên bản</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.filters.one-case" datatype="html">
+        <source>Only one manual case</source>
+        <target>Chỉ một ca kiểm thử thủ công</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.filters.remove-case" datatype="html">
+        <source>Remove the case filter</source>
+        <target>Bỏ bộ lọc ca kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.filters.reset" datatype="html">
+        <source>Reset</source>
+        <target>Đặt lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.title" datatype="html">
+        <source>Testability</source>
+        <target>Khả năng kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.loading" datatype="html">
+        <source>Loading the testability score</source>
+        <target>Đang tải điểm khả năng kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.project-title" datatype="html">
+        <source>Project testability</source>
+        <target>Khả năng kiểm thử của dự án</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.never-measured" datatype="html">
+        <source>Not measured yet.</source>
+        <target>Chưa đo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.no-score" datatype="html">
+        <source>No score yet</source>
+        <target>Chưa có điểm</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.no-evidence" datatype="html">
+        <source>No approved case has a script with a step that names an element, so there is nothing to measure. This is not a score of zero.</source>
+        <target>Chưa có ca kiểm thử đã phê duyệt nào có tập lệnh chứa bước chỉ đến một phần tử, nên không có gì để đo. Đây không phải là điểm 0.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.measured" datatype="html">
+        <source>Measured</source>
+        <target>Đã đo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.unavailable" datatype="html">
+        <source>The score could not be loaded</source>
+        <target>Không tải được điểm</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.testability.reload" datatype="html">
+        <source>Reload score</source>
+        <target>Tải lại điểm</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.title" datatype="html">
+        <source>Customer-side generation</source>
+        <target>Sinh ở phía khách hàng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.intro" datatype="html">
+        <source>Generation, sign-in data and browser runs stay on your machine or CI. It needs an approved manual case, an environment, a project API token in EVIDGATE_API_TOKEN, and the project id below as --project or EVIDGATE_PROJECT.</source>
+        <target>Việc sinh, dữ liệu đăng nhập và chạy trình duyệt nằm trên máy hoặc CI của bạn. Cần một ca kiểm thử thủ công đã phê duyệt, một môi trường, mã truy cập API của dự án trong EVIDGATE_API_TOKEN, và mã dự án bên dưới qua --project hoặc EVIDGATE_PROJECT.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.generate" datatype="html">
+        <source>Generate a script</source>
+        <target>Sinh tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.pull" datatype="html">
+        <source>Pull approved revisions</source>
+        <target>Kéo các phiên bản đã phê duyệt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.verify" datatype="html">
+        <source>Check the pulled files</source>
+        <target>Kiểm tra các tệp đã kéo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.seed" datatype="html">
+        <source>Missing seed: --seed is optional. It is a local module that prepares the page, for example signs in, before the first visit, and it stays with you. Without it, pages behind sign-in may stay unexplored and their steps unbound; a seed that cannot be read stops generation.</source>
+        <target>Thiếu seed: --seed là tuỳ chọn. Đó là một mô-đun cục bộ chuẩn bị trang, ví dụ đăng nhập, trước lượt truy cập đầu tiên, và nó ở lại phía bạn. Không có nó, các trang sau đăng nhập có thể không được khám phá và bước của chúng chưa liên kết; seed không đọc được sẽ làm dừng việc sinh.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.evidence" datatype="html">
+        <source>Only runs sent from CI count toward stability; local runs are recorded but not counted.</source>
+        <target>Chỉ các lượt chạy gửi từ CI được tính vào độ ổn định; lượt chạy cục bộ được ghi lại nhưng không tính.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.delivery" datatype="html">
+        <source>Delivery: your repository receives approved scripts through the pull command. Evidgate runs nothing.</source>
+        <target>Bàn giao: kho mã của bạn nhận các tập lệnh đã phê duyệt qua lệnh kéo. Evidgate không chạy gì cả.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.catalog" datatype="html">
+        <source>Open test catalog</source>
+        <target>Mở danh mục kiểm thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.generation.project-id" datatype="html">
+        <source>Project id</source>
+        <target>Mã dự án</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.title" datatype="html">
+        <source>Generated script</source>
+        <target>Tập lệnh đã sinh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.close" datatype="html">
+        <source>Close</source>
+        <target>Đóng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.loading" datatype="html">
+        <source>Loading the script</source>
+        <target>Đang tải tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.forbidden" datatype="html">
+        <source>You need the authoring:read permission on this project to see this script.</source>
+        <target>Bạn cần quyền authoring:read trên dự án này để xem tập lệnh này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.reload" datatype="html">
+        <source>Reload script</source>
+        <target>Tải lại tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.stale-read-title" datatype="html">
+        <source>The script could not be re-read</source>
+        <target>Không đọc lại được tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.stale-read-text" datatype="html">
+        <source>What you see is the earlier read.</source>
+        <target>Nội dung đang thấy là của lần đọc trước.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.manual-case" datatype="html">
+        <source>Manual case</source>
+        <target>Ca kiểm thử thủ công</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.automated-case" datatype="html">
+        <source>Automated test case</source>
+        <target>Ca kiểm thử tự động</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.not-linked" datatype="html">
+        <source>Not linked</source>
+        <target>Chưa liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.environment" datatype="html">
+        <source>Environment</source>
+        <target>Môi trường</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.status" datatype="html">
+        <source>Status</source>
+        <target>Trạng thái</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.lint" datatype="html">
+        <source>Locator lint</source>
+        <target>Lint bộ định vị</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.created" datatype="html">
+        <source>Created</source>
+        <target>Đã tạo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.activated" datatype="html">
+        <source>Activated</source>
+        <target>Đã kích hoạt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.retired" datatype="html">
+        <source>Retired</source>
+        <target>Đã ngừng dùng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.retire-reason" datatype="html">
+        <source>Reason</source>
+        <target>Lý do</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.script-id" datatype="html">
+        <source>Script id</source>
+        <target>Mã tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.revision-heading" datatype="html">
+        <source>Script revision</source>
+        <target>Phiên bản tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.revision-retired" datatype="html">
+        <source>The script was retired without an approved revision, so there is nothing to pull.</source>
+        <target>Tập lệnh đã bị ngừng dùng khi chưa có phiên bản được phê duyệt, nên không có gì để kéo.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.revision-none" datatype="html">
+        <source>No approved revision yet. Read the stored source, then approve it as the authoring review. Only approved revisions can be pulled.</source>
+        <target>Chưa có phiên bản được phê duyệt. Đọc mã nguồn đã lưu rồi phê duyệt để làm bước duyệt biên soạn. Chỉ phiên bản đã phê duyệt mới kéo về được.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.revision-approved" datatype="html">
+        <source>An approved revision exists. Your CI fetches it with the pull command and checks the files before running them.</source>
+        <target>Đã có phiên bản được phê duyệt. CI của bạn lấy về bằng lệnh kéo và kiểm tra tệp trước khi chạy.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.approved-at" datatype="html">
+        <source>Approved</source>
+        <target>Phê duyệt lúc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.revision-hash" datatype="html">
+        <source>Approved content hash</source>
+        <target>Mã băm nội dung đã phê duyệt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.stability-heading" datatype="html">
+        <source>Stability</source>
+        <target>Độ ổn định</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.attempts" datatype="html">
+        <source>Stability attempts and retries</source>
+        <target>Các lượt chạy ổn định và chạy lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.no-attempts" datatype="html">
+        <source>No run reported this script yet.</source>
+        <target>Chưa có lượt chạy nào báo cáo tập lệnh này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">96</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.attempt" datatype="html">
+        <source>Attempt</source>
+        <target>Lần thử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.build" datatype="html">
+        <source>Build</source>
+        <target>Bản dựng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">98</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.result" datatype="html">
+        <source>Result</source>
+        <target>Kết quả</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.detail" datatype="html">
+        <source>Reason</source>
+        <target>Lý do</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.origin" datatype="html">
+        <source>Origin (declared)</source>
+        <target>Nguồn (tự khai báo)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.finished" datatype="html">
+        <source>Finished</source>
+        <target>Kết thúc lúc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">102</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.run" datatype="html">
+        <source>Run</source>
+        <target>Lượt chạy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.testability" datatype="html">
+        <source>Testability of this script</source>
+        <target>Khả năng kiểm thử của tập lệnh này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.steps-heading" datatype="html">
+        <source>Bindings by step</source>
+        <target>Liên kết theo từng bước</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.steps-help" datatype="html">
+        <source>Step text is not stored with the script; open the manual case to read it.</source>
+        <target>Nội dung bước không được lưu cùng tập lệnh; mở ca kiểm thử thủ công để đọc.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.step" datatype="html">
+        <source>Step</source>
+        <target>Bước</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.binding" datatype="html">
+        <source>Binding</source>
+        <target>Liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">108</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.reason" datatype="html">
+        <source>Reason</source>
+        <target>Lý do</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.locator" datatype="html">
+        <source>Locator</source>
+        <target>Bộ định vị</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">110</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.locator-name" datatype="html">
+        <source>named</source>
+        <target>tên</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.pre-check" datatype="html">
+        <source>Pre-action check</source>
+        <target>Kiểm tra trước thao tác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">112</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.exists" datatype="html">
+        <source>Exists</source>
+        <target>Tồn tại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.unique" datatype="html">
+        <source>Unique</source>
+        <target>Duy nhất</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.visible" datatype="html">
+        <source>Visible</source>
+        <target>Hiển thị</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">115</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.enabled" datatype="html">
+        <source>Enabled</source>
+        <target>Bật</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">116</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.check-yes" datatype="html">
+        <source>yes</source>
+        <target>có</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">117</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.check-no" datatype="html">
+        <source>no</source>
+        <target>không</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">118</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.none" datatype="html">
+        <source>None</source>
+        <target>Không có</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">119</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.lint-heading" datatype="html">
+        <source>Locator-policy lint</source>
+        <target>Lint theo chính sách bộ định vị</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">120</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.lint-policy" datatype="html">
+        <source>Prefer role, label or test id, then text, then CSS. Absolute XPath, nth(), force: true, skip/fixme and catch-and-ignore are rejected. Per-step findings are not provided; only the script result is.</source>
+        <target>Ưu tiên vai trò, nhãn hoặc test id, rồi đến văn bản, rồi CSS. XPath tuyệt đối, nth(), force: true, skip/fixme và bắt lỗi rồi bỏ qua đều bị từ chối. Không có kết quả theo từng bước; chỉ có kết quả của cả tập lệnh.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">121</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.lint-missing" datatype="html">
+        <source>No result was supplied. Missing lint is not a pass.</source>
+        <target>Không có kết quả nào được cung cấp. Thiếu lint không có nghĩa là đạt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">122</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.source-heading" datatype="html">
+        <source>Source</source>
+        <target>Mã nguồn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">123</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.source-help" datatype="html">
+        <source>Generated text, shown as text only. It is loaded when you ask for it.</source>
+        <target>Văn bản đã sinh, chỉ hiển thị dưới dạng văn bản. Chỉ tải khi bạn yêu cầu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">124</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.show-source" datatype="html">
+        <source>Show source</source>
+        <target>Hiện mã nguồn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">125</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.hide-source" datatype="html">
+        <source>Hide source</source>
+        <target>Ẩn mã nguồn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">126</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.source-loading" datatype="html">
+        <source>Loading the source</source>
+        <target>Đang tải mã nguồn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.source-failed" datatype="html">
+        <source>The source could not be loaded</source>
+        <target>Không tải được mã nguồn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.source-retry" datatype="html">
+        <source>Try again</source>
+        <target>Thử lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">129</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.source-stale" datatype="html">
+        <source>The script changed after this text was read. Reload the script before approving.</source>
+        <target>Tập lệnh đã thay đổi sau khi văn bản này được đọc. Tải lại tập lệnh trước khi phê duyệt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.source-hash" datatype="html">
+        <source>Source hash</source>
+        <target>Mã băm mã nguồn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">131</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.action.need-source" datatype="html">
+        <source>Show the source and read it to approve it.</source>
+        <target>Hiện và đọc mã nguồn để phê duyệt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.action.pending" datatype="html">
+        <source>Sending the request…</source>
+        <target>Đang gửi yêu cầu…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">136</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.action.cancel" datatype="html">
+        <source>Cancel</source>
+        <target>Huỷ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">137</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.approve-title" datatype="html">
+        <source>Approve this script revision?</source>
+        <target>Phê duyệt phiên bản tập lệnh này?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">138</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.approve-text" datatype="html">
+        <source>You approve the stored text you just read. It is not proven to be what the command-line tool printed.</source>
+        <target>Bạn phê duyệt đoạn văn bản đã lưu mà bạn vừa đọc. Không có gì chứng minh đó là văn bản công cụ dòng lệnh đã in ra.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.approve-no-lint" datatype="html">
+        <source>The server did not lint it: lint is unavailable.</source>
+        <target>Máy chủ không chạy lint cho tập lệnh này: không có kết quả lint.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.approve-submit" datatype="html">
+        <source>Approve revision</source>
+        <target>Phê duyệt phiên bản</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.unbound" datatype="html">
+        <source>Unbound steps</source>
+        <target>Bước chưa liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">142</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.retire-title" datatype="html">
+        <source>Retire this script?</source>
+        <target>Ngừng dùng tập lệnh này?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">143</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.retire-text" datatype="html">
+        <source>A retired script no longer counts runs and cannot be approved or activated again.</source>
+        <target>Tập lệnh đã ngừng dùng không còn được tính lượt chạy và không thể phê duyệt hay kích hoạt lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">144</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.retire-reason" datatype="html">
+        <source>Why is it retired?</source>
+        <target>Vì sao ngừng dùng?</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">145</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.retire-choose" datatype="html">
+        <source>Choose a reason</source>
+        <target>Chọn lý do</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">146</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.confirm.retire-submit" datatype="html">
+        <source>Retire script</source>
+        <target>Ngừng dùng tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">147</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.approved" datatype="html">
+        <source>Revision approved</source>
+        <target>Đã phê duyệt phiên bản</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.approved-text" datatype="html">
+        <source>Pull it into your repository with the command in Script revision.</source>
+        <target>Kéo về kho mã của bạn bằng lệnh trong mục Phiên bản tập lệnh.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">152</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.checked" datatype="html">
+        <source>Stability checked</source>
+        <target>Đã kiểm tra độ ổn định</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">153</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.state-changed" datatype="html">
+        <source>The script status changed.</source>
+        <target>Trạng thái tập lệnh đã thay đổi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">154</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.state-kept" datatype="html">
+        <source>The script status did not change.</source>
+        <target>Trạng thái tập lệnh không thay đổi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">155</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.activated" datatype="html">
+        <source>Script activated</source>
+        <target>Đã kích hoạt tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">156</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.already-active" datatype="html">
+        <source>The script was already active.</source>
+        <target>Tập lệnh đã ở trạng thái hoạt động từ trước.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">157</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.retired" datatype="html">
+        <source>Script retired</source>
+        <target>Đã ngừng dùng tập lệnh</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.already-retired" datatype="html">
+        <source>The script was already retired.</source>
+        <target>Tập lệnh đã ngừng dùng từ trước.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.stale-title" datatype="html">
+        <source>The script changed while you were working</source>
+        <target>Tập lệnh đã thay đổi trong lúc bạn thao tác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">160</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.stale-text" datatype="html">
+        <source>Nothing was written. Reload to read the current version; the source closes and must be opened again.</source>
+        <target>Chưa ghi gì. Tải lại để đọc phiên bản hiện tại; mã nguồn sẽ đóng lại và bạn cần mở lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">161</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.unknown-title" datatype="html">
+        <source>We do not know whether the request took effect</source>
+        <target>Không biết yêu cầu đã có hiệu lực hay chưa</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">162</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.unknown-text" datatype="html">
+        <source>No answer came back. Nothing is sent again by itself. Reload to read what the server holds.</source>
+        <target>Không nhận được phản hồi. Không có gì tự động được gửi lại. Tải lại để đọc dữ liệu máy chủ đang giữ.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">163</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.refused" datatype="html">
+        <source>Refused</source>
+        <target>Bị từ chối</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">164</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.forbidden" datatype="html">
+        <source>You need the script:generate permission on this project.</source>
+        <target>Bạn cần quyền script:generate trên dự án này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">165</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.signed-out" datatype="html">
+        <source>Your session expired. Sign in again.</source>
+        <target>Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">166</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.not-found" datatype="html">
+        <source>The script was not found. It may have been removed, or you may not have access.</source>
+        <target>Không tìm thấy tập lệnh. Có thể nó đã bị xoá hoặc bạn không có quyền truy cập.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">167</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.rate-limited" datatype="html">
+        <source>Too many requests. Wait, then try again.</source>
+        <target>Quá nhiều yêu cầu. Chờ một lúc rồi thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">168</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.unavailable" datatype="html">
+        <source>The server is busy. Try again later.</source>
+        <target>Máy chủ đang bận. Thử lại sau.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">169</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.idempotency" datatype="html">
+        <source>This attempt clashed with an earlier request. Reload, then try again.</source>
+        <target>Lần gửi này xung đột với một yêu cầu trước. Tải lại rồi thử lại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">170</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.request-id" datatype="html">
+        <source>Request ID</source>
+        <target>Mã yêu cầu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">171</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.state.draft" datatype="html">
+        <source>Draft</source>
+        <target>Bản nháp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.state.active" datatype="html">
+        <source>Active</source>
+        <target>Đang hoạt động</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.state.flaky" datatype="html">
+        <source>Flaky</source>
+        <target>Chập chờn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.state.retired" datatype="html">
+        <source>Retired</source>
+        <target>Đã ngừng dùng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.revision.none" datatype="html">
+        <source>Not approved</source>
+        <target>Chưa phê duyệt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.revision.approved" datatype="html">
+        <source>Approved revision</source>
+        <target>Phiên bản đã phê duyệt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.lint.passed" datatype="html">
+        <source>Lint passed</source>
+        <target>Lint đạt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.lint.failed" datatype="html">
+        <source>Lint rejected</source>
+        <target>Lint từ chối</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.lint.unavailable" datatype="html">
+        <source>Lint unavailable</source>
+        <target>Không có lint</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.signal.stable" datatype="html">
+        <source>Stable</source>
+        <target>Ổn định</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.signal.unstable" datatype="html">
+        <source>Unstable</source>
+        <target>Không ổn định</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.signal.insufficient" datatype="html">
+        <source>Not enough runs</source>
+        <target>Chưa đủ lượt chạy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.signal.no-evidence" datatype="html">
+        <source>No evidence</source>
+        <target>Chưa có bằng chứng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.signal-help.stable" datatype="html">
+        <source>The last three counted runs on the newest build were green on the first attempt. A flaky script can read this until three green runs finished after its failure.</source>
+        <target>Ba lượt chạy được tính gần nhất trên bản dựng mới nhất đều đạt ngay lần thử đầu. Tập lệnh chập chờn vẫn có thể hiện mức này cho đến khi có ba lượt đạt kết thúc sau lần lỗi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.signal-help.unstable" datatype="html">
+        <source>A counted run on the newest build needed a retry or failed.</source>
+        <target>Một lượt chạy được tính trên bản dựng mới nhất phải chạy lại hoặc thất bại.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.signal-help.insufficient" datatype="html">
+        <source>Fewer than three runs are counted on the newest build.</source>
+        <target>Bản dựng mới nhất có ít hơn ba lượt chạy được tính.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.signal-help.no-evidence" datatype="html">
+        <source>No run is counted for this script yet.</source>
+        <target>Chưa có lượt chạy nào được tính cho tập lệnh này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.binding.bound" datatype="html">
+        <source>Bound</source>
+        <target>Đã liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.binding.unbound" datatype="html">
+        <source>Unbound</source>
+        <target>Chưa liên kết</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.binding.not-applicable" datatype="html">
+        <source>Not applicable</source>
+        <target>Không áp dụng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.navigation-only" datatype="html">
+        <source>The step only navigates</source>
+        <target>Bước chỉ điều hướng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.data-setup" datatype="html">
+        <source>The step only sets up data</source>
+        <target>Bước chỉ chuẩn bị dữ liệu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.assertion-on-absence" datatype="html">
+        <source>The step checks that something is absent</source>
+        <target>Bước kiểm tra một thứ không xuất hiện</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.ambiguous-match" datatype="html">
+        <source>Several elements matched</source>
+        <target>Có nhiều phần tử khớp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.no-candidate" datatype="html">
+        <source>No element matched</source>
+        <target>Không phần tử nào khớp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.element-not-reached" datatype="html">
+        <source>The element was never reached</source>
+        <target>Chưa bao giờ đến được phần tử</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.origin-refused" datatype="html">
+        <source>The page was outside the allowed origins</source>
+        <target>Trang nằm ngoài các origin được phép</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.model-unmapped" datatype="html">
+        <source>The model mapped no element to this step</source>
+        <target>Mô hình không gán phần tử nào cho bước này</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.pre-check-failed" datatype="html">
+        <source>The check before the action failed</source>
+        <target>Kiểm tra trước thao tác thất bại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-reason.capture-unavailable" datatype="html">
+        <source>The page could not be captured</source>
+        <target>Không chụp được trang</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-source.rules" datatype="html">
+        <source>Locator rules</source>
+        <target>Quy tắc bộ định vị</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.step-source.none" datatype="html">
+        <source>No locator source</source>
+        <target>Không có nguồn bộ định vị</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.locator.role" datatype="html">
+        <source>Role</source>
+        <target>Vai trò</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.locator.label" datatype="html">
+        <source>Label</source>
+        <target>Nhãn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.locator.testid" datatype="html">
+        <source>Test id</source>
+        <target>Test id</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.locator.text" datatype="html">
+        <source>Text</source>
+        <target>Văn bản</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.locator.css" datatype="html">
+        <source>CSS</source>
+        <target>CSS</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.green" datatype="html">
+        <source>Green</source>
+        <target>Đạt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.retry-green" datatype="html">
+        <source>Green after retry</source>
+        <target>Đạt sau khi chạy lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">102</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.red" datatype="html">
+        <source>Red</source>
+        <target>Thất bại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.outcome.excluded" datatype="html">
+        <source>Not counted</source>
+        <target>Không tính</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.excluded.script-retired" datatype="html">
+        <source>The script was retired</source>
+        <target>Tập lệnh đã ngừng dùng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.excluded.origin-not-ci" datatype="html">
+        <source>The run did not come from CI</source>
+        <target>Lượt chạy không đến từ CI</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">110</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.excluded.fork-run" datatype="html">
+        <source>The run came from a fork</source>
+        <target>Lượt chạy đến từ bản fork</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">111</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.excluded.hash-mismatch" datatype="html">
+        <source>The run used different script text</source>
+        <target>Lượt chạy dùng nội dung tập lệnh khác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">112</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.excluded.no-linked-case" datatype="html">
+        <source>No test case is linked</source>
+        <target>Chưa liên kết ca kiểm thử nào</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.excluded.case-not-run" datatype="html">
+        <source>The linked case did not run</source>
+        <target>Ca kiểm thử liên kết không chạy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.excluded.build-incomplete" datatype="html">
+        <source>The build identity is incomplete</source>
+        <target>Định danh bản dựng chưa đầy đủ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">115</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.excluded.before-approval" datatype="html">
+        <source>The run finished before approval</source>
+        <target>Lượt chạy kết thúc trước khi phê duyệt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">116</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.origin.ci" datatype="html">
+        <source>CI</source>
+        <target>CI</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">120</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.origin.local" datatype="html">
+        <source>Local</source>
+        <target>Cục bộ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">121</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.origin.unknown" datatype="html">
+        <source>Unknown</source>
+        <target>Không rõ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">122</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.retire-reason.superseded" datatype="html">
+        <source>Superseded</source>
+        <target>Đã bị thay thế bởi phiên bản khác</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">126</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.retire-reason.obsolete-case" datatype="html">
+        <source>The manual case is obsolete</source>
+        <target>Ca kiểm thử thủ công đã lỗi thời</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.retire-reason.replaced" datatype="html">
+        <source>Replaced by a new generation</source>
+        <target>Được thay bằng lần sinh mới</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">128</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.retire-reason.withdrawn" datatype="html">
+        <source>Withdrawn</source>
+        <target>Đã rút lại</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">129</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.action.approve" datatype="html">
+        <source>Approve</source>
+        <target>Phê duyệt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">133</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.action.check" datatype="html">
+        <source>Check stability</source>
+        <target>Kiểm tra độ ổn định</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">134</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.action.activate" datatype="html">
+        <source>Activate</source>
+        <target>Kích hoạt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.action.retire" datatype="html">
+        <source>Retire</source>
+        <target>Ngừng dùng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">136</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.refusal.script-retired" datatype="html">
+        <source>The script is retired.</source>
+        <target>Tập lệnh đã ngừng dùng.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.refusal.unbound-steps" datatype="html">
+        <source>A step has no locator.</source>
+        <target>Có bước chưa có bộ định vị.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.refusal.lint-failed" datatype="html">
+        <source>The locator lint rejected the script.</source>
+        <target>Lint bộ định vị đã từ chối tập lệnh.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">142</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.refusal.case-not-approved" datatype="html">
+        <source>The manual case version is not approved.</source>
+        <target>Phiên bản ca kiểm thử thủ công chưa được phê duyệt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">145</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.refusal.approval-missing" datatype="html">
+        <source>There is no approved revision.</source>
+        <target>Chưa có phiên bản được phê duyệt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">149</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.refusal.no-counted-runs" datatype="html">
+        <source>No run is counted yet.</source>
+        <target>Chưa có lượt chạy nào được tính.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.refusal.green-runs-missing" datatype="html">
+        <source>Not enough green first-attempt runs on one build.</source>
+        <target>Chưa đủ số lượt đạt ngay lần đầu trên một bản dựng.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">154</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.refusal.hash-mismatch" datatype="html">
+        <source>The stored source is no longer the text you read.</source>
+        <target>Mã nguồn đã lưu không còn là văn bản bạn đã đọc.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">158</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.refusal.counts" datatype="html">
+        <source><x id="sentence" equiv-text="sentence"/> Needed: <x id="limit" equiv-text="detail.limit"/>, found: <x id="actual" equiv-text="detail.actual"/>.</source>
+        <target><x id="sentence" equiv-text="sentence"/> Cần: <x id="limit" equiv-text="detail.limit"/>, hiện có: <x id="actual" equiv-text="detail.actual"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">169</context>
         </context-group>
       </trans-unit>
 <trans-unit id="review.agent-pools.yes" datatype="html">
@@ -27662,46 +28326,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/studio/gallery/studio-gallery.copy.ts</context>
           <context context-type="linenumber">27</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.generated-scripts.actions" datatype="html">
-        <source>Actions</source>
-        <target>Thao tác</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.generated-scripts.details" datatype="html">
-        <source>Script details</source>
-        <target>Chi tiết kịch bản</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">17</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.generated-scripts.showing" datatype="html">
-        <source>Showing</source>
-        <target>Đang hiển thị</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">18</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.generated-scripts.sorted-by" datatype="html">
-        <source>Sorted by</source>
-        <target>Sắp xếp theo</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.generated-scripts.view" datatype="html">
-        <source>View</source>
-        <target>Xem</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/scripts/review/generated-scripts.copy.ts</context>
-          <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.mapping.actions" datatype="html">
