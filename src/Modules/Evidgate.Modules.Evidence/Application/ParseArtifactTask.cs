@@ -197,7 +197,7 @@ internal sealed partial class ParseArtifactTaskHandler(
             // A report media type with no arm (text/html above all: the server never parses HTML).
             // The in-process path has no parse for these bytes either, so a completion is the whole work.
             LogNothingToParse(logger, artifact.Id, artifact.Kind, artifact.MediaType);
-            await EnqueueNewRevisionAsync(artifact, cancellationToken).ConfigureAwait(false);
+            await EnqueueNewRevisionAsync(artifact, rejected: false, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -263,7 +263,7 @@ internal sealed partial class ParseArtifactTaskHandler(
                 return;
             }
 
-            await EnqueueNewRevisionAsync(artifact, cancellationToken).ConfigureAwait(false);
+            await EnqueueNewRevisionAsync(artifact, rejected: false, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -341,7 +341,7 @@ internal sealed partial class ParseArtifactTaskHandler(
                 "the parse verdict could not be written because the artifact changed while it was parsed, so the task is retried");
         }
 
-        await EnqueueNewRevisionAsync(artifact, cancellationToken).ConfigureAwait(false);
+        await EnqueueNewRevisionAsync(artifact, rejected: true, cancellationToken).ConfigureAwait(false);
 
         // Only the attempt whose rejection committed counts it: a stored verdict and a row that left the
         // parseable set both returned above, and their writer owns the one sample for this artifact. The measurement
@@ -351,7 +351,8 @@ internal sealed partial class ParseArtifactTaskHandler(
 
     // A run may already hold a revision that lists this report, or that names it unread because the deadline came first.
     // The late trigger appends a new one and leaves the old one as it was; a run without a verdict ignores the mark.
-    private async Task EnqueueNewRevisionAsync(Artifact artifact, CancellationToken cancellationToken)
+    // A rejection has its own key: a redelivery that rejects what an earlier one passed must still be heard.
+    private async Task EnqueueNewRevisionAsync(Artifact artifact, bool rejected, CancellationToken cancellationToken)
     {
         if (artifact.RunId is not { } runId)
         {
@@ -366,7 +367,9 @@ internal sealed partial class ParseArtifactTaskHandler(
             RunReconcileContract.LatePayloadJson(runId, producerId),
             RunReconcileContract.AggregateType,
             runId,
-            RunReconcileContract.LateBatchIdempotencyKey(runId, producerId, artifact.Id),
+            rejected
+                ? RunReconcileContract.LateIdempotencyKey(runId, producerId, lastSequence: 0)
+                : RunReconcileContract.LateBatchIdempotencyKey(runId, producerId, artifact.Id),
             cancellationToken).ConfigureAwait(false);
     }
 

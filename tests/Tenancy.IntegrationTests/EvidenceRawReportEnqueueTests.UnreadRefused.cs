@@ -87,6 +87,20 @@ public sealed partial class EvidenceRawReportEnqueueTests
         (await ReconcileTriggersAsync(world)).ShouldBe(triggers);
     }
 
+    [Fact]
+    public async Task ReportCheck_RedeliveredAndNowRejecting_StillAsksForARevision()
+    {
+        await using var world = await StartAsync(outOfProcess: true);
+        var runId = await SeedRunAsync(world, ProducerKind);
+        var artifactId = await UploadReportAsync(world, runId, MappableUploadBody);
+        await RunArtifactParseAsync(world, artifactId);
+        var triggers = await ReconcileTriggersAsync(world);
+
+        await RejectArtifactAsync(world, artifactId);
+
+        (await ReconcileTriggersAsync(world)).ShouldBe(triggers + 1);
+    }
+
     private Task RefuseAsync(World world, Guid artifactId, string code) =>
         _fixture.ExecuteAsync(world.Database,
             $"update public.artifact set state = 'rejected', failure_code = '{code}' where id = '{artifactId:D}'");

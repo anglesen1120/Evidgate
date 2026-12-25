@@ -26,7 +26,8 @@ public sealed class OutboxWriter : IOutboxWriter
           (@Id, @OrgId, @AggregateType, @AggregateId, @TaskType, @Payload::jsonb, @IdempotencyKey)
         """;
 
-    private const string InsertIfAbsentSql = InsertSql + "\non conflict (org_id, idempotency_key) do nothing";
+    // No conflict target: naming one needs SELECT on its columns, and the app role may only insert here.
+    private const string InsertIfAbsentSql = InsertSql + "\non conflict do nothing";
 
     /// <summary>Matches 0006's length/size checks; a producer bug is failed here, named, rather than by a bare 23514.</summary>
     private const int MaxTypeLength = 128;
