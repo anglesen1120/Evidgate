@@ -333,7 +333,7 @@ Epic 09.8 total: 6.0
 | 09.10.1-T6 | Failures and investigation: failure inbox, failure detail and triage, investigation history, artifact viewer (mockups 08, 09, 10, 11) | L | V1 | G3 | 09.10.1-T3, 09.4.1-T1, 09.4.1-T5 |
 | 09.10.1-T7 | Healing review: queue, shadow detail, approval, knowledge and revocation, availability (mockups 12-16) | L | V1 | G3 | 09.10.1-T3, 09.5.1-T1, 09.5.2-T3 |
 | 09.10.1-T8 | Test Studio: template gallery, draft editor, review and merge, suite composition (mockups 17-20) | M | V2 | G4 | 09.10.1-T3, 09.6.1-T1 |
-| 09.10.1-T9 | Authoring: feature tree, case editor, pending changes, generation, AI settings, import and export, generated scripts, UI-change proposal (mockups 40-47) | XL | V2 | G1 | 09.10.1-T3, 13.4.1-T1 |
+| 09.10.1-T9 | Authoring: feature tree, case editor, pending changes, generation, AI settings, import and export (mockups 40-45; the generated-scripts screen, mockup 46, is restyled by 13.5.1-T7 and the UI-change proposal screen, mockup 47, by 13.8.1-T3, because neither screen exists yet) | XL | V2 | G1 | 09.10.1-T3, 13.4.1-T1 |
 | 09.10.1-T10 | Onboarding and catalog: onboarding wizard, CI results step, test catalog, mapping resolution (mockups 23-26) | L | V1 | G2 | 09.10.1-T3, 09.2.1-T1, 09.2.1-T6 |
 | 09.10.1-T11 | Settings core: settings shell, members and roles, secret references, release policy, usage and credits, audit log, security events (mockups 27-33) | L | V1 | G2 | 09.10.1-T3, 09.7.1-T1 |
 | 09.10.1-T12 | Settings extended: agent pools, webhooks, support access, API tokens, deploy targets (mockups 34-38) | M | V2 | G4 | 09.10.1-T11, 09.7.1-T7, 09.7.2-T1 |
