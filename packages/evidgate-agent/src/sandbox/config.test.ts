@@ -54,7 +54,7 @@ function egressWith(entries: string[]): string {
 }
 
 describe('parseSandbox', () => {
-  it('accepts_sandboxAndEngines_defaultsTheRest', () => {
+  it('parseSandbox_SandboxAndEngines_AcceptsDefaultsTheRest', () => {
     const config = parse(full);
     const sandboxConfig = config.sandbox;
 
@@ -79,7 +79,7 @@ describe('parseSandbox', () => {
     expect(Object.isFrozen(sandboxConfig?.limits)).toBe(true);
   });
 
-  it('accepts_podmanAndPinnedProxyImage', () => {
+  it('parseSandbox_PodmanAndPinnedProxyImage_Accepts', () => {
     const sections = [
       'sandbox:',
       '  runtime: podman',
@@ -94,7 +94,7 @@ describe('parseSandbox', () => {
     expect(sandboxConfig?.proxyImage).toBe(`registry.local:5000/team/squid@sha256:${digest}`);
   });
 
-  it('refuses_sandboxDependentsWithoutSandbox', () => {
+  it('parseSandbox_SandboxDependentsWithoutSandbox_Refuses', () => {
     for (const [name, body] of [
       ['engines', 'engines:\n  playwright:\n    image: mcr.microsoft.com/playwright'],
       ['repositories', 'repositories: []'],
@@ -107,12 +107,12 @@ describe('parseSandbox', () => {
     }
   });
 
-  it('refuses_missingOrNonMappingSandbox', () => {
+  it('parseSandbox_MissingOrNonMappingSandbox_Refuses', () => {
     expect(errorOf('sandbox:').message).toContain('sandbox must be a mapping');
     expect(errorOf('sandbox: 3').message).toContain('sandbox must be a mapping');
   });
 
-  it('refuses_missingOrUnknownSandboxKeys', () => {
+  it('parseSandbox_MissingOrUnknownSandboxKeys_Refuses', () => {
     const unknown = errorOf(sandboxWith('  extra: 1'));
     expect(unknown.message).toContain('sandbox has an unknown key');
 
@@ -123,13 +123,13 @@ describe('parseSandbox', () => {
     expect(missingRoot.message).toContain('workspace_root must be a non-empty string');
   });
 
-  it('refuses_runtimeOtherThanDockerOrPodman', () => {
+  it('parseSandbox_RuntimeOtherThanDockerOrPodman_Refuses', () => {
     const sections = [sandbox.replace('docker', 'containerd'), engines].join('\n');
 
     expect(errorOf(sections).message).toContain('sandbox.runtime must be docker or podman');
   });
 
-  it('refuses_unsafeWorkspaceRoot', () => {
+  it('parseSandbox_UnsafeWorkspaceRoot_Refuses', () => {
     for (const bad of ['relative/path', '/', '//', '/var/lib/../etc', '/var/lib/a,b']) {
       const sections = [sandbox.replace('/var/lib/evidgate-agent/work', bad), engines].join('\n');
       expect(errorOf(sections).message).toMatch(/workspace_root/);
@@ -141,7 +141,7 @@ describe('parseSandbox', () => {
     expect(errorOf(control.join('\n')).message).toContain('workspace_root');
   });
 
-  it('refuses_proxyImageWithTagOrUnpinnedDigest', () => {
+  it('parseSandbox_ProxyImageWithTagOrUnpinnedDigest_Refuses', () => {
     for (const bad of [
       'ubuntu/squid:6',
       `ubuntu/squid:6@sha256:${digest}`,
@@ -156,7 +156,7 @@ describe('parseSandbox', () => {
     }
   });
 
-  it('refuses_enginesWithoutPlaywrightOrWithATag', () => {
+  it('parseSandbox_EnginesWithoutPlaywrightOrWithATag_Refuses', () => {
     expect(errorOf(sandbox).message).toContain('engines is required with sandbox');
     const unknownFamily = errorOf([sandbox, 'engines:', '  node:', '    image: node'].join('\n'));
     expect(unknownFamily.message).toContain('engines has an unknown key');
@@ -173,7 +173,7 @@ describe('parseSandbox', () => {
     }
   });
 
-  it('accepts_engineImageWithRegistryPort', () => {
+  it('parseSandbox_EngineImageWithRegistryPort_Accepts', () => {
     const sections = [
       sandbox,
       'engines:',
@@ -186,7 +186,7 @@ describe('parseSandbox', () => {
     );
   });
 
-  it('enforces_limitBoundsAtTheirEdges', () => {
+  it('parseSandbox_LimitBoundsAtTheirEdges_Enforces', () => {
     for (const [key, property, value] of [
       ['pids', 'pids', sandboxBounds.pids.min],
       ['pids', 'pids', sandboxBounds.pids.max],
@@ -220,7 +220,7 @@ describe('parseSandbox', () => {
 });
 
 describe('parseSandboxRepositories', () => {
-  it('accepts_repositoryWithAllFields', () => {
+  it('parseSandboxRepositories_RepositoryWithAllFields_Accepts', () => {
     const sandboxConfig = parse(
       repositoryWith([
         'url: https://git.example.com:8443/acme/tests.git/',
@@ -242,7 +242,7 @@ describe('parseSandboxRepositories', () => {
     });
   });
 
-  it('defaults_repositoryFields', () => {
+  it('parseSandboxRepositories_RepositoryFields_Defaults', () => {
     const entry = parse(
       repositoryWith(['url: https://git.example.com/acme/tests.git']),
     ).sandbox?.repositories.get('https://git.example.com/acme/tests.git');
@@ -256,7 +256,7 @@ describe('parseSandboxRepositories', () => {
     });
   });
 
-  it('refuses_repositoryUrlNotHttpsOrWithCredentials', () => {
+  it('parseSandboxRepositories_RepositoryUrlNotHttpsOrWithCredentials_Refuses', () => {
     for (const [url, expected] of [
       ['http://git.example.com/acme/tests.git', 'must use https'],
       // Joined here so that no line reads as a committed credential.
@@ -275,7 +275,7 @@ describe('parseSandboxRepositories', () => {
     }
   });
 
-  it('refuses_repositoryDuplicateUrlIgnoringTrailingSlash', () => {
+  it('parseSandboxRepositories_RepositoryDuplicateUrlIgnoringTrailingSlash_Refuses', () => {
     const sections = [
       full,
       'repositories:',
@@ -286,7 +286,7 @@ describe('parseSandboxRepositories', () => {
     expect(errorOf(sections).message).toContain('repositories[1].url duplicates');
   });
 
-  it('refuses_repositoryUnknownOrMalformedFields', () => {
+  it('parseSandboxRepositories_RepositoryUnknownOrMalformedFields_Refuses', () => {
     expect(
       errorOf(repositoryWith(['url: https://git.example.com/a', 'extra: 1'])).message,
     ).toContain('repositories[0] has an unknown key');
@@ -307,7 +307,7 @@ describe('parseSandboxRepositories', () => {
     ).toContain('repositories[0].ca_file');
   });
 
-  it('enforces_repositoryListTypeAndBound', () => {
+  it('parseSandboxRepositories_RepositoryListTypeAndBound_Enforces', () => {
     expect(errorOf([full, 'repositories: x'].join('\n')).message).toContain(
       'repositories must be a list',
     );
@@ -329,7 +329,7 @@ describe('parseSandboxRepositories', () => {
 });
 
 describe('parseSandboxRegistry', () => {
-  it('accepts_registryWithPrivateAndCaFile', () => {
+  it('parseSandboxRegistry_RegistryWithPrivateAndCaFile_Accepts', () => {
     const sections = [
       full,
       'registry:',
@@ -347,7 +347,7 @@ describe('parseSandboxRegistry', () => {
     });
   });
 
-  it('refuses_registryMalformed', () => {
+  it('parseSandboxRegistry_RegistryMalformed_Refuses', () => {
     expect(
       errorOf([full, 'registry:', '  url: http://npm.example.com'].join('\n')).message,
     ).toContain('registry.url must use https');
@@ -364,7 +364,7 @@ describe('parseSandboxRegistry', () => {
 });
 
 describe('parseSandboxEgress', () => {
-  it('accepts_egressEntriesAndLowerCasesHosts', () => {
+  it('parseSandboxEgress_EgressEntriesAndLowerCasesHosts_Accepts', () => {
     const sections = egressWith([
       '    - host: App.Example.COM',
       '      port: 443',
@@ -379,7 +379,7 @@ describe('parseSandboxEgress', () => {
     ]);
   });
 
-  it('refuses_egressHostOutsideHostNamesAndIpv4', () => {
+  it('parseSandboxEgress_EgressHostOutsideHostNamesAndIpv4_Refuses', () => {
     for (const host of [
       '*.example.com',
       '::1',
@@ -398,7 +398,7 @@ describe('parseSandboxEgress', () => {
     }
   });
 
-  it('refuses_egressPortOutsideRange', () => {
+  it('parseSandboxEgress_EgressPortOutsideRange_Refuses', () => {
     for (const port of ['0', '65536', '1.5', '"443"', '-1']) {
       const sections = egressWith([`    - host: app.example.com`, `      port: ${port}`]);
       expect(errorOf(sections).message).toMatch(/port/);
@@ -407,7 +407,7 @@ describe('parseSandboxEgress', () => {
     expect(errorOf(missing).message).toContain('egress.allow[0].port');
   });
 
-  it('refuses_egressMalformedSection', () => {
+  it('parseSandboxEgress_EgressMalformedSection_Refuses', () => {
     expect(errorOf([full, 'egress:', '  extra: []'].join('\n')).message).toContain(
       'egress has an unknown key',
     );
@@ -424,7 +424,7 @@ describe('parseSandboxEgress', () => {
     ).toContain('egress.allow[0].private must be true or false');
   });
 
-  it('enforces_egressListBound', () => {
+  it('parseSandboxEgress_EgressListBound_Enforces', () => {
     const build = (count: number): string =>
       egressWith(
         Array.from({ length: count }, (_, index) => [

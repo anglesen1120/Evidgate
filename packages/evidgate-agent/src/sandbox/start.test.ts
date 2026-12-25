@@ -19,6 +19,7 @@ import {
   runInWorkspace,
   startSandbox,
   type HostFacts,
+  type Sandbox,
   type SandboxJob,
 } from './start.js';
 import { sandboxConfig, jobId, jobPlan, refusalOf } from './engineFixture.testing.js';
@@ -240,8 +241,8 @@ describe('startSandbox', () => {
     broken.reporter = false;
   });
 
-  // A stand-in `docker` on the path: it answers the preflight and fails everything else.
-  async function start(): Promise<CliError> {
+  // A stand-in `docker` on the path: it answers the preflight, and every other command with `status`.
+  async function start(status: number): Promise<Sandbox> {
     const bin = join(scratch.path(), 'bin');
     await mkdir(bin);
     const script = [
@@ -250,37 +251,40 @@ describe('startSandbox', () => {
       'version) echo 28.0.0 ;;',
       'info) echo 2 ;;',
       'context) echo unix:///var/run/docker.sock ;;',
-      '*) exit 1 ;;',
+      `*) exit ${String(status)} ;;`,
       'esac',
     ].join('\n');
     await writeFile(join(bin, 'docker'), `${script}\n`, { mode: 0o700 });
     await mkdir(join(scratch.path(), 'cgroup'));
     await scratch.write('cgroup/cgroup.controllers', 'cpu memory pids\n');
-    return refusalOf(
-      startSandbox({
-        config: sandboxConfig({ workspaceRoot: join(scratch.path(), 'root') }),
-        agentId: '0b6f9c2e-1111-4222-8333-444455556666',
-        secrets: { sources: new Map(), env: {}, log: () => undefined },
-        facts: {
-          platform: 'linux',
-          uid: realUid,
-          gid: realGid,
-          env: { PATH: `${bin}:${process.env['PATH'] ?? ''}` },
-          cgroupRoot: join(scratch.path(), 'cgroup'),
-        },
-        clock: systemClock(),
-        log: () => undefined,
-      }),
-    );
+    return startSandbox({
+      config: sandboxConfig({ workspaceRoot: join(scratch.path(), 'root') }),
+      agentId: '0b6f9c2e-1111-4222-8333-444455556666',
+      secrets: { sources: new Map(), env: {}, log: () => undefined },
+      facts: {
+        platform: 'linux',
+        uid: realUid,
+        gid: realGid,
+        env: { PATH: `${bin}:${process.env['PATH'] ?? ''}` },
+        cgroupRoot: join(scratch.path(), 'cgroup'),
+      },
+      clock: systemClock(),
+      log: () => undefined,
+    });
   }
+
+  it('startSandbox_FitHost_Starts', async () => {
+    const sandbox = await start(0);
+    await sandbox.close();
+  });
 
   it('startSandbox_ReporterNotInstalled_Refuses', async () => {
     broken.reporter = true;
-    expect((await start()).code).toBe('sandbox_reporter');
+    expect((await refusalOf(start(0))).code).toBe('sandbox_reporter');
   });
 
   it('startSandbox_LeftoversCannotBeRemoved_Refuses', async () => {
-    expect((await start()).code).toBe('sandbox_leftovers');
+    expect((await refusalOf(start(1))).code).toBe('sandbox_leftovers');
   });
 });
 

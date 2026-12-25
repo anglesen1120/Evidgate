@@ -62,19 +62,19 @@ async function opened(root = rootPath()): Promise<Workspaces> {
 }
 
 describe('checkWorkspaceRoot', () => {
-  it('MissingRoot_IsAccepted_AndNothingIsCreated', async () => {
+  it('checkWorkspaceRoot_MissingRoot_IsAcceptedAndNothingIsCreated', async () => {
     await expect(checkWorkspaceRoot(rootPath(), uid)).resolves.toBeUndefined();
     expect(await missing(rootPath())).toBe(true);
   });
 
-  it('PrivateDirectory_IsAccepted', async () => {
+  it('checkWorkspaceRoot_PrivateDirectory_IsAccepted', async () => {
     const root = rootPath();
     await mkdir(root, { mode: 0o700 });
     await chmod(root, 0o700);
     await expect(checkWorkspaceRoot(root, uid)).resolves.toBeUndefined();
   });
 
-  it('ReadableByOthers_IsRefused', async () => {
+  it('checkWorkspaceRoot_ReadableByOthers_IsRefused', async () => {
     const root = rootPath();
     await mkdir(root, { mode: 0o755 });
     await chmod(root, 0o755);
@@ -83,7 +83,7 @@ describe('checkWorkspaceRoot', () => {
     expect(error.hint).toContain('chmod 700');
   });
 
-  it('WritableByGroup_IsRefused', async () => {
+  it('checkWorkspaceRoot_WritableByGroup_IsRefused', async () => {
     const root = rootPath();
     await mkdir(root, { mode: 0o770 });
     await chmod(root, 0o770);
@@ -91,7 +91,7 @@ describe('checkWorkspaceRoot', () => {
     expect(error.code).toBe('workspace_root_refused');
   });
 
-  it('SymlinkedRoot_IsRefused', async () => {
+  it('checkWorkspaceRoot_SymlinkedRoot_IsRefused', async () => {
     const real = join(scratch.path(), 'real');
     await mkdir(real, { mode: 0o700 });
     const link = join(scratch.path(), 'link');
@@ -101,13 +101,13 @@ describe('checkWorkspaceRoot', () => {
     expect(error.message).toContain('not a real directory');
   });
 
-  it('RegularFile_IsRefused', async () => {
+  it('checkWorkspaceRoot_RegularFile_IsRefused', async () => {
     const file = await scratch.write('root-file', 'x');
     const error = await refusalOf(checkWorkspaceRoot(file, uid));
     expect(error.code).toBe('workspace_root_refused');
   });
 
-  it('OtherOwnersDirectory_IsRefused', async () => {
+  it('checkWorkspaceRoot_OtherOwnersDirectory_IsRefused', async () => {
     const root = rootPath();
     await mkdir(root, { mode: 0o700 });
     const error = await refusalOf(checkWorkspaceRoot(root, uid + 1));
@@ -117,7 +117,7 @@ describe('checkWorkspaceRoot', () => {
 });
 
 describe('openWorkspaces', () => {
-  it('MissingRoot_IsCreatedPrivate_WithTheProcessPid', async () => {
+  it('openWorkspaces_MissingRoot_IsCreatedPrivateWithTheProcessPid', async () => {
     const root = rootPath();
     const workspaces = await opened();
     try {
@@ -129,7 +129,7 @@ describe('openWorkspaces', () => {
     }
   });
 
-  it('RootReadableByOthers_IsRefused', async () => {
+  it('openWorkspaces_RootReadableByOthers_IsRefused', async () => {
     const root = rootPath();
     await mkdir(root, { mode: 0o755 });
     await chmod(root, 0o755);
@@ -137,7 +137,7 @@ describe('openWorkspaces', () => {
     expect(error.code).toBe('workspace_root_refused');
   });
 
-  it('SecondOpen_IsRefused_WhileTheFirstHoldsTheRoot', async () => {
+  it('openWorkspaces_SecondOpen_IsRefusedWhileTheFirstHoldsTheRoot', async () => {
     const root = rootPath();
     const first = await opened(root);
     try {
@@ -149,7 +149,7 @@ describe('openWorkspaces', () => {
     }
   });
 
-  it('StaleLock_IsTakenOver', async () => {
+  it('openWorkspaces_StaleLock_IsTakenOver', async () => {
     const root = rootPath();
     await mkdir(root, { mode: 0o700 });
     const stale = JSON.stringify({ pid: 2147483646, started_at: '2020-01-01T00:00:00.000Z' });
@@ -162,7 +162,7 @@ describe('openWorkspaces', () => {
     }
   });
 
-  it('Close_ReleasesTheLock_SoTheRootOpensAgain', async () => {
+  it('openWorkspaces_Close_ReleasesTheLockSoTheRootOpensAgain', async () => {
     const root = rootPath();
     const first = await opened(root);
     await first.close();
@@ -174,7 +174,7 @@ describe('openWorkspaces', () => {
 });
 
 describe('Workspaces.create', () => {
-  it('NonUuidJobId_IsRefused', async () => {
+  it('create_NonUuidJobId_IsRefused', async () => {
     const root = rootPath();
     const workspaces = await opened(root);
     try {
@@ -194,7 +194,7 @@ describe('Workspaces.create', () => {
     }
   });
 
-  it('NewWorkspace_IsPrivateAndEmpty', async () => {
+  it('create_NewWorkspace_IsPrivateAndEmpty', async () => {
     const workspaces = await opened();
     try {
       const workspace = await workspaces.create(jobId);
@@ -207,7 +207,7 @@ describe('Workspaces.create', () => {
     }
   });
 
-  it('ExistingDirectory_IsMovedAside_AndTheNewOneIsEmpty', async () => {
+  it('create_ExistingDirectory_IsMovedAsideAndTheNewOneIsEmpty', async () => {
     const root = rootPath();
     const events: Recorded[] = [];
     const workspaces = await openWorkspaces({ root, uid, log: recordingLog(events) });
@@ -227,7 +227,7 @@ describe('Workspaces.create', () => {
     }
   });
 
-  it('ExistingDirectoryThatCannotBeMovedAside_IsRefusedAsStuck', async () => {
+  it('create_ExistingDirectoryThatCannotBeMovedAside_IsRefusedAsStuck', async () => {
     const root = rootPath();
     const workspaces = await opened(root);
     try {
@@ -241,7 +241,7 @@ describe('Workspaces.create', () => {
     }
   });
 
-  it('ExistingSymlink_IsMovedAside_NotFollowed', async () => {
+  it('create_ExistingSymlink_IsMovedAsideNotFollowed', async () => {
     const root = rootPath();
     const outside = join(scratch.path(), 'outside');
     await mkdir(outside, { mode: 0o700 });
@@ -260,7 +260,7 @@ describe('Workspaces.create', () => {
 });
 
 describe('Workspace.dispose', () => {
-  it('SymlinkInside_PointingOutside_IsRemoved_AndTheTargetStays', async () => {
+  it('dispose_SymlinkInside_PointingOutsideIsRemovedAndTheTargetStays', async () => {
     const outside = join(scratch.path(), 'outside');
     await mkdir(outside, { mode: 0o700 });
     await writeFile(join(outside, 'keep'), 'keep', { mode: 0o600 });
@@ -279,7 +279,7 @@ describe('Workspace.dispose', () => {
     }
   });
 
-  it('Chmod000Subdirectory_IsRemoved', async () => {
+  it('dispose_Chmod000Subdirectory_IsRemoved', async () => {
     const workspaces = await opened();
     try {
       const workspace = await workspaces.create(jobId);
@@ -296,7 +296,7 @@ describe('Workspace.dispose', () => {
     }
   });
 
-  it('UnremovableDirectory_IsQuarantined_AndLoggedWithoutPaths', async () => {
+  it('dispose_UnremovableDirectory_IsQuarantinedAndLoggedWithoutPaths', async () => {
     const root = rootPath();
     const events: Recorded[] = [];
     const workspaces = await openWorkspaces({
@@ -322,7 +322,7 @@ describe('Workspace.dispose', () => {
     }
   });
 
-  it('UnremovableDirectoryWithBlockedQuarantine_IsLoggedStuck', async () => {
+  it('dispose_UnremovableDirectoryWithBlockedQuarantine_IsLoggedStuck', async () => {
     const root = rootPath();
     const events: Recorded[] = [];
     const workspaces = await openWorkspaces({
@@ -345,7 +345,7 @@ describe('Workspace.dispose', () => {
     }
   });
 
-  it('DisposeOfMissingWorkspace_Resolves', async () => {
+  it('dispose_DisposeOfMissingWorkspace_Resolves', async () => {
     const workspaces = await opened();
     try {
       const workspace = await workspaces.create(jobId);
@@ -390,7 +390,7 @@ describe('Workspace.abandon', () => {
 });
 
 describe('Workspaces.removeLeftovers', () => {
-  it('RemovesUuidEntries_AndTouchesNothingElse', async () => {
+  it('removeLeftovers_UuidEntries_AreRemovedAndNothingElseIsTouched', async () => {
     const root = rootPath();
     const workspaces = await opened(root);
     try {
