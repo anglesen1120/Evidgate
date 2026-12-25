@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hosted-run-request.v1.json",
+  "title": "Hosted run request v1",
+  "description": "The body of POST /v1/projects/{p}/hosted-runs: which approved script revision to run, at which declared origin, with the same build, suite revision and environment pins an ordinary run takes (they come from the manifest). The schema is closed: no member carries a URL, a repository, a branch, a command, an image or a limit.",
+  "$comment": "Patterns end in (?![\\s\\S]), not $: the server's regex engine lets $ match before a final newline.",
+  "x-max-bytes": 65536,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest_id", "components", "script_revision_id", "content_hash", "origin_id"],
+  "properties": {
+    "manifest_id": {
+      "$ref": "#/$defs/uuid",
+      "description": "A complete manifest of the project whose planned cases are exactly the script's test case, in one shard"
+    },
+    "components": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "The build under test, the same member as POST /v1/projects/{p}/runs"
+    },
+    "release_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "script_revision_id": {
+      "$ref": "#/$defs/uuid",
+      "description": "An approved, not retired script revision of the project"
+    },
+    "content_hash": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])",
+      "description": "The revision's content hash; a different one is refused"
+    },
+    "origin_id": {
+      "$ref": "#/$defs/uuid",
+      "description": "A live hosted origin of the project"
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![\\s\\S])"
+    }
+  }
+}

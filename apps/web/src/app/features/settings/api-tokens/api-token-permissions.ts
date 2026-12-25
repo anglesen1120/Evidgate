@@ -17,6 +17,7 @@ export const TOKEN_DENIED_PATTERNS: readonly string[] = [
   'healing:approve',
   'healing:revoke',
   'healing:configure',
+  'hosted_run:create',
   'policy:write',
   'artifact:read_sensitive',
   'audit:read',
