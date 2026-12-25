@@ -97,6 +97,7 @@ public sealed class ApiTokenOpenRouteTableTests
         "GET /v1/projects/{p}/policies/head",
         "GET /v1/projects/{p}/policy-activation",
         "GET /v1/projects/{p}/quarantine",
+        "GET /v1/projects/{p}/releases",
         "GET /v1/projects/{p}/retention",
         "GET /v1/projects/{p}/role-profiles",
         "GET /v1/projects/{p}/role-profiles/{id}",

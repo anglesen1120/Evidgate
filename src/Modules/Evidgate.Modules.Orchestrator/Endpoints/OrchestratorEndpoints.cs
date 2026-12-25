@@ -470,9 +470,9 @@ public static partial class OrchestratorEndpoints
             cancellationToken).ConfigureAwait(false);
     }
 
-    private static string? Blank(string? value) => string.IsNullOrEmpty(value) ? null : value;
+    internal static string? Blank(string? value) => string.IsNullOrEmpty(value) ? null : value;
 
-    private static Error? LimitError(string? raw, out int limit)
+    internal static Error? LimitError(string? raw, out int limit)
     {
         limit = DefaultLimit;
 

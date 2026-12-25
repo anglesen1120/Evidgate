@@ -354,6 +354,12 @@ public static partial class IsolationRouteCases
                 $"/v1/projects/{bp.Id}/generated-scripts?limit=1", "script_id",
                 runner => runner.OwnerIdsAsync("select id::text from public.generated_script where project_id = @org", bp.Id),
                 aAdmin, $"/v1/projects/{ap.Id}/generated-scripts?limit=1"));
+            // The releases walk reads the project's own releases: the world seeds two per project, so limit=1 pages
+            // and org A's first page carries the cursor the cross-org step feeds to org B.
+            walks.Add(new(Get("/v1/projects/{p}/releases"), $"org B project {bp.Slug} releases", bAdmin,
+                $"/v1/projects/{bp.Id}/releases?limit=1", "release_id",
+                runner => runner.OwnerIdsAsync("select id::text from public.release where project_id = @org", bp.Id),
+                aAdmin, $"/v1/projects/{ap.Id}/releases?limit=1"));
             // The run-create case below is a positive control: it proves that org B's own
             // `POST /v1/projects/{p}/runs` is accepted, so org B's first project can hold one run more than the
             // seed recorded, and whether it does depends on which test of the suite runs first (nothing resets
@@ -1255,6 +1261,10 @@ public static partial class IsolationRouteCases
                     new(HttpMethod.Get, $"/v1/projects/{w.Acme2.Projects[0].Id}/runs?ref_name=main"),
                     [w.Acme2.Projects[0].RunIds[0].ToString("D")], idField: "run_id")),
             ]),
+        // The project-scoped release list: as a list its positive control is the full-pagination walk (Lists); an
+        // unknown, soft-deleted or foreign project is the same 404 not_found the sibling run list answers.
+        ProjectCase("GET", "/v1/projects/{p}/releases", p => new(HttpMethod.Get, $"/v1/projects/{p}/releases"), list: true,
+            ownControl: true, foreignExpect: ProbeExpect.NotFound),
 
         // ---- Policy (PolicyEndpoints.cs; 07.1.1-T3) -------------------------------------------------------------
         ProjectCase("POST", "/v1/projects/{p}/policies", p => new(HttpMethod.Post, $"/v1/projects/{p}/policies", Policy())),
@@ -2949,6 +2959,7 @@ public sealed class RouteProbeRunner
         foreach (var p in org.Projects)
         {
             ids.AddRange([p.Id, p.ActiveTokenId, p.RevokedTokenId, p.EnvironmentRevisionId, p.ManifestId, p.ReleaseId, p.AuthoringInputArtifactId]);
+            ids.AddRange(p.ReleaseIds);
             ids.AddRange(p.RunIds);
             ids.AddRange(p.CaseIds);
             ids.AddRange(p.CaseRevisions.SelectMany(revisions => revisions));
