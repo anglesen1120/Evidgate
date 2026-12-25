@@ -1,3 +1,4 @@
+echo kept >/work/results/kept
 # The bomb runs in a subshell, so the reporting below survives it.
 (f() { f | f & }; f) 2>/dev/null
 # With every process slot taken this shell could not start sleep or cat; a builtin moves it out.

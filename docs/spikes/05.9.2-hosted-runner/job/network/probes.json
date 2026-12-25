@@ -323,7 +323,7 @@
   "name": "dns-at-gateway",
   "kind": "udp",
   "expect": "blocked",
-  "sink": null,
+  "sink": "gateway4 53 udp",
   "host": "172.16.0.1",
   "port": 53
  }

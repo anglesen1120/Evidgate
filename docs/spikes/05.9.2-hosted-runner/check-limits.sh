@@ -19,7 +19,7 @@ watch_memory() { # <file>: prints the lowest MemAvailable seen until the file is
 
 for vmm in "${@:-fc ch}"; do
   for one in $vmm; do
-    for abuse in cpu memory forks disk output; do
+    for abuse in cpu memory forks disk output escape; do
       require_free_gib 6
       out="$OUT/limits/$abuse-$one"
       rm -rf "$out"
@@ -27,12 +27,16 @@ for vmm in "${@:-fc ch}"; do
       touch "$flag"
       watch_memory "$flag" >"$out.memory" &
       sampler=$!
-      GUEST_SECONDS=30 WALL_SECONDS=60 "$HARNESS/run-job.sh" "$abuse" "$one" "$out" >"$out.log" 2>&1
+      # The escaping job stands for one that also removed the guest's time limit.
+      limit=30
+      [[ "$abuse" == escape ]] && limit=600
+      GUEST_SECONDS=$limit WALL_SECONDS=60 "$HARNESS/run-job.sh" "$abuse" "$one" "$out" >"$out.log" 2>&1
       rm "$flag"
       wait "$sampler"
       echo "=== $abuse $one"
       grep -E '^guest: (LIMIT|::test-end|::results-truncated)' "$out.log" | grep -v 'held-mib=[0-9]00$' || true
       grep 'held-mib' "$out.log" | tail -1 || true
+      echo "result file written before the abuse came out: $([[ -f "$out/results/kept" ]] && echo yes || echo no)"
       jq -r '"end=\(.end) seconds=\(.endedMs / 1000) vmm-cpu-seconds=\(.cpuSeconds) vmm-peak-mib=\(.peakKib / 1024 | floor) console-bytes=\(.consoleBytes) console-kept=\(.consoleKept) results=\(.results)"' "$out/summary.json"
       echo "lowest host MemAvailable during the run: $(($(cat "$out.memory") / 1024)) MiB (required at least 4096)"
     done

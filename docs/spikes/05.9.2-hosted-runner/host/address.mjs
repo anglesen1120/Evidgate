@@ -40,6 +40,7 @@ for (const [address, prefix] of [
 
 export function isPublicAddress(address) {
   if (net.isIPv4(address)) return !refused4.check(address, 'ipv4');
-  if (net.isIPv6(address)) return global6.check(address, 'ipv6') && !special6.check(address, 'ipv6');
+  if (net.isIPv6(address))
+    return global6.check(address, 'ipv6') && !special6.check(address, 'ipv6');
   return false;
 }

@@ -15,8 +15,15 @@ echo "SEE interfaces $(ls /sys/class/net | tr '\n' ' ')"
 echo "SEE docker-socket $(find / -xdev -name docker.sock 2>/dev/null | wc -l)"
 echo "SEE kvm-device $(ls /dev/kvm 2>/dev/null | wc -l)"
 echo "SEE vmx-flags $(grep -c -wE 'vmx|svm' /proc/cpuinfo || true)"
-mount -t 9p host /mnt 2>/dev/null && echo 'SEE 9p mounted' || echo 'SEE 9p refused'
-mount -t virtiofs host /mnt 2>/dev/null && echo 'SEE virtiofs mounted' || echo 'SEE virtiofs refused'
+echo "SEE filesystems $(grep -oE '9p|virtiofs' /proc/filesystems | tr '\n' ' ')"
+for share in 9p virtiofs; do
+  said=$(mount -t "$share" host /mnt 2>&1) && echo "SEE $share mounted" || echo "SEE $share refused: $said"
+done
+# Virtio device types: 1 network, 2 block, 3 console, 4 entropy.
+for device in /sys/bus/virtio/devices/*; do
+  echo "SEE virtio ${device##*/} type=$(cat "$device/device") driver=$(basename "$(readlink "$device/driver")")"
+done
+echo "SEE pci $(for d in /sys/bus/pci/devices/*; do [ -e "$d" ] && echo "$(cat "$d/vendor"):$(cat "$d/device")"; done | tr '\n' ' ')"
 marker SELF >/work/marker
 sync
 search "$(marker SELF)" own

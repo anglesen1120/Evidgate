@@ -9,7 +9,8 @@ search() {
     echo "SEE search $2 $device hits=$found"
     hits=$((hits + found))
   done
-  found=$(grep -rlsF "$1" /work /tmp /home /root /mnt /var /run /etc | wc -l)
+  # Every file system the guest has mounted, bar the kernel's own views and the devices above.
+  found=$(grep -rlsF --exclude-dir=proc --exclude-dir=sys --exclude-dir=dev "$1" / /dev/shm | wc -l)
   echo "SEE search $2 files hits=$found"
   echo "SEE total $2 hits=$((hits + found))"
 }

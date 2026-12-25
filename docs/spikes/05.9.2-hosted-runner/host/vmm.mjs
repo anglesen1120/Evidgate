@@ -44,7 +44,8 @@ function firecracker(disks, cmdline) {
 }
 
 function cloudHypervisor(disks, cmdline) {
-  const disk = ({ path, readOnly }) => `path=${path},image_type=raw${readOnly ? ',readonly=on' : ''}`;
+  const disk = ({ path, readOnly }) =>
+    `path=${path},image_type=raw${readOnly ? ',readonly=on' : ''}`;
   return [
     '/cache/cloud-hypervisor',
     ...['--kernel', '/cache/vmlinux'],
@@ -79,7 +80,8 @@ export function startVmm(name, disks, guestSeconds) {
   );
 }
 
-const STATE_KEYS = /^(Name|Uid|Gid|Groups|CapPrm|CapEff|CapBnd|CapAmb|NoNewPrivs|Seccomp|Seccomp_filters):/;
+const STATE_KEYS =
+  /^(Name|Uid|Gid|Groups|CapPrm|CapEff|CapBnd|CapAmb|NoNewPrivs|Seccomp|Seccomp_filters):/;
 
 export function processState(path) {
   return readFileSync(path, 'utf8')

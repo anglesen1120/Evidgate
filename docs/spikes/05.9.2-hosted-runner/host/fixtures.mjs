@@ -4,7 +4,15 @@ import dgram from 'node:dgram';
 import { readFileSync } from 'node:fs';
 import https from 'node:https';
 import net from 'node:net';
-import { ADDRESSES, ORIGIN_PORT, RECORDS, RESOLVER, TCP_PORTS, UDP_PORTS } from './topology.mjs';
+import {
+  ADDRESSES,
+  GATEWAY4,
+  ORIGIN_PORT,
+  RECORDS,
+  RESOLVER,
+  TCP_PORTS,
+  UDP_PORTS,
+} from './topology.mjs';
 
 const [certificate, key] = process.argv.slice(2).map((path) => readFileSync(path));
 const log = (entry) => console.log(JSON.stringify(entry));
@@ -96,5 +104,12 @@ for (const [label, address] of Object.entries(ADDRESSES)) {
     listening.push(new Promise((ready) => socket.bind(port, address, ready)));
   }
 }
+// A name server on the gateway itself, which only the input rule keeps the guest from.
+const gateway = dgram.createSocket('udp4');
+gateway.on('message', (_message, from) => {
+  log({ sink: 'gateway4', port: 53, proto: 'udp', from: from.address });
+  gateway.send('sink', from.port, from.address);
+});
+listening.push(new Promise((ready) => gateway.bind(53, GATEWAY4, ready)));
 await Promise.all(listening);
 log({ ready: listening.length });

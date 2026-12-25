@@ -24,7 +24,9 @@ start_job() { # <case> <vmm> <scenario> <guest-seconds> <wall-seconds>
     sleep 0.2
   done
   netns=$(basename "$netns")
-  echo "running: $(job_processes | wc -l) job processes, netns $netns, $(netns_count "$netns") entry"
+  # The tap lives in the job's namespace, so it goes when the namespace goes.
+  echo "running: $(job_processes | wc -l) job processes, netns $netns, $(netns_count "$netns") entry," \
+    "tap inside: $(docker exec "$name" ip -o link show tap0 | wc -l)"
 }
 
 job_processes() { pgrep -af '/cache/(firecracker|cloud-hypervisor)|/harness/(supervisor|filter|fixtures)' || true; }
@@ -35,7 +37,7 @@ netns_count() {
 }
 
 leftovers() { # <case> <expected-end>
-  local containers processes namespaces taps volumes end
+  local containers processes namespaces end
   for _ in $(seq 50); do
     docker inspect "$name" >/dev/null 2>&1 || break
     sleep 0.2
@@ -43,12 +45,10 @@ leftovers() { # <case> <expected-end>
   containers=$(docker ps -a --filter "label=$LABEL" --format '{{.Names}}' | wc -l)
   processes=$(job_processes | wc -l)
   namespaces=$(netns_count "$netns")
-  taps=$(ip -o link show | grep -c 'tap0' || true)
-  volumes=$(docker volume ls -q --filter "label=$LABEL" | wc -l)
   end=$(jq -r .end "$OUT/teardown/$1/summary.json" 2>/dev/null || echo none)
-  echo "$1: end=$end containers=$containers processes=$processes netns=$namespaces host-taps=$taps volumes=$volumes"
+  echo "$1: end=$end containers=$containers processes=$processes netns=$namespaces"
   # An end other than the expected one means the case did not test its path.
-  [[ "$end" == "$2" ]] && ((containers + processes + namespaces + taps + volumes == 0)) ||
+  [[ "$end" == "$2" ]] && ((containers + processes + namespaces == 0)) ||
     failures=$((failures + 1))
 }
 

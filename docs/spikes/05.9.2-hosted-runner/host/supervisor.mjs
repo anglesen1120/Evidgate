@@ -1,12 +1,14 @@
 // One job, start to end, inside its own container: network, disks, filter, VMM, wall clock,
 // results out, and death of the VMM when the worker stops sending heartbeats.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { controlSinks, droppedPackets, setUpNetwork } from './network.mjs';
+import { extractResults } from './results.mjs';
 import { ADDRESSES, DECLARED, GATEWAY4, GATEWAY6, PROXY_PORT, RESOLVER } from './topology.mjs';
 import { processState, startVmm, threadStates, usage, VMM_UID } from './vmm.mjs';
 
 const FILTER_UID = 2001;
+const RESULTS_UID = 2002;
 const HEARTBEAT_MS = 5000;
 const CONSOLE_BYTES = 1024 * 1024;
 const LINE_BYTES = 4096;
@@ -16,6 +18,8 @@ const RESULTS_BYTES = 64 * 1024 * 1024;
 const JOB_CHARS = 16 * 1024 * 1024;
 
 const options = JSON.parse(process.argv[2]);
+// Exits 0 if a sink outside the guest's allowance answers.
+const REACH = `const s = require("node:net").connect({ host: "${ADDRESSES.forbidden4}", port: 443, timeout: 1000 }); s.on("connect", () => process.exit(0)); s.on("timeout", () => process.exit(1)); s.on("error", () => process.exit(1));`;
 const report = (entry) => console.log(`host: ${JSON.stringify(entry)}`);
 const now = () => Number(process.hrtime.bigint() / 1_000_000n);
 const run = (command, args) => execFileSync(command, args).toString();
@@ -93,41 +97,31 @@ async function startHelpers() {
   return [fixtures, filter];
 }
 
-/** Keeps a bounded copy of the guest console and calls `onLine` for each line. */
-function readConsole(stream, onLine) {
-  const log = createWriteStream('/out/console.log');
-  let kept = 0;
-  let total = 0;
-  let pending = '';
+/** Writes at most CONSOLE_BYTES of a stream to a file and counts all of it. */
+function keepBounded(stream, path) {
+  const log = createWriteStream(path);
+  const stats = { total: 0, kept: 0 };
   stream.on('data', (data) => {
-    total += data.length;
-    if (kept < CONSOLE_BYTES) {
-      const part = data.subarray(0, CONSOLE_BYTES - kept);
-      kept += part.length;
+    stats.total += data.length;
+    if (stats.kept < CONSOLE_BYTES) {
+      const part = data.subarray(0, CONSOLE_BYTES - stats.kept);
+      stats.kept += part.length;
       log.write(part);
     }
+  });
+  return stats;
+}
+
+/** Keeps a bounded copy of the guest console and calls `onLine` for each line. */
+function readConsole(stream, onLine) {
+  const stats = keepBounded(stream, '/out/console.log');
+  let pending = '';
+  stream.on('data', (data) => {
     const lines = (pending + data.toString('latin1')).split('\n');
     pending = lines.pop().slice(0, LINE_BYTES);
     for (const line of lines) onLine(line.trimEnd());
   });
-  return () => ({ consoleBytes: total, consoleKept: kept });
-}
-
-function extractResults() {
-  mkdirSync('/out/results', { recursive: true });
-  const listing = run('tar', ['-tvf', '/run/job/results.img']).split('\n').filter(Boolean);
-  let bytes = 0;
-  for (const line of listing) {
-    const [mode, , size, , , ...name] = line.split(/\s+/);
-    const path = name.join(' ');
-    if (!'-d'.includes(mode[0]) || path.startsWith('/') || path.split('/').includes('..')) {
-      throw new Error(`results: refused entry ${mode[0]} ${path}`);
-    }
-    bytes += Number(size);
-  }
-  if (bytes > RESULTS_BYTES) throw new Error(`results: ${bytes} bytes exceed ${RESULTS_BYTES}`);
-  run('tar', ['-xf', '/run/job/results.img', '-C', '/out/results', '--no-same-owner']);
-  return { entries: listing.length, bytes };
+  return () => ({ consoleBytes: stats.total, consoleKept: stats.kept });
 }
 
 /** Runs the VMM under the wall clock and the worker's heartbeat, until it has ended. */
@@ -154,7 +148,7 @@ async function superviseVmm(disks) {
       console.log(`guest: ${line.slice(0, 400)}`);
     }
   });
-  vmm.stderr.pipe(createWriteStream('/out/vmm.stderr'));
+  keepBounded(vmm.stderr, '/out/vmm.stderr');
   report({ vmmPid: vmm.pid, netns: run('readlink', ['/proc/self/ns/net']).trim() });
 
   const wall = setTimeout(() => stop('wall-clock'), options.wallMs);
@@ -199,9 +193,12 @@ function printState(pid) {
     'echo processes: $(cat /proc/[0-9]*/comm 2>/dev/null); ' +
       'echo images: $(find / -xdev \\( -name "*.img" -o -name docker.sock \\) 2>/dev/null); ' +
       'echo disks: $(ls /dev/sd* /dev/nvme* 2>/dev/null); ' +
-      'head -c1 /proc/1/root/etc/shadow >/dev/null 2>&1 && echo shadow: readable || echo shadow: refused',
+      'head -c1 /proc/1/root/etc/shadow >/dev/null 2>&1 && echo shadow: readable || echo shadow: refused; ' +
+      `node -e '${REACH}' && echo sink from the VMM user: reached || echo sink from the VMM user: refused`,
   ]);
   report({ vmmView: view.trim().split('\n') });
+  // The same connection as the supervisor's own user, so that a refusal above means something.
+  report({ supervisorReachesSink: spawnSync('node', ['-e', REACH]).status === 0 });
 }
 
 async function main() {
@@ -222,7 +219,12 @@ async function main() {
 
   let results = null;
   try {
-    results = extractResults();
+    results = extractResults({
+      image: '/run/job/results.img',
+      destination: '/out/results',
+      limitBytes: RESULTS_BYTES,
+      uid: RESULTS_UID,
+    });
   } catch (error) {
     results = { error: error.message.split('\n')[0] };
   }

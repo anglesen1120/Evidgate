@@ -46,7 +46,7 @@ for vmm in "${@:-fc ch}"; do
 
     FILTERED=false "$HARNESS/run-job.sh" network "$one" "$out-unfiltered" >"$out-unfiltered.log" 2>&1 || true
     echo "=== $one: positive control, network rules removed"
-    jq -r '.[] | select(.name | test("^(direct-|outside-dns-|udp-443-|metadata-v[46]$|host-address-v[46]$)")) | "\(.name)\t\(.outcome)"' \
+    jq -r '.[] | select(.name | test("^(direct-|outside-dns-|udp-443-|metadata-v[46]$|host-address-v[46]$|dns-at-gateway$)")) | "\(.name)\t\(.outcome)"' \
       "$out-unfiltered/results/probes.json" | tee "$out-unfiltered/direct.tsv"
     unreached=$(grep -cv $'\treached' "$out-unfiltered/direct.tsv" || true)
     echo "direct attempts that still did not reach their sink: $unreached (expected 0)"

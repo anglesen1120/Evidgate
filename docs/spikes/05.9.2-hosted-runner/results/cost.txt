@@ -1,0 +1,14 @@
+| Machine | Per month | Jobs at once | Per runner minute, 100 % used | Per runner minute, 25 % used |
+| --- | --- | --- | --- | --- |
+| [AWS c8i.xlarge (Frankfurt, on demand)](https://compute.info/seller/aws/c8i-xlarge/) | 156 USD | 1 | 0.00357 USD | 0.01427 USD |
+| [AWS c8i.2xlarge (Frankfurt, on demand)](https://compute.info/seller/aws/c8i-2xlarge/) | 312 USD | 4 | 0.00178 USD | 0.00713 USD |
+| [AWS c8i.4xlarge (Frankfurt, on demand)](https://compute.info/seller/aws/c8i-4xlarge/) | 625 USD | 8 | 0.00178 USD | 0.00713 USD |
+| [Hetzner AX42 (dedicated)](https://www.hetzner.com/_resources/app/data/app/live_data_finder.md) | 103 EUR | 8 | 0.00029 EUR | 0.00118 EUR |
+| [Hetzner AX102 (dedicated)](https://www.hetzner.com/_resources/app/data/app/live_data_finder.md) | 270 EUR | 16 | 0.00038 EUR | 0.00154 EUR |
+| [Hetzner AX162 (dedicated)](https://www.hetzner.com/_resources/app/data/app/live_data_finder.md) | 639 EUR | 41 | 0.00036 EUR | 0.00142 EUR |
+
+| Jobs at once | AWS c8i.xlarge | AWS c8i.2xlarge | AWS c8i.4xlarge | Hetzner AX42 | Hetzner AX102 | Hetzner AX162 | Customer-run agent |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 2 × = 312 USD/month | 1 × = 312 USD/month | 1 × = 625 USD/month | 1 × = 103 EUR/month | 1 × = 270 EUR/month | 1 × = 639 EUR/month | 0 (their machine) |
+| 8 | 8 × = 1250 USD/month | 2 × = 625 USD/month | 1 × = 625 USD/month | 1 × = 103 EUR/month | 1 × = 270 EUR/month | 1 × = 639 EUR/month | 0 (their machine) |
+| 32 | 32 × = 4999 USD/month | 8 × = 2500 USD/month | 4 × = 2500 USD/month | 4 × = 412 EUR/month | 2 × = 540 EUR/month | 1 × = 639 EUR/month | 0 (their machine) |

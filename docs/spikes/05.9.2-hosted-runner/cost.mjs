@@ -10,9 +10,33 @@ const CONCURRENT_JOBS = [2, 8, 32];
 const AWS = 'https://compute.info/seller/aws/';
 const HETZNER = 'https://www.hetzner.com/_resources/app/data/app/live_data_finder.md';
 const MACHINES = [
-  ['AWS c8i.xlarge (Frankfurt, on demand)', 'USD', 4, 8, 0.214 * HOURS_PER_MONTH, 0, `${AWS}c8i-xlarge/`],
-  ['AWS c8i.2xlarge (Frankfurt, on demand)', 'USD', 8, 16, 0.428 * HOURS_PER_MONTH, 0, `${AWS}c8i-2xlarge/`],
-  ['AWS c8i.4xlarge (Frankfurt, on demand)', 'USD', 16, 32, 0.856 * HOURS_PER_MONTH, 0, `${AWS}c8i-4xlarge/`],
+  [
+    'AWS c8i.xlarge (Frankfurt, on demand)',
+    'USD',
+    4,
+    8,
+    0.214 * HOURS_PER_MONTH,
+    0,
+    `${AWS}c8i-xlarge/`,
+  ],
+  [
+    'AWS c8i.2xlarge (Frankfurt, on demand)',
+    'USD',
+    8,
+    16,
+    0.428 * HOURS_PER_MONTH,
+    0,
+    `${AWS}c8i-2xlarge/`,
+  ],
+  [
+    'AWS c8i.4xlarge (Frankfurt, on demand)',
+    'USD',
+    16,
+    32,
+    0.856 * HOURS_PER_MONTH,
+    0,
+    `${AWS}c8i-4xlarge/`,
+  ],
   ['Hetzner AX42 (dedicated)', 'EUR', 16, 64, 99, 49, HETZNER],
   ['Hetzner AX102 (dedicated)', 'EUR', 32, 128, 259, 129, HETZNER],
   ['Hetzner AX162 (dedicated)', 'EUR', 96, 128, 614, 304, HETZNER],
@@ -27,7 +51,12 @@ const MACHINES = [
 
 const row = (cells) => console.log(`| ${cells.join(' | ')} |`);
 
-row(['Machine', 'Per month', 'Jobs at once', ...USE.map((u) => `Per runner minute, ${u * 100} % used`)]);
+row([
+  'Machine',
+  'Per month',
+  'Jobs at once',
+  ...USE.map((u) => `Per runner minute, ${u * 100} % used`),
+]);
 row(['---', '---', '---', ...USE.map(() => '---')]);
 for (const m of MACHINES) {
   const perMinute = m.month / (HOURS_PER_MONTH * 60) / m.jobs;

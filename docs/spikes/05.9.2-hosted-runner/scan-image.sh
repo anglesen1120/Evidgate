@@ -40,12 +40,13 @@ mkdir -p "$TMPDIR"
 docker save s807-guest:spike -o "$OUT/image/guest.tar"
 GRYPE_DB_CACHE_DIR="$OUT/image/db" "$CACHE/grype" "docker-archive:$OUT/image/guest.tar" -o json \
   >"$OUT/image/grype.json"
-rm -rf "$OUT/image/guest.tar" "$TMPDIR"/*
+rm -rf "$OUT/image/guest.tar" "${TMPDIR:?}"/*
 GRYPE_DB_CACHE_DIR="$OUT/image/db" "$CACHE/grype" db status | grep -E 'Built|Schema'
 jq -r '.matches | group_by(.vulnerability.severity) | .[] | "\(.[0].vulnerability.severity): \(length)"' "$OUT/image/grype.json"
 echo '--- high and critical, one line per package and identifier'
 jq -r '.matches[] | select(.vulnerability.severity == "High" or .vulnerability.severity == "Critical")
   | [.vulnerability.severity, .artifact.name, .artifact.version, .vulnerability.id,
-     (.vulnerability.fix.state // "unknown"), (.vulnerability.fix.versions | join(","))] | @tsv' \
+     (.vulnerability.fix.state // "unknown"), (.vulnerability.fix.versions | join(",")),
+     (.artifact.locations[0].path // "-")] | @tsv' \
   "$OUT/image/grype.json" | sort -u | tee "$OUT/image/high-critical.tsv"
 echo "high and critical: $(wc -l <"$OUT/image/high-critical.tsv")"

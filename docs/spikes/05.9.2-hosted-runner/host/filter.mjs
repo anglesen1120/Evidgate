@@ -8,6 +8,9 @@ import { isPublicAddress } from './address.mjs';
 
 const MAX_ORIGINS = 10;
 const CONNECT_MS = 5000;
+// The guest chooses what it asks for and how often, so its log is bounded here.
+const LOG_LINES = 1000;
+const LOG_CHARS = 256;
 
 const { listen, port, origins, platform, resolver: server } = JSON.parse(process.argv[2]);
 if (origins.length === 0 || origins.length > MAX_ORIGINS) {
@@ -19,6 +22,23 @@ const owned = new net.BlockList();
 for (const address of platform) owned.addAddress(address, net.isIPv4(address) ? 'ipv4' : 'ipv6');
 const resolver = new Resolver({ timeout: 2000, tries: 2 });
 resolver.setServers([server]);
+
+let logged = 0;
+
+function record(authority, entry) {
+  logged += 1;
+  if (logged > LOG_LINES) return;
+  console.log(JSON.stringify({ authority: authority.slice(0, LOG_CHARS), ...entry }));
+}
+
+/** Host and port of a request that is not a tunnel: never its path or query. */
+function hostOf(url) {
+  try {
+    return new URL(url).host;
+  } catch {
+    return 'unparsed';
+  }
+}
 
 async function lookup(resolve) {
   try {
@@ -63,7 +83,7 @@ function open(address, port) {
 async function tunnel(request, client, head) {
   client.on('error', () => client.destroy());
   const authority = request.url.toLowerCase();
-  const log = (entry) => console.log(JSON.stringify({ authority, ...entry }));
+  const log = (entry) => record(authority, entry);
   const refuse = (entry) => {
     log(entry);
     client.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n');
@@ -87,7 +107,7 @@ async function tunnel(request, client, head) {
 
 for (const host of listen) {
   const proxy = http.createServer((request, response) => {
-    console.log(JSON.stringify({ authority: request.url, refused: 'not-connect' }));
+    record(hostOf(request.url), { refused: 'not-connect' });
     response.writeHead(403, { 'content-length': '0' }).end();
   });
   proxy.on('connect', (request, client, head) => void tunnel(request, client, head));

@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import dgram from 'node:dgram';
 import net from 'node:net';
+import { VMM_UID } from './vmm.mjs';
 import { ADDRESSES, GATEWAY4, GATEWAY6, PROXY_PORT, TCP_PORTS, UDP_PORTS } from './topology.mjs';
 
 const RULES = `table inet job {
@@ -15,6 +16,10 @@ const RULES = `table inet job {
   }
   chain forward {
     type filter hook forward priority 0; policy drop;
+  }
+  chain output {
+    type filter hook output priority 0; policy accept;
+    meta skuid ${VMM_UID} counter drop
   }
 }
 `;
