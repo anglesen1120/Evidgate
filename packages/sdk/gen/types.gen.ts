@@ -2397,7 +2397,7 @@ export type ClaimedJobDto = {
     heartbeat_interval_seconds: number;
     job_spec: JobspecV1;
     /**
-     * The shard id the agent sends its events
+     * The shard id the agent sends its events, artifacts and finalize under.
      */
     producer_id: string;
     /**

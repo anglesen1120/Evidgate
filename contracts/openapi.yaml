@@ -20017,8 +20017,19 @@ components:
     ClaimedJobDto:
       type: object
       required:
-        [job_id, lease_id, epoch, expires_at, heartbeat_interval_seconds, job_spec, producer_id, shard,
-         manifest_hash, disabled_kinds, attempt_offset]
+        [
+          job_id,
+          lease_id,
+          epoch,
+          expires_at,
+          heartbeat_interval_seconds,
+          job_spec,
+          producer_id,
+          shard,
+          manifest_hash,
+          disabled_kinds,
+          attempt_offset,
+        ]
       properties:
         job_id: { type: string, format: uuid }
         lease_id: { type: string, format: uuid }
@@ -20029,16 +20040,22 @@ components:
         job_spec:
           $ref: './schemas/jobspec.v1.json'
         producer_id:
-          { type: string, description: The shard id the agent sends its events, artifacts and finalize under. }
+          type: string
+          description: The shard id the agent sends its events, artifacts and finalize under.
         shard:
-          { type: integer, minimum: 1, maximum: 256, description: The shard index a finalize body compares against. }
+          type: integer
+          minimum: 1
+          maximum: 256
+          description: The shard index a finalize body compares against.
         manifest_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
         disabled_kinds:
           type: array
           items: { type: string }
           description: The artifact kinds the run's capture document switched off, sorted; empty when none.
         attempt_offset:
-          { type: integer, minimum: 0, description: The highest attempt number already recorded for this shard. }
+          type: integer
+          minimum: 0
+          description: The highest attempt number already recorded for this shard.
     JobHeartbeatRequest:
       type: object
       additionalProperties: false
@@ -21077,8 +21094,19 @@ components:
         secret-shaped. The commit, build digest and revisions of a job come from the run.
       additionalProperties: false
       required:
-        [project_ids, repo, engine, platform, side_effecting, queue_timeout_s, execution_timeout_s, limits,
-         secret_refs, artifact_policy, prepare]
+        [
+          project_ids,
+          repo,
+          engine,
+          platform,
+          side_effecting,
+          queue_timeout_s,
+          execution_timeout_s,
+          limits,
+          secret_refs,
+          artifact_policy,
+          prepare,
+        ]
       properties:
         project_ids:
           type: array
