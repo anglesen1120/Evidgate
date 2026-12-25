@@ -6,13 +6,19 @@
 #
 # Credential, by name only — never put a value in this file:
 #   EVIDGATE_INGEST_TOKEN  a project-scoped, revocable, rotatable ingest token
-#                          created with an expiry (02.4.2), injected by the CI's
-#                          masked secret store. Never committed, never echoed.
+#                          created with an expiry, injected by the CI's masked
+#                          secret store. Never committed, never echoed.
 set -eu
 
 : "${EVIDGATE_API_URL:?EVIDGATE_API_URL must be set in the CI variables}"
 export EVIDGATE_API_URL
 export EVIDGATE_PROJECT='my-project'
+
+# REPLACE WITH YOUR BUILD. Build the artifact the tests run against before this script and
+# export the content digest of what it produced as APP_DIGEST (sha256:<64 hex>); `runs
+# create` records it as the component "app". The script refuses to run without it, so a
+# run is never recorded against a build nobody named.
+: "${APP_DIGEST:?set APP_DIGEST to the sha256 digest of the build the tests run against}"
 
 # Exchange the credential for a short-lived Evidgate CI token. The token is written
 # only to the 0600 cache, never printed.
@@ -23,23 +29,40 @@ npx --yes --package @evidgate/cli@0.0.0 -- evidgate auth login
 # commits in order; set CI_COMMIT_SHA or pass --commit, and add --dry-run to list what is sent.
 # npx --yes --package @evidgate/cli@0.0.0 -- evidgate catalog push
 
-# Generate evidgate-manifest.json beforehand with 'evidgate manifests build' (token needs
-# suite:plan_read; see contracts/cli.md section 14). Then upload it and keep its ids in
-# shell variables for the run step.
+# Build evidgate-manifest.json before the upload (the token needs suite:plan_read; see
+# contracts/cli.md section 14):
+# npx --yes --package @evidgate/cli@0.0.0 -- evidgate manifests build --suite-revision <uuid> --playwright-list playwright-list.json --target-env default --environment-revision-id <uuid> --out evidgate-manifest.json
+# Always pass --environment-revision-id: a manifest without it makes `runs create` fail with
+# unknown_environment_revision. An administrator creates the environment revision
+# (POST /v1/projects/{p}/environments/{e}/revisions, permission environment:write, which an
+# ingest token does not have) and gives you its id. A suite that reports through a file
+# (pytest --junitxml) builds with --all-members --producer-kind pytest-junitxml instead of
+# --playwright-list. Then upload the manifest and keep its ids in shell variables.
 out=$(npx --yes --package @evidgate/cli@0.0.0 -- evidgate manifests upload --file evidgate-manifest.json --json)
 manifest_id=$(node -p 'JSON.parse(process.argv[1]).manifest_id' "$out")
 manifest_hash=$(node -p 'JSON.parse(process.argv[1]).manifest_hash' "$out")
 
-# Create the run for that manifest and keep its id for the steps below. Add --ci-ref
-# refs/heads/<branch> (or refs/tags/<tag>) here to record where the run came from.
-out=$(npx --yes --package @evidgate/cli@0.0.0 -- evidgate runs create --manifest-id "$manifest_id" --manifest-hash "$manifest_hash" --json)
+# Create the run for that manifest and keep its id for the steps below. --commit is the
+# commit whose files the build was made from: the checked-out HEAD here; pass the commit
+# your CI built from if it differs. Add --ci-ref refs/heads/<branch> (or refs/tags/<tag>)
+# to record where the run came from.
+commit=$(git rev-parse HEAD)
+out=$(npx --yes --package @evidgate/cli@0.0.0 -- evidgate runs create --manifest-id "$manifest_id" --manifest-hash "$manifest_hash" --commit "$commit" --component app="$APP_DIGEST" --json)
 run_id=$(node -p 'JSON.parse(process.argv[1]).run_id' "$out")
 
-# The reporter writes one envelope per result into this directory, and the two commands
-# below read it. The reporter ships with the Playwright adapter (04.3.1-T1, 04.3.3-T1):
-# run your suite through it before this point. Any absolute path works.
+# The reporter writes one envelope per result into this directory, and the commands below
+# read it. Any absolute path works.
 EVIDGATE_SPOOL_DIR="${EVIDGATE_SPOOL_DIR:-$PWD/.evidgate-spool}"
 export EVIDGATE_SPOOL_DIR
+
+# REPLACE `npm test` with your test command, with @evidgate/playwright-reporter listed in your
+# Playwright config. The reporter reads EVIDGATE_RUN_ID and EVIDGATE_SPOOL_DIR.
+# EVIDGATE_TARGET_ENV=default is the target environment of the manifest (--target-env defaults
+# to default): without it the reporter uses the Playwright project name, and none, or a name
+# such as chromium, matches no planned execution. A failing suite must not stop the script
+# before its results are sent, so its status is kept for the end.
+test_status=0
+EVIDGATE_RUN_ID="$run_id" EVIDGATE_TARGET_ENV=default npm test || test_status=$?
 
 # Send every spooled envelope for the run: batches of at most 500 events / 1 MiB, each
 # with an Idempotency-Key, retried inside EVIDGATE_SEND_DEADLINE. It never deletes the
@@ -60,3 +83,6 @@ npx --yes --package @evidgate/cli@0.0.0 -- evidgate runs finalize --run "$run_id
 # creates a second artifact row for the bytes.
 : "${EVIDGATE_EXECUTION:?set EVIDGATE_EXECUTION to the planned execution this shard ran}"
 npx --yes --package @evidgate/cli@0.0.0 -- evidgate artifacts upload --run "$run_id" --file test-results/trace.zip --kind trace --execution-key "$EVIDGATE_EXECUTION"
+
+# The pipeline fails when the suite failed.
+exit "$test_status"

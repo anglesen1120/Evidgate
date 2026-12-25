@@ -231,7 +231,7 @@ describe('quickstart', () => {
       expect(text).not.toContain('runs create (04.2.2-T2)');
     }
     expect(github).toContain(
-      `          out=$(${npxPin} -- evidgate runs create --manifest-id "$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" --ci-ref "$GITHUB_REF" --json)\n`,
+      `          out=$(${npxPin} -- evidgate runs create --manifest-id "$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" --ci-ref "$GITHUB_REF" --commit "$GITHUB_SHA" --component app="$APP_DIGEST" --json)\n`,
     );
     expect(github).toContain('          run_id=$(printf \'%s\' "$out" | jq -r .run_id)\n');
     expect(github).toContain('          echo "::add-mask::$run_id"\n');
@@ -248,7 +248,7 @@ describe('quickstart', () => {
       `manifest_id=$(node -p 'JSON.parse(process.argv[1]).manifest_id' "$out")\n`,
     );
     expect(generic).toContain(
-      `out=$(${npxPin} -- evidgate runs create --manifest-id "$manifest_id" --manifest-hash "$manifest_hash" --json)\n`,
+      `out=$(${npxPin} -- evidgate runs create --manifest-id "$manifest_id" --manifest-hash "$manifest_hash" --commit "$commit" --component app="$APP_DIGEST" --json)\n`,
     );
     expect(generic).toContain(`run_id=$(node -p 'JSON.parse(process.argv[1]).run_id' "$out")\n`);
   });
