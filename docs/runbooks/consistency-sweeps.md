@@ -127,7 +127,7 @@ The ledger row of a late batch may carry a later `period` (a re-date, [late-mete
 
 | `in_sweep_range` | `period_issued` | What it means |
 | --- | --- | --- |
-| true | false | The next healthy pass bills it. A row that stays here for more than one or two hours points to a failing pass (§5) |
+| true | false | A healthy pass bills it, at most 50 per organization per hour (§3), so a backlog takes hours or days: run the query again after a pass. A count that does not fall points to a failing pass (§5). Batches still waiting when the month's statement is issued are not billed, so drain the backlog first |
 | true | true | The sweep logged `2493` once and will never bill it. Not billed by decision (§3). The sweep has no route to bill it into another month, and no hand `insert` is allowed (rule 1); record it for the billing owner |
 | false | any | Older than the previous month: the sweep no longer examines it, and one that arrived in that range unseen is never examined, whatever its month's state. A billing decision as well, and a known limit (`docs/status-carried.md`, row "The missing-usage sweep looks back one month") |
 
