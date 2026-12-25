@@ -225,7 +225,8 @@ No "PASS" word, no success tone and no success icon:
   shows decision, state and completeness; it has no outcome field.
 - Comparison: `report-compare.component.spec.ts` `never reads %s as a passing result` (no report,
   waiting run, unparsed, unsupported, partial, count not stated, unknown `expired` status, matching
-  counts). The screen shows no decision, outcome or completeness field.
+  counts). The screen shows no run decision, run outcome or completeness field; it shows
+  how each report was read and the status each case has in the report.
 - Run list: `run-list-evidence.spec.ts` `never reads %s evidence as a pass`, and `keeps run state,
   completeness and decision as separately labelled columns` (no outcome column).
 - Run detail: `run-header.component.spec.ts` `never reads $name as a pass` (the three labelled facts).
