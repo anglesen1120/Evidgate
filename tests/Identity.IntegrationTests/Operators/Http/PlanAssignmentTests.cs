@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Usage.Contracts;
 using Evidgate.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -94,6 +95,30 @@ public sealed class PlanAssignmentTests(DatabaseFixture fixture)
         (await world.ScalarAsync<long>(
             "select count(*) from public.quota_counter where org_id = @org and quota_limit is not null",
             ("org", world.Org))).ShouldBe(0L, "a plan ceiling is never written into the counter");
+    }
+
+    [Fact]
+    public async Task FirstAssignment_MeteredBatchInTheLedger_IsSeededOnce()
+    {
+        using var world = await PlanTestWorld.CreateAsync(fixture);
+        await SeedSettledAndReservedAsync(world, settled: 70, reserved: 10);
+
+        await world.AssignedAsync(await world.PlanAsync(100));
+
+        (await world.UsedAsync()).ShouldBe(80m, "a batch the ledger already holds is not counted as waiting too");
+    }
+
+    [Fact]
+    public async Task PlanView_MeteredBatchInTheLedger_CountsItOnce()
+    {
+        using var world = await PlanTestWorld.CreateAsync(fixture);
+        await SeedSettledAndReservedAsync(world, settled: 70, reserved: 10);
+
+        var view = await world.ViewAsync();
+
+        view.Status.ShouldBe(HttpStatusCode.OK, view.Body);
+        view.Json.GetProperty("usage")[0].GetProperty("used").GetDecimal().ShouldBe(80m, view.Body);
+        (await world.CounterCountAsync()).ShouldBe(0L, "the figure comes from the ledger, not from a counter");
     }
 
     [Fact]
@@ -200,29 +225,34 @@ public sealed class PlanAssignmentTests(DatabaseFixture fixture)
     /// A month with usage: most of the settled units in plain ledger rows, ten of them metered from an accepted batch,
     /// and one more accepted batch still waiting for its meter.
     /// </summary>
-    private static Task SeedSettledAndReservedAsync(PlanTestWorld world, int settled, int reserved) => world.SqlAsync(
-        """
-        set session_replication_role = replica;
-        with batch as (
-          insert into public.event_batch
-            (id, org_id, run_id, producer_id, event_count, bytes_in, bytes_expanded, accepted, duplicate, request_id)
-          values
-            (@metered, @org, uuidv7(), 'shard-1', 10, 1, 1, 10, 0, 'seed'),
-            (uuidv7(), @org, uuidv7(), 'shard-1', @reserved, 1, 1, @reserved, 0, 'seed'))
-        insert into public.usage_ledger_entry
-          (id, org_id, project_id, metric, quantity, unit, period, billing_key, occurred_at)
-        values
-          (uuidv7(), @org, @project, 'results', @settled - 10, 'count',
-           to_char(now() at time zone 'UTC', 'YYYY-MM'), 'seed:' || @org::text, now()),
-          (uuidv7(), @org, @project, 'results', 10, 'count',
-           to_char(now() at time zone 'UTC', 'YYYY-MM'), 'batch:' || @metered::text || ':results', now());
-        insert into public.usage_price
-          (id, org_id, metric, unit_price, currency, effective_from, rate_card_version)
-        values (uuidv7(), @org, 'results', 0.5, 'USD', now() - interval '1 day', 'seed');
-        set session_replication_role = origin;
-        """,
-        ("metered", Guid.CreateVersion7()), ("org", world.Org), ("project", world.Project),
-        ("settled", settled), ("reserved", reserved));
+    private static Task SeedSettledAndReservedAsync(PlanTestWorld world, int settled, int reserved)
+    {
+        var metered = Guid.CreateVersion7();
+
+        return world.SqlAsync(
+            """
+            set session_replication_role = replica;
+            with batch as (
+              insert into public.event_batch
+                (id, org_id, run_id, producer_id, event_count, bytes_in, bytes_expanded, accepted, duplicate, request_id)
+              values
+                (@metered, @org, uuidv7(), 'shard-1', 10, 1, 1, 10, 0, 'seed'),
+                (uuidv7(), @org, uuidv7(), 'shard-1', @reserved, 1, 1, @reserved, 0, 'seed'))
+            insert into public.usage_ledger_entry
+              (id, org_id, project_id, metric, quantity, unit, period, billing_key, occurred_at)
+            values
+              (uuidv7(), @org, @project, 'results', @settled - 10, 'count',
+               to_char(now() at time zone 'UTC', 'YYYY-MM'), 'seed:' || @org::text, now()),
+              (uuidv7(), @org, @project, 'results', 10, 'count',
+               to_char(now() at time zone 'UTC', 'YYYY-MM'), @billing_key, now());
+            insert into public.usage_price
+              (id, org_id, metric, unit_price, currency, effective_from, rate_card_version)
+            values (uuidv7(), @org, 'results', 0.5, 'USD', now() - interval '1 day', 'seed');
+            set session_replication_role = origin;
+            """,
+            ("metered", metered), ("billing_key", UsageBatchAcceptedContract.BillingKey(metered)),
+            ("org", world.Org), ("project", world.Project), ("settled", settled), ("reserved", reserved));
+    }
 
     private static Task<string> RecordedAsync(PlanTestWorld world) => world.ScalarAsync<string>(
         """

@@ -310,7 +310,11 @@ internal sealed class ScriptStabilityEvaluator(
     private static IReadOnlyList<string> TransitionPath(string from, string to) =>
         from == State.Draft && to == State.Flaky ? [State.Active, State.Flaky] : [to];
 
-    private static List<ScriptStabilityRun> ToHistory(IReadOnlyList<ScriptStabilityHistoryRow> rows)
+    /// <summary>
+    /// The policy's history of one script from its counted rows, newest first as read; the result is oldest first.
+    /// Only the exact outcome green is green.
+    /// </summary>
+    internal static List<ScriptStabilityRun> ToHistory(IReadOnlyList<ScriptStabilityHistoryRow> rows)
     {
         var history = new List<ScriptStabilityRun>(rows.Count);
         for (var i = rows.Count - 1; i >= 0; i--)

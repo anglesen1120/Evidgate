@@ -74,6 +74,8 @@ internal static class IngestionModule
         // The accepted-batch metering task reads its batch and meters it through the Usage ledger, so the ingest commit's
         // outbox row reaches a handler in every host that composes this module.
         services.TryAddScoped<IMeterEventBatchReader, MeterEventBatchStore>();
+        services.TryAddScoped<AcceptedBatchMetering>();
+        services.TryAddScoped<IAcceptedBatchMetering>(provider => provider.GetRequiredService<AcceptedBatchMetering>());
         services.AddTaskHandler<MeterEventBatchPayload, MeterEventBatchTaskHandler>();
 
         // The capability body validates against contracts/adapter/capability.v1.json; the compiled set is built on

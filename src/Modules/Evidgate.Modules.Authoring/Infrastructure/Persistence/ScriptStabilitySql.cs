@@ -178,6 +178,49 @@ internal static class ScriptStabilitySql
          limit 20
         """;
 
+    /// <summary>
+    /// The first-approved script of every lineage whose first approval falls in the half-open window. A lineage is
+    /// project, manual case, case version and environment name, so every approval before the window's end is read:
+    /// one approved before the window keeps its lineage out however often it is rewritten inside it.
+    /// </summary>
+    internal const string FirstApprovedScripts = """
+        select f.script_id
+          from (select distinct on (r.project_id, r.manual_test_case_id, r.manual_case_version_no, g.environment_name)
+                       r.script_id, r.approved_at
+                  from public.script_revision r
+                  join public.generated_script g
+                    on g.org_id = r.org_id and g.project_id = r.project_id and g.id = r.script_id
+                 where r.org_id = @org_id
+                   and r.approved_at < @to
+                 order by r.project_id, r.manual_test_case_id, r.manual_case_version_no, g.environment_name,
+                          r.approved_at, r.id) f
+         where f.approved_at >= @from
+        """;
+
+    /// <summary>
+    /// The counted rows that can activate one of the given scripts, in the order of <see cref="History"/> but without
+    /// its 100-run window: before activation a streak belongs to one build, so a build with fewer green rows than the
+    /// policy requires cannot activate and does not touch another build's streak.
+    /// </summary>
+    internal const string ActivatingRuns = """
+        select c.script_id, c.run_id, c.outcome, c.test_commit, c.environment_revision_id, c.components_hash,
+               c.case_revision_id
+          from (select l.*,
+                       count(*) filter (where l.outcome = 'green') over (
+                         partition by l.script_id, l.test_commit, l.environment_revision_id, l.components_hash,
+                                      l.case_revision_id) as greens
+                  from (select e.script_id, e.run_id, e.outcome, e.test_commit, e.environment_revision_id,
+                               e.components_hash, e.case_revision_id, e.finished_at, e.revision_no,
+                               max(e.revision_no) over (partition by e.script_id, e.run_id) as newest_revision_no
+                          from public.generated_script_run e
+                         where e.org_id = @org_id
+                           and e.script_id = any(@script_ids::uuid[])) l
+                 where l.revision_no = l.newest_revision_no
+                   and l.outcome <> 'excluded') c
+         where c.greens >= @greens
+         order by c.script_id, c.finished_at desc, c.run_id desc
+        """;
+
     /// <summary>Moves the script state and returns the version after the move; the guard stamps the transition.</summary>
     internal const string UpdateState = """
         update public.generated_script
@@ -243,6 +286,9 @@ internal sealed class ScriptStabilityPendingRow
 /// <summary>One counted run of the history read.</summary>
 internal sealed class ScriptStabilityHistoryRow
 {
+    /// <summary>Set only by a read over several scripts.</summary>
+    public Guid ScriptId { get; set; }
+
     public Guid RunId { get; set; }
 
     public string Outcome { get; set; } = string.Empty;

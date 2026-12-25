@@ -11,13 +11,25 @@ internal sealed record GateMetricClause(
     string? Note);
 
 /// <summary>
-/// The phase gate clauses as data: G1 compares its stored metrics against the quoted bars; G2 and G3 are
-/// present with <c>observed</c>/<c>result</c> null until their producers write snapshots.
+/// The phase gate clauses as data: G1 and G2 compare their stored metrics against the quoted bars; G3 is present
+/// with <c>observed</c>/<c>result</c> null until its producer writes snapshots.
 /// </summary>
 internal static class GateMetricClauses
 {
     private const string Computed = "computed";
     private const string OperatorJudgement = "operator_judgement";
+
+    /// <summary>
+    /// The definition of the G2 share, published beside the quoted sentence. The server holds no pull-request
+    /// fact, so "without manual edits" is read from the first approval of a lineage.
+    /// </summary>
+    public const string G2ShareDefinition =
+        "Percent of script lineages (project, manual case, case version, environment) first approved in the window "
+        + "whose first-approved script had 3 green runs in a row on one build, each green on its first attempt. "
+        + "A build is test commit, environment revision, components hash and case revision. Local and fork runs "
+        + "do not count, and a later approved script of the lineage does not count for it. Known limits: the run "
+        + "origin is declared by the caller, not attested by OIDC; a hand edit made before the first approval "
+        + "cannot be detected.";
 
     /// <summary>The G1 go-when sentence, quoted verbatim.</summary>
     public const string G1Go = "At least 5 external teams use authoring for at least 3 weeks and export or use the test cases";
@@ -67,7 +79,7 @@ internal static class GateMetricClauses
 
     private static IReadOnlyList<GateMetricClause> G2(IReadOnlyDictionary<string, GateMetricSnapshotReadRow> rows) =>
     [
-        Compare(G2Go, ">=", 70m, Value(rows, "g2_three_of_three_share"), "share of scripts passing 3 of 3 runs, percent"),
+        Compare(G2Go, ">=", 70m, Value(rows, GateMetricVocabulary.G2ThreeOfThreeShare), G2ShareDefinition),
         new(G2Go, OperatorJudgement, ">=", 3m, null, null, "teams that agree to pay"),
         new(G2Stop, OperatorJudgement, null, null, null, null, null),
     ];

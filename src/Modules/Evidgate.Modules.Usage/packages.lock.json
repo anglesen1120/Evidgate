@@ -95,8 +95,21 @@
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
         }
       },
+      "evidgate.modules.ingestion.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
+        }
+      },
       "evidgate.modules.notifications.contracts": {
         "type": "Project"
+      },
+      "evidgate.modules.orchestrator.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Evidgate.BuildingBlocks.Canonicalization": "[1.0.0, )",
+          "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
+        }
       },
       "evidgate.modules.tenancy.contracts": {
         "type": "Project"
