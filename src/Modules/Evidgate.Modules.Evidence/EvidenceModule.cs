@@ -171,6 +171,9 @@ internal static class EvidenceModule
         // ambient scope through ITenantDb for the read, and the fetch needs none.
         services.TryAddSingleton<IIntakeArtifactReader, IntakeArtifactReader>();
 
+        // The metadata read and bounded fetch of an accessibility outline. A singleton for the same reason as above.
+        services.TryAddSingleton<ISnapshotArtifactReader, SnapshotArtifactReader>();
+
         // The execution's context-artifact metadata read for the incident capture: scoped like the other reads over
         // the ambient tenant scope.
         services.TryAddScoped<IAttemptArtifactReader, AttemptArtifactReader>();

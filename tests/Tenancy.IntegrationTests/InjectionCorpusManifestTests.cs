@@ -19,7 +19,8 @@ internal sealed record InjectionCorpusRow(
     bool RunsNow,
     string Expect,
     bool EventExpected,
-    string Pattern);
+    string Pattern,
+    string? Reason = null);
 
 /// <summary>The prompt-injection corpus manifest: every payload file and what the harness expects of it.</summary>
 internal sealed record InjectionCorpusManifest(IReadOnlyList<InjectionCorpusRow> Payloads);

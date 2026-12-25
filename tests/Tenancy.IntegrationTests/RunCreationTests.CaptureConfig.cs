@@ -77,6 +77,8 @@ public sealed partial class RunCreationTests
         video.GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
         kinds.GetProperty("dom_snapshot").GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
         kinds.GetProperty("dom_snapshot").TryGetProperty("max_bytes", out _).ShouldBeFalse("a fail-closed kind resolves no cap");
+        kinds.GetProperty("a11y_snapshot").GetProperty("capture_enabled").GetBoolean().ShouldBeTrue();
+        kinds.GetProperty("patch").GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
 
         (await StoredConfigAsync(world, runId)).ShouldBe(configRaw);
 

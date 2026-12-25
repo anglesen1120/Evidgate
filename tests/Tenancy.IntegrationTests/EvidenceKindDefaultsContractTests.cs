@@ -61,12 +61,32 @@ public sealed class EvidenceKindDefaultsContractTests
                 ArtifactKind.All.Except(ArtifactKindDefaults.Kinds, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList());
     }
 
+    /// <summary>A project row can lower an outline's cap, and nothing about how sensitive or what type it is.</summary>
+    [Fact]
+    public void A11ySnapshot_IsSensitiveJsonWhateverTheRowSays_AndPatchIsNeverCapturable()
+    {
+        var row = new KindPolicyRow(1024, ["text/plain", "application/json"], CaptureEnabled: true, "normal");
+
+        var outline = ArtifactKindDefaults.Resolve("a11y_snapshot", row).ShouldNotBeNull();
+        var patch = ArtifactKindDefaults.Resolve("patch", row with { MediaTypes = ["text/x-diff"] }).ShouldNotBeNull();
+
+        outline.DefaultSensitivity.ShouldBe(ArtifactSensitivity.Sensitive);
+        outline.MediaTypes.ShouldBe(["application/json"]);
+        outline.MaxBytes.ShouldBe(1024);
+        ArtifactSensitivity.Floor("a11y_snapshot", "normal").ShouldBe(ArtifactSensitivity.Sensitive);
+        ArtifactSensitivity.Floor("trace", "normal").ShouldBe(ArtifactSensitivity.Normal);
+        patch.CaptureEnabled.ShouldBeFalse();
+    }
+
     /// <summary>The requirement kinds' published numbers, pinned independently of the table they are read from.</summary>
     [Fact]
     public void RequirementKinds_HaveTheirPublishedCapsAndMediaTypes()
     {
         ArtifactKindDefaults.Kinds.ShouldBe(
-            ["trace", "video", "screenshot", "raw_report", "requirement_document", "requirement_image"]);
+        [
+            "trace", "video", "screenshot", "raw_report", "a11y_snapshot", "patch",
+            "requirement_document", "requirement_image",
+        ]);
 
         var document = ArtifactKindDefaults.All["requirement_document"];
         document.MaxBytes.ShouldBe(25L * 1024 * 1024);
