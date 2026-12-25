@@ -231,6 +231,8 @@ internal sealed partial class JobLeaseWorld
               where org_id = '{Org}' and run_id = '{runId:D}' and producer_id = '{producerId}'
              """);
 
-    /// <summary>Every outbox row of the world's database.</summary>
-    internal Task<long> OutboxCountAsync() => _fixture.ScalarAsync<long>(Database, "select count(*) from public.outbox");
+    /// <summary>The organization's outbox rows by task type; the database is shared with other worlds.</summary>
+    internal Task<string> OutboxTasksAsync() => _fixture.ScalarAsync<string>(
+        Database,
+        $"select coalesce(string_agg(task_type, ',' order by task_type), '') from public.outbox where org_id = '{Org}'");
 }

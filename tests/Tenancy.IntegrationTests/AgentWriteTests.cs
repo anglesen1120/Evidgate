@@ -145,7 +145,7 @@ public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, Tena
         var manifestHash = await world.ManifestHashAsync(run);
         var artifactsBefore = await world.ArtifactCountAsync(run);
         var presignsBefore = storage.Presigns;
-        var outboxBefore = await world.OutboxCountAsync();
+        var outboxBefore = await world.OutboxTasksAsync();
         var runStateBefore = await world.RunStateAsync(run);
         var runVersionBefore = await world.RunVersionAsync(run);
 
@@ -155,7 +155,7 @@ public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, Tena
         (await world.SlotClosedAsync(run, job.ProducerId)).ShouldBeFalse();
         (await world.RunStateAsync(run)).ShouldBe(runStateBefore);
         (await world.RunVersionAsync(run)).ShouldBe(runVersionBefore);
-        (await world.OutboxCountAsync()).ShouldBe(outboxBefore);
+        (await world.OutboxTasksAsync()).ShouldBe(outboxBefore);
 
         var secondUpload = await UploadUrlAsAsync(
             world, agent, UploadBody(run, job.ProducerId, executionKey, 2, body));
@@ -200,7 +200,7 @@ public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, Tena
 
         var manifestHash = await world.ManifestHashAsync(run);
         var artifactsBefore = await world.ArtifactCountAsync(run);
-        var outboxBefore = await world.OutboxCountAsync();
+        var outboxBefore = await world.OutboxTasksAsync();
 
         ApiAnswer[] stale =
         [
@@ -216,7 +216,7 @@ public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, Tena
 
         (await world.SlotClosedAsync(run, job.ProducerId)).ShouldBeFalse();
         (await world.ArtifactCountAsync(run)).ShouldBe(artifactsBefore);
-        (await world.OutboxCountAsync()).ShouldBe(outboxBefore);
+        (await world.OutboxTasksAsync()).ShouldBe(outboxBefore);
         (await world.ArtifactStateAsync(artifactA)).ShouldBe("pending_upload");
         storage.Copies.ShouldBe(0);
 
