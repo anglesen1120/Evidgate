@@ -274,6 +274,16 @@ public sealed class AgentIdentityRulesTests(DatabaseFixture fixture) : Catalogue
         await ShouldRefuseAsync(Rotate, [("to", other), ("id", revoked)], "service_identity_rotation_final");
         await ShouldRefuseAsAppAsync(
             org, rotated, "rotation_ends_at = now() + interval '2 days'", null, "23514", "service_identity_rotation_final");
+
+        // The successor is a key within the organization: another organization's identity is not a target.
+        var (foreignOrg, _, _, foreignMembership, foreignPool) = await SeedOrgAsync();
+        var foreign = await AgentTestHarness.SeedIdentityAsync(
+            Fixture, foreignOrg, foreignPool, foreignMembership, DateTimeOffset.UtcNow.AddDays(-1), expires,
+            cancellationToken: Token);
+        var crossOrg = await Should.ThrowAsync<PostgresException>(() =>
+            AgentTestHarness.ExecuteAsync(Fixture, Rotate, Token, ("to", foreign), ("id", other)));
+        crossOrg.SqlState.ShouldBe(PostgresErrorCodes.ForeignKeyViolation);
+        crossOrg.ConstraintName.ShouldBe("service_identity_rotated_to_fk");
     }
 
     private async Task ShouldRefuseAsync(string sql, (string Name, object Value)[] values, string expectedText)
