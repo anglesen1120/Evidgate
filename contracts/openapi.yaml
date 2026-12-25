@@ -2250,7 +2250,8 @@ paths:
         is required and names that shard (422 without it), and an `execution_key` planned in another shard is
         422 `unknown_execution_key`. The project comes from the job, never from the caller. A shard it never
         leased is the one 404 `not_found`, with no artifact row and no object-store address; an ended,
-        expired or superseded lease is 409 `stale_lease`. Upload before the heartbeat `finished`.
+        expired or superseded lease is 409 `stale_lease`. Upload before the heartbeat `finished`. An agent
+        token cannot upload `raw_report` (403): a parsed report covers the whole run, not one shard.
       x-permission: artifact:write
       x-version: v1
       parameters:
