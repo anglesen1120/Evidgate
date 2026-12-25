@@ -2605,3 +2605,4 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 | Item | Blocker | Owner |
 |---|---|---|
 | A refused JobSpec has no field to report why (05.7.4-T2.1, S803; narrowed S808) | Since `0202` the server takes an optional `reason` (`jobspec_invalid` and others) on the `finished` heartbeat and `stopped_by: setup_error` on finalize. Still open: the agent sends neither; it logs `jobspec_invalid` on its own host only. | receiver: 05.7.4-T2.4 |
+| Finished attempt overwritten by a second holder (05.7.2-T1.4, S802; narrowed S804, S808) | The claim answers `attempt_offset`, and a later lease's higher attempt now settles an earlier lease's unfinished start. Still open: the executor side (the agent numbering its attempts above the offset) is not tested end to end. | receiver: 05.7.4 |
