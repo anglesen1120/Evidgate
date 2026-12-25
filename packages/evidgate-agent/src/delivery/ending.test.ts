@@ -258,7 +258,7 @@ const rows: Row[] = [
 ];
 
 describe('endingOf', () => {
-  it.each(rows)('endingOf_$condition_Returns$reasonWithStoppedBy$stoppedBy', (row) => {
+  it.each(rows)('endingOf: $condition gives reason $reason, stopped_by $stoppedBy', (row) => {
     const ending = endingOf({
       result: row.result,
       tests: row.tests,

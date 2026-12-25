@@ -1,11 +1,12 @@
 // One job's delivery: read the job's untrusted spool into an agent-private one, decide how the
 // shard ended, send the events, close the slot, and hand the heartbeat back to the caller.
-import { CliError, defaultSpoolMaxBytes, ProducerSpool } from '@evidgate/cli/shared';
+import { CliError, ProducerSpool } from '@evidgate/cli/shared';
 
 import { endingOf } from './ending.js';
 import { copyEvents, type RewriteContext, type TestSummary } from './rewrite.js';
 import { sendDelivery } from './send.js';
 import { readJobSpool } from './spoolReader.js';
+import { outboundMaxBytes } from './types.js';
 
 import type { Clock } from '../clock.js';
 import type { ClaimedJob } from '../claim.js';
@@ -67,7 +68,12 @@ export async function deliverJob(input: DeliverInput): Promise<Delivered> {
     prepared = await prepare(input, outbound);
   } catch (error) {
     log('delivery_failed', { ...job, code: codeOf(error) });
-    return { end: { reason: 'runner_error' }, kept: await hasUnsent(outbound) };
+    // The copy could not be made: close the shard without events rather than leave it open.
+    try {
+      prepared = { outbound: await resetOutbound(outbound), tests: noTests, brokenSpool: true };
+    } catch {
+      return { end: { reason: 'runner_error' }, kept: await hasUnsent(outbound) };
+    }
   }
   const ending = endingOf({
     result,
@@ -130,7 +136,7 @@ async function freshOutbound(
     spoolDir,
     runId,
     producerId,
-    maxBytes: defaultSpoolMaxBytes,
+    maxBytes: outboundMaxBytes,
     createIfMissing: true,
   });
   await spool.purge();
@@ -138,7 +144,7 @@ async function freshOutbound(
     spoolDir,
     runId,
     producerId,
-    maxBytes: defaultSpoolMaxBytes,
+    maxBytes: outboundMaxBytes,
     createIfMissing: true,
   });
 }

@@ -5,158 +5,24 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-  invalidJobSpec,
-  useAgentDouble,
-  validJobSpec,
-  type AgentDouble,
-} from './agentFixture.testing.js';
-import type { Delivered, DeliverInput } from './delivery/deliver.js';
+import { useAgentDouble, validJobSpec, type AgentDouble } from './agentFixture.testing.js';
 import { emptyCollection } from './delivery/types.js';
 import { createJobRunner, type JobRunnerOptions } from './jobRunner.js';
-import { checkJobSpec, type JobPlan } from './jobspec.js';
-import type { JobContext, RefusedJob } from './runJob.js';
-import { runInWorkspace, type Sandbox, type SandboxJob } from './sandbox/start.js';
+import {
+  contextOf,
+  jobId,
+  missing,
+  options,
+  planOf,
+  recordingDeliver,
+  runId,
+  secretsOf,
+  watchSandbox,
+  type Watch,
+} from './jobRunnerFixture.testing.js';
+import type { JobPlan } from './jobspec.js';
+import type { Sandbox } from './sandbox/start.js';
 import type { EngineResult } from './sandbox/types.js';
-import { openWorkspaces } from './sandbox/workspace.js';
-import { SecretValue } from './secrets.js';
-import type { Session } from './session.js';
-
-const uid = typeof process.getuid === 'function' ? process.getuid() : 0;
-const jobId = '018f0000-0000-7000-8000-00000000b9e1';
-const runId = '01234567-89ab-cdef-0123-456789abcdef';
-const manifestHash = `sha256:${'a'.repeat(64)}`;
-
-interface Watch {
-  readonly sandbox: Sandbox;
-  readonly root: string;
-  readonly runs: SandboxJob[];
-  opens: number;
-  setResult(result: EngineResult): void;
-  close(): Promise<void>;
-}
-
-let roots = 0;
-
-async function watchSandbox(
-  world: AgentDouble,
-  result: EngineResult = { kind: 'finished', exitCode: 0 },
-): Promise<Watch> {
-  roots += 1;
-  const root = join(world.scratch.path(), `workspaces-${String(roots)}`);
-  const workspaces = await openWorkspaces({ root, uid, log: () => undefined });
-  let current = result;
-  const runs: SandboxJob[] = [];
-  const watch: Watch = {
-    root,
-    runs,
-    opens: 0,
-    sandbox: {
-      directories: async (id) => {
-        watch.opens += 1;
-        return workspaces.openJob(id);
-      },
-      run: (job, afterRun) => {
-        runs.push(job);
-        const engine = { run: () => Promise.resolve(current) };
-        return runInWorkspace(engine, workspaces, job, () => undefined, afterRun);
-      },
-      close: () => workspaces.close(),
-    },
-    setResult: (next) => {
-      current = next;
-    },
-    close: () => workspaces.close(),
-  };
-  return watch;
-}
-
-function planOf(spec: unknown = validJobSpec()): JobPlan {
-  const checked = checkJobSpec(spec);
-  if (!checked.ok) {
-    throw new Error('the test spec is not valid');
-  }
-  return checked.plan;
-}
-
-function claimed(): JobContext['claim'] {
-  return {
-    jobId,
-    leaseId: 'lease-1',
-    epoch: 1,
-    expiresAt: '2030-01-01T00:00:00.000Z',
-    heartbeatMs: 2000,
-    spec: validJobSpec(),
-    producerId: 'shard-1',
-    shard: 1,
-    manifestHash,
-    disabledKinds: [],
-    attemptOffset: 0,
-  };
-}
-
-function contextOf(plan: JobPlan, signal?: AbortSignal): JobContext {
-  return {
-    jobId,
-    epoch: 1,
-    claim: claimed(),
-    plan,
-    secrets: new Map(),
-    signal: signal ?? new AbortController().signal,
-  };
-}
-
-const fakeSession: Session = {
-  token: () => Promise.resolve('tk-0'),
-  forget: () => undefined,
-  signIn: () => Promise.resolve({}),
-  call: () => Promise.reject(new Error('the test session is not called')),
-};
-
-function options(
-  world: AgentDouble,
-  watch: Watch,
-  deliver: JobRunnerOptions['deliver'],
-  extra: Pick<JobRunnerOptions, 'collect'> = {},
-): JobRunnerOptions {
-  return {
-    sandbox: watch.sandbox,
-    apiUrl: 'http://evidgate.test',
-    session: fakeSession,
-    clock: world.clock,
-    log: world.log.log,
-    deliveryTimeoutMs: 60_000,
-    ...(deliver === undefined ? {} : { deliver }),
-    ...extra,
-  };
-}
-
-function recordingDeliver(answer: (input: DeliverInput) => Delivered | Promise<Delivered>): {
-  readonly deliver: NonNullable<JobRunnerOptions['deliver']>;
-  readonly calls: DeliverInput[];
-} {
-  const calls: DeliverInput[] = [];
-  return {
-    calls,
-    deliver: async (input) => {
-      calls.push(input);
-      return answer(input);
-    },
-  };
-}
-
-async function missing(path: string): Promise<boolean> {
-  try {
-    await lstat(path);
-    return false;
-  } catch {
-    return true;
-  }
-}
-
-function secretsOf(): ReadonlyMap<string, SecretValue> {
-  return new Map([['token', new SecretValue('secret-value-1234567890abcdef')]]);
-}
 
 describe('createJobRunner', () => {
   const world: AgentDouble = useAgentDouble();
@@ -234,7 +100,7 @@ describe('createJobRunner', () => {
   ] as const;
 
   it.each(sensitivityCases)(
-    'collect_$label_PassesItsHoldsSecretsFlag',
+    'collect: $label passes its holdsSecrets flag',
     async ({ spec, secrets, holds }) => {
       const watch = await watched();
       let flag: boolean | undefined;
@@ -358,6 +224,59 @@ describe('createJobRunner', () => {
     expect(deliver.calls[0]?.collection).toEqual(emptyCollection);
   });
 
+  it('runner_ContainersLeft_ReadsNothingTheyMayWriteAndMovesTheSpoolAside', async () => {
+    const watch = await watched();
+    const left: Sandbox = {
+      ...watch.sandbox,
+      run: async (job, afterRun) => {
+        await writeFile(join(job.spoolDirectory, 'written'), 'by the job');
+        job.onContainersLeft?.();
+        const result: EngineResult = { kind: 'finished', exitCode: 0 };
+        await afterRun?.({ workspaceDirectory: watch.root, result });
+        return result;
+      },
+    };
+    const deliver = recordingDeliver(() => ({ end: { reason: 'runner_error' }, kept: false }));
+    const runner = createJobRunner(
+      options(world, { ...watch, sandbox: left }, deliver.deliver, {
+        collect: () => Promise.reject(new Error('must not collect')),
+      }),
+    );
+    expect(await runner.runner(contextOf(planOf()))).toEqual({ reason: 'runner_error' });
+    expect(deliver.calls[0]?.result).toEqual({ kind: 'runner_error' });
+    expect(deliver.calls[0] !== undefined && 'spoolDirectory' in deliver.calls[0]).toBe(false);
+    const aside = join(watch.root, 'quarantine', `spool-${jobId}-1`, 'written');
+    expect(await readFile(aside, 'utf8')).toBe('by the job');
+    expect(await missing(join(watch.root, 'spool', jobId))).toBe(true);
+  });
+
+  it.each([
+    { delivery: 60_000, seconds: 100, limit: 80_000, window: 60_000, uploads: 45_000 },
+    { delivery: 60_000, seconds: 1000, limit: 940_000, window: 60_000, uploads: 45_000 },
+    { delivery: 600_000, seconds: 100, limit: 80_000, window: 100_000, uploads: 75_000 },
+  ])(
+    'runner_ExecutionTimeout$seconds with delivery $delivery, keeps time for delivery',
+    async ({ delivery, seconds, limit, window, uploads }) => {
+      const watch = await watched();
+      let collectBy: number | undefined;
+      const deliver = recordingDeliver(() => ({ end: { reason: 'completed' }, kept: false }));
+      const runner = createJobRunner({
+        ...options(world, watch, deliver.deliver, {
+          collect: (input) => {
+            collectBy = input.deadline;
+            return Promise.resolve(emptyCollection);
+          },
+        }),
+        deliveryTimeoutMs: delivery,
+      });
+      const start = world.clock.elapsed();
+      await runner.runner(contextOf({ ...planOf(), executionTimeoutS: seconds }));
+      expect(watch.runs[0]?.executionLimitMs).toBe(limit);
+      expect((deliver.calls[0]?.deadline ?? 0) - start).toBe(window);
+      expect((collectBy ?? 0) - start).toBe(uploads);
+    },
+  );
+
   it('runner_PreAbortedSignal_IsSilentAndOpensNoDirectories', async () => {
     const watch = await watched();
     const deliver = recordingDeliver(() => ({ end: { reason: 'completed' }, kept: false }));
@@ -378,89 +297,5 @@ describe('createJobRunner', () => {
     await expect(runner.runner(contextOf(plan))).rejects.toMatchObject({ code: 'runner_error' });
     expect(watch.opens).toBe(0);
     expect(deliver.calls).toHaveLength(0);
-  });
-});
-
-describe('createJobRunner.refused', () => {
-  const world: AgentDouble = useAgentDouble();
-  const cleanup: (() => Promise<void>)[] = [];
-
-  afterEach(async () => {
-    while (cleanup.length > 0) {
-      await cleanup.pop()?.();
-    }
-  });
-
-  async function watched(): Promise<Watch> {
-    const watch = await watchSandbox(world);
-    cleanup.push(() => watch.close());
-    return watch;
-  }
-
-  function refusedJob(
-    spec: unknown,
-    reason: RefusedJob['reason'] = 'jobspec_invalid',
-    signal?: AbortSignal,
-  ): RefusedJob {
-    return {
-      claim: { ...claimed(), spec },
-      reason,
-      signal: signal ?? new AbortController().signal,
-    };
-  }
-
-  it('refused_ReadableRunNamespace_DeliversARefusedShardWithNoSpoolAndReleasesDirs', async () => {
-    const watch = await watched();
-    const deliver = recordingDeliver(() => ({ end: { reason: 'jobspec_invalid' }, kept: false }));
-    const runner = createJobRunner(options(world, watch, deliver.deliver));
-    const end = await runner.refused(refusedJob(invalidJobSpec('not-a-list')));
-    expect(end).toEqual({ reason: 'jobspec_invalid' });
-    expect(watch.runs).toHaveLength(0);
-    expect(deliver.calls[0]?.result).toEqual({ kind: 'refused', reason: 'jobspec_invalid' });
-    expect(deliver.calls[0]?.runId).toBe(runId);
-    expect(deliver.calls[0]?.collection).toEqual(emptyCollection);
-    expect(deliver.calls[0] !== undefined && 'spoolDirectory' in deliver.calls[0]).toBe(false);
-    expect(await missing(join(watch.root, 'outbound', jobId))).toBe(true);
-  });
-
-  it('refused_UnreadableRunNamespace_ReportsOnlyTheReasonAndTouchesNoDirectory', async () => {
-    const watch = await watched();
-    const deliver = recordingDeliver(() => ({ end: { reason: 'jobspec_invalid' }, kept: false }));
-    const runner = createJobRunner(options(world, watch, deliver.deliver));
-    const end = await runner.refused(refusedJob({ nonsense: true }));
-    expect(end).toEqual({ reason: 'jobspec_invalid' });
-    expect(watch.opens).toBe(0);
-    expect(deliver.calls).toHaveLength(0);
-  });
-
-  it('refused_AbortedSignal_IsSilentAndSendsNothing', async () => {
-    const watch = await watched();
-    const deliver = recordingDeliver(() => ({ end: { reason: 'jobspec_invalid' }, kept: false }));
-    const runner = createJobRunner(options(world, watch, deliver.deliver));
-    const stop = new AbortController();
-    stop.abort();
-    const end = await runner.refused(
-      refusedJob(invalidJobSpec('x'), 'jobspec_invalid', stop.signal),
-    );
-    expect(end).toEqual({ silent: true });
-    expect(watch.opens).toBe(0);
-    expect(deliver.calls).toHaveLength(0);
-  });
-
-  it('refused_KeptOutbound_MovesTheRedactedCopyToUnsent', async () => {
-    const watch = await watched();
-    const deliver = recordingDeliver(async (input) => {
-      await writeFile(join(input.outboundDirectory, 'events.jsonl'), 'redacted');
-      return { end: { reason: 'secret_unavailable' }, kept: true };
-    });
-    const runner = createJobRunner(options(world, watch, deliver.deliver));
-    const end = await runner.refused(
-      refusedJob({ run_namespace: 'run-0123456789abcdef0123456789abcdef' }, 'secret_unavailable'),
-    );
-    expect(end).toEqual({ reason: 'secret_unavailable' });
-    expect(await readFile(join(watch.root, 'unsent', `${jobId}-1`, 'events.jsonl'), 'utf8')).toBe(
-      'redacted',
-    );
-    expect(await missing(join(watch.root, 'outbound', jobId))).toBe(true);
   });
 });

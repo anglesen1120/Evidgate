@@ -52,7 +52,7 @@ function router(api: FakeApi, jobId: string, namespace: string, eventFaults: Del
           spec: {},
           producerId: 'shard-1',
           shard: 1,
-          manifestHash: '',
+          manifestHash: `sha256:${'a'.repeat(64)}`,
           disabledKinds: [],
           attemptOffset: 0,
         },
@@ -178,7 +178,7 @@ describe('evidgate-agent run in real containers', () => {
     expect(JSON.stringify(delivery.events)).toContain(artifactId);
     expect(delivery.finalizes).toHaveLength(1);
     expect(delivery.finalizes[0]?.body).not.toHaveProperty('stopped_by');
-    expect(beats(job.jobId).at(-1)).toMatchObject({ state: 'finished', reason: 'tests_failed' });
+    expect(beats(job.jobId).at(-1)).toMatchObject({ status: 'finished', reason: 'tests_failed' });
     expectNothingLeft(job.jobId);
   });
 
@@ -198,7 +198,7 @@ describe('evidgate-agent run in real containers', () => {
     console.log(job.output.join(''));
     expect(job.fakes.delivery().requests).toEqual([]);
     expect(job.fakes.uploads.calls).toEqual([]);
-    expect(beats(job.jobId)).not.toContainEqual(expect.objectContaining({ state: 'finished' }));
+    expect(beats(job.jobId)).not.toContainEqual(expect.objectContaining({ status: 'finished' }));
     expectNothingLeft(job.jobId);
   });
 
@@ -224,7 +224,7 @@ describe('evidgate-agent run in real containers', () => {
     expect(delivery.requests.map((request) => [request.route, request.reply])).toEqual([
       ['events', 409],
     ]);
-    expect(beats(job.jobId)).not.toContainEqual(expect.objectContaining({ state: 'finished' }));
+    expect(beats(job.jobId)).not.toContainEqual(expect.objectContaining({ status: 'finished' }));
     expectNothingLeft(job.jobId);
   });
 });
@@ -274,7 +274,7 @@ function jobSpec(world: ProofWorld, namespace: string, spec: string): Record<str
       kinds: ['screenshot'],
       default_sensitivity: 'normal',
     },
-    prepare: [{ operation: 'install_dependencies', params: { directory: '.' } }],
+    prepare: [{ operation: 'install_dependencies', params: {} }],
     execute: [{ operation: 'run_tests', params: { selectors: [spec] } }],
   };
 }

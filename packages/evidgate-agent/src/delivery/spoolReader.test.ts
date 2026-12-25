@@ -10,7 +10,7 @@ import { defaultSpoolMaxBytes, ProducerSpool } from '@evidgate/cli/shared';
 import { describe, expect, it } from 'vitest';
 
 import { useScratchDirectory } from '../scratchDirectory.testing.js';
-import { readJobSpool, type SpoolVerdict } from './spoolReader.js';
+import { maxSpoolEntries, readJobSpool, type SpoolVerdict } from './spoolReader.js';
 
 const scratch = useScratchDirectory();
 const runId = 'run-s809';
@@ -109,6 +109,31 @@ describe('readJobSpool', () => {
     const verdict = await readJobSpool({ spoolDirectory: spool, runId, producerId });
     expect(verdict).toEqual({ kind: 'broken', reason: 'spool_unsafe_file' });
   });
+
+  it('readJobSpool_RunDirectoryIsLink_ReportsBroken', async () => {
+    const spool = freshSpool();
+    const elsewhere = freshSpool();
+    await seed(elsewhere, producerId, [eventLine(1)]);
+    await mkdir(spool, { recursive: true, mode: 0o700 });
+    await symlink(join(elsewhere, runId), join(spool, runId));
+    const verdict = await readJobSpool({ spoolDirectory: spool, runId, producerId });
+    expect(verdict).toEqual({ kind: 'broken', reason: 'spool_unsafe_path' });
+  });
+
+  it('readJobSpool_MoreNamesThanTheLimit_ReportsBrokenBeforeListing', async () => {
+    const spool = freshSpool();
+    const directory = await seed(spool, producerId, [eventLine(1)]);
+    const extra = join(directory, '..', 'extra');
+    await mkdir(extra, { mode: 0o700 });
+    // The producer directory, its chunk and `extra` count too, so this is over by a few.
+    for (let next = 0; next < maxSpoolEntries; next += 500) {
+      await Promise.all(
+        Array.from({ length: 500 }, (_, index) => writeFile(join(extra, String(next + index)), '')),
+      );
+    }
+    const verdict = await readJobSpool({ spoolDirectory: spool, runId, producerId });
+    expect(verdict).toEqual({ kind: 'broken', reason: 'spool_cap_exceeded' });
+  }, 30_000);
 
   it('readJobSpool_ProducerDirectoryIsLink_ReportsBroken', async () => {
     const spool = freshSpool();

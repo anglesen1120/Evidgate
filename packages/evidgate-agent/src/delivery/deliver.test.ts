@@ -3,8 +3,8 @@
 // finalize's stopped_by and the heartbeat's reason.
 import { randomUUID } from 'node:crypto';
 
-import { resetSecrets } from '@evidgate/cli/shared';
-import { afterEach, describe, expect, it } from 'vitest';
+import { CliError, ProducerSpool, resetSecrets } from '@evidgate/cli/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   claim,
@@ -270,7 +270,7 @@ describe('deliverJob', () => {
     expect(h.double.finalizes).toEqual([]);
   });
 
-  it('deliverJob_TransientFailuresUntilDeadline_EndsRunnerErrorWithKeptEvents', async () => {
+  it('deliverJob_TransientFailuresUntilDeadline_IsSilentWithKeptEvents', async () => {
     const h = createHarness();
     await h.seed([eventLine({ sequence: 1 })]);
     h.double.script(
@@ -283,9 +283,71 @@ describe('deliverJob', () => {
       })),
     );
     const out = await h.deliver({ deadlineMs: 1200 });
-    expect(out).toEqual({ end: { reason: 'runner_error' }, kept: true });
+    expect(out).toEqual({ end: { silent: true }, kept: true });
     expect(h.double.finalizes).toEqual([]);
     expect(h.double.stored.size).toBe(0);
+  });
+
+  it.each(['events', 'finalize'] as const)(
+    'deliverJob_TokenExchangeFailsAfter401On$0_RetriesAndCompletes',
+    async (route) => {
+      const h = createHarness();
+      await h.seed([eventLine({ sequence: 1 })]);
+      h.double.script(route, { kind: 'status', status: 401, code: 'unauthorized' });
+      const bearer = h.double.server.bearer;
+      let failures = 1;
+      const out = await h.deliver({
+        server: {
+          ...h.double.server,
+          bearer: {
+            ...bearer,
+            token: () => {
+              if (h.double.refusedCalls() > 0 && failures > 0) {
+                failures -= 1;
+                return Promise.reject(new CliError('down', { code: 'sign_in_unavailable' }));
+              }
+              return bearer.token();
+            },
+          },
+        },
+      });
+      expect(failures).toBe(0);
+      expect(out).toEqual({ end: { reason: 'completed' }, kept: false });
+      expect(h.double.finalizes).toHaveLength(1);
+      expect(h.double.stored.size).toBe(1);
+    },
+  );
+
+  it.each([
+    { exitCode: 0, reason: 'completed', stoppedBy: undefined },
+    { exitCode: 1, reason: 'setup_failed', stoppedBy: 'setup_error' },
+  ])(
+    'deliverJob_TestPassedOnRetryExit$exitCode, ends $reason',
+    async ({ exitCode, reason, stoppedBy }) => {
+      const h = createHarness();
+      await h.seed([
+        eventLine({ sequence: 1, type: 'test.started' }),
+        eventLine({ sequence: 2, type: 'test.finished', status: 'failed' }),
+        eventLine({ sequence: 3, type: 'test.started', attemptNo: 2 }),
+        eventLine({ sequence: 4, type: 'test.finished', attemptNo: 2, status: 'passed' }),
+      ]);
+      const out = await h.deliver({ result: { kind: 'finished', exitCode } });
+      expect(out).toEqual({ end: { reason }, kept: false });
+      expect(h.double.finalizes[0]?.body['stopped_by']).toBe(stoppedBy);
+    },
+  );
+
+  it('deliverJob_OutboundCopyCannotBeWritten_ClosesTheShardWithSetupError', async () => {
+    const h = createHarness();
+    await h.seed([eventLine({ sequence: 1 })]);
+    const append = vi
+      .spyOn(ProducerSpool.prototype, 'append')
+      .mockRejectedValueOnce(new CliError('full', { code: 'spool_cap_exceeded' }));
+    const out = await h.deliver();
+    append.mockRestore();
+    expect(out).toEqual({ end: { reason: 'runner_error' }, kept: false });
+    expect(h.double.events).toEqual([]);
+    expect(h.double.finalizes[0]?.body['stopped_by']).toBe('setup_error');
   });
 
   it('deliverJob_NonZeroExitWithoutTestResult_SendsStoppedBySetupError', async () => {

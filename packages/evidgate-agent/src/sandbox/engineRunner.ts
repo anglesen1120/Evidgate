@@ -80,7 +80,7 @@ async function runJob(
   unremoved: UnremovedJobs,
 ): Promise<EngineResult> {
   const stop = new JobStop(host.clock, input.signal);
-  stop.after(input.plan.executionTimeoutS * 1000, 'execution_time');
+  stop.after(input.executionLimitMs ?? input.plan.executionTimeoutS * 1000, 'execution_time');
   try {
     const cleared = await untilAborted(removeEarlier(host, unremoved), stop.signal);
     if (stop.reason !== undefined) {

@@ -276,7 +276,8 @@ export function createTestTracker(): {
 } {
   const started = new Set<string>();
   const finished = new Set<string>();
-  let failed = false;
+  // Per test, its highest attempt: a test that passed on retry did not fail the job.
+  const last = new Map<unknown, { readonly attempt: number; readonly failed: boolean }>();
   return {
     observe(event) {
       const type = event['type'];
@@ -288,8 +289,9 @@ export function createTestTracker(): {
         started.add(key);
       } else if (type === 'test.finished') {
         finished.add(key);
-        if (isFailure(event)) {
-          failed = true;
+        const attempt = Number(event['attempt_no']);
+        if (attempt >= (last.get(event['execution_key'])?.attempt ?? 0)) {
+          last.set(event['execution_key'], { attempt, failed: isFailure(event) });
         }
       }
     },
@@ -300,7 +302,7 @@ export function createTestTracker(): {
           unfinished = true;
         }
       }
-      return { failed, unfinished };
+      return { failed: [...last.values()].some((test) => test.failed), unfinished };
     },
   };
 }

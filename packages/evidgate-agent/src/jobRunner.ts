@@ -38,6 +38,8 @@ export interface AgentRunner {
 interface DeliveryContext {
   readonly gate: LeaseGate;
   readonly deadline: number;
+  /** Uploads end here, so that events and finalize always keep a quarter of the time. */
+  readonly collectDeadline: number;
   readonly server: DeliveryServer;
   close(): void;
 }
@@ -49,6 +51,8 @@ type RunOutcome =
       readonly result: JobResult;
       readonly collection: Collection;
       readonly window: DeliveryContext;
+      /** A container could not be removed: nothing it may still write is read. */
+      readonly containersLeft: boolean;
     };
 
 export function createJobRunner(options: JobRunnerOptions): AgentRunner {
@@ -66,20 +70,24 @@ async function runClaimed(options: JobRunnerOptions, job: JobContext): Promise<J
   if (runId === undefined) {
     throw new CliError('the job plan has no run id', { code: 'runner_error' });
   }
+  // The server ends the lease `execution_timeout_s` after the claim, delivery included.
+  const leaseCap = options.clock.elapsed() + job.plan.executionTimeoutS * 1000;
   const directories = await options.sandbox.directories(job.jobId);
   let keep = false;
+  let containersLeft = false;
   let window: DeliveryContext | undefined;
   try {
-    const outcome = await runSandbox(options, job, runId, directories);
+    const outcome = await runSandbox(options, job, runId, directories, leaseCap);
     if (outcome.kind === 'silent') {
       return { silent: true };
     }
     window = outcome.window;
+    containersLeft = outcome.containersLeft;
     const delivered = await (options.deliver ?? deliverJob)({
       claim: job.claim,
       runId,
       result: outcome.result,
-      ...(outcome.result.kind === 'setup_failed'
+      ...(outcome.result.kind === 'setup_failed' || containersLeft
         ? {}
         : { spoolDirectory: directories.spoolDirectory }),
       outboundDirectory: directories.outboundDirectory,
@@ -94,7 +102,7 @@ async function runClaimed(options: JobRunnerOptions, job: JobContext): Promise<J
     return delivered.end;
   } finally {
     window?.close();
-    await directories.release({ keep, epoch: job.epoch });
+    await directories.release({ keep, epoch: job.epoch, spoolInUse: containersLeft });
   }
 }
 
@@ -103,17 +111,24 @@ async function runSandbox(
   job: JobContext,
   runId: string,
   directories: JobDirectories,
+  leaseCap: number,
 ): Promise<RunOutcome> {
   let collection: Collection = emptyCollection;
   let window: DeliveryContext | undefined;
   let collectFailed = false;
+  let containersLeft = false;
+  const open = (): DeliveryContext => (window ??= openDelivery(options, job.signal, leaseCap));
+  const left = (): void => {
+    containersLeft = true;
+  };
   let result: EngineResult;
   try {
-    result = await options.sandbox.run(sandboxJob(job, directories), async (finished) => {
-      const collected = await collectInside(options, job, runId, directories, finished, () => {
-        window ??= openDelivery(options, job.signal);
-        return window;
-      });
+    const next = sandboxJob(job, directories, executionLimitMs(options, job), left);
+    result = await options.sandbox.run(next, async (finished) => {
+      if (containersLeft) {
+        return;
+      }
+      const collected = await collectInside(options, job, runId, directories, finished, open);
       collection = collected.collection;
       collectFailed = collected.failed;
     });
@@ -122,16 +137,21 @@ async function runSandbox(
       window?.close();
       return { kind: 'silent' };
     }
-    window ??= openDelivery(options, job.signal);
-    return { kind: 'deliver', result: { kind: 'runner_error' }, collection, window };
+    const failed: JobResult = { kind: 'runner_error' };
+    return { kind: 'deliver', result: failed, collection, window: open(), containersLeft };
   }
   if (job.signal.aborted || result.kind === 'aborted') {
     window?.close();
     return { kind: 'silent' };
   }
-  window ??= openDelivery(options, job.signal);
-  const effective: JobResult = collectFailed ? { kind: 'runner_error' } : result;
-  return { kind: 'deliver', result: effective, collection, window };
+  const effective: JobResult = collectFailed || containersLeft ? { kind: 'runner_error' } : result;
+  return { kind: 'deliver', result: effective, collection, window: open(), containersLeft };
+}
+
+/** The tests stop early enough to leave time for delivery before the server ends the lease. */
+function executionLimitMs(options: JobRunnerOptions, job: JobContext): number {
+  const whole = job.plan.executionTimeoutS * 1000;
+  return whole - Math.min(Math.floor(whole / 5), options.deliveryTimeoutMs);
 }
 
 async function collectInside(
@@ -158,7 +178,7 @@ async function collectInside(
       server: window.server,
       gate: window.gate,
       clock: options.clock,
-      deadline: window.deadline,
+      deadline: window.collectDeadline,
       log: options.log,
     });
     return { collection, failed: false };
@@ -172,9 +192,16 @@ function holdsSecrets(job: JobContext): boolean {
   return job.secrets.size > 0 || job.plan.artifactPolicy.defaultSensitivity === 'sensitive';
 }
 
-function sandboxJob(job: JobContext, directories: JobDirectories): SandboxJob {
+function sandboxJob(
+  job: JobContext,
+  directories: JobDirectories,
+  limitMs: number,
+  onContainersLeft: () => void,
+): SandboxJob {
   return {
     jobId: job.jobId,
+    executionLimitMs: limitMs,
+    onContainersLeft,
     plan: job.plan,
     producerId: job.claim.producerId,
     secrets: job.secrets,
@@ -223,8 +250,13 @@ function refusedRunId(claim: ClaimedJob): string | undefined {
   return runIdOf(claim.spec['run_namespace']);
 }
 
-function openDelivery(options: JobRunnerOptions, parent: AbortSignal): DeliveryContext {
-  const deadline = options.clock.elapsed() + options.deliveryTimeoutMs;
+function openDelivery(
+  options: JobRunnerOptions,
+  parent: AbortSignal,
+  leaseCap: number = Number.POSITIVE_INFINITY,
+): DeliveryContext {
+  const now = options.clock.elapsed();
+  const deadline = Math.min(now + options.deliveryTimeoutMs, leaseCap);
   const limit = new AbortController();
   const closed = new AbortController();
   const wake = AbortSignal.any([parent, closed.signal]);
@@ -247,6 +279,7 @@ function openDelivery(options: JobRunnerOptions, parent: AbortSignal): DeliveryC
   return {
     gate,
     deadline,
+    collectDeadline: deadline - Math.floor(Math.max(0, deadline - now) / 4),
     server,
     close: () => {
       closed.abort();

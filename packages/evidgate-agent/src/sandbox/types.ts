@@ -50,7 +50,12 @@ export interface JobDirectories {
    * Removes the raw spool always; removes the outbound copy, or moves it under `unsent/` when
    * `keep` is set, and keeps at most `maxUnsent` there, oldest removed.
    */
-  release(options: { readonly keep: boolean; readonly epoch: number }): Promise<void>;
+  release(options: {
+    readonly keep: boolean;
+    readonly epoch: number;
+    /** A container may still write the spool: it is moved aside, never walked. */
+    readonly spoolInUse?: boolean;
+  }): Promise<void>;
 }
 
 /** Oldest kept outbound copies beyond this many are removed. */
@@ -69,6 +74,8 @@ export interface EngineRunInput {
    */
   readonly spoolDirectory: string;
   readonly signal: AbortSignal;
+  /** When the whole job must be over; the plan's execution timeout when absent. */
+  readonly executionLimitMs?: number;
 }
 
 export interface EngineRunner {

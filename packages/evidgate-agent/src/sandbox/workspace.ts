@@ -1,7 +1,7 @@
 // The agent's host directories for jobs: one per job under one root only the agent can use. Job code
 // writes into these, so nothing here follows a link it finds, and what cannot be removed is moved aside
 // rather than reused or left where the next job would find it.
-import { chmod, lstat, mkdir, readdir, rename } from 'node:fs/promises';
+import { chmod, lstat, mkdir, readdir, rename, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
@@ -129,12 +129,18 @@ export async function openWorkspaces(options: WorkspaceOptions): Promise<Workspa
       await ensurePrivateDirectory(join(root, outboundName));
       const spoolDirectory = join(root, spoolName, jobId);
       const outboundDirectory = join(root, outboundName, jobId);
+      const made: string[] = [];
       try {
-        await mkdir(spoolDirectory, { mode: 0o700 });
-        await chmod(spoolDirectory, 0o700);
-        await mkdir(outboundDirectory, { mode: 0o700 });
-        await chmod(outboundDirectory, 0o700);
+        for (const directory of [spoolDirectory, outboundDirectory]) {
+          await mkdir(directory, { mode: 0o700 });
+          made.push(directory);
+          await chmod(directory, 0o700);
+        }
       } catch (error) {
+        // Only what this call made, still empty, so that the same job can be opened again.
+        for (const directory of made) {
+          await rmdir(directory).catch(() => undefined);
+        }
         if (errnoName(error) === 'EEXIST') {
           throw refused(
             'A directory of an earlier job is still there',
@@ -148,8 +154,7 @@ export async function openWorkspaces(options: WorkspaceOptions): Promise<Workspa
         jobId,
         spoolDirectory,
         outboundDirectory,
-        release: (options) =>
-          releaseJob(root, jobId, options.keep, options.epoch, removeDirectory, log),
+        release: (options) => releaseJob(root, jobId, options, removeDirectory, log),
       };
     },
     async removeLeftovers() {
@@ -271,14 +276,19 @@ async function entries(directory: string): Promise<readonly string[]> {
 async function releaseJob(
   root: string,
   jobId: string,
-  keep: boolean,
-  epoch: number,
+  options: Parameters<JobDirectories['release']>[0],
   remove: ((path: string) => Promise<void>) | undefined,
   log: Log,
 ): Promise<void> {
-  await disposeDirectory(root, join(spoolName, jobId), `${spoolName}-${jobId}`, remove, log);
-  if (keep) {
-    await keepOutbound(root, jobId, epoch, remove, log);
+  await disposeDirectory(
+    root,
+    join(spoolName, jobId),
+    `${spoolName}-${jobId}`,
+    options.spoolInUse === true ? undefined : remove,
+    log,
+  );
+  if (options.keep) {
+    await keepOutbound(root, jobId, options.epoch, remove, log);
   } else {
     await disposeDirectory(
       root,

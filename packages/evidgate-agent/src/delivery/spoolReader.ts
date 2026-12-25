@@ -2,7 +2,7 @@
 // checked before it is opened: only the claim's own producer directory, only regular owned
 // files, a bounded total, and no torn line. Anything else is a broken spool, never a partial send.
 import { constants as fsConstants } from 'node:fs';
-import { lstat, readdir } from 'node:fs/promises';
+import { lstat, opendir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
@@ -20,6 +20,8 @@ import type { FileHandle } from 'node:fs/promises';
 const chunkFilePattern = /^(\d{6})\.jsonl$/;
 /** The producer directory must be one the reporter wrote: the mode it creates it with. */
 const reportedByAgentOnly = 0o700;
+/** More names than any reporter writes; counted before anything lists a directory whole. */
+export const maxSpoolEntries = 20_000;
 
 export type SpoolVerdict =
   | { readonly kind: 'events'; readonly events: AsyncIterable<SpoolEvent> }
@@ -74,6 +76,10 @@ async function preflight(
   if ((stats.mode & 0o777) !== reportedByAgentOnly) {
     return broken('spool_mode_refused');
   }
+  const run = await checkRunDirectory(join(spoolDirectory, runId));
+  if (run !== undefined) {
+    return broken(run);
+  }
   const used = await runDirBytes(spoolDirectory, runId).catch(() => Number.NaN);
   if (!Number.isFinite(used)) {
     return broken('spool_unreadable');
@@ -82,6 +88,31 @@ async function preflight(
     return broken('spool_cap_exceeded');
   }
   return await checkChunks(directory);
+}
+
+/** The run directory is the job's to replace too: no link there, and not endlessly many names. */
+async function checkRunDirectory(root: string): Promise<string | undefined> {
+  try {
+    if (!(await lstat(root)).isDirectory()) {
+      return 'spool_unsafe_path';
+    }
+    let seen = 0;
+    const pending = [root];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      for await (const entry of await opendir(next)) {
+        seen += 1;
+        if (seen > maxSpoolEntries) {
+          return 'spool_cap_exceeded';
+        }
+        if (entry.isDirectory()) {
+          pending.push(join(next, entry.name));
+        }
+      }
+    }
+    return undefined;
+  } catch {
+    return 'spool_unreadable';
+  }
 }
 
 /** Every chunk must be a regular file with a newline-terminated final line. */

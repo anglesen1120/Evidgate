@@ -7,6 +7,7 @@ import { createFakeClock, type FakeClock } from '../fakeClock.testing.js';
 import { useScratchDirectory, type ScratchDirectory } from '../scratchDirectory.testing.js';
 
 import { createEngineRunner } from './engineRunner.js';
+import { runInWorkspace } from './start.js';
 import {
   agentId,
   createdNames,
@@ -132,6 +133,26 @@ describe('createEngineRunner', () => {
       await eventually(() => stuck, 'the removal of the earlier job');
       controller.abort();
       expect(await running).toEqual({ kind: 'aborted' });
+    });
+
+    it('runInWorkspace_RemovalFails_SaysContainersWereLeftBeforeAfterRun', async () => {
+      const seen: string[] = [];
+      fixture.fake.intercept = (args) =>
+        args[0] === 'network' && args[1] === 'rm' ? { code: 1, stdout: '' } : undefined;
+      const workspaces = {
+        create: () => Promise.resolve(fixture.input.workspace),
+        openJob: () => Promise.reject(new Error('not expected in this spec')),
+        removeLeftovers: () => Promise.resolve(),
+        close: () => Promise.resolve(),
+      };
+      await runInWorkspace(
+        createEngineRunner(fixture.host),
+        workspaces,
+        { ...fixture.input, jobId, onContainersLeft: () => seen.push('left') },
+        () => undefined,
+        () => Promise.resolve(void seen.push('after')),
+      );
+      expect(seen).toEqual(['left', 'after']);
     });
 
     it('EngineRunner_RemovalFails_AbandonsTheWorkspaceAndRunsNothingUntilItIsGone', async () => {

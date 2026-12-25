@@ -15,6 +15,7 @@ import { emptyCollection, type Collection } from './types.js';
 
 import type { ClaimedJob } from '../claim.js';
 import type { JobResult } from './ending.js';
+import type { DeliveryServer } from './types.js';
 
 export const scratch = useScratchDirectory();
 const clocks: FakeClock[] = [];
@@ -86,6 +87,7 @@ export interface DeliverOptions {
   readonly collection?: Collection;
   readonly spool?: false;
   readonly deadlineMs?: number;
+  readonly server?: DeliveryServer;
 }
 
 export interface Harness {
@@ -134,7 +136,7 @@ export function createHarness(): Harness {
         ...(options.spool === false ? {} : { spoolDirectory }),
         outboundDirectory,
         collection: options.collection ?? emptyCollection,
-        server: double.server,
+        server: options.server ?? double.server,
         gate,
         clock,
         deadline: clock.elapsed() + (options.deadlineMs ?? 60_000),

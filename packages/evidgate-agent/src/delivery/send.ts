@@ -4,7 +4,6 @@
 import {
   backoffDelay,
   CliError,
-  defaultSpoolMaxBytes,
   drainProducers,
   finalizeProducer,
   retryAfter,
@@ -12,6 +11,7 @@ import {
 } from '@evidgate/cli/shared';
 
 import { envelopeValidator } from './rewrite.js';
+import { outboundMaxBytes } from './types.js';
 
 import type { Clock } from '../clock.js';
 import type { Log } from '../log.js';
@@ -105,6 +105,9 @@ export async function sendDelivery(input: SendInput): Promise<SendResult> {
         return { kind: 'silent' };
       }
       const code = error instanceof CliError ? error.code : 'delivery_failed';
+      if (code === 'deadline_reached') {
+        return outOfTime(input);
+      }
       if (!isRetryable(exchange, code)) {
         input.log('delivery_failed', { job_id: input.claim.jobId, epoch: input.claim.epoch, code });
         return { kind: 'failed', code };
@@ -120,7 +123,7 @@ export async function sendDelivery(input: SendInput): Promise<SendResult> {
       }
       const wait = waitBeforeRetry(input, exchange, attempt);
       if (wait === undefined) {
-        return { kind: 'failed', code: 'deadline_reached' };
+        return outOfTime(input);
       }
       try {
         await input.gate.sleep(wait);
@@ -129,6 +132,13 @@ export async function sendDelivery(input: SendInput): Promise<SendResult> {
       }
     }
   }
+}
+
+/** No time left: say nothing, so that the lease lapses and the job runs again. */
+function outOfTime(input: SendInput): SendResult {
+  const { jobId, epoch } = input.claim;
+  input.log('delivery_failed', { job_id: jobId, epoch, code: 'deadline_reached' });
+  return { kind: 'silent' };
 }
 
 async function sendOnce(input: SendInput, tracker: ExchangeTracker): Promise<void> {
@@ -150,7 +160,7 @@ async function sendOnce(input: SendInput, tracker: ExchangeTracker): Promise<voi
     runId: input.runId,
     onlyProducer: claim.producerId,
     spoolDir: input.outbound.spoolDir,
-    maxBytes: defaultSpoolMaxBytes,
+    maxBytes: outboundMaxBytes,
     sendDeadlineMs: remaining,
     validate: envelopeValidator(),
     seams: deps,
@@ -177,8 +187,14 @@ async function sendOnce(input: SendInput, tracker: ExchangeTracker): Promise<voi
   });
 }
 
-/** A transient answer is worth another attempt: a lost connection, 401, 408, 429 or a 5xx. */
+/**
+ * A transient answer is worth another attempt: a lost connection, 401, 408, 429 or a 5xx, and a
+ * token exchange that could not be made, which the delivery's own requests never see.
+ */
 function isRetryable(exchange: Exchange | undefined, code: string): boolean {
+  if (code === 'sign_in_unavailable') {
+    return true;
+  }
   if (exchange === undefined) {
     return false;
   }

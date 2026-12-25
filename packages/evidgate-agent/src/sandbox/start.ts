@@ -137,6 +137,9 @@ export interface SandboxJob {
   readonly secrets: ReadonlyMap<string, SecretValue>;
   readonly spoolDirectory: string;
   readonly signal: AbortSignal;
+  readonly executionLimitMs?: number;
+  /** A container of the job could not be removed; said before `afterRun` is called. */
+  readonly onContainersLeft?: () => void;
 }
 
 export interface Sandbox {
@@ -207,10 +210,17 @@ export async function runInWorkspace(
     result = await engine.run({
       plan: job.plan,
       producerId: job.producerId,
-      workspace,
+      workspace: {
+        ...workspace,
+        abandon: () => {
+          workspace.abandon();
+          job.onContainersLeft?.();
+        },
+      },
       secrets: job.secrets,
       spoolDirectory: job.spoolDirectory,
       signal: job.signal,
+      ...(job.executionLimitMs === undefined ? {} : { executionLimitMs: job.executionLimitMs }),
     });
   } finally {
     try {
