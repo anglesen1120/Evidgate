@@ -53,6 +53,8 @@ for vmm in "${@:-fc ch}"; do
       fi
     done
 
+    # BENCH=0 leaves out the timing part, which means something only on a quiet machine.
+    [[ "${BENCH:-1}" == 1 ]] || continue
     echo "=== bench $one: one guest, then two at once"
     for guests in 1 2; do
       require_free_gib 6
