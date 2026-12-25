@@ -249,6 +249,15 @@ describe('ScriptListStore', () => {
     expect(s.loadError()).toBeNull();
   });
 
+  it('states the failure when a refresh follows a failed first load', async () => {
+    list.mockRejectedValue(refusal('unavailable', 503));
+    const s = store();
+    await s.open('p-1', NO_FILTERS);
+    await s.refresh();
+    expect(s.status()).toBe('error');
+    expect(s.loadError()?.status).toBe(503);
+  });
+
   it('flags a repeated next cursor and disables Next', async () => {
     list
       .mockResolvedValueOnce({ items: [item('a')], next_cursor: 'c2' })

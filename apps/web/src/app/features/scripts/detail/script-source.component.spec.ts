@@ -9,6 +9,7 @@ import { ScriptDetailStore } from '../data/script-detail.store';
 import { ScriptDialogComponent } from './script-dialog.component';
 import { SCRIPT_DIALOG_COPY } from '../view/script-copy';
 import {
+  SCRIPT_ID,
   SCRIPT_URL,
   inDialog,
   mountScripts,
@@ -38,15 +39,15 @@ describe('ScriptSourceComponent', () => {
   beforeEach(() => {
     data = scriptsData();
     data.list.mockResolvedValue({ items: [], next_cursor: null });
-    data.read.mockResolvedValue({ script: scriptDetail('s-1'), etag: '"3"' });
-    data.content.mockResolvedValue(sourceOf('s-1', RAW_HOSTILE, '"3"', 'sha256:hostile'));
+    data.read.mockResolvedValue({ script: scriptDetail(SCRIPT_ID), etag: '"3"' });
+    data.content.mockResolvedValue(sourceOf(SCRIPT_ID, RAW_HOSTILE, '"3"', 'sha256:hostile'));
   });
 
   async function openWithSource() {
     const router = await mountScripts(
       data,
       ['authoring:read', 'script:generate'],
-      `${SCRIPT_URL}?script=s-1`,
+      `${SCRIPT_URL}?script=${SCRIPT_ID}`,
     );
     inDialog<HTMLButtonElement>('[data-source-toggle]')?.click();
     await settle(router);
@@ -87,13 +88,13 @@ describe('ScriptSourceComponent', () => {
     pressEscape();
     await settle(router);
     await settle(router);
-    expect(inDialog('[data-script-text]')).toBeNull();
+    expect(inDialog('[data-source-text]')).toBeNull();
     expect(document.body.textContent).not.toContain(sourceText);
     expect(JSON.stringify(history.state)).not.toContain(sourceText);
     expect(JSON.stringify(history.state)).not.toContain('sha256:hostile');
 
     data.content.mockClear();
-    await router.navigateByUrl(`${SCRIPT_URL}?script=s-1`);
+    await router.navigateByUrl(`${SCRIPT_URL}?script=${SCRIPT_ID}`);
     await settle(router);
     expect(data.content).not.toHaveBeenCalled();
     expect(document.body.textContent).not.toContain(sourceText);
@@ -118,7 +119,7 @@ describe('ScriptSourceComponent', () => {
     const fixture = TestBed.createComponent(ScriptDialogComponent);
     fixture.componentRef.setInput('orgId', 'o-1');
     fixture.componentRef.setInput('projectId', 'p-1');
-    fixture.componentRef.setInput('scriptId', 's-1');
+    fixture.componentRef.setInput('scriptId', SCRIPT_ID);
     fixture.componentRef.setInput('testability', null);
     fixture.componentRef.setInput('testabilityStatus', 'ready');
     fixture.componentRef.setInput('testabilityError', null);
@@ -131,7 +132,7 @@ describe('ScriptSourceComponent', () => {
     expect(store.source()).toBeNull();
     expect(store.sourceStatus()).toBe('closed');
 
-    await store.open('p-1', 's-1');
+    await store.open('p-1', SCRIPT_ID);
     await store.showSource();
     expect(store.source()?.text).toContain('window.__pwned');
     fixture.destroy();

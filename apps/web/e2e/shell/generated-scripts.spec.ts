@@ -17,7 +17,6 @@ import {
   withVariants,
   type ShellLocale,
 } from './support';
-import { doubleTextSize } from './text-size.support';
 
 /** Screenshots are review material outside the tree; a CI run keeps them in its own output. */
 const SHOTS = process.env['EVIDGATE_S810_SHOTS'] ?? 'test-results/s810-shots';
@@ -107,6 +106,64 @@ const clippedInDialog = (view: Locator) =>
       .map((element) => `${element.tagName} ${element.textContent?.trim().slice(0, 40) ?? ''}`)
       .slice(0, 5);
   });
+
+/**
+ * Text-only zoom to 200% that reaches what the zoom itself renders: doubled text turns a fitted
+ * table into stacked records, so the pass repeats until no element is left at its normal size.
+ * Each pass first restores what it doubled, inside one task, so that a new element inheriting its
+ * size is not doubled twice. The element keeps its normal size in `data-text200`.
+ */
+async function doubleSettledText(page: Page): Promise<void> {
+  for (let pass = 0; pass < 4; pass += 1) {
+    const changed = await page.evaluate(() => {
+      const all = [...document.body.querySelectorAll<HTMLElement | SVGElement>('*')];
+      if (all.every((element) => element.hasAttribute('data-text200'))) return false;
+      for (const element of all) {
+        element.style.setProperty('transition', 'none', 'important');
+        if (!element.hasAttribute('data-text200')) continue;
+        element.style.removeProperty('font-size');
+        element.style.removeProperty('line-height');
+      }
+      const natural = all.map((element) => {
+        const style = getComputedStyle(element);
+        return {
+          element,
+          size: Number.parseFloat(style.fontSize),
+          line: Number.parseFloat(style.lineHeight),
+        };
+      });
+      for (const { element, size, line } of natural) {
+        element.setAttribute('data-text200', String(size));
+        element.style.setProperty('font-size', `${size * 2}px`, 'important');
+        if (!Number.isNaN(line))
+          element.style.setProperty('line-height', `${line * 2}px`, 'important');
+      }
+      return true;
+    });
+    if (!changed) return;
+    // Two frames: the table measures itself after the first and renders its new layout.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+  }
+  throw new Error('The layout did not settle at 200% text');
+}
+
+/** Every stacked record's field label is at twice its own normal size. */
+async function expectDoubledRecordLabels(region: Locator): Promise<void> {
+  const labels = region.locator('.eg-table-fact > dt');
+  await expect(labels.first()).toBeVisible();
+  const ratios = await labels.evaluateAll((elements) => [
+    ...new Set(
+      elements.map(
+        (element) =>
+          Number.parseFloat(getComputedStyle(element).fontSize) /
+          Number(element.getAttribute('data-text200')),
+      ),
+    ),
+  ]);
+  expect(ratios).toEqual([2]);
+}
 
 /** The region, not the page, is what carries the rows that do not fit. */
 async function expectOwnScroll(region: Locator, viewportHeight: number): Promise<void> {
@@ -323,9 +380,15 @@ test.describe('100 rows and 200 steps', () => {
         await expect(rows.locator('[data-row-id]')).toHaveCount(100);
         await expectOwnScroll(rows, 900);
         expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
-        await doubleTextSize(page);
+        await doubleSettledText(page);
+        await expectDoubledRecordLabels(rows);
         await expectOwnScroll(rows, 900);
         await expect.poll(() => pageOverflow(page)).toBeLessThanOrEqual(0);
+        await rows.evaluate((element) => {
+          element.scrollTop = 0;
+          element.scrollIntoView();
+        });
+        await expect(rows.locator('[data-row-id]').first()).toBeInViewport();
         await shot(page, `long-list-${width}-${locale}-text200`);
 
         const view = await openScript(page, locale, SCRIPT.long);
@@ -333,7 +396,8 @@ test.describe('100 rows and 200 steps', () => {
         await expect(steps.locator('[data-row-id]')).toHaveCount(200);
         await expectOwnScroll(steps, 900);
         expect(await clippedInDialog(view)).toEqual([]);
-        await doubleTextSize(page);
+        await doubleSettledText(page);
+        await expectDoubledRecordLabels(steps);
         await expectOwnScroll(steps, 900);
         expect(await clippedInDialog(view)).toEqual([]);
         await expect.poll(() => pageOverflow(page)).toBeLessThanOrEqual(0);

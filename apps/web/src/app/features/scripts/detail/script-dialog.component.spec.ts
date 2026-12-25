@@ -2,6 +2,7 @@ import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { SCRIPT_ACTION_COPY, SCRIPT_DIALOG_COPY } from '../view/script-copy';
 import { RETIRE_REASONS } from '../view/script-labels';
 import {
+  SCRIPT_ID,
   SCRIPT_URL,
   dialog,
   inDialog,
@@ -32,15 +33,20 @@ describe('ScriptDialogComponent', () => {
     data = scriptsData();
     data.list.mockResolvedValue({ items: [], next_cursor: null });
     data.read.mockResolvedValue({
-      script: scriptDetail('s-1', { content_hash: 'sha256:stored-detail' }),
+      script: scriptDetail(SCRIPT_ID, { content_hash: 'sha256:stored-detail' }),
       etag: '"etag-7"',
     });
     data.content.mockResolvedValue(
-      sourceOf('s-1', 'await page.getByRole("button").click();', '"etag-7"', 'sha256:shown-source'),
+      sourceOf(
+        SCRIPT_ID,
+        'await page.getByRole("button").click();',
+        '"etag-7"',
+        'sha256:shown-source',
+      ),
     );
   });
 
-  function openAt(permissions: readonly string[], query = '?script=s-1'): Promise<void> {
+  function openAt(permissions: readonly string[], query = `?script=${SCRIPT_ID}`): Promise<void> {
     return mountScripts(data, permissions, `${SCRIPT_URL}${query}`).then(() => undefined);
   }
 
@@ -51,7 +57,11 @@ describe('ScriptDialogComponent', () => {
   }
 
   it('leaves no write control without script:generate even after the source is shown', async () => {
-    const router = await mountScripts(data, ['authoring:read'], `${SCRIPT_URL}?script=s-1`);
+    const router = await mountScripts(
+      data,
+      ['authoring:read'],
+      `${SCRIPT_URL}?script=${SCRIPT_ID}`,
+    );
     expect(dialog()).not.toBeNull();
     await showSource(router);
     for (const action of ['approve', 'check', 'activate', 'retire'] as const) {
@@ -65,7 +75,7 @@ describe('ScriptDialogComponent', () => {
     const router = await mountScripts(
       data,
       ['authoring:read', 'script:generate'],
-      `${SCRIPT_URL}?script=s-1`,
+      `${SCRIPT_URL}?script=${SCRIPT_ID}`,
     );
     const approve = actionButton('approve');
     expect(approve).not.toBeNull();
@@ -88,22 +98,70 @@ describe('ScriptDialogComponent', () => {
     expect(data.approve).toHaveBeenCalledTimes(1);
     expect(data.approve).toHaveBeenCalledWith(
       'p-1',
-      's-1',
+      SCRIPT_ID,
       'sha256:shown-source',
       '"etag-7"',
       expect.anything(),
     );
   });
 
+  it('offers a reload for a source of another read and approves only after it is shown again', async () => {
+    data.content.mockResolvedValue(
+      sourceOf(
+        SCRIPT_ID,
+        'await page.getByRole("link").click();',
+        '"etag-8"',
+        'sha256:newer-source',
+      ),
+    );
+    const router = await mountScripts(
+      data,
+      ['authoring:read', 'script:generate'],
+      `${SCRIPT_URL}?script=${SCRIPT_ID}`,
+    );
+    await showSource(router);
+    const notice = inDialog('[data-source-stale]');
+    expect(notice?.textContent).toContain(SCRIPT_DIALOG_COPY.sourceStale);
+    expect(actionButton('approve')?.disabled).toBe(true);
+    expect(inDialog('#script-approve-hint')?.textContent).toContain(SCRIPT_ACTION_COPY.staleSource);
+    expect(dialog()?.textContent).not.toContain(SCRIPT_ACTION_COPY.needSource);
+
+    data.read.mockResolvedValue({ script: scriptDetail(SCRIPT_ID), etag: '"etag-8"' });
+    const reload = [...(notice?.querySelectorAll('button') ?? [])].find(
+      (button) => button.textContent?.trim() === SCRIPT_DIALOG_COPY.reload,
+    );
+    expect(reload).not.toBeUndefined();
+    reload?.click();
+    await settle(router);
+    expect(inDialog('[data-source-stale]')).toBeNull();
+    expect(inDialog('[data-source-text]')).toBeNull();
+    expect(document.activeElement).toBe(sourceButton());
+
+    await showSource(router);
+    expect(inDialog('[data-source-stale]')).toBeNull();
+    expect(actionButton('approve')?.disabled).toBe(false);
+    actionButton('approve')?.click();
+    await settle(router);
+    inDialog<HTMLButtonElement>('[data-confirm-submit]')?.click();
+    await settle(router);
+    expect(data.approve).toHaveBeenCalledWith(
+      'p-1',
+      SCRIPT_ID,
+      'sha256:newer-source',
+      '"etag-8"',
+      expect.anything(),
+    );
+  });
+
   it('warns that an unavailable lint was not run before an approval', async () => {
     data.read.mockResolvedValue({
-      script: scriptDetail('s-1', { lint_state: 'unavailable' }),
+      script: scriptDetail(SCRIPT_ID, { lint_state: 'unavailable' }),
       etag: '"etag-7"',
     });
     const router = await mountScripts(
       data,
       ['authoring:read', 'script:generate'],
-      `${SCRIPT_URL}?script=s-1`,
+      `${SCRIPT_URL}?script=${SCRIPT_ID}`,
     );
     await showSource(router);
     actionButton('approve')?.click();
@@ -123,13 +181,13 @@ describe('ScriptDialogComponent', () => {
 
   it('offers retire only for a flaky script and needs a chosen reason', async () => {
     data.read.mockResolvedValue({
-      script: scriptDetail('s-1', { state: 'flaky' }),
+      script: scriptDetail(SCRIPT_ID, { state: 'flaky' }),
       etag: '"etag-7"',
     });
     const router = await mountScripts(
       data,
       ['authoring:read', 'script:generate'],
-      `${SCRIPT_URL}?script=s-1`,
+      `${SCRIPT_URL}?script=${SCRIPT_ID}`,
     );
     expect(actionButton('retire')).not.toBeNull();
     actionButton('retire')?.click();
@@ -152,12 +210,12 @@ describe('ScriptDialogComponent', () => {
     inDialog<HTMLButtonElement>('[data-confirm-submit]')?.click();
     await settle(router);
     expect(data.retire).toHaveBeenCalledTimes(1);
-    expect(data.retire).toHaveBeenCalledWith('p-1', 's-1', 'withdrawn', expect.anything());
+    expect(data.retire).toHaveBeenCalledWith('p-1', SCRIPT_ID, 'withdrawn', expect.anything());
   });
 
   it('offers no write on a retired script', async () => {
     data.read.mockResolvedValue({
-      script: scriptDetail('s-1', { state: 'retired', revision: { state: 'approved' } }),
+      script: scriptDetail(SCRIPT_ID, { state: 'retired', revision: { state: 'approved' } }),
       etag: '"etag-7"',
     });
     await openAt(['authoring:read', 'script:generate']);
@@ -172,7 +230,7 @@ describe('ScriptDialogComponent', () => {
     const router = await mountScripts(
       data,
       ['authoring:read', 'script:generate'],
-      `${SCRIPT_URL}?script=s-1`,
+      `${SCRIPT_URL}?script=${SCRIPT_ID}`,
     );
     sourceButton()?.click();
     await settle(router);

@@ -5,6 +5,7 @@ import {
   SCRIPT_QUERY,
   filtersFromParams,
   listPlaceOf,
+  openScriptFromParams,
   scriptListHistoryState,
   type ScriptListFilters,
   type ScriptListPlace,
@@ -32,6 +33,15 @@ describe('filtersFromParams', () => {
       [SCRIPT_QUERY.revision]: 'approved',
     });
     expect(filtersFromParams(params)).toEqual(AUDIT_FILTERS);
+  });
+
+  it.each(['..', '.', 'p1', ''])('opens no script for the address value "%s"', (value) => {
+    expect(openScriptFromParams(convertToParamMap({ script: value }))).toBeNull();
+  });
+
+  it('opens the script an id in the address names', () => {
+    const id = '018f0000-0000-7000-8000-00000000a001';
+    expect(openScriptFromParams(convertToParamMap({ script: id }))).toBe(id);
   });
 
   it('treats absent filters as unfiltered', () => {

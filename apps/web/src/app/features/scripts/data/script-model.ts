@@ -66,6 +66,12 @@ export function filtersFromParams(params: ParamMap): ScriptListFilters {
   };
 }
 
+/** The script the URL opens. Only an id is accepted, since it becomes a request path segment. */
+export function openScriptFromParams(params: ParamMap): string | null {
+  const scriptId = params.get(SCRIPT_QUERY.script);
+  return scriptId !== null && UUID.test(scriptId) ? scriptId : null;
+}
+
 /** True when both filters select the same list. */
 export function sameFilters(left: ScriptListFilters, right: ScriptListFilters): boolean {
   return (

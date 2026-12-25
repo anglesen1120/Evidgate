@@ -24823,8 +24823,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.generation.seed" datatype="html">
-        <source>Missing seed: --seed is optional. It is a local module that prepares the page, for example signs in, before the first visit, and it stays with you. Without it, pages behind sign-in may stay unexplored and their steps unbound; a seed that cannot be read stops generation.</source>
-        <target>Thiếu seed: --seed là tuỳ chọn. Đó là một mô-đun cục bộ chuẩn bị trang, ví dụ đăng nhập, trước lượt truy cập đầu tiên, và nó ở lại phía bạn. Không có nó, các trang sau đăng nhập có thể không được khám phá và bước của chúng chưa liên kết; seed không đọc được sẽ làm dừng việc sinh.</target>
+        <source>Seed (optional): --seed is a local module that prepares the page, for example signs in, before the first visit, and it stays with you. Without it, pages behind sign-in may stay unexplored and their steps unbound; a seed that cannot be read stops generation.</source>
+        <target>Seed (tuỳ chọn): --seed là một mô-đun cục bộ chuẩn bị trang, ví dụ đăng nhập, trước lượt truy cập đầu tiên, và nó ở lại phía bạn. Không có nó, các trang sau đăng nhập có thể không được khám phá và bước của chúng chưa liên kết; seed không đọc được sẽ làm dừng việc sinh.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
           <context context-type="linenumber">63</context>
@@ -25064,7 +25064,7 @@
       </trans-unit>
       <trans-unit id="scripts.dialog.attempts" datatype="html">
         <source>Stability attempts and retries</source>
-        <target>Các lượt chạy ổn định và chạy lại</target>
+        <target>Các lượt chạy kiểm tra độ ổn định, kể cả chạy lại</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
           <context context-type="linenumber">95</context>
@@ -25232,7 +25232,7 @@
       </trans-unit>
       <trans-unit id="scripts.dialog.enabled" datatype="html">
         <source>Enabled</source>
-        <target>Bật</target>
+        <target>Dùng được</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
           <context context-type="linenumber">116</context>
@@ -25254,9 +25254,9 @@
           <context context-type="linenumber">118</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="scripts.dialog.none" datatype="html">
-        <source>None</source>
-        <target>Không có</target>
+      <trans-unit id="scripts.dialog.not-reported" datatype="html">
+        <source>Not reported</source>
+        <target>Không có dữ liệu</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
           <context context-type="linenumber">119</context>
@@ -25343,11 +25343,35 @@
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-stale" datatype="html">
-        <source>The script changed after this text was read. Reload the script before approving.</source>
-        <target>Tập lệnh đã thay đổi sau khi văn bản này được đọc. Tải lại tập lệnh trước khi phê duyệt.</target>
+        <source>The script changed after this text was read</source>
+        <target>Tập lệnh đã thay đổi sau khi văn bản này được đọc</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">130</context>
+          <context context-type="linenumber">134</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.source-stale-text" datatype="html">
+        <source>Reload the script, then show the source again.</source>
+        <target>Tải lại tập lệnh rồi hiện lại mã nguồn.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">135</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.dialog.revision-lint" datatype="html">
+        <source>Revision lint</source>
+        <target>Lint của phiên bản</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="scripts.action.stale-source" datatype="html">
+        <source>The script changed. Reload it to approve.</source>
+        <target>Tập lệnh đã thay đổi. Tải lại để phê duyệt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-hash" datatype="html">
@@ -25671,8 +25695,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.revision.approved" datatype="html">
-        <source>Approved revision</source>
-        <target>Phiên bản đã phê duyệt</target>
+        <source>Approved</source>
+        <target>Đã phê duyệt</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
           <context context-type="linenumber">37</context>
@@ -25688,7 +25712,7 @@
       </trans-unit>
       <trans-unit id="scripts.lint.failed" datatype="html">
         <source>Lint rejected</source>
-        <target>Lint từ chối</target>
+        <target>Lint không đạt</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
           <context context-type="linenumber">42</context>
@@ -26128,7 +26152,7 @@
       </trans-unit>
       <trans-unit id="scripts.refusal.lint-failed" datatype="html">
         <source>The locator lint rejected the script.</source>
-        <target>Lint bộ định vị đã từ chối tập lệnh.</target>
+        <target>Tập lệnh không đạt lint bộ định vị.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
           <context context-type="linenumber">142</context>

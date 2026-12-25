@@ -264,7 +264,10 @@ export const ScriptListStore = signalStore(
       /** Re-reads the page on screen; the rows stay visible if the refresh fails. */
       async refresh(): Promise<void> {
         const page = store.page();
-        await read(page, store.cursors()[page - 1] ?? null, 'refresh');
+        // With no rows yet (the first read is running or failed) this read is the first load.
+        const mode = store.status() === 'ready' ? 'refresh' : 'load';
+        if (mode === 'load') patchState(store, { status: 'loading' });
+        await read(page, store.cursors()[page - 1] ?? null, mode);
       },
       async retry(): Promise<void> {
         const target = failed;

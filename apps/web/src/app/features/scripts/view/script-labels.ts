@@ -34,7 +34,7 @@ export const STATE_BADGES: Readonly<Record<ScriptState, Badge>> = {
 
 export const REVISION_BADGES: Readonly<Record<RevisionState, Badge>> = {
   none: { tone: 'neutral', label: $localize`:@@scripts.revision.none:Not approved` },
-  approved: { tone: 'info', label: $localize`:@@scripts.revision.approved:Approved revision` },
+  approved: { tone: 'info', label: $localize`:@@scripts.revision.approved:Approved` },
 };
 
 export const LINT_BADGES: Readonly<Record<LintState, Badge>> = {

@@ -37,6 +37,7 @@ import { ScriptListStore } from '../data/script-list.store';
 import {
   filtersFromParams,
   listPlaceOf,
+  openScriptFromParams,
   sameFilters,
   SCRIPT_QUERY,
   scriptListHistoryState,
@@ -203,7 +204,7 @@ export class ScriptListPage {
           orgId: nearest(params, 'orgId'),
           projectId: nearest(params, 'projectId'),
           filters: filtersFromParams(query),
-          scriptId: query.get(SCRIPT_QUERY.script),
+          scriptId: openScriptFromParams(query),
         })),
         takeUntilDestroyed(),
       )

@@ -162,9 +162,9 @@
         hlmBtn
         type="button"
         data-only-case
-        [variant]="'ghost'"
+        [variant]="'link'"
         [size]="'sm'"
-        class="h-auto px-(--eg-space-1) text-xs whitespace-normal text-muted-foreground pointer-coarse:min-h-(--eg-control-touch)"
+        class="h-auto px-0 text-xs whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
         (click)="applyFilters({ caseId: row.manual_case.id })"
       >
         {{ copy.onlyThisCase }}

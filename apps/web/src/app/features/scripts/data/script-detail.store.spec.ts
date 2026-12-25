@@ -330,6 +330,19 @@ describe('ScriptDetailStore', () => {
     expect(outcome.error.code).toBe('idempotency_conflict');
   });
 
+  it.each([
+    ['an internal error', refusal('unexpected', 500)],
+    ['a gateway timeout', refusal('unavailable', 504, { code: 'envelope_missing' })],
+    ['a 503 without an envelope', refusal('unavailable', 503, { code: 'envelope_missing' })],
+  ])('states %s on a write as unknown and keeps its intent', async (_name, lost) => {
+    check.mockRejectedValueOnce(lost).mockResolvedValueOnce({ changed: false });
+    const s = await opened();
+    await s.checkStability();
+    expect(s.outcome()?.kind).toBe('unknown');
+    await s.checkStability();
+    expect(check.mock.calls[1]?.at(-1)).toBe(check.mock.calls[0]?.at(-1));
+  });
+
   it('reuses one intent through network, timeout and 503 retries, then starts fresh', async () => {
     check
       .mockRejectedValueOnce(refusal('network', 0, { retryable: true }))

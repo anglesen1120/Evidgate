@@ -155,7 +155,11 @@
             </p>
           }
           @if (script.revision.lint_state; as revisionLint) {
-            <app-status-pill [tone]="lint[revisionLint].tone" [label]="lint[revisionLint].label" />
+            <app-status-pill
+              [dimension]="copy.revisionLint"
+              [tone]="lint[revisionLint].tone"
+              [label]="lint[revisionLint].label"
+            />
           }
           <p class="m-0 text-sm">
             <code>{{ commands.pull }}</code>
@@ -183,6 +187,7 @@
         [current]="store.sourceCurrent()"
         (show)="store.showSource()"
         (hide)="store.hideSource()"
+        (reload)="store.reload()"
       />
     } @else {
       <app-request-state
@@ -209,6 +214,7 @@
         <app-script-actions
           [script]="script"
           [approvable]="store.sourceStatus() === 'shown' && store.sourceCurrent()"
+          [sourceStale]="store.sourceStatus() === 'shown' && !store.sourceCurrent()"
           [pending]="store.pending()"
           (approve)="store.approve()"
           (check)="store.checkStability()"

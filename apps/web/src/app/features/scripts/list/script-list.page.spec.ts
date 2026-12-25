@@ -7,6 +7,8 @@ import { SCRIPT_LIST_COPY } from '../view/script-copy';
 import { REVISION_BADGES, STATE_BADGES } from '../view/script-labels';
 import {
   CASE_ID,
+  OTHER_SCRIPT_ID,
+  SCRIPT_ID,
   SCRIPT_URL,
   dialog,
   listItem,
@@ -38,9 +40,9 @@ describe('ScriptListPage', () => {
 
   beforeEach(() => {
     data = scriptsData();
-    data.list.mockResolvedValue({ items: [listItem('s-1')], next_cursor: null });
-    data.read.mockResolvedValue({ script: scriptDetail('s-1'), etag: '"4"' });
-    data.content.mockResolvedValue(sourceOf('s-1', 'test'));
+    data.list.mockResolvedValue({ items: [listItem(SCRIPT_ID)], next_cursor: null });
+    data.read.mockResolvedValue({ script: scriptDetail(SCRIPT_ID), etag: '"4"' });
+    data.content.mockResolvedValue(sourceOf(SCRIPT_ID, 'test'));
   });
 
   afterEach(() => {
@@ -59,9 +61,9 @@ describe('ScriptListPage', () => {
     expect(element('[data-row-id]')).toBeNull();
     expect(document.body.textContent).not.toContain(SCRIPT_LIST_COPY.emptyTitle);
 
-    pending.resolve({ items: [listItem('s-1')], next_cursor: null });
+    pending.resolve({ items: [listItem(SCRIPT_ID)], next_cursor: null });
     await settle(router);
-    expect(element('[data-row-id="s-1"]')).not.toBeNull();
+    expect(element(`[data-row-id="${SCRIPT_ID}"]`)).not.toBeNull();
   });
 
   it('says the project has no generated scripts when nothing is filtered', async () => {
@@ -79,7 +81,7 @@ describe('ScriptListPage', () => {
     expect(document.body.textContent).not.toContain(SCRIPT_LIST_COPY.emptyTitle);
 
     data.list.mockClear();
-    data.list.mockResolvedValue({ items: [listItem('s-1')], next_cursor: null });
+    data.list.mockResolvedValue({ items: [listItem(SCRIPT_ID)], next_cursor: null });
     const clear = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
       (button) => button.textContent?.includes(SCRIPT_LIST_COPY.clearFilters) === true,
     );
@@ -87,7 +89,7 @@ describe('ScriptListPage', () => {
     await settle(router);
     expect(data.list).toHaveBeenLastCalledWith('p-1', { limit: 20 }, expect.anything());
     expect(queryParam('state')).toBeNull();
-    expect(element('[data-row-id="s-1"]')).not.toBeNull();
+    expect(element(`[data-row-id="${SCRIPT_ID}"]`)).not.toBeNull();
   });
 
   it('names authoring:read when the list read is forbidden', async () => {
@@ -130,8 +132,8 @@ describe('ScriptListPage', () => {
   });
 
   it('shows a repeated page marker as a failure and does not follow it', async () => {
-    data.list.mockResolvedValueOnce({ items: [listItem('s-1')], next_cursor: 'c-1' });
-    data.list.mockResolvedValueOnce({ items: [listItem('s-2')], next_cursor: 'c-1' });
+    data.list.mockResolvedValueOnce({ items: [listItem(SCRIPT_ID)], next_cursor: 'c-1' });
+    data.list.mockResolvedValueOnce({ items: [listItem(OTHER_SCRIPT_ID)], next_cursor: 'c-1' });
     const router = await mountScripts(data, ['authoring:read']);
     const next = document.querySelector<HTMLButtonElement>('button[data-page="next"]');
     expect(next).not.toBeNull();
@@ -141,7 +143,7 @@ describe('ScriptListPage', () => {
     expect(element('[data-script-repeated-cursor]')?.textContent).toContain(
       SCRIPT_LIST_COPY.repeatedTitle,
     );
-    expect(element('[data-row-id="s-2"]')).not.toBeNull();
+    expect(element(`[data-row-id="${OTHER_SCRIPT_ID}"]`)).not.toBeNull();
     const after = document.querySelector<HTMLButtonElement>('button[data-page="next"]');
     expect(after?.getAttribute('aria-disabled')).toBe('true');
     data.list.mockClear();
@@ -192,10 +194,14 @@ describe('ScriptListPage', () => {
   });
 
   it('opens the dialog from ?script= and returns focus to the row after Escape', async () => {
-    const router = await mountScripts(data, ['authoring:read'], `${SCRIPT_URL}?script=s-1`);
+    const router = await mountScripts(
+      data,
+      ['authoring:read'],
+      `${SCRIPT_URL}?script=${SCRIPT_ID}`,
+    );
     expect(dialog()).not.toBeNull();
-    expect(data.read).toHaveBeenCalledWith('p-1', 's-1', expect.anything());
-    expect(element<HTMLAnchorElement>('[data-script-return="link:s-1"]')).not.toBeNull();
+    expect(data.read).toHaveBeenCalledWith('p-1', SCRIPT_ID, expect.anything());
+    expect(element<HTMLAnchorElement>(`[data-script-return="link:${SCRIPT_ID}"]`)).not.toBeNull();
 
     pressEscape();
     await settle(router);
@@ -203,11 +209,15 @@ describe('ScriptListPage', () => {
 
     expect(dialog()).toBeNull();
     expect(queryParam('script')).toBeNull();
-    expect(document.activeElement).toBe(element('[data-script-return="link:s-1"]'));
+    expect(document.activeElement).toBe(element(`[data-script-return="link:${SCRIPT_ID}"]`));
   });
 
   it('renders no write control on the list without script:generate', async () => {
-    const router = await mountScripts(data, ['authoring:read'], `${SCRIPT_URL}?script=s-1`);
+    const router = await mountScripts(
+      data,
+      ['authoring:read'],
+      `${SCRIPT_URL}?script=${SCRIPT_ID}`,
+    );
     expect(dialog()).not.toBeNull();
     expect(document.querySelector('[data-script-dialog] [data-action]')).toBeNull();
     pressEscape();

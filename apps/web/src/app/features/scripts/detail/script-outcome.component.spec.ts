@@ -1,6 +1,7 @@
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { SCRIPT_OUTCOME_COPY } from '../view/script-copy';
 import {
+  SCRIPT_ID,
   SCRIPT_URL,
   inDialog,
   mountScripts,
@@ -22,8 +23,10 @@ describe('ScriptOutcomeComponent', () => {
   beforeEach(() => {
     data = scriptsData();
     data.list.mockResolvedValue({ items: [], next_cursor: null });
-    data.read.mockResolvedValue({ script: scriptDetail('s-1'), etag: '"7"' });
-    data.content.mockResolvedValue(sourceOf('s-1', 'const shown = true;', '"7"', 'sha256:shown'));
+    data.read.mockResolvedValue({ script: scriptDetail(SCRIPT_ID), etag: '"7"' });
+    data.content.mockResolvedValue(
+      sourceOf(SCRIPT_ID, 'const shown = true;', '"7"', 'sha256:shown'),
+    );
   });
 
   async function showSource(router: Awaited<ReturnType<typeof mountScripts>>): Promise<void> {
@@ -57,7 +60,7 @@ describe('ScriptOutcomeComponent', () => {
     ['case_not_approved', 'The manual case version is not approved.'],
   ])('shows the %s approval refusal and keeps the script and source', async (reason, sentence) => {
     data.approve.mockRejectedValueOnce(transition(reason, { requestId: `req-${reason}` }));
-    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=s-1`);
+    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=${SCRIPT_ID}`);
     await approveFromShown(router);
 
     expect(inDialog('[data-outcome]')?.getAttribute('data-outcome')).toBe('refused');
@@ -75,7 +78,7 @@ describe('ScriptOutcomeComponent', () => {
         requestId: 'req-idem',
       }),
     );
-    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=s-1`);
+    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=${SCRIPT_ID}`);
     await approveFromShown(router);
 
     expect(outcomeText()).toContain(SCRIPT_OUTCOME_COPY.conflictingKey);
@@ -96,7 +99,7 @@ describe('ScriptOutcomeComponent', () => {
         details: [{ path: '/stability', reason, limit: 3, actual: 1 }],
       }),
     );
-    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=s-1`);
+    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=${SCRIPT_ID}`);
     inDialog<HTMLButtonElement>('[data-action="activate"]')?.click();
     await settle(router);
 
@@ -110,7 +113,7 @@ describe('ScriptOutcomeComponent', () => {
     data.approve.mockRejectedValueOnce(
       refusal('precondition_failed', 412, { code: 'precondition_failed', requestId: 'req-412' }),
     );
-    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=s-1`);
+    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=${SCRIPT_ID}`);
     await approveFromShown(router);
 
     expect(inDialog('[data-outcome]')?.getAttribute('data-outcome')).toBe('stale');
@@ -127,7 +130,7 @@ describe('ScriptOutcomeComponent', () => {
         details: [{ path: '/content_hash', reason: 'hash_mismatch' }],
       }),
     );
-    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=s-1`);
+    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=${SCRIPT_ID}`);
     await approveFromShown(router);
 
     expect(inDialog('[data-outcome]')?.getAttribute('data-outcome')).toBe('stale');
@@ -145,7 +148,7 @@ describe('ScriptOutcomeComponent', () => {
       data.approve.mockRejectedValueOnce(
         refusal(kind, status, { requestId: 'req-net', retryable: true }),
       );
-      const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=s-1`);
+      const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=${SCRIPT_ID}`);
       await approveFromShown(router);
 
       expect(inDialog('[data-outcome]')?.getAttribute('data-outcome')).toBe('unknown');
@@ -158,7 +161,7 @@ describe('ScriptOutcomeComponent', () => {
 
   it('shows a successful approval and asks for no reload', async () => {
     data.approve.mockResolvedValueOnce({ state: 'draft', changed: true });
-    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=s-1`);
+    const router = await mountScripts(data, PERMISSIONS, `${SCRIPT_URL}?script=${SCRIPT_ID}`);
     await approveFromShown(router);
 
     expect(inDialog('[data-outcome]')?.getAttribute('data-outcome')).toBe('done');

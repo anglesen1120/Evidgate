@@ -68,7 +68,7 @@ type Cell = TemplateRef<DataTableCellContext<Run>>;
       @if (row.test_commit) {
         <code class="text-xs">{{ escape(row.test_commit.slice(0, 8)) }}</code>
       } @else {
-        <span class="text-muted-foreground">{{ copy.none }}</span>
+        <span class="text-muted-foreground">{{ copy.notReported }}</span>
       }
     </ng-template>
     <ng-template #resultCell let-row>
@@ -120,7 +120,7 @@ export class ScriptStabilityComponent {
       role: 'identity',
       priority: 'primary',
       width: { min: '8ch' },
-      cell: (row) => String(row.attempt_no ?? this.copy.none),
+      cell: (row) => String(row.attempt_no ?? this.copy.notReported),
     },
     {
       id: 'result',
@@ -137,7 +137,7 @@ export class ScriptStabilityComponent {
       role: 'text',
       priority: 'primary',
       width: { min: '18ch' },
-      cell: (row) => (row.reason ? EXCLUSION_REASONS[row.reason] : this.copy.none),
+      cell: (row) => (row.reason ? EXCLUSION_REASONS[row.reason] : this.copy.notReported),
     },
     {
       id: 'build',
@@ -145,7 +145,7 @@ export class ScriptStabilityComponent {
       role: 'text',
       priority: 'secondary',
       width: { min: '10ch' },
-      cell: (row) => row.test_commit?.slice(0, 8) ?? this.copy.none,
+      cell: (row) => row.test_commit?.slice(0, 8) ?? this.copy.notReported,
       cellTemplate: this.buildCell(),
     },
     {

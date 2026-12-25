@@ -73,18 +73,24 @@ export function isStaleFailure(failure: ApiError): boolean {
   );
 }
 
-/** Network and timeout never prove whether the write happened; every other refusal is an answer. */
+/**
+ * True when the answer does not say whether the write happened: no answer at all, or a server or
+ * gateway fault. Only a 503 carrying the server's own error envelope is a refusal.
+ */
+function isLostAnswer(failure: ApiError): boolean {
+  if (failure.kind === 'network' || failure.kind === 'timeout') return true;
+  return failure.status >= 500 && !(failure.status === 503 && failure.code !== 'envelope_missing');
+}
+
 export function outcomeOf(action: ScriptAction, failure: ApiError): ScriptOutcome {
   if (isStaleFailure(failure)) return { kind: 'stale', action, error: failure };
-  if (failure.kind === 'network' || failure.kind === 'timeout') {
-    return { kind: 'unknown', action, error: failure };
-  }
+  if (isLostAnswer(failure)) return { kind: 'unknown', action, error: failure };
   return { kind: 'refused', action, error: failure };
 }
 
-/** A retryable failure keeps its intent so a retry repeats the same key. */
+/** A retryable or unanswered failure keeps its intent so a retry repeats the same key. */
 function retryKeepsIntent(failure: ApiError): boolean {
-  return failure.retryable || failure.kind === 'network' || failure.kind === 'timeout';
+  return failure.retryable || isLostAnswer(failure);
 }
 
 /** Only the state writes report `changed`; approve always stores a revision. */

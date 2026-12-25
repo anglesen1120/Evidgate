@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  type ElementRef,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 
 import type { ApiError } from '../../../core/http/api-error';
@@ -21,6 +29,7 @@ import { SCRIPT_DIALOG_COPY, SCRIPT_OUTCOME_COPY } from '../view/script-copy';
     <h3 class="m-0 text-base font-semibold">{{ copy.sourceHeading }}</h3>
     <p class="m-0 max-w-prose text-sm text-muted-foreground">{{ copy.sourceHelp }}</p>
     <button
+      #toggleButton
       hlmBtn
       type="button"
       data-source-toggle
@@ -57,7 +66,14 @@ import { SCRIPT_DIALOG_COPY, SCRIPT_OUTCOME_COPY } from '../view/script-copy';
         {{ copy.sourceHash }}: <code class="wrap-anywhere">{{ shown.contentHash }}</code>
       </p>
       @if (!current()) {
-        <p class="m-0 text-sm font-semibold" data-source-stale>{{ copy.sourceStale }}</p>
+        <app-inline-feedback
+          data-source-stale
+          [tone]="'warning'"
+          [title]="copy.sourceStale"
+          [description]="copy.sourceStaleText"
+          [actionLabel]="copy.reload"
+          (action)="reloadScript()"
+        />
       }
       <pre
         class="m-0 max-h-[50dvh] min-w-0 overflow-auto rounded-md border border-border bg-muted p-(--eg-space-4) text-xs"
@@ -76,14 +92,23 @@ export class ScriptSourceComponent {
   readonly current = input.required<boolean>();
   readonly show = output<void>();
   readonly hide = output<void>();
+  readonly reload = output<void>();
 
   protected readonly copy = SCRIPT_DIALOG_COPY;
   protected readonly requestIdLabel = SCRIPT_OUTCOME_COPY.requestId;
   protected readonly ready = retryReady(this.error);
   protected readonly text = computed(() => escapeInvisibleChars(this.source()?.text ?? '', true));
 
+  private readonly toggleButton = viewChild.required<ElementRef<HTMLButtonElement>>('toggleButton');
+
   protected toggle(): void {
     if (this.status() === 'shown') this.hide.emit();
     else this.show.emit();
+  }
+
+  /** The reload closes the source and takes its notice away, so focus moves to what stays. */
+  protected reloadScript(): void {
+    this.toggleButton().nativeElement.focus();
+    this.reload.emit();
   }
 }

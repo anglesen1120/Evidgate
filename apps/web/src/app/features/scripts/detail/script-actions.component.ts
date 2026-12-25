@@ -78,7 +78,7 @@ type Confirming = 'approve' | 'retire' | null;
           id="script-approve-hint"
           class="m-0 self-center text-xs text-muted-foreground max-md:col-span-2"
         >
-          {{ copy.needSource }}
+          {{ sourceStale() ? copy.staleSource : copy.needSource }}
         </p>
       }
       <button
@@ -179,6 +179,8 @@ export class ScriptActionsComponent {
   readonly script = input.required<ScriptDetail>();
   /** The source on screen is the stored one, so an approval can quote it. */
   readonly approvable = input.required<boolean>();
+  /** The source on screen is of an earlier read, so showing it again is not the way out. */
+  readonly sourceStale = input.required<boolean>();
   readonly pending = input.required<ScriptAction | null>();
   readonly approve = output<void>();
   readonly check = output<void>();

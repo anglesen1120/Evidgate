@@ -28,6 +28,8 @@ import { ScriptListPage } from '../list/script-list.page';
 export const PROJECT = 'p-1';
 export const CASE_ID = '018f0000-0000-7000-8000-00000000c001';
 export const OTHER_CASE_ID = '018f0000-0000-7000-8000-00000000c002';
+export const SCRIPT_ID = '018f0000-0000-7000-8000-00000000a001';
+export const OTHER_SCRIPT_ID = '018f0000-0000-7000-8000-00000000a002';
 export const SCRIPT_URL = `/projects/${PROJECT}/scripts`;
 
 const CASE = { id: CASE_ID, code: 'AUTH-001', version_no: 2 };
