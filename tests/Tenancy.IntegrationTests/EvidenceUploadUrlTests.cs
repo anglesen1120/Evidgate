@@ -164,7 +164,8 @@ public sealed partial class EvidenceUploadUrlTests : IClassFixture<TenancyHostPo
         string kind,
         long maxBytes = Cap,
         string[]? mediaTypes = null,
-        bool captureEnabled = true)
+        bool captureEnabled = true,
+        string sensitivity = "normal")
     {
         var types = mediaTypes ?? [ZipType];
         var array = "array[" + string.Join(",", types.Select(type => $"'{type}'")) + "]";
@@ -172,7 +173,7 @@ public sealed partial class EvidenceUploadUrlTests : IClassFixture<TenancyHostPo
         await using var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), world.Org);
         (await scope.ExecuteAsync(
             "insert into public.artifact_kind_policy (id, org_id, project_id, kind, max_bytes, media_types, default_sensitivity, capture_enabled) "
-            + $"values ('{Guid.CreateVersion7()}', '{world.Org}', '{world.Project}', '{kind}', {maxBytes}, {array}, 'normal', {(captureEnabled ? "true" : "false")})"))
+            + $"values ('{Guid.CreateVersion7()}', '{world.Org}', '{world.Project}', '{kind}', {maxBytes}, {array}, '{sensitivity}', {(captureEnabled ? "true" : "false")})"))
             .ShouldBe(1);
         await scope.CommitAsync();
     }

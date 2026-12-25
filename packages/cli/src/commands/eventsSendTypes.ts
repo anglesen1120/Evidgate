@@ -14,11 +14,3 @@ export interface EventsSendSeams extends ExchangeDeps {
   readonly random?: () => number;
   readonly stdin?: AsyncIterable<Uint8Array>;
 }
-
-/** What one producer contributed to the report; only producers with work appear. */
-export interface ProducerReport {
-  readonly producerId: string;
-  readonly batches: number;
-  readonly accepted: number;
-  readonly duplicates: number;
-}

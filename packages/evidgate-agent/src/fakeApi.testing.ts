@@ -80,6 +80,7 @@ function apiOf(state: DoubleState, server: Server, url: string, client: typeof f
       };
       state.jobs.set(job.jobId, job);
       state.waiting.push(job);
+      return job.jobId;
     },
     scriptClaim: (answer, times = 1) => {
       scripted(state.claimScripts, answer, times);

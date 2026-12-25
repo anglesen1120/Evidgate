@@ -86,6 +86,17 @@ async function isClear(runtime: ContainerRuntime, filters: readonly string[]): P
   return networks !== undefined && networks.length === 0;
 }
 
+/** True when a container with all these labels is still listed, or the listing failed. */
+export async function containersRemain(
+  runtime: ContainerRuntime,
+  labels: readonly string[],
+): Promise<boolean> {
+  validateLabels(labels);
+  const filters = labelFilters(labels);
+  const containers = await listedIds(runtime, ['ps', '-a', '-q', '--no-trunc', ...filters]);
+  return containers === undefined || containers.length > 0;
+}
+
 /**
  * Removes every container, then every network, that carries all `key=value` labels. Resolves true
  * only when a final listing shows neither; false when anything is left or a listing failed. It

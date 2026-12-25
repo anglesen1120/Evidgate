@@ -28,30 +28,3 @@ export function envelopeInvalid(message: string): CliError {
 export function usageError(message: string): CliError {
   return new CliError(message, { code: 'usage', hint: helpHint });
 }
-
-/**
- * The cap failure found before sending: the run directory is already over
- * `EVIDGATE_SPOOL_MAX_BYTES`, so nothing can be appended and the drain stops rather than send
- * part of a spool it cannot grow. The message names the run, the bytes in use, the cap and
- * the unsent range of the producer being drained.
- */
-export function capBreach(o: {
-  readonly runId: string;
-  readonly producerId: string;
-  readonly usedBytes: number;
-  readonly capBytes: number;
-  readonly first: number;
-  readonly last: number;
-}): CliError {
-  return new CliError(
-    `spool cap exceeded for run ${o.runId}: ${o.usedBytes} bytes in use > ${o.capBytes} bytes ` +
-      `(EVIDGATE_SPOOL_MAX_BYTES); unsent sequences ${o.first}..${o.last} of producer ` +
-      `${o.producerId}`,
-    {
-      code: 'spool_cap_exceeded',
-      hint:
-        `raise EVIDGATE_SPOOL_MAX_BYTES (currently ${o.capBytes}), or send and finalize the ` +
-        'spooled events before queueing more',
-    },
-  );
-}

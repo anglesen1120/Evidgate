@@ -2436,6 +2436,12 @@ paths:
         leased is the one 404 `not_found`, with no artifact row and no object-store address; an ended,
         expired or superseded lease is 409 `stale_lease`. Upload before the heartbeat `finished`. An agent
         token cannot upload `raw_report` (403): a parsed report covers the whole run, not one shard.
+        The optional `sensitivity` member is raise-only: the single accepted value is `sensitive`, and any
+        other value (`normal`, `null` as a string or anything else) is 422 `request_invalid`. Absent keeps the
+        kind policy's `default_sensitivity`; `sensitive` stores the row as `sensitive` whatever the policy says.
+        The same rule applies to every caller type, and the member is part of the idempotency payload, so a
+        repeat of the key with a different value is 409 `idempotency_conflict`. The response's `sensitivity` is
+        the stored value of the minted row.
       x-permission: artifact:write
       x-version: v1
       parameters:
@@ -2488,6 +2494,12 @@ paths:
                 sha256:
                   type: string
                   pattern: '^sha256:[0-9a-f]{64}$'
+                sensitivity:
+                  type: string
+                  enum: [sensitive]
+                  description: >-
+                    Raise-only: `sensitive` stores the artifact as sensitive whatever the kind policy says;
+                    absent keeps the policy's default. Any other value is 422 `request_invalid`.
       responses:
         '200':
           description: Upload URL issued
@@ -21735,7 +21747,10 @@ components:
         `required_headers` are the signed headers the client must send verbatim
         (`Content-Length` = the declared `bytes`, `x-amz-checksum-sha256` = the
         base64 of the declared digest); `expires_at` is at most 15 minutes out.
-      required: [artifact_id, object_key, upload_url, required_headers, expires_at]
+        `sensitivity` is the stored classification of the minted row (the kind
+        policy's default, raised to `sensitive` when the request asked for it); it
+        is part of the stored 200 body, so an idempotent replay returns it again.
+      required: [artifact_id, object_key, upload_url, required_headers, expires_at, sensitivity]
       properties:
         artifact_id: { type: string, format: uuid }
         object_key: { type: string }
@@ -21744,6 +21759,7 @@ components:
           type: object
           additionalProperties: { type: string }
         expires_at: { type: string, format: date-time }
+        sensitivity: { type: string, enum: [normal, sensitive] }
     AuthoringInputUploadPolicy:
       type: object
       additionalProperties: false

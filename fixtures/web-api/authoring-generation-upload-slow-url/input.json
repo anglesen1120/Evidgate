@@ -14,6 +14,7 @@
       "Content-Type": "application/pdf",
       "x-amz-checksum-sha256": "c3ludGhldGljLWNoZWNrc3Vt"
     },
-    "expires_at": "2030-01-01T00:00:00Z"
+    "expires_at": "2030-01-01T00:00:00Z",
+    "sensitivity": "normal"
   }
 }

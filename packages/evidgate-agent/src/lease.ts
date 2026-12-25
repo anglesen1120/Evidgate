@@ -28,8 +28,22 @@ export interface Lease {
   deadline: number;
 }
 
+/** Why the job ended, in the contract's words; sent only with `finished`. */
+export type JobReason =
+  | 'completed'
+  | 'tests_failed'
+  | 'jobspec_invalid'
+  | 'secret_unavailable'
+  | 'setup_failed'
+  | 'limit_reached'
+  | 'artifact_policy'
+  | 'runner_error';
+
 /** Why the lease is no longer this agent's. Nothing more is sent for its epoch. */
 export type LeaseLoss = 'stale_lease' | 'job_finished' | 'job_not_found' | 'lease_expired';
+
+type BeatStatus =
+  { readonly status: 'running' } | { readonly status: 'finished'; readonly reason?: JobReason };
 
 type Beat =
   | { readonly kind: 'accepted' }
@@ -75,7 +89,7 @@ export async function holdLease(
     if (!(await pause(lease, context.clock, wait, ended))) {
       return undefined;
     }
-    const beat = await heartbeat(lease, context, 'running', failures, stop);
+    const beat = await heartbeat(lease, context, { status: 'running' }, failures, stop);
     if (beat.kind === 'lost') {
       return beat.loss;
     }
@@ -108,12 +122,14 @@ export async function reportFinished(
   lease: Lease,
   context: LeaseContext,
   stop: AbortSignal,
+  reason?: JobReason,
 ): Promise<LeaseLoss | undefined> {
+  const status = { status: 'finished', ...(reason === undefined ? {} : { reason }) } as const;
   for (let failures = 0; ; failures += 1) {
     if (stop.aborted) {
       return undefined;
     }
-    const beat = await heartbeat(lease, context, 'finished', failures, stop);
+    const beat = await heartbeat(lease, context, status, failures, stop);
     if (beat.kind !== 'retry') {
       return beat.kind === 'lost' ? beat.loss : undefined;
     }
@@ -148,7 +164,7 @@ async function pause(
 async function heartbeat(
   lease: Lease,
   context: LeaseContext,
-  status: 'running' | 'finished',
+  status: BeatStatus,
   failures: number,
   stop: AbortSignal,
 ): Promise<Beat> {
@@ -171,7 +187,7 @@ async function heartbeat(
 async function sendBeforeDeadline(
   lease: Lease,
   context: LeaseContext,
-  status: 'running' | 'finished',
+  status: BeatStatus,
   remainingMs: number,
   stop: AbortSignal,
 ): Promise<Reply | undefined> {
@@ -194,7 +210,7 @@ async function sendBeforeDeadline(
       heartbeatJob({
         client: context.client,
         path: { j: job.jobId },
-        body: { lease_id: job.leaseId, epoch: job.epoch, status },
+        body: { lease_id: job.leaseId, epoch: job.epoch, ...status },
         headers: { ...headers },
         signal: bounded(cancelled),
       }),

@@ -7,7 +7,7 @@ import type { JobPlan } from '../jobspec.js';
 import type { Log } from '../log.js';
 import { resolveSecrets, type SecretHost, type SecretValue } from '../secrets.js';
 
-import { removeLabelled } from './cleanup.js';
+import { containersRemain, removeLabelled } from './cleanup.js';
 import { jobLabels, jobNames, type ContainerSpec, type Mount } from './containerArgs.js';
 import { pinEndpoints, type HostLookup, type PinnedEndpoint } from './egress.js';
 import { secretEnvironment } from './environment.js';
@@ -80,7 +80,7 @@ async function runJob(
   unremoved: UnremovedJobs,
 ): Promise<EngineResult> {
   const stop = new JobStop(host.clock, input.signal);
-  stop.after(input.plan.executionTimeoutS * 1000, 'execution_time');
+  stop.after(input.executionLimitMs ?? input.plan.executionTimeoutS * 1000, 'execution_time');
   try {
     const cleared = await untilAborted(removeEarlier(host, unremoved), stop.signal);
     if (stop.reason !== undefined) {
@@ -124,7 +124,10 @@ async function runPrepared(
     if (!(await removeLabelled(host.runtime, labels, host.clock))) {
       // Tried again before the next job, and on the next start by the agent's label.
       unremoved.set(jobId, labels);
-      input.workspace.abandon();
+      // A leftover network cannot write the workspace; only a container makes it unsafe to read.
+      if (await containersRemain(host.runtime, labels)) {
+        input.workspace.abandon();
+      }
       host.log('sandbox_resources_left', { job_id: jobId });
     }
   }
@@ -166,6 +169,7 @@ async function prepare(host: EngineHost, input: EngineRunInput): Promise<Prepare
     image: `${imageName}@${plan.engine.imageDigest}`,
     parts: {
       plan,
+      producerId: input.producerId,
       repository,
       ...(repositoryCa === undefined ? {} : { repositoryCa }),
       registry: host.config.registry,

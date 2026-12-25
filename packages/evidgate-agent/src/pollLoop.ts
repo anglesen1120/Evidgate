@@ -19,19 +19,24 @@ const maxRetryAfterMs = 60_000;
 const lostAnswerStatuses: ReadonlySet<number> = new Set([502, 503, 504]);
 
 /**
- * Claims and runs jobs until `stop` aborts.
+ * Claims and runs jobs until `stop` (drain) aborts; a claimed job is aborted only by `abort`.
  * @throws {CliError} when the server refuses the agent or breaks the contract, or a job does not end.
  */
-export async function pollJobs(host: JobHost, stop: AbortSignal): Promise<void> {
+export async function pollJobs(
+  host: JobHost,
+  stop: AbortSignal,
+  abort: AbortSignal = stop,
+): Promise<void> {
   let key: string | undefined;
   let idle = 0;
-  while (!stop.aborted) {
+  const stopping = AbortSignal.any([stop, abort]);
+  while (!stopping.aborted) {
     key ??= randomUUID();
-    const poll = await claimOnce(host, key, stop);
+    const poll = await claimOnce(host, key, stopping);
     if (poll.kind === 'job') {
       key = undefined;
       idle = 0;
-      await runJob(host, poll.job, poll.deadline, stop);
+      await runJob(host, poll.job, poll.deadline, abort);
       continue;
     }
     if (!poll.keepKey) {
@@ -40,8 +45,8 @@ export async function pollJobs(host: JobHost, stop: AbortSignal): Promise<void> 
     idle += 1;
     // 1 s doubling to 30 s, with full jitter.
     const wait = Math.max(backoffDelay(idle + 1, host.clock.random()), poll.atLeastMs);
-    await host.clock.sleep(wait, stop).catch((error: unknown) => {
-      if (!stop.aborted) {
+    await host.clock.sleep(wait, stopping).catch((error: unknown) => {
+      if (!stopping.aborted) {
         throw error;
       }
     });

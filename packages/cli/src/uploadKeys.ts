@@ -21,6 +21,8 @@ export interface UploadUrlKeyInput {
   readonly fileSha256: string;
   /** The mint number: `0` is the first key, `n` a deterministic renewal (see the module doc). */
   readonly mintNo: number;
+  /** Part of the body, so part of the key; absent keeps every earlier key as it was. */
+  readonly sensitivity?: 'sensitive';
 }
 
 /**
@@ -36,6 +38,7 @@ export function deriveUploadUrlIdempotencyKey(input: UploadUrlKeyInput): string 
     String(input.attemptNo),
     input.kind,
     input.fileSha256,
+    ...(input.sensitivity === undefined ? [] : [input.sensitivity]),
   ];
   let preImage = fields.map((field) => `${Buffer.byteLength(field, 'utf8')}:${field}`).join('');
   if (input.mintNo > 0) {

@@ -76,6 +76,7 @@ function parts(overrides: PartsOverrides = {}): JobParts {
   };
   return {
     plan,
+    producerId: 'shard-1',
     repository: repo,
     registry,
     secrets: new Map([['api_secret', secret]]),
@@ -202,6 +203,8 @@ describe('jobSteps', () => {
       NODE_PATH: '/workspace/checkout/apps/web/node_modules:/workspace/checkout/./node_modules',
       EVIDGATE_SPOOL_DIR: '/spool',
       EVIDGATE_RUN_ID: '01234567-89ab-cdef-0123-456789abcdef',
+      EVIDGATE_PRODUCER_ID: 'shard-1',
+      EVIDGATE_ATTACHMENT_DELEGATE: 'spool',
     });
     expect(test?.input).toBe(`${JSON.stringify({ api_secret: 'api-secret-value-9876543210' })}\n`);
     expect(test?.mounts).toEqual([

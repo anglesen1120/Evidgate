@@ -138,6 +138,7 @@ export function job(
   return {
     jobId,
     plan: plan(world, changes),
+    producerId: 'shard-1',
     secrets: new Map([['secret:api.token', new SecretValue(world.jobToken)]]),
     spoolDirectory,
     signal,
@@ -303,6 +304,22 @@ function removeProofObjects(proofLabel: string): void {
   if (networks !== '') {
     docker('network', 'rm', ...networks.split('\n'));
   }
+}
+
+/**
+ * Runs the cleanups newest first. One that fails does not stop the others: the containers of the
+ * world must go even when a test left the double or the sandbox in a bad state.
+ */
+export async function runCleanups(cleanups: readonly (() => unknown)[]): Promise<void> {
+  const failed: unknown[] = [];
+  for (const cleanup of [...cleanups].reverse()) {
+    try {
+      await cleanup();
+    } catch (error) {
+      failed.push(error);
+    }
+  }
+  if (failed.length > 0) throw new AggregateError(failed, 'proof cleanup failed');
 }
 
 /** Builds the server, the repositories and the second network. Slow: it may pull images. */

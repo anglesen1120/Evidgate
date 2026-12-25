@@ -7,6 +7,7 @@ import { createFakeClock, type FakeClock } from '../fakeClock.testing.js';
 import { useScratchDirectory, type ScratchDirectory } from '../scratchDirectory.testing.js';
 
 import { createEngineRunner } from './engineRunner.js';
+import { runInWorkspace } from './start.js';
 import {
   agentId,
   createdNames,
@@ -22,6 +23,10 @@ import type { SetupPhase } from './types.js';
 function refusal(phase: SetupPhase, code: string) {
   return { kind: 'setup_failed', phase, code };
 }
+
+/** A listing that still names a container, as after a removal that did not happen. */
+const stillListed = (args: readonly string[]) =>
+  args[0] === 'ps' ? { code: 0, stdout: `${'a'.repeat(64)}\n` } : undefined;
 
 describe('createEngineRunner', () => {
   const scratch: ScratchDirectory = useScratchDirectory();
@@ -134,26 +139,55 @@ describe('createEngineRunner', () => {
       expect(await running).toEqual({ kind: 'aborted' });
     });
 
-    it('EngineRunner_RemovalFails_AbandonsTheWorkspaceAndRunsNothingUntilItIsGone', async () => {
-      let abandoned = 0;
-      const workspace = { ...fixture.input.workspace, abandon: () => (abandoned += 1) };
-      const runner = createEngineRunner(fixture.host);
-      const run = () => runner.run({ ...fixture.input, workspace });
-      fixture.fake.intercept = (args) =>
-        args[0] === 'network' && args[1] === 'rm' ? { code: 1, stdout: '' } : undefined;
-
-      expect(await run()).toEqual({ kind: 'finished', exitCode: 0 });
-      expect(abandoned).toBe(1);
-      expect(fixture.logs).toContainEqual({
-        event: 'sandbox_resources_left',
-        fields: { job_id: jobId },
-      });
-      const before = createdNames(fixture.fake).length;
-      expect(await run()).toEqual(refusal('workspace', 'earlier_job_not_removed'));
-      expect(createdNames(fixture.fake)).toHaveLength(before);
-
-      fixture.fake.intercept = undefined;
-      expect(await run()).toEqual({ kind: 'finished', exitCode: 0 });
+    it('runInWorkspace_RemovalFails_SaysContainersWereLeftBeforeAfterRun', async () => {
+      const seen: string[] = [];
+      fixture.fake.intercept = stillListed;
+      const workspaces = {
+        create: () => Promise.resolve(fixture.input.workspace),
+        openJob: () => Promise.reject(new Error('not expected in this spec')),
+        removeLeftovers: () => Promise.resolve(),
+        close: () => Promise.resolve(),
+      };
+      await runInWorkspace(
+        createEngineRunner(fixture.host),
+        workspaces,
+        { ...fixture.input, jobId, onContainersLeft: () => seen.push('left') },
+        () => undefined,
+        () => Promise.resolve(void seen.push('after')),
+      );
+      expect(seen).toEqual(['left', 'after']);
     });
+
+    it.each([
+      { left: 'container', intercept: stillListed, abandons: 1 },
+      {
+        left: 'network',
+        intercept: (args: readonly string[]) =>
+          args[0] === 'network' && args[1] === 'rm' ? { code: 1, stdout: '' } : undefined,
+        abandons: 0,
+      },
+    ])(
+      'EngineRunner_RemovalFails($left)_RunsNothingUntilItIsGone',
+      async ({ intercept, abandons }) => {
+        let abandoned = 0;
+        const workspace = { ...fixture.input.workspace, abandon: () => (abandoned += 1) };
+        const runner = createEngineRunner(fixture.host);
+        const run = () => runner.run({ ...fixture.input, workspace });
+        fixture.fake.intercept = intercept;
+
+        expect(await run()).toEqual({ kind: 'finished', exitCode: 0 });
+        expect(abandoned).toBe(abandons);
+        expect(fixture.logs).toContainEqual({
+          event: 'sandbox_resources_left',
+          fields: { job_id: jobId },
+        });
+        const before = createdNames(fixture.fake).length;
+        expect(await run()).toEqual(refusal('workspace', 'earlier_job_not_removed'));
+        expect(createdNames(fixture.fake)).toHaveLength(before);
+
+        fixture.fake.intercept = undefined;
+        expect(await run()).toEqual({ kind: 'finished', exitCode: 0 });
+      },
+    );
   });
 });
