@@ -99,3 +99,25 @@ order two racing first batches give **one winner and one no-op** (the idempotent
 batch on a `running`, `collecting`, `complete`, `incomplete` or `canceled` run skips the transition
 entirely, so the ingest hot path keeps its single `FOR SHARE` read (T91/T101) and a run is never
 re-transitioned.
+
+## 6. Agent events: one job, one lease epoch at a time (05.7.2-T1.4, migration `0200`)
+
+- An agent token sends events only for a job of the run whose lease its own identity holds or held. Every
+  envelope of the batch names `job_id` and `epoch`; a missing member is 422 `event_invalid`. A job the
+  identity never leased (unknown, another run, pool or organization) is 404 `not_found` before anything
+  else about the run is told. A CI, session or API token that names `job_id` is 422: it cannot hold a lease.
+- `producer_id` is the job's shard id and every `execution_key` is planned in that shard (else 422). A batch
+  may name only one job.
+- `(job_id, epoch)` is a lease the identity held. An event of the live epoch is stored as usual. An event of
+  a superseded, expired or ended lease is stored with `stale = true` and answers 2xx like any other: it is
+  evidence only, never dropped, and counts nowhere — not for completeness, the outcome or the job.
+- What a holder recorded while its lease was live stays evidence: a failed attempt still counts, and a later
+  pass is never a clean pass. A second holder continues `attempt_no` after the last one stored (it is another
+  attempt); a write that would overwrite a finished attempt is still 409.
+- Sequence uniqueness: for rows that name a job, the key is
+  `(org_id, run_id, producer_id, sequence, coalesce(case when job_id is not null then epoch end, 0))`
+  (`event_run_producer_sequence_key`, `0200`). A job's events are therefore unique per lease epoch, and a
+  second holder's numbering never meets the first holder's; events without a job (CI) keep today's key and
+  statement count. §1–§5 are unchanged.
+- Reconcile ignores the events of a superseded lease epoch for sequence and completeness bookkeeping only
+  (no `stale_epoch` gap from them); a stale event is never ordered into a holder's sequence run.

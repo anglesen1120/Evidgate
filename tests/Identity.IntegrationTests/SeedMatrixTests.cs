@@ -166,6 +166,9 @@ public sealed class SeedMatrixTests : CatalogueTestBase
                 IRequestPrincipal? principal = fixture.KindOf(role) switch
                 {
                     "member" => RequestPrincipal.Member(members[role]),
+                    // The agent role is carried by agent tokens, which have their own bound, not the CI producer's.
+                    "service" when role == "agent" => RequestPrincipal.Agent(
+                        Guid.CreateVersion7(), Guid.CreateVersion7(), [.. fixture.PermissionsOf(role)]),
                     "service" => RequestPrincipal.Service(projectScope: null, [.. fixture.PermissionsOf(role)]),
                     _ => null,
                 };

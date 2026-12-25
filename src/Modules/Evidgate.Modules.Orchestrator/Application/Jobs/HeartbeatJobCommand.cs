@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
@@ -57,7 +58,7 @@ internal sealed class HeartbeatJobCommandHandler(
             cancellationToken).ConfigureAwait(false);
         if (job is null)
         {
-            return Result.Failure<JobHeartbeatDto>(JobRules.NotFound);
+            return Result.Failure<JobHeartbeatDto>(AgentJobErrors.NotFound);
         }
 
         var lease = await db.QuerySingleOrDefaultAsync<LeaseRow>(
@@ -84,7 +85,7 @@ internal sealed class HeartbeatJobCommandHandler(
 
         if (!held || lease!.Outcome != JobRules.LeaseActive || !lease.Live)
         {
-            return Result.Failure<JobHeartbeatDto>(JobRules.StaleLease);
+            return Result.Failure<JobHeartbeatDto>(AgentJobErrors.StaleLease);
         }
 
         var call = new Call(orgId, command.JobId, beat);

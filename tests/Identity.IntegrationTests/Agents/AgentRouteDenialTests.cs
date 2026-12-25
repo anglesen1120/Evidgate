@@ -8,7 +8,8 @@ using Xunit;
 namespace Identity.IntegrationTests.Agents;
 
 /// <summary>
-/// Only the job claim and heartbeat are open to an agent: a real agent token is refused on every other tenant route
+/// Only the job claim, the heartbeat and the four evidence writes of a leased job are open to an agent: a real agent
+/// token is refused on every other tenant route
 /// with the agent denial, the anonymous-by-design routes are named here (an agent token is simply ignored there), a
 /// route reachable without being named fails the case, and the named tenant routes neither allow nor write anything.
 /// </summary>
@@ -46,6 +47,10 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
     [
         ("POST", "/v1/agents/jobs/claim"),
         ("POST", "/v1/jobs/{j}/heartbeat"),
+        ("POST", "/v1/runs/{r}/events"),
+        ("POST", "/v1/runs/{r}/finalize"),
+        ("POST", "/v1/artifacts/upload-url"),
+        ("POST", "/v1/artifacts/{a}/complete"),
     ];
 
     [Fact]
@@ -125,8 +130,9 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
         var served = ServedRouteTable.From(host.Services);
         var named = new (string Name, ServedRoute Route)[]
         {
-            ("run event ingest", Single(served, route => route.Method == "POST" && route.Template == "/v1/runs/{r}/events")),
-            ("artifact upload", Single(served, route => route.Method == "POST" && route.Template == "/v1/artifacts/upload-url")),
+            ("run create", Single(served, route => route.Method == "POST" && route.Template == "/v1/projects/{p}/runs")),
+            ("run cancel", Single(served, route => route.Method == "POST" && route.Template == "/v1/runs/{r}/cancel")),
+            ("report reprocess", Single(served, route => route.Method == "POST" && route.Template == "/v1/runs/{r}/reprocess")),
             ("run decision", Single(served, route => route.Method == "GET" && route.Template == "/v1/runs/{r}/decision")),
             ("policy write", Single(served, route => route.Method == "POST" && route.Template == "/v1/projects/{p}/policies")),
             ("healing approve", Single(served, route =>

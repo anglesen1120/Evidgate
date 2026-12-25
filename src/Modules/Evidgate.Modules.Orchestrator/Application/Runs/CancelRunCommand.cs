@@ -181,7 +181,7 @@ internal sealed partial class CancelRunCommandHandler(
     }
 
     // Runs before the run's own entry is described: each canceled job writes one of its own.
-    private Task CancelJobsAsync(Guid projectId, Guid runId, CancellationToken cancellationToken) =>
+    private Task<int> CancelJobsAsync(Guid projectId, Guid runId, CancellationToken cancellationToken) =>
         JobCancellation.CancelOpenAsync(
             db,
             audit,

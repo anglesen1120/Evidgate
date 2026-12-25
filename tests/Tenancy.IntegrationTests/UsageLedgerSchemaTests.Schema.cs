@@ -221,10 +221,16 @@ public sealed partial class UsageLedgerSchemaTests
             rls.Enabled.ShouldBeTrue($"{table}: DECISIONS F5 requires ENABLE row level security");
             rls.Forced.ShouldBeTrue($"{table}: DECISIONS F5 requires FORCE row level security");
 
+            // Only the roll-up also has the operator's grant-bound read; the ledger has none.
+            string[] operatorRead = table == "usage_rollup"
+                ? [$"{table}_operator_usage_read:evidgate_operator:r:(org_id = ( SELECT evidgate.operator_grant_usage_org() AS operator_grant_usage_org)):-"]
+                : [];
+
             // A policy with no `to` clause applies to PUBLIC; the tenant policy must name evidgate_app
             // only, and the permissive owner policy must name the migration role only (TL T76/F1, 0028).
             (await _fixture.PoliciesAsync(database, table)).ShouldBe(
             [
+                .. operatorRead,
                 $"{table}_owner_backfill:evidgate_owner:*:true:true",
                 $"{table}_tenant:evidgate_app:*:(org_id = evidgate.current_org_id()):(org_id = evidgate.current_org_id())",
             ]);

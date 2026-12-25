@@ -84,9 +84,10 @@ internal sealed class JobSpecTestWorld : IAsyncDisposable
     internal static async Task<JobSpecTestWorld> StartAsync(
         PostgresTenancyFixture fixture,
         TenancyHostPool hosts,
-        Action<IServiceCollection>? services = null)
+        Action<IServiceCollection>? services = null,
+        string? database = null)
     {
-        var database = await fixture.SharedDatabaseAsync();
+        database ??= await fixture.SharedDatabaseAsync();
         var api = hosts.RealResolver(database, configuration: null, services);
         try
         {
