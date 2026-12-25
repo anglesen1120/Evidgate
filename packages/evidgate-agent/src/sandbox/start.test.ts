@@ -1,21 +1,40 @@
 // What a host must offer before the sandbox starts, and the workspace a job runs in.
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { CliError } from '@evidgate/cli/shared';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { systemClock } from '../clock.js';
 import type { JobPlan } from '../jobspec.js';
 import { SecretValue } from '../secrets.js';
 import { useScratchDirectory, type ScratchDirectory } from '../scratchDirectory.testing.js';
 
 import type { Answer, RecordingRuntime } from './recordingRuntime.testing.js';
 import { createRecordingRuntime } from './recordingRuntime.testing.js';
+import type * as ReporterMounts from './reporterMounts.js';
 import { reporterModules } from './reporterMounts.js';
-import { preflightSandbox, runInWorkspace, type HostFacts, type SandboxJob } from './start.js';
+import {
+  preflightSandbox,
+  runInWorkspace,
+  startSandbox,
+  type HostFacts,
+  type SandboxJob,
+} from './start.js';
 import { sandboxConfig, jobId, jobPlan, refusalOf } from './engineFixture.testing.js';
 import type { EngineRunner } from './types.js';
 import type { Workspaces } from './workspace.js';
+
+// A build without the reporter beside the agent, which cannot be arranged on disk.
+const broken = vi.hoisted(() => ({ reporter: false }));
+vi.mock('./reporterMounts.js', async (original) => {
+  const real = await original<typeof ReporterMounts>();
+  return {
+    ...real,
+    reporterMounts: () =>
+      broken.reporter ? Promise.reject(new Error('not found')) : real.reporterMounts(),
+  };
+});
 
 const realUid = typeof process.getuid === 'function' ? process.getuid() : 1000;
 const realGid = typeof process.getgid === 'function' ? process.getgid() : 1000;
@@ -211,6 +230,57 @@ describe('preflightSandbox', () => {
       ),
     ).resolves.toMatchObject({ uid: realUid });
     expect(rt.calls.some((args) => args[0] === 'context')).toBe(false);
+  });
+});
+
+describe('startSandbox', () => {
+  const scratch: ScratchDirectory = useScratchDirectory();
+
+  afterEach(() => {
+    broken.reporter = false;
+  });
+
+  // A stand-in `docker` on the path: it answers the preflight and fails everything else.
+  async function start(): Promise<CliError> {
+    const bin = join(scratch.path(), 'bin');
+    await mkdir(bin);
+    const script = [
+      '#!/bin/sh',
+      'case "$1" in',
+      'version) echo 28.0.0 ;;',
+      'info) echo 2 ;;',
+      'context) echo unix:///var/run/docker.sock ;;',
+      '*) exit 1 ;;',
+      'esac',
+    ].join('\n');
+    await writeFile(join(bin, 'docker'), `${script}\n`, { mode: 0o700 });
+    await mkdir(join(scratch.path(), 'cgroup'));
+    await scratch.write('cgroup/cgroup.controllers', 'cpu memory pids\n');
+    return refusalOf(
+      startSandbox({
+        config: sandboxConfig({ workspaceRoot: join(scratch.path(), 'root') }),
+        agentId: '0b6f9c2e-1111-4222-8333-444455556666',
+        secrets: { sources: new Map(), env: {}, log: () => undefined },
+        facts: {
+          platform: 'linux',
+          uid: realUid,
+          gid: realGid,
+          env: { PATH: `${bin}:${process.env['PATH'] ?? ''}` },
+          cgroupRoot: join(scratch.path(), 'cgroup'),
+        },
+        clock: systemClock(),
+        log: () => undefined,
+      }),
+    );
+  }
+
+  it('startSandbox_ReporterNotInstalled_Refuses', async () => {
+    broken.reporter = true;
+    expect((await start()).code).toBe('sandbox_reporter');
+  });
+
+  it('startSandbox_LeftoversCannotBeRemoved_Refuses', async () => {
+    expect((await start()).code).toBe('sandbox_leftovers');
   });
 });
 

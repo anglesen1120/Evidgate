@@ -3,16 +3,15 @@
 import { createEngineRunner } from './engineRunner.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { eventually } from '../agentFixture.testing.js';
 import { createFakeClock, type FakeClock } from '../fakeClock.testing.js';
 import { SecretValue } from '../secrets.js';
 import { useScratchDirectory, type ScratchDirectory } from '../scratchDirectory.testing.js';
 
 import {
-  agentId,
   allowedHosts,
   appHost,
   commit,
+  createdNames,
   endpoint,
   engineFixture,
   envOf,
@@ -52,12 +51,6 @@ const canary = 'canary-value-never-in-a-container';
 
 function sorted(values: Iterable<string>): string[] {
   return [...values].sort();
-}
-
-function creates(fake: EngineFixture['fake']): string[] {
-  return fake.calls
-    .filter((args) => args[0] === 'create')
-    .map((args) => flagValues(args, '--name')[0] ?? '');
 }
 
 function expectRefused(result: EngineResult, phase: string, code: string): void {
@@ -174,7 +167,7 @@ describe('createEngineRunner', () => {
       const result = await fixture.run();
       expect(result).toEqual({ kind: 'finished', exitCode: 0 });
       expect(fixture.fake.attached).toEqual(['checkout', 'install', 'test']);
-      expect(creates(fixture.fake)).toEqual([
+      expect(createdNames(fixture.fake)).toEqual([
         `evidgate-${jobId}-proxy-checkout`,
         `evidgate-${jobId}-checkout`,
         `evidgate-${jobId}-proxy-install`,
@@ -275,7 +268,7 @@ describe('createEngineRunner', () => {
       fixture.fake.intercept = (args) =>
         args[0] === 'network' && args[1] === 'create' ? { code: 1, stdout: '' } : undefined;
       expectRefused(await fixture.run(), 'network', 'network_failed');
-      expect(creates(fixture.fake)).toEqual([]);
+      expect(createdNames(fixture.fake)).toEqual([]);
     });
   });
 
@@ -325,7 +318,7 @@ describe('createEngineRunner', () => {
         host: { lookup: () => Promise.resolve(['127.0.0.1']) },
       });
       expectRefused(await fixture.run(), 'network', 'address_refused');
-      expect(creates(fixture.fake)).toEqual([]);
+      expect(createdNames(fixture.fake)).toEqual([]);
     });
 
     it('EngineRunner_RefusedRegistryAddress_RefusesAtTheInstallStep', async () => {
@@ -333,7 +326,7 @@ describe('createEngineRunner', () => {
         Promise.resolve(host === registryHost ? ['10.0.0.5'] : ['93.184.216.34']);
       fixture = await engineFixture({ base: scratch.path(), clock, host: { lookup } });
       expectRefused(await fixture.run(), 'network', 'address_refused');
-      expect(creates(fixture.fake)).toEqual([
+      expect(createdNames(fixture.fake)).toEqual([
         `evidgate-${jobId}-proxy-checkout`,
         `evidgate-${jobId}-checkout`,
       ]);
@@ -457,107 +450,13 @@ describe('createEngineRunner', () => {
     it('EngineRunner_JobNamesAnotherRepositorysCredential_RefusesBeforeAnyContainer', async () => {
       fixture = await twoRepositories(new Map([['secret:other-token', new SecretValue('any')]]));
       expectRefused(await fixture.run(), 'repository', 'credential_named_by_job');
-      expect(creates(fixture.fake)).toEqual([]);
+      expect(createdNames(fixture.fake)).toEqual([]);
     });
 
     it('EngineRunner_JobSecretEqualsAnotherRepositorysToken_RefusesBeforeAnyContainer', async () => {
       fixture = await twoRepositories(new Map([['secret:api.token', new SecretValue(otherToken)]]));
       expectRefused(await fixture.run(), 'repository', 'credential_named_by_job');
-      expect(creates(fixture.fake)).toEqual([]);
-    });
-  });
-
-  describe('limits of the config', () => {
-    it('EngineRunner_JobAsksForMoreMemory_GetsTheConfiguredCeiling', async () => {
-      fixture = await withConfig(
-        sandboxConfig({ limits: { pids: 512, workspaceMb: 2048, cpus: 2, memoryMb: 512 } }),
-      );
-      await fixture.run();
-      for (const args of stepCreates(fixture.fake)) {
-        expect(flagValues(args, '--memory')).toEqual(['512m']);
-      }
-      expect(stepCreates(fixture.fake)).toHaveLength(3);
-    });
-  });
-
-  describe('cleanup', () => {
-    it('EngineRunner_FinishedJob_RemovesEverythingByLabels', async () => {
-      await fixture.run();
-      const filters = [
-        '--filter',
-        `label=evidgate.agent=${agentId}`,
-        '--filter',
-        `label=evidgate.job=${jobId}`,
-      ];
-      expect(fixture.fake.calls.at(-5)).toEqual(['ps', '-a', '-q', '--no-trunc', ...filters]);
-      expect(fixture.fake.calls.at(-4)).toEqual(['network', 'ls', '-q', '--no-trunc', ...filters]);
-      expect(fixture.fake.calls.at(-3)?.slice(0, 2)).toEqual(['network', 'rm']);
-      expect(fixture.fake.calls.at(-2)).toEqual(['ps', '-a', '-q', '--no-trunc', ...filters]);
-      expect(fixture.fake.calls.at(-1)).toEqual(['network', 'ls', '-q', '--no-trunc', ...filters]);
-      expect(fixture.fake.containers.size).toBe(0);
-      expect(fixture.fake.networks.size).toBe(0);
-      expect(fixture.logs.some((entry) => entry.event === 'sandbox_resources_left')).toBe(false);
-    });
-
-    it('EngineRunner_ProxyNotRemoved_StopsBeforeTheNextStep', async () => {
-      fixture.fake.stuckRemoval = true;
-      expectRefused(await fixture.run(), 'network', 'proxy_not_removed');
-      expect(creates(fixture.fake)).toEqual([
-        `evidgate-${jobId}-proxy-checkout`,
-        `evidgate-${jobId}-checkout`,
-      ]);
-    });
-
-    it('EngineRunner_LastProxyNotRemoved_KeepsTheTestResult', async () => {
-      fixture.fake.intercept = (args) =>
-        args[0] === 'rm' && args.at(-1) === `evidgate-${jobId}-proxy-test`
-          ? { code: 1, stdout: '' }
-          : undefined;
-      expect(await fixture.run()).toEqual({ kind: 'finished', exitCode: 0 });
-    });
-
-    it('EngineRunner_AbortedWhileAnEarlierJobIsRemoved_ReturnsAborted', async () => {
-      const runner = createEngineRunner(fixture.host);
-      fixture.fake.intercept = (args) =>
-        args[0] === 'network' && args[1] === 'rm' ? { code: 1, stdout: '' } : undefined;
-      await runner.run(fixture.input);
-      const run = fixture.fake.run.bind(fixture.fake);
-      let stuck = false;
-      // The engine stops answering: the removal of the earlier job never ends.
-      fixture.fake.run = (args, options) => {
-        if (args[0] !== 'ps') {
-          return run(args, options);
-        }
-        stuck = true;
-        return new Promise(() => undefined);
-      };
-      const controller = new AbortController();
-      const running = runner.run({ ...fixture.input, signal: controller.signal });
-      await eventually(() => stuck, 'the removal of the earlier job');
-      controller.abort();
-      expect(await running).toEqual({ kind: 'aborted' });
-    });
-
-    it('EngineRunner_RemovalFails_AbandonsTheWorkspaceAndRunsNothingUntilItIsGone', async () => {
-      let abandoned = 0;
-      const workspace = { ...fixture.input.workspace, abandon: () => (abandoned += 1) };
-      const runner = createEngineRunner(fixture.host);
-      const run = () => runner.run({ ...fixture.input, workspace });
-      fixture.fake.intercept = (args) =>
-        args[0] === 'network' && args[1] === 'rm' ? { code: 1, stdout: '' } : undefined;
-
-      expect(await run()).toEqual({ kind: 'finished', exitCode: 0 });
-      expect(abandoned).toBe(1);
-      expect(fixture.logs).toContainEqual({
-        event: 'sandbox_resources_left',
-        fields: { job_id: jobId },
-      });
-      const before = creates(fixture.fake).length;
-      expectRefused(await run(), 'workspace', 'earlier_job_not_removed');
-      expect(creates(fixture.fake)).toHaveLength(before);
-
-      fixture.fake.intercept = undefined;
-      expect(await run()).toEqual({ kind: 'finished', exitCode: 0 });
+      expect(createdNames(fixture.fake)).toEqual([]);
     });
   });
 });

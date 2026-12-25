@@ -252,6 +252,13 @@ export function envOf(args: readonly string[]): Map<string, string> {
   );
 }
 
+/** The names of every container asked for, in order. */
+export function createdNames(fake: FakeDocker): string[] {
+  return fake.calls
+    .filter((args) => args[0] === 'create')
+    .map((args) => flagValues(args, '--name')[0] ?? '');
+}
+
 /** The containers created for the three steps, in the order they were created (proxies left out). */
 export function stepCreates(fake: FakeDocker): (readonly string[])[] {
   return fake.calls.filter((args) => {
