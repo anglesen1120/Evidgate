@@ -88,7 +88,18 @@
               <div>
                 <dt>{{ copy.name }}</dt>
                 <dd class="font-semibold" data-release-name>
-                  <bdi>{{ display(loaded.name) }}</bdi>
+                  @if (releasesOpen) {
+                    <a
+                      hlmBtn
+                      [variant]="'link'"
+                      class="h-auto max-w-full justify-start p-0 text-start font-semibold whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+                      [routerLink]="['../../releases', loaded.releaseId]"
+                    >
+                      <bdi>{{ display(loaded.name) }}</bdi>
+                    </a>
+                  } @else {
+                    <bdi>{{ display(loaded.name) }}</bdi>
+                  }
                 </dd>
               </div>
               <div>

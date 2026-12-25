@@ -106,6 +106,7 @@ import { ManualRunsFixtureScenario, manualRunPermissions } from './fixture-manua
 import { TrackerFixtureScenario } from './fixture-tracker';
 import { SupportGrantsFixtureScenario } from './fixture-support';
 import { ReportSharesFixtureScenario } from './fixture-report-shares';
+import { ReleasesFixtureScenario } from './fixture-releases';
 
 import {
   FIXTURE_CORPUS_HINT,
@@ -165,6 +166,7 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly cursorPaging = new CursorPagingFixtureScenario();
   private readonly caseMappings = new CaseMappingsFixtureScenario();
   private readonly manualRuns = new ManualRunsFixtureScenario();
+  private readonly releases = new ReleasesFixtureScenario();
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     const relativePath = apiRelativePath(request.url);
@@ -238,6 +240,10 @@ export class FixtureHttpBackend implements HttpBackend {
       request.urlWithParams,
     );
     if (dashboard !== undefined) return dashboard;
+    const releases = this.releases.entry(request, relativePath, (operation) =>
+      this.toggles.variantFor(operation),
+    );
+    if (releases !== undefined) return releases;
     const manualRun = this.manualRuns.entry(request, relativePath, (operation) =>
       this.toggles.variantFor(operation),
     );

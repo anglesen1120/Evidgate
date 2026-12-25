@@ -1,0 +1,96 @@
+<div class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
+  <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'assessment'">
+    <h2 class="m-0 text-sm font-semibold">{{ copy.assessment }}</h2>
+    @if (aggregate(); as value) {
+      <app-release-aggregate [aggregate]="value" [compact]="false" />
+    } @else {
+      <span class="text-muted-foreground">{{ fallback() }}</span>
+    }
+  </section>
+  <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'bound'">
+    <h2 class="m-0 text-sm font-semibold">{{ copy.boundRuns }}</h2>
+    <p class="m-0 font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums">
+      {{ view().boundComponents }} / {{ view().components.length }}
+    </p>
+    <p class="eg-type-caption m-0 text-muted-foreground">
+      {{ boundNote() }}
+    </p>
+  </section>
+  <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'completeness'">
+    <h2 class="m-0 text-sm font-semibold">{{ copy.completeness }}</h2>
+    @if (aggregate(); as value) {
+      <app-release-completeness [aggregate]="value" />
+      @if (value.kind === 'stored') {
+        <p class="eg-type-caption m-0 text-muted-foreground">{{ copy.storedWithDecision }}</p>
+      }
+    } @else {
+      <span class="text-muted-foreground">{{ fallback() }}</span>
+    }
+  </section>
+</div>
+
+@if (contradicted()) {
+  <app-inline-feedback
+    [attr.data-notice]="'contradicted'"
+    [tone]="'warning'"
+    [announcement]="'off'"
+    [title]="copy.contradictedTitle"
+    [description]="copy.notPassingHint"
+  />
+}
+@if (aggregate()?.kind === 'pending') {
+  <app-inline-feedback
+    [attr.data-notice]="'pending'"
+    [announcement]="'off'"
+    [title]="copy.pendingTitle"
+    [description]="copy.pendingText"
+  />
+}
+@if (missing() > 0) {
+  <app-inline-feedback
+    [attr.data-notice]="'missing'"
+    [tone]="'warning'"
+    [announcement]="'off'"
+    [title]="copy.missingTitle"
+    [description]="copy.missingText(missing())"
+  />
+}
+@if (mismatch()) {
+  <app-inline-feedback
+    [attr.data-notice]="'mismatch'"
+    [tone]="'warning'"
+    [announcement]="'off'"
+    [title]="copy.mismatchTitle"
+    [description]="reasonText('component_digest_mismatch')"
+  />
+}
+@if (mixed()) {
+  <app-inline-feedback
+    [attr.data-notice]="'mixed'"
+    [tone]="'warning'"
+    [announcement]="'off'"
+    [title]="copy.mixedTitle"
+    [description]="reasonText('mixed_policy_revisions')"
+  />
+}
+@if (labelOnly() > 0) {
+  <app-inline-feedback
+    [attr.data-notice]="'label-only'"
+    [announcement]="'off'"
+    [title]="copy.labelOnlyTitle"
+    [description]="copy.labelOnlyText(labelOnly())"
+  />
+}
+
+@if (reasons().length > 0) {
+  <section class="min-w-0" aria-labelledby="release-reasons" [attr.data-summary]="'reasons'">
+    <h2 id="release-reasons" class="m-0 text-sm font-semibold">{{ copy.reasons }}</h2>
+    <ul class="m-0 mt-1 grid list-none gap-1 p-0 text-sm">
+      @for (code of reasons(); track code) {
+        <li>
+          {{ reasonText(code) }} <code class="text-xs text-muted-foreground">{{ code }}</code>
+        </li>
+      }
+    </ul>
+  </section>
+}

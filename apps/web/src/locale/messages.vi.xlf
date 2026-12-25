@@ -19451,750 +19451,6 @@
           <context context-type="linenumber">140</context>
         </context-group>
       </trans-unit>
-<trans-unit id="review.release.title" datatype="html">
-        <source>Release view</source>
-        <target>Chi tiết bản phát hành</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">2</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.subtitle" datatype="html">
-        <source>Storefront 2.18 · Lotus Commerce / storefront-web</source>
-        <target>Storefront 2.18 · Lotus Commerce / storefront-web</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">3</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.open-context" datatype="html">
-        <source>Open evidence context</source>
-        <target>Mở ngữ cảnh bằng chứng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">4</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.loading" datatype="html">
-        <source>Loading release record</source>
-        <target>Đang tải bản ghi phát hành</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">5</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.matrix" datatype="html">
-        <source>Component decision matrix</source>
-        <target>Ma trận quyết định thành phần</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">6</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.matrix-help" datatype="html">
-        <source>Each row follows the exact digest and pinned run evaluation.</source>
-        <target>Mỗi dòng giữ đúng digest và đánh giá lượt chạy đã ghim.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">7</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.filter" datatype="html">
-        <source>Filter component</source>
-        <target>Lọc thành phần</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">8</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.all" datatype="html">
-        <source>All components</source>
-        <target>Mọi thành phần</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">9</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.component" datatype="html">
-        <source>Component</source>
-        <target>Thành phần</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">10</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.digest" datatype="html">
-        <source>Recorded digest</source>
-        <target>Digest đã ghi nhận</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">11</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.binding" datatype="html">
-        <source>Bound run / evidence</source>
-        <target>Lượt chạy / bằng chứng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">12</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.freshness" datatype="html">
-        <source>Freshness</source>
-        <target>Độ mới</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">13</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.evidence" datatype="html">
-        <source>Evidence completeness</source>
-        <target>Mức độ đầy đủ của bằng chứng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">14</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.outcome" datatype="html">
-        <source>Outcome</source>
-        <target>Kết quả kiểm thử</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.decision" datatype="html">
-        <source>Stored run decision</source>
-        <target>Quyết định đã lưu của lượt chạy</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">16</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.no-full-digest" datatype="html">
-        <source>Full digest not supplied.</source>
-        <target>Không có digest đầy đủ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">17</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.restricted" datatype="html">
-        <source>Restricted</source>
-        <target>Bị hạn chế</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">18</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.fresh" datatype="html">
-        <source>Fresh</source>
-        <target>Còn mới</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.stale" datatype="html">
-        <source>Predates build</source>
-        <target>Có trước bản dựng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">20</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.unbound" datatype="html">
-        <source>No bound run</source>
-        <target>Chưa gắn lượt chạy</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">21</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.missing" datatype="html">
-        <source>No eligible run</source>
-        <target>Chưa có lượt chạy đủ điều kiện</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">22</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.no-evidence" datatype="html">
-        <source>No evidence</source>
-        <target>Không có bằng chứng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">23</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.unavailable" datatype="html">
-        <source>Unavailable</source>
-        <target>Không có dữ liệu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">24</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.matrix-footer" datatype="html">
-        <source>The supplied release decision is not derived from these rows. Evaluated at 2026-10-13T10:15Z.</source>
-        <target>Quyết định phát hành được cung cấp, không suy ra từ các dòng này. Đánh giá lúc 2026-10-13T10:15Z.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">25</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.context" datatype="html">
-        <source>Evidence context</source>
-        <target>Ngữ cảnh bằng chứng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">26</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.policy" datatype="html">
-        <source>Pinned policy</source>
-        <target>Chính sách đã ghim</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">27</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.policy-explanation" datatype="html">
-        <source>Freshness and late arrival qualify the binding. Neither rewrites the stored evaluation.</source>
-        <target>Độ mới và thời điểm đến muộn mô tả liên kết, không ghi lại đánh giá đã lưu.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">28</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.separate-example" datatype="html">
-        <source>Separate example: run-1842 · ev-3 · FAIL</source>
-        <target>Ví dụ riêng: run-1842 · ev-3 · FAIL</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">29</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.watermark" datatype="html">
-        <source>G4 reference · Illustrative fixture, not live data.</source>
-        <target>Tham chiếu G4 · Dữ liệu minh họa, không phải dữ liệu trực tiếp.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">30</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.clear" datatype="html">
-        <source>Clear filters</source>
-        <target>Xóa bộ lọc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">31</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.retry" datatype="html">
-        <source>Retry</source>
-        <target>Thử lại</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">32</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.reload" datatype="html">
-        <source>Reload current view</source>
-        <target>Tải lại chế độ xem</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">33</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.signin" datatype="html">
-        <source>Sign in</source>
-        <target>Đăng nhập</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">34</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.authoring" datatype="html">
-        <source>Open authoring</source>
-        <target>Mở trình biên soạn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">35</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.separate-run" datatype="html">
-        <source>Separate run evaluation</source>
-        <target>Đánh giá lượt chạy riêng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">36</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.waived-note" datatype="html">
-        <source>w-28 · Approved by An Phạm until 2026-10-15T00:00Z. The waived case remains failed.</source>
-        <target>w-28 · An Phạm chấp thuận đến 2026-10-15T00:00Z. Ca được miễn trừ vẫn thất bại.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">37</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.open-decision" datatype="html">
-        <source>Open stored decision</source>
-        <target>Mở quyết định đã lưu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">38</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.preview-only" datatype="html">
-        <source>Unavailable in this review-only fixture.</source>
-        <target>Không khả dụng trong bản minh họa này.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">39</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.partial-worker" datatype="html">
-        <source>worker — Component details unavailable</source>
-        <target>worker — Không có chi tiết thành phần</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
-          <context context-type="linenumber">40</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-401.title" datatype="html">
-        <source>Your session expired</source>
-        <target>Phiên của bạn đã hết hạn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">9</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-401.description" datatype="html">
-        <source>Sign in again to return to this view.</source>
-        <target>Đăng nhập lại để trở lại chế độ xem này.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">10</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-403.title" datatype="html">
-        <source>Not authorized</source>
-        <target>Bạn không có quyền truy cập</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">14</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-403.description" datatype="html">
-        <source>Read permission is required in this project. No protected data is displayed.</source>
-        <target>Cần quyền đọc trong dự án này. Không hiển thị dữ liệu được bảo vệ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-404.title" datatype="html">
-        <source>Not found</source>
-        <target>Không tìm thấy</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">18</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-404.description" datatype="html">
-        <source>Check the address or return to the project.</source>
-        <target>Kiểm tra địa chỉ hoặc quay về dự án.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-412.title" datatype="html">
-        <source>Someone else changed this — reload</source>
-        <target>Người khác đã thay đổi dữ liệu — tải lại</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">22</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-412.description" datatype="html">
-        <source>Linked policy edit, not a release GET error: pinned pr-12 → current pr-13. Retained draft: freshness 48 h (saved: 24 h). No merge or resubmission.</source>
-        <target>Xung đột khi sửa chính sách, không phải lỗi GET: pr-12 đã ghim → hiện tại pr-13. Giữ nháp độ mới 48 giờ (đã lưu: 24 giờ). Không gộp hoặc gửi lại.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">23</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-429.title" datatype="html">
-        <source>Too many requests</source>
-        <target>Quá nhiều yêu cầu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">27</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.code-429.description" datatype="html">
-        <source>Server Retry-After: 30 seconds. No automatic retry.</source>
-        <target>Retry-After từ máy chủ: 30 giây. Không tự động thử lại.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">28</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.empty.title" datatype="html">
-        <source>Unbound release · no components</source>
-        <target>Bản phát hành chưa gắn · không có thành phần</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">32</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.empty.description" datatype="html">
-        <source>There are no component records. An empty matrix is not a release PASS.</source>
-        <target>Không có bản ghi thành phần. Ma trận trống không có nghĩa bản phát hành đạt.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">33</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.no-match.title" datatype="html">
-        <source>No results match these filters</source>
-        <target>Không có kết quả phù hợp với bộ lọc</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">36</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.no-match.description" datatype="html">
-        <source>Records exist outside this selection. Clear the filters to see them.</source>
-        <target>Có bản ghi ngoài lựa chọn này. Xóa bộ lọc để xem.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">37</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.error.title" datatype="html">
-        <source>Could not load this snapshot</source>
-        <target>Không tải được ảnh chụp dữ liệu</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">41</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.error.description" datatype="html">
-        <source>No stored decision was substituted · req-rel-503</source>
-        <target>Không thay thế quyết định đã lưu · req-rel-503</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">42</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.early.title" datatype="html">
-        <source>Available in G4</source>
-        <target>Có trong giai đoạn G4</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">46</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.early.description" datatype="html">
-        <source>This reference is hidden in G1–G3. No assessment is available here.</source>
-        <target>Màn hình này ẩn ở G1–G3. Không có đánh giá tại đây.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">47</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.stale.title" datatype="html">
-        <source>Stale digest</source>
-        <target>Digest không còn mới</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">51</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.stale.description" datatype="html">
-        <source>API evidence predates the recorded build. Its historical PASS is unchanged.</source>
-        <target>Bằng chứng API có trước bản dựng đã ghi nhận. PASS trong lịch sử không đổi.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">52</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.missing.title" datatype="html">
-        <source>Missing component evidence</source>
-        <target>Thiếu bằng chứng thành phần</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">55</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.missing.description" datatype="html">
-        <source>Worker has no eligible run. Pending is not PASS.</source>
-        <target>Worker chưa có lượt chạy đủ điều kiện. Đang chờ không phải PASS.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">56</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.newer.title" datatype="html">
-        <source>Newer evidence available</source>
-        <target>Có bằng chứng mới hơn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">59</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.newer.description" datatype="html">
-        <source>A newer revision exists. The release record still references the original digest and ev-2 evaluation.</source>
-        <target>Đã có phiên bản mới. Bản ghi phát hành vẫn tham chiếu digest ban đầu và đánh giá ev-2.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">60</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.expired.title" datatype="html">
-        <source>Late-evidence window closed</source>
-        <target>Đã đóng khoảng nhận bằng chứng muộn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">63</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.expired.description" datatype="html">
-        <source>The supplied 15-minute window has expired. The pinned evaluation is retained.</source>
-        <target>Khoảng 15 phút được cung cấp đã hết. Đánh giá đã ghim được giữ nguyên.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">64</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.partial.title" datatype="html">
-        <source>Partial component snapshot</source>
-        <target>Ảnh chụp thành phần chưa đầy đủ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">67</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.partial.description" datatype="html">
-        <source>No worker metadata returned for this read. Other rows are unaffected. Request ID: req-worker-503.</source>
-        <target>Không nhận được siêu dữ liệu worker. Các dòng khác không bị ảnh hưởng. Mã yêu cầu: req-worker-503.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">68</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.restricted.title" datatype="html">
-        <source>Restricted evidence metadata</source>
-        <target>Siêu dữ liệu bằng chứng bị hạn chế</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">72</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.restricted.description" datatype="html">
-        <source>Evidence links are withheld. No preview or download is available.</source>
-        <target>Đã ẩn liên kết bằng chứng. Không thể xem trước hoặc tải xuống.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">73</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.long.title" datatype="html">
-        <source>Recorded digest detail</source>
-        <target>Chi tiết digest đã ghi nhận</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">76</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.long.description" datatype="html">
-        <source>Expand a digest to inspect availability. The source supplies abbreviated values, not full hashes.</source>
-        <target>Mở rộng digest để xem độ sẵn có. Nguồn chỉ cung cấp giá trị rút gọn, không có hàm băm đầy đủ.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">77</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.pending.title" datatype="html">
-        <source>Pending evaluation</source>
-        <target>Đang chờ đánh giá</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">80</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.pending.description" datatype="html">
-        <source>No stored release evaluation was supplied. There is no aggregate verdict.</source>
-        <target>Chưa có đánh giá phát hành đã lưu. Không có kết luận tổng hợp.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">81</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.canceled.title" datatype="html">
-        <source>Canceled bound run</source>
-        <target>Lượt chạy đã gắn bị hủy</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">84</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.state.canceled.description" datatype="html">
-        <source>Separate component binding: canceled. No completed outcome or stored evaluation supplied.</source>
-        <target>Liên kết thành phần riêng: đã hủy. Không cung cấp kết quả hoàn tất hoặc đánh giá đã lưu.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">85</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.assessment.title" datatype="html">
-        <source>Release assessment</source>
-        <target>Đánh giá phát hành</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">44</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.assessment.value" datatype="html">
-        <source>INCONCLUSIVE</source>
-        <target>INCONCLUSIVE</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">45</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.assessment.note" datatype="html">
-        <source>rel-2026.10.13 · rd-14</source>
-        <target>rel-2026.10.13 · rd-14</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">46</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.bound.title" datatype="html">
-        <source>Bound runs</source>
-        <target>Lượt chạy đã gắn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">50</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.bound.value" datatype="html">
-        <source>2 / 3</source>
-        <target>2 / 3</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">51</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.bound.note" datatype="html">
-        <source>One component has no run</source>
-        <target>Một thành phần chưa gắn lượt chạy</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">52</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.freshness.title" datatype="html">
-        <source>Evidence freshness</source>
-        <target>Độ mới của bằng chứng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">56</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.freshness.value" datatype="html">
-        <source>24 h</source>
-        <target>24 giờ</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">57</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.freshness.note" datatype="html">
-        <source>Policy window · pr-12</source>
-        <target>Khoảng chính sách · pr-12</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">58</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.late.title" datatype="html">
-        <source>Late-evidence window</source>
-        <target>Khoảng nhận bằng chứng muộn</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">62</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.late.value" datatype="html">
-        <source>15 min</source>
-        <target>15 phút</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">63</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.metric.late.note" datatype="html">
-        <source>Supplied by policy</source>
-        <target>Theo chính sách đã cung cấp</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">64</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.context.worker.title" datatype="html">
-        <source>worker — No eligible run</source>
-        <target>worker — Chưa có lượt chạy đủ điều kiện</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">82</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.context.worker.description" datatype="html">
-        <source>No bound run or evidence revision. A missing worker cannot contribute a pass.</source>
-        <target>Không có lượt chạy hoặc bằng chứng đã gắn. Không thể coi worker thiếu dữ liệu là đạt.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">83</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.context.api.title" datatype="html">
-        <source>api — Evidence predates build</source>
-        <target>api — Bằng chứng có trước bản dựng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">87</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.context.api.description" datatype="html">
-        <source>run-1837 predates the recorded API digest. PASS remains pinned to ev-2.</source>
-        <target>run-1837 có trước digest API. PASS vẫn được ghim ở ev-2.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">88</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.context.web.title" datatype="html">
-        <source>web — Evidence matches recorded digest</source>
-        <target>web — Bằng chứng khớp digest đã ghi nhận</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">92</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="review.release.context.web.description" datatype="html">
-        <source>The earlier run register showed ev-3. As of 2026-10-13 10:15 UTC, rd-14 pins run-1844 / ev-4 to the web digest. A later revision cannot move this binding.</source>
-        <target>Danh sách lượt chạy trước đó hiển thị ev-3. Tính đến 2026-10-13 10:15 UTC, rd-14 ghim run-1844 / ev-4 với digest web. Phiên bản sau không thay đổi liên kết này.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">93</context>
-        </context-group>
-      </trans-unit>
 <trans-unit id="review.editor.title" datatype="html">
         <source>Draft editor</source>
         <target>Trình sửa bản nháp</target>
@@ -28183,7 +27439,6 @@
 <trans-unit id="review.decision.exception-view-label" datatype="html"><source>View <x id="recordId" equiv-text="recordId"/></source><target>Xem <x id="recordId" equiv-text="recordId"/></target></trans-unit>
 <trans-unit id="review.decision.exception-details" datatype="html"><source>Exception details</source><target>Chi tiết ngoại lệ</target></trans-unit>
 <trans-unit id="failures.inbox.showing-range" datatype="html"><source>Showing <x id="start" equiv-text="start"/>–<x id="end" equiv-text="end"/> of <x id="total" equiv-text="total"/></source><target>Hiển thị <x id="start" equiv-text="start"/>–<x id="end" equiv-text="end"/> trong tổng số <x id="total" equiv-text="total"/></target></trans-unit>
-<trans-unit id="review.release.shown" datatype="html"><source>Showing <x id="shown" equiv-text="shown"/> of <x id="total" equiv-text="total"/></source><target>Đang hiển thị <x id="shown" equiv-text="shown"/> trên <x id="total" equiv-text="total"/></target></trans-unit>
 <trans-unit id="review.decision.shown" datatype="html"><source>Showing <x id="count" equiv-text="count"/></source><target>Đang hiển thị <x id="count" equiv-text="count"/></target></trans-unit>
 <trans-unit id="review.quality.outcome-mix" datatype="html"><source>Outcome mix</source><target>Phân bố kết quả</target></trans-unit>
 <trans-unit id="review.quality.outcome-mix-scope" datatype="html"><source>Complete runs on reported days only.</source><target>Chỉ tính lượt chạy đủ bằng chứng trong những ngày có số liệu.</target></trans-unit>
@@ -32241,6 +31496,890 @@
 <trans-unit id="usage.credits.refresh-wait" datatype="html"><source>Refresh available after the wait</source><target>Có thể làm mới sau thời gian chờ</target></trans-unit>
 <trans-unit id="settings.policy.publish-consent-reason" datatype="html"><source>Tick the box above to publish.</source><target>Đánh dấu ô ở trên để xuất bản.</target></trans-unit>
 <trans-unit id="retention.consent-reason" datatype="html"><source>Tick the box above to save.</source><target>Đánh dấu ô ở trên để lưu.</target></trans-unit>
+      <trans-unit id="releases.list.title" datatype="html">
+        <source>Release gates</source>
+        <target>Cổng phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.description" datatype="html">
+        <source>Releases of this project with the gate result the server stored.</source>
+        <target>Các bản phát hành của dự án này cùng kết quả cổng mà máy chủ đã lưu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">3</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.table" datatype="html">
+        <source>Releases</source>
+        <target>Bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.loading" datatype="html">
+        <source>Loading releases</source>
+        <target>Đang tải danh sách bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.empty.title" datatype="html">
+        <source>No releases yet</source>
+        <target>Chưa có bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.empty.text" datatype="html">
+        <source>A release appears here once one is recorded for this project.</source>
+        <target>Bản phát hành sẽ xuất hiện ở đây khi được ghi nhận cho dự án này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.forbidden" datatype="html">
+        <source>Reading releases needs the run:read permission. No protected data is shown.</source>
+        <target>Cần quyền run:read để đọc bản phát hành. Không có dữ liệu được bảo vệ nào được hiển thị.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.hidden.title" datatype="html">
+        <source>Release decisions hidden</source>
+        <target>Quyết định phát hành bị ẩn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.hidden.text" datatype="html">
+        <source>Reading stored decisions needs the decision:read permission.</source>
+        <target>Cần quyền decision:read để đọc quyết định đã lưu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.name" datatype="html">
+        <source>Release</source>
+        <target>Bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.components" datatype="html">
+        <source>Components</source>
+        <target>Thành phần</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.decision" datatype="html">
+        <source>Stored decision</source>
+        <target>Quyết định đã lưu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.retry-page" datatype="html">
+        <source>Retry page</source>
+        <target>Thử lại trang</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.title" datatype="html">
+        <source>Release view</source>
+        <target>Xem bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.back" datatype="html">
+        <source>All releases</source>
+        <target>Tất cả bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.open-context" datatype="html">
+        <source>Open evidence context</source>
+        <target>Mở ngữ cảnh bằng chứng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.loading" datatype="html">
+        <source>Loading release record</source>
+        <target>Đang tải hồ sơ bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.loading-decision" datatype="html">
+        <source>Loading release decision</source>
+        <target>Đang tải quyết định phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.not-authorized" datatype="html">
+        <source>Not authorized</source>
+        <target>Không được phép truy cập</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.forbidden" datatype="html">
+        <source>Reading this release needs the run:read permission. No protected data is shown.</source>
+        <target>Cần quyền run:read để đọc bản phát hành này. Không có dữ liệu được bảo vệ nào được hiển thị.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.decision-forbidden.title" datatype="html">
+        <source>Release decision hidden</source>
+        <target>Quyết định phát hành bị ẩn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.decision-forbidden.text" datatype="html">
+        <source>Reading the stored decision needs the decision:read permission. Components and bound runs are shown below.</source>
+        <target>Cần quyền decision:read để đọc quyết định đã lưu. Thành phần và lượt chạy đã gắn được hiển thị bên dưới.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.facts" datatype="html">
+        <source>Release facts</source>
+        <target>Thông tin bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.state" datatype="html">
+        <source>State</source>
+        <target>Trạng thái</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.state.draft" datatype="html">
+        <source>Draft</source>
+        <target>Bản nháp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.state.active" datatype="html">
+        <source>Active</source>
+        <target>Đang hoạt động</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.version" datatype="html">
+        <source>Version</source>
+        <target>Phiên bản</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.created" datatype="html">
+        <source>Created</source>
+        <target>Ngày tạo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.created-by" datatype="html">
+        <source>Created by</source>
+        <target>Người tạo</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">19</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.release-id" datatype="html">
+        <source>Release ID</source>
+        <target>Mã bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.assessment" datatype="html">
+        <source>Release assessment</source>
+        <target>Đánh giá phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.bound-runs" datatype="html">
+        <source>Bound runs</source>
+        <target>Lượt chạy đã gắn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.completeness" datatype="html">
+        <source>Completeness</source>
+        <target>Tính đầy đủ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">23</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.stored-with-decision" datatype="html">
+        <source>Stored with the decision</source>
+        <target>Được lưu cùng quyết định</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.all-bound" datatype="html">
+        <source>Every component has a bound run</source>
+        <target>Mọi thành phần đều có lượt chạy đã gắn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">25</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.unbound-count" datatype="html">
+        <source>Components with no bound run: <x id="count" equiv-text="count"/></source>
+        <target>Thành phần chưa gắn lượt chạy: <x id="count" equiv-text="count"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.decision.no-access" datatype="html">
+        <source>No access</source>
+        <target>Không có quyền</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.decision.no-access-hint" datatype="html">
+        <source>You do not have permission to see this decision.</source>
+        <target>Bạn không có quyền xem quyết định này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.decision.not-passing" datatype="html">
+        <source>Not passing</source>
+        <target>Không tính đạt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.decision.not-passing-hint" datatype="html">
+        <source>The stored result reads as a pass, but a component is missing or the record is incomplete.</source>
+        <target>Kết quả đã lưu ghi là đạt, nhưng có thành phần bị thiếu hoặc hồ sơ chưa đầy đủ.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.completeness.complete" datatype="html">
+        <source>Complete</source>
+        <target>Đầy đủ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.completeness.incomplete" datatype="html">
+        <source>Incomplete</source>
+        <target>Chưa đầy đủ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.none" datatype="html">
+        <source>None</source>
+        <target>Không có</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.unavailable" datatype="html">
+        <source>Unavailable</source>
+        <target>Không khả dụng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.loading" datatype="html">
+        <source>Loading…</source>
+        <target>Đang tải…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.reasons" datatype="html">
+        <source>Recorded reasons</source>
+        <target>Lý do đã ghi nhận</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">37</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.contradicted.title" datatype="html">
+        <source>Stored result not shown as a pass</source>
+        <target>Kết quả đã lưu không được hiển thị là đạt</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.pending.title" datatype="html">
+        <source>Not evaluated yet</source>
+        <target>Chưa đánh giá</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.pending.text" datatype="html">
+        <source>No release evaluation is stored yet, so there is no aggregate verdict.</source>
+        <target>Chưa có đánh giá phát hành nào được lưu, nên chưa có kết luận tổng hợp.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.missing.title" datatype="html">
+        <source>Missing component evidence</source>
+        <target>Thiếu bằng chứng của thành phần</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.missing.text" datatype="html">
+        <source>Components without a counted run: <x id="count" equiv-text="count"/>. A missing component is not a pass.</source>
+        <target>Thành phần không có lượt chạy được tính: <x id="count" equiv-text="count"/>. Thiếu thành phần không phải là đạt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.mismatch.title" datatype="html">
+        <source>Stale digest</source>
+        <target>Digest đã cũ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.mixed.title" datatype="html">
+        <source>Mixed policy revisions</source>
+        <target>Bản sửa đổi chính sách khác nhau</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.label-only.title" datatype="html">
+        <source>Label-only components</source>
+        <target>Thành phần chỉ có nhãn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">46</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.notice.label-only.text" datatype="html">
+        <source>Components that record only a label: <x id="count" equiv-text="count"/>. Without a build digest, no run can count for them.</source>
+        <target>Thành phần chỉ ghi nhãn: <x id="count" equiv-text="count"/>. Không có digest bản dựng thì không lượt chạy nào được tính.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">48</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.empty.title" datatype="html">
+        <source>No components</source>
+        <target>Không có thành phần</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.empty.text" datatype="html">
+        <source>This release declares no component. An empty matrix is not a pass.</source>
+        <target>Bản phát hành này không khai báo thành phần nào. Ma trận trống không phải là đạt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.title" datatype="html">
+        <source>Component decision matrix</source>
+        <target>Ma trận quyết định theo thành phần</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.help" datatype="html">
+        <source>Each row follows the recorded build and the stored run evaluation.</source>
+        <target>Mỗi hàng theo bản dựng đã ghi nhận và đánh giá lượt chạy đã lưu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.filter" datatype="html">
+        <source>Filter components</source>
+        <target>Lọc thành phần</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.clear-filter" datatype="html">
+        <source>Clear filter</source>
+        <target>Xóa bộ lọc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.no-match.title" datatype="html">
+        <source>No components match this filter</source>
+        <target>Không có thành phần nào khớp bộ lọc</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">55</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.no-match.text" datatype="html">
+        <source>Components exist outside this filter.</source>
+        <target>Vẫn có thành phần nằm ngoài bộ lọc này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">56</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.shown" datatype="html">
+        <source>Showing <x id="shown" equiv-text="shown"/> of <x id="total" equiv-text="total"/></source>
+        <target>Đang hiển thị <x id="shown" equiv-text="shown"/> trên <x id="total" equiv-text="total"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">58</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.footer" datatype="html">
+        <source>The release decision is stored by the server and is not derived from these rows.</source>
+        <target>Quyết định phát hành do máy chủ lưu, không được suy ra từ các hàng này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.evaluated" datatype="html">
+        <source>Evaluated</source>
+        <target>Thời điểm đánh giá</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.component" datatype="html">
+        <source>Component</source>
+        <target>Thành phần</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">61</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.build" datatype="html">
+        <source>Recorded build</source>
+        <target>Bản dựng đã ghi nhận</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">62</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.runs" datatype="html">
+        <source>Bound runs / evidence</source>
+        <target>Lượt chạy đã gắn / bằng chứng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.component-status" datatype="html">
+        <source>Component status</source>
+        <target>Trạng thái thành phần</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.run-decision" datatype="html">
+        <source>Stored run decision</source>
+        <target>Quyết định lượt chạy đã lưu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.digest" datatype="html">
+        <source>Build digest</source>
+        <target>Digest bản dựng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.label" datatype="html">
+        <source>Label</source>
+        <target>Nhãn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.no-digest" datatype="html">
+        <source>No build digest</source>
+        <target>Không có digest bản dựng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.no-bound-run" datatype="html">
+        <source>No bound run</source>
+        <target>Không có lượt chạy đã gắn</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.run" datatype="html">
+        <source>Run</source>
+        <target>Lượt chạy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.counted" datatype="html">
+        <source>Counted</source>
+        <target>Được tính</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.not-decided" datatype="html">
+        <source>Selected, no stored decision</source>
+        <target>Được chọn, chưa có quyết định đã lưu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.evidence-revision" datatype="html">
+        <source>Evidence revision <x id="revision" equiv-text="revision"/></source>
+        <target>Bản sửa đổi bằng chứng <x id="revision" equiv-text="revision"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.component.evaluated" datatype="html">
+        <source>Evaluated</source>
+        <target>Đã đánh giá</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.component.missing" datatype="html">
+        <source>Missing</source>
+        <target>Bị thiếu</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.component.no-build" datatype="html">
+        <source>No build to match</source>
+        <target>Không có bản dựng để khớp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.component.label-only-reason" datatype="html">
+        <source>Label only: with no build digest there is nothing to match a run against, so no run counts.</source>
+        <target>Chỉ có nhãn: không có digest bản dựng để khớp lượt chạy, nên không lượt chạy nào được tính.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.title" datatype="html">
+        <source>Evidence context</source>
+        <target>Ngữ cảnh bằng chứng</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.clear" datatype="html">
+        <source>No component carries a stored reason.</source>
+        <target>Không thành phần nào có lý do được lưu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.pending" datatype="html">
+        <source>No stored evaluation yet.</source>
+        <target>Chưa có đánh giá được lưu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.hidden" datatype="html">
+        <source>The stored decision is hidden, so component reasons are not shown.</source>
+        <target>Quyết định đã lưu bị ẩn nên không hiển thị lý do của thành phần.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.unavailable" datatype="html">
+        <source>The stored decision could not be read, so component reasons are not shown.</source>
+        <target>Không đọc được quyết định đã lưu nên không hiển thị lý do của thành phần.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual" datatype="html">
+        <source>Manual evidence</source>
+        <target>Bằng chứng kiểm thử thủ công</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual-run" datatype="html">
+        <source>Manual run</source>
+        <target>Lượt kiểm thử thủ công</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual-counted" datatype="html">
+        <source>Counted</source>
+        <target>Được tính</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual-superseded" datatype="html">
+        <source>Superseded</source>
+        <target>Đã bị thay thế</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual-mismatch" datatype="html">
+        <source>Does not match</source>
+        <target>Không khớp</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.title" datatype="html">
+        <source>Pinned policy</source>
+        <target>Chính sách đã ghim</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.revision" datatype="html">
+        <source>Policy revision</source>
+        <target>Bản sửa đổi chính sách</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.none" datatype="html">
+        <source>No policy revision recorded</source>
+        <target>Không ghi nhận bản sửa đổi chính sách</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.decision-id" datatype="html">
+        <source>Decision ID</source>
+        <target>Mã quyết định</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.note" datatype="html">
+        <source>A later policy change does not rewrite this stored evaluation.</source>
+        <target>Thay đổi chính sách sau này không viết lại đánh giá đã lưu này.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.unknown" datatype="html">
+        <source>Unrecognized reason</source>
+        <target>Lý do chưa nhận diện được</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.digest-mismatch" datatype="html">
+        <source>A bound run tested a different build than the recorded digest.</source>
+        <target>Một lượt chạy đã gắn kiểm thử bản dựng khác với digest đã ghi nhận.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">99</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.run-unbound" datatype="html">
+        <source>No eligible run is bound.</source>
+        <target>Không có lượt chạy đủ điều kiện nào được gắn.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.not-evaluated" datatype="html">
+        <source>A bound run has no stored decision yet.</source>
+        <target>Một lượt chạy đã gắn chưa có quyết định đã lưu.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.failed" datatype="html">
+        <source>A component run was stored as FAIL.</source>
+        <target>Một lượt chạy của thành phần được lưu là FAIL.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">102</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.inconclusive" datatype="html">
+        <source>A component run was stored as INCONCLUSIVE.</source>
+        <target>Một lượt chạy của thành phần được lưu là INCONCLUSIVE.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">103</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.mixed-policy" datatype="html">
+        <source>Component runs were judged under different policy revisions, so this release is not a pass.</source>
+        <target>Các lượt chạy của thành phần được đánh giá theo những bản sửa đổi chính sách khác nhau, nên bản phát hành này không đạt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.bound-exceeded" datatype="html">
+        <source>The release holds more run bindings than one evaluation reads, so nothing was judged.</source>
+        <target>Bản phát hành có nhiều liên kết lượt chạy hơn mức một lần đánh giá đọc được, nên không có gì được đánh giá.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.manual-missing" datatype="html">
+        <source>Required manual test evidence is missing.</source>
+        <target>Thiếu bằng chứng kiểm thử thủ công bắt buộc.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.manual-not-passed" datatype="html">
+        <source>A required manual case did not pass.</source>
+        <target>Một ca kiểm thử thủ công bắt buộc không đạt.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.manual-not-executed" datatype="html">
+        <source>A required manual case was not executed.</source>
+        <target>Một ca kiểm thử thủ công bắt buộc chưa được thực thi.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">108</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.manual-mismatch" datatype="html">
+        <source>Manual evidence was recorded for another release or build.</source>
+        <target>Bằng chứng thủ công được ghi cho một bản phát hành hoặc bản dựng khác.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">109</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.not-evaluated" datatype="html">
+        <source>Not evaluated</source>
+        <target>Chưa đánh giá</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

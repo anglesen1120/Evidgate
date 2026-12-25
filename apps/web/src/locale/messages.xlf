@@ -28013,662 +28013,781 @@
           <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.title" datatype="html">
-        <source>Release view</source>
+      <trans-unit id="releases.list.title" datatype="html">
+        <source>Release gates</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
           <context context-type="linenumber">2</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.subtitle" datatype="html">
-        <source>Storefront 2.18 · Lotus Commerce / storefront-web</source>
+      <trans-unit id="releases.list.description" datatype="html">
+        <source>Releases of this project with the gate result the server stored.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
           <context context-type="linenumber">3</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.open-context" datatype="html">
-        <source>Open evidence context</source>
+      <trans-unit id="releases.list.table" datatype="html">
+        <source>Releases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">4</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.loading" datatype="html">
+        <source>Loading releases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">5</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.empty.title" datatype="html">
+        <source>No releases yet</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.empty.text" datatype="html">
+        <source>A release appears here once one is recorded for this project.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">7</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.forbidden" datatype="html">
+        <source>Reading releases needs the run:read permission. No protected data is shown.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.hidden.title" datatype="html">
+        <source>Release decisions hidden</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.hidden.text" datatype="html">
+        <source>Reading stored decisions needs the decision:read permission.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">10</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.name" datatype="html">
+        <source>Release</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.components" datatype="html">
+        <source>Components</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.decision" datatype="html">
+        <source>Stored decision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.list.retry-page" datatype="html">
+        <source>Retry page</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-list/release-list-copy.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.view.title" datatype="html">
+        <source>Release view</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">4</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.loading" datatype="html">
-        <source>Loading release record</source>
+      <trans-unit id="releases.view.back" datatype="html">
+        <source>All releases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">5</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.matrix" datatype="html">
-        <source>Component decision matrix</source>
+      <trans-unit id="releases.view.open-context" datatype="html">
+        <source>Open evidence context</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">6</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.matrix-help" datatype="html">
-        <source>Each row follows the exact digest and pinned run evaluation.</source>
+      <trans-unit id="releases.view.loading" datatype="html">
+        <source>Loading release record</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">7</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.filter" datatype="html">
-        <source>Filter component</source>
+      <trans-unit id="releases.view.loading-decision" datatype="html">
+        <source>Loading release decision</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">8</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.all" datatype="html">
-        <source>All components</source>
+      <trans-unit id="releases.view.not-authorized" datatype="html">
+        <source>Not authorized</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">9</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.component" datatype="html">
-        <source>Component</source>
+      <trans-unit id="releases.view.forbidden" datatype="html">
+        <source>Reading this release needs the run:read permission. No protected data is shown.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.digest" datatype="html">
-        <source>Recorded digest</source>
+      <trans-unit id="releases.view.decision-forbidden.title" datatype="html">
+        <source>Release decision hidden</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">11</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.binding" datatype="html">
-        <source>Bound run / evidence</source>
+      <trans-unit id="releases.view.decision-forbidden.text" datatype="html">
+        <source>Reading the stored decision needs the decision:read permission. Components and bound runs are shown below.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.freshness" datatype="html">
-        <source>Freshness</source>
+      <trans-unit id="releases.view.facts" datatype="html">
+        <source>Release facts</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.evidence" datatype="html">
-        <source>Evidence completeness</source>
+      <trans-unit id="releases.field.state" datatype="html">
+        <source>State</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.outcome" datatype="html">
-        <source>Outcome</source>
+      <trans-unit id="releases.state.draft" datatype="html">
+        <source>Draft</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">15</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.decision" datatype="html">
-        <source>Stored run decision</source>
+      <trans-unit id="releases.state.active" datatype="html">
+        <source>Active</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">16</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.no-full-digest" datatype="html">
-        <source>Full digest not supplied.</source>
+      <trans-unit id="releases.field.version" datatype="html">
+        <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.restricted" datatype="html">
-        <source>Restricted</source>
+      <trans-unit id="releases.field.created" datatype="html">
+        <source>Created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">18</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.fresh" datatype="html">
-        <source>Fresh</source>
+      <trans-unit id="releases.field.created-by" datatype="html">
+        <source>Created by</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.stale" datatype="html">
-        <source>Predates build</source>
+      <trans-unit id="releases.field.release-id" datatype="html">
+        <source>Release ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.unbound" datatype="html">
-        <source>No bound run</source>
+      <trans-unit id="releases.view.assessment" datatype="html">
+        <source>Release assessment</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">21</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.missing" datatype="html">
-        <source>No eligible run</source>
+      <trans-unit id="releases.view.bound-runs" datatype="html">
+        <source>Bound runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">22</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.no-evidence" datatype="html">
-        <source>No evidence</source>
+      <trans-unit id="releases.field.completeness" datatype="html">
+        <source>Completeness</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.unavailable" datatype="html">
-        <source>Unavailable</source>
+      <trans-unit id="releases.view.stored-with-decision" datatype="html">
+        <source>Stored with the decision</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.matrix-footer" datatype="html">
-        <source>The supplied release decision is not derived from these rows. Evaluated at 2026-10-13T10:15Z.</source>
+      <trans-unit id="releases.view.all-bound" datatype="html">
+        <source>Every component has a bound run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">25</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.shown" datatype="html">
-        <source>Showing <x id="shown" equiv-text="shown"/> of <x id="total" equiv-text="total"/></source>
+      <trans-unit id="releases.view.unbound-count" datatype="html">
+        <source>Components with no bound run: <x id="count" equiv-text="count"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">27</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.context" datatype="html">
-        <source>Evidence context</source>
+      <trans-unit id="releases.decision.no-access" datatype="html">
+        <source>No access</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.policy" datatype="html">
-        <source>Pinned policy</source>
+      <trans-unit id="releases.decision.no-access-hint" datatype="html">
+        <source>You do not have permission to see this decision.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">29</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.policy-explanation" datatype="html">
-        <source>Freshness and late arrival qualify the binding. Neither rewrites the stored evaluation.</source>
+      <trans-unit id="releases.decision.not-passing" datatype="html">
+        <source>Not passing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">30</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.separate-example" datatype="html">
-        <source>Separate example: run-1842 · ev-3 · FAIL</source>
+      <trans-unit id="releases.decision.not-passing-hint" datatype="html">
+        <source>The stored result reads as a pass, but a component is missing or the record is incomplete.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.watermark" datatype="html">
-        <source>G4 reference · Illustrative fixture, not live data.</source>
+      <trans-unit id="releases.completeness.complete" datatype="html">
+        <source>Complete</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.clear" datatype="html">
-        <source>Clear filters</source>
+      <trans-unit id="releases.completeness.incomplete" datatype="html">
+        <source>Incomplete</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.retry" datatype="html">
-        <source>Retry</source>
+      <trans-unit id="releases.value.none" datatype="html">
+        <source>None</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.reload" datatype="html">
-        <source>Reload current view</source>
+      <trans-unit id="releases.value.not-evaluated" datatype="html">
+        <source>Not evaluated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">35</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.signin" datatype="html">
-        <source>Sign in</source>
+      <trans-unit id="releases.value.unavailable" datatype="html">
+        <source>Unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.authoring" datatype="html">
-        <source>Open authoring</source>
+      <trans-unit id="releases.value.loading" datatype="html">
+        <source>Loading…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.separate-run" datatype="html">
-        <source>Separate run evaluation</source>
+      <trans-unit id="releases.view.reasons" datatype="html">
+        <source>Recorded reasons</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">38</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.waived-note" datatype="html">
-        <source>w-28 · Approved by An Phạm until 2026-10-15T00:00Z. The waived case remains failed.</source>
+      <trans-unit id="releases.notice.contradicted.title" datatype="html">
+        <source>Stored result not shown as a pass</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.open-decision" datatype="html">
-        <source>Open stored decision</source>
+      <trans-unit id="releases.notice.pending.title" datatype="html">
+        <source>Not evaluated yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.preview-only" datatype="html">
-        <source>Unavailable in this review-only fixture.</source>
+      <trans-unit id="releases.notice.pending.text" datatype="html">
+        <source>No release evaluation is stored yet, so there is no aggregate verdict.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">41</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.partial-worker" datatype="html">
-        <source>worker — Component details unavailable</source>
+      <trans-unit id="releases.notice.missing.title" datatype="html">
+        <source>Missing component evidence</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.state.code-401.title" datatype="html">
-        <source>Your session expired</source>
+      <trans-unit id="releases.notice.missing.text" datatype="html">
+        <source>Components without a counted run: <x id="count" equiv-text="count"/>. A missing component is not a pass.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">9</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">44</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.state.code-401.description" datatype="html">
-        <source>Sign in again to return to this view.</source>
+      <trans-unit id="releases.notice.mismatch.title" datatype="html">
+        <source>Stale digest</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">10</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.state.code-403.title" datatype="html">
-        <source>Not authorized</source>
+      <trans-unit id="releases.notice.mixed.title" datatype="html">
+        <source>Mixed policy revisions</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">14</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.code-403.description" datatype="html">
-        <source>Read permission is required in this project. No protected data is displayed.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">15</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.code-404.title" datatype="html">
-        <source>Not found</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">18</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.code-404.description" datatype="html">
-        <source>Check the address or return to the project.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">19</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.code-412.title" datatype="html">
-        <source>Someone else changed this — reload</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">22</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.code-412.description" datatype="html">
-        <source>Linked policy edit, not a release GET error: pinned pr-12 → current pr-13. Retained draft: freshness 48 h (saved: 24 h). No merge or resubmission.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">23</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.code-429.title" datatype="html">
-        <source>Too many requests</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">27</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.code-429.description" datatype="html">
-        <source>Server Retry-After: 30 seconds. No automatic retry.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">28</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.empty.title" datatype="html">
-        <source>Unbound release · no components</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">32</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.empty.description" datatype="html">
-        <source>There are no component records. An empty matrix is not a release PASS.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">33</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.no-match.title" datatype="html">
-        <source>No results match these filters</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">36</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.no-match.description" datatype="html">
-        <source>Records exist outside this selection. Clear the filters to see them.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">37</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.error.title" datatype="html">
-        <source>Could not load this snapshot</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">41</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.error.description" datatype="html">
-        <source>No stored decision was substituted · req-rel-503</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">42</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.early.title" datatype="html">
-        <source>Available in G4</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.state.early.description" datatype="html">
-        <source>This reference is hidden in G1–G3. No assessment is available here.</source>
+      <trans-unit id="releases.notice.label-only.title" datatype="html">
+        <source>Label-only components</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.state.stale.title" datatype="html">
-        <source>Stale digest</source>
+      <trans-unit id="releases.notice.label-only.text" datatype="html">
+        <source>Components that record only a label: <x id="count" equiv-text="count"/>. Without a build digest, no run can count for them.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">51</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.stale.description" datatype="html">
-        <source>API evidence predates the recorded build. Its historical PASS is unchanged.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">52</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.missing.title" datatype="html">
-        <source>Missing component evidence</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">55</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.missing.description" datatype="html">
-        <source>Worker has no eligible run. Pending is not PASS.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">56</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.newer.title" datatype="html">
-        <source>Newer evidence available</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">59</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.newer.description" datatype="html">
-        <source>A newer revision exists. The release record still references the original digest and ev-2 evaluation.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">60</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.expired.title" datatype="html">
-        <source>Late-evidence window closed</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">63</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.expired.description" datatype="html">
-        <source>The supplied 15-minute window has expired. The pinned evaluation is retained.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">64</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.partial.title" datatype="html">
-        <source>Partial component snapshot</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">67</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.partial.description" datatype="html">
-        <source>No worker metadata returned for this read. Other rows are unaffected. Request ID: req-worker-503.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">68</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.restricted.title" datatype="html">
-        <source>Restricted evidence metadata</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">72</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.restricted.description" datatype="html">
-        <source>Evidence links are withheld. No preview or download is available.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">73</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.long.title" datatype="html">
-        <source>Recorded digest detail</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">76</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.long.description" datatype="html">
-        <source>Expand a digest to inspect availability. The source supplies abbreviated values, not full hashes.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">77</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.pending.title" datatype="html">
-        <source>Pending evaluation</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">80</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.pending.description" datatype="html">
-        <source>No stored release evaluation was supplied. There is no aggregate verdict.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">81</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.canceled.title" datatype="html">
-        <source>Canceled bound run</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">84</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.state.canceled.description" datatype="html">
-        <source>Separate component binding: canceled. No completed outcome or stored evaluation supplied.</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-state.ts</context>
-          <context context-type="linenumber">85</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.metric.assessment.title" datatype="html">
-        <source>Release assessment</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">48</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="review.release.metric.assessment.value" datatype="html">
-        <source>INCONCLUSIVE</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.assessment.note" datatype="html">
-        <source>rel-2026.10.13 · rd-14</source>
+      <trans-unit id="releases.view.empty.title" datatype="html">
+        <source>No components</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.bound.title" datatype="html">
-        <source>Bound runs</source>
+      <trans-unit id="releases.view.empty.text" datatype="html">
+        <source>This release declares no component. An empty matrix is not a pass.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.title" datatype="html">
+        <source>Component decision matrix</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.help" datatype="html">
+        <source>Each row follows the recorded build and the stored run evaluation.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.filter" datatype="html">
+        <source>Filter components</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">54</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.bound.value" datatype="html">
-        <source>2 / 3</source>
+      <trans-unit id="releases.matrix.clear-filter" datatype="html">
+        <source>Clear filter</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">55</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.bound.note" datatype="html">
-        <source>One component has no run</source>
+      <trans-unit id="releases.matrix.no-match.title" datatype="html">
+        <source>No components match this filter</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">56</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.freshness.title" datatype="html">
-        <source>Evidence freshness</source>
+      <trans-unit id="releases.matrix.no-match.text" datatype="html">
+        <source>Components exist outside this filter.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">57</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.shown" datatype="html">
+        <source>Showing <x id="shown" equiv-text="shown"/> of <x id="total" equiv-text="total"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.matrix.footer" datatype="html">
+        <source>The release decision is stored by the server and is not derived from these rows.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.freshness.value" datatype="html">
-        <source>24 h</source>
+      <trans-unit id="releases.field.evaluated" datatype="html">
+        <source>Evaluated</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.freshness.note" datatype="html">
-        <source>Policy window · pr-12</source>
+      <trans-unit id="releases.field.component" datatype="html">
+        <source>Component</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.late.title" datatype="html">
-        <source>Late-evidence window</source>
+      <trans-unit id="releases.field.build" datatype="html">
+        <source>Recorded build</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">63</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.runs" datatype="html">
+        <source>Bound runs / evidence</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">64</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.component-status" datatype="html">
+        <source>Component status</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">65</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.run-decision" datatype="html">
+        <source>Stored run decision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.late.value" datatype="html">
-        <source>15 min</source>
+      <trans-unit id="releases.field.digest" datatype="html">
+        <source>Build digest</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">67</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.metric.late.note" datatype="html">
-        <source>Supplied by policy</source>
+      <trans-unit id="releases.field.label" datatype="html">
+        <source>Label</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.context.worker.title" datatype="html">
-        <source>worker — No eligible run</source>
+      <trans-unit id="releases.value.no-digest" datatype="html">
+        <source>No build digest</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.no-bound-run" datatype="html">
+        <source>No bound run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.run" datatype="html">
+        <source>Run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.counted" datatype="html">
+        <source>Counted</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.not-decided" datatype="html">
+        <source>Selected, no stored decision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.value.evidence-revision" datatype="html">
+        <source>Evidence revision <x id="revision" equiv-text="revision"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">75</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.component.evaluated" datatype="html">
+        <source>Evaluated</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">76</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.component.missing" datatype="html">
+        <source>Missing</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">77</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.component.no-build" datatype="html">
+        <source>No build to match</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">78</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.component.label-only-reason" datatype="html">
+        <source>Label only: with no build digest there is nothing to match a run against, so no run counts.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.title" datatype="html">
+        <source>Evidence context</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.clear" datatype="html">
+        <source>No component carries a stored reason.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.pending" datatype="html">
+        <source>No stored evaluation yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">82</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.hidden" datatype="html">
+        <source>The stored decision is hidden, so component reasons are not shown.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.unavailable" datatype="html">
+        <source>The stored decision could not be read, so component reasons are not shown.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">84</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual" datatype="html">
+        <source>Manual evidence</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">85</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual-run" datatype="html">
+        <source>Manual run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">86</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual-counted" datatype="html">
+        <source>Counted</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual-superseded" datatype="html">
+        <source>Superseded</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.context.manual-mismatch" datatype="html">
+        <source>Does not match</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.title" datatype="html">
+        <source>Pinned policy</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">90</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.revision" datatype="html">
+        <source>Policy revision</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">91</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.none" datatype="html">
+        <source>No policy revision recorded</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.decision-id" datatype="html">
+        <source>Decision ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">93</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.policy.note" datatype="html">
+        <source>A later policy change does not rewrite this stored evaluation.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">94</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.unknown" datatype="html">
+        <source>Unrecognized reason</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.digest-mismatch" datatype="html">
+        <source>A bound run tested a different build than the recorded digest.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.run-unbound" datatype="html">
+        <source>No eligible run is bound.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">101</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.not-evaluated" datatype="html">
+        <source>A bound run has no stored decision yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.context.worker.description" datatype="html">
-        <source>No bound run or evidence revision. A missing worker cannot contribute a pass.</source>
+      <trans-unit id="releases.reason.failed" datatype="html">
+        <source>A component run was stored as FAIL.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">103</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.context.api.title" datatype="html">
-        <source>api — Evidence predates build</source>
+      <trans-unit id="releases.reason.inconclusive" datatype="html">
+        <source>A component run was stored as INCONCLUSIVE.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">104</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.mixed-policy" datatype="html">
+        <source>Component runs were judged under different policy revisions, so this release is not a pass.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">105</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.bound-exceeded" datatype="html">
+        <source>The release holds more run bindings than one evaluation reads, so nothing was judged.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">106</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.reason.manual-missing" datatype="html">
+        <source>Required manual test evidence is missing.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">107</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.context.api.description" datatype="html">
-        <source>run-1837 predates the recorded API digest. PASS remains pinned to ev-2.</source>
+      <trans-unit id="releases.reason.manual-not-passed" datatype="html">
+        <source>A required manual case did not pass.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.context.web.title" datatype="html">
-        <source>web — Evidence matches recorded digest</source>
+      <trans-unit id="releases.reason.manual-not-executed" datatype="html">
+        <source>A required manual case was not executed.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">112</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="review.release.context.web.description" datatype="html">
-        <source>The earlier run register showed ev-3. As of 2026-10-13 10:15 UTC, rd-14 pins run-1844 / ev-4 to the web digest. A later revision cannot move this binding.</source>
+      <trans-unit id="releases.reason.manual-mismatch" datatype="html">
+        <source>Manual evidence was recorded for another release or build.</source>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/releases/release-view/release-view.fixture.ts</context>
-          <context context-type="linenumber">113</context>
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">110</context>
         </context-group>
       </trans-unit>
       <trans-unit id="repairs.approval.title" datatype="html">
@@ -31288,105 +31407,105 @@
         <source>Release</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">86</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.loading" datatype="html">
         <source>Loading release</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">87</context>
+          <context context-type="linenumber">93</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.select-label" datatype="html">
         <source>Releases bound to this run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">88</context>
+          <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.unbound" datatype="html">
         <source>No release bound to this run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">95</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.name" datatype="html">
         <source>Release name</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">90</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.state" datatype="html">
         <source>State</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">97</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.version" datatype="html">
         <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">92</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.bound-run" datatype="html">
         <source>Bound run</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">93</context>
+          <context context-type="linenumber">99</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.draft" datatype="html">
         <source>Draft</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">94</context>
+          <context context-type="linenumber">100</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.active" datatype="html">
         <source>Active</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">101</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.components" datatype="html">
         <source>Release components</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">96</context>
+          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.component" datatype="html">
         <source>Component</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">103</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.label" datatype="html">
         <source>Build label</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">98</context>
+          <context context-type="linenumber">104</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.digest" datatype="html">
         <source>Digest</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">100</context>
+          <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.environment" datatype="html">
         <source>Environment revision</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">101</context>
+          <context context-type="linenumber">107</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/run-context.component.ts</context>
@@ -31397,21 +31516,21 @@
         <source>Bound</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">102</context>
+          <context context-type="linenumber">108</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.no-components" datatype="html">
         <source>This release declares no components</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">103</context>
+          <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.release.digest-for" datatype="html">
         <source>Digest for component <x id="key" equiv-text="componentKey"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/detail/release/release-panel.component.ts</context>
-          <context context-type="linenumber">217</context>
+          <context context-type="linenumber">223</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.detail.context-details" datatype="html">

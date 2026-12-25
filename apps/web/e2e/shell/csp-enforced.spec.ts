@@ -123,7 +123,9 @@ const READY: Readonly<Record<string, string>> = {
   StudioGalleryReviewPage: 'app-studio-gallery-review',
   StudioDraftEditorReviewPage: 'app-studio-draft-editor-review',
   StudioReviewMergeReviewPage: 'app-studio-review-merge-review',
-  ReleaseViewReviewPage: 'app-release-view-review',
+  ReleaseListPage: 'app-release-list-page[data-list-status="ready"]',
+  ReleaseViewPage:
+    'app-release-view-page[data-release-status="ready"][data-decision-status="ready"]',
   QualityOverviewReviewPage: 'app-quality-overview-review',
   FailureInboxReviewPage: 'app-failure-inbox-review',
   FailureDetailReviewPage: 'app-failure-detail-review',
@@ -220,6 +222,7 @@ const IDS: Readonly<Record<string, string>> = {
   orgId: ORG_ACME,
   projectId: PROJECT_STOREFRONT,
   runId: runFixture.body.run_id,
+  releaseId: 's805-pass',
   revisionId: suiteFixture.body.id,
   caseId: 'a4430000-0000-4000-8000-000000000001',
   reportId: 'b7140000-0000-4000-9000-000000000001',
@@ -272,6 +275,8 @@ function dataVariants(surface: Surface): readonly string[] {
       return [`?revision=${HEAD_ID}`];
     case 'RunListPage':
       return ['?fixture.variant.listRuns=runs'];
+    case 'ReleaseListPage':
+      return ['?fixture.variant.listReleases=ok'];
     default:
       return [];
   }

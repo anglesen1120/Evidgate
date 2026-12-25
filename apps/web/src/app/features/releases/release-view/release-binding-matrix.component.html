@@ -1,113 +1,178 @@
 <section hlmCard aria-labelledby="release-matrix" class="min-w-0 gap-0 py-0">
-  <header hlmCardHeader class="flex min-w-0 flex-wrap items-center justify-between gap-3 px-5 py-4">
+  <header hlmCardHeader class="flex min-w-0 flex-wrap items-end justify-between gap-3 px-5 py-4">
     <app-section-header
+      class="min-w-0"
       [title]="copy.matrix"
       [titleId]="'release-matrix'"
       [description]="copy.matrixHelp"
     />
-    <div
-      id="release-component-filter"
-      role="group"
-      [attr.aria-label]="copy.filter"
-      class="flex max-w-full min-w-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-md bg-muted p-1"
-    >
-      @for (option of filters(); track option.value) {
-        <button
-          hlmBtn
-          type="button"
-          [variant]="filter() === option.value ? 'outline' : 'ghost'"
-          [attr.aria-pressed]="filter() === option.value"
-          class="shrink-0 gap-2 whitespace-nowrap pointer-coarse:min-h-(--eg-control-touch)"
-          (click)="filterChanged.emit(option.value)"
-        >
-          {{ option.label }}
-          <span class="text-xs tabular-nums text-muted-foreground">{{ option.count }}</span>
-        </button>
-      }
+    <div class="grid w-full min-w-0 gap-1 sm:w-64">
+      <label hlmLabel for="release-component-filter">{{ copy.filter }}</label>
+      <input
+        hlmInput
+        id="release-component-filter"
+        type="search"
+        #filterInput
+        autocomplete="off"
+        class="w-full min-w-0 max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+        [value]="filter()"
+        (input)="filterChanged.emit(filterInput.value)"
+      />
     </div>
   </header>
-  <app-data-table
-    class="[&_.caption]:sr-only [&_.scroll]:rounded-none [&_.scroll]:border-x-0 [&_td]:align-middle"
-    [rows]="selectedRows()"
-    [columns]="columns()"
-    [rowId]="rowId"
-    [caption]="copy.matrix"
-  />
+  @if (selected().length > 0) {
+    <app-data-table
+      class="[&_.caption]:sr-only [&_.scroll]:rounded-none [&_.scroll]:border-x-0 [&_td]:align-top"
+      [rows]="selected()"
+      [columns]="columns()"
+      [rowId]="rowId"
+      [caption]="copy.matrix"
+    />
+  } @else {
+    <div class="border-t border-border p-5">
+      <app-empty-pattern
+        [bare]="true"
+        [icon]="'lucideInbox'"
+        [title]="copy.noMatchTitle"
+        [description]="copy.noMatchText"
+        [actionLabel]="copy.clearFilter"
+        (action)="filterChanged.emit('')"
+      />
+    </div>
+  }
   <footer hlmCardContent class="grid gap-1 py-3 text-xs text-muted-foreground">
-    <span class="tabular-nums">{{ copy.showing(selectedRows().length, rows().length) }}</span>
-    <span>{{ copy.matrixFooter }}</span>
+    <span class="tabular-nums" role="status">{{
+      copy.shown(selected().length, components().length)
+    }}</span>
+    <span>
+      {{ copy.footer }}
+      @if (evaluatedAt(); as at) {
+        {{ copy.evaluatedAt }}: <app-absolute-time [value]="at" />
+      }
+    </span>
   </footer>
 </section>
 
 <ng-template #componentCell let-row>
-  <button
-    hlmBtn
-    [variant]="'link'"
-    type="button"
-    class="p-0 font-semibold underline pointer-coarse:min-h-(--eg-control-touch)"
-    (click)="inspect.emit(row.component)"
-  >
-    {{ row.component }}
-  </button>
-</ng-template>
-<ng-template #digestCell let-row>
-  @if (unavailable(row)) {
-    {{ copy.unavailable }}
+  @if (inContext(row)) {
+    <button
+      hlmBtn
+      [variant]="'link'"
+      type="button"
+      class="h-auto max-w-full justify-start p-0 text-start font-semibold whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+      (click)="inspect.emit(row.componentKey)"
+    >
+      <bdi>{{ escape(row.componentKey) }}</bdi>
+    </button>
   } @else {
-    <details [open]="state() === 'long'">
-      <summary
-        class="cursor-pointer font-mono wrap-anywhere pointer-coarse:min-h-(--eg-control-touch)"
-      >
-        <bdi>{{ row.digest }}</bdi>
-      </summary>
-      <small class="eg-type-caption">{{ copy.noFullDigest }}</small>
-    </details>
+    <bdi class="font-semibold">{{ escape(row.componentKey) }}</bdi>
+  }
+  @if (row.label && !row.labelOnly) {
+    <span class="block text-xs text-muted-foreground"
+      ><bdi>{{ escape(row.label) }}</bdi></span
+    >
   }
 </ng-template>
-<ng-template #bindingCell let-row>
-  @if (unavailable(row)) {
-    {{ copy.unavailable }}
-  } @else if (row.evaluation; as evaluation) {
-    <bdi class="block font-mono">{{ evaluation.run }}</bdi>
-    <span class="block text-xs text-muted-foreground">{{
-      state() === 'restricted' ? copy.restricted : evaluation.evidence
-    }}</span>
-  } @else {
-    {{ copy.unbound }}
-  }
-</ng-template>
-<ng-template #freshnessCell let-row>
-  @if (unavailable(row)) {
-    {{ copy.unavailable }}
-  } @else if (row.evaluation; as evaluation) {
-    <app-status-pill
-      [tone]="evaluation.freshness === 'fresh' ? 'info' : 'warning'"
-      [label]="evaluation.freshness === 'fresh' ? copy.fresh : copy.stale"
+
+<ng-template #buildCell let-row>
+  @if (row.digest) {
+    <app-copyable-identifier
+      [value]="row.digest"
+      [label]="copy.digest"
+      [compact]="true"
+      [iconOnlyCopy]="true"
     />
   } @else {
-    <app-status-pill [tone]="'neutral'" [label]="copy.missing" />
+    <span class="block">{{ copy.noDigest }}</span>
+    @if (row.label) {
+      <span class="block text-xs text-muted-foreground"
+        >{{ copy.label }}: <bdi>{{ escape(row.label) }}</bdi></span
+      >
+    }
   }
 </ng-template>
-<ng-template #evidenceCell let-row>
-  @if (unavailable(row)) {
-    {{ copy.unavailable }}
-  } @else if (row.evaluation; as evaluation) {
-    <app-evidence-badge [completeness]="evaluation.completeness" [compact]="true" />
+
+<ng-template #runsCell let-row>
+  @if (row.boundRuns.length === 0) {
+    <span class="text-muted-foreground">{{ copy.noBoundRun }}</span>
   } @else {
-    {{ copy.noEvidence }}
+    <ul class="m-0 grid list-none gap-2 p-0">
+      @for (run of row.boundRuns; track run.runId) {
+        <li data-bound-run>
+          <a
+            hlmBtn
+            [variant]="'link'"
+            class="h-auto justify-start gap-1 p-0 whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+            [routerLink]="['../../runs', run.runId]"
+            [appReleaseReturnFocus]="returnKey(row, run.runId)"
+          >
+            {{ copy.run }} <bdi class="font-mono">…{{ shortId(run.runId) }}</bdi>
+            <span class="sr-only"
+              ><bdi>{{ run.runId }}</bdi
+              >, <bdi>{{ escape(row.componentKey) }}</bdi></span
+            >
+          </a>
+          @if (row.evaluation?.runId === run.runId) {
+            <span class="block text-xs text-muted-foreground" data-counted>
+              @if (row.evaluation.status === 'evaluated') {
+                {{ copy.counted }}
+                @if (row.evaluation.evidenceRevision !== null) {
+                  · {{ copy.evidenceRevision(row.evaluation.evidenceRevision) }}
+                }
+              } @else {
+                {{ copy.notDecided }}
+              }
+            </span>
+          }
+        </li>
+      }
+    </ul>
   }
 </ng-template>
-<ng-template #outcomeCell let-row>
-  @if (unavailable(row)) {
-    {{ copy.unavailable }}
+
+<ng-template #statusCell let-row>
+  @if (status(row); as word) {
+    <app-status-pill [tone]="word.tone" [label]="word.label" data-component-status />
   } @else {
-    <app-outcome-pill [outcome]="row.evaluation?.outcome" [compact]="true" />
+    <ng-container *ngTemplateOutlet="unread" />
+  }
+  @if (reasons(row); as lines) {
+    <ul class="m-0 mt-1 grid list-none gap-1 p-0 text-sm">
+      @for (line of lines; track line.text) {
+        <li data-component-reason>
+          {{ line.text }}
+          @if (line.code) {
+            <code class="block text-xs text-muted-foreground">{{ line.code }}</code>
+          }
+        </li>
+      }
+    </ul>
   }
 </ng-template>
+
 <ng-template #decisionCell let-row>
-  @if (unavailable(row)) {
-    {{ copy.unavailable }}
+  @if (row.evaluation?.status === 'evaluated' && row.evaluation.decision) {
+    <app-decision-chip [decision]="row.evaluation.decision" [compact]="true" />
+  } @else if (row.evaluation) {
+    <span class="text-muted-foreground">{{ copy.noneStored }}</span>
   } @else {
-    <app-decision-chip [decision]="row.evaluation?.decision ?? 'pending'" [compact]="true" />
+    <ng-container *ngTemplateOutlet="unread" />
+  }
+</ng-template>
+
+<ng-template #unread>
+  @switch (availability()) {
+    @case ('ready') {
+      <app-decision-chip [decision]="'pending'" [compact]="true" />
+    }
+    @case ('hidden') {
+      <span class="text-muted-foreground">{{ copy.noAccess }}</span>
+    }
+    @case ('loading') {
+      <span class="text-muted-foreground">{{ copy.loadingShort }}</span>
+    }
+    @default {
+      <span class="text-muted-foreground">{{ copy.unavailable }}</span>
+    }
   }
 </ng-template>

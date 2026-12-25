@@ -1,0 +1,15 @@
+export const RELEASE_LIST_COPY = {
+  title: $localize`:@@releases.list.title:Release gates`,
+  description: $localize`:@@releases.list.description:Releases of this project with the gate result the server stored.`,
+  table: $localize`:@@releases.list.table:Releases`,
+  loading: $localize`:@@releases.list.loading:Loading releases`,
+  emptyTitle: $localize`:@@releases.list.empty.title:No releases yet`,
+  emptyText: $localize`:@@releases.list.empty.text:A release appears here once one is recorded for this project.`,
+  forbidden: $localize`:@@releases.list.forbidden:Reading releases needs the run:read permission. No protected data is shown.`,
+  hiddenTitle: $localize`:@@releases.list.hidden.title:Release decisions hidden`,
+  hiddenText: $localize`:@@releases.list.hidden.text:Reading stored decisions needs the decision:read permission.`,
+  name: $localize`:@@releases.list.name:Release`,
+  components: $localize`:@@releases.list.components:Components`,
+  decision: $localize`:@@releases.list.decision:Stored decision`,
+  retryPage: $localize`:@@releases.list.retry-page:Retry page`,
+} as const;
