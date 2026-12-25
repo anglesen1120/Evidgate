@@ -2626,3 +2626,10 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 |---|---|---|
 | The server cannot tell a local run (13.5.2-T1, S764) | Run create has no origin member and `evidgate run` sends no ref, so a local run looks like any run without a ref; `origin=local` exists only in the command's output. | receiver: 13.9.1-T2 / 05.2.2-T2 |
 | The generated-script metric cannot be computed from server data (13.5.1-T4.2, S786) | `OI-13-515` counts greens after merge on a PR with exactly the generated commit and divides by scripts that reached `pr_state = open`; the server holds approved hash, build and run outcome but no PR or merge fact | receiver: 13.9.1-T2 |
+
+## Carried rows closed by S820 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Stability excludes every run the CLI creates (13.5.1, S815) | `runs create` and `run` send no `ref.head_sha` and no `components`, so a pinned CI run is `excluded` / `build_incomplete` and a script cannot become `active` through the CLI. Only a direct `POST /runs` can declare them. A pinned `npx playwright test` also needs `EVIDGATE_TARGET_ENV=default` when the project is unnamed. Pre-existing; seen on the S815 LAN chain. | coordinator: next CLI lane, before the pilot |
+| No command builds a manifest for a JUnit/pytest run (S815) | `manifests build` reads a Playwright project only, so a .NET, JUnit or pytest customer has no command that builds the manifest its run needs. The S815 LAN chain made it from a shadow Playwright list of the same ids. Pre-existing. | coordinator: next CLI lane, before the pilot |
