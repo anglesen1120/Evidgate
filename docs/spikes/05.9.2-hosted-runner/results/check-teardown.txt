@@ -1,12 +1,12 @@
 === fc
-running: 5 job processes, netns c51771dc10c4, 1 entry
-normal-fc: end=guest-exit containers=0 processes=0 netns=0 host-taps=0 volumes=0
-running: 5 job processes, netns 2730c0e12ea1, 1 entry
-wall-clock-fc: end=wall-clock containers=0 processes=0 netns=0 host-taps=0 volumes=0
-running: 5 job processes, netns 2f519849dd52, 1 entry
-vmm-killed-fc: end=vmm-killed containers=0 processes=0 netns=0 host-taps=0 volumes=0
-running: 5 job processes, netns bd0999396269, 1 entry
-worker-killed-fc: end=worker-lost containers=0 processes=0 netns=0 host-taps=0 volumes=0
+running: 5 job processes, netns ad96f546e587, 1 entry, tap inside: 1
+normal-fc: end=guest-exit containers=0 processes=0 netns=0
+running: 5 job processes, netns bb08fe9a2732, 1 entry, tap inside: 1
+wall-clock-fc: end=wall-clock containers=0 processes=0 netns=0
+running: 5 job processes, netns 943a64728103, 1 entry, tap inside: 1
+vmm-killed-fc: end=vmm-killed containers=0 processes=0 netns=0
+running: 5 job processes, netns 317f65002fbd, 1 entry, tap inside: 1
+worker-killed-fc: end=worker-lost containers=0 processes=0 netns=0
 guest: SEE search previous-job /dev/vda hits=0
 guest: SEE search previous-job /dev/vdb hits=0
 guest: SEE search previous-job /dev/vdc hits=0
@@ -15,14 +15,14 @@ guest: SEE search previous-job files hits=0
 guest: SEE total previous-job hits=0
 positive control, the first job found its own marker: guest: SEE total own hits=4
 === ch
-running: 5 job processes, netns eebb6236776d, 1 entry
-normal-ch: end=guest-exit containers=0 processes=0 netns=0 host-taps=0 volumes=0
-running: 5 job processes, netns 14aecb098eb2, 1 entry
-wall-clock-ch: end=wall-clock containers=0 processes=0 netns=0 host-taps=0 volumes=0
-running: 5 job processes, netns 5de286d6283d, 1 entry
-vmm-killed-ch: end=vmm-killed containers=0 processes=0 netns=0 host-taps=0 volumes=0
-running: 5 job processes, netns c243d803474c, 1 entry
-worker-killed-ch: end=worker-lost containers=0 processes=0 netns=0 host-taps=0 volumes=0
+running: 5 job processes, netns 035ad3bdc42a, 1 entry, tap inside: 1
+normal-ch: end=guest-exit containers=0 processes=0 netns=0
+running: 5 job processes, netns c11c38dc337c, 1 entry, tap inside: 1
+wall-clock-ch: end=wall-clock containers=0 processes=0 netns=0
+running: 5 job processes, netns acf6a6bdaf88, 1 entry, tap inside: 1
+vmm-killed-ch: end=vmm-killed containers=0 processes=0 netns=0
+running: 5 job processes, netns b1220dcabd4c, 1 entry, tap inside: 1
+worker-killed-ch: end=worker-lost containers=0 processes=0 netns=0
 guest: SEE search previous-job /dev/vda hits=0
 guest: SEE search previous-job /dev/vdb hits=0
 guest: SEE search previous-job /dev/vdc hits=0

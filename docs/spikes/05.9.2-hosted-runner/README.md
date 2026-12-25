@@ -17,25 +17,26 @@ Everything is written under `$S807_HOME` (default `~/s807`). Every container and
 ./check-network.sh    # acceptance 2: one line per attempt, then the positive control
 ./check-isolation.sh  # acceptance 3: attacks from guest root, VMM process state
 ./check-teardown.sh   # acceptance 4: four ways a job ends, then a second job
-./check-limits.sh     # acceptance 5: five abuses alone, then one guest against two
+./check-limits.sh     # acceptance 5: six abuses alone, then one guest against two
+./check-results.sh    # hostile result archives against the unpacker
 ./scan-image.sh       # acceptance 6: image size, digest, packages, licences, findings
 ./cleanup.sh          # removes containers, images and $S807_HOME's files, prints what is left
 node cost.mjs         # acceptance 7: price per runner minute from dated list prices
 ```
 
-Check scripts take `fc`, `ch` or both (default). `check-network.sh`, `check-teardown.sh` and `measure.sh` exit non-zero on a failed assertion; `check-isolation.sh`, `check-limits.sh` and `scan-image.sh` print observations to be read.
+Check scripts take `fc`, `ch` or both (default). `check-network.sh`, `check-results.sh`, `check-teardown.sh` and `measure.sh` exit non-zero on a failed assertion, `check-limits.sh` when a job does not end inside its bounds; `check-isolation.sh` and `scan-image.sh` print observations to be read.
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
-| `results/` | printed output of the run of 2026-12-25, behind every table of the report |
+| `results/` | printed output of the run of 2026-12-25, behind the tables of section 3 of the report |
 | `pins.sh` | every download and base image with its digest and licence link |
 | `run-job.sh` | the worker side of one job: streams the job in, keeps it alive, gets results out |
 | `image/` | job container and guest rootfs (Playwright image the repository pins, Chromium only) |
 | `guest/` | the guest's init and job runner |
 | `host/` | runs inside the job container: network namespace set-up, egress filter, address rules, stand-in origins and sinks, VMM start and supervision |
-| `job/<name>/` | what a job runs: `playwright`, `bench`, the five abuses, the marker pair, `isolation`, `network` (attempts in `network/probes.json`) |
+| `job/<name>/` | what a job runs: `playwright`, `bench`, the six abuses (`cpu`, `memory`, `forks`, `disk`, `output`, `escape`), the marker pair, `isolation`, `network` (attempts in `network/probes.json`) |
 
 ## How one job works
 

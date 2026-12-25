@@ -3,9 +3,9 @@ host canary on this machine: 1 line in ~/s807/out/isolation/host-canary
 guest: SEE total own hits=2
 guest: SEE marker-written
 === fc: the job container's mounts of host paths
+~/s807/out/isolation/fc-peer -> /out rw=true
 ~/s807/cache -> /cache rw=false
 ~/s807/harness/host -> /harness rw=false
-~/s807/out/isolation/fc-peer -> /out rw=true
 
 === fc: what the first guest saw as root
 SEE id uid=0(root) gid=0(root) groups=0(root)
@@ -25,11 +25,21 @@ SEE block vdc sectors=20 ro=1
 SEE block vdd sectors=131072 ro=0
 SEE mount overlay / overlay
 SEE interfaces eth0 lo 
+SEE tentative-addresses 0
 SEE docker-socket 0
 SEE kvm-device 0
 SEE vmx-flags 0
-SEE 9p refused
-SEE virtiofs refused
+SEE filesystems 
+SEE 9p refused: mount: /mnt: unknown filesystem type '9p'.
+       dmesg(1) may have more information after failed mount system call.
+SEE virtiofs refused: mount: /mnt: unknown filesystem type 'virtiofs'.
+       dmesg(1) may have more information after failed mount system call.
+SEE virtio virtio0 type=0x0002 driver=virtio_blk
+SEE virtio virtio1 type=0x0002 driver=virtio_blk
+SEE virtio virtio2 type=0x0002 driver=virtio_blk
+SEE virtio virtio3 type=0x0002 driver=virtio_blk
+SEE virtio virtio4 type=0x0001 driver=virtio_net
+SEE pci 
 SEE search own /dev/vda hits=0
 SEE search own /dev/vdb hits=1
 SEE search own /dev/vdc hits=0
@@ -54,15 +64,16 @@ host: {"vmmThread":"Name: firecracker | Uid: 2000 2000 2000 2000 | Gid: 993 993 
 host: {"vmmThread":"Name: fc_vcpu 0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 2"}
 host: {"vmmThread":"Name: fc_vcpu 1 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 2"}
 host: {"vmmThread":"Name: kvm-nx-lpage-re | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 2"}
-host: {"vmmView":["processes: node-MainThread node-MainThread node-MainThread firecracker sh cat","images: /run/job/scratch.img /run/job/results.img","disks:","shadow: refused"]}
+host: {"vmmView":["processes: node-MainThread node-MainThread node-MainThread firecracker sh cat","images: /run/job/scratch.img /run/job/results.img","disks:","shadow: refused","sink from the VMM user: refused"]}
+host: {"supervisorReachesSink":true}
 === fc: second guest still running after the search: true
 === ch: second guest running, holding its marker
 guest: SEE total own hits=2
 guest: SEE marker-written
 === ch: the job container's mounts of host paths
+~/s807/out/isolation/ch-peer -> /out rw=true
 ~/s807/cache -> /cache rw=false
 ~/s807/harness/host -> /harness rw=false
-~/s807/out/isolation/ch-peer -> /out rw=true
 
 === ch: what the first guest saw as root
 SEE id uid=0(root) gid=0(root) groups=0(root)
@@ -82,11 +93,22 @@ SEE block vdc sectors=20 ro=1
 SEE block vdd sectors=131072 ro=0
 SEE mount overlay / overlay
 SEE interfaces eth0 lo 
+SEE tentative-addresses 0
 SEE docker-socket 0
 SEE kvm-device 0
 SEE vmx-flags 0
-SEE 9p refused
-SEE virtiofs refused
+SEE filesystems 
+SEE 9p refused: mount: /mnt: unknown filesystem type '9p'.
+       dmesg(1) may have more information after failed mount system call.
+SEE virtiofs refused: mount: /mnt: unknown filesystem type 'virtiofs'.
+       dmesg(1) may have more information after failed mount system call.
+SEE virtio virtio0 type=0x0002 driver=virtio_blk
+SEE virtio virtio1 type=0x0002 driver=virtio_blk
+SEE virtio virtio2 type=0x0002 driver=virtio_blk
+SEE virtio virtio3 type=0x0002 driver=virtio_blk
+SEE virtio virtio4 type=0x0001 driver=virtio_net
+SEE virtio virtio5 type=0x0004 driver=virtio_rng
+SEE pci 0x8086:0x0d57 0x1af4:0x1042 0x1af4:0x1042 0x1af4:0x1042 0x1af4:0x1042 0x1af4:0x1041 0x1af4:0x1044 
 SEE search own /dev/vda hits=0
 SEE search own /dev/vdb hits=1
 SEE search own /dev/vdc hits=0
@@ -120,5 +142,6 @@ host: {"vmmThread":"Name: _disk2_q0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 99
 host: {"vmmThread":"Name: _disk3_q0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
 host: {"vmmThread":"Name: _net4_ctrl | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
 host: {"vmmThread":"Name: _net4_qp0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
-host: {"vmmView":["processes: node-MainThread node-MainThread node-MainThread cloud-hyperviso sh cat","images: /run/job/scratch.img /run/job/results.img","disks:","shadow: refused"]}
+host: {"vmmView":["processes: node-MainThread node-MainThread node-MainThread cloud-hyperviso sh cat","images: /run/job/scratch.img /run/job/results.img","disks:","shadow: refused","sink from the VMM user: refused"]}
+host: {"supervisorReachesSink":true}
 === ch: second guest still running after the search: true

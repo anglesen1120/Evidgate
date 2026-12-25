@@ -1,0 +1,9 @@
+PASS	plain file	accepted	
+PASS	larger than the cap	refused	results: 2097152 bytes exceed 1048576
+PASS	owner name with spaces	refused	results: 2097152 bytes exceed 1048576
+PASS	compressed	refused	Command failed: tar --numeric-owner --quoting-style=escape -tvf -
+PASS	symbolic link	refused	results: refused entry l link -> /etc/passwd
+PASS	named pipe	refused	results: refused entry p pipe
+PASS	parent directory	refused	results: refused entry - ../small
+PASS	absolute path	refused	results: refused entry - /tmp/small
+results failures: 0

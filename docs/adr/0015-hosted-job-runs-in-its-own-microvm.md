@@ -17,7 +17,7 @@ proposed
 ## Decision
 
 1. Boundary: one microVM per job. The VMM is **Firecracker**; Cloud Hypervisor is the fallback that passed the same checks. The guest, its disks, its network and its VMM are created for one job and destroyed with it.
-2. Guest: a read-only image built from the Playwright image the repository pins (Chromium only) plus a fresh writable layer. The job goes in on a read-only block device and results come out on another. No file share with the host.
+2. Guest: a read-only image built from the Playwright image the repository pins (Chromium only) plus a fresh writable layer. The job goes in on a read-only block device and results come out on another. No file share with the host. The guest's network addresses are final before the job starts.
 3. Network: the guest's link reaches one filter, in the worker's trusted part, which knows the job's declared origins, resolves names itself and checks the address it connects to. The host forwards and translates nothing for the guest.
 4. The VMM process runs unprivileged with its seccomp filter on.
 5. The rules that any executor has to meet are in [the execution sandbox specification](../security/execution-sandbox-spec.md) (SB-01 to SB-34); this record does not repeat them.
@@ -41,7 +41,7 @@ proposed
 - Evidgate now maintains a guest image, a guest kernel and a VMM version: pins, scans and an update deadline (13.11.1-T8).
 - The filter is own security code (a CONNECT proxy). The agent's proxy (squid, addresses pinned once per step, IPv4 only, private ranges allowed per entry, plain HTTP accepted) does not meet the hosted rules as it is. The product either reuses it with those differences closed or keeps a second one with a reason: it must match exact host and port, check every resolved address at connect time and refuse the platform's own public addresses.
 - A refused connection is recorded by the worker; turning it into the case attempt's `egress_refused` (13.11.1-AC3) is work for 13.11.1-T6.
-- The customer's script sees the staging application's certificate through a tunnel; the filter does not terminate TLS and does not check the server name sent inside it.
+- The customer's script sees the staging application's certificate through a tunnel; the prototype's filter does not terminate TLS and does not check that the tunnel carries TLS or which server name it names, so the owner's HTTPS-only default is not yet enforced (SB-15, 13.11.1-T6.2).
 
 ## Evidence
 
