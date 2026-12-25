@@ -483,6 +483,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ("/v1/projects/{p}/policies/head", seeded.PolicyRevisionId),
             ("/v1/projects/{p}/policy-activation", seeded.PolicyRevisionId),
             ("/v1/runs/{r}", seeded.RunId),
+            ("/v1/projects/{p}/releases", seeded.ReleaseId),
             ("/v1/releases/{id}", seeded.ReleaseId),
             ("/v1/releases/{id}/decision", seeded.ReleaseId),
         ];
@@ -605,6 +606,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             ["/v1/projects/{p}/authoring/inputs/upload-policy"] = $"/v1/projects/{project}/authoring/inputs/upload-policy",
             ["/v1/projects/{p}/quarantine"] = $"/v1/projects/{project}/quarantine",
             ["/v1/projects/{p}/deploy-targets"] = $"/v1/projects/{project}/deploy-targets",
+            ["/v1/projects/{p}/releases"] = $"/v1/projects/{project}/releases",
             ["/v1/projects/{p}/runs"] = $"/v1/projects/{project}/runs",
             ["/v1/projects/{p}/runs/decision-counts"] = $"/v1/projects/{project}/runs/decision-counts",
             // 13.1.1-T2's three authoring lists: one page each, empty for a project with no authoring rows, so the

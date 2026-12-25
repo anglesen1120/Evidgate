@@ -65,6 +65,12 @@ public sealed record ReleaseDecision(
         new(ReleaseDecisionStatus.Pending, null, releaseId, null, null, null, null, null, null, null, null);
 }
 
+/// <summary>The newest stored decision of one release, reduced to what a list row shows.</summary>
+/// <param name="ReleaseId">The release.</param>
+/// <param name="DecisionValue"><c>PASS</c>, <c>FAIL</c> or <c>INCONCLUSIVE</c>.</param>
+/// <param name="Completeness"><c>complete</c> or <c>incomplete</c>.</param>
+public sealed record ReleaseDecisionSummary(Guid ReleaseId, string DecisionValue, string Completeness);
+
 /// <summary>The two values of <see cref="ReleaseDecision.Status"/>.</summary>
 public static class ReleaseDecisionStatus
 {

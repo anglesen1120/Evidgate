@@ -1188,6 +1188,40 @@ export type ReleaseCreated = {
 };
 
 /**
+ * `200` answer of `GET /v1/projects/{p}/releases`: one keyset page of `ReleaseSummary`, newest first by `(created_at desc, id desc)`. `next_cursor` is null on the last page.
+ */
+export type ReleasePage = {
+    items: Array<ReleaseSummary>;
+    next_cursor: string | null;
+};
+
+/**
+ * One row of `GET /v1/projects/{p}/releases`: the release header and its declared component count, plus the state of its stored decision. `decision_status` `pending` means no aggregate row is stored yet; `aggregated` copies `decision` and `completeness` from the release's newest stored aggregate, the same row `GET /v1/releases/{id}/decision` serves. For a caller without `decision:read` all three decision members are null and Policy is never asked: a null `decision_status` means the caller may not read decisions, never that none is stored.
+ */
+export type ReleaseSummary = {
+    release_id: string;
+    name: string;
+    state: 'draft' | 'active';
+    created_at: string;
+    /**
+     * How many components the release declares.
+     */
+    component_count: number;
+    /**
+     * `pending` when the caller holds `decision:read` and no aggregate is stored, `aggregated` when one is, and null when the caller may not read decisions.
+     */
+    decision_status: 'pending' | 'aggregated' | null;
+    /**
+     * The newest stored aggregate's verdict while `decision_status` is `aggregated`; null while `pending` or when the caller may not read decisions.
+     */
+    decision: 'PASS' | 'FAIL' | 'INCONCLUSIVE' | null;
+    /**
+     * The newest stored aggregate's completeness while `decision_status` is `aggregated`; null while `pending` or when the caller may not read decisions.
+     */
+    completeness: 'complete' | 'incomplete' | null;
+};
+
+/**
  * `200` answer of `GET /v1/releases/{id}`: the release's identity, its immutable components ordered by `component_key` ascending, and its stored bindings ordered by `created_at` then id. `bound_runs[]` holds every `release_run` row of the release, in insertion order. An unknown, other-tenant or other-project id is `404 not_found`.
  */
 export type ReleaseDetail = {
@@ -9807,6 +9841,59 @@ export type ReprocessRunResponses = {
 };
 
 export type ReprocessRunResponse = ReprocessRunResponses[keyof ReprocessRunResponses];
+
+export type ListReleasesData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: {
+        /**
+         * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
+         */
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/projects/{p}/releases';
+};
+
+export type ListReleasesErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListReleasesError = ListReleasesErrors[keyof ListReleasesErrors];
+
+export type ListReleasesResponses = {
+    /**
+     * Page of releases, newest first
+     */
+    200: ReleasePage;
+};
+
+export type ListReleasesResponse = ListReleasesResponses[keyof ListReleasesResponses];
 
 export type CreateReleaseData = {
     body: ReleaseCreateRequest;

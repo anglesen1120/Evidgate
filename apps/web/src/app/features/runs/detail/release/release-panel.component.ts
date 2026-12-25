@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   output,
   TemplateRef,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
 import { HlmIcon } from '@evidgate/ui/icon';
@@ -30,6 +32,7 @@ import { LoadingPatternComponent } from '../../../../shared/ui/states/loading-pa
 import { NotFoundPatternComponent } from '../../../../shared/ui/states/not-found-pattern.component';
 import { escapeFormatChars } from '../../../../shared/ui/values/ref-name-display';
 import { RUN_DETAIL_NOT_PROVIDED } from '../../../../shared/run/run-value-label';
+import { ENTRY_ACTIVE } from '../../../../shell/nav/entry-active';
 import type {
   ReleaseComponentView,
   ReleaseDetailViewModel,
@@ -40,6 +43,7 @@ import type {
 @Component({
   selector: 'app-release-panel',
   imports: [
+    RouterLink,
     HlmButton,
     HlmCard,
     HlmCardTitle,
@@ -62,6 +66,8 @@ import type {
   host: { class: 'block min-w-0 text-foreground wrap-anywhere' },
 })
 export class ReleasePanelComponent {
+  /** A link to a screen this build does not serve would end on Not found. */
+  protected readonly releasesOpen = inject(ENTRY_ACTIVE)('releases');
   protected readonly sectionSize = 'section' as const;
   protected readonly rowId = (component: ReleaseComponentView) => component.componentKey;
   private readonly componentCell =

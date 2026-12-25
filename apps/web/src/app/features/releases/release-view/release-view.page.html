@@ -1,0 +1,133 @@
+<a
+  hlmBtn
+  [variant]="'link'"
+  class="h-auto justify-self-start gap-2 p-0 pointer-coarse:min-h-(--eg-control-touch)"
+  [routerLink]="['..']"
+  data-release-back
+>
+  <hlm-icon [name]="'lucideChevronLeft'" />{{ copy.back }}
+</a>
+
+<header class="flex min-w-0 items-start gap-3">
+  <span
+    class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
+  >
+    <app-shell-icon name="shield-check" />
+  </span>
+  <app-page-header class="min-w-0 grow" [title]="copy.title" [description]="name()">
+    @if (store.view(); as view) {
+      @if (hasContext(view)) {
+        <button
+          appPageHeaderActions
+          hlmBtn
+          type="button"
+          class="pointer-coarse:min-h-(--eg-control-touch)"
+          (click)="openContext()"
+        >
+          {{ copy.openContext }}
+        </button>
+      }
+    }
+  </app-page-header>
+</header>
+
+@if (store.releaseStatus() === 'forbidden') {
+  <app-empty-pattern
+    data-release-forbidden
+    [icon]="'lucideOctagonX'"
+    [title]="copy.notAuthorized"
+    [description]="copy.releaseForbidden"
+  />
+} @else {
+  <app-request-state
+    [status]="releaseRequest()"
+    [loadingLabel]="copy.loading"
+    [error]="store.releaseError()"
+    [retryEligible]="releaseRetryReady()"
+    (retry)="store.retryRelease()"
+  >
+    @if (store.view(); as view) {
+      <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--eg-space-6)">
+        <dl
+          class="m-0 flex min-w-0 flex-wrap gap-x-6 gap-y-2 text-sm [&_dd]:m-0 [&_dt]:text-muted-foreground"
+          [attr.aria-label]="copy.facts"
+          data-release-facts
+        >
+          <div class="min-w-0">
+            <dt>{{ copy.state }}</dt>
+            <dd>
+              <app-status-pill
+                [tone]="'neutral'"
+                [label]="view.header.state === 'active' ? copy.active : copy.draft"
+              />
+            </dd>
+          </div>
+          <div class="min-w-0">
+            <dt>{{ copy.version }}</dt>
+            <dd class="tabular-nums">{{ view.header.version }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt>{{ copy.created }}</dt>
+            <dd><app-absolute-time [value]="view.header.createdAt" /></dd>
+          </div>
+          <div class="min-w-0">
+            <dt>{{ copy.createdBy }}</dt>
+            <dd>
+              <bdi>{{ createdBy() }}</bdi>
+            </dd>
+          </div>
+          <div class="min-w-0">
+            <dt>{{ copy.releaseId }}</dt>
+            <dd>
+              <app-copyable-identifier
+                [value]="view.header.releaseId"
+                [label]="copy.releaseId"
+                [iconOnlyCopy]="true"
+              />
+            </dd>
+          </div>
+        </dl>
+
+        @if (store.decisionStatus() === 'forbidden') {
+          <app-inline-feedback
+            data-decision-forbidden
+            [tone]="'warning'"
+            [title]="copy.decisionForbiddenTitle"
+            [description]="copy.decisionForbidden"
+          />
+        }
+        @if (decisionRequest() !== 'ready') {
+          <app-request-state
+            data-decision-region
+            [status]="decisionRequest()"
+            [loadingLabel]="copy.loadingDecision"
+            [error]="store.decisionError()"
+            [retryEligible]="decisionRetryReady()"
+            (retry)="store.retryDecision()"
+          />
+        }
+        <app-release-summary [view]="view" [availability]="availability()" />
+
+        @if (view.components.length === 0) {
+          <app-empty-pattern
+            data-release-empty
+            [icon]="'navShield'"
+            [title]="copy.emptyTitle"
+            [description]="copy.emptyText"
+          />
+        } @else {
+          <app-release-binding-matrix
+            [releaseId]="view.header.releaseId"
+            [components]="view.components"
+            [availability]="availability()"
+            [evaluatedAt]="view.decision?.evaluatedAt ?? null"
+            [filter]="filter()"
+            (filterChanged)="setFilter($event)"
+            (inspect)="openContext($event)"
+          />
+        }
+        <app-release-evidence-context [view]="view" [availability]="availability()" />
+      </div>
+    }
+  </app-request-state>
+}

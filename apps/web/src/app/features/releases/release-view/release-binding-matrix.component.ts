@@ -7,9 +7,14 @@ import {
   type TemplateRef,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCard, HlmCardContent, HlmCardHeader } from '@evidgate/ui/card';
+import { HlmInput } from '@evidgate/ui/input';
+import { HlmLabel } from '@evidgate/ui/label';
 
+import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { StatusPillComponent } from '../../../shared/ui/chips';
 import {
   DataTableComponent,
@@ -17,139 +22,130 @@ import {
   type DataTableColumn,
 } from '../../../shared/ui/data-table';
 import { SectionHeaderComponent } from '../../../shared/ui/page-header';
-import {
-  DecisionChipComponent,
-  EvidenceBadgeComponent,
-  OutcomePillComponent,
-} from '../../../shared/ui/verdict';
+import { EmptyPatternComponent } from '../../../shared/ui/states';
+import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
+import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
+import { DecisionChipComponent } from '../../../shared/ui/verdict';
+import type { ComponentView } from '../data/release-model';
+import { ReleaseReturnFocusDirective } from '../data/release-return-focus.directive';
 import { RELEASE_COPY } from './release-view-copy';
-import type { ReleaseReviewState } from './release-view-state';
-import type {
-  ComponentFilter,
-  ComponentKey,
-  ReleaseBindingViewModel,
-} from './release-view.fixture';
+import {
+  componentReasons,
+  componentStatus,
+  needsContext,
+  runQuery,
+  shortId,
+  type DecisionAvailability,
+} from './release-view-facts';
 
-type Cell = TemplateRef<DataTableCellContext<ReleaseBindingViewModel>>;
+type Cell = TemplateRef<DataTableCellContext<ComponentView>>;
 
 @Component({
   selector: 'app-release-binding-matrix',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AbsoluteTimeComponent,
+    NgTemplateOutlet,
+    RouterLink,
     HlmButton,
     HlmCard,
     HlmCardContent,
     HlmCardHeader,
+    HlmInput,
+    HlmLabel,
     StatusPillComponent,
     DataTableComponent,
     SectionHeaderComponent,
+    EmptyPatternComponent,
+    CopyableIdentifierComponent,
     DecisionChipComponent,
-    EvidenceBadgeComponent,
-    OutcomePillComponent,
+    ReleaseReturnFocusDirective,
   ],
   host: { class: 'block min-w-0 wrap-anywhere' },
   templateUrl: './release-binding-matrix.component.html',
 })
 export class ReleaseBindingMatrixComponent {
-  readonly rows = input.required<readonly ReleaseBindingViewModel[]>();
-  readonly filter = input<ComponentFilter>('all');
-  readonly state = input.required<ReleaseReviewState>();
-  readonly filterChanged = output<ComponentFilter>();
-  readonly inspect = output<ComponentKey>();
-  protected readonly copy = RELEASE_COPY;
-  protected readonly rowId = (row: ReleaseBindingViewModel) => row.component;
-  protected readonly filters = computed(() => {
-    const rows = this.rows();
-    const counts = new Map<ComponentFilter, number>([['all', rows.length]]);
-    for (const { component } of rows) counts.set(component, (counts.get(component) ?? 0) + 1);
-    return Array.from(counts, ([value, count]) => ({
-      value,
-      label: value === 'all' ? this.copy.all : value,
-      count,
-    }));
-  });
-  protected readonly selectedRows = computed(() =>
-    this.state() === 'no-match'
-      ? []
-      : this.filter() === 'all'
-        ? this.rows()
-        : this.rows().filter((row) => row.component === this.filter()),
-  );
+  readonly releaseId = input.required<string>();
+  readonly components = input.required<readonly ComponentView[]>();
+  readonly availability = input.required<DecisionAvailability>();
+  /** When the stored decision was written; null while pending or unread. */
+  readonly evaluatedAt = input<string | null>(null);
+  readonly filter = input('');
+  readonly filterChanged = output<string>();
+  readonly inspect = output<string>();
 
-  protected unavailable(row: ReleaseBindingViewModel): boolean {
-    return this.state() === 'partial' && row.component === 'worker';
-  }
+  protected readonly copy = RELEASE_COPY;
+  protected readonly escape = escapeFormatChars;
+  protected readonly shortId = shortId;
+  protected readonly status = componentStatus;
+  protected readonly reasons = componentReasons;
+  protected readonly inContext = needsContext;
+  protected readonly runQuery = runQuery;
+  protected readonly rowId = (row: ComponentView) => row.componentKey;
+  protected readonly selected = computed(() => {
+    const needle = this.filter().trim().toLowerCase();
+    if (needle === '') return this.components();
+    return this.components().filter((row) =>
+      [row.componentKey, row.label, row.digest].some((value) =>
+        value?.toLowerCase().includes(needle),
+      ),
+    );
+  });
 
   private readonly componentCell = viewChild.required<Cell>('componentCell');
-  private readonly digestCell = viewChild.required<Cell>('digestCell');
-  private readonly bindingCell = viewChild.required<Cell>('bindingCell');
-  private readonly freshnessCell = viewChild.required<Cell>('freshnessCell');
-  private readonly evidenceCell = viewChild.required<Cell>('evidenceCell');
-  private readonly outcomeCell = viewChild.required<Cell>('outcomeCell');
+  private readonly buildCell = viewChild.required<Cell>('buildCell');
+  private readonly runsCell = viewChild.required<Cell>('runsCell');
+  private readonly statusCell = viewChild.required<Cell>('statusCell');
   private readonly decisionCell = viewChild.required<Cell>('decisionCell');
-  protected readonly columns = computed<readonly DataTableColumn<ReleaseBindingViewModel>[]>(() => [
+  protected readonly columns = computed<readonly DataTableColumn<ComponentView>[]>(() => [
     {
       id: 'component',
       header: this.copy.component,
       role: 'identity',
       priority: 'primary',
-      width: { min: '10ch', preferred: '1%' },
-      cell: (row) => row.component,
+      width: { min: '14ch' },
+      cell: (row) => row.componentKey,
       cellTemplate: this.componentCell(),
     },
     {
-      id: 'digest',
-      header: this.copy.digest,
+      id: 'build',
+      header: this.copy.build,
       role: 'text',
       priority: 'primary',
-      width: { min: '16ch' },
-      cell: (row) => row.digest,
-      cellTemplate: this.digestCell(),
+      width: { min: '18ch' },
+      cell: (row) => row.digest ?? this.copy.noDigest,
+      cellTemplate: this.buildCell(),
     },
     {
-      id: 'binding',
-      header: this.copy.binding,
+      id: 'runs',
+      header: this.copy.runs,
       role: 'text',
       priority: 'primary',
-      width: { min: '12ch' },
-      cell: (row) => row.evaluation?.run ?? this.copy.unbound,
-      cellTemplate: this.bindingCell(),
+      width: { min: '18ch' },
+      cell: (row) => row.boundRuns.map((run) => run.runId).join(', ') || this.copy.noBoundRun,
+      cellTemplate: this.runsCell(),
     },
     {
-      id: 'freshness',
-      header: this.copy.freshness,
-      role: 'status',
+      id: 'status',
+      header: this.copy.status,
+      role: 'text',
       priority: 'primary',
-      width: { min: '15ch', preferred: 'auto' },
-      cell: (row) => row.evaluation?.freshness ?? this.copy.missing,
-      cellTemplate: this.freshnessCell(),
-    },
-    {
-      id: 'evidence',
-      header: this.copy.evidence,
-      role: 'status',
-      priority: 'primary',
-      width: { min: '14ch', preferred: 'auto' },
-      cell: (row) => row.evaluation?.completeness ?? this.copy.noEvidence,
-      cellTemplate: this.evidenceCell(),
-    },
-    {
-      id: 'outcome',
-      header: this.copy.outcome,
-      role: 'status',
-      priority: 'primary',
-      width: { min: '16ch', preferred: 'auto' },
-      cell: (row) => row.evaluation?.outcome ?? this.copy.unavailable,
-      cellTemplate: this.outcomeCell(),
+      width: { min: '24ch' },
+      cell: (row) => componentStatus(row)?.label ?? this.copy.noneStored,
+      cellTemplate: this.statusCell(),
     },
     {
       id: 'decision',
-      header: this.copy.decision,
+      header: this.copy.runDecision,
       role: 'status',
       priority: 'primary',
       width: { min: '14ch', preferred: 'auto' },
-      cell: (row) => row.evaluation?.decision ?? this.copy.unavailable,
+      cell: (row) => row.evaluation?.decision ?? this.copy.noneStored,
       cellTemplate: this.decisionCell(),
     },
   ]);
+
+  protected returnKey(component: ComponentView, runId: string): string {
+    return `run:${this.releaseId()}:${component.componentKey}:${runId}`;
+  }
 }
