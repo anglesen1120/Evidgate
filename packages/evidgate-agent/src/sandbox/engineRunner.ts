@@ -27,6 +27,7 @@ import type {
   SetupPhase,
 } from './types.js';
 import { measureTrees } from './tree.js';
+import { untilAborted } from './untilAborted.js';
 
 export interface EngineHost {
   readonly config: SandboxConfig;
@@ -78,16 +79,40 @@ async function runJob(
   input: EngineRunInput,
   unremoved: UnremovedJobs,
 ): Promise<EngineResult> {
-  const jobId = input.workspace.jobId;
-  const prepared = (await removeEarlier(host, unremoved))
-    ? await prepare(host, input)
-    : failed('workspace', 'earlier_job_not_removed');
-  if ('kind' in prepared) {
-    host.log('sandbox_refused', { job_id: jobId, code: prepared.code });
-    return prepared;
-  }
   const stop = new JobStop(host.clock, input.signal);
   stop.after(input.plan.executionTimeoutS * 1000, 'execution_time');
+  try {
+    const cleared = await untilAborted(removeEarlier(host, unremoved), stop.signal);
+    if (stop.reason !== undefined) {
+      return stop.reason;
+    }
+    const prepared =
+      cleared === true
+        ? await prepare(host, input)
+        : failed('workspace', 'earlier_job_not_removed');
+    if ('kind' in prepared) {
+      host.log('sandbox_refused', { job_id: input.workspace.jobId, code: prepared.code });
+      return prepared;
+    }
+    return await runPrepared(host, input, { prepared, stop, unremoved });
+  } finally {
+    stop.close();
+  }
+}
+
+interface PreparedRun {
+  readonly prepared: Prepared;
+  readonly stop: JobStop;
+  readonly unremoved: UnremovedJobs;
+}
+
+/** Runs the steps and removes whatever they made, however they end. */
+async function runPrepared(
+  host: EngineHost,
+  input: EngineRunInput,
+  { prepared, stop, unremoved }: PreparedRun,
+): Promise<EngineResult> {
+  const jobId = input.workspace.jobId;
   const labels = jobLabels(host.agentId, jobId);
   try {
     const result = stop.reason ?? (await runSteps(host, input, prepared, stop, labels));
@@ -96,7 +121,6 @@ async function runJob(
     }
     return result;
   } finally {
-    stop.close();
     if (!(await removeLabelled(host.runtime, labels, host.clock))) {
       // Tried again before the next job, and on the next start by the agent's label.
       unremoved.set(jobId, labels);
@@ -309,11 +333,9 @@ async function runOne(
   if (stop.reason !== undefined) {
     return stop.reason;
   }
+  const result = stepResult(step.name, outcome.exitCode ?? -1, outcome.output, plan.engine.version);
   // A proxy left behind answers to the same name as the next step's, with its own allow list.
-  if (removed.code !== 0) {
-    return failed('network', 'proxy_not_removed');
-  }
-  return stepResult(step.name, outcome.exitCode ?? -1, outcome.output, plan.engine.version);
+  return result ?? (removed.code === 0 ? undefined : failed('network', 'proxy_not_removed'));
 }
 
 /**

@@ -64,7 +64,7 @@ process.exit(
 2. **install**: `npm ci --ignore-scripts` in each directory the job names. No lock file, no install.
 3. **test**: the project's own Playwright, with the Evidgate reporter from the agent's installation. Only this step gets the job's secrets, as variables named after them (`secret:api.token` becomes `api_token`), passed on standard input.
 
-It returns `finished` with Playwright's exit code, `setup_failed` with the step and a code, `limit` with the limit that was passed, or `aborted`. Containers, networks, proxy and workspace are removed after every end, and on the next start after a crash.
+It returns `finished` with Playwright's exit code, `setup_failed` with the step and a code, `limit` with the limit that was passed, or `aborted`. Containers, networks, proxy and workspace are removed after every end, and on the next start after a crash. While a container or network of an earlier job cannot be removed, no further job runs; a directory that cannot be removed, or that such a container may still use, is moved to `quarantine/` under the workspace root and stays there until you delete it.
 
 ### What the host needs
 

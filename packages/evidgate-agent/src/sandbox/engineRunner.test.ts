@@ -3,6 +3,7 @@
 import { createEngineRunner } from './engineRunner.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { eventually } from '../agentFixture.testing.js';
 import { createFakeClock, type FakeClock } from '../fakeClock.testing.js';
 import { SecretValue } from '../secrets.js';
 import { useScratchDirectory, type ScratchDirectory } from '../scratchDirectory.testing.js';
@@ -505,6 +506,36 @@ describe('createEngineRunner', () => {
         `evidgate-${jobId}-proxy-checkout`,
         `evidgate-${jobId}-checkout`,
       ]);
+    });
+
+    it('EngineRunner_LastProxyNotRemoved_KeepsTheTestResult', async () => {
+      fixture.fake.intercept = (args) =>
+        args[0] === 'rm' && args.at(-1) === `evidgate-${jobId}-proxy-test`
+          ? { code: 1, stdout: '' }
+          : undefined;
+      expect(await fixture.run()).toEqual({ kind: 'finished', exitCode: 0 });
+    });
+
+    it('EngineRunner_AbortedWhileAnEarlierJobIsRemoved_ReturnsAborted', async () => {
+      const runner = createEngineRunner(fixture.host);
+      fixture.fake.intercept = (args) =>
+        args[0] === 'network' && args[1] === 'rm' ? { code: 1, stdout: '' } : undefined;
+      await runner.run(fixture.input);
+      const run = fixture.fake.run.bind(fixture.fake);
+      let stuck = false;
+      // The engine stops answering: the removal of the earlier job never ends.
+      fixture.fake.run = (args, options) => {
+        if (args[0] !== 'ps') {
+          return run(args, options);
+        }
+        stuck = true;
+        return new Promise(() => undefined);
+      };
+      const controller = new AbortController();
+      const running = runner.run({ ...fixture.input, signal: controller.signal });
+      await eventually(() => stuck, 'the removal of the earlier job');
+      controller.abort();
+      expect(await running).toEqual({ kind: 'aborted' });
     });
 
     it('EngineRunner_RemovalFails_AbandonsTheWorkspaceAndRunsNothingUntilItIsGone', async () => {

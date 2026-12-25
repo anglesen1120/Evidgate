@@ -5,6 +5,7 @@ import { BlockList, isIPv4 } from 'node:net';
 import { networkInterfaces } from 'node:os';
 
 import type { Endpoint } from './types.js';
+import { untilAborted } from './untilAborted.js';
 
 export type AddressClass = 'never' | 'private' | 'public';
 
@@ -92,11 +93,11 @@ export async function pinEndpoints(
   options: PinOptions = {},
 ): Promise<{ allowed: PinnedEndpoint[]; refused: Endpoint[] }> {
   const own = options.ownAddresses ?? hostAddresses();
-  const pins = await Promise.all(entries.map((entry) => pinOne(entry, own, options)));
   const allowed: PinnedEndpoint[] = [];
   const refused: Endpoint[] = [];
-  for (const [index, entry] of entries.entries()) {
-    const address = pins[index];
+  // One at a time: a lookup's time limit must not run while it queues behind the others.
+  for (const entry of entries) {
+    const address = await pinOne(entry, own, options);
     if (address === undefined) {
       refused.push(entry);
     } else {
@@ -128,20 +129,8 @@ async function answersInTime(host: string, options: PinOptions): Promise<readonl
   if (signal.aborted) {
     return [];
   }
-  const answers = (options.lookup ?? defaultLookup)(host);
-  return new Promise((resolve) => {
-    const give = (result: readonly string[]): void => {
-      signal.removeEventListener('abort', onAbort);
-      resolve(result);
-    };
-    const onAbort = (): void => {
-      give([]);
-    };
-    signal.addEventListener('abort', onAbort, { once: true });
-    answers.then(give, () => {
-      give([]);
-    });
-  });
+  const answers = (options.lookup ?? defaultLookup)(host).catch(() => []);
+  return (await untilAborted(answers, signal)) ?? [];
 }
 
 function reachable(
