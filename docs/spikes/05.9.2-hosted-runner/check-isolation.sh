@@ -7,6 +7,9 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 mkdir -p "$OUT/isolation"
+peer=
+# A job that fails must not leave the second guest behind.
+trap '[[ -z "$peer" ]] || docker kill "$peer" >/dev/null 2>&1 || true' EXIT
 canary="$OUT/isolation/host-canary"
 printf 'S807-HOST-c41d9a7e02\n' >"$canary"
 echo "host canary on this machine: $(grep -c S807-HOST "$canary") line in $canary"
@@ -32,7 +35,7 @@ for vmm in "${@:-fc ch}"; do
     echo "=== $one: what the first guest saw as root"
     cat "$out/results/isolation.txt"
     echo "=== $one: the VMM process from outside"
-    grep -E '"(supervisorState|vmmThread|vmmView)"' "$out.log"
+    grep -E '"(supervisorState|vmmThread|vmmView|supervisorReachesSink)"' "$out.log"
     echo "=== $one: second guest still running after the search: $(docker inspect -f '{{.State.Running}}' "$peer")"
     docker kill "$peer" >/dev/null
     wait "$worker" || true

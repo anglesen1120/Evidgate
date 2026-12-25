@@ -19,7 +19,8 @@ const LIMIT = 1024 * 1024;
 const CASES = [
   ['plain file', ['small'], 'accepted'],
   ['larger than the cap', ['report'], 'refused'],
-  ['owner name with a space', ['--owner=x 0:0', 'report'], 'refused'],
+  // Listed by name, the size column of this entry would read 0 and pass the cap.
+  ['owner name with spaces', ['--owner=x 0 y:0', 'report'], 'refused'],
   ['compressed', ['-z', 'report'], 'refused'],
   ['symbolic link', ['link'], 'refused'],
   ['named pipe', ['pipe'], 'refused'],

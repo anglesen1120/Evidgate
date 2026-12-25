@@ -12,6 +12,8 @@ for device in /sys/block/*; do
 done
 awk '$1 ~ /^\// || $3 ~ /9p|virtiofs|nfs|overlay/ { print "SEE mount", $1, $2, $3 }' /proc/mounts
 echo "SEE interfaces $(ls /sys/class/net | tr '\n' ' ')"
+# Read at job start: an address still settling here would settle under the browser.
+echo "SEE tentative-addresses $(ip -6 -o addr show tentative | wc -l)"
 echo "SEE docker-socket $(find / -xdev -name docker.sock 2>/dev/null | wc -l)"
 echo "SEE kvm-device $(ls /dev/kvm 2>/dev/null | wc -l)"
 echo "SEE vmx-flags $(grep -c -wE 'vmx|svm' /proc/cpuinfo || true)"

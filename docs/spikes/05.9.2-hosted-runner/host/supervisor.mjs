@@ -155,7 +155,13 @@ async function superviseVmm(disks) {
   let lastBeat = now();
   process.stdin.on('data', () => (lastBeat = now()));
   process.stdin.on('end', () => stop('worker-lost'));
-  const watchdog = setInterval(() => now() - lastBeat > HEARTBEAT_MS && stop('worker-lost'), 500);
+  // After a stall of this process the timer fires before the waiting beats are read, so it looks
+  // again once they have been.
+  const silent = () => now() - lastBeat > HEARTBEAT_MS;
+  const watchdog = setInterval(
+    () => silent() && setImmediate(() => silent() && stop('worker-lost')),
+    500,
+  );
 
   const exit = await new Promise((resolve) =>
     vmm.on('exit', (code, signal) => resolve({ code, signal })),

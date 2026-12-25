@@ -6,6 +6,7 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 mkdir -p "$OUT/limits"
+failures=0
 
 watch_memory() { # <file>: prints the lowest MemAvailable seen until the file is removed
   local lowest=999999999 now
@@ -38,7 +39,12 @@ for vmm in "${@:-fc ch}"; do
       grep 'held-mib' "$out.log" | tail -1 || true
       echo "result file written before the abuse came out: $([[ -f "$out/results/kept" ]] && echo yes || echo no)"
       jq -r '"end=\(.end) seconds=\(.endedMs / 1000) vmm-cpu-seconds=\(.cpuSeconds) vmm-peak-mib=\(.peakKib / 1024 | floor) console-bytes=\(.consoleBytes) console-kept=\(.consoleKept) results=\(.results)"' "$out/summary.json"
-      echo "lowest host MemAvailable during the run: $(($(cat "$out.memory") / 1024)) MiB (required at least 4096)"
+      lowest=$(($(cat "$out.memory") / 1024))
+      echo "lowest host MemAvailable during the run: $lowest MiB (required at least 4096)"
+      # Every abuse must end inside its bounds: by itself or at the wall clock.
+      if ((lowest < 4096)) || [[ ! "$(job_field "$out" .end)" =~ ^(guest-exit|wall-clock)$ ]]; then
+        failures=$((failures + 1))
+      fi
     done
 
     echo "=== bench $one: one guest, then two at once"
@@ -58,3 +64,5 @@ for vmm in "${@:-fc ch}"; do
     done
   done
 done
+echo "limit failures: $failures"
+((failures == 0))

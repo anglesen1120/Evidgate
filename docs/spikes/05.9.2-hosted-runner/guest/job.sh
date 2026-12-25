@@ -11,6 +11,10 @@ mount -t cgroup2 cgroup2 /sys/fs/cgroup
 ip link set lo up
 ip -6 addr add fd00:16::2/64 dev eth0 nodad
 ip -6 route add default via fd00:16::1
+# An address that settles after the browser has started aborts its first page load, so the
+# link-local one is replaced by one that needs no duplicate detection.
+ip -6 addr flush dev eth0 scope link
+ip -6 addr add fe80::2/64 dev eth0 nodad
 
 tar -xf /dev/vdc -C /work
 mkdir -p /work/results

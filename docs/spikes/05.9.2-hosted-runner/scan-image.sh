@@ -41,7 +41,9 @@ docker save s807-guest:spike -o "$OUT/image/guest.tar"
 GRYPE_DB_CACHE_DIR="$OUT/image/db" "$CACHE/grype" "docker-archive:$OUT/image/guest.tar" -o json \
   >"$OUT/image/grype.json"
 rm -rf "$OUT/image/guest.tar" "${TMPDIR:?}"/*
+"$CACHE/grype" version | grep -E '^Version'
 GRYPE_DB_CACHE_DIR="$OUT/image/db" "$CACHE/grype" db status | grep -E 'Built|Schema'
+jq -r '"critical findings: \([.matches[] | select(.vulnerability.severity == "Critical")] | length)"' "$OUT/image/grype.json"
 jq -r '.matches | group_by(.vulnerability.severity) | .[] | "\(.[0].vulnerability.severity): \(length)"' "$OUT/image/grype.json"
 echo '--- high and critical, one line per package and identifier'
 jq -r '.matches[] | select(.vulnerability.severity == "High" or .vulnerability.severity == "Critical")
