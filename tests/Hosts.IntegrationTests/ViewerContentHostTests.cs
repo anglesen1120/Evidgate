@@ -162,6 +162,8 @@ public sealed partial class ViewerContentHostTests
         string[] bad =
         [
             $"/{artifact:D}", $"/{artifact:D}?t=", $"/{artifact:D}?t=x.y", $"/{artifact:D}?t={token[..^2]}",
+            // Claims whose property name is a lone surrogate escape.
+            $"/{artifact:D}?t=eyJcdWQ4MDAiOjF9.x",
             $"/{artifact:D}?t={token}&t={token}", $"/{Guid.CreateVersion7():D}?t={token}",
             $"/{artifact:N}?t={token}", $"/{artifact:D}/?t={token}", $"/{artifact:D}/x?t={token}",
         ];

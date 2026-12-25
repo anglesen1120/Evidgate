@@ -77,6 +77,16 @@ public sealed class ViewerTokenTests
         }
     }
 
+    [Theory]
+    [InlineData("{\"\\ud800\":1}")]
+    [InlineData("{\"a\":{\"\\ud800\":1}}")]
+    [InlineData("{\"v\":1,\"v\":1}")]
+    [InlineData("{\"v\":\"1\"}")]
+    [InlineData("[]")]
+    [InlineData("null")]
+    public void Verify_UnsignedClaimsOfAnyShape_AreRefusedWithoutThrowing(string claims) =>
+        Tokens(NewKey()).Verify(Base64Url.EncodeToString(Encoding.UTF8.GetBytes(claims)) + ".x").ShouldBeNull();
+
     [Fact]
     public void Verify_PastItsExpiry_IsRefused()
     {
