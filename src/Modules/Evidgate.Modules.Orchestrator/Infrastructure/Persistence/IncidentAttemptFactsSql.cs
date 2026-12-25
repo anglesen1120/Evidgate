@@ -8,7 +8,7 @@ internal static class IncidentAttemptFactsSql
 {
     // The run's project is the scope check: an attempt of another project reads as absent. The event order matches
     // FailureFactsSql so the capture reads the same report as the rest of the failure path.
-    internal const string Find = """
+    internal const string Find = $"""
         select a.execution_key as "ExecutionKey",
                a.attempt_no as "AttemptNo",
                f.error_summary as "ErrorSummary",
@@ -18,8 +18,8 @@ internal static class IncidentAttemptFactsSql
           from public.case_attempt a
           join public.run r on r.org_id = a.org_id and r.id = a.run_id
           left join lateral (
-              select e.payload -> 'ext' ->> 'error_summary' as error_summary,
-                     e.payload -> 'ext' ->> 'failed_locator' as failed_locator
+              select {EventExtSql.Members} ->> 'error_summary' as error_summary,
+                     {EventExtSql.Members} ->> 'failed_locator' as failed_locator
                 from public.event e
                where e.org_id = a.org_id and e.run_id = a.run_id and e.execution_key = a.execution_key
                  and e.attempt_no = a.attempt_no and e.type = 'test.finished' and not e.stale

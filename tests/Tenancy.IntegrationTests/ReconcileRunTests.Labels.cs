@@ -240,18 +240,22 @@ public sealed partial class ReconcileRunTests
     }
 
     private async Task<Guid> SeedRuleFailureAsync(
-        IngestTestWorld world, int executionIndex, long sequence, string errorSummary, string? failedLocatorJson)
+        IngestTestWorld world, int executionIndex, long sequence, string errorSummary, string? failedLocatorJson,
+        bool rawReportShape = false)
     {
         var execution = world.Plan.Executions[executionIndex];
         var attemptId = Guid.CreateVersion7();
-        var ext = new Dictionary<string, object?> { ["error_summary"] = errorSummary };
+        var ext = new Dictionary<string, object?> { ["schema"] = "playwright/1", ["error_summary"] = errorSummary };
         if (failedLocatorJson is not null)
         {
             using var member = JsonDocument.Parse(failedLocatorJson);
             ext["failed_locator"] = member.RootElement.Clone();
         }
 
-        var payload = JsonSerializer.Serialize(new Dictionary<string, object?> { ["ext"] = ext });
+        // Live ingestion stores the ext members themselves; the raw-report writers wrap them in "ext".
+        var payload = rawReportShape
+            ? JsonSerializer.Serialize(new Dictionary<string, object?> { ["ext"] = ext })
+            : JsonSerializer.Serialize(ext);
         await using var owner = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(world.Database));
         (await owner.ExecuteAsync(
             """
