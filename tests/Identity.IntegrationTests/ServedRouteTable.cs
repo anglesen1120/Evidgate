@@ -727,6 +727,8 @@ internal static class RouteRequests
         Add("POST", "/v1/orgs/{o}/service-identities", ctx => new(HttpMethod.Post, $"/v1/orgs/{ctx.OrgId}/service-identities",
             new JsonObject { ["name"] = "probe", ["pool_id"] = Guid.CreateVersion7().ToString("D") }));
         Add("DELETE", "/v1/service-identities/{s}", _ => new(HttpMethod.Delete, $"/v1/service-identities/{Guid.CreateVersion7()}"));
+        Add("POST", "/v1/service-identities/{s}/rotate", _ => new(HttpMethod.Post,
+            $"/v1/service-identities/{Guid.CreateVersion7()}/rotate", new JsonObject(), IdempotencyKey: Key()));
 
         // ---- Agent token exchange (0195, pre-tenant): the signed assertion is its credential ------------------
         Add("POST", "/v1/agents/token", _ => new(HttpMethod.Post, "/v1/agents/token", new JsonObject { ["assertion"] = "probe" }));
