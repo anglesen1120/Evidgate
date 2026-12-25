@@ -6,6 +6,8 @@ import { Router, provideRouter } from '@angular/router';
 import { NotFoundPage } from '../pages/not-found.page';
 import { NavComponent } from './nav.component';
 import type { NavGroupView, NavSettingsItem } from '../nav/nav.models';
+import { NAV_ENTRIES } from '../nav/nav-registry';
+import { navEntryLink } from '../nav/nav-view';
 import { stubScopeBrowserApis } from './scope.fixture';
 
 class NavigationHarness extends ComponentHarness {
@@ -81,6 +83,76 @@ describe('NavComponent', () => {
     expect(link.hasAttribute('hlmBtn')).toBe(true);
     link.click();
     expect(selected).toHaveBeenCalledExactlyOnceWith(['/overview']);
+  });
+
+  it('lights only the nested entry when another visible item is its parent address', async () => {
+    const nestedGroups: readonly NavGroupView[] = [
+      {
+        id: 'workspace',
+        label: 'Workspace',
+        items: [
+          {
+            id: 'catalog',
+            label: 'Test catalog',
+            icon: 'list',
+            link: ['/orgs', 'o', 'projects', 'p', 'catalog'],
+          },
+          {
+            id: 'mapping',
+            label: 'Mapping resolution',
+            icon: 'map',
+            link: ['/orgs', 'o', 'projects', 'p', 'catalog', 'mappings'],
+          },
+        ],
+      },
+    ];
+    const fixture = TestBed.createComponent(NavComponent);
+    fixture.componentRef.setInput('groups', nestedGroups);
+    await fixture.whenStable();
+    const links = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('nav a'),
+    );
+    const current = () => links.map((link) => link.getAttribute('aria-current'));
+    await TestBed.inject(Router).navigateByUrl('/orgs/o/projects/p/catalog/mappings');
+    await fixture.whenStable();
+    expect(current()).toEqual([null, 'page']);
+    expect(links[1]?.classList.contains('active')).toBe(true);
+    expect(links[0]?.classList.contains('active')).toBe(false);
+    await TestBed.inject(Router).navigateByUrl('/orgs/o/projects/p/catalog');
+    await fixture.whenStable();
+    expect(current()).toEqual(['page', null]);
+    expect(links[0]?.classList.contains('active')).toBe(true);
+    expect(links[1]?.classList.contains('active')).toBe(false);
+  });
+
+  it('keeps every registry entry the only active item on its own address, both scopes', async () => {
+    const items = NAV_ENTRIES.map((entry) => ({
+      id: entry.id,
+      label: entry.label,
+      icon: entry.icon,
+      link: navEntryLink(entry, 'o', 'p') ?? [],
+    }));
+    const fixture = TestBed.createComponent(NavComponent);
+    fixture.componentRef.setInput('groups', [
+      { id: 'workspace', label: 'Workspace', items },
+    ] satisfies readonly NavGroupView[]);
+    await fixture.whenStable();
+    const links = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('nav a'),
+    );
+    const router = TestBed.inject(Router);
+    for (const [index, entry] of NAV_ENTRIES.entries()) {
+      const link = navEntryLink(entry, 'o', 'p');
+      if (link === null) throw new Error(`no ${entry.id} link`);
+      await router.navigateByUrl(link.join('/'));
+      await fixture.whenStable();
+      const current = links.map((anchor) => anchor.getAttribute('aria-current'));
+      expect(
+        current.filter((value) => value === 'page'),
+        entry.id,
+      ).toHaveLength(1);
+      expect(current[index], entry.id).toBe('page');
+    }
   });
 
   it('retains accessible names in rail mode and renders no invented items for an empty view', async () => {

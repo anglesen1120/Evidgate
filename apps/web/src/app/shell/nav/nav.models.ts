@@ -71,8 +71,10 @@ export interface NavEntry {
   readonly order: number;
   readonly icon: NavIconName;
   readonly scope: NavScope;
-  /** The single URL segment under the scope, for example `pending-changes`. */
+  /** The URL path under the scope, for example `pending-changes`; `catalog/mappings` for a screen that lives under another entry's address. */
   readonly segment: string;
+  /** An old single-segment address that redirects to `segment` under the same guards; one address per screen. */
+  readonly legacySegment?: string;
   /** Server-declared `resource:action` code from `contracts/permissions.json` that gates the route and the nav item. */
   readonly permission: string;
   /** The `features/<area>` folder that owns the lazy route. */

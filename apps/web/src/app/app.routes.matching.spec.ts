@@ -18,8 +18,9 @@
 //   - an empty permission set sends every active entry to `/forbidden`;
 // plus the two landing rules (first org/project, and a reader's deep link to the generation screen).
 
+import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { Router, UrlTree, provideRouter } from '@angular/router';
 
 import { AiSettingsDataService } from './core/data/ai-settings-data.service';
 import { AuthoringAttachmentDataService } from './core/data/authoring-attachment-data.service';
@@ -28,6 +29,12 @@ import { SessionStore } from './core/session/session.store';
 import { AuthoringDataService } from './features/authoring/authoring-data.service';
 import { provideLayoutTestStubs } from './shared/testing/layout.testing';
 import { ACTIVE_PHASE } from './shell/nav/product-phase';
+import {
+  LEGACY_PROJECT_ENTRY_ROUTES,
+  PROJECT_SCOPE_ENTRY_ROUTES,
+  legacyRedirectTree,
+} from './app.routes';
+import { NotFoundPage } from './shell/pages/not-found.page';
 import { NAV_ENTRIES } from './shell/nav/nav-registry';
 import {
   BASE_PERMISSIONS,
@@ -108,6 +115,79 @@ describe('App routes (09.1.1-T4.1)', () => {
     expect(catalog.phase).not.toBe(ACTIVE_PHASE);
     expect(renderedMarker()).toBe(NOT_FOUND_MARKER);
     expect(TestBed.inject(Router).url).toBe(url);
+  });
+
+  it('moves the old mapping address to catalog/mappings with query and fragment, under the target guards', async () => {
+    const mapping = NAV_ENTRIES.find((entry) => entry.id === 'mapping');
+    const catalog = NAV_ENTRIES.find((entry) => entry.id === 'catalog');
+    if (mapping === undefined || catalog === undefined) {
+      throw new Error('NAV_ENTRIES must declare the mapping and catalog entries');
+    }
+    const { harness } = await setUp();
+    const router = TestBed.inject(Router);
+    const targetRoute = PROJECT_SCOPE_ENTRY_ROUTES.find(
+      (route) => route.data?.['entryId'] === catalog.id,
+    );
+    const legacy = LEGACY_PROJECT_ENTRY_ROUTES.find(
+      (route) => route.data?.['legacyEntryId'] === mapping.id,
+    );
+    expect(mapping.segment).toBe('catalog/mappings');
+    expect(mapping.legacySegment).toBe('mapping');
+    expect(legacy?.path).toBe('mapping');
+    expect(legacy?.pathMatch).toBe('full');
+    expect(legacy?.canMatch).toBe(targetRoute?.canMatch);
+    expect(legacy?.canActivate).toHaveLength(1);
+    expect(typeof legacy?.canActivate?.[0]).toBe('function');
+    expect(legacy?.redirectTo).toBeUndefined();
+
+    const tree = legacyRedirectTree(
+      mapping,
+      router,
+      `/orgs/${ORG.id}/projects/${PROJECT.id}/mapping?state=unmapped&id=m-1#row-2`,
+    );
+    expect(tree).toBeInstanceOf(UrlTree);
+    expect(router.serializeUrl(tree)).toBe(`${urlOf(mapping)}?state=unmapped&id=m-1#row-2`);
+
+    // G2 is closed in this build: the old address is as absent as the target and an unknown path.
+    const targetUrl = `${urlOf(catalog)}/mappings?state=unmapped#row-2`;
+    const legacyUrl = `/orgs/${ORG.id}/projects/${PROJECT.id}/mapping?state=unmapped#row-2`;
+    for (const url of [targetUrl, legacyUrl]) {
+      await harness.navigateByUrl(url);
+      expect(renderedMarker()).toBe(NOT_FOUND_MARKER);
+      expect(router.url).toBe(url);
+    }
+  });
+
+  it('redirects the old mapping address through its canActivate guard with query and fragment', async () => {
+    const mapping = NAV_ENTRIES.find((entry) => entry.id === 'mapping');
+    const legacy = LEGACY_PROJECT_ENTRY_ROUTES.find(
+      (route) => route.data?.['legacyEntryId'] === 'mapping',
+    );
+    if (mapping === undefined || legacy?.canActivate === undefined) {
+      throw new Error('mapping legacy route must carry its redirect activation guard');
+    }
+    TestBed.configureTestingModule({
+      imports: [NotFoundPage],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([
+          {
+            path: 'orgs/:orgId/projects/:projectId/mapping',
+            pathMatch: 'full',
+            canActivate: legacy.canActivate,
+            children: [],
+          },
+          { path: '**', component: NotFoundPage },
+        ]),
+      ],
+    });
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl(
+      `/orgs/${ORG.id}/projects/${PROJECT.id}/mapping?state=unmapped&id=m-1#row-2`,
+    );
+
+    expect(router.url).toBe(`${urlOf(mapping)}?state=unmapped&id=m-1#row-2`);
   });
 
   it('sends an anonymous session to /login, carrying the attempted URL for a deep link', async () => {
