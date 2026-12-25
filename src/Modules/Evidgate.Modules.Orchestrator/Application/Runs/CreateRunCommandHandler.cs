@@ -299,7 +299,7 @@ internal sealed partial class CreateRunCommandHandler(
         if (agentPoolKey is not null)
         {
             var facts = new AgentRunRunFacts(
-                identity.IsFork,
+                bodyRef?.IsFork != false,
                 identity.HeadSha,
                 components?.GetRawText() ?? "{}",
                 collectionTimeout,

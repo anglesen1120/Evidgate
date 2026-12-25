@@ -240,10 +240,9 @@ internal sealed class ProducerRegistry(
             return Result.Failure<ProducerSlotClosure>(ProducerSlotErrors.DeclaredOutOfRange);
         }
 
-        // The stop reason is a closed one-token list (migration 0197): anything else is refused before any SQL,
+        // The stop reason is a closed list (migrations 0197, 0202): anything else is refused before any SQL,
         // like the declared values, rather than surfacing as an unhandled 23514.
-        if (stoppedBy is not null
-            && !string.Equals(stoppedBy, ProducerSlotLimits.ShardTimeoutStopReason, StringComparison.Ordinal))
+        if (stoppedBy is not null && !ProducerSlotLimits.IsStopReason(stoppedBy))
         {
             return Result.Failure<ProducerSlotClosure>(ProducerSlotErrors.StopReasonInvalid);
         }

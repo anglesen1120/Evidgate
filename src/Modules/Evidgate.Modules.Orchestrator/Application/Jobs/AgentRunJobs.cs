@@ -12,8 +12,12 @@ using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 namespace Evidgate.Modules.Orchestrator.Application.Jobs;
 
 /// <summary>What a run declares that decides whether a pool can run it and how its job document is built.</summary>
+/// <param name="ForkNotRuledOut">
+/// True unless the run states <c>is_fork: false</c>; an omitted member is not proof the code is not a fork's.
+/// A rerun passes the parent's stored value.
+/// </param>
 internal sealed record AgentRunRunFacts(
-    bool IsFork,
+    bool ForkNotRuledOut,
     string? HeadSha,
     string Components,
     TimeSpan CollectionTimeout,
@@ -158,7 +162,7 @@ internal sealed class AgentRunJobs(ITenantDb db, ICapabilityReader capabilities,
     /// <summary>The build digest of a run the pool's profile can execute, or why the run cannot be given to agents.</summary>
     private static (string? Digest, Error? Error) CheckRun(AgentRunRunFacts facts, ExecutionProfile profile)
     {
-        if (facts.IsFork)
+        if (facts.ForkNotRuledOut)
         {
             return (null, AgentRunErrors.Fork);
         }

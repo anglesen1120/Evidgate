@@ -140,23 +140,18 @@ internal sealed partial class FinalizeShardCommandHandler
                 [new ErrorDetail("/manifest_hash", InvalidValue)]);
         }
 
-        // Optional, closed one-token list (migration 0197): absent means the shard ran to its end; present null or any
+        // Optional, closed list (migrations 0197, 0202): absent means the shard ran to its end; present null or any
         // other value is refused at its pointer, never stored.
         string? stoppedBy = null;
         if (root.TryGetProperty("stopped_by", out var stoppedElement))
         {
-            if (stoppedElement.ValueKind != JsonValueKind.String
-                || !string.Equals(
-                    stoppedElement.GetString(),
-                    ProducerSlotLimits.ShardTimeoutStopReason,
-                    StringComparison.Ordinal))
+            stoppedBy = stoppedElement.ValueKind == JsonValueKind.String ? stoppedElement.GetString() : null;
+            if (!ProducerSlotLimits.IsStopReason(stoppedBy))
             {
                 return BodyInvalid(
-                    $"stopped_by must be {ProducerSlotLimits.ShardTimeoutStopReason}",
+                    $"stopped_by must be {ProducerSlotLimits.ShardTimeoutStopReason} or {ProducerSlotLimits.SetupErrorStopReason}",
                     [new ErrorDetail("/stopped_by", InvalidValue)]);
             }
-
-            stoppedBy = ProducerSlotLimits.ShardTimeoutStopReason;
         }
 
         return Result.Success(new FinalizeShardRequest(

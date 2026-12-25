@@ -1,4 +1,5 @@
 using System.Globalization;
+using Evidgate.Modules.Ingestion.Contracts;
 
 namespace Evidgate.Modules.Orchestrator.Application.Runs;
 
@@ -138,11 +139,14 @@ internal static class ReconcileComparer
             closed++;
 
             // A shard closed with a stop reason did not run to its end, whatever its events say: the reason is added
-            // beside every other one the shard names and is never removed by them (migration 0197).
+            // beside every other one the shard names and is never removed by them (migrations 0197, 0202). A setup
+            // error means its tests could not start or finish, so it names setup_error rather than a timeout.
             if (shard.StoppedBy is not null)
             {
                 missing.Add(new ReconcileMissing(
-                    ReconcileMissingCodes.ShardTimeout,
+                    string.Equals(shard.StoppedBy, ProducerSlotLimits.SetupErrorStopReason, StringComparison.Ordinal)
+                        ? ReconcileMissingCodes.SetupError
+                        : ReconcileMissingCodes.ShardTimeout,
                     shard.ProducerId,
                     string.Create(CultureInfo.InvariantCulture, $"shard_index={shard.ShardIndex}")));
             }
@@ -209,8 +213,10 @@ internal static class ReconcileComparer
 
     /// <summary>
     /// The stated order, made explicit rather than implied by the loop that adds the reasons: producer id (ordinal), then
-    /// code (ordinal), then the detail, which is what separates two planned executions of one shard. Each shard code is
-    /// added at most once per shard, so the ordering is total and stays stable for equal keys.
+    /// code (ordinal), then the detail, which is what separates two planned executions of one shard. Every shard code is
+    /// added at most once per shard except <c>setup_error</c>, which a shard can name twice (a stored stop and blocked
+    /// finishes) with distinct details (<c>shard_index=N</c> and <c>blocked=K</c>), so producer, code and detail make
+    /// the ordering total and stable for equal keys.
     /// </summary>
     /// <param name="missing">Every reason the comparison named.</param>
     private static ReconcileMissing[] Order(List<ReconcileMissing> missing) =>
