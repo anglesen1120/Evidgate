@@ -36,6 +36,9 @@ holds only the process-level contract.
 - 03.4.3-T1 adds §17: `catalog push` registers customer-owned tests and suites
   from CI and adds the local refusal codes `catalog_tree_refused` and
   `catalog_conflict`.
+- 05.5.2-T4 adds the shard stop: exit codes 4/5, `runs exec` (§15.5),
+  `--shard-max-duration` on `manifests build` and `run`, `stopped_by` on
+  `runs finalize` (§11.7), and `shard_timeout` in the gate `missing` list (§13).
 
 Command registry: a command is one `CommandDefinition` entry — `name`
 (space-separated words, e.g. `config check`), `summary`, `requireToken`, an
@@ -47,9 +50,13 @@ dump, so a command can refuse an unusable configuration without that dump
 echoing the offending value (04.2.4-T2 `quickstart` project guard). The
 dispatcher resolves the command by the longest registered name that prefixes the
 positionals and passes the remaining positionals; `CommandContext` is
-`{ config, io, env, values, positionals, deps, maskSecret }`. `deps` is the
+`{ config, io, env, values, positionals, deps, maskSecret }`. For `runs exec`
+it also carries `commandArgv`: everything after a literal `--`, exactly as
+typed, absent when `--` was not given. `deps` is the
 transport/back-off seam `main` forwards from its optional 4th argument
-(`ExchangeDeps`: `fetch`, `sleep`); `maskSecret` writes a raw
+(`ExchangeDeps`: `fetch`, `sleep`, plus the optional guard timer seams
+`setTimer`, `clearTimer`, `pollIntervalMs`, `requestTimeoutMs`); `maskSecret`
+writes a raw
 `::add-mask::<value>` line to stdout, only for a registered secret without a
 CR/LF (the redacting writer would otherwise turn the mask into `[REDACTED]`).
 Adding a command is one registry entry, never a dispatcher edit. Help column
@@ -61,7 +68,13 @@ Exit codes are the process exit status. Auth and configuration subcodes never
 change the exit code; they appear only as the stderr `error.code` (§5).
 `CliError` always exits `Error` (3) — it has no exit-code override, so a subcode
 can never change the exit code. `CommandDefinition.run` and `main` return
-`Promise<ExitCode>`, so a command cannot return an unregistered code.
+`Promise<ProcessExitCode>`; `ExitCode` stays the closed union of the codes the
+CLI chooses, and the only passthrough is `ChildExitCode`, a branded `number`
+made with `childExitCode(n)` and returned only by `runs exec` (§15.5) for the
+child's own exit status unchanged (0–255). Every other command returns a
+registered `ExitCode` member. For `run` and `runs exec`, the stop codes 4 and 5
+win over the child's own status. `128 + signal` is returned when a child was
+killed by a signal and was not stopped by the guard.
 
 | Code  | Name           | Meaning                                                             |
 | ----- | -------------- | ------------------------------------------------------------------- |
@@ -69,6 +82,8 @@ can never change the exit code. `CommandDefinition.run` and `main` return
 | 1     | `Fail`         | `gate` FAIL (07.6.1)                                                |
 | 2     | `Inconclusive` | `gate` INCONCLUSIVE, or still `pending` when `--wait` ends (07.6.1) |
 | 3     | `Error`        | tool, usage, configuration, transport or auth error                 |
+| 4     | `Canceled`     | the run was canceled while `run` or `runs exec` ran the shard       |
+| 5     | `ShardTimeout` | the shard ran past its `shard_max_duration` time limit              |
 | 10–19 | reserved       | replay (04.9.1-T4), `[OPEN]` — not emitted by any command yet       |
 
 `gate` exits 2 only for `INCONCLUSIVE` or a run still `pending`: at the
@@ -1216,7 +1231,8 @@ emits no other code.
 ### 11.7 `evidgate runs finalize`
 
 `evidgate runs finalize --run <uuid> --producer <p> --shard <1..256>
---manifest-hash <sha256:64hex> [--keep-spool] [--json]` (04.2.3-T2) declares one
+--manifest-hash <sha256:64hex> [--keep-spool] [--stopped-by shard_timeout] [--json]`
+(04.2.3-T2) declares one
 producer slot done at `POST /v1/runs/{r}/finalize` (openapi `finalizeRun`,
 00 §9.3, 05.3.2-T1) and prints the accepted state.
 
@@ -1234,13 +1250,21 @@ producer slot done at `POST /v1/runs/{r}/finalize` (openapi `finalizeRun`,
   producer directory is exit 3 `spool_missing` — the command never creates one —
   and a cursor whose `acked_count` exceeds `last_acked_sequence` is exit 3
   `spool_corrupt` naming the file, never a declaration sent to the server.
+- `--stopped-by` accepts only `shard_timeout` (a repetition or any other word is
+  `usage`). When absent, finalize reads the producer's `stopped-by` marker
+  `<spool_dir>/<run>/<producer>/stopped-by` under the producer lock (§15.5)
+  and treats a trimmed `shard_timeout` as the value; an explicit flag wins. A
+  marker with any other content is `spool_corrupt`. The purge after a 202
+  removes the marker with the producer directory.
 - The request body is exactly `{producer_id, shard, last_sequence, count,
-manifest_hash}` (`additionalProperties: false`), one POST with a 30 s
-  timeout. `Idempotency-Key` is the lowercase SHA-256 hex of the UTF-8 JSON
-  array `['evidgate.finalize-key.v1', run_id, producer_id, shard, last_sequence,
-count, manifest_hash]` — stable across restarts, different whenever any value
-  differs, 64 hex characters, exported as `deriveFinalizeIdempotencyKey` so a
-  unit test pins it.
+manifest_hash}` (`additionalProperties: false`), with `stopped_by:
+shard_timeout` added only when it applies. `Idempotency-Key` is the lowercase
+  SHA-256 hex of the UTF-8 JSON array `['evidgate.finalize-key.v1', run_id,
+producer_id, shard, last_sequence, count, manifest_hash]`, with `stopped_by`
+  appended as the last element only when present — so every key derived
+  without it is unchanged and stable across restarts, different whenever any
+  value differs, 64 hex characters, exported as `deriveFinalizeIdempotencyKey`
+  so a unit test pins it. One POST with a 30 s timeout.
 - 202 (no body) prints `evidgate: finalized run=<id> producer=<p> shard=<n>
 last_sequence=<L> count=<C>; reconcile accepted (asynchronous)`, or under
   `--json` one line
@@ -1263,7 +1287,8 @@ last_sequence=<L> count=<C>; reconcile accepted (asynchronous)`, or under
   safe. A 401 purges the cached CI token (§7); a 403/422 keeps it.
 
 Exit codes: `0` on a 202; `3` for a usage, configuration, spool, transport or
-server error. The command emits no other code.
+server error. The command emits no other code. A repeated finalize never
+changes `stopped_by`: the server keeps the value stored by the first close.
 
 ### 11.8 Retention and the abandoned-spool sweep
 
@@ -1632,9 +1657,9 @@ generated SDK type, so the CLI never probes a member it cannot see:
   cannot read as a pass.
 - Three more shapes are refused the same way (exit 3, the value never echoed),
   because each one promises something the body does not carry:
-  - a `missing` entry outside the closed eight codes of 00 §8.5 — `missing_shard`,
+  - a `missing` entry outside the closed nine codes of 00 §8.5 — `missing_shard`,
     `count_mismatch`, `artifact_missing`, `build_mismatch`, `unknown_status`,
-    `setup_error`, `stale_epoch`, `missing_result`;
+    `setup_error`, `stale_epoch`, `missing_result`, `shard_timeout`;
   - `status: pending` with any evaluation-derived member non-null:
     `evaluation_id`, `evidence_revision`, `completeness`, `outcome`, `missing`,
     `reasons`, `policy_hash`, `manifest_hash`, `evaluator_version` or `mode`.
@@ -1646,7 +1671,9 @@ generated SDK type, so the CLI never probes a member it cannot see:
   line per entry of `reasons`; `reasons: null` prints no reason line. A pending
   or timed-out run explains itself on stderr (`§6` redaction, control-character
   escaping, the 200-code-point and 50-line caps apply).
-- Reasons are printed as the server's closed codes, not localised. `suite_not_covered`
+- Reasons are printed as the server's closed codes, not localised. `shard_timeout`
+  in `missing` means the server recorded that a shard ran past its time limit.
+  `suite_not_covered`
   means the run did not plan every required case and variant of its suite while the policy demands the whole suite (exit 2).
 - `--json` prints exactly one object line on stdout. The five keys the gate has
   always printed come first, in their original order — `decision`,
@@ -1673,18 +1700,19 @@ execution plan and a Playwright list report, then pass that file to
 `manifests upload` (§8). Building does not upload a manifest or create a run.
 
 ```text
-evidgate manifests build --suite-revision <uuid> --playwright-list <file> --out <file> [--target-env <name> ...] [--environment-revision-id <uuid>] [--shards <N|per-execution>] [--json]
+evidgate manifests build --suite-revision <uuid> --playwright-list <file> --out <file> [--target-env <name> ...] [--environment-revision-id <uuid>] [--shards <N|per-execution>] [--shard-max-duration <duration>] [--json]
 ```
 
-| Flag                               | Required | Meaning                                                                                                                              |
-| ---------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `--suite-revision <uuid>`          | yes      | Suite revision whose complete execution plan must be exercised; a value that is not a UUID is a `usage` error.                       |
-| `--playwright-list <file>`         | yes      | Bounded JSON report produced by Playwright list mode; not a test-results report or an identity sidecar.                              |
-| `--out <file>`                     | yes      | New manifest file to create; an existing file or symlink is refused.                                                                 |
-| `--target-env <name>`              | no       | Repeatable, at most 32 unique names matching `^[a-z0-9][a-z0-9_-]{0,63}$`; defaults to one `default` target. Duplicates are refused. |
-| `--environment-revision-id <uuid>` | no       | Optional UUID, normalized to lowercase and emitted as `environment_revision_id`; omitted by default.                                 |
-| `--shards <N\|per-execution>`      | no       | Integer from 1 to 256, or one shard per execution; defaults to 1. The resolved count must not exceed 256 or the execution count.     |
-| `--json`                           | no       | The global JSON mode: print the one-line success object instead of the text summary; the manifest file itself is unchanged.          |
+| Flag                               | Required | Meaning                                                                                                                                                                                                                                  |
+| ---------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--suite-revision <uuid>`          | yes      | Suite revision whose complete execution plan must be exercised; a value that is not a UUID is a `usage` error.                                                                                                                           |
+| `--playwright-list <file>`         | yes      | Bounded JSON report produced by Playwright list mode; not a test-results report or an identity sidecar.                                                                                                                                  |
+| `--out <file>`                     | yes      | New manifest file to create; an existing file or symlink is refused.                                                                                                                                                                     |
+| `--target-env <name>`              | no       | Repeatable, at most 32 unique names matching `^[a-z0-9][a-z0-9_-]{0,63}$`; defaults to one `default` target. Duplicates are refused.                                                                                                     |
+| `--environment-revision-id <uuid>` | no       | Optional UUID, normalized to lowercase and emitted as `environment_revision_id`; omitted by default.                                                                                                                                     |
+| `--shards <N\|per-execution>`      | no       | Integer from 1 to 256, or one shard per execution; defaults to 1. The resolved count must not exceed 256 or the execution count.                                                                                                         |
+| `--shard-max-duration <duration>`  | no       | Shard time limit as `<n>` seconds or `<n>[s\|m\|h]`, whole seconds from 60 to 86400 (`1m` to `24h`). Any other value is `shard_max_duration_invalid` before any request. Emitted as `shard_plan.shard_max_duration`; omitted by default. |
+| `--json`                           | no       | The global JSON mode: print the one-line success object instead of the text summary; the manifest file itself is unchanged.                                                                                                              |
 
 Global API/project configuration and token sources remain those of §3–§4.
 The command requires a token (`requireToken: true`) with `suite:plan_read`.
@@ -1816,6 +1844,9 @@ shape contains:
   exclusive `to_index`. Each range has `floor(E / N)` entries, and the first
   `E mod N` shards have one extra. `per-execution` resolves `N` to `E`; a count
   above `E` or 256 is refused before output creation;
+- `shard_plan.shard_max_duration` (whole seconds, 60..86400) only when
+  `--shard-max-duration` is given; the key follows `shards`. Without the flag
+  the document and its bytes are unchanged from before the flag existed;
 - `env_needs.target_envs` with one `{ target_env }` entry per requested target
   and no secret references;
 - `environment_revision_id` only when supplied, normalized to lowercase.
@@ -1888,10 +1919,14 @@ Run the developer's Playwright tests and deliver them as one run. The command co
 [`docs/quickstart/local-runs.md`](../docs/quickstart/local-runs.md).
 
 ```text
-evidgate run --suite-revision <uuid> --environment-revision-id <uuid> [--grep <regex>] [--script <uuid>]... [--playwright-project <name>] [--config <path>] [--json]
+evidgate run --suite-revision <uuid> --environment-revision-id <uuid> [--grep <regex>] [--script <uuid>]... [--playwright-project <name>] [--config <path>] [--shard-max-duration <duration>] [--json]
 ```
 
 `EVIDGATE_SPOOL_DIR` is required. The command requires a token (`requireToken: true`).
+`--shard-max-duration <duration>` (`<n>` seconds or `<n>[s|m|h]`, 60..86400, else
+`shard_max_duration_invalid` before any request) sets `shard_plan.shard_max_duration`
+on the run's own manifest (now always one shard, `shard-1`). Its value is part of
+the selection digest, so a resumed invocation with another limit is `run_mismatch`.
 
 ### 15.1 A subset run is not a regression verdict
 
@@ -1940,6 +1975,19 @@ covered, and `origin` and the hashes remain the caller's statement.
   or an interruption before the first test) is discarded, and the tests run again.
 - Exit `0` once the results are delivered, **including when tests failed**; exit `3` on every
   refusal, with `evidgate: error <code>: …` on stderr. The user guide lists the codes.
+- The same guard as `runs exec` (§15.5) runs for the whole Playwright process. A
+  literal `run_state: canceled` stops the tests (SIGINT, then SIGKILL after 30 s),
+  closes the upload broker, sends nothing more, deletes the pointer and exits `4`.
+  When the configured `shard_max_duration` elapses first, `stopped-by`
+  (`shard_timeout`) is written to the `shard-1` producer directory before the stop
+  signal (a failed write warns on stderr and still stops the shard), then the tests are
+  stopped. With that marker on disk, the reporter appends no `test.finished` for a
+  Playwright `interrupted` attempt, so the stopped attempt is missing rather than a
+  confirmed failure; the recorded results are still sent and finalized with
+  `stopped_by: shard_timeout`, stderr says
+  `evidgate: the shard ran past its time limit; recorded results were sent`, and the
+  command exits `5`. Without `--shard-max-duration` only the cancel poll runs and no
+  time limit applies.
 
 ### 15.4 Output
 
@@ -1950,6 +1998,72 @@ evidgate: run <id> tests=<n> passed=<p> failed=<f> events=<e> duplicates=<d> art
 The line starts `evidgate: resumed run` when an earlier invocation created the run. `--json`
 prints `run_id`, `tests`, `passed`, `failed`, `events`, `duplicates`, `artifacts`, `origin`,
 `resumed`, `selected`, `planned` and `subset`; the developer's reporters then write to stderr.
+
+### 15.5 `evidgate runs exec`
+
+```text
+evidgate runs exec --run <uuid> --shard <1..256> [--manifest <file>] -- <command> [args...]
+```
+
+Runs one shard's own command (for example `npx playwright test --shard=1/4`) in CI
+under the run's cancel poll and, when given, the shard time limit. It needs a
+token (`requireToken: true`) to poll. The child inherits the caller's environment
+as it is, including any Evidgate token set there (`EVIDGATE_INGEST_TOKEN`; the
+reporter needs it), plus `EVIDGATE_RUN_ID`; the CLI adds no token and never
+prints the command line, its arguments or any environment value. There is no
+shell: `<command>` is spawned directly with the arguments after `--` as typed.
+
+- The flags are `--run`, `--shard` and optional `--manifest`; each may appear
+  once. A literal `--` and a non-empty command after it are required, and no
+  positional may appear before `--`. A bad UUID, shard, missing or repeated flag
+  or missing command is exit 3 `usage`; every manifest and limit refusal below
+  also happens **before** the child starts.
+- `--manifest <file>` is read with the §8 bounded reader and validated against
+  the packaged `manifest.v1` schema: unreadable/oversized files keep
+  `manifest_unreadable`/`manifest_too_large`, a schema failure is
+  `manifest_invalid` (details name schema paths, never the file's content), a
+  `--shard <n>` outside `1..shard_plan.shards.length` is
+  `manifest_shard_missing` (the server's producer `shard-<n>` is the n-th shard
+  by position; a manifest's own `shard_id` may be any id), and
+  `shard_plan.shard_max_duration` is checked by the same 60..86400 rule
+  (`shard_max_duration_invalid`). The file must be the exact manifest the run
+  was created with; the CLI reads it as given and cannot prove it matches the
+  uploaded manifest or the run's server-side statement — that stays the
+  caller's responsibility.
+- Without a time limit (no `--manifest`, or one without
+  `shard_max_duration`) it prints exactly one stderr line,
+  `evidgate: no time limit applies to this shard (cancel poll only)`, and runs
+  under the cancel poll only. `--manifest` with a limit requires
+  `EVIDGATE_SPOOL_DIR` (or the configured spool directory) because the timeout
+  marker needs it: a missing one is `missing_config`, refused before the child
+  starts. The child's stdin is closed (it is never inherited from the CLI's
+  input).
+- The guard polls `GET /v1/runs/{r}/decision` about every 10 s (±20% jitter,
+  15 s request timeout). Only a literal `run_state: canceled` stops the child
+  (exit `4`). A `401`/`403` from the poll — or from the token mint behind it —
+  stops polling after one fixed stderr notice; other failures — non-2xx,
+  `5xx`, `429`, invalid bodies, timeouts, network errors — are retried with
+  capped exponential backoff and never stop the command, and any non-OK answer
+  carrying `Retry-After` is honoured up to 60 s. The watchdog is independent of poll
+  answers: after the configured limit the shard is stopped even when the
+  server is unreachable.
+- Stopping sends SIGINT to the child's process group on POSIX and, after a
+  30 s grace measured from that signal, SIGKILL to the group; on Windows,
+  `taskkill /F /T /PID`. For a time limit the `stopped-by` marker is written
+  and awaited before SIGINT is sent; a failed write warns and the stop still runs.
+  A child that ignores SIGINT and its grandchildren are gone after the grace; when the
+  direct child exits first during a stop, the group keeps the rest of that grace
+  and is killed once it is empty or the grace ends, or at once with SIGKILL when a
+  further user SIGINT/SIGTERM/SIGHUP arrives. A child that exits at the same moment
+  is not a timeout: the guard stops only while the child is still running.
+- Exit codes: `4` when canceled (stderr: `evidgate: the run was canceled; the
+shard was stopped`); `5` on the time limit, after writing the marker
+  `<spool_dir>/<run_id>/shard-<n>/stopped-by` (mode 0600, atomic, content
+  `shard_timeout`, written before the stop signal; stderr: `evidgate: the shard ran past
+its time limit and was stopped`, a write failure is a warning and still exits `5`);
+  otherwise the child's own exit code unchanged, or `128 + signal` when the child died
+  from a signal. `runs exec` never sends events, uploads or finalizes; the marker is
+  read by `runs finalize` (§11.7) or `--stopped-by shard_timeout` supplies it.
 
 ## 16. Generate
 

@@ -109,7 +109,8 @@ internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes) :
                 slot.ShardIndex,
                 slot.Closed,
                 slot.DeclaredLastSequence,
-                slot.DeclaredCount);
+                slot.DeclaredCount,
+                slot.StoppedBy);
         }
 
         var observed = await db
@@ -238,6 +239,8 @@ internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes) :
         public long? DeclaredLastSequence { get; set; }
 
         public int? DeclaredCount { get; set; }
+
+        public string? StoppedBy { get; set; }
     }
 
     /// <summary>

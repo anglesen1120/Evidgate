@@ -2098,7 +2098,10 @@ paths:
         202 only for the same caller identity and the same body; the same key
         with a different run, body or credential is 409 `idempotency_conflict`.
         The slot's own closed marker, never the key, arbitrates a duplicate
-        finalize, so a repeat with a FRESH key is the same no-op 202.
+        finalize, so a repeat with a FRESH key is the same no-op 202. A shard the
+        CLI stopped at its own time limit adds `stopped_by: shard_timeout`; the
+        value is stored with the first close only, and it can only make a result
+        worse: the run is incomplete and never decided PASS.
       x-permission: event:write
       x-version: v1
       parameters:
@@ -2147,6 +2150,14 @@ paths:
                   description: >-
                     The hash of the run's own manifest; a mismatch is 422
                     `manifest_invalid` and closes nothing.
+                stopped_by:
+                  type: string
+                  enum: [shard_timeout]
+                  description: >-
+                    Optional. The producer's statement that the shard was stopped
+                    before its tests ended. Omit it for a shard that ran to its
+                    end; `null` or any other value is 422. It is kept from the
+                    first close and a repeat never changes it.
       responses:
         '202':
           description: Finalize accepted; reconcile async
@@ -17354,7 +17365,8 @@ components:
             `evidence_revision.missing` verbatim: the closed 00 §8.5 reason list
             (`missing_shard`, `count_mismatch`, `artifact_missing`,
             `build_mismatch`, `unknown_status`, `setup_error`, `stale_epoch`,
-            `missing_result`). Empty exactly when `completeness` is `complete`.
+            `missing_result`, `shard_timeout`). Empty exactly when `completeness` is
+            `complete`.
           items:
             type: string
             enum:
@@ -17366,6 +17378,7 @@ components:
               - setup_error
               - stale_epoch
               - missing_result
+              - shard_timeout
         evaluation_id:
           type: [string, 'null']
           format: uuid
@@ -18320,7 +18333,7 @@ components:
           enum: [all_passed, has_failures, no_results, null]
         missing:
           type: [array, 'null']
-          description: Null while pending, never `[]`; closed eight-code list.
+          description: Null while pending, never `[]`; closed nine-code list.
           items:
             type: string
             enum:
@@ -18332,6 +18345,7 @@ components:
               - setup_error
               - stale_epoch
               - missing_result
+              - shard_timeout
         reasons:
           type: [array, 'null']
           description: >-
@@ -18356,6 +18370,13 @@ components:
           type: [string, 'null']
           format: uri
           description: Run page URL; null when the deployment has no public base URL.
+        run_state:
+          type: [string, 'null']
+          enum: [created, queued, running, collecting, complete, incomplete, canceled, null]
+          description: >-
+            The run's current state (00 §8.1), filled for pending and evaluated runs alike. It is
+            not copied from the evaluation row: the CLI polls it to stop the tests of a canceled
+            run. Optional, so a client of an older server still reads the body.
       allOf:
         - if:
             properties:

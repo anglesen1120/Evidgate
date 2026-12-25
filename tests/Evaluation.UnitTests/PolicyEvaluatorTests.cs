@@ -133,6 +133,7 @@ public sealed class PolicyEvaluatorTests
     [InlineData(MissingReasonCode.SetupError)]
     [InlineData(MissingReasonCode.StaleEpoch)]
     [InlineData(MissingReasonCode.MissingResult)]
+    [InlineData(MissingReasonCode.ShardTimeout)]
     public void Evaluate_AnyMissingCode_NeverYieldsPass(MissingReasonCode code)
     {
         var result = new PolicyEvaluator().Evaluate(
@@ -143,6 +144,34 @@ public sealed class PolicyEvaluatorTests
         result.Completeness.ShouldBe(EvaluationCompleteness.Incomplete);
         result.Decision.ShouldBe(EvaluationDecision.Inconclusive);
         result.Missing.ShouldBe([code]);
+    }
+
+    [Fact]
+    public void Evaluate_AllPassedRunWithShardTimeout_IsInconclusive()
+    {
+        var result = new PolicyEvaluator().Evaluate(
+            Scenarios.Evidence(missing: [MissingReasonCode.ShardTimeout]),
+            Scenarios.Policy(),
+            Scenarios.NoExceptions);
+
+        result.Completeness.ShouldBe(EvaluationCompleteness.Incomplete);
+        result.Decision.ShouldBe(EvaluationDecision.Inconclusive);
+        result.Missing.ShouldBe([MissingReasonCode.ShardTimeout]);
+        result.Reasons.ShouldBe([EvaluationReason.ShardTimeout]);
+    }
+
+    [Fact]
+    public void Evaluate_ConfirmedFailureWithShardTimeout_StaysFail()
+    {
+        var result = new PolicyEvaluator().Evaluate(
+            Scenarios.Evidence([Scenarios.Result(CaseStatus.Failed)], [MissingReasonCode.ShardTimeout]),
+            Scenarios.Policy(),
+            Scenarios.NoExceptions);
+
+        result.Completeness.ShouldBe(EvaluationCompleteness.Incomplete);
+        result.Outcome.ShouldBe(EvaluationOutcome.HasFailures);
+        result.Decision.ShouldBe(EvaluationDecision.Fail);
+        result.Reasons.ShouldBe([EvaluationReason.RequiredAssertionFailed]);
     }
 
     [Theory]

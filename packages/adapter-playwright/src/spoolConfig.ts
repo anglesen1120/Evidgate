@@ -11,6 +11,8 @@ export const SPOOL_FILE_MODE = 0o600;
 /** The single reporter-owned sequence record. */
 export const SHARDS_FILE = 'shards.json';
 export const SHARDS_TMP_FILE = 'shards.json.tmp';
+/** The CLI's shard-timeout marker in a producer directory; read, never written here. */
+export const STOPPED_BY_FILE = 'stopped-by';
 /**
  * The legacy sequence store: read as a fallback when `shards.json` is absent and never written
  * again; a leftover staging name is cleaned up at open.

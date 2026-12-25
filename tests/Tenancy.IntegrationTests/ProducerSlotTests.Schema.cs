@@ -107,6 +107,7 @@ public sealed partial class ProducerSlotTests
                 "declared_count",
                 "declared_last_sequence",
                 "last_sequence",
+                "stopped_by",
             ]);
     }
 

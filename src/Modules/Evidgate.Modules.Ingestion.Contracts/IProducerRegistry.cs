@@ -83,11 +83,16 @@ public interface IProducerRegistry
     /// <param name="declaredLastSequence">The highest producer sequence the shard declares it sent; <c>&gt;= 0</c>.</param>
     /// <param name="declaredCount">How many events the shard declares it sent; <c>&gt;= 0</c>.</param>
     /// <param name="cancellationToken">The request's cancellation token.</param>
+    /// <param name="stoppedBy">
+    /// Why the shard stopped before its tests ended, or null when it ran to its end. The only value is
+    /// <see cref="ProducerSlotLimits.ShardTimeoutStopReason"/>; the first close stores it, a repeat never changes it.
+    /// </param>
     /// <returns>
-    /// The slot's closure (the stored declared values and <c>closed_at</c>, with <see cref="ProducerSlotClosure.Closed"/>
-    /// true only when this call wrote them), or a failure: <c>request_invalid</c> (422) when a declared value is
-    /// outside the column bound, <c>unknown_producer</c> (422) when the run has no such slot,
-    /// <c>producer_slot_taken</c> (403) when the slot is unbound or belongs to another owner.
+    /// The slot's closure (the stored declared values, the stored stop reason and <c>closed_at</c>, with
+    /// <see cref="ProducerSlotClosure.Closed"/> true only when this call wrote them), or a failure:
+    /// <c>request_invalid</c> (422) when a declared value or the stop reason is outside its bound,
+    /// <c>unknown_producer</c> (422) when the run has no such slot, <c>producer_slot_taken</c> (403) when the
+    /// slot is unbound or belongs to another owner.
     /// </returns>
     ValueTask<Result<ProducerSlotClosure>> CloseSlotAsync(
         Guid runId,
@@ -95,7 +100,8 @@ public interface IProducerRegistry
         string ownerId,
         long declaredLastSequence,
         int declaredCount,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        string? stoppedBy = null);
 
     /// <summary>
     /// Reads every slot of one run (P4, served by the <c>producer_slot_run</c> index). The read-only
@@ -136,6 +142,12 @@ public static class ProducerSlotLimits
 
     /// <summary>The historical bound_token_jti column allows at most 256 characters.</summary>
     public const int MaxOwnerIdLength = 256;
+
+    /// <summary>
+    /// The one value <c>producer_slot.stopped_by</c> accepts (migration 0197): the CLI stopped the shard at its
+    /// own time limit before its tests ended. A slot closed without it says nothing about why the shard stopped.
+    /// </summary>
+    public const string ShardTimeoutStopReason = "shard_timeout";
 }
 
 /// <summary>One registered slot, as <see cref="IProducerRegistry.RegisterSlotsAsync"/> returns it.</summary>
@@ -158,6 +170,7 @@ public sealed record ProducerSlotBinding(Guid Id, int ShardIndex, string Produce
 /// <param name="ClosedAt">When the slot was closed; the value already stored on an idempotent repeat.</param>
 /// <param name="DeclaredLastSequence">The stored declared high-water mark (T68); the first close's value on a repeat.</param>
 /// <param name="DeclaredCount">The stored declared count (T68); the first close's value on a repeat.</param>
+/// <param name="StoppedBy">The stored stop reason (<see cref="ProducerSlotLimits.ShardTimeoutStopReason"/>); the first close's value on a repeat.</param>
 /// <param name="Closed">True when this call wrote the close; false when the slot was already closed (the idempotent no-op).</param>
 public sealed record ProducerSlotClosure(
     Guid Id,
@@ -166,6 +179,7 @@ public sealed record ProducerSlotClosure(
     DateTimeOffset ClosedAt,
     long DeclaredLastSequence,
     int DeclaredCount,
+    string? StoppedBy,
     bool Closed);
 
 /// <summary>One slot of a run, as <see cref="IProducerRegistry.GetRunProducerSlotsAsync"/> returns it.</summary>
@@ -177,6 +191,10 @@ public sealed record ProducerSlotClosure(
 /// <param name="LastSequence">The highest sequence the slot has stored; 0 before the first write.</param>
 /// <param name="DeclaredLastSequence">The declared high-water mark <c>CloseSlotAsync</c> stored (T68); null while open.</param>
 /// <param name="DeclaredCount">The declared count <c>CloseSlotAsync</c> stored (T68); null while open.</param>
+/// <param name="StoppedBy">
+/// The stop reason <c>CloseSlotAsync</c> stored with the close (migration 0197); null while open or when the shard
+/// ran to its end.
+/// </param>
 public sealed record ProducerSlotView(
     Guid Id,
     int ShardIndex,
@@ -185,4 +203,5 @@ public sealed record ProducerSlotView(
     DateTimeOffset? ClosedAt,
     long LastSequence,
     long? DeclaredLastSequence,
-    int? DeclaredCount);
+    int? DeclaredCount,
+    string? StoppedBy);

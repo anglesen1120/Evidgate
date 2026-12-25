@@ -2,7 +2,7 @@
 // output forms. Only a literal `PASS` may exit 0, and a body whose `status` and `decision`
 // disagree, whose closed members leave their set, or that this module cannot read, is a
 // request error: a pending body fills no evaluation member, `mode` is `live` or null, and each
-// `missing` entry is one of the eight codes.
+// `missing` entry is one of the nine codes (the closed 00 §8.5 list plus `shard_timeout`).
 import type { Decision } from '@evidgate/sdk';
 
 import { CliError } from '../errors.js';
@@ -43,7 +43,10 @@ function isDecisionValue(value: unknown): value is GateDecisionValue {
   return decisionValues.some((candidate) => candidate === value);
 }
 
-/** The closed `missing[]` list of 00 §8.5; a code outside it makes the body unreadable. */
+/**
+ * The closed `missing[]` list of 00 §8.5 plus the `shard_timeout` code the shard stop adds;
+ * a code outside it makes the body unreadable.
+ */
 const missingCodes: readonly string[] = [
   'missing_shard',
   'count_mismatch',
@@ -53,6 +56,7 @@ const missingCodes: readonly string[] = [
   'setup_error',
   'stale_epoch',
   'missing_result',
+  'shard_timeout',
 ];
 
 /**
@@ -176,7 +180,7 @@ function optionalInteger(record: Record<string, unknown>, member: string): numbe
   return typeof value === 'number' && Number.isInteger(value) ? value : null;
 }
 
-/** `missing[]` is the closed eight-code list; a foreign code is server text and is not echoed. */
+/** `missing[]` is the closed nine-code list; a foreign code is server text and is not echoed. */
 function missingOf(record: Record<string, unknown>): readonly string[] | null {
   const entries = stringListOrNull(record, 'missing');
   if (entries === null) {
@@ -184,7 +188,7 @@ function missingOf(record: Record<string, unknown>): readonly string[] | null {
   }
   for (const entry of entries) {
     if (!missingCodes.includes(entry)) {
-      throw invalidBody('the missing list carried a code outside the closed eight');
+      throw invalidBody('the missing list carried a code outside the closed nine');
     }
   }
   return entries;

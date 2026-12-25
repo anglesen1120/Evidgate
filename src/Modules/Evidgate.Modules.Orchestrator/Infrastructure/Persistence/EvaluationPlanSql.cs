@@ -43,7 +43,8 @@ internal static class EvaluationPlanSql
                r.policy_revision_id as "PolicyRevisionId",
                r.purpose as "Purpose",
                r.is_fork as "IsFork",
-               r.suite_revision_id as "SuiteRevisionId"
+               r.suite_revision_id as "SuiteRevisionId",
+               r.state as "RunState"
           from public.run r
          where r.org_id = @org_id
            and r.id = @run_id

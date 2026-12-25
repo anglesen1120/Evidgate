@@ -239,6 +239,7 @@ internal static class CoreEvaluation
                 MissingReasonCode.SetupError => EvaluationReason.SetupError,
                 MissingReasonCode.StaleEpoch when staleOnly => EvaluationReason.StaleEpochOnly,
                 MissingReasonCode.MissingResult => EvaluationReason.MissingResult,
+                MissingReasonCode.ShardTimeout => EvaluationReason.ShardTimeout,
                 _ => (EvaluationReason?)null,
             };
 

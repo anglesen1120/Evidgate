@@ -17,7 +17,7 @@ namespace Tenancy.IntegrationTests;
 public sealed partial class RunDecisionApiTests
 {
     /// <summary>The members of the body: it always serializes every one of them.</summary>
-    private const int BodyMembers = 13;
+    private const int BodyMembers = 14;
 
     /// <summary>The two code lists the incomplete verdict of <see cref="TwoLiveEvaluations_ServeTheNewestRevision"/> copies.</summary>
     private static readonly string[] ExpectedMissing = ["setup_error", "missing_result"];
@@ -88,6 +88,7 @@ public sealed partial class RunDecisionApiTests
         answer.Body.GetProperty("reasons").EnumerateArray().Select(code => code.GetString())
             .ShouldBe(Codes(reasons));
         answer.Body.GetProperty("url").ValueKind.ShouldBe(JsonValueKind.Null, "no public base url is configured");
+        answer.Text("run_state").ShouldBe("created");
     }
 
     /// <summary>
