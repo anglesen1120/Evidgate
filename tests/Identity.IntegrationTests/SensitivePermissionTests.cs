@@ -570,6 +570,7 @@ public sealed partial class SensitivePermissionTests : CatalogueTestBase
             // type/severity pair, an actor `{kind, id}` and details restricted to ids, hashes and counts, and this
             // org has no events seeded here, so the scan is about the envelope and an empty page being clean.
             ["/v1/orgs/{o}/security-events"] = $"/v1/orgs/{org}/security-events",
+            ["/v1/projects/{p}/hosted-origins"] = $"/v1/projects/{project}/hosted-origins",
             ["/v1/projects/{p}/ingest-tokens"] = $"/v1/projects/{project}/ingest-tokens",
             // The API-token list: one row was created above, so the scan is not vacuous, and the route answers
             // metadata only — the plaintext and the HMAC are never selected.

@@ -32,9 +32,9 @@ describe('MembersStore (09.7.1-T2)', () => {
         'artifact:write',
       ]);
       expect(artifact?.permissions.map((entry) => entry.sensitive)).toEqual([false, true, false]);
-      // qa_engineer grants 25 codes; the served page holds nine of them, so sixteen are counted
+      // qa_engineer grants 26 codes; the served page holds nine of them, so seventeen are counted
       // as omitted rather than rendered without a description.
-      expect(preview.omitted).toBe(16);
+      expect(preview.omitted).toBe(17);
     });
 
     it('answers unknown-role for an id the store does not hold', async () => {

@@ -152,6 +152,8 @@ public static partial class OrchestratorEndpoints
         ReleaseEndpoints.Map(group);
         MapAgentPools(group);
         MapJobs(group);
+        MapHostedOrigins(group);
+        MapHostedRuns(group);
 
         return group;
     }

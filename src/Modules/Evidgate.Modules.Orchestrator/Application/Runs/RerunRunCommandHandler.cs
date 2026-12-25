@@ -13,9 +13,11 @@ using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Ingestion.Contracts;
+using Evidgate.Modules.Orchestrator.Application.Hosted;
 using Evidgate.Modules.Orchestrator.Application.Jobs;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 using Mediator;
 using Microsoft.Extensions.Options;
@@ -68,6 +70,12 @@ internal sealed class RerunRunCommandHandler(
         if (parent is null || OrchestratorScope.Project(parent.ProjectId, principals, tenant) is not null)
         {
             return Result.Failure<RunRerunOutcome>(OrchestratorErrors.RunNotFound);
+        }
+
+        // Copied into an ordinary run it would carry the hosted origin with no request and no runner job.
+        if (parent.Origin == HostedRun.Origin)
+        {
+            return Result.Failure<RunRerunOutcome>(HostedRunErrors.RerunUnsupported);
         }
 
         var rerunScope = parsedScope.Value;
