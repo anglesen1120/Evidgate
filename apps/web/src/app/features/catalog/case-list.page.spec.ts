@@ -275,6 +275,9 @@ describe('CaseListPage', () => {
     expect(await (await harness.ownerValue(firstCase.id)).text()).toContain(
       nextOwner.invited_email,
     );
+    expect(await harness.text()).toContain(
+      `${firstCase.name} is now assigned to ${nextOwner.invited_email}.`,
+    );
     expect(update).toHaveBeenCalledWith(
       firstCase.id,
       { owner_membership_id: nextOwner.id },
@@ -319,6 +322,7 @@ describe('CaseListPage', () => {
       expect(await error?.text()).toContain('previous owner');
       expect(await error?.text()).toContain(status === 403 ? 'permission' : 'Reload');
       expect(await harness.ownerPending()).toBeNull();
+      expect(await harness.text()).not.toContain('Owner assignment saved');
     },
   );
 

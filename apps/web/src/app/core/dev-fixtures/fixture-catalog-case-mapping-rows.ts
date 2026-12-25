@@ -10,6 +10,9 @@ import conflict from '../../../../../../fixtures/web-api/case-import-mapping-con
 import caseNotFound from '../../../../../../fixtures/web-api/case-import-mapping-case-not-found/input.json';
 import gone from '../../../../../../fixtures/web-api/case-import-mapping-gone/input.json';
 import denied from '../../../../../../fixtures/web-api/case-import-mapping-denied/input.json';
+import throttled from '../../../../../../fixtures/web-api/case-import-mapping-rate-limited/input.json';
+import outage from '../../../../../../fixtures/web-api/case-import-mapping-unavailable/input.json';
+import caseDetailOutage from '../../../../../../fixtures/web-api/catalog-case-detail-unavailable/input.json';
 import caseDetail from '../../../../../../fixtures/web-api/catalog-case-detail/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
@@ -26,5 +29,8 @@ export const FIXTURE_CATALOG_CASE_MAPPING_ROWS: readonly FixtureCatalogRow[] = [
   { name: 'case-import-mapping-case-not-found', document: caseNotFound },
   { name: 'case-import-mapping-gone', document: gone },
   { name: 'case-import-mapping-denied', document: denied },
+  { name: 'case-import-mapping-rate-limited', document: throttled },
+  { name: 'case-import-mapping-unavailable', document: outage },
   { name: 'catalog-case-detail', document: caseDetail },
+  { name: 'catalog-case-detail-unavailable', document: caseDetailOutage },
 ];

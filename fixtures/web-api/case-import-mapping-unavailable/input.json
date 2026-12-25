@@ -1,0 +1,19 @@
+{
+  "operation_id": "resolveCaseImportMapping",
+  "variant": "unavailable",
+  "status": 503,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-0000000abf63",
+    "Retry-After": "0"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "unavailable",
+      "message": "Synthetic outage answer for a mapping decision",
+      "request_id": "018f0000-0000-7000-8000-0000000abf63",
+      "retryable": true,
+      "details": []
+    }
+  }
+}

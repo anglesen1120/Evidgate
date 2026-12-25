@@ -10,14 +10,15 @@ import { CATALOG_RECORD } from './case-record.copy';
   selector: 'app-case-record-facts',
   imports: [AbsoluteTimeComponent, CopyableIdentifierComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@for (group of groups(); track group.label) {
-    <h3 class="mt-(--eg-space-4) mb-(--eg-space-2) font-semibold">{{ group.label }}</h3>
+  template: `@for (group of groups(); track group.key) {
+    @if (group.label) {
+      <h3 class="mt-(--eg-space-4) mb-(--eg-space-2) font-semibold">{{ group.label }}</h3>
+    }
     <dl class="hlm-field-grid">
       @for (fact of group.facts; track fact.key) {
         <div
           [class.hlm-field-wide]="
             fact.kind === 'id' ||
-            fact.key === 'name' ||
             fact.key === 'path' ||
             fact.key === 'labels' ||
             fact.key === 'requirement'
@@ -50,8 +51,8 @@ export class CaseRecordFactsComponent {
   protected readonly asText = String;
   protected readonly facts = computed(() => {
     const r = this.row();
+    const owner = this.ownerName();
     return [
-      { key: 'name', label: this.copy.name, value: r.name },
       { key: 'id', label: this.copy.id, value: r.id, kind: 'id' },
       { key: 'annotation', label: this.copy.annotation, value: r.annotation_id, kind: 'id' },
       { key: 'org', label: this.copy.org, value: r.org_id, kind: 'id' },
@@ -59,8 +60,15 @@ export class CaseRecordFactsComponent {
       { key: 'framework', label: this.copy.framework, value: r.framework },
       { key: 'language', label: this.copy.language, value: r.language },
       { key: 'path', label: this.copy.path, value: r.file_path },
-      { key: 'owner', label: this.copy.owner, value: this.ownerName() },
-      { key: 'ownerId', label: this.copy.ownerId, value: r.owner_membership_id, kind: 'id' },
+      {
+        key: 'owner',
+        label: this.copy.owner,
+        value: owner ?? (r.owner_membership_id ? this.copy.ownerUnknown : this.copy.unassigned),
+      },
+      // The membership id is the only thing left to say about an owner whose email is unknown.
+      ...(owner || !r.owner_membership_id
+        ? []
+        : [{ key: 'ownerId', label: this.copy.ownerId, value: r.owner_membership_id, kind: 'id' }]),
       { key: 'labels', label: this.copy.labels, value: r.labels.join(', ') },
       { key: 'requirement', label: this.copy.requirement, value: r.requirement_ref },
       { key: 'first', label: this.copy.first, value: r.first_seen_commit, kind: 'id' },
@@ -74,8 +82,8 @@ export class CaseRecordFactsComponent {
     const facts = this.facts();
     const history = facts.findIndex((fact) => fact.key === 'first');
     return [
-      { label: this.copy.summary, facts: facts.slice(0, history) },
-      { label: this.copy.history, facts: facts.slice(history) },
+      { key: 'summary', label: null, facts: facts.slice(0, history) },
+      { key: 'history', label: this.copy.history, facts: facts.slice(history) },
     ];
   });
 }

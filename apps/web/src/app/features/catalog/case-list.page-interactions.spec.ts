@@ -188,7 +188,7 @@ describe('Catalog permission and asynchronous interaction boundaries', () => {
     expect(memberInit).not.toHaveBeenCalled();
     expect(memberClear).toHaveBeenCalled();
     expect(await harness.text()).toContain(owner.id);
-    expect(await harness.text()).toContain('No active members are available to assign');
+    expect(await harness.text()).toContain('membership:read is required to choose an owner.');
     expect(await harness.text()).not.toContain('Retry owner choices');
     expect(await harness.edit(ownedCase.id)).toBeNull();
   });

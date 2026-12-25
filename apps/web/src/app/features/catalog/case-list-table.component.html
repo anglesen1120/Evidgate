@@ -24,12 +24,6 @@
     [class.items-center]="virtualRows()"
     data-catalog-identity
   >
-    <bdi class="min-w-0 flex-1 font-semibold"
-      ><app-data-table-value
-        [value]="display(row.name)"
-        [truncate]="!stacked"
-        [fixedRow]="virtualRows()"
-    /></bdi>
     <div class="flex min-w-0 flex-1 items-center gap-(--eg-space-2) text-xs text-muted-foreground">
       <app-copyable-identifier
         class="min-w-0 flex-1"
@@ -48,6 +42,17 @@
         [copySize]="'lg'"
       />
     </div>
+    <bdi class="min-w-0 flex-1 font-semibold"
+      ><app-data-table-value
+        [value]="display(row.name)"
+        [truncate]="!stacked"
+        [fixedRow]="virtualRows()"
+    /></bdi>
+    @if (!virtualRows()) {
+      <span class="min-w-0 text-xs text-muted-foreground wrap-anywhere" data-catalog-last-commit
+        >{{ recordCopy.last }}: <code>{{ display(row.last_seen_commit) }}</code></span
+      >
+    }
   </div>
 </ng-template>
 <ng-template #framework let-row let-stacked="stacked"
@@ -155,7 +160,7 @@
     [members]="members()"
     [ownerHelp]="ownerHelp()"
     [busy]="ownerPending()(row.id)"
-    [failure]="failureText()"
+    [failure]="refusal()"
     [saveOwner]="saveOwner()"
     [reloadOwner]="reloadOwner()"
     (closeRecord)="close()"

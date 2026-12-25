@@ -17,6 +17,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import type { CaseDto, MembershipView } from '@evidgate/sdk';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
@@ -25,11 +26,13 @@ import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
 import { HlmTooltip } from '@evidgate/ui/tooltip';
 import { StatusPillComponent } from '../../shared/ui/chips/status-pill.component';
+import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.component';
 import { escapeFormatChars } from '../../shared/ui/values/ref-name-display';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
 import type { BugTarget } from '../../core/data/tracker-bugs-data.service';
 import { CaseOpenBugsComponent } from '../../shared/tracker-bugs/case-open-bugs.component';
 import { CaseRecordFactsComponent } from './case-record-facts.component';
+import { CaseRenameHistoryComponent } from './case-rename-history.component';
 import { CATALOG_RECORD } from './case-record.copy';
 
 export type CatalogRecordMode = 'view' | 'edit';
@@ -38,6 +41,12 @@ export interface CatalogSelection {
   readonly mode: CatalogRecordMode;
 }
 export type SaveCatalogOwner = (row: CaseDto, membershipId: string) => Promise<boolean>;
+/** A refused or unconfirmed owner write, kept on screen until the owner reloads it away. */
+export interface CatalogOwnerRefusal {
+  readonly title: string;
+  readonly message: string;
+  readonly requestId: string | null;
+}
 
 @Component({
   selector: 'app-case-record-dialog',
@@ -51,7 +60,10 @@ export type SaveCatalogOwner = (row: CaseDto, membershipId: string) => Promise<b
     HlmSelectImports,
     HlmTooltip,
     StatusPillComponent,
+    InlineFeedbackComponent,
+    RouterLink,
     CaseRecordFactsComponent,
+    CaseRenameHistoryComponent,
     CaseOpenBugsComponent,
   ],
   // The CDK default disposes on popstate, before Router can ask about an unsaved draft.
@@ -81,12 +93,13 @@ export class CaseRecordDialogComponent {
   readonly members = input.required<ReadonlyMap<string, MembershipView>>();
   readonly choices = input.required<readonly MembershipView[]>();
   readonly busy = input.required<boolean>();
-  readonly failure = input.required<string | null>();
+  readonly failure = input.required<CatalogOwnerRefusal | null>();
   readonly saveOwner = input.required<SaveCatalogOwner | null>();
   readonly closeRecord = output<void>();
   readonly editRecord = output<void>();
   readonly reloadOwner = input<((id: string) => Promise<void>) | undefined>();
   protected readonly copy = CATALOG_RECORD;
+  protected readonly reloadLabel = $localize`:@@catalog.owner-reload:Reload to retry`;
   protected readonly display = escapeFormatChars;
   protected readonly editing = computed(() => this.mode() === 'edit' && this.eligible());
   protected readonly bugTarget = computed((): BugTarget => ({

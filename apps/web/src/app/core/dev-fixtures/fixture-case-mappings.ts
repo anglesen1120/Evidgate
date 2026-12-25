@@ -8,6 +8,8 @@ import type {
 
 import cases from '../../../../../../fixtures/web-api/catalog-cases-list/input.json';
 import casePage2 from '../../../../../../fixtures/web-api/catalog-cases-page-2/input.json';
+import archivedCases from '../../../../../../fixtures/web-api/catalog-cases-archived/input.json';
+import caseDetail from '../../../../../../fixtures/web-api/catalog-case-detail/input.json';
 import seed from '../../../../../../fixtures/web-api/case-import-mappings-list/input.json';
 import { findFixtureEntry } from './fixture-catalog';
 import type { FixtureEntry } from './fixture-catalog-entries';
@@ -52,10 +54,16 @@ export class CaseMappingsFixtureScenario {
 
   private readCase(caseId: string, variant: string): FixtureEntry | undefined {
     if (variant !== 'ok') return findFixtureEntry('getCase', variant);
-    const known = [...cases.body.items, ...casePage2.body.items] as readonly CaseDto[];
+    const known = [
+      ...cases.body.items,
+      ...casePage2.body.items,
+      ...archivedCases.body.items,
+    ] as readonly CaseDto[];
     const found = known.find((row) => row.id === caseId);
+    // Only the seeded case has a recorded move.
+    const renames = found?.id === caseDetail.body.case.id ? caseDetail.body.renames : [];
     return found
-      ? answer('getCase', { case: found, identity_sources: [], renames: [] }, { ETag: '"1"' })
+      ? answer('getCase', { case: found, identity_sources: [], renames }, { ETag: '"1"' })
       : undefined;
   }
 

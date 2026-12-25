@@ -98,6 +98,8 @@ export class CaseMappingPage {
   protected readonly empty = computed(
     () => this.store.status() === 'ready' && this.store.rows().length === 0,
   );
+  /** A failed or empty result is a panel of its own and needs the card's inset. */
+  protected readonly insetState = computed(() => this.store.status() === 'error' || this.empty());
   /** The narrow notice explains a missing control, so it shows only where a row would have one. */
   protected readonly offersDecision = computed(
     () => this.store.status() === 'ready' && this.store.rows().some(isDecidable),
