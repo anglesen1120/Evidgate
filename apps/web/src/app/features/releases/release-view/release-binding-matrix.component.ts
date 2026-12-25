@@ -33,6 +33,7 @@ import {
   componentReasons,
   componentStatus,
   needsContext,
+  runQuery,
   shortId,
   type DecisionAvailability,
 } from './release-view-facts';
@@ -79,6 +80,7 @@ export class ReleaseBindingMatrixComponent {
   protected readonly status = componentStatus;
   protected readonly reasons = componentReasons;
   protected readonly inContext = needsContext;
+  protected readonly runQuery = runQuery;
   protected readonly rowId = (row: ComponentView) => row.componentKey;
   protected readonly selected = computed(() => {
     const needle = this.filter().trim().toLowerCase();

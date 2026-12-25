@@ -236,4 +236,36 @@ describe('release model', () => {
       contradicted: false,
     });
   });
+
+  it.each([
+    ['PASS', 'counted', true, false],
+    ['INCONCLUSIVE', 'counted', false, false],
+    ['PASS', 'superseded', false, true],
+    ['PASS', null, false, true],
+  ] as const)(
+    'reads a manual-only %s with %s manual evidence by the manual inputs alone',
+    (stored, input, passing, contradicted) => {
+      const view = releaseViewOf(
+        detail(),
+        decision({
+          decision: stored,
+          components: [],
+          manual_inputs:
+            input === null
+              ? []
+              : [
+                  {
+                    manual_run_id: 'm-1',
+                    manual_evidence_revision_id: 'r-1',
+                    content_hash: 'h',
+                    status: input,
+                    reasons: [],
+                  },
+                ],
+        }),
+      );
+      expect(view.components.map((c) => c.evaluation?.status)).toEqual(['manual', 'manual']);
+      expect(view.decision?.aggregate).toMatchObject({ passing, contradicted });
+    },
+  );
 });

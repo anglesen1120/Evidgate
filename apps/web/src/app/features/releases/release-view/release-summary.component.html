@@ -1,4 +1,4 @@
-<div class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
+<div class="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,22ch),1fr))] gap-3">
   <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'assessment'">
     <h2 class="m-0 text-sm font-semibold">{{ copy.assessment }}</h2>
     @if (aggregate(); as value) {

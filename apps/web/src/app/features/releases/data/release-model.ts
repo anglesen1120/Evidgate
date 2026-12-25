@@ -35,7 +35,8 @@ export interface BoundRunView {
 }
 
 export interface ComponentEvaluationView {
-  readonly status: 'evaluated' | 'missing';
+  /** `manual`: the decision was aggregated from manual evidence alone and names no component. */
+  readonly status: 'evaluated' | 'missing' | 'manual';
   readonly runId: string | null;
   readonly evidenceRevision: number | null;
   readonly decision: Verdict | null;
@@ -148,6 +149,8 @@ const UNCOVERED: ComponentEvaluationView = {
   reasons: NO_REASONS,
 };
 
+const NOT_JUDGED: ComponentEvaluationView = { ...UNCOVERED, status: 'manual' };
+
 function componentsOf(
   release: ReleaseDetail,
   decision: ReleaseDecision | null,
@@ -160,6 +163,8 @@ function componentsOf(
   }
   const aggregated = decision !== null && decision.status === 'aggregated';
   const served = new Map((decision?.components ?? []).map((c) => [c.component_id, c] as const));
+  // A manual-only policy stores no component entry; automated and combined ones name each one.
+  const unnamed = served.size === 0 ? NOT_JUDGED : UNCOVERED;
   return release.components.map((component) => {
     const entry = served.get(component.component_key);
     return {
@@ -169,7 +174,7 @@ function componentsOf(
       environmentRevisionId: component.environment_revision_id ?? null,
       labelOnly: component.digest == null,
       boundRuns: runsByKey.get(component.component_key) ?? [],
-      evaluation: !aggregated ? null : entry === undefined ? UNCOVERED : evaluationOf(entry),
+      evaluation: !aggregated ? null : entry === undefined ? unnamed : evaluationOf(entry),
     };
   });
 }
@@ -193,10 +198,12 @@ function decisionViewOf(
       manualInputs,
     };
   }
-  // PASS needs a complete decision that names every component and evaluated each of them.
-  const backed =
-    components.every((c) => c.evaluation?.status === 'evaluated') &&
-    (decision.components ?? []).every((c) => evaluationOf(c).status === 'evaluated');
+  // PASS needs a complete decision that either rests on counted manual evidence alone, or names
+  // every component and evaluated each of them.
+  const backed = components.some((c) => c.evaluation?.status === 'manual')
+    ? manualInputs.some((input) => input.status === 'counted')
+    : components.every((c) => c.evaluation?.status === 'evaluated') &&
+      (decision.components ?? []).every((c) => evaluationOf(c).status === 'evaluated');
   return {
     aggregate: storedAggregate(decision.decision, decision.completeness ?? 'incomplete', backed),
     reasons: decision.reasons ?? NO_REASONS,

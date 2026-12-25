@@ -31809,8 +31809,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="releases.decision.not-passing-hint" datatype="html">
-        <source>The stored result reads as a pass, but a component is missing or the record is incomplete.</source>
-        <target>Kết quả đã lưu ghi là đạt, nhưng có thành phần bị thiếu hoặc hồ sơ chưa đầy đủ.</target>
+        <source>The stored result reads as a pass, but the evidence it needs is not all there or the record is incomplete.</source>
+        <target>Kết quả đã lưu ghi là đạt, nhưng bằng chứng cần thiết chưa đủ hoặc hồ sơ chưa đầy đủ.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
           <context context-type="linenumber">31</context>
@@ -32379,6 +32379,22 @@
       <trans-unit id="releases.value.not-evaluated" datatype="html">
         <source>Not evaluated</source>
         <target>Chưa đánh giá</target>
+      </trans-unit>
+      <trans-unit id="releases.component.manual-only" datatype="html">
+        <source>Not part of this decision (manual evidence)</source>
+        <target>Không thuộc quyết định này (bằng chứng thủ công)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="releases.field.digest-of" datatype="html">
+        <source>Build digest of <x id="component" equiv-text="component"/></source>
+        <target>Digest bản dựng của <x id="component" equiv-text="component"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/releases/release-view/release-view-copy.ts</context>
+          <context context-type="linenumber">69</context>
+        </context-group>
       </trans-unit>
     </body>
   </file>

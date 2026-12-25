@@ -25,7 +25,7 @@ import { ReleaseBindingMatrixComponent } from './release-binding-matrix.componen
 import { ReleaseEvidenceContextComponent } from './release-evidence-context.component';
 import { ReleaseSummaryComponent } from './release-summary.component';
 import { RELEASE_COPY } from './release-view-copy';
-import type { DecisionAvailability } from './release-view-facts';
+import { hasContext, type DecisionAvailability } from './release-view-facts';
 import { retryReady } from './retry-ready';
 
 function requestStatus(status: RegionStatus): 'loading' | 'ready' | 'error' {
@@ -69,6 +69,7 @@ export class ReleaseViewPage {
   private readonly context = viewChild(ReleaseEvidenceContextComponent);
 
   protected readonly copy = RELEASE_COPY;
+  protected readonly hasContext = hasContext;
   protected readonly releaseId = computed(() => this.params().get('releaseId'));
   /** The component filter lives in the address, so returning from a run keeps the same rows. */
   protected readonly filter = computed(() => this.query().get('component') ?? '');

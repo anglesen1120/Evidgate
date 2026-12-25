@@ -33,6 +33,17 @@ class PageHarness extends ComponentHarness {
   readonly worker = this.locatorForOptional('[data-row-id="api"]');
   readonly decisionPanel = this.locatorForOptional('[data-decision-forbidden]');
   readonly releasePanel = this.locatorForOptional('[data-release-forbidden]');
+  readonly contextButton = this.locatorForOptional('[appPageHeaderActions]');
+  readonly missingMarks = this.locatorForAll(
+    '[data-notice="missing"]',
+    '[data-notice="contradicted"]',
+  );
+  private readonly links = this.locatorForAll('a[href*="/runs/"]');
+  private readonly buttons = this.locatorForAll('[data-row-id] button[aria-label]');
+  readonly runLinks = async () =>
+    Promise.all((await this.links()).map((link) => link.getAttribute('href')));
+  readonly rowButtonNames = async () =>
+    Promise.all((await this.buttons()).map((button) => button.getAttribute('aria-label')));
   notice(name: string) {
     return this.locatorForOptional(`[data-notice="${name}"]`)();
   }
@@ -96,7 +107,9 @@ describe('ReleaseViewPage', () => {
     const page = await open();
     expect(await (await page.aggregate())?.getAttribute('data-aggregate')).toBe('not-passing');
     expect(await page.summaryPasses()).toHaveLength(0);
-    expect(await (await page.notice('contradicted'))?.text()).toContain('a component is missing');
+    expect(await (await page.notice('contradicted'))?.text()).toContain(
+      'the evidence it needs is not all there',
+    );
   });
 
   it('keeps components and names decision:read when the decision read is refused', async () => {
@@ -169,5 +182,64 @@ describe('ReleaseViewPage', () => {
     const page = await open();
     expect(await page.text()).toContain('An empty matrix is not a pass.');
     expect(await page.summaryPasses()).toHaveLength(0);
+  });
+
+  it('reads a manual-only PASS as passing, with no component called evaluated or missing', async () => {
+    decision.mockResolvedValue(
+      releaseDecision({
+        components: [],
+        manual_inputs: [
+          {
+            manual_run_id: 'manual-1',
+            manual_evidence_revision_id: 'rev-1',
+            content_hash: 'h',
+            status: 'counted',
+            reasons: [],
+          },
+        ],
+      }),
+    );
+    const page = await open();
+    expect(await (await page.aggregate())?.getAttribute('data-aggregate')).toBe('PASS');
+    const row = await (await page.worker())?.text();
+    expect(row).toContain('Not part of this decision (manual evidence)');
+    expect(row).not.toMatch(/Missing|Evaluated/);
+    expect(await page.missingMarks()).toHaveLength(0);
+    expect(await page.text()).not.toContain('api —');
+  });
+
+  it('pins only the counted run of a component to the counted evidence revision', async () => {
+    get.mockResolvedValue(
+      releaseDetail({
+        bound_runs: [
+          { run_id: 'run-web-0', component_key: 'web', bound_at: '2026-12-01T00:00:01Z' },
+          { run_id: 'run-web-1', component_key: 'web', bound_at: '2026-12-01T00:00:02Z' },
+        ],
+      }),
+    );
+    decision.mockResolvedValue(
+      releaseDecision({
+        decision: 'FAIL',
+        components: [
+          evaluated('web', { decision: 'FAIL', reasons: ['component_failed'] }),
+          missing('api'),
+        ],
+      }),
+    );
+    const hrefs = await (await open()).runLinks();
+    expect(hrefs.filter((href) => href?.includes('run-web-0'))).toEqual(['/runs/run-web-0']);
+    // The matrix row and the evidence context both open the counted revision.
+    expect(hrefs.filter((href) => href?.includes('run-web-1'))).toEqual([
+      '/runs/run-web-1?evidence_revision=2',
+      '/runs/run-web-1?evidence_revision=2',
+    ]);
+  });
+
+  it('offers the evidence context only when it holds something, and names each row control', async () => {
+    const page = await open();
+    expect(await page.contextButton()).toBeNull();
+    expect((await page.rowButtonNames()).join()).toMatch(
+      /Build digest of web[\s\S]*Build digest of api/,
+    );
   });
 });

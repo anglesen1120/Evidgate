@@ -16,7 +16,7 @@ import {
  */
 const returnKeys: string[] = [];
 
-/** Test seam: forget every remembered key between cases. */
+/** For a list that shows other rows now: no earlier link may take focus again. */
 export function clearReleaseReturnFocus(): void {
   returnKeys.length = 0;
 }
@@ -26,7 +26,7 @@ export function clearReleaseReturnFocus(): void {
  * The focus lands after the shell's own focus-to-<main> handoff: the shell focuses `<main>` in an
  * `afterNextRender` hook, so this defers one macrotask past the render flush.
  */
-@Directive({ selector: '[appReleaseReturnFocus]', host: { '(click)': 'remember()' } })
+@Directive({ selector: '[appReleaseReturnFocus]', host: { '(click)': 'remember($event)' } })
 export class ReleaseReturnFocusDirective {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -52,8 +52,11 @@ export class ReleaseReturnFocusDirective {
     this.destroyRef.onDestroy(() => clearTimeout(this.pending));
   }
 
-  /** A click is also what Enter and Space produce on a link, so one handler covers pointer and key. */
-  remember(): void {
+  /** Enter on a link is a plain click too; a modified one opens elsewhere and this screen stays. */
+  remember(event: MouseEvent): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
     const key = this.returnKey();
     const earlier = returnKeys.indexOf(key);
     if (earlier !== -1) returnKeys.splice(earlier, 1);

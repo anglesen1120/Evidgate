@@ -151,4 +151,15 @@ describe('ReleaseReturnFocusDirective', () => {
     if (restored === null) throw new Error('second link is not rendered');
     expect(document.activeElement).toBe(restored);
   });
+
+  it.each(['ctrlKey', 'metaKey', 'shiftKey', 'altKey'] as const)(
+    'remembers nothing for a click with %s, which opens the link elsewhere',
+    async (modifier) => {
+      first().dispatchEvent(new MouseEvent('click', { [modifier]: true, cancelable: true }));
+      await hideFirst();
+      host.showFirst.set(true);
+      await settle(fixture);
+      expect(document.activeElement).not.toBe(first());
+    },
+  );
 });

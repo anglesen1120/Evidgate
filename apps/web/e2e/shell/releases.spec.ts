@@ -10,6 +10,7 @@ import {
   withVariants,
   type ShellLocale,
 } from './support';
+import { doubleTextSize } from './text-size.support';
 
 /** The default G1 session grants no run code; this grant set holds `run:read`. */
 const RUN_READ_GRANT = '?fixture.variant.listPermissions=settings-policy-readonly';
@@ -147,9 +148,44 @@ test.describe('release view states', () => {
     const view = await openRelease(page, 's805-missing-pass');
     await expect(assessment(page)).toHaveAttribute('data-aggregate', 'not-passing');
     await expect(view.locator('[data-notice="contradicted"]')).toContainText(
-      'a component is missing',
+      'the evidence it needs is not all there',
     );
   });
+
+  test('a manual-only PASS passes without calling any component missing', async ({ page }) => {
+    const view = await openRelease(page, 's805-manual');
+    await expect(assessment(page)).toHaveAttribute('data-aggregate', 'PASS');
+    await expect(view.locator('[data-row-id="api"] [data-component-status]')).toHaveText(
+      'Not part of this decision (manual evidence)',
+    );
+    await expect(view.locator('[data-notice="missing"], [data-notice="contradicted"]')).toHaveCount(
+      0,
+    );
+    await expect(view.locator('[data-manual-evidence]')).toContainText('Counted');
+  });
+
+  test('offers no evidence context when it would be empty', async ({ page }) => {
+    const view = await openRelease(page, 's805-pending');
+    await expect(view.locator('[appPageHeaderActions]')).toHaveCount(0);
+  });
+
+  test('keeps focus on the filter after clearing it', async ({ page }) => {
+    const view = await openRelease(page, 's805-pass');
+    const filter = view.locator('#release-component-filter');
+    await filter.fill('nothing-like-this');
+    await view.getByRole('button', { name: 'Clear filter' }).press('Enter');
+    await expect(filter).toBeFocused();
+    await expect(view.locator('[data-row-id]')).toHaveCount(2);
+  });
+
+  // The releases the run corpus links to: run detail opens them.
+  for (const id of ['091', '092']) {
+    test(`release …${id} linked from run detail opens`, async ({ page }) => {
+      const view = await openRelease(page, `018f0000-0000-7000-8000-000000000${id}`);
+      await expect(assessment(page)).toHaveAttribute('data-aggregate', 'pending');
+      await expect(view).not.toContainText('fixture_not_found');
+    });
+  }
 
   for (const [id, notice] of [
     ['s805-stale', 'mismatch'],
@@ -232,9 +268,7 @@ test.describe('100 long-named components', () => {
         const matrix = page.locator('app-release-binding-matrix');
         await expect(matrix.locator('[data-row-id^="component-100-"]').first()).toBeAttached();
         expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
-        await page.evaluate(() => {
-          document.documentElement.style.fontSize = '200%';
-        });
+        await doubleTextSize(page);
         await expect.poll(() => pageOverflow(page)).toBeLessThanOrEqual(0);
         const box = await matrix.boundingBox();
         expect(box === null ? Number.POSITIVE_INFINITY : box.x + box.width).toBeLessThanOrEqual(
@@ -251,6 +285,7 @@ test.describe('accessibility', () => {
     ['partial release', 's805-partial', []],
     ['hidden decision', 's805-pass', [variant('getReleaseDecision', 'forbidden')]],
     ['label-only release', 's805-label', []],
+    ['manual-only release', 's805-manual', []],
   ] as const;
 
   for (const theme of ['light', 'dark'] as const) {
@@ -278,9 +313,13 @@ test.describe('keyboard only', () => {
       await page.keyboard.press('Enter');
 
       const runLink = page.locator('[data-row-id="web"] [data-bound-run] a');
+      await expect(runLink).toHaveAttribute('href', /\?evidence_revision=3$/);
       await tabTo(page, runLink);
       await page.keyboard.press('Enter');
-      await expect(page.locator('app-run-detail-page')).toBeVisible();
+      const run = page.locator('app-run-detail-page');
+      await expect(run).toBeVisible();
+      await expect(page).toHaveURL(/evidence_revision=3/);
+      await expect(run).not.toContainText(/fixture_not_found|Request id/);
 
       await page.goBack();
       await expect(runLink).toBeFocused();
@@ -292,6 +331,26 @@ test.describe('keyboard only', () => {
       await tabTo(page, back);
       await page.keyboard.press('Enter');
       await expect(releaseLink).toBeFocused();
+    });
+
+    test(`${locale}: Back from a release on page 2 returns to page 2 and its row`, async ({
+      page,
+    }) => {
+      await page.goto(address(locale, '', variant('listReleases', 'two-pages')));
+      const next = page.locator('button[data-page="next"]');
+      await tabTo(page, next);
+      await page.keyboard.press('Enter');
+      const releaseLink = page.locator('[data-row-id="s805-pending"] a');
+      await tabTo(page, releaseLink);
+      await page.keyboard.press('Enter');
+      await expect(page.locator('app-release-view-page')).toHaveAttribute(
+        'data-release-status',
+        'ready',
+      );
+
+      await page.goBack();
+      await expect(releaseLink).toBeFocused();
+      await expect(page.locator('[data-row-id="s805-pass"]')).toHaveCount(0);
     });
   }
 });

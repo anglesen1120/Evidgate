@@ -23,6 +23,7 @@ import {
   componentStatus,
   needsContext,
   reasonText,
+  runQuery,
   shortId,
   type DecisionAvailability,
 } from './release-view-facts';
@@ -60,6 +61,7 @@ export class ReleaseEvidenceContextComponent {
   protected readonly copy = RELEASE_COPY;
   protected readonly escape = escapeFormatChars;
   protected readonly shortId = shortId;
+  protected readonly runQuery = runQuery;
   protected readonly status = componentStatus;
   protected readonly reasons = componentReasons;
   protected readonly reasonText = reasonText;

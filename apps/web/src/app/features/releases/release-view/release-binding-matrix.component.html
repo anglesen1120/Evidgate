@@ -36,7 +36,7 @@
         [title]="copy.noMatchTitle"
         [description]="copy.noMatchText"
         [actionLabel]="copy.clearFilter"
-        (action)="filterChanged.emit('')"
+        (action)="filterChanged.emit(''); filterInput.focus()"
       />
     </div>
   }
@@ -78,7 +78,7 @@
   @if (row.digest) {
     <app-copyable-identifier
       [value]="row.digest"
-      [label]="copy.digest"
+      [label]="copy.digestOf(escape(row.componentKey))"
       [compact]="true"
       [iconOnlyCopy]="true"
     />
@@ -104,6 +104,7 @@
             [variant]="'link'"
             class="h-auto justify-start gap-1 p-0 whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
             [routerLink]="['../../runs', run.runId]"
+            [queryParams]="runQuery(row, run.runId)"
             [appReleaseReturnFocus]="returnKey(row, run.runId)"
           >
             {{ copy.run }} <bdi class="font-mono">…{{ shortId(run.runId) }}</bdi>
@@ -131,7 +132,9 @@
 </ng-template>
 
 <ng-template #statusCell let-row>
-  @if (status(row); as word) {
+  @if (row.evaluation?.status === 'manual') {
+    <span class="text-muted-foreground" data-component-status>{{ copy.manualOnly }}</span>
+  } @else if (status(row); as word) {
     <app-status-pill [tone]="word.tone" [label]="word.label" data-component-status />
   } @else {
     <ng-container *ngTemplateOutlet="unread" />

@@ -15,16 +15,18 @@
     <app-shell-icon name="shield-check" />
   </span>
   <app-page-header class="min-w-0 grow" [title]="copy.title" [description]="name()">
-    @if (store.view()) {
-      <button
-        appPageHeaderActions
-        hlmBtn
-        type="button"
-        class="pointer-coarse:min-h-(--eg-control-touch)"
-        (click)="openContext()"
-      >
-        {{ copy.openContext }}
-      </button>
+    @if (store.view(); as view) {
+      @if (hasContext(view)) {
+        <button
+          appPageHeaderActions
+          hlmBtn
+          type="button"
+          class="pointer-coarse:min-h-(--eg-control-touch)"
+          (click)="openContext()"
+        >
+          {{ copy.openContext }}
+        </button>
+      }
     }
   </app-page-header>
 </header>
@@ -94,14 +96,16 @@
             [description]="copy.decisionForbidden"
           />
         }
-        <app-request-state
-          data-decision-region
-          [status]="decisionRequest()"
-          [loadingLabel]="copy.loadingDecision"
-          [error]="store.decisionError()"
-          [retryEligible]="decisionRetryReady()"
-          (retry)="store.retryDecision()"
-        />
+        @if (decisionRequest() !== 'ready') {
+          <app-request-state
+            data-decision-region
+            [status]="decisionRequest()"
+            [loadingLabel]="copy.loadingDecision"
+            [error]="store.decisionError()"
+            [retryEligible]="decisionRetryReady()"
+            (retry)="store.retryDecision()"
+          />
+        }
         <app-release-summary [view]="view" [availability]="availability()" />
 
         @if (view.components.length === 0) {

@@ -4,11 +4,13 @@ Design: `docs/design/web-ui-v3/21-release-view.html`; states and invariants: `do
 The contract of `GetRelease`, `GetReleaseDecision` and `ListReleases` sets the limit of what can be shown.
 
 Screenshots are local and not committed, under `/Volumes/Project/evidgate-wt/s805-shots/`: `proto-{1440,390}-<state>.png`
-(mockup), `app-{list,view}-{1440,390}-{en,vi}-{light,dark}.png`, `state-<state>.png` (every state, 1440 en light) and
-`long100-*.png` (100 long-named components). The app is the fixtures build on `dev/releases/...`.
+(mockup), `app-{list,view}-{1440,390}-{en,vi}-{light,dark}.png`, `state-<state>.png` (every state, 1440 en light,
+`*-390-text200` at 390 with text doubled) and `long100-*.png` (100 long-named components, release `s805-100-pass`). The
+app is the fixtures build on `dev/releases/...`: `app-view-*` show the release `s805-partial`, `app-list-*` the
+`listReleases=ok` variant.
 
-Classes: **match**; **other feature**; **deviation** (decision id below); **tracked** (proposed carried row, not yet in
-`docs/status-carried.md`); **added** (live only). No row is left "fixable now". Copy and data differences are not
+Classes: **match**; **other feature**; **deviation** (decision id below); **tracked** (carried row below); **added**
+(live only). No row is left "fixable now". Copy and data differences are not
 listed. The code graph was not available for this worktree, so references come from file reads and grep.
 
 ## Release view, 1440 and 390
@@ -22,7 +24,7 @@ The same rows hold at both widths unless the row says otherwise.
 | Sidebar "Release gates", current | Not listed: the releases entry is phase G2 and only reads as open on the dev address | tracked | row A |
 | Page title "Release view" | H1 "Release view" with the screen icon | match | `release-view.page.html` |
 | Subtitle "name · release id · decision id" | Subtitle is the release name; release id is in the facts, decision id in "Pinned policy" | deviation | D-S805-1 |
-| Primary "Open evidence context" | Same; moves focus to the context card | match | `release-view.page.ts` |
+| Primary "Open evidence context" | Same; moves focus to the context card; absent when the card would hold nothing (pending, empty) | match | `release-view.page.html` |
 | KPI "Release assessment" with the stored verdict | Card with the stored decision chip; "Not passing", "Not evaluated", "No access" or "Unavailable" where no pass may be drawn | match | `release-aggregate.component.ts` |
 | KPI assessment caption "release id · decision id" | Absent: both ids are elsewhere on the page | deviation | D-S805-1 |
 | KPI "Bound runs n / m" and its caption | Same; an empty release says "No components" | match | `release-summary.component.ts` |
@@ -52,6 +54,7 @@ The same rows hold at both widths unless the row says otherwise.
 | (none) | "All releases" link; facts: state, version, created, created by, release id | added | contract fields |
 | (none) | Notices: stored result not shown as a pass, not evaluated, missing component, stale digest, mixed policy revisions, label only | added | `release-summary.component.html` |
 | (none) | Manual evidence list inside "Evidence context" when the decision carries it | added | contract `manual_inputs` |
+| (none) | Manual-only decision (no component in the aggregate): rows read "Not part of this decision (manual evidence)"; a PASS needs a counted manual input (`state-manual`) | added | `release-model.ts` |
 
 ## Mockup states
 
@@ -68,15 +71,15 @@ The same rows hold at both widths unless the row says otherwise.
 | missing | `state-partial`, `state-missing-*`; a missing component never draws a pass chip | match | |
 | stale digest | `state-stale` | match | |
 | pending | `state-pending` | match | |
-| partial | `state-partial` | match | |
-| long | `long100-*` | match | |
-| failure | `state-fail` | match | |
+| partial (one component's read failed, request id, Retry) | There is no per-component read; a failed decision read keeps every component and shows request id and Retry (`state-decision-503`, `state-decision-429`) | deviation | D-S805-10 |
+| long (digests expanded, "Full digest not supplied") | The full digest is served: "Show full" and copy on each row; no such notice | deviation | D-S805-11 |
+| failure (separate run-evaluation card) | Run evaluation belongs to the run screens (mockup 06) | other feature | mockup 06 |
 | 412 conflict | Absent: the screen only reads | deviation | D-S805-8 |
 | early ("Available in G4") | Absent: the screen is gated by the navigation phase | deviation | D-S805-8 |
 | newer, canceled, expired | Absent: no newer-revision, run-canceled or expiry fact is served on a release | tracked | row B |
 | restricted | Covered by the decision 403 state | deviation | D-S805-9 |
 | waived | Absent: waivers are a later feature | other feature | release waivers |
-| (none) | label only, mixed policy, several bound runs (`state-label-only`, `state-mixed`, `state-multirun`) | added | |
+| (none) | stored FAIL, label only, mixed policy, several bound runs, manual only (`state-fail`, `state-label-only`, `state-mixed`, `state-multirun`, `state-manual`); 100 long-named components (`long100-*`) | added | |
 
 ## Release list (no mockup)
 
@@ -97,8 +100,12 @@ Mockup 21 has no list page; the whole screen is **added**, on the run-list patte
 | D-S805-7 | Prototype illustration and chrome are not product UI. |
 | D-S805-8 | The screen has no write (no 412) and no "early" placeholder. |
 | D-S805-9 | A restricted reader sees the 403 states; there is no partially redacted release. |
+| D-S805-10 | The release and its decision are each read whole, so a partial failure is the decision read failing. |
+| D-S805-11 | Digests are served in full, so there is nothing to announce as not supplied. |
 
-## Proposed carried rows
+## Carried rows
+
+Registered in `docs/status-carried.md` by these titles.
 
 | Row | Title | Elements |
 |---|---|---|
@@ -108,7 +115,8 @@ Mockup 21 has no list page; the whole screen is **added**, on the run-list patte
 
 ## Checks
 
-- `e2e/shell/releases.spec.ts`: every state, 100 components at 1440/900/768/390 in en and vi with text at 200 %
-  (no page scroll), axe light and dark, keyboard list → release → bound run → back with focus kept.
+- `e2e/shell/releases.spec.ts`: every state, 100 components at 1440/900/768/390 in en and vi with every computed font
+  size and line height doubled (no page scroll), axe light and dark, keyboard list → release → bound run → back with
+  focus kept, and Back from a release to page 2 of the list.
 - At 768 and 390 the table renders as stacked records; where it keeps columns and they do not fit (200 % text at
   1440 and 900) it scrolls inside its own container.

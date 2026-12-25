@@ -65,9 +65,9 @@
       [count]="store.rows().length"
       [hasNext]="store.hasNext()"
       [busy]="store.busy()"
-      (previous)="store.previous()"
-      (next)="store.next()"
-      (pageSizeChange)="store.setPageSize($event)"
+      (previous)="leavePlace(); store.previous()"
+      (next)="leavePlace(); store.next()"
+      (pageSizeChange)="leavePlace(); store.setPageSize($event)"
     />
   }
 }
@@ -79,6 +79,7 @@
     class="h-auto max-w-full justify-start p-0 text-start font-semibold whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
     [routerLink]="[row.releaseId]"
     [appReleaseReturnFocus]="'release:' + row.releaseId"
+    (click)="keepPlace()"
   >
     <bdi>{{ escape(row.name) }}</bdi>
   </a>

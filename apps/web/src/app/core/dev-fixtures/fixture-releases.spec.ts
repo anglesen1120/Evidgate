@@ -36,6 +36,7 @@ const OWN_IDS = [
   's805-pass',
   's805-fail',
   's805-inconclusive',
+  's805-manual',
   's805-pending',
   's805-none',
   's805-partial',

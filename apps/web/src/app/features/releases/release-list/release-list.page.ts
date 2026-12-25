@@ -24,9 +24,13 @@ import { EmptyPatternComponent, InlineFeedbackComponent } from '../../../shared/
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
-import { ReleaseListStore } from '../data/release-list.store';
+import { listPlaceOf } from '../data/release-list-place';
+import { RELEASE_LIST_PAGE_SIZES, ReleaseListStore } from '../data/release-list.store';
 import type { ReleaseRow } from '../data/release-model';
-import { ReleaseReturnFocusDirective } from '../data/release-return-focus.directive';
+import {
+  clearReleaseReturnFocus,
+  ReleaseReturnFocusDirective,
+} from '../data/release-return-focus.directive';
 import {
   ReleaseAggregateComponent,
   ReleaseCompletenessComponent,
@@ -158,6 +162,30 @@ export class ReleaseListPage {
         distinctUntilChanged(),
         takeUntilDestroyed(),
       )
-      .subscribe((projectId) => void this.store.init(projectId));
+      .subscribe(
+        (projectId) =>
+          void this.store.init(
+            projectId,
+            listPlaceOf(history.state, projectId, RELEASE_LIST_PAGE_SIZES),
+          ),
+      );
+  }
+
+  /** Written on the entry a row link leaves, so Back from the release reads the same page. */
+  protected keepPlace(): void {
+    const { projectId, page, pageSize, cursors } = this.store;
+    const releaseList = {
+      projectId: projectId(),
+      page: page(),
+      pageSize: pageSize(),
+      cursors: cursors(),
+    };
+    history.replaceState({ ...history.state, releaseList }, '');
+  }
+
+  /** Another page replaces these rows: neither the kept place nor a row's focus still applies. */
+  protected leavePlace(): void {
+    clearReleaseReturnFocus();
+    history.replaceState({ ...history.state, releaseList: null }, '');
   }
 }

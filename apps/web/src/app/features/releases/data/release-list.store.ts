@@ -3,6 +3,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 
 import { ReleasesDataService } from '../../../core/data/releases-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
+import type { ListPlace } from './release-list-place';
 import { rowOfSummary, type ReleaseRow } from './release-model';
 
 /** Default page size of the release list; the server also defaults to 50, so every read names it. */
@@ -101,11 +102,18 @@ export const ReleaseListStore = signalStore(
     }
 
     return {
-      /** Start (or restart) the list of `projectId` at page 1; a previous project's answer is dropped. */
-      async init(projectId: string): Promise<void> {
+      /** Start (or restart) the list of `projectId`; a previous project's answer is dropped. */
+      async init(projectId: string, resume: ListPlace | null = null): Promise<void> {
         newestRead += 1;
-        patchState(store, { ...INITIAL_STATE, projectId, status: 'loading' });
-        await read(1, null);
+        const place = resume ?? INITIAL_STATE;
+        patchState(store, {
+          ...INITIAL_STATE,
+          projectId,
+          status: 'loading',
+          pageSize: place.pageSize,
+          cursors: place.cursors,
+        });
+        await read(place.page, place.cursors[place.page - 1] ?? null);
       },
       /** Change the page size and restart at page 1; the previous cursor history is dropped. */
       async setPageSize(size: number): Promise<void> {
@@ -134,11 +142,7 @@ export const ReleaseListStore = signalStore(
       },
       /** Retry whichever read last failed: the first load, or the page the user asked for. */
       async retry(): Promise<void> {
-        if (store.status() === 'error') {
-          await read(1, null);
-        } else if (failed !== null) {
-          await read(failed.page, failed.cursor);
-        }
+        if (failed !== null) await read(failed.page, failed.cursor);
       },
     };
   }),

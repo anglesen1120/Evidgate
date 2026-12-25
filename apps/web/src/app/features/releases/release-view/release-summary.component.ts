@@ -51,7 +51,8 @@ export class ReleaseSummaryComponent {
         .length,
   );
   protected readonly labelOnly = computed(
-    () => this.view().components.filter((c) => c.labelOnly).length,
+    () =>
+      this.view().components.filter((c) => c.labelOnly && c.evaluation?.status !== 'manual').length,
   );
   private readonly served = computed(() => this.view().decision?.reasons ?? []);
   protected readonly mismatch = computed(() => this.served().includes('component_digest_mismatch'));
