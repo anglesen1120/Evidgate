@@ -107,12 +107,12 @@ public sealed partial class ReleaseListApiTests : IClassFixture<TenancyHostPool>
         await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
         var mine = await InsertReleaseAsync(world, "mine", At("2026-02-01T10:00:00Z"));
         var sibling = await CreateProjectAsync(world.Client, world.User, world.Org, "other");
-        var siblings = await InsertReleaseAsync(world, "siblings", At("2026-02-01T11:00:00Z"), project: sibling);
+        var siblings = await InsertReleaseAsync(world, "siblings", At("2026-02-01T11:00:00Z"), components: 0, project: sibling);
 
         var otherUser = Guid.CreateVersion7();
         var otherOrg = await CreateOrgAsync(world.Client, otherUser, Unique.Slug("rival"));
         var foreignProject = await CreateProjectAsync(world.Client, otherUser, otherOrg, "foreign");
-        var foreign = await InsertReleaseAsync(world, "foreign", At("2026-02-01T12:00:00Z"), project: foreignProject);
+        var foreign = await InsertReleaseAsync(world, "foreign", At("2026-02-01T12:00:00Z"), components: 0, project: foreignProject, org: otherOrg);
 
         var mineAnswer = await ListAsync(world, "limit=50");
         mineAnswer.Status.ShouldBe(HttpStatusCode.OK, mineAnswer.ErrorMessage);
@@ -129,12 +129,12 @@ public sealed partial class ReleaseListApiTests : IClassFixture<TenancyHostPool>
     {
         await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
         var sibling = await CreateProjectAsync(world.Client, world.User, world.Org, "other");
-        await InsertReleaseAsync(world, "deleted-holder", At("2026-02-01T10:00:00Z"), project: sibling);
+        await InsertReleaseAsync(world, "deleted-holder", At("2026-02-01T10:00:00Z"), components: 0, project: sibling);
         await _fixture.ExecuteAsync(world.Database, $"update public.project set status = 'deleted' where id = '{sibling:D}'");
         var otherUser = Guid.CreateVersion7();
         var otherOrg = await CreateOrgAsync(world.Client, otherUser, Unique.Slug("rival"));
         var foreignProject = await CreateProjectAsync(world.Client, otherUser, otherOrg, "foreign");
-        await InsertReleaseAsync(world, "foreign-holder", At("2026-02-01T10:00:00Z"), project: foreignProject);
+        await InsertReleaseAsync(world, "foreign-holder", At("2026-02-01T10:00:00Z"), components: 0, project: foreignProject, org: otherOrg);
 
         var unknown = await ListAsync(world, project: Guid.CreateVersion7());
         var deleted = await ListAsync(world, project: sibling);
@@ -214,7 +214,8 @@ public sealed partial class ReleaseListApiTests : IClassFixture<TenancyHostPool>
         DateTimeOffset createdAt,
         int components = 1,
         Guid? project = null,
-        bool activate = true)
+        bool activate = true,
+        Guid? org = null)
     {
         var id = Guid.CreateVersion7();
         var stamp = createdAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture);
@@ -230,7 +231,7 @@ public sealed partial class ReleaseListApiTests : IClassFixture<TenancyHostPool>
             world.Database,
             $"""
             insert into public.release (id, org_id, project_id, name, state, created_by, created_at)
-            values ('{id:D}', '{world.Org:D}', '{project ?? world.Project:D}', '{name}', 'draft', 'seed', '{stamp}');
+            values ('{id:D}', '{org ?? world.Org:D}', '{project ?? world.Project:D}', '{name}', 'draft', 'seed', '{stamp}');
             {componentSql}
             {activateSql}
             """);
