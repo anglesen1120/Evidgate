@@ -162,11 +162,13 @@ internal sealed class PermissionEvaluator(ITenantDb db, ISupportReadAccessor? su
     };
 
     /// <summary>
-    /// What an agent token carries. The <c>agent</c> role also holds <c>event:write</c> and <c>artifact:write</c>,
-    /// but a token without a claimed job may not write either, so the token never carries them.
+    /// What an agent token carries: the <c>agent</c> role. A permission alone opens nothing: a route takes an agent
+    /// token only when it says so, and each write route then requires a job this identity leased.
     /// </summary>
     internal static readonly IReadOnlySet<string> AgentTokenPermissions = new HashSet<string>(StringComparer.Ordinal)
     {
+        Permissions.Artifact.Write,
+        Permissions.Event.Write,
         Permissions.Job.Claim,
         Permissions.Job.Execute,
     };

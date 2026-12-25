@@ -1,5 +1,7 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
@@ -115,11 +117,13 @@ internal sealed class CompleteArtifactUploadValidator : AbstractValidator<Comple
 /// </summary>
 /// <param name="writer">The shared completion commit.</param>
 /// <param name="audit">The trail the completed command is recorded on.</param>
+/// <param name="principals">The resolved caller, so an agent's job and lease are gated inside the writer transaction too.</param>
 [AuditedAction("artifact.complete")]
 [Permission(Permissions.Artifact.Write)]
 internal sealed class CompleteArtifactUploadHandler(
     ArtifactCompletionWriter writer,
-    IAuditTrail audit)
+    IAuditTrail audit,
+    IRequestPrincipalAccessor principals)
     : ICommandHandler<CompleteArtifactUpload, Result<CompleteResponse>>
 {
     /// <inheritdoc />
@@ -130,7 +134,12 @@ internal sealed class CompleteArtifactUploadHandler(
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Evidence, nameof(CompleteArtifactUpload));
 
         var commit = await writer.WriteAsync(
-            new ArtifactCompletionWrite(command.ArtifactId, command.Verdict, ArtifactCompletionRow.RunBound, command.CredentialId),
+            new ArtifactCompletionWrite(
+                command.ArtifactId,
+                command.Verdict,
+                ArtifactCompletionRow.RunBound,
+                command.CredentialId,
+                AgentIdentityId: AgentCaller.IdentityId(principals.Current)),
             cancellationToken).ConfigureAwait(false);
 
         if (commit.Result.IsSuccess)

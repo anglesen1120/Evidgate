@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -6,6 +7,7 @@ using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
@@ -71,6 +73,7 @@ internal sealed partial class FinalizeShardCommandHandler(
     IRequestPrincipalAccessor principals,
     IRunStateTransition runStates,
     IProducerRegistry producers,
+    IAgentJobAccess jobs,
     IOutboxWriter outbox,
     IAuditTrail audit,
     ILogger<FinalizeShardCommandHandler> logger) : ICommandHandler<FinalizeShardCommand, Result>
@@ -107,55 +110,136 @@ internal sealed partial class FinalizeShardCommandHandler(
 
         var request = parsed.Value;
         var orgId = scopes.Require().OrgId;
+        var identityId = AgentCaller.IdentityId(principal);
 
-        // (1) The run. An unlocked, RLS-scoped read first, the events handler's own pattern (IngestEventBatch):
-        // it answers existence (404) and the credential's project scope (403) and the project's lifecycle state
-        // (409/403) without taking a row lock, so a refused finalize costs event ingest nothing.
+        // An agent closes only a slot of a job of this run whose lease it holds or held; an unknown, foreign or
+        // never-held job is the one 404 before the run is read, so the answer says nothing about the run.
+        var held = await ResolveJobAsync(command.RunId, request.ProducerId, identityId, cancellationToken).ConfigureAwait(false);
+        if (!held.IsSuccess)
+        {
+            return Result.Failure(held.Error!);
+        }
+
+        // (1) The run: unlocked read, then the state-dependent lock (the events handler's pattern). An agent's
+        // project scope is its job's project, never the caller's (an agent token names none).
+        var locked = await LockRunAsync(orgId, command.RunId, principal, held.Value?.ProjectId, cancellationToken).ConfigureAwait(false);
+        if (!locked.IsSuccess)
+        {
+            return Result.Failure(locked.Error!);
+        }
+
+        // A stale lease closes nothing: the job row's share lock is taken after the run row's, then its lease is
+        // read again (IAgentJobAccess.LockAsync), so no claim can supersede the live epoch before this commits.
+        var lease = await LockLeaseAsync(identityId, command.RunId, held.Value, cancellationToken).ConfigureAwait(false);
+        if (!lease.IsSuccess)
+        {
+            return Result.Failure(lease.Error!);
+        }
+
+        return await CloseAndAdvanceAsync(
+                command, request, locked.Value, lease.Value?.ProducerOwnerId ?? principal.CredentialId, activity, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The job of the run's shard this identity holds or held, or null for a non-agent caller. A null agent job is
+    /// the one 404; the lookup runs before any run read.
+    /// </summary>
+    private async ValueTask<Result<AgentJob?>> ResolveJobAsync(
+        Guid runId, string producerId, Guid? identityId, CancellationToken cancellationToken)
+    {
+        if (identityId is not { } agent)
+        {
+            return Result.Success<AgentJob?>(null);
+        }
+
+        var job = await jobs.FindByShardAsync(agent, runId, producerId, cancellationToken).ConfigureAwait(false);
+        return job is null
+            ? Result.Failure<AgentJob?>(AgentJobErrors.NotFound)
+            : Result.Success<AgentJob?>(job);
+    }
+
+    /// <summary>
+    /// Reads the run unlocked, then locks it as its state allows; both reads answer the 404, the project scope and
+    /// the project's lifecycle state. An agent's scope is <paramref name="jobProjectId"/>.
+    /// </summary>
+    private async ValueTask<Result<FinalizeRunRow>> LockRunAsync(
+        Guid orgId, Guid runId, IRequestPrincipal principal, Guid? jobProjectId, CancellationToken cancellationToken)
+    {
         var observed = await db.QuerySingleOrDefaultAsync<FinalizeRunRow>(
             OrchestratorSql.ReadRunForFinalize,
-            new { org_id = orgId, run_id = command.RunId },
+            new { org_id = orgId, run_id = runId },
             cancellationToken).ConfigureAwait(false);
 
         if (observed is null)
         {
-            return Result.Failure(NoSuchRun);
+            return Result.Failure<FinalizeRunRow>(NoSuchRun);
         }
 
-        if (ProjectRefusal(observed, principal) is { } refused)
+        if (ProjectRefusal(observed, principal, jobProjectId) is { } refused)
         {
-            return Result.Failure(refused);
+            return Result.Failure<FinalizeRunRow>(refused);
         }
 
-        // The lock is taken only for what this handler may do with it (lock order: run before slot, and no shared
-        // lock is ever upgraded). A run that is queued or running can still transition, so it is taken
-        // FOR NO KEY UPDATE; collecting, complete, incomplete and canceled never return to queued or running, so
-        // they are taken FOR SHARE, which does not conflict with an event batch's own FOR SHARE or with another
-        // shard's finalize (OrchestratorSql.LockRunForFinalize / ShareLockRunForFinalize). RLS makes another
-        // tenant's run invisible either way.
+        // A run that is queued or running can still transition, so it is taken FOR NO KEY UPDATE; collecting,
+        // complete, incomplete and canceled never return to queued or running, so they are taken FOR SHARE, which
+        // does not conflict with an event batch's FOR SHARE or with another shard's finalize.
         var run = await db.QuerySingleOrDefaultAsync<FinalizeRunRow>(
             MayTransition(observed.RunState)
                 ? OrchestratorSql.LockRunForFinalize
                 : OrchestratorSql.ShareLockRunForFinalize,
-            new { org_id = orgId, run_id = command.RunId },
+            new { org_id = orgId, run_id = runId },
             cancellationToken).ConfigureAwait(false);
 
         if (run is null)
         {
-            return Result.Failure(NoSuchRun);
+            return Result.Failure<FinalizeRunRow>(NoSuchRun);
         }
 
-        // The locked row is authoritative: the state only moves forward, so it is still one this handler may
-        // serve, and the two gates are re-decided against what is locked rather than what was observed.
-        if (ProjectRefusal(run, principal) is { } lockedRefusal)
+        return ProjectRefusal(run, principal, jobProjectId) is { } lockedRefusal
+            ? Result.Failure<FinalizeRunRow>(lockedRefusal)
+            : Result.Success(run);
+    }
+
+    /// <summary>
+    /// The agent's job after its share lock (non-agents pass null): the job row then its lease again, and a lease
+    /// that is no longer live is the 409 that closes nothing.
+    /// </summary>
+    private async ValueTask<Result<AgentJob?>> LockLeaseAsync(
+        Guid? identityId, Guid runId, AgentJob? held, CancellationToken cancellationToken)
+    {
+        if (identityId is not { } agent)
         {
-            return Result.Failure(lockedRefusal);
+            return Result.Success<AgentJob?>(null);
         }
 
-        // (2) the shard's identity (T9): the slot binds to this credential on a first write, and only that
-        // credential may go on. A failure is the registry's own 403/422 and leaves nothing behind (the transaction
-        // rolls back), so a foreign caller learns neither the shard index nor the manifest hash.
+        var job = await jobs.LockAsync(agent, runId, held!.JobId, cancellationToken).ConfigureAwait(false);
+        if (job is null)
+        {
+            return Result.Failure<AgentJob?>(AgentJobErrors.NotFound);
+        }
+
+        return job.LiveEpoch is null
+            ? Result.Failure<AgentJob?>(AgentJobErrors.StaleLease)
+            : Result.Success<AgentJob?>(job);
+    }
+
+    /// <summary>
+    /// Binds and closes the producer slot for <paramref name="ownerId"/> (the job for an agent, the credential
+    /// otherwise), compares the declaration and then advances the run and enqueues the one reconcile row.
+    /// </summary>
+    private async ValueTask<Result> CloseAndAdvanceAsync(
+        FinalizeShardCommand command,
+        FinalizeShardRequest request,
+        FinalizeRunRow run,
+        string ownerId,
+        Activity? activity,
+        CancellationToken cancellationToken)
+    {
+        // (2) the shard's identity (T9): the slot binds to this owner on a first write, and only that owner may
+        // go on. A failure is the registry's own 403/422 and leaves nothing behind (the transaction rolls back).
         var bound = await producers
-            .BindOrCheckAsync(command.RunId, request.ProducerId, principal.CredentialId, cancellationToken)
+            .BindOrCheckAsync(command.RunId, request.ProducerId, ownerId, cancellationToken)
             .ConfigureAwait(false);
 
         if (!bound.IsSuccess)
@@ -186,7 +270,7 @@ internal sealed partial class FinalizeShardCommandHandler(
             .CloseSlotAsync(
                 command.RunId,
                 request.ProducerId,
-                principal.CredentialId,
+                ownerId,
                 request.LastSequence,
                 request.Count,
                 cancellationToken,
@@ -198,8 +282,22 @@ internal sealed partial class FinalizeShardCommandHandler(
             return CountedFailure(closed.Error!);
         }
 
-        var closure = closed.Value;
+        return await FinishClosureAsync(command.RunId, request, run, closed.Value, activity, cancellationToken)
+            .ConfigureAwait(false);
+    }
 
+    /// <summary>
+    /// Counts a first close's timeout and either replays a stored close (suppressing this call's audit entry) or
+    /// advances the run and enqueues the reconcile row.
+    /// </summary>
+    private async ValueTask<Result> FinishClosureAsync(
+        Guid runId,
+        FinalizeShardRequest request,
+        FinalizeRunRow run,
+        ProducerSlotClosure closure,
+        Activity? activity,
+        CancellationToken cancellationToken)
+    {
         // Counted only when this call wrote the close: a repeat that sends stopped_by changes nothing, so it is not a
         // second timeout. No labels; the run and shard stay out of the metric.
         if (closure.Closed && closure.StoppedBy is not null)
@@ -213,23 +311,35 @@ internal sealed partial class FinalizeShardCommandHandler(
             // second evidence revision, and no audit entry ("an idempotent replay changed nothing").
             if (closure.DeclaredLastSequence != request.LastSequence || closure.DeclaredCount != request.Count)
             {
-                // The stored declaration stays authoritative for 05.3.2-T2 and only the fact of the disagreement is
-                // recorded: a counter and one line naming the run, the shard and the two numbers this caller sent.
                 EvidgateTelemetry.RecordFinalizeDeclarationMismatch();
-                LogDeclarationMismatch(logger, command.RunId, request.ProducerId, request.LastSequence, request.Count);
+                LogDeclarationMismatch(logger, runId, request.ProducerId, request.LastSequence, request.Count);
             }
 
             audit.Suppress();
-
             return Result.Success(StatusCodes.Status202Accepted);
         }
 
+        return await AdvanceRunAsync(runId, run, request.ProducerId, closure, activity, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The transitions a first close causes, then the one reconcile row and this handler's audit description.
+    /// </summary>
+    private async ValueTask<Result> AdvanceRunAsync(
+        Guid runId,
+        FinalizeRunRow run,
+        string producerId,
+        ProducerSlotClosure closure,
+        Activity? activity,
+        CancellationToken cancellationToken)
+    {
         // (6a) Only the call that wrote the close moves the run: a finalize before the events of a queued run steps
         // queued -> running first (Q4), and a run that is collecting, terminal or canceled keeps its state (T12).
         if (string.Equals(run.RunState, RunStates.Queued, StringComparison.Ordinal))
         {
             var started = await runStates
-                .TransitionAsync(new TransitionRunStateCommand(command.RunId, RunStates.Running), cancellationToken)
+                .TransitionAsync(new TransitionRunStateCommand(runId, RunStates.Running), cancellationToken)
                 .ConfigureAwait(false);
 
             if (!started.IsSuccess)
@@ -242,7 +352,7 @@ internal sealed partial class FinalizeShardCommandHandler(
             || string.Equals(run.RunState, RunStates.Running, StringComparison.Ordinal))
         {
             var collecting = await runStates
-                .TransitionAsync(new TransitionRunStateCommand(command.RunId, RunStates.Collecting), cancellationToken)
+                .TransitionAsync(new TransitionRunStateCommand(runId, RunStates.Collecting), cancellationToken)
                 .ConfigureAwait(false);
 
             if (!collecting.IsSuccess)
@@ -251,23 +361,22 @@ internal sealed partial class FinalizeShardCommandHandler(
             }
         }
 
-        // (6b) One reconcile trigger per newly closed slot (Q3), in this same tenant transaction: the row is invisible
-        // to the dispatcher until this commits, and disappears with it if the scope rolls back.
+        // (6b) One reconcile trigger per newly closed slot (Q3), in this same tenant transaction.
         await outbox.EnqueueAsync(
             RunReconcileContract.OutboxTaskType,
             RunReconcileContract.PayloadJson(
-                command.RunId, closure.ProducerId, closure.DeclaredLastSequence, closure.DeclaredCount),
+                runId, closure.ProducerId, closure.DeclaredLastSequence, closure.DeclaredCount),
             RunReconcileContract.AggregateType,
-            command.RunId,
-            RunReconcileContract.IdempotencyKey(command.RunId, closure.ProducerId),
+            runId,
+            RunReconcileContract.IdempotencyKey(runId, closure.ProducerId),
             cancellationToken).ConfigureAwait(false);
 
         // (7) Our own audit description goes AFTER the transitions: they share the unit's single pending slot and
         // their Record consumes it, so a Describe made earlier would be swallowed.
-        audit.Describe(new AuditObject("run", command.RunId.ToString("D"), ProjectId: run.ProjectId));
+        audit.Describe(new AuditObject("run", runId.ToString("D"), ProjectId: run.ProjectId));
 
-        activity?.SetTag("evidgate.run_id", command.RunId.ToString("D"));
-        activity?.SetTag("evidgate.producer_id", request.ProducerId);
+        activity?.SetTag("evidgate.run_id", runId.ToString("D"));
+        activity?.SetTag("evidgate.producer_id", producerId);
 
         return Result.Success(StatusCodes.Status202Accepted);
     }
@@ -294,9 +403,9 @@ internal sealed partial class FinalizeShardCommandHandler(
     /// <c>ci_producer</c> identity (FR-02-7, 00 §9.1), and the project's own lifecycle state mirrors the events
     /// handler's decision (suspended refuses writes, deleted is the conflict). Null when the run may go on.
     /// </summary>
-    private static Error? ProjectRefusal(FinalizeRunRow run, IRequestPrincipal principal)
+    private static Error? ProjectRefusal(FinalizeRunRow run, IRequestPrincipal principal, Guid? jobProjectId)
     {
-        if (principal.ProjectScope is { } tokenProject && tokenProject != run.ProjectId)
+        if ((jobProjectId ?? principal.ProjectScope) is { } tokenProject && tokenProject != run.ProjectId)
         {
             return Error.Denied(
                 ApiErrorCode.ProjectScopeMismatch,

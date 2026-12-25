@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using Evidgate.BuildingBlocks.Observability.Correlation;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.Pipeline.Endpoints;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -54,6 +55,7 @@ public static partial class IngestionEndpoints
         var group = routes.MapGroup("/v1").WithTags("events");
 
         group.MapPost("/runs/{r}/events", IngestEventBatchAsync)
+            .AllowAgent()
             .Accepts<object>("application/json")
             .WithContractBodyLimit(ContractSchemaKeys.EventEnvelope, handlerRefusesFirst: true)
             .Produces<BatchAckResult>(StatusCodes.Status200OK)
@@ -360,14 +362,27 @@ public static partial class IngestionEndpoints
     }
 
     /// <summary>
-    /// The limiter partition of the authenticated caller: the token's project scope and its
-    /// credential id. Only a service principal carries both; any other shape has no budget to
-    /// charge and is left to the pipeline and the handler, which refuse it without a write.
+    /// The limiter partition of the authenticated caller: the token's project scope and its credential id for a
+    /// CI producer, and the agent's one pool and its credential id for an agent token. Both budgets flow through
+    /// the same limiter; any other shape has no budget to charge and is left to the pipeline and the handler.
     /// </summary>
     private static bool TryRatePartition(IRequestPrincipal? principal, out (Guid ProjectId, string TokenId) partition)
     {
-        if (principal is { Kind: PrincipalKind.ServicePrincipal, ProjectScope: { } projectId }
-            && !string.IsNullOrEmpty(principal.CredentialId))
+        if (principal is null || string.IsNullOrEmpty(principal.CredentialId))
+        {
+            partition = default;
+
+            return false;
+        }
+
+        var budget = principal.Kind switch
+        {
+            PrincipalKind.ServicePrincipal => principal.ProjectScope,
+            PrincipalKind.Agent => principal.PoolId,
+            _ => null,
+        };
+
+        if (budget is { } projectId)
         {
             partition = (projectId, principal.CredentialId);
 

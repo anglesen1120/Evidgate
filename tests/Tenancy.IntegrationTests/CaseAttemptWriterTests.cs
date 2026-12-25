@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -197,20 +198,32 @@ public sealed partial class CaseAttemptWriterTests : IClassFixture<TenancyHostPo
     }
 
     [Fact]
-    public async Task WriteAttempt_JobId_IsStoredWithoutFk()
+    public async Task WriteAttempt_JobIdOfNoJob_RefusedByForeignKey_AndNullAccepted()
     {
         await using var world = await StartAsync();
         var plan = await SeedPlanAsync(world);
         var planned = plan.Executions[0];
-        var jobId = Guid.CreateVersion7();
 
-        await using var scope = await AttemptScope.BeginAsync(world.Api, world.Org);
-        (await scope.WriteAsync(plan.RunId, new CaseAttemptInput(planned.ExecutionKey, 1, "passed", JobId: jobId)))
-            .ShouldHaveSingleItem().Status.ShouldBe(CaseAttemptWriteStatus.Accepted);
-        await scope.CommitAsync();
+        // Positive control: an attempt with no job_id is stored with job_id null.
+        await using (var scope = await AttemptScope.BeginAsync(world.Api, world.Org))
+        {
+            (await scope.WriteAsync(plan.RunId, new CaseAttemptInput(planned.ExecutionKey, 1, "passed")))
+                .ShouldHaveSingleItem().Status.ShouldBe(CaseAttemptWriteStatus.Accepted);
+            await scope.CommitAsync();
+        }
 
-        // No `job` table exists yet (05.7.2-T1), so any uuid is accepted and stored.
-        (await _fixture.ScalarAsync<Guid>(world.Database, $"select job_id from public.case_attempt where run_id = '{plan.RunId}'"))
-            .ShouldBe(jobId);
+        (await _fixture.ScalarAsync<long>(
+            world.Database,
+            $"select count(*) from public.case_attempt where run_id = '{plan.RunId}' and job_id is null")).ShouldBe(1);
+
+        // A job_id that names no job row is refused by case_attempt_job_fk inside the caller's transaction.
+        await using var refused = await AttemptScope.BeginAsync(world.Api, world.Org);
+        var error = await Should.ThrowAsync<PostgresException>(async () =>
+            await refused.WriteAsync(
+                plan.RunId,
+                new CaseAttemptInput(planned.ExecutionKey, 2, "passed", JobId: Guid.CreateVersion7())));
+
+        error.SqlState.ShouldBe("23503");
+        error.ConstraintName.ShouldBe("case_attempt_job_fk");
     }
 }

@@ -128,6 +128,7 @@ public static partial class OrchestratorEndpoints
         // not declare — ServedDocumentTests' invariant). Declaring the status with no type pins that slot to "no body",
         // the same way CiAdminEndpoints/MembershipEndpoints declare the bodiless Result routes they serve.
         group.MapPost("/runs/{r}/finalize", FinalizeShardAsync)
+            .AllowAgent()
             .WithJsonBodyLimit()
             .Accepts<object>("application/json")
             .Produces(StatusCodes.Status202Accepted)
