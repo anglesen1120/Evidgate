@@ -3,7 +3,7 @@
 import { redact, redacted, resetSecrets } from '@evidgate/cli/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { keepSecret, passingSecret } from './redaction.js';
+import { keepSecret, passingSecret, tokenSecret } from './redaction.js';
 
 beforeEach(() => {
   resetSecrets();
@@ -36,6 +36,16 @@ describe('passingSecret', () => {
     // The oldest ones fell out of the window.
     const oldest = passing.slice(0, 8);
     expect(redact(oldest[0] ?? '')).toBe(oldest[0]);
+  });
+
+  it('keeps the token in use masked however many sign-in attempts follow it', () => {
+    const token = 'token-in-use-0123456789';
+    tokenSecret(token);
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      passingSecret(`assertion-${String(attempt).padStart(2, '0')}-0123456789`);
+    }
+
+    expect(redact(`sent ${token} again`)).toBe(`sent ${redacted} again`);
   });
 
   it('masks short-lived secrets below the window limit too', () => {

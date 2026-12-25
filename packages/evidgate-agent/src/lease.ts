@@ -4,9 +4,16 @@ import { backoffDelay, CliError, retryAfter } from '@evidgate/cli/shared';
 import { heartbeatJob, type Client } from '@evidgate/sdk';
 
 import { isDateTime, isRecord, type ClaimedJob } from './claim.js';
-import type { Clock } from './clock.js';
+import { waitElapsed, type Clock } from './clock.js';
 import type { Log } from './log.js';
-import { bounded, errorCode, requestId, type Reply, type Session } from './session.js';
+import {
+  bounded,
+  errorCode,
+  requestId,
+  requestTimeoutMs,
+  type Reply,
+  type Session,
+} from './session.js';
 
 export interface LeaseContext {
   readonly client: Client;
@@ -27,7 +34,8 @@ export type LeaseLoss = 'stale_lease' | 'job_finished' | 'job_not_found' | 'leas
 type Beat =
   | { readonly kind: 'accepted' }
   | { readonly kind: 'lost'; readonly loss: LeaseLoss }
-  | { readonly kind: 'retry'; readonly afterMs: number };
+  /** `askedMs` is the server's `Retry-After`, 0 when it named none. */
+  | { readonly kind: 'retry'; readonly backoffMs: number; readonly askedMs: number };
 
 // The `Date` header is cut to the second, so the server's time may be almost a second later than it says.
 const dateResolutionMs = 1000;
@@ -74,8 +82,25 @@ export async function holdLease(
     failures = beat.kind === 'retry' ? failures + 1 : 0;
     // ±20 %, so agents started together do not beat together.
     const interval = lease.job.heartbeatMs * (0.8 + 0.4 * context.clock.random());
-    wait = beat.kind === 'retry' ? Math.min(beat.afterMs, interval) : interval;
+    wait =
+      beat.kind === 'retry' ? retryWait(beat, interval, lease, context.clock.elapsed()) : interval;
   }
+}
+
+/**
+ * The server's `Retry-After` is honoured even past the usual beat, but never beyond half of what is
+ * left of the lease: waiting longer would give the job up without asking again.
+ */
+function retryWait(
+  beat: Extract<Beat, { kind: 'retry' }>,
+  usualMs: number,
+  lease: Lease,
+  now: number,
+): number {
+  return Math.max(
+    Math.min(beat.backoffMs, usualMs),
+    Math.min(beat.askedMs, (lease.deadline - now) / 2),
+  );
 }
 
 /** Reports that the agent stopped, trying for as long as the lease lasts. */
@@ -92,7 +117,8 @@ export async function reportFinished(
     if (beat.kind !== 'retry') {
       return beat.kind === 'lost' ? beat.loss : undefined;
     }
-    if (!(await pause(lease, context.clock, beat.afterMs, stop))) {
+    const wait = retryWait(beat, Number.POSITIVE_INFINITY, lease, context.clock.elapsed());
+    if (!(await pause(lease, context.clock, wait, stop))) {
       return undefined;
     }
   }
@@ -109,7 +135,7 @@ async function pause(
     return false;
   }
   try {
-    await clock.sleep(Math.min(ms, lease.deadline - clock.elapsed()), signal);
+    await waitElapsed(clock, Math.min(ms, lease.deadline - clock.elapsed()), signal);
   } catch (error) {
     if (signal.aborted) {
       return false;
@@ -136,7 +162,7 @@ async function heartbeat(
   }
   // A request the shutdown cancelled says nothing about the lease.
   if (stop.aborted && reply.response === undefined) {
-    return { kind: 'retry', afterMs: 0 };
+    return { kind: 'retry', backoffMs: 0, askedMs: 0 };
   }
   return judge(lease, context, reply, sentAt, failures);
 }
@@ -152,8 +178,14 @@ async function sendBeforeDeadline(
   const { job } = lease;
   const request = new AbortController();
   const timer = new AbortController();
-  const expired = context.clock.sleep(remainingMs, timer.signal).then(
+  const expired = waitElapsed(context.clock, remainingMs, timer.signal).then(
     () => undefined,
+    () => undefined,
+  );
+  // One attempt may not use up the lease: a hung request is given up early enough to ask again.
+  const attemptMs = Math.min(requestTimeoutMs, job.heartbeatMs, Math.ceil(remainingMs / 3));
+  void waitElapsed(context.clock, attemptMs, timer.signal).then(
+    () => request.abort(),
     () => undefined,
   );
   const cancelled = AbortSignal.any([request.signal, stop]);
@@ -167,6 +199,7 @@ async function sendBeforeDeadline(
         signal: bounded(cancelled),
       }),
     cancelled,
+    attemptMs / 2,
   );
   try {
     return await Promise.race([sent, expired]);
@@ -211,7 +244,7 @@ function judge(
       epoch: lease.job.epoch,
       code: code ?? String(status ?? 'no_answer'),
     });
-    return { kind: 'retry', afterMs: Math.max(backoff, Math.min(named ?? 0, maxRetryAfterMs)) };
+    return { kind: 'retry', backoffMs: backoff, askedMs: Math.min(named ?? 0, maxRetryAfterMs) };
   }
   throw new CliError(
     `the heartbeat was answered ${status}${code === undefined ? '' : ` ${code}`}`,

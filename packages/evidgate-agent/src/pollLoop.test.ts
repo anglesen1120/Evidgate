@@ -94,13 +94,50 @@ describe('the claim loop against the HTTP double', () => {
     expect(beats.at(-1)?.body).toMatchObject({ status: 'finished', epoch: 1 });
   });
 
-  it.each([502, 503, 504] as const)(
-    'replays the same Idempotency-Key and yields the same lease after a %i gateway answer',
-    async (status) => {
+  it('waits as long as a 503 asks before it claims again', async () => {
+    const stop = new AbortController();
+    world.clock.setFallbackRandom(0);
+    world.api.scriptClaim({ kind: 'error', status: 503, code: 'unavailable', retryAfter: '45' });
+    const agent = start(() => Promise.resolve(), stop.signal);
+    await eventually(() => world.clock.sleeps.length >= 1, 'the wait after the refusal');
+    stop.abort();
+    await agent;
+    expect(world.clock.sleeps[0]).toBe(45_000);
+  });
+
+  it('stops when a claim is answered with a status the contract does not describe', async () => {
+    world.api.scriptClaim({ kind: 'reply', status: 405, offContract: true });
+
+    const agent = start(() => Promise.resolve(), new AbortController().signal);
+
+    await expect(agent).rejects.toMatchObject({ code: 'contract_violation' });
+    expect(world.api.claims()).toHaveLength(1);
+  });
+
+  it.each([
+    {
+      label: 'a 502 gateway answer',
+      answer: { kind: 'gateway', status: 502 } as const,
+      status: 502,
+    },
+    {
+      label: 'a 503 gateway answer',
+      answer: { kind: 'gateway', status: 503 } as const,
+      status: 503,
+    },
+    {
+      label: 'a 504 gateway answer',
+      answer: { kind: 'gateway', status: 504 } as const,
+      status: 504,
+    },
+    { label: 'an answer cut off mid-body', answer: { kind: 'truncate' } as const, status: 200 },
+  ])(
+    'replays the same Idempotency-Key and yields the same lease after $label',
+    async ({ answer, status }) => {
       const stop = new AbortController();
       const jobs: string[] = [];
       world.api.enqueue(validJobSpec());
-      world.api.scriptClaim({ kind: 'gateway', status });
+      world.api.scriptClaim(answer);
       const agent = start((job) => {
         jobs.push(job.jobId);
         return Promise.resolve();
@@ -148,7 +185,7 @@ describe('the claim loop against the HTTP double', () => {
     expect(jobs).toHaveLength(1);
     // The run's lease pause asks for 0; the poll after the job starts again at the first attempt.
     // (The heartbeat's request deadline timer is a longer sleep and is not a poll wait.)
-    expect(world.clock.sleeps.filter((ms) => ms <= 2_000).slice(0, 3)).toEqual([500, 0, 500]);
+    expect(world.clock.sleeps.filter((ms) => ms <= 500).slice(0, 3)).toEqual([500, 0, 500]);
     const keys = world.api.claims().map((entry) => entry.idempotencyKey);
     expect(keys[0]).toBeDefined();
     expect(keys[1]).not.toBe(keys[0]);

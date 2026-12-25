@@ -12,8 +12,13 @@ export interface FakeClock extends Clock {
   readonly sleeps: number[];
   /** Sleepers waiting now. */
   pending(): number;
-  /** Time the host spent suspended: elapsed and wall time move together, then every due sleeper wakes. */
+  /** Time passing at once: elapsed and wall time move together, then every due sleeper wakes. */
   jump(ms: number): void;
+  /**
+   * The host was suspended: elapsed and wall time move on, but a timer stood still and keeps the
+   * whole of what it had left to wait.
+   */
+  suspend(ms: number): void;
   /** Samples `random()` returns first; afterwards `fallbackRandom`. */
   queueRandom(...values: number[]): void;
   /** What `random()` answers when no sample is queued. */
@@ -31,7 +36,7 @@ const settleMs = 3;
 const elapsedStart = 5_000;
 
 interface Sleeper {
-  readonly due: number;
+  due: number;
   readonly wake: () => void;
 }
 
@@ -53,6 +58,13 @@ class Timeline {
   add(sleeper: Sleeper): void {
     this.sleepers.push(sleeper);
     this.schedule();
+  }
+
+  suspend(ms: number): void {
+    this.now += ms;
+    this.sleepers.forEach((sleeper) => {
+      sleeper.due += ms;
+    });
   }
 
   remove(sleeper: Sleeper): void {
@@ -120,6 +132,10 @@ export function createFakeClock(): FakeClock {
     sleep,
     jump: (ms) => {
       timeline.advanceTo(timeline.now + ms);
+      timeline.schedule();
+    },
+    suspend: (ms) => {
+      timeline.suspend(ms);
       timeline.schedule();
     },
     queueRandom: (...values) => {

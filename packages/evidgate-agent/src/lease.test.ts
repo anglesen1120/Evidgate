@@ -107,7 +107,7 @@ describe('the lease against the HTTP double', () => {
     expect(beats.some((beat) => bodyOf(beat)['status'] === 'finished')).toBe(false);
   });
 
-  it('aborts the runner on a fake-clock jump and sends no heartbeat for the jumped lease', async () => {
+  it('aborts the runner soon after the host resumes from a suspend and sends nothing more', async () => {
     const stop = new AbortController();
     const held = heldRunner(world.clock);
     world.api.enqueue(validJobSpec());
@@ -117,8 +117,11 @@ describe('the lease against the HTTP double', () => {
       'two accepted heartbeats',
     );
     const before = world.api.heartbeats().length;
-    world.clock.jump(60_000);
-    await eventually(() => held.aborted(), 'the runner aborted after the jump');
+    world.clock.suspend(60_000);
+    const resumed = world.clock.wall();
+    await eventually(() => held.aborted(), 'the runner aborted after the resume');
+    // Within one waiting step, not after what was left of the wait that was running.
+    expect((held.abortWall() ?? Number.POSITIVE_INFINITY) - resumed).toBeLessThanOrEqual(1_000);
     stop.abort();
     await agent;
     expect(held.aborted()).toBe(true);
@@ -127,6 +130,48 @@ describe('the lease against the HTTP double', () => {
       false,
     );
     expect(world.log.events().some((event) => event['event'] === 'job_finished')).toBe(false);
+  });
+
+  it.each([
+    { label: 'is cut off mid-body', answer: { kind: 'truncate' } as const },
+    { label: 'never comes', answer: { kind: 'hang' } as const },
+  ])('keeps the job and asks again when a heartbeat answer $label', async ({ answer }) => {
+    const stop = new AbortController();
+    const held = heldRunner(world.clock);
+    world.api.enqueue(validJobSpec());
+    world.api.scriptHeartbeat(answer);
+    const agent = start(held.runner, stop.signal);
+    await eventually(
+      () => world.api.heartbeats().filter((beat) => beat.status === 200).length >= 3,
+      'accepted heartbeats after the failed one',
+    );
+    expect(held.aborted()).toBe(false);
+    held.finish();
+    await eventually(
+      () => world.api.heartbeats().some((beat) => bodyOf(beat)['status'] === 'finished'),
+      'the finished heartbeat',
+    );
+    stop.abort();
+    await agent;
+    expect(world.log.events().some((event) => event['event'] === 'lease_lost')).toBe(false);
+  });
+
+  it('waits as long as a heartbeat refusal asks, past the usual interval', async () => {
+    const stop = new AbortController();
+    const held = heldRunner(world.clock);
+    world.api.enqueue(validJobSpec());
+    world.api.scriptHeartbeat({
+      kind: 'error',
+      status: 429,
+      code: 'rate_limited',
+      retryAfter: '3',
+    });
+    const agent = start(held.runner, stop.signal);
+    await eventually(() => world.api.heartbeats().length >= 2, 'the heartbeat after the refusal');
+    stop.abort();
+    await agent;
+    const [refused, next] = world.api.heartbeats();
+    expect((next?.at ?? 0) - (refused?.at ?? 0)).toBeGreaterThanOrEqual(3_000);
   });
 
   it('never hands a refused JobSpec to the runner and names the failing pointer and keyword', async () => {

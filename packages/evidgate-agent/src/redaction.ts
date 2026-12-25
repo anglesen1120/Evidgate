@@ -4,12 +4,19 @@ import { registerSecret, resetSecrets } from '@evidgate/cli/shared';
 
 const lasting = new Set<string>();
 let passing: string[] = [];
+let inUse: string | undefined;
 const passingLimit = 16;
 
 /** A value that stays secret for as long as the process runs: the key and configured secrets. */
 export function keepSecret(value: string): void {
   lasting.add(value);
   registerSecret(value);
+}
+
+/** The token in use. It stays masked however many passing values follow it. */
+export function tokenSecret(value: string): void {
+  inUse = value;
+  passingSecret(value);
 }
 
 /** A short-lived credential: an assertion or a token. The most recent ones stay masked. */
@@ -21,5 +28,6 @@ export function passingSecret(value: string): void {
     resetSecrets();
     lasting.forEach(registerSecret);
     passing.forEach(registerSecret);
+    registerSecret(inUse);
   }
 }

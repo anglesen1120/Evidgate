@@ -54,4 +54,16 @@ describe('registered secret encodings', () => {
     expect(redact('hello eA')).toBe('hello eA');
     expect(redact('value x here')).toBe(`value ${redacted} here`);
   });
+
+  // Its percent-encoded spelling is past what one regular expression can hold, and the engine's
+  // refusal would quote the whole secret.
+  it('masks a secret too long for one pattern instead of throwing', () => {
+    const secret = 'ab/+='.repeat(10_000);
+    registerSecret(secret);
+    const encoded = encodeURIComponent(secret);
+    const lower = encoded.replace(/%../g, (escape) => escape.toLowerCase());
+    for (const spelling of [secret, encoded, lower]) {
+      expect(redact(`value ${spelling} here`)).not.toContain('ab');
+    }
+  });
 });

@@ -9,6 +9,7 @@ import type { AgentConfig } from './config.js';
 import type { Log } from './log.js';
 import { pollJobs } from './pollLoop.js';
 import type { JobRunner } from './runJob.js';
+import { maskSecrets } from './secrets.js';
 import { createSession } from './session.js';
 
 export interface AgentOptions {
@@ -36,6 +37,8 @@ export async function runAgent(options: AgentOptions): Promise<void> {
   const client = createAgentClient(config.apiUrl, options.fetch);
   const key = await loadEnrolmentKey(config.keyFile, log);
   const session = createSession({ client, identityId: config.identityId, key, clock });
+  const secrets = { sources: config.secrets, env: options.env, log };
+  await maskSecrets(secrets);
   await pollJobs(
     {
       client,
@@ -43,7 +46,7 @@ export async function runAgent(options: AgentOptions): Promise<void> {
       clock,
       log,
       runner: options.runner,
-      secrets: { sources: config.secrets, env: options.env, log },
+      secrets,
       stopGraceMs: options.stopGraceMs ?? defaultStopGraceMs,
     },
     stop,

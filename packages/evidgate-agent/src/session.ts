@@ -2,12 +2,12 @@
 // 401. The token lives in memory only.
 import type { KeyObject } from 'node:crypto';
 
-import { CliError, redact } from '@evidgate/cli/shared';
+import { CliError, redact, ResponseReadError } from '@evidgate/cli/shared';
 import { exchangeAgentToken, isErrorEnvelope, type Client } from '@evidgate/sdk';
 
 import { signAssertion } from './assertion.js';
 import type { Clock } from './clock.js';
-import { passingSecret } from './redaction.js';
+import { passingSecret, tokenSecret } from './redaction.js';
 
 /** What a route answered; `response` is absent when no answer arrived. */
 export interface Reply {
@@ -21,10 +21,15 @@ export interface Session {
   signIn(signal: AbortSignal): Promise<Reply>;
   /**
    * Runs `operation` with the agent's token. A sign-in that fails without refusing the identity is
-   * answered as the call's own reply.
+   * answered as the call's own reply. `renewWithinMs` limits a renewal the old token can do without,
+   * so a slow sign-in leaves time for the operation.
    * @throws {CliError} when the server no longer accepts this identity.
    */
-  call(operation: (headers: AuthHeaders) => Promise<Reply>, signal: AbortSignal): Promise<Reply>;
+  call(
+    operation: (headers: AuthHeaders) => Promise<Reply>,
+    signal: AbortSignal,
+    renewWithinMs?: number,
+  ): Promise<Reply>;
 }
 
 export interface AuthHeaders {
@@ -44,41 +49,55 @@ export const renewAfterMs = 10 * 60_000;
 export const tokenLifeMs = 14.5 * 60_000;
 export const requestTimeoutMs = 30_000;
 
-export function createSession(options: SessionOptions): Session {
+/**
+ * One exchange of a fresh assertion. Answers that may pass later are returned; a refusal of the
+ * identity and an answer the contract does not describe stop the agent.
+ */
+async function exchange(
+  options: SessionOptions,
+  signal: AbortSignal,
+  timeoutMs: number | undefined,
+): Promise<Reply> {
   const { client, identityId, key, clock } = options;
+  const issuedAt = Math.floor(clock.wall() / 1000);
+  const assertion = signAssertion({ key, identityId, issuedAt });
+  passingSecret(assertion);
+  const reply = await answered(
+    exchangeAgentToken({ client, body: { assertion }, signal: bounded(signal, timeoutMs) }),
+  );
+  const status = reply.response?.status;
+  if (status === undefined || status === 200 || status === 429 || status >= 500) {
+    return reply;
+  }
+  if (status === 401) {
+    throw refusedIdentity(reply.error);
+  }
+  throw new CliError(`the token exchange answered ${status}`, { code: 'contract_violation' });
+}
+
+export function createSession(options: SessionOptions): Session {
+  const { clock } = options;
   let token: { readonly value: string; readonly since: number } | undefined;
 
-  async function signIn(signal: AbortSignal): Promise<Reply> {
-    const issuedAt = Math.floor(clock.wall() / 1000);
-    const assertion = signAssertion({ key, identityId, issuedAt });
-    passingSecret(assertion);
+  async function signIn(signal: AbortSignal, timeoutMs = options.requestTimeoutMs): Promise<Reply> {
     const since = clock.elapsed();
-    const reply: Reply = await exchangeAgentToken({
-      client,
-      body: { assertion },
-      signal: bounded(signal, options.requestTimeoutMs),
-    });
-    const status = reply.response?.status;
-    if (status === 200) {
+    const reply = await exchange(options, signal, timeoutMs);
+    if (reply.response?.status === 200) {
       token = { value: tokenOf(reply.data), since };
-      return reply;
     }
-    if (status === undefined || status === 429 || status >= 500) {
-      return reply;
-    }
-    if (status === 401) {
-      throw refusedIdentity(reply.error);
-    }
-    throw new CliError(`the token exchange answered ${status}`, { code: 'contract_violation' });
+    return reply;
   }
 
   /** The reply of a failed exchange, or undefined when `token` can be used. */
-  async function ensureToken(signal: AbortSignal): Promise<Reply | undefined> {
+  async function ensureToken(
+    signal: AbortSignal,
+    renewWithinMs: number | undefined,
+  ): Promise<Reply | undefined> {
     const age = token === undefined ? Number.POSITIVE_INFINITY : clock.elapsed() - token.since;
     if (age < renewAfterMs) {
       return undefined;
     }
-    const reply = await signIn(signal);
+    const reply = await signIn(signal, age < tokenLifeMs ? renewWithinMs : undefined);
     // A renewal that could not be made leaves the old token to serve for what is left of its life.
     return reply.response?.status === 200 || age < tokenLifeMs ? undefined : reply;
   }
@@ -86,18 +105,19 @@ export function createSession(options: SessionOptions): Session {
   async function attempt(
     operation: (headers: AuthHeaders) => Promise<Reply>,
     signal: AbortSignal,
+    renewWithinMs: number | undefined,
   ): Promise<Reply> {
-    const failed = await ensureToken(signal);
+    const failed = await ensureToken(signal, renewWithinMs);
     if (failed !== undefined) {
       return failed;
     }
-    return operation({ Authorization: `Bearer ${token?.value ?? ''}` });
+    return answered(operation({ Authorization: `Bearer ${token?.value ?? ''}` }));
   }
 
   return {
     signIn,
-    async call(operation, signal) {
-      const first = await attempt(operation, signal);
+    async call(operation, signal, renewWithinMs) {
+      const first = await attempt(operation, signal, renewWithinMs);
       if (first.response?.status !== 401) {
         return first;
       }
@@ -106,13 +126,25 @@ export function createSession(options: SessionOptions): Session {
         throw refusedIdentity(first.error);
       }
       token = undefined;
-      const second = await attempt(operation, signal);
+      const second = await attempt(operation, signal, renewWithinMs);
       if (second.response?.status === 401) {
         throw refusedIdentity(second.error);
       }
       return second;
     },
   };
+}
+
+/** An answer cut off while it was read is a lost answer, not a verdict. */
+async function answered(sent: Promise<Reply>): Promise<Reply> {
+  try {
+    return await sent;
+  } catch (error) {
+    if (error instanceof ResponseReadError) {
+      return {};
+    }
+    throw error;
+  }
 }
 
 /** A request is bounded in time and ends with the caller's signal. */
@@ -158,6 +190,6 @@ function tokenOf(data: unknown): string {
       code: 'contract_violation',
     });
   }
-  passingSecret(value);
+  tokenSecret(value);
   return value;
 }

@@ -68,7 +68,9 @@ function judge(host: JobHost, reply: Reply, sentAt: number, stop: AbortSignal): 
     return claimed(host, reply.data, response, sentAt);
   }
   const code = errorCode(reply.error);
-  if (status === 400 || status === 403 || status === 413 || status === 422) {
+  // Asking again helps after a conflict, a rate limit or a server failure; anything else would be
+  // answered the same way for ever.
+  if (status !== undefined && status !== 409 && status !== 429 && status < 500) {
     throw new CliError(`the claim was answered ${status}${code === undefined ? '' : ` ${code}`}`, {
       code: status === 403 ? 'forbidden' : 'contract_violation',
       ...idOf(reply.error),
@@ -76,9 +78,7 @@ function judge(host: JobHost, reply: Reply, sentAt: number, stop: AbortSignal): 
   }
   const keepKey = status === undefined || lostAnswerStatuses.has(status);
   const named =
-    status === 429 && response !== undefined
-      ? retryAfter(response, host.clock.wall(), { strict: true })
-      : undefined;
+    response === undefined ? undefined : retryAfter(response, host.clock.wall(), { strict: true });
   if (!stop.aborted) {
     host.log('claim_failed', { code: code ?? String(status ?? 'no_answer') });
   }

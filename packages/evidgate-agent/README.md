@@ -15,7 +15,7 @@ evidgate-agent check --config /etc/evidgate/evidgate-agent.yaml
 ## Configuration
 
 ```yaml
-api_url: https://evidgate.example.com/v1
+api_url: https://evidgate.example.com
 identity_id: 018f0000-0000-7000-8000-000000000000
 key_file: enrolment-key.pem
 secrets:
@@ -25,7 +25,7 @@ secrets:
     file: /run/secrets/api_key
 ```
 
-- `api_url` is https, or http to this host.
+- `api_url` is https, or http to this host. It is the API root without the version: the agent appends `/v1`.
 - `identity_id` and `key_file` come from the enrolment of the service identity. The key is an unencrypted ECDSA P-256 private key in PEM.
 - A job refers to a secret as `secret:<name>`. The value comes only from here; no other environment variable is read, apart from Node's own proxy settings.
 - Unknown keys are refused. Relative paths are relative to the configuration file.

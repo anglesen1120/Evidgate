@@ -30,6 +30,10 @@ export type Answer =
     }
   | { readonly kind: 'gateway'; readonly status: 502 | 503 | 504 }
   | { readonly kind: 'lostAfterProcessing' }
+  /** Processed, then the headers and the start of a 200 body are sent and the socket is dropped. */
+  | { readonly kind: 'truncate' }
+  /** Never answered and never processed; time goes on meanwhile. */
+  | { readonly kind: 'hang' }
   | { readonly kind: 'destroy' };
 
 export interface RecordedRequest {
@@ -147,6 +151,7 @@ export interface DoubleState {
   identityRevoked: boolean;
   serving: number;
   clientPending: number;
+  hung: number;
 }
 
 export function createState(options: DoubleOptions): DoubleState {
@@ -169,6 +174,7 @@ export function createState(options: DoubleOptions): DoubleState {
     identityRevoked: false,
     serving: 0,
     clientPending: 0,
+    hung: 0,
   };
 }
 

@@ -12,6 +12,19 @@ export interface Clock {
   random(): number;
 }
 
+const sliceMs = 1000;
+
+/**
+ * Waits `ms` of elapsed time in short steps: a timer stands still while the host is suspended and
+ * `elapsed` does not, so a wait that ran out during a suspend ends within a step of the resume.
+ */
+export async function waitElapsed(clock: Clock, ms: number, signal: AbortSignal): Promise<void> {
+  const due = clock.elapsed() + ms;
+  do {
+    await clock.sleep(Math.min(Math.max(due - clock.elapsed(), 0), sliceMs), signal);
+  } while (clock.elapsed() < due);
+}
+
 export function systemClock(): Clock {
   let monotonic = performance.now();
   let wall = Date.now();

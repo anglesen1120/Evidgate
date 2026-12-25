@@ -32,6 +32,12 @@ let secretPatterns: readonly RegExp[] = [];
 export const minDerivedFormLength = 8;
 
 /**
+ * V8 refuses a pattern of more than 32,767 characters and classes, with an error that quotes
+ * the whole pattern. A longer encoded secret is registered in its two uniform spellings.
+ */
+const maxPatternElements = 30_000;
+
+/**
  * The `Authorization:` header shape, name included, and the `Authorization=` assignment that
  * carries the same credential. `redact` keeps the name (`$1`) because a reader benefits from
  * knowing what was masked; a caller writing a single-line format (JSON) replaces the whole
@@ -138,13 +144,21 @@ export function registerSecret(value: string | undefined): void {
     return;
   }
   let added = false;
-  for (const form of secretForms(value)) {
+  const encoded = encodeURIComponent(value);
+  const forms = secretForms(value);
+  if (encoded.length > maxPatternElements) {
+    forms.push(
+      encoded,
+      encoded.replace(/%[0-9A-F]{2}/g, (escape) => escape.toLowerCase()),
+    );
+  }
+  for (const form of forms) {
     if (form.length > 0 && !registeredSecrets.has(form)) {
       registeredSecrets.add(form);
       added = true;
     }
   }
-  const pattern = percentEscapePattern(value);
+  const pattern = encoded.length > maxPatternElements ? undefined : percentEscapePattern(encoded);
   if (pattern !== undefined && !secretPatterns.some((known) => known.source === pattern.source)) {
     secretPatterns = [...secretPatterns, pattern];
     added = true;
@@ -191,8 +205,7 @@ function hexDigit(code: number): number {
  * them. Returns `undefined` when the encoded spelling holds no escape, where the raw form
  * already matches.
  */
-function percentEscapePattern(value: string): RegExp | undefined {
-  const encoded = encodeURIComponent(value);
+function percentEscapePattern(encoded: string): RegExp | undefined {
   let source = '';
   let escapes = 0;
   let index = 0;

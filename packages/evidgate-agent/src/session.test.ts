@@ -179,6 +179,25 @@ describe('the session against the HTTP double', () => {
     expect(api.tokens()).toHaveLength(2);
   });
 
+  it('gives up a renewal that hangs and calls with the token it still has', async () => {
+    const signal = new AbortController().signal;
+    await session.signIn(signal);
+    api.scriptToken({ kind: 'hang' });
+    const seen: string[] = [];
+    world.clock.jump(renewAfterMs);
+
+    await session.call(
+      (headers) => {
+        seen.push(headers.Authorization);
+        return Promise.resolve({ data: null });
+      },
+      signal,
+      50,
+    );
+
+    expect(seen).toEqual([`Bearer ${api.issuedTokens()[0] ?? ''}`]);
+  });
+
   it('renews once after a 401 and retries with the same Idempotency-Key', async () => {
     const signal = new AbortController().signal;
     await session.signIn(signal);

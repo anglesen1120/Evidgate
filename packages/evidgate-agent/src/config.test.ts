@@ -2,14 +2,14 @@
 // keys are refused and a parse error never repeats what the file held.
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { loadConfig, parseConfig } from './config.js';
 import { useScratchDirectory } from './scratchDirectory.testing.js';
 
 const identity = '018f0000-0000-7000-8000-00000000a9e1';
 const base = [
-  'api_url: https://api.evidgate.test/v1',
+  'api_url: https://api.evidgate.test',
   `identity_id: ${identity}`,
   'key_file: keys/agent.pem',
   'secrets:',
@@ -35,7 +35,7 @@ describe('parseConfig', () => {
   it('accepts the full configuration and resolves paths against its directory', () => {
     const config = parseConfig(base, '/srv/agent');
 
-    expect(config.apiUrl).toBe('https://api.evidgate.test/v1');
+    expect(config.apiUrl).toBe('https://api.evidgate.test');
     expect(config.identityId).toBe(identity);
     expect(config.keyFile).toBe('/srv/agent/keys/agent.pem');
     expect(config.secrets.get('token')).toEqual({ env: 'AGENT_TOKEN' });
@@ -45,12 +45,12 @@ describe('parseConfig', () => {
 
   it('accepts loopback http and https roots, stripping trailing slashes', () => {
     for (const url of [
-      'http://localhost:8080/v1/',
-      'http://127.0.0.1:8080/v1//',
+      'http://localhost:8080/',
+      'http://127.0.0.1:8080//',
       'http://[::1]:8080',
-      'https://api.evidgate.test/v1/',
+      'https://api.evidgate.test/',
     ]) {
-      const config = parseConfig(base.replace('https://api.evidgate.test/v1', url), '/srv/agent');
+      const config = parseConfig(base.replace('https://api.evidgate.test', url), '/srv/agent');
 
       expect(config.apiUrl.endsWith('/')).toBe(false);
       expect(config.apiUrl.startsWith('http')).toBe(true);
@@ -79,7 +79,7 @@ describe('parseConfig', () => {
 
   it('refuses a __proto__ key without polluting prototypes', () => {
     const text = [
-      'api_url: https://api.evidgate.test/v1',
+      'api_url: https://api.evidgate.test',
       `identity_id: ${identity}`,
       'key_file: keys/agent.pem',
       '__proto__:',
@@ -98,9 +98,21 @@ describe('parseConfig', () => {
     expect(accepted.secrets.get('token')).toEqual({ env: 'AGENT_TOKEN' });
   });
 
+  it('refuses a value read as an unknown tag without printing the line', () => {
+    const warnings = vi.spyOn(process, 'emitWarning').mockImplementation(() => undefined);
+    const pasted = '!Tr0ub4dor-x9';
+
+    const error = errorOf(`${base}\nextra: ${pasted}`);
+
+    expect(error.message).toContain('not valid YAML');
+    expect(error.message).not.toContain('Tr0ub4dor');
+    expect(warnings).not.toHaveBeenCalled();
+    warnings.mockRestore();
+  });
+
   it('refuses a YAML alias even when it points at a known member', () => {
     const text = [
-      'api_url: &api https://api.evidgate.test/v1',
+      'api_url: &api https://api.evidgate.test',
       `identity_id: ${identity}`,
       'key_file: *api',
     ].join('\n');
@@ -111,27 +123,22 @@ describe('parseConfig', () => {
   });
 
   it('refuses http to a non-loopback host', () => {
-    const error = errorOf(
-      base.replace('https://api.evidgate.test/v1', 'http://api.example.com/v1'),
-    );
+    const error = errorOf(base.replace('https://api.evidgate.test', 'http://api.example.com'));
 
     expect(error.message).toContain('http: is only allowed for loopback hosts');
   });
 
   it('refuses userinfo, query and fragment in api_url without quoting them', () => {
     const credentials = 'supersecretvalue';
-    const userInfoUrl = new URL('https://api.evidgate.test/v1');
+    const userInfoUrl = new URL('https://api.evidgate.test');
     userInfoUrl.username = 'agent';
     userInfoUrl.password = credentials;
-    const withUserInfo = errorOf(base.replace('https://api.evidgate.test/v1', userInfoUrl.href));
+    const withUserInfo = errorOf(base.replace('https://api.evidgate.test', userInfoUrl.href));
     const withQuery = errorOf(
-      base.replace(
-        'https://api.evidgate.test/v1',
-        `https://api.evidgate.test/v1?token=${credentials}`,
-      ),
+      base.replace('https://api.evidgate.test', `https://api.evidgate.test?token=${credentials}`),
     );
     const withFragment = errorOf(
-      base.replace('https://api.evidgate.test/v1', `https://api.evidgate.test/v1#${credentials}`),
+      base.replace('https://api.evidgate.test', `https://api.evidgate.test#${credentials}`),
     );
 
     expect(withUserInfo.message).toContain('must not contain userinfo');

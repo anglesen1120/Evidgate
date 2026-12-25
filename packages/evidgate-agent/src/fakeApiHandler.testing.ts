@@ -146,11 +146,26 @@ function answerScripted(
     answer(state, response, entry, sink, route.operation, process(state, route, check));
     return;
   }
-  if (script.kind === 'lostAfterProcessing') {
-    // The server processed the request; the answer never reaches the agent.
+  if (script.kind === 'hang') {
+    state.hung += 1;
+    response.on('close', () => {
+      state.hung -= 1;
+    });
+    return;
+  }
+  if (script.kind === 'lostAfterProcessing' || script.kind === 'truncate') {
+    // The server processed the request; the answer never reaches the agent, or only its start.
     const plan = process(state, route, check);
     if (plan.kind === 'reply') {
       entry.status = plan.status;
+    }
+    if (script.kind === 'truncate') {
+      response.writeHead(200, {
+        date: httpDate(nowOf(state)),
+        'content-type': 'application/json',
+      });
+      response.write('{"jo', () => response.destroy());
+      return;
     }
     response.destroy();
     return;
@@ -159,7 +174,9 @@ function answerScripted(
 }
 
 /** A scripted answer as the reply plan the double writes. */
-function planned(script: Exclude<Answer, { readonly kind: 'lostAfterProcessing' }>): ReplyPlan {
+function planned(
+  script: Exclude<Answer, { readonly kind: 'lostAfterProcessing' | 'truncate' | 'hang' }>,
+): ReplyPlan {
   if (script.kind !== 'error') {
     return script;
   }

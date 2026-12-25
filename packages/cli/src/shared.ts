@@ -3,6 +3,7 @@
 export { checkApiUrl } from './apiUrl.js';
 export { errnoName, readFileBounded } from './boundedFile.js';
 export { canonicalizeJson } from './canonical.js';
+export { ResponseReadError } from './boundedResponse.js';
 export { createApiClient } from './client.js';
 export { contractSchemaTexts } from './contracts.generated.js';
 export { CliError, escapeControlCharacters, formatCliError } from './errors.js';

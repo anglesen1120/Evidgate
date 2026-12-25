@@ -172,6 +172,27 @@ describe('the agent against the HTTP double', () => {
     expect(world.api.tokens()).toHaveLength(1);
   });
 
+  it('masks a configured secret a server echoes before any job has named it', async () => {
+    const stop = new AbortController();
+    const secret = 'echoed-secret-7f3c9a1e';
+    world.api.enqueue({ ...validJobSpec(), [secret]: true }, { offContractSpec: true });
+    const configPath = await world.writeConfig('evidgate-agent.yaml', {
+      secrets: { deploy: 'DEPLOY_TOKEN_VALUE' },
+    });
+    const options = await world.agentOptions(() => Promise.resolve(), stop.signal, configPath, {
+      DEPLOY_TOKEN_VALUE: secret,
+    });
+    const agent = runAgent(options);
+    await eventually(
+      () => world.log.events().some((event) => event['event'] === 'jobspec_invalid'),
+      'the refused job',
+    );
+    stop.abort();
+    await agent;
+
+    expect(JSON.stringify(world.log.events())).not.toContain(secret);
+  });
+
   it('stops with runner_stuck when the runner ignores its abort past the grace period', async () => {
     const stop = new AbortController();
     const held = heldRunner(world.clock, { honourAbort: false });
@@ -203,6 +224,8 @@ describe('the agent renewing its token by age', () => {
         world.api.tokens().length >= 2 &&
         world.api.heartbeats().filter((beat) => beat.status === 200).length >= 11,
       'a token renewal and the heartbeats around it',
+      // Every second of ten virtual minutes is one step of the clock.
+      15_000,
     );
     expect(held.aborted()).toBe(false);
     const beats = world.api.heartbeats();

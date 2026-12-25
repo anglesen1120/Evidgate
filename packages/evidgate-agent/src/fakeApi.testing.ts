@@ -68,7 +68,8 @@ function apiOf(state: DoubleState, server: Server, url: string, client: typeof f
     violations: state.violations,
     contract: agentContract(),
     fetch: client,
-    busy: () => state.serving > 0 || state.clientPending > 0,
+    // A request that is never answered must not stop the clock that has to end it.
+    busy: () => state.serving > state.hung || state.clientPending > state.hung,
     enqueue: (spec, jobOptions = {}) => {
       const job = {
         jobId: randomUUID(),

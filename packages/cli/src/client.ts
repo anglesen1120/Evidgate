@@ -21,6 +21,10 @@ import { assertRequestBodyWithinCap, wireBody } from './requestCaps.js';
  */
 const API_VERSION_PREFIX = '/v1';
 
+// An abort reaches the transport only while the Request it was handed is alive: once collected,
+// a stalled answer ignores both the caller's signal and its timeout. Each answer holds its own.
+const requestOfAnswer = new WeakMap<Response, Request>();
+
 export function createApiClient(
   config: Pick<ResolvedConfig, 'apiUrl'>,
   token?: string,
@@ -47,11 +51,12 @@ export function createApiClient(
     // re-enable redirects. Rebuild the Request with `redirect: 'error'` on every call,
     // whatever the caller passed, so no request can follow a redirect. Every answer then goes
     // through the byte cap, so no command can buffer an unbounded body.
-    fetch: async (input, init) =>
-      boundedResponse(
-        await fetchImpl(new Request(input, { ...init, redirect: 'error' })),
-        responseCap,
-      ),
+    fetch: async (input, init) => {
+      const request = new Request(input, { ...init, redirect: 'error' });
+      const response = boundedResponse(await fetchImpl(request), responseCap);
+      requestOfAnswer.set(response, request);
+      return response;
+    },
   });
   // Every body is measured before the request is sent; a CliError thrown here is rethrown
   // by the error interceptor below, so nothing reaches the network and no retry is attempted.

@@ -3,7 +3,7 @@
 import { dirname, resolve } from 'node:path';
 
 import { checkApiUrl, CliError, readFileBounded } from '@evidgate/cli/shared';
-import { parse, YAMLError } from 'yaml';
+import { parseDocument } from 'yaml';
 
 /** Where the agent finds one secret: an environment variable or a file of its own host. */
 export type SecretSource = { readonly env: string } | { readonly file: string };
@@ -55,13 +55,18 @@ export function parseConfig(text: string, baseDirectory: string): AgentConfig {
 }
 
 function parseYaml(text: string): unknown {
+  // `parse` would print a warning that quotes the file, which may hold something pasted by
+  // mistake; a document is read instead and a warning refuses it like an error.
+  const document = parseDocument(text);
+  const problem = document.errors[0] ?? document.warnings[0];
+  if (problem !== undefined) {
+    throw invalid(`the file is not valid YAML at line ${problem.linePos?.[0].line ?? '?'}`);
+  }
   try {
     // Maps, so no key can reach an object's prototype; no aliases, so no document expands.
-    return parse(text, { mapAsMap: true, maxAliasCount: 0 }) as unknown;
-  } catch (error) {
-    // The parser's message quotes the file, which may hold something pasted by mistake.
-    const where = error instanceof YAMLError ? ` at line ${error.linePos?.[0].line ?? '?'}` : '';
-    throw invalid(`the file is not valid YAML${where}`);
+    return document.toJS({ mapAsMap: true, maxAliasCount: 0 }) as unknown;
+  } catch {
+    throw invalid('the file is not valid YAML');
   }
 }
 

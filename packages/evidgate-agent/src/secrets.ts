@@ -83,6 +83,16 @@ export async function resolveSecrets(
   return { ok: true, values };
 }
 
+/**
+ * Registers every configured secret with the redactor before any job runs, so a server that
+ * echoes one is masked also while no job has named it.
+ */
+export async function maskSecrets(host: SecretHost): Promise<void> {
+  for (const name of host.sources.keys()) {
+    await resolveSecrets([`${referencePrefix}${name}`], host);
+  }
+}
+
 async function readValue(
   source: SecretSource,
   host: SecretHost,
