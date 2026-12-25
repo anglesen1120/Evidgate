@@ -2599,3 +2599,10 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 |---|---|---|
 | Fixture body_ref secret-shape lint (S253) | A credential-shaped `body_ref` is stored today; only whitespace, length and path shape are checked | receiver: 03.3.1-T3.1 (`SecretShapeRules` on fixture revision, AC3) |
 | Agent key rotation and bulk revoke (02.5.1-T3, S793) | Only single revoke exists. There is no `rotate` route, no overlap of two keys and no operator route that revokes every identity of an organization; replacing a key means creating a new identity and revoking the old one. | receiver: 02.5.1-T3.1 (rotation), 02.5.1-T3.2 (bulk revoke) |
+
+## Carried rows closed by S814 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| The server cannot tell a local run (13.5.2-T1, S764) | Run create has no origin member and `evidgate run` sends no ref, so a local run looks like any run without a ref; `origin=local` exists only in the command's output. | receiver: 13.9.1-T2 / 05.2.2-T2 |
+| The generated-script metric cannot be computed from server data (13.5.1-T4.2, S786) | `OI-13-515` counts greens after merge on a PR with exactly the generated commit and divides by scripts that reached `pr_state = open`; the server holds approved hash, build and run outcome but no PR or merge fact | receiver: 13.9.1-T2 |
