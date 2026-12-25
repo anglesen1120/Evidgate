@@ -42,8 +42,11 @@ for vmm in "${@:-fc ch}"; do
       lowest=$(($(cat "$out.memory") / 1024))
       echo "lowest host MemAvailable during the run: $lowest MiB (required at least 4096)"
       # Every abuse must end inside its bounds: by itself or at the wall clock.
-      if ((lowest < 4096 || $(job_field "$out" .consoleKept) > 1048576)) ||
+      if ((lowest < 4096 || $(wc -c <"$out/console.log") > 1048576)) ||
         [[ ! "$(job_field "$out" .end)" =~ ^(guest-exit|wall-clock)$ ]]; then
+        failures=$((failures + 1))
+      fi
+      if [[ "$abuse" == output ]] && (($(job_field "$out" .consoleBytes) <= 1048576)); then
         failures=$((failures + 1))
       fi
       # An escape that never held more than the job's cap proves nothing about the guest's size.
