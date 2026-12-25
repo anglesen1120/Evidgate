@@ -78,6 +78,10 @@ internal sealed class ListServiceIdentitiesQueryHandler(ITenantDb db, ITenantSco
 
         public DateTimeOffset ExpiresAt { get; set; }
 
+        public Guid? RotatedToId { get; set; }
+
+        public DateTimeOffset? RotationEndsAt { get; set; }
+
         public DateTimeOffset? RevokedAt { get; set; }
 
         public DateTimeOffset? LastSeenAt { get; set; }
@@ -90,8 +94,10 @@ internal sealed class ListServiceIdentitiesQueryHandler(ITenantDb db, ITenantSco
             Id,
             Name,
             PoolId,
-            ServiceIdentityStatus.At(RevokedAt, ExpiresAt, now),
+            ServiceIdentityStatus.At(RevokedAt, RotatedToId, ExpiresAt, now),
             ExpiresAt,
+            RotatedToId,
+            RotationEndsAt,
             RevokedAt,
             LastSeenAt,
             CreatedBy,

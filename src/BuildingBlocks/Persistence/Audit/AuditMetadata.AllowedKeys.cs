@@ -118,5 +118,8 @@ public static partial class AuditMetadata
         "source",
         // A hosted run request records which declared origin it named, by id; never the URL.
         "origin_id",
+
+        // A service-identity rotation names the successor row it created; an id only, never key material.
+        "rotated_to_id",
     };
 }

@@ -293,6 +293,44 @@ public sealed partial class CatalogIdentityTests
         answer.Status.ShouldBe(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task RequirementRefPatch_WithASecretShapedPointer_422SecretValueRejected_StoresNothing()
+    {
+        await using var world = await StartAsync();
+        await RegisterAsync(world, Commit1, Annotated("a.spec.ts", IdA));
+        var caseId = await _fixture.ScalarAsync<Guid>(world.Database, Scoped(world, "select id from public.test_case"));
+        const string secret = "0123456789abcdef0123456789abcdef";
+
+        var answer = await PatchRequirementAsync(world, caseId, new { requirement_ref = secret });
+
+        answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, answer.ErrorMessage);
+        answer.ErrorCode.ShouldBe("secret_value_rejected");
+        var detail = answer.Body.GetProperty("error").GetProperty("details").EnumerateArray().Single();
+        detail.GetProperty("path").GetString().ShouldBe("/requirement_ref");
+        detail.GetProperty("reason").GetString().ShouldBe("secret_value");
+        answer.Body.GetRawText().ShouldNotContain(secret, Case.Insensitive);
+        (await _fixture.ScalarAsync<string?>(world.Database, Scoped(world, "select requirement_ref from public.test_case"))).ShouldBeNull();
+        (await _fixture.ScalarAsync<int>(world.Database, Scoped(world, "select version from public.test_case"))).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Register_SidecarSecretShapedRequirement_IsAWarning_AndNoValueIsStored()
+    {
+        await using var world = await StartAsync();
+        const string secret = "0123456789abcdef0123456789abcdef";
+        var sidecar = new SourceFile(
+            "tests/evidgate.cases.yaml",
+            $"version: 1\ncases:\n  - file: checkout.spec.ts\n    evidgate.id: {IdA}\n    requirement: {secret}\n");
+
+        var report = await RegisterAsync(
+            world, Commit1, new SourceFile("tests/checkout.spec.ts", "test('x')", "playwright", "typescript"), sidecar);
+
+        report.Warnings.ShouldBe(1);
+        report.Registered.ShouldBe(1);
+        (await _fixture.ScalarAsync<string?>(world.Database, Scoped(world, "select requirement_ref from public.test_case"))).ShouldBeNull();
+        JsonSerializer.Serialize(report).ShouldNotContain(secret, Case.Insensitive);
+    }
+
     private static Task<ApiAnswer> PatchRequirementAsync(World world, Guid caseId, object body) =>
         world.Client.SendAsync(
             HttpMethod.Patch, $"/v1/projects/{world.Project}/cases/{caseId}", world.Admin, body, NewKey());

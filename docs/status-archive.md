@@ -2605,3 +2605,10 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 |---|---|---|
 | Finished attempt overwritten by a second holder (05.7.2-T1.4, S802; narrowed S804) | The claim now answers `attempt_offset`. Still open: the executor side is not tested end to end, and a holder that dies between `test.started` and `test.finished` leaves that start unfinished until a finish with the same `attempt_no` arrives, so a successor taking a new number leaves the run never complete (never PASS); untested. | receiver: 05.7.4 |
 | A refused JobSpec has no field to report why (05.7.4-T2.1, S803) | The agent never runs a `job_spec` that fails the contract check, sends one `finished` heartbeat and logs `jobspec_invalid` (JSON pointer and keyword) on its own host. The heartbeat body has no reason field, so the server sees only a finished job. | receiver: 05.7.4-T2.4 |
+
+## Carried rows closed by S811 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Fixture body_ref secret-shape lint (S253) | A credential-shaped `body_ref` is stored today; only whitespace, length and path shape are checked | receiver: 03.3.1-T3.1 (`SecretShapeRules` on fixture revision, AC3) |
+| Agent key rotation and bulk revoke (02.5.1-T3, S793) | Only single revoke exists. There is no `rotate` route, no overlap of two keys and no operator route that revokes every identity of an organization; replacing a key means creating a new identity and revoking the old one. | receiver: 02.5.1-T3.1 (rotation), 02.5.1-T3.2 (bulk revoke) |

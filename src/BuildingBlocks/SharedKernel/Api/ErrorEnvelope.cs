@@ -451,11 +451,17 @@ public static class ApiErrorCode
     /// </summary>
     public const string SessionRevoked = "session_revoked";
 
-    /// <summary>401: the agent proved it holds the key of a service identity that is revoked.</summary>
+    /// <summary>401: the agent proved it holds the key of a revoked service identity. 409: a revoked identity is not rotated.</summary>
     public const string IdentityRevoked = "identity_revoked";
 
-    /// <summary>401: the agent proved it holds the key of a service identity whose expiry has passed.</summary>
+    /// <summary>401: the identity's expiry or rotation overlap has passed. 409: an expired identity is not rotated.</summary>
     public const string IdentityExpired = "identity_expired";
+
+    /// <summary>409: the service identity was already replaced by a rotation.</summary>
+    public const string IdentityRotated = "identity_rotated";
+
+    /// <summary>422: a catalog field that stores text carries a secret-shaped value; store only the name of a secret.</summary>
+    public const string SecretValueRejected = "secret_value_rejected";
 
     /// <summary>409: the job lease has ended, or it is another agent's or an older epoch.</summary>
     public const string StaleLease = "stale_lease";

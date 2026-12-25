@@ -58,6 +58,11 @@ internal sealed class SuiteWriter(
             return Result.Failure<SuiteDto>(CatalogErrors.ProjectNotFound);
         }
 
+        if (CatalogSecretRule.NameCarriesSecret(slug))
+        {
+            return Result.Failure<SuiteDto>(SuiteErrors.SecretValueRejected([new ErrorDetail("/slug", "secret_value")]));
+        }
+
         var resolved = ResolveTaxonomy(platform, level, purpose);
         if (!resolved.IsSuccess)
         {

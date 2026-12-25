@@ -33,6 +33,7 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
         "evidgate.operator_sessions_end(uuid, uuid)",
         "evidgate.platform_operator_guard()",
         "evidgate.platform_operator_session_guard()",
+        "evidgate.service_identity_revoke_all_operator(bytea[], uuid, text, text, text)",
     ];
 
     private static readonly string[] OperatorAuthFunctions =
@@ -41,6 +42,7 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
         "evidgate.operator_session_use(bytea[])",
         "evidgate.operator_session_sign_out(bytea[])",
         "evidgate.operator_sign_in_refused(text, text, text)",
+        "evidgate.service_identity_revoke_all_operator(bytea[], uuid, text, text, text)",
     ];
 
     private static readonly string[] Tables =
@@ -60,6 +62,7 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
         "platform_operator_guard|false|true",
         "platform_operator_manage|true|true",
         "platform_operator_session_guard|false|true",
+        "service_identity_revoke_all_operator|true|true",
     ];
 
     private static readonly string[] Privileges =
@@ -136,7 +139,8 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
                 where n.nspname = 'evidgate'
                   and p.proname in ('platform_operator_manage', 'operator_session_open', 'operator_session_use',
                                     'operator_session_sign_out', 'operator_sign_in_refused', 'operator_sessions_end',
-                                    'platform_operator_guard', 'platform_operator_session_guard')
+                                    'platform_operator_guard', 'platform_operator_session_guard',
+                                    'service_identity_revoke_all_operator')
                   and a.grantee = 0)
               +
               (select count(*)
@@ -165,7 +169,8 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
              where n.nspname = 'evidgate'
                and p.proname in ('platform_operator_manage', 'operator_session_open', 'operator_session_use',
                                  'operator_session_sign_out', 'operator_sign_in_refused', 'operator_sessions_end',
-                                 'platform_operator_guard', 'platform_operator_session_guard')
+                                 'platform_operator_guard', 'platform_operator_session_guard',
+                                 'service_identity_revoke_all_operator')
              order by 1
             """);
 
@@ -186,6 +191,7 @@ public sealed class DatabaseGrantTests(DatabaseFixture fixture) : DatabaseOperat
             {
                 "select * from evidgate.operator_session_use(array[@hash]::bytea[])",
                 "select * from evidgate.platform_operator_manage('list', null, null, null)",
+                "select * from evidgate.service_identity_revoke_all_operator(array[@hash]::bytea[], null::uuid, 'r', null, null)",
                 "select count(*) from public.platform_operator",
                 "select count(*) from public.platform_operator_session",
             })

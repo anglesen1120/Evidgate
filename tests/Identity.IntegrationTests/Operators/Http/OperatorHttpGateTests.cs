@@ -275,6 +275,7 @@ public sealed class OperatorHttpGateTests(DatabaseFixture fixture)
         {
             "POST /internal/operator/healing/switch",
             "POST /internal/operator/mail/diagnostics",
+            "POST /internal/operator/orgs/{o:guid}/service-identities/revoke-all",
             "PUT /internal/operator/ai-spend/global-cap",
             "PUT /internal/operator/plans/{code}",
         };

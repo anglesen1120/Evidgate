@@ -15,8 +15,9 @@ using Microsoft.Extensions.Options;
 namespace Evidgate.Modules.Identity.Endpoints;
 
 /// <summary>
-/// The service-identity routes: <c>POST/GET /v1/orgs/{o}/service-identities</c> and
-/// <c>DELETE /v1/service-identities/{s}</c>. Create answers a private key exactly once, so it is uncacheable.
+/// The service-identity routes: <c>POST/GET /v1/orgs/{o}/service-identities</c>,
+/// <c>DELETE /v1/service-identities/{s}</c> and <c>POST /v1/service-identities/{s}/rotate</c>. Create and
+/// rotate answer a private key exactly once, so both are uncacheable.
 /// </summary>
 public static class ServiceIdentityEndpoints
 {
@@ -44,6 +45,11 @@ public static class ServiceIdentityEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)
             .WithSummary("Revoke an agent identity immediately and finally");
+        group.MapPost("/service-identities/{s}/rotate", RotateAsync)
+            .WithJsonBodyLimit()
+            .Accepts<RotateServiceIdentityRequest>("application/json")
+            .Produces<RotatedServiceIdentityResponse>(StatusCodes.Status200OK)
+            .WithSummary("Rotate an agent identity's key; its enrolment bundle is returned once");
 
         return group;
     }
@@ -115,4 +121,63 @@ public static class ServiceIdentityEndpoints
         IMediator mediator,
         CancellationToken cancellationToken) =>
         await mediator.Send(new RevokeServiceIdentityCommand(s), cancellationToken).ConfigureAwait(false);
+
+    private static async Task<Result<RotatedServiceIdentityResponse>> RotateAsync(
+        Guid s,
+        HttpContext context,
+        IMediator mediator,
+        IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions> json,
+        CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+
+        var (body, bodyError) = await BoundedJsonBody
+            .ReadAsync(context, MaxBodyBytes, cancellationToken)
+            .ConfigureAwait(false);
+
+        using (body)
+        {
+            if (body is null)
+            {
+                return Result.Failure<RotatedServiceIdentityResponse>(bodyError!);
+            }
+
+            if (body.RootElement.ValueKind is not JsonValueKind.Object
+                || UnstorableJsonText.HasUnstorableText(body.RootElement))
+            {
+                return Result.Failure<RotatedServiceIdentityResponse>(
+                    BoundedJsonBody.Invalid("the request body must be a JSON object of storable text"));
+            }
+
+            RotateServiceIdentityRequest request;
+            try
+            {
+                request = body.RootElement.Deserialize<RotateServiceIdentityRequest>(json.Value.SerializerOptions)
+                    ?? new RotateServiceIdentityRequest(null);
+            }
+            catch (JsonException exception)
+            {
+                return Result.Failure<RotatedServiceIdentityResponse>(Error.Invalid(
+                    "the body does not match the service identity rotation shape",
+                    [new ErrorDetail(exception.Path ?? string.Empty, "invalid")]));
+            }
+
+            var result = await mediator.Send(
+                new RotateServiceIdentityCommand(s, request.OverlapMinutes, EdgeInputs.IdempotencyKey(context)),
+                cancellationToken).ConfigureAwait(false);
+
+            return result.IsSuccess
+                ? Result.Success(ToResponse(result.Value), result.Status)
+                : Result.Failure<RotatedServiceIdentityResponse>(result.Error!);
+        }
+    }
+
+    private static RotatedServiceIdentityResponse ToResponse(RotatedServiceIdentityResult value) => new(
+        value.Id,
+        value.Name,
+        value.PoolId,
+        value.ExpiresAt,
+        value.RotatedFromId,
+        value.RotationEndsAt,
+        value.Bundle);
 }
