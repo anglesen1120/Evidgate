@@ -2520,3 +2520,10 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 |---|---|---|
 | Runbooks: job-lease inspection not possible yet (S603) | `stuck-run.md` §4 inspects task leases only: no runner `job`/`job_lease` table or run lease/epoch/heartbeat column exists in migrations, so a killed worker's lease cannot be inspected for AC3. Marked `Not possible yet:` in the runbook. | 05.7.2-T1.1 to T1.3 (runner job leases) |
 | Agent claim routes must check pool and lease (02.5.1-T2.1, S793) | No claim, heartbeat or artifact route takes an agent: a live agent token is refused 403 on every tenant route. Whoever opens one must compare the token's pool with the job's and check the lease for artifact writes; only the permission set exists today. | receiver: 05.7.2-T1 |
+
+## Carried rows closed by S801 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Incident fingerprint joins locators that differ only in the words a user reads (08.1.2-T3, S792) | `fp1` keeps translated text out, so two `role` locators of one role that differ only in accessible name, or two `label`/`text` locators, share a fingerprint for the same case, class, action and error head (test `KnownCollision_TwoRoleLocatorsThatDifferOnlyInName`). Retrieval by fingerprint alone could offer what was learned from the other element. | receiver: 08.2.1-T1; the ranker compares the stored `old_locator` and `old_locator_name` beside the fingerprint |
+| Incident write-once context blocks late evidence files (08.1.2-T5, S788) | Migration 0192 freezes the three file ids and `context_missing` with `content_hash`. A file that becomes `ready` or binds to the attempt after capture stays unlinked and `context_state` stays `pending`. The settle task needs its own guard change and must decide whether `content_hash` covers late files. | receiver: 08.1.2-T5 |

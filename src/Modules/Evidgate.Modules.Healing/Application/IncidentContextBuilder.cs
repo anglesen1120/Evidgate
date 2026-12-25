@@ -11,6 +11,17 @@ namespace Evidgate.Modules.Healing.Application;
 /// </summary>
 internal static class IncidentContextBuilder
 {
+    /// <summary>The selection rules over the artifact rows as the evidence contract reads them.</summary>
+    internal static IncidentFileSelection SelectFiles(
+        IReadOnlyList<AttemptArtifact> artifacts, Guid attemptId, int attemptNo) =>
+        IncidentContextSelection.Select(
+            artifacts
+                .Select(a => new IncidentContextArtifact(
+                    a.Id, a.Kind, a.State, a.AttemptNo, a.AttemptId, a.Checksum, a.CreatedAt))
+                .ToList(),
+            attemptId,
+            attemptNo);
+
     internal static IncidentContextWrite Build(
         IncidentContextTarget target,
         IncidentAttemptFacts facts,
@@ -32,10 +43,7 @@ internal static class IncidentContextBuilder
         var storedLocator = BuildLocator(parsed, redaction, report, codes);
         var errorClass = IncidentErrorClassifier.Classify(firstLine, parsed.Locator?.Match, parsed.Locator?.Action);
 
-        var rows = artifacts
-            .Select(a => new IncidentContextArtifact(a.Id, a.Kind, a.State, a.AttemptNo, a.AttemptId, a.Checksum, a.CreatedAt))
-            .ToList();
-        var selection = IncidentContextSelection.Select(rows, target.AttemptId, facts.AttemptNo);
+        var selection = SelectFiles(artifacts, target.AttemptId, facts.AttemptNo);
         codes.AddRange(selection.Missing);
         var missing = codes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
 

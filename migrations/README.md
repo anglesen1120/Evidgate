@@ -1722,3 +1722,8 @@ environment revisions, memberships and project they reference.
 
 - `0198` creates `public.job` and `public.job_lease` (FORCE RLS; app role: select, column-limited insert and update, no delete) with `evidgate.job_guard()` and `evidgate.job_lease_guard()`, and clears `reserved` on `job:claim` and `job:execute`. New tables, so the running version is unaffected (expand only).
 - Locks: the foreign keys take SHARE ROW EXCLUSIVE on `public.run`, `public.agent_pool` and `public.service_identity` until commit; `lock_timeout` 5 s. Numbering: apply only on a tree that holds every number below `0198`. Deploy: the migrator before the API of this change. Rollback: roll the API back first, then as the file header lists.
+
+## Notes on incident context settle (`0199`)
+
+- `0199` adds nullable `public.incident.context_settled_at` with CHECK `incident_context_settled_check` (set exactly when `context_state` is not `pending`), re-creates `public.incident_context_guard()` to allow one settle that links late files, adds the definer `evidgate.incident_context_settle_due` for the sweep role, and replaces the index `incident_project_fingerprint` with `incident_project_fingerprint_recent`, plus `incident_context_unsettled` and `incident_project_error_class`.
+- Locks: ACCESS EXCLUSIVE on `incident` until commit, so reads and writes of it wait while the check scans the table once and the indexes build; `lock_timeout` 5 s bounds the wait for the lock, not the hold. No row is backfilled. Numbering: apply only on a tree that holds every number below `0199`. Deploy: the migrator before the Worker. Rollback: roll the Worker back first, then drop the definer, indexes, constraint and column and restore the guard of `0192`.

@@ -31,4 +31,15 @@ internal static class IncidentAttemptFactsSql
            and a.run_id = @run_id
            and a.id = @attempt_id
         """;
+
+    // The ids travel as one jsonb text parameter because the tenant Dapper path refuses array parameters.
+    internal const string Numbers = """
+        select a.id as "AttemptId", a.attempt_no as "AttemptNo"
+          from public.case_attempt a
+          join public.run r on r.org_id = a.org_id and r.id = a.run_id
+         where a.org_id = @org_id
+           and r.project_id = @project_id
+           and a.run_id = @run_id
+           and a.id in (select value::uuid from jsonb_array_elements_text(@attempt_ids::jsonb))
+        """;
 }

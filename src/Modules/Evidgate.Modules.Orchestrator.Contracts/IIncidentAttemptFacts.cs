@@ -35,4 +35,12 @@ public interface IIncidentAttemptFacts
     /// <param name="cancellationToken">Cancels the read.</param>
     ValueTask<IncidentAttemptFacts?> FindAsync(
         Guid projectId, Guid runId, Guid attemptId, CancellationToken cancellationToken);
+
+    /// <summary>The attempt numbers of these attempts, in one read; one this project or tenant has not is absent.</summary>
+    /// <param name="projectId">The project the run must belong to.</param>
+    /// <param name="runId">The run of the attempts.</param>
+    /// <param name="attemptIds">The attempts.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<IReadOnlyDictionary<Guid, int>> FindAttemptNumbersAsync(
+        Guid projectId, Guid runId, IReadOnlyCollection<Guid> attemptIds, CancellationToken cancellationToken);
 }
