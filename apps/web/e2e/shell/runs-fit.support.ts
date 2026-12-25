@@ -59,7 +59,9 @@ export async function colourOnlyStatuses(page: Page): Promise<string[]> {
         offenders.push(`status pill without icon: ${label}`);
       }
     }
-    for (const badge of document.querySelectorAll<HTMLElement>('main [hlmBadge], main [data-tone]')) {
+    for (const badge of document.querySelectorAll<HTMLElement>(
+      'main [hlmBadge], main [data-tone]',
+    )) {
       if (badge.getBoundingClientRect().width === 0) continue;
       if (!badge.textContent?.trim()) {
         offenders.push(`badge without text: ${badge.outerHTML.slice(0, 200)}`);
