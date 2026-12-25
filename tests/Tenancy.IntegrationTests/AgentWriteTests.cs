@@ -12,7 +12,7 @@ namespace Tenancy.IntegrationTests;
 /// through the real HTTP routes with a real agent token, a seeded job and a recording object store.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class AgentWriteTests(PostgresTenancyFixture fixture, TenancyHostPool hosts)
+public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, TenancyHostPool hosts)
     : IClassFixture<TenancyHostPool>
 {
     private const string ZipType = "application/zip";
@@ -312,6 +312,35 @@ public sealed class AgentWriteTests(PostgresTenancyFixture fixture, TenancyHostP
         await world.SeedSlotAsync(run, job.ProducerId, job.ShardIndex);
         await world.ClaimHeldAsync(holder, run, job.JobId);
         return (run, job);
+    }
+
+    [Fact]
+    public async Task Raw_report_upload_by_the_lease_holder_is_403_and_mints_nothing()
+    {
+        var storage = new RecordingObjectStorage();
+        await using var world = await JobLeaseWorld.StartWithStorageAsync(_fixture, _hosts, storage);
+        var pool = await world.SeedPoolAsync();
+        var agent = await world.SeedAgentAsync(pool);
+        var executionKey = ExecutionKey('8');
+        var (run, job) = await SeedHeldRunAsync(world, pool, agent, executionKey);
+        var artifactsBefore = await world.ArtifactCountAsync(run);
+        var presignsBefore = storage.Presigns;
+
+        var refused = await UploadUrlAsAsync(world, agent, new
+        {
+            run_id = run,
+            producer_id = job.ProducerId,
+            execution_key = executionKey,
+            attempt_no = 1,
+            kind = "raw_report",
+            media_type = "application/xml",
+            bytes = 12,
+            sha256 = "sha256:" + new string('a', 64),
+        });
+
+        refused.Status.ShouldBe(HttpStatusCode.Forbidden, refused.ErrorMessage);
+        (await world.ArtifactCountAsync(run)).ShouldBe(artifactsBefore);
+        storage.Presigns.ShouldBe(presignsBefore);
     }
 
     [Fact]

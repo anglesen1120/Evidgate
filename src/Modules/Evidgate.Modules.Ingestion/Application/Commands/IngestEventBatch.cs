@@ -333,7 +333,7 @@ internal sealed partial class IngestEventBatchHandler(
 
     /// <summary>
     /// The queued run's <c>queued → running</c> transition before any shared read. An agent batch moves a queued
-    /// run only when it carries the job's live epoch: stale evidence alone never changes the run's state.
+    /// run only when it carries the epoch that was live when it arrived: stale evidence alone moves nothing.
     /// </summary>
     private async ValueTask<Error?> AdvanceQueuedAsync(
         IngestEventBatch command,

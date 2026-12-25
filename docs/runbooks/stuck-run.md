@@ -237,7 +237,7 @@ commit;
 
 How to read it.
 
-- An `expired` lease is freed on a clock by the lease sweep (`expired_lease_sweep`, every minute, migration `0200`; §4.5) and also by the next claim of the same pool, which frees up to 10 first. A job freed by the sweep returns to `queued` with the next epoch, or becomes `lost`.
+- An `expired` lease is freed on a clock by the lease sweep (`expired_lease_sweep`, every minute, migration `0200`; §4.5) and also by the next claim of the same pool, which frees up to 10 first. A job freed by the sweep returns to `queued` with its epoch unchanged (the next claim raises it), or becomes `lost`. A fire that meets a job row a heartbeat or an ingest holds at that instant leaves it for the next fire.
 - `lost` is final: the job had side effects (`side_effecting`), or used every lease it may (5 leases), so it is never handed out again. `unschedulable` means its stored document could not be read. An event a holder sends after its lease ended is stored with `stale = true` and counts nowhere, so a `lost` job's late evidence is kept but never completes or decides the run.
 - Never edit a job or lease row by hand; canceling the run ends its open jobs, and the sweep cancels the open jobs of a `complete` or `incomplete` run.
 

@@ -14,7 +14,7 @@ namespace Tenancy.IntegrationTests;
 /// the claim's lazy path runs, one change per lease under races, per-org isolation, and open jobs of closed runs canceled.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class ExpiredLeaseSweepTests : IClassFixture<TenancyHostPool>
+public sealed partial class ExpiredLeaseSweepTests : IClassFixture<TenancyHostPool>
 {
     private readonly PostgresTenancyFixture _fixture;
     private readonly TenancyHostPool _hosts;

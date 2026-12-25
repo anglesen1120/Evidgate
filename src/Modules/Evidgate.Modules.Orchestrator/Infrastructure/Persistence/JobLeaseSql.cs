@@ -7,7 +7,7 @@ namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 internal static class JobLeaseSql
 {
     // The lease is locked with its job: one that a heartbeat extended meanwhile is checked again and left alone.
-    // A null @pool_id sweeps the org and a null @job_id takes the org's oldest expired leases; the claim passes the pool.
+    // A claim passes its pool and frees up to @batch expired leases in no fixed order; the sweep names one job.
     internal const string ExpireLeases = """
         with expired as (
             select j.id as job_id, l.id as lease_id, l.service_identity_id, l.epoch

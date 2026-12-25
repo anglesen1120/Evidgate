@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Orchestrator.Contracts;
 
 namespace Evidgate.Modules.Evidence.Application;
@@ -24,6 +25,13 @@ internal sealed partial class RequestArtifactUploadUrlHandler
         if (identityId is not { } agent)
         {
             return Result.Success<AgentJob?>(null);
+        }
+
+        // The report parser records results for every planned execution of the run, which is wider than the one
+        // shard an agent's lease covers: its results arrive as events only.
+        if (command.Kind == ArtifactKind.RawReport)
+        {
+            return Result.Failure<AgentJob?>(EvidenceErrors.ReportNotForAgents);
         }
 
         var job = await jobs.FindByShardAsync(agent, command.RunId, command.ProducerId, cancellationToken).ConfigureAwait(false);

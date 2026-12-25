@@ -1,9 +1,7 @@
-using System.Data;
 using Dapper;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Agents;
-using Npgsql;
-using NpgsqlTypes;
 
 namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 
@@ -93,7 +91,7 @@ internal sealed class AgentJobAccess(ITenantDb db, ITenantScopeAccessor scopes) 
         parameters.Add("org_id", scopes.Require().OrgId);
         parameters.Add("run_id", runId);
         parameters.Add("shard_id", shardId);
-        parameters.Add("keys", new KeyArray([.. executionKeys]));
+        parameters.Add("keys", new TextArrayParameter([.. executionKeys]));
 
         return !await db.ScalarAsync<bool>(OtherShard, parameters, cancellationToken).ConfigureAwait(false);
     }
@@ -131,18 +129,5 @@ internal sealed class AgentJobAccess(ITenantDb db, ITenantScopeAccessor scopes) 
         public int Epoch { get; set; }
 
         public bool Live { get; set; }
-    }
-
-    /// <summary>A <c>text[]</c> parameter: the tenant read path's <c>string[]</c> handler only reads.</summary>
-    private sealed class KeyArray(string[] values) : SqlMapper.ICustomQueryParameter
-    {
-        public void AddParameter(IDbCommand command, string name)
-        {
-            var parameter = (NpgsqlParameter)command.CreateParameter();
-            parameter.ParameterName = name;
-            parameter.NpgsqlDbType = NpgsqlDbType.Array | NpgsqlDbType.Text;
-            parameter.Value = values;
-            command.Parameters.Add(parameter);
-        }
     }
 }
