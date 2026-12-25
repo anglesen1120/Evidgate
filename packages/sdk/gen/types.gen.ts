@@ -312,6 +312,19 @@ export type CursorList = {
 };
 
 /**
+ * The current triage label of an incident.
+ */
+export type IncidentLabelSummary = {
+    value: 'product_defect' | 'test_drift' | 'environment' | 'data_issue' | 'unknown';
+    source: 'rule' | 'model' | 'human';
+    /**
+     * The rule that gave the label, set only when `source` is `rule`.
+     */
+    rule_id: string | null;
+    created_at: string;
+};
+
+/**
  * One incident in the list: a failing planned execution of a run that a frozen evidence revision verified (08.1.1). Carries no attempt payload, no masked error text and no evidence file links; those are detail-only members. `attempt_count` is the first failing attempt plus its recorded retries.
  */
 export type IncidentListItem = {
@@ -348,6 +361,10 @@ export type IncidentListItem = {
      * The version of the fingerprint rules (`fp1`), or null while no fingerprint was made.
      */
     fingerprint_version?: string | null;
+    /**
+     * The current triage label, or null while the incident has none (incidents captured before the rules have none). A label is a hypothesis, never ground truth.
+     */
+    label?: IncidentLabelSummary | null;
 };
 
 /**
@@ -387,6 +404,10 @@ export type Incident = {
      * The version of the fingerprint rules (`fp1`), or null while no fingerprint was made.
      */
     fingerprint_version?: string | null;
+    /**
+     * The current triage label, or null while the incident has none (incidents captured before the rules have none). A label is a hypothesis, never ground truth.
+     */
+    label?: IncidentLabelSummary | null;
     /**
      * The masked first error text, cut at 8192 UTF-8 bytes on a rune boundary.
      */

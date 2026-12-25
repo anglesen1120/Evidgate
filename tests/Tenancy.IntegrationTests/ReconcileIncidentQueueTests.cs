@@ -19,6 +19,7 @@ public sealed partial class ReconcileRunTests
     private const string PolicyDelivery = EvidenceRevisionFrozenContract.OutboxTaskType;
     private const string HealingDelivery = IncidentTasks.EvidenceRevisionFrozen;
     private const string RecordIncidents = IncidentTasks.RecordIncidents;
+    private const string EvaluateRules = IncidentTasks.EvaluateIncidentRules;
 
     [Fact]
     public async Task Record_Incidents_Task_Creates_Incidents_From_Freeze()
@@ -246,7 +247,7 @@ public sealed partial class ReconcileRunTests
             database: database,
             configure: services => services.PostConfigure<TasksOptions>(options =>
             {
-                foreach (var type in new[] { PolicyDelivery, HealingDelivery, RecordIncidents })
+                foreach (var type in new[] { PolicyDelivery, HealingDelivery, RecordIncidents, EvaluateRules })
                 {
                     options.QueueRoutes.Add(new QueueRouteOptions { TaskType = type, Queue = type });
                 }

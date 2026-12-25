@@ -212,7 +212,7 @@ The stuck-run sweep (`task_type = 'stuck_run_sweep'`) is queried the same way; i
 ### 4.4 The agent job and its leases
 
 ```sql
--- Role: evidgate_app; job, job_lease and their tenant policies: 0196_orchestration_job_lease.
+-- Role: evidgate_app; job, job_lease and their tenant policies: 0198_orchestration_job_lease.
 start transaction read only;
 select set_config('evidgate.org_id', :'org_id', true);
 select j.id as job_id,
@@ -383,7 +383,7 @@ Migration names below are stable names under `migrations/`. Column lists are gro
 | Identifier | Kind | Source |
 |---|---|---|
 | public.run | table | `0031_orchestration_run` |
-| public.job, public.job_lease | tables + columns used in §4.4 | `0196_orchestration_job_lease` |
+| public.job, public.job_lease | tables + columns used in §4.4 | `0198_orchestration_job_lease` |
 | run.state, run_state_check; seven states | column + CHECK | `0031_orchestration_run`; `RunStates`, `RunStateMachine` |
 | run.collection_deadline_at | NOT NULL column | `0031_orchestration_run` |
 | run.version, run.updated_at | columns + shared update trigger | `0031_orchestration_run` |

@@ -731,7 +731,7 @@ internal static class RouteRequests
         // ---- Agent token exchange (0195, pre-tenant): the signed assertion is its credential ------------------
         Add("POST", "/v1/agents/token", _ => new(HttpMethod.Post, "/v1/agents/token", new JsonObject { ["assertion"] = "probe" }));
 
-        // ---- Agent job routes (0196): only an agent token holds their permissions, so every caller here is
+        // ---- Agent job routes (0198): only an agent token holds their permissions, so every caller here is
         // refused before a job or a lease is looked up.
         Add("POST", "/v1/agents/jobs/claim", _ => new(HttpMethod.Post, "/v1/agents/jobs/claim", IdempotencyKey: Key()));
         Add("POST", "/v1/jobs/{j}/heartbeat", _ => new(HttpMethod.Post, $"/v1/jobs/{Guid.CreateVersion7()}/heartbeat",

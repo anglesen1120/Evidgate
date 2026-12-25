@@ -1,10 +1,12 @@
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.BuildingBlocks.Observability;
+using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -18,6 +20,8 @@ internal sealed record CaptureIncidentContext(Guid ProjectId, Guid RunId, Guid I
 /// The <c>incident.created</c> continuation: inside the worker's tenant transaction it locks the incident, reads the
 /// attempt's facts and the execution's context artifacts through the two module contracts, masks and caps the text,
 /// and writes all context columns in one update with its content hash. A row already carrying a hash is left alone.
+/// The write that stored the context also enqueues the incident's rule task in the same transaction, so a labelled
+/// incident always has its context and a rolled-back capture leaves no task behind.
 /// </summary>
 internal sealed class CaptureIncidentContextHandler(
     IIncidentAttemptFacts attemptFacts,
@@ -27,7 +31,9 @@ internal sealed class CaptureIncidentContextHandler(
     IAuditTrail audit,
     ITenantDb db,
     ITenantScopeAccessor scopes,
-    IncidentFingerprintRegistry fingerprints)
+    IncidentFingerprintRegistry fingerprints,
+    ITaskQueueWriter tasks,
+    IOptions<TasksOptions> taskOptions)
 {
     private const string AuditAction = "incident.context_captured";
     private static readonly AuditActor SystemActor = new(AuditActorTypes.System, "system");
@@ -42,7 +48,8 @@ internal sealed class CaptureIncidentContextHandler(
         }
 
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Healing, nameof(CaptureIncidentContext));
-        var org = scopes.Require().OrgId;
+        var scope = scopes.Require();
+        var org = scope.OrgId;
         var target = await store.LockAsync(command.ProjectId, command.RunId, command.IncidentId, cancellationToken)
             .ConfigureAwait(false);
         if (target is null || target.ContentHash is not null)
@@ -66,10 +73,26 @@ internal sealed class CaptureIncidentContextHandler(
         if (written == 1)
         {
             await RecordAuditAsync(org, target.Id, cancellationToken).ConfigureAwait(false);
+            await EnqueueRulesAsync(scope, command, cancellationToken).ConfigureAwait(false);
         }
 
         return Result.Success<int>(written);
     }
+
+    private Task<Guid?> EnqueueRulesAsync(ITenantScope scope, CaptureIncidentContext command, CancellationToken cancellationToken) =>
+        tasks.EnqueueAsync(
+            scope.Connection,
+            scope.Transaction,
+            new TaskEnqueue
+            {
+                Queue = TaskQueueRouting.QueueFor(taskOptions.Value, IncidentTasks.EvaluateIncidentRules),
+                TaskType = IncidentTasks.EvaluateIncidentRules,
+                PayloadJson = IncidentTasks.ToJson(
+                    new EvaluateIncidentRulesPayload(scope.OrgId, command.ProjectId, command.RunId, command.IncidentId)),
+                IdempotencyKey = IncidentTasks.RulesKey(scope.OrgId, command.IncidentId),
+                OrgId = scope.OrgId,
+            },
+            cancellationToken);
 
     private async Task RecordAuditAsync(Guid org, Guid incidentId, CancellationToken cancellationToken)
     {

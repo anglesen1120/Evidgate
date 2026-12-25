@@ -481,6 +481,15 @@ entries:
     labels: []
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Incident.cs
 
+  - id: incident_labeled_total
+    instrument: evidgate_incident_labeled_total
+    meter: evidgate
+    kind: counter
+    unit: '{label}'
+    description: Incident labels stored, counted once after the transaction commits, by closed label (product_defect, test_drift, environment, data_issue, unknown) and closed source (rule, model, human). A redelivery that writes nothing counts nothing.
+    labels: [label, source]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Incident.cs
+
   - id: notification_sent_total
     instrument: evidgate_notification_sent_total
     meter: evidgate

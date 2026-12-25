@@ -22,6 +22,9 @@ internal static class IncidentTasks
     /// <summary>Operation name under which the freeze consumer remembers a revision it already enqueued.</summary>
     public const string EnqueueOperation = "healing.record_incidents.enqueue";
 
+    /// <summary>The task that gives one captured incident its first label from the fixed rule table.</summary>
+    public const string EvaluateIncidentRules = "evaluate_incident_rules";
+
     private static readonly JsonSerializerOptions WireOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -35,8 +38,21 @@ internal static class IncidentTasks
     public static string RequestKey(Guid runId, int revisionNo) =>
         string.Create(CultureInfo.InvariantCulture, $"{runId:D}:{revisionNo}");
 
+    /// <summary>The queue's own unique key of one incident's rule task: the capture enqueues it once per incident.</summary>
+    public static string RulesKey(Guid orgId, Guid incidentId) =>
+        string.Create(CultureInfo.InvariantCulture, $"healing:rules:{orgId:D}:{incidentId:D}");
+
     public static string ToJson(RecordIncidentsPayload payload) => JsonSerializer.Serialize(payload, WireOptions);
+
+    public static string ToJson(EvaluateIncidentRulesPayload payload) => JsonSerializer.Serialize(payload, WireOptions);
 }
+
+/// <summary>Payload of the <c>evaluate_incident_rules</c> task: ids only, never error text or locator data.</summary>
+/// <param name="OrgId"><c>org_id</c>: the tenant, which must agree with the row's scope.</param>
+/// <param name="ProjectId"><c>project_id</c>: the incident's project.</param>
+/// <param name="RunId"><c>run_id</c>: the incident's run.</param>
+/// <param name="IncidentId"><c>incident_id</c>: the captured incident to label.</param>
+internal sealed record EvaluateIncidentRulesPayload(Guid OrgId, Guid ProjectId, Guid RunId, Guid IncidentId);
 
 /// <summary>Payload of the <c>record_incidents</c> task: ids only, never attempt data or error text.</summary>
 /// <param name="OrgId"><c>org_id</c>: the tenant, which must agree with the row's scope.</param>

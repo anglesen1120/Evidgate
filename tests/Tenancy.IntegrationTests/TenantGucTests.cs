@@ -671,7 +671,7 @@ public sealed partial class TenantGucTests
             """,
             ("org_id", orgId),
             ("service_identity_id", serviceIdentityId));
-        // The job tables (0196): one queued job of that run and pool and one lease held by that identity, so both
+        // The job tables (0198): one queued job of that run and pool and one lease held by that identity, so both
         // newly discovered tenant tables are populated for the fail-closed-zero read.
         var jobId = Guid.CreateVersion7();
         await scope.ExecuteAsync(
@@ -818,6 +818,15 @@ public sealed partial class TenantGucTests
             ("org_id", orgId),
             ("incident_id", incidentId),
             ("attempt_id", retryAttemptId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.incident_label
+                (id, org_id, incident_id, label, label_source, rule_id, rule_version, evidence_refs)
+            values (@id, @org_id, @incident_id, 'unknown', 'rule', 'no_rule', 'tr1', '[]'::jsonb)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("incident_id", incidentId));
         // The 04.1.1-T1 tables (migration 0034): one event and its batch receipt, both naming the slot
         // inserted above, so the tenant tables this suite discovers are never empty.
         await scope.ExecuteAsync(
