@@ -69,7 +69,10 @@ internal static class CaptureOptionsRead
         Dictionary<string, KindPolicyRow> byKind,
         Dictionary<string, List<RedactionRule>> rulesByKind)
     {
-        var effective = ArtifactKindDefaults.Resolve(kind, byKind.TryGetValue(kind, out var row) ? row : null);
+        var effective = ArtifactKindDefaults.Resolve(
+            kind,
+            byKind.TryGetValue(kind, out var row) ? row : null,
+            byKind.TryGetValue(ArtifactKind.Trace, out var trace) ? trace : null);
 
         return new CaptureOptionsKind(
             kind,

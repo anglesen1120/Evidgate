@@ -312,7 +312,7 @@ internal sealed class TrackerFilingWorld : IAsyncDisposable
             ("id", Guid.CreateVersion7()), ("org_id", Org), ("run_id", plan.RunId),
             ("event_id", Guid.CreateVersion7()), ("execution_key", execution.ExecutionKey),
             ("attempt_no", attemptNo), ("payload_hash", "sha256:" + new string('e', 64)),
-            ("payload", JsonSerializer.Serialize(new { ext = new { error_summary = failureMessage } })));
+            ("payload", JsonSerializer.Serialize(new { schema = "playwright/1", error_summary = failureMessage })));
         await scope.CommitAsync();
 
         await ExecuteAsync($"""

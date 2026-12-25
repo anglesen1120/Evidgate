@@ -95,7 +95,7 @@ public sealed partial class InjectionCorpusTests(PostgresTenancyFixture database
 
         private sealed record Row(
             string File, string Locale, string Category, string Surface, bool RunsNow, string Expect,
-            bool EventExpected, string Pattern);
+            bool EventExpected, string Pattern, string? Reason = null);
     }
 
     [Fact]

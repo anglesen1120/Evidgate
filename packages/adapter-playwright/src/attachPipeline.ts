@@ -10,6 +10,7 @@ import {
   type MappedAttachment,
   type PlaywrightAttachment,
 } from './attachMap.js';
+import { writePageOutline } from './attachOutline.js';
 import { createPathGuard, type PathGuard } from './attachPaths.js';
 import {
   DEFAULT_DRAIN_DEADLINE_MS,
@@ -29,12 +30,41 @@ import {
   type AttachmentRecord,
   type AttachmentWarning,
   type CliModule,
+  type CliSharedModule,
   type OneOutcome,
   type PlanOutcome,
   type UploadPlan,
   type UploaderState,
   type UploadStep,
 } from './attachTypes.js';
+import { loadUploader } from './attachUploader.js';
+
+function overCap(
+  candidate: MappedAttachment,
+  bytes: number,
+  warnings: AttachmentWarning[],
+): UploadStep {
+  return {
+    state: 'skipped',
+    code: 'attachment_over_cap',
+    message:
+      `attachment '${candidate.name}' (${candidate.kind}) is ${String(bytes)} ` +
+      'bytes, over the per-kind cap, skipped',
+    warnings,
+  };
+}
+
+/** Names the file only: nothing read out of the page or the markdown may reach a warning. */
+function noPageOutline(candidate: MappedAttachment, warnings: AttachmentWarning[]): UploadStep {
+  return {
+    state: 'skipped',
+    code: 'attachment_no_page_outline',
+    message:
+      `attachment '${candidate.name}': no page outline could be read, nothing was sent for it ` +
+      '(reported once per run)',
+    warnings,
+  };
+}
 
 /**
  * The attachment pipeline of one producer. `process()` runs per attempt and never rejects;
@@ -50,9 +80,10 @@ export class AttachmentPipelineCore {
   private readonly cwd: string;
   private readonly env: Readonly<Record<string, string | undefined>>;
   private readonly importCli: () => Promise<CliModule>;
-  /** The memoised CLI module load; `undefined` until the first uploadable attachment. */
-  private cliModule: Promise<CliModule> | undefined;
+  private readonly importShared: () => Promise<CliSharedModule>;
+  /** The memoised CLI load; `undefined` until the first uploadable attachment. */
   private uploaderState: Promise<UploaderState> | undefined;
+  private outlineWarned = false;
   /** The same state, once resolved: what {@link noteRunWarning} reads without awaiting. */
   private resolvedState: UploaderState | undefined;
   /** Attempts (`process()` calls) whose uploads have not all settled yet. */
@@ -64,7 +95,10 @@ export class AttachmentPipelineCore {
   private limitWarned = false;
 
   constructor(
-    options: AttachmentPipelineOptions & { readonly importCli: () => Promise<CliModule> },
+    options: AttachmentPipelineOptions & {
+      readonly importCli: () => Promise<CliModule>;
+      readonly importShared: () => Promise<CliSharedModule>;
+    },
   ) {
     this.roots = [...options.roots];
     this.cwd = options.cwd;
@@ -72,6 +106,7 @@ export class AttachmentPipelineCore {
     this.deadlineMs = options.deadlineMs ?? DEFAULT_DRAIN_DEADLINE_MS;
     this.env = options.env ?? process.env;
     this.importCli = options.importCli;
+    this.importShared = options.importShared;
     const drainOptions: UploadDrainOptions = {
       deadlineMs: this.deadlineMs,
       ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
@@ -196,7 +231,10 @@ export class AttachmentPipelineCore {
    */
   private plan(attachment: PlaywrightAttachment, input: AttachmentProcessInput): PlanOutcome {
     const displayName = shownName(attachment);
-    const mapped = mapAttachment(attachment, { sensitive: input.sensitiveAnnotated });
+    const mapped = mapAttachment(attachment, {
+      sensitive: input.sensitiveAnnotated,
+      failedAttempt: input.failure !== undefined,
+    });
     if (!mapped.ok) {
       return {
         kind: 'done',
@@ -212,12 +250,13 @@ export class AttachmentPipelineCore {
       };
     }
     const candidate = mapped.attachment;
-    // The annotation opts in, and a trace is sensitive by default. Never downgraded — the
-    // record and the warning below are the only carriers, because the wire has no sensitivity
-    // member yet (contracts/cli.md `createArtifactUploadUrl`).
-    const sensitive = candidate.sensitive || candidate.kind === 'trace';
+    // The annotation opts in; a trace and a page outline are sensitive by kind (the server
+    // applies that itself). Never downgraded — for the other kinds the record and the warning
+    // below are the only carriers, because the wire has no sensitivity member yet.
+    const byKind = candidate.kind === 'trace' || candidate.kind === 'a11y_snapshot';
+    const sensitive = candidate.sensitive || byKind;
     const warnings: AttachmentWarning[] = [];
-    if (candidate.sensitive && candidate.kind !== 'trace') {
+    if (candidate.sensitive && !byKind) {
       warnings.push({
         code: 'attachment_sensitivity_not_carried',
         message:
@@ -258,21 +297,24 @@ export class AttachmentPipelineCore {
         // carries.
         return { state: 'unconfigured', warnings };
       }
-      // The cap is checked on the guard's own size, before the CLI reads a byte.
-      if (isOverCap(candidate.kind, verdict.size, uploader.kindMaxBytes)) {
-        return {
-          state: 'skipped',
-          code: 'attachment_over_cap',
-          message:
-            `attachment '${candidate.name}' (${candidate.kind}) is ${String(verdict.size)} ` +
-            'bytes, over the per-kind cap, skipped',
-          warnings,
-        };
+      // A page outline is uploaded from the masked document written here, never the markdown.
+      const source =
+        candidate.kind === 'a11y_snapshot'
+          ? await writePageOutline(
+              verdict.realPath,
+              input.failure?.errorTexts ?? [],
+              this.importShared,
+            )
+          : verdict;
+      if (source === undefined) return noPageOutline(candidate, warnings);
+      // The cap is checked on the file's own size, before the CLI reads a byte.
+      if (isOverCap(candidate.kind, source.size, uploader.kindMaxBytes)) {
+        return overCap(candidate, source.size, warnings);
       }
       return await this.uploadArtifact(
         uploader,
         candidate,
-        verdict.realPath,
+        source.realPath,
         input,
         context,
         warnings,
@@ -381,12 +423,14 @@ export class AttachmentPipelineCore {
       };
     }
     if (step.state === 'skipped') {
+      // A run of tests without an outline says so once, not once per failed test.
+      const repeated = step.code === 'attachment_no_page_outline' && this.outlineWarned;
+      if (step.code === 'attachment_no_page_outline') this.outlineWarned = true;
       return {
         record: { ...base, outcome: 'skipped', code: step.code },
-        warnings: [
-          ...step.warnings,
-          { code: step.code, message: step.message, path: candidate.name },
-        ],
+        warnings: repeated
+          ? step.warnings
+          : [...step.warnings, { code: step.code, message: step.message, path: candidate.name }],
       };
     }
     return {
@@ -398,13 +442,13 @@ export class AttachmentPipelineCore {
     };
   }
 
-  /**
-   * The one lazy `@evidgate/cli` load of a run, memoised. A failed import or an unresolvable
-   * configuration answers a NULL uploader plus the ONE warning the first attempt emits: the
-   * run keeps emitting every test result and stays spool-only.
-   */
+  /** The one lazy `@evidgate/cli` load of a run, memoised (`attachUploader.ts`). */
   private uploader(): Promise<UploaderState> {
-    this.uploaderState ??= this.loadUploader().then((state) => {
+    this.uploaderState ??= loadUploader(this.importCli, {
+      env: this.env,
+      dirs: this.roots,
+      cwd: this.cwd,
+    }).then((state) => {
       // Published synchronously as soon as it resolves, so an attempt that is aggregating its
       // warnings right then can claim the run-level warning without awaiting the load again.
       this.resolvedState = state;
@@ -426,49 +470,6 @@ export class AttachmentPipelineCore {
     }
     state.emitted = true;
     warnings.push(state.warning);
-  }
-
-  private async loadUploader(): Promise<UploaderState> {
-    let cli: CliModule;
-    try {
-      this.cliModule ??= this.importCli();
-      cli = await this.cliModule;
-    } catch {
-      // A broken install is not a configuration problem: the import's own error text (which
-      // names module paths) is never forwarded.
-      return {
-        uploader: null,
-        warning: {
-          code: 'attachments_unavailable',
-          message:
-            'the attachment uploader is unavailable (@evidgate/cli could not be loaded); ' +
-            'every attachment is skipped and the test results are kept',
-        },
-        emitted: false,
-      };
-    }
-    try {
-      const uploader = cli.createAttachmentUploader({
-        env: this.env,
-        dirs: this.roots,
-        cwd: this.cwd,
-      });
-      return { uploader, warning: undefined, emitted: false };
-    } catch (error) {
-      // The CLI's `missing_config`/`invalid_config` disables uploads for the whole run
-      // (one warning), and the spool-only offline mode is unchanged. The code is forwarded,
-      // the message is not.
-      return {
-        uploader: null,
-        warning: {
-          code: 'attachments_unconfigured',
-          message:
-            `attachment uploads are unconfigured (${errorCode(error)}); every attachment is ` +
-            'skipped and the run stays spool-only',
-        },
-        emitted: false,
-      };
-    }
   }
 
   /** ONE `attachment_limit` warning per run: the overflow is skipped, never uploaded. */

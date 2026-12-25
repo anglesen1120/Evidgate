@@ -248,8 +248,13 @@ describe('upload path guard', () => {
     // 06.1.2-T3: a kind with no static default has no client-side cap, so the server's 413
     // is the surface; only the kinds with a static row can be refused locally.
     expect(artifactKindMaxBytes.dom_snapshot).toBeUndefined();
-    expect(artifactKindMaxBytes.patch).toBeUndefined();
+    expect(artifactKindMaxBytes.ui_hierarchy).toBeUndefined();
     expect(artifactKindMaxBytes.trace).toBeGreaterThan(0);
+  });
+
+  it('caps_the_page_outline_at_256_kib_and_the_server_written_patch_at_64_kib', () => {
+    expect(artifactKindMaxBytes.a11y_snapshot).toBe(262_144);
+    expect(artifactKindMaxBytes.patch).toBe(65_536);
   });
 
   it('derives_the_media_type_only_from_the_static_defaults', () => {

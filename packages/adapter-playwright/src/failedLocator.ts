@@ -44,6 +44,11 @@ function textOf(error: FailedLocatorError | undefined): string | undefined {
   return typeof text === 'string' ? text : undefined;
 }
 
+/** The index of the error `ext.failed_locator` is read from: a bare test timeout says nothing. */
+export function readErrorIndex(first: string, count: number): number {
+  return count > 1 && BARE_TIMEOUT.test(stripAnsi(first).trim()) ? 1 : 0;
+}
+
 /** The action or matcher name on the error's first line, when it is in the closed set. */
 function actionOf(firstLine: string): FailedLocatorAction | undefined {
   const locatorCall = /^(?:[A-Za-z]*Error:\s*)?(?:locator|frameLocator)\.([A-Za-z]+)\b/.exec(
@@ -293,8 +298,7 @@ export function failedLocator(
   if (errors === undefined || errors.length === 0) return undefined;
   const first = textOf(errors[0]);
   if (first === undefined) return undefined;
-  const chosen =
-    BARE_TIMEOUT.test(stripAnsi(first).trim()) && errors.length > 1 ? textOf(errors[1]) : first;
+  const chosen = textOf(errors[readErrorIndex(first, errors.length)]);
   if (chosen === undefined) return undefined;
 
   const cleaned = stripAnsi(chosen.slice(0, ERROR_READ_MAX));

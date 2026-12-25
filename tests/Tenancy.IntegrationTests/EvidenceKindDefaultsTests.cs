@@ -1,7 +1,7 @@
 // 06.1.2-T3.1/T3.2: the static per-kind defaults (DECISIONS §8.1 D-A9, coordinator decision D-S46-Q1) resolved
 // against a project's `artifact_kind_policy` row — the mint's 413/422 boundary and the completion's re-check come
-// from the one resolution, the endpoint's request-body limit is published as a contract constant, and the four
-// kinds D-A9 fixes no cap for stay fail-closed without a row. Every test drives the real host, a real PostgreSQL
+// from the one resolution, the endpoint's request-body limit is published as a contract constant, and the two
+// kinds with no fixed cap stay fail-closed without a row. Every test drives the real host, a real PostgreSQL
 // and (for the completion cases) a real SeaweedFS S3 container through the same harness the sibling 06.1.2 suites
 // use. Expectations come from the plan (06.1.2 §10 T3, D-A9), the coordinator decision and the published
 // contract, never from the current behaviour.
@@ -21,12 +21,13 @@ namespace Tenancy.IntegrationTests;
 /// 06.1.2-T3.1/T3.2 (AC1): a kind with a static default is captured with it when the project has no policy row —
 /// at the default cap, with the default media types and the kind's default sensitivity — while a project row
 /// still wins where the decision says it must (its media types replace the default list, its capture switch
-/// refuses the kind, its sensitivity is inherited, and its cap may lower but never raise the default). The four
-/// kinds without a default keep the fail-closed 422 <c>kind_disabled</c>, and the completion re-checks the same
-/// effective policy before it promotes anything.
+/// refuses the kind, its sensitivity is inherited, and its cap may lower but never raise the default). The two
+/// kinds without a default keep the fail-closed 422 <c>kind_disabled</c>, an <c>a11y_snapshot</c> stays sensitive
+/// JSON whatever a row says, a <c>patch</c> is never uploaded, and the completion re-checks the same effective
+/// policy before it promotes anything.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class EvidenceKindDefaultsTests(PostgresTenancyFixture fixture, SeaweedFsStore store)
+public sealed partial class EvidenceKindDefaultsTests(PostgresTenancyFixture fixture, SeaweedFsStore store)
     : IClassFixture<SeaweedFsStore>
 {
     /// <summary>A well-formed execution key: sha256 hex (00 §7).</summary>
@@ -55,19 +56,20 @@ public sealed class EvidenceKindDefaultsTests(PostgresTenancyFixture fixture, Se
     /// </summary>
     private sealed record DefaultKind(string Kind, long Cap, string[] MediaTypes, string Sensitivity, string RefusedMediaType);
 
-    /// <summary>The six kinds with a static default, with the published numbers (not read back from the code).</summary>
+    /// <summary>The uploadable kinds with a static default, with the published numbers (not read back from the code).</summary>
     private static readonly DefaultKind[] Defaults =
     [
         new("trace", 100L * 1024 * 1024, [ZipType], "sensitive", Mp4Type),
         new("video", 200L * 1024 * 1024, [Mp4Type], "normal", ZipType),
         new("screenshot", 10L * 1024 * 1024, [PngType, JpegType], "normal", "image/gif"),
         new("raw_report", 256L * 1024 * 1024, [XmlType, TextXmlType, JsonType, HtmlType, ZipType], "normal", PngType),
+        new("a11y_snapshot", 256L * 1024, [JsonType], "sensitive", "text/plain"),
         new("requirement_document", 25L * 1024 * 1024, [DocxType, PdfType], "sensitive", ZipType),
         new("requirement_image", 10L * 1024 * 1024, [PngType, JpegType, WebpType], "sensitive", "image/gif"),
     ];
 
-    /// <summary>The four 00 §7 kinds D-A9 fixes no cap for: they keep the fail-closed refusal (06.1.2-T3.1).</summary>
-    private static readonly string[] NoDefaultKinds = ["dom_snapshot", "a11y_snapshot", "patch", "ui_hierarchy"];
+    /// <summary>The 00 §7 kinds with no fixed cap: they keep the fail-closed refusal.</summary>
+    private static readonly string[] NoDefaultKinds = ["dom_snapshot", "ui_hierarchy"];
 
     private sealed record World(
         TenancyApiFactory Api,
@@ -333,7 +335,7 @@ public sealed class EvidenceKindDefaultsTests(PostgresTenancyFixture fixture, Se
     }
 
     /// <summary>
-    /// AC1 / 06.1.2-T3.1: the four kinds D-A9 fixes no cap for have no default, so with no row each stays the
+    /// The kinds with no fixed cap have no default, so with no row each stays the
     /// fail-closed 422 <c>kind_disabled</c> and the producer slot is never bound.
     /// </summary>
     [Fact]
@@ -407,43 +409,6 @@ public sealed class EvidenceKindDefaultsTests(PostgresTenancyFixture fixture, Se
         overRowCap.Status.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
         overRowCap.ErrorCode.ShouldBe("payload_too_large");
         (await ArtifactRowsAsync(world)).ShouldBe(1);
-    }
-
-    /// <summary>A row's <c>capture_enabled = false</c> refuses the kind even though the kind has a default (06.2.2 AC2).</summary>
-    [Fact]
-    public async Task UploadUrl_RowCaptureDisabled_BeatsTheDefault_422KindDisabled()
-    {
-        await using var world = await StartAsync();
-        var runId = await SeedRunAsync(world);
-        await InsertKindPolicyAsync(world, "trace", maxBytes: 1024, mediaTypes: [ZipType], captureEnabled: false);
-
-        var answer = await UploadUrlAsync(world, Body(runId, "trace", ZipType, 1024), NewKey());
-
-        answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
-        answer.ErrorCode.ShouldBe("kind_disabled");
-        (await ArtifactRowsAsync(world)).ShouldBe(0);
-        (await SlotBindingAsync(world, runId)).ShouldBeNull();
-    }
-
-    /// <summary>
-    /// The sensitivity a minted artifact inherits: the kind's default with no row (<c>trace</c> is
-    /// <c>sensitive</c>), the row's <c>default_sensitivity</c> once the project has one.
-    /// </summary>
-    [Fact]
-    public async Task UploadUrl_Sensitivity_IsTheKindDefault_UntilARowSuppliesOne()
-    {
-        await using var world = await StartAsync();
-        var runId = await SeedRunAsync(world);
-
-        var byDefault = await UploadUrlAsync(world, Body(runId, "trace", ZipType, 1024), NewKey());
-        byDefault.Status.ShouldBe(HttpStatusCode.OK, byDefault.ErrorMessage);
-        (await ArtifactColumnAsync(world, byDefault.Id("artifact_id"), "sensitivity")).ShouldBe("sensitive");
-
-        await InsertKindPolicyAsync(world, "trace", maxBytes: 1024, mediaTypes: [ZipType], sensitivity: "normal");
-
-        var byRow = await UploadUrlAsync(world, Body(runId, "trace", ZipType, 1024), NewKey());
-        byRow.Status.ShouldBe(HttpStatusCode.OK, byRow.ErrorMessage);
-        (await ArtifactColumnAsync(world, byRow.Id("artifact_id"), "sensitivity")).ShouldBe("normal");
     }
 
     // ------------------------------------------------------------------ the completion resolves the same policy

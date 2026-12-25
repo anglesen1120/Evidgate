@@ -222,13 +222,8 @@ internal sealed class ArtifactMinter(
 
         await using var context = contexts.Create();
 
-        var resolved = sensitivity ?? await context.KindPolicies
-            .Where(policy => policy.OrgId == orgId && policy.ProjectId == projectId && policy.Kind == kind)
-            .Select(policy => policy.DefaultSensitivity)
-            .SingleOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false)
-            ?? ArtifactSensitivity.ForKind(kind);
-
+        var resolved = await SensitivityAsync(context, orgId, projectId, kind, sensitivity, cancellationToken)
+            .ConfigureAwait(false);
         var artifactId = Guid.CreateVersion7();
         var objectKey = ArtifactKeyMinter.Mint(orgId, projectId, runId, executionKey, attemptNo, artifactId);
 
@@ -257,6 +252,26 @@ internal sealed class ArtifactMinter(
 
         return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload, resolved));
     }
+
+    /// <summary>
+    /// What a new artifact is stored with: the caller's value, else the project row's, else the kind's. Floored
+    /// last, because every run-bound insert passes here whatever its caller resolved.
+    /// </summary>
+    private static async ValueTask<string> SensitivityAsync(
+        EvidenceDbContext context,
+        Guid orgId,
+        Guid projectId,
+        string kind,
+        string? requested,
+        CancellationToken cancellationToken) =>
+        ArtifactSensitivity.Floor(
+            kind,
+            requested ?? await context.KindPolicies
+                .Where(policy => policy.OrgId == orgId && policy.ProjectId == projectId && policy.Kind == kind)
+                .Select(policy => policy.DefaultSensitivity)
+                .SingleOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false)
+                ?? ArtifactSensitivity.ForKind(kind));
 
     /// <summary>
     /// Mints one requirement-input artifact for the project the route names: no run, execution key or attempt, the

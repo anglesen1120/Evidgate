@@ -12,9 +12,6 @@ namespace Evidgate.Modules.Evidence.Application.Intake;
 /// </summary>
 internal sealed class IntakeArtifactReader(ITenantDb db, IObjectStorage storage) : IIntakeArtifactReader
 {
-    /// <summary>The largest read <see cref="IObjectStorage.GetAsync"/> accepts.</summary>
-    private const long StorageReadLimit = 268_435_456;
-
     private const string Sql = """
         select a.kind,
                a.media_type as MediaType,
@@ -71,24 +68,10 @@ internal sealed class IntakeArtifactReader(ITenantDb db, IObjectStorage storage)
     }
 
     /// <inheritdoc />
-    public async Task<byte[]?> FetchAsync(IntakeArtifact artifact, long maxBytes, CancellationToken cancellationToken)
+    public Task<byte[]?> FetchAsync(IntakeArtifact artifact, long maxBytes, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(artifact);
-
-        // Clamped into the store's accepted range: a cap of zero or below is a refusal the caller already made, and a
-        // cap above the store's own ceiling would otherwise throw an argument error instead of a bounded read.
-        try
-        {
-            return await storage
-                .GetAsync(artifact.ObjectKey, Math.Clamp(maxBytes, 1, StorageReadLimit), cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (ObjectStorageException)
-        {
-            // A store that refuses the read is "no bytes" to the caller: the intake ends rejected rather than retried
-            // against a store that is down, and the artifact itself is left as it is.
-            return null;
-        }
+        return BoundedObjectRead.FetchAsync(storage, artifact.ObjectKey, maxBytes, cancellationToken);
     }
 
     private sealed record Row(

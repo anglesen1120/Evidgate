@@ -3,9 +3,9 @@ namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 internal static class FailureFactsSql
 {
     // The run's project is the scope check: an attempt of another project reads as absent.
-    internal const string Attempt = """
+    internal const string Attempt = $"""
         select a.normalized_status, a.case_id as test_case_id, t.name as case_name,
-               (select e.payload -> 'ext' ->> 'error_summary'
+               (select {EventExtSql.Members} ->> 'error_summary'
                   from public.event e
                  where e.org_id = a.org_id and e.run_id = a.run_id and e.execution_key = a.execution_key
                    and e.attempt_no = a.attempt_no and e.type = 'test.finished' and not e.stale

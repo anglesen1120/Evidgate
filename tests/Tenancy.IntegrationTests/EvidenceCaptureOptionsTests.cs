@@ -223,10 +223,12 @@ public sealed partial class EvidenceCaptureOptionsTests : IClassFixture<TenancyH
         options.Keys.ShouldBe(ArtifactKinds.All);
         options["trace"].Enabled.ShouldBeTrue();
         options["raw_report"].Rules.ShouldBeEmpty();
-        // The four kinds that fix no static cap stay fail-closed with no row, and the read says so instead of claiming
-        // a capture the upload route would refuse.
+        // The kinds that fix no static cap stay fail-closed with no row, and the read says so instead of claiming
+        // a capture the upload route would refuse; a patch is never a producer's to capture.
         options["dom_snapshot"].Enabled.ShouldBeFalse();
         options["ui_hierarchy"].Enabled.ShouldBeFalse();
+        options["patch"].Enabled.ShouldBeFalse();
+        options["a11y_snapshot"].Enabled.ShouldBeTrue();
         options["requirement_document"].Enabled.ShouldBeTrue();
         options["requirement_image"].Enabled.ShouldBeTrue();
     }
