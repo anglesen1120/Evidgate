@@ -95,5 +95,6 @@ public sealed partial class ResolverTests
         ["evidgate.purge_expired_agent_token_issue"] = "0195_identity_service_identity.sql",
         ["evidgate.orgs_with_job_lease_work"] = "0200_orchestration_agent_ingest.sql",
         ["evidgate.service_identity_revoke_all_operator"] = "0203_identity_agent_key_rotation.sql",
+        ["evidgate.gate_metric_script_org_ids"] = "0205_usage_missing_usage_sweep.sql",
     };
 }

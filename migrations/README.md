@@ -1737,3 +1737,8 @@ environment revisions, memberships and project they reference.
 
 - `0202` adds nullable `public.job.finish_reason` (eight closed codes, only on a `finished` job, CHECK `job_finish_reason_check`) with a column UPDATE grant to `evidgate_app`, and widens `producer_slot_stopped_by_check` with `setup_error`. No row is backfilled.
 - Locks: ACCESS EXCLUSIVE on `job` then `producer_slot` until commit; `lock_timeout` 5 s. Numbering: `0202` follows `0201`; the migrator refuses a gap. Deploy: the migrator before the API. Rollback: roll the API back first; narrowing the check fails while a slot holds `setup_error`.
+
+## Notes on the missing-usage sweep (`0205`)
+
+- `0205` adds `public.usage_sweep_cursor` (FORCE RLS; app role: select, insert, update; a trigger refuses a backward move) and the partial index `event_batch_org_accepted` on `public.event_batch (org_id, created_at, id) where accepted > 0`, re-creates `evidgate.usage_plan_results_usage` with the billing key writers really use (`batch:<id>:event`), and adds the definer `evidgate.gate_metric_script_org_ids` for the sweep role. No row is backfilled; a quota counter or plan assignment already computed with the old key is not rewritten.
+- Locks: SHARE on `event_batch` while the index builds, so ingest inserts wait; `lock_timeout` 5 s bounds the wait for the lock, not the hold. Numbering: `0205` follows `0204`; the migrator refuses a gap. Deploy: the migrator before the Worker. Rollback: roll the Worker back first, then as the file header lists.

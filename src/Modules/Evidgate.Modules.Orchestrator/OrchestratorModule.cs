@@ -9,6 +9,7 @@ using Evidgate.Modules.Orchestrator.Application.JobSpecs;
 using Evidgate.Modules.Orchestrator.Application.Queries;
 using Evidgate.Modules.Orchestrator.Application.Runs;
 using Evidgate.Modules.Orchestrator.Application.Releases;
+using Evidgate.Modules.Orchestrator.Application.Sweeps;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
@@ -152,8 +153,17 @@ internal static class OrchestratorModule
         services.AddTaskSchedule(StuckRunSweeps.Sweep);
 
         services.AddExpiredLeaseSweep();
+        services.AddConsistencySweep();
 
         return services;
+    }
+
+    // The hourly tick other modules hang their repairs on: they register a participant, never a schedule of their own.
+    private static void AddConsistencySweep(this IServiceCollection services)
+    {
+        services.AddTaskHandler<ConsistencySweepPayload, ConsistencySweepScanTaskHandler>();
+        services.AddTransactionlessTaskHandler<ConsistencySweepOrgPayload, ConsistencySweepOrgTaskHandler>();
+        services.AddTaskSchedule(ConsistencySweeps.Schedule);
     }
 
     // The expired-lease sweep, and the schedule that fires it every minute: a lease no agent came back to is freed on a

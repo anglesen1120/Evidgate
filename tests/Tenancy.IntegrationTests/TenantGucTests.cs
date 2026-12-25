@@ -1291,6 +1291,15 @@ public sealed partial class TenantGucTests
             """,
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId));
+        // 0205's missing-usage sweep position: one per organization.
+        await scope.ExecuteAsync(
+            """
+            insert into public.usage_sweep_cursor (id, org_id, through_created_at, through_batch_id)
+            values (@id, @org_id, now(), @batch_id)
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("batch_id", Guid.CreateVersion7()));
         // The issued billing statement: a tenant table the discovery walks like any other, so the
         // fail-closed zero below has a document to hide.
         await scope.ExecuteAsync(

@@ -733,3 +733,22 @@ entries:
     description: Seconds one job claim took inside its handler.
     labels: []
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.JobLeases.cs
+
+  # --- consistency sweep ---------------------------------------------------------------------
+  - id: consistency_sweep_total
+    instrument: evidgate_consistency_sweep_total
+    meter: evidgate
+    kind: counter
+    unit: '{pass}'
+    description: Consistency sweep participant passes over one organization, by participant and result (ok, failed); never an organization. A failed pass rolled back its own writes and the organization task retries.
+    labels: [participant, result]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Sweeps.cs
+
+  - id: usage_unbilled_batches_total
+    instrument: evidgate_usage_unbilled_batches_total
+    meter: evidgate
+    kind: counter
+    unit: '{batch}'
+    description: Accepted batches the missing-usage repair found without a ledger row and did not bill, by reason (period_closed, conflict). The warning log names the batch and the organization; an increase is revenue that needs a manual decision.
+    labels: [reason]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Sweeps.cs

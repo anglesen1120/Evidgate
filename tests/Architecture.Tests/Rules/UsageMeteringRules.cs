@@ -11,7 +11,8 @@ namespace Architecture.Tests.Rules;
 /// a parity test pins the two spellings equal, so the rule below allow-lists the files of both. It has exactly two
 /// producers — the ingest commit and the raw report's evidence transaction — plus the handler that consumes it; a
 /// reprocess path adding itself to that set is a double bill. Moving the ingest literal onto the contract is the
-/// events-route owner's follow-up.
+/// events-route owner's follow-up. The handler and the repair of a lost message share one entry builder, which takes its
+/// billing key from the contract and so belongs to the set.
 /// </summary>
 public static class UsageMeteringRules
 {
@@ -21,6 +22,10 @@ public static class UsageMeteringRules
     /// <summary>The one task handler that meters an accepted batch into the ledger.</summary>
     public const string MeteringHandlerPath =
         "src/Modules/Evidgate.Modules.Ingestion/Application/MeterEventBatchTaskHandler.cs";
+
+    /// <summary>The one builder of an accepted batch's ledger entry, which the handler and the repair sweep call.</summary>
+    public const string MeteringPath =
+        "src/Modules/Evidgate.Modules.Ingestion/Application/AcceptedBatchMetering.cs";
 
     /// <summary>The shared contract that owns the usage row's task type, payload, aggregate and key.</summary>
     public const string UsageContractPath =
@@ -56,13 +61,14 @@ public static class UsageMeteringRules
 
     /// <summary>
     /// Every file allowed to name the usage task type: the contract that owns it, its two producers (the ingest commit
-    /// and the raw report's evidence transaction) and the one handler that consumes it.
+    /// and the raw report's evidence transaction), the one handler that consumes it and the entry builder behind it.
     /// </summary>
     private static readonly string[] Emitters =
     [
         "src/Modules/Evidgate.Modules.Ingestion/Application/Commands/IngestEventBatch.cs",
         "src/Modules/Evidgate.Modules.Ingestion/Application/Commands/IngestEventBatch.Commit.cs",
         MeteringHandlerPath,
+        MeteringPath,
         UsageContractPath,
         ReportMeteringPath,
     ];

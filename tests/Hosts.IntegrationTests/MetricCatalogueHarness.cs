@@ -218,6 +218,8 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordArtifactFailure("upload", "checksum_mismatch");
             EvidgateTelemetry.RecordUsageUnits("results", 1);
             EvidgateTelemetry.RecordUsageBillingKeyConflict();
+            EvidgateTelemetry.RecordConsistencySweep("missing_usage", EvidgateTelemetry.ConsistencySweepOk);
+            EvidgateTelemetry.RecordUsageUnbilledBatch(EvidgateTelemetry.UnbilledPeriodClosed);
             EvidgateTelemetry.RecordEvaluationDecisionLatency(TimeSpan.FromMilliseconds(1));
             EvidgateTelemetry.RecordHealingLlmRefused("provider_disabled");
             EvidgateTelemetry.RecordIncidentCreated(1);
