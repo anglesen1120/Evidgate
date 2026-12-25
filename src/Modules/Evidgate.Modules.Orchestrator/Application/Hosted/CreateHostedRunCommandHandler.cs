@@ -56,6 +56,16 @@ internal sealed class CreateHostedRunCommandHandler(
             return Result.Failure<HostedRunCreated>(mismatch);
         }
 
+        // A project of another tenant is not found whether or not this deployment admits hosted runs.
+        var project = await db.QuerySingleOrDefaultAsync<Guid?>(
+            HostedOriginSql.ProjectExists,
+            new { org_id = scopes.Require().OrgId, project_id = command.ProjectId },
+            cancellationToken).ConfigureAwait(false);
+        if (project is null)
+        {
+            return Result.Failure<HostedRunCreated>(OrchestratorErrors.ProjectNotFound);
+        }
+
         // Admission: whether a hosted run may be asked for at all is decided here, before the body is read. Usage
         // limits and execution slots are to be asked at this same place.
         var settings = options.Value;

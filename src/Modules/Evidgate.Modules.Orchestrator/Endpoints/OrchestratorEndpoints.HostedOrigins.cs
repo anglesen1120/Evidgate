@@ -26,7 +26,6 @@ public static partial class OrchestratorEndpoints
             .WithSummary("The project's live hosted origins, oldest first; at most 10");
 
         group.MapPost("/projects/{p}/hosted-origins", AddHostedOriginAsync)
-            .DenyApiToken()
             .WithContractBodyLimit(ContractSchemaKeys.HostedOriginRequest)
             .Produces<HostedOriginDto>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)
@@ -34,7 +33,6 @@ public static partial class OrchestratorEndpoints
 
         // The delegate answers Result, so the 200 declaration is what lets the host's envelope filter render the 204.
         group.MapDelete("/projects/{p}/hosted-origins/{origin}", RemoveHostedOriginAsync)
-            .DenyApiToken()
             .WithoutRequestBody()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status200OK)

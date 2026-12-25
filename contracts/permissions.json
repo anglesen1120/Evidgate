@@ -494,7 +494,7 @@
       "sensitive": false,
       "reserved": false,
       "tenant_assignable": true,
-      "admin": false
+      "admin": true
     },
     {
       "code": "ingest_token:read",

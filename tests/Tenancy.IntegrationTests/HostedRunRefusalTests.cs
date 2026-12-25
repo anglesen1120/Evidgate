@@ -325,7 +325,7 @@ public sealed class HostedRunRefusalTests(PostgresTenancyFixture fixture, Tenanc
                 HttpMethod.Post, $"/v1/projects/{hosted.Project:D}/hosted-runs", bearer, hosted.Body(), NewKey());
 
             answer.Status.ShouldBe(HttpStatusCode.Forbidden, answer.Body.GetRawText());
-            answer.ErrorCode.ShouldBe("forbidden");
+            answer.ErrorCode.ShouldBe("permission_denied");
             await hosted.AssertWroteNothingAsync();
         }
 

@@ -20,7 +20,6 @@ public static partial class OrchestratorEndpoints
 
     private static void MapHostedRuns(RouteGroupBuilder group) =>
         group.MapPost("/projects/{p}/hosted-runs", CreateHostedRunAsync)
-            .DenyApiToken()
             .WithContractBodyLimit(ContractSchemaKeys.HostedRunRequest)
             .Produces<HostedRunCreated>(StatusCodes.Status201Created)
             .Produces(StatusCodes.Status200OK)

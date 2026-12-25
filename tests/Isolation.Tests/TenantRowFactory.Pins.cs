@@ -11,6 +11,8 @@ internal sealed partial class TenantRowFactory
             or ("public.ai_settings_use", "ai_settings_use_saved_fk")
             or ("public.release_component", "release_component_environment_revision_fk")
             or ("public.incident_label", "incident_label_created_by_fk")
+            // An agent job (the default executor) must name its pool although the column is nullable (0204).
+            or ("public.job", "job_pool_fk")
         || (table, foreignKey, corruptedForeignKey) is
             ("public.tracker_issue_operation", "tracker_issue_operation_attempt_fk", "tracker_issue_operation_test_case_fk")
         || (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal)

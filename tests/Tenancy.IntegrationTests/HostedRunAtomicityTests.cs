@@ -26,14 +26,15 @@ public sealed class HostedRunAtomicityTests(PostgresTenancyFixture fixture, Tena
             + "for each row execute function public.injected_job_failure();");
         var key = NewKey();
         var body = hosted.Body();
+        // Seeding the project wrote records of its own; only the failed request must add none.
+        var records = $"select count(*) from public.idempotency_record where org_id = '{hosted.Org:D}'";
+        var before = await hosted.Fixture.ScalarAsync<long>(hosted.Database, records);
 
         var failed = await HostedRunWorld.PostAsync(hosted, body, key);
 
         failed.Status.ShouldBe(HttpStatusCode.InternalServerError);
         await hosted.AssertWroteNothingAsync();
-        (await hosted.Fixture.ScalarAsync<long>(
-            hosted.Database, $"select count(*) from public.idempotency_record where org_id = '{hosted.Org:D}'"))
-            .ShouldBe(0);
+        (await hosted.Fixture.ScalarAsync<long>(hosted.Database, records)).ShouldBe(before);
         await fixture.ExecuteAsync(
             database.Name,
             "drop trigger injected_job_failure on public.job; drop function public.injected_job_failure();");

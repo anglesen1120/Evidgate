@@ -39,6 +39,8 @@ create table if not exists public.hosted_egress_origin (
   host text not null,
   port integer not null,
   created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  version integer not null default 1,
   removed_at timestamptz,
   constraint hosted_egress_origin_pkey primary key (id),
   constraint hosted_egress_origin_org_id_key unique (org_id, id),
@@ -93,6 +95,12 @@ drop trigger if exists hosted_egress_origin_guard on public.hosted_egress_origin
 create trigger hosted_egress_origin_guard
   before insert or update or delete on public.hosted_egress_origin
   for each row execute function evidgate.hosted_egress_origin_guard();
+
+-- Runs after the guard (trigger names fire in order), so the guard compares the row as the writer sent it.
+drop trigger if exists hosted_egress_origin_set_updated_at_and_version on public.hosted_egress_origin;
+create trigger hosted_egress_origin_set_updated_at_and_version
+  before update on public.hosted_egress_origin
+  for each row execute function public.set_updated_at_and_version();
 
 alter table public.script_revision drop constraint if exists script_revision_hosted_key;
 alter table public.script_revision

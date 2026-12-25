@@ -58,7 +58,7 @@ public sealed class HostedRunAgentIsolationTests(PostgresTenancyFixture fixture,
             JobLeaseWorld.As(agent), hosted.Body(), NewKey());
 
         answer.Status.ShouldBe(HttpStatusCode.Forbidden, answer.Body.GetRawText());
-        answer.ErrorCode.ShouldBe("forbidden");
+        answer.ErrorCode.ShouldBe("permission_denied");
         await hosted.AssertWroteNothingAsync();
         var control = await hosted.CreateAsync();
         control.Status.ShouldBe(HttpStatusCode.Created, control.ErrorMessage);
@@ -107,7 +107,8 @@ public sealed class HostedRunAgentIsolationTests(PostgresTenancyFixture fixture,
             hosted.Database, $"select job_spec_hash from public.job where id = '{hostedJob:D}'");
         var finalize = await ci.SendAsync(
             HttpMethod.Post, $"/v1/runs/{runId:D}/finalize", bearer,
-            new { producer_id = "shard-1", shard = 1, last_sequence = 0, count = 0, manifest_hash = manifestHash });
+            new { producer_id = "shard-1", shard = 1, last_sequence = 0, count = 0, manifest_hash = manifestHash },
+            NewKey());
         await AssertRefusedAsync(finalize, "finalize");
     }
 
