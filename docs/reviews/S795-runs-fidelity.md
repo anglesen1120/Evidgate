@@ -243,7 +243,7 @@ Not inventoried: the shared shell around the page (sidebar, navigation groups an
 
 | Mockup element | State | Live app | Class | Reference | Prototype shot | App shot |
 |---|---|---|---|---|---|---|
-| Breadcrumb "Quality workspace / Test runs" | all | shell breadcrumb "org > project" | deviation | #1326 app shell | P default-{w} | B default-{w} |
+| Breadcrumb "Quality workspace / Test runs" | all | shell breadcrumb "org > project" | deviation | #1321 app shell | P default-{w} | B default-{w} |
 | Page title "Test runs" (copy ignored) | all | one `h1` "Runs" | match | UI31 | P default-{w} | A default |
 | Icon chip beside the title (not in mockup) | all | shared page-header icon | added | UI31 shared header | - | A default |
 | Subtitle "project · Local and CI executions" | default | no subtitle | deviation | #1409 (subtitle removed, pinned by `run-list.page.spec.ts`) | P default-{w} | A default |
@@ -367,17 +367,17 @@ row's "Live app" and "App shot" cells describe the screen before the fix; the af
 Classes: **match**; **fixed here**; **other feature** (open task id); **deviation** (decision id, PR, or the
 contract line that sets the limit); **tracked** (receiving task id; carried row "Mockup elements without
 behaviour, runs and evidence (S795)"); **added** (live only). No row is left "fixable now". Copy and data
-differences are not listed. Decision Q2=A means the owner answer "no Rerun" applied in #1417/#1418.
+differences are not listed. Rerun and reprocess on the web screens belong to 09.3.1-T7 (carried row "No rerun control on the web run screen").
 
 ### Shared shell (owned by the app shell, not by this screen)
 
 | Mockup element | State | Live app | Class | Reference | Prototype shot | App shot |
 |---|---|---|---|---|---|---|
-| Sidebar groups, entries and active marker | default | manifest sidebar; only released, permitted entries | deviation | #1326 app shell (09.10.1-T2) | P default-{w} | B attempts-{w}; A filled |
-| Sidebar count badges | default | none | deviation | #1326 app shell (09.10.1-T2) | P default-1440 | A filled |
+| Sidebar groups, entries and active marker | default | manifest sidebar; only released, permitted entries | deviation | #1321 app shell (09.10.1-T2) | P default-{w} | B attempts-{w}; A filled |
+| Sidebar count badges | default | none | deviation | #1321 app shell (09.10.1-T2) | P default-1440 | A filled |
 | Top bar: project selectors, search, theme, account | default | present | match | 09.10.1-T2 | P default-{w} | A filled |
 | Top bar: notifications, "VI" toggle, user name | default | locale and name sit in the account menu; no notifications | deviation | 09.10.1-T2 (#1321; notifications slot omitted by design) | P default-1440 | A filled |
-| Breadcrumb "workspace / Run detail · run · revision" | all | "org > project > Runs > run id" | deviation | #1326 app shell | P default-{w} | A filled |
+| Breadcrumb "workspace / Run detail · run · revision" | all | "org > project > Runs > run id" | deviation | #1321 app shell | P default-{w} | A filled |
 
 ### Run detail: page head
 
@@ -385,7 +385,7 @@ differences are not listed. Decision Q2=A means the owner answer "no Rerun" appl
 |---|---|---|---|---|---|---|
 | Title "Run detail" with icon chip | all | same | match | UI31 | P default-{w} | A filled |
 | Subtitle "run · environment · date" | default | "Purpose · Version N"; id, ref and commit are in the header card | deviation | #1417 verdict header | P default-{w} | A filled |
-| "Run actions" button | default | "Cancel run" in the header card (collecting runs only) | deviation | Q2=A; #1408 (Cancel hidden on terminal runs) | P default-{w} | A collecting |
+| "Run actions" button | default | "Cancel run" in the header card (collecting runs only) | other feature | 09.3.1-T7 for rerun and reprocess; #1408 (Cancel hidden on terminal runs) | P default-{w} | A collecting |
 | "Inspect evidence" primary button | default | Evidence tab; "View evidence" in the incomplete notice | deviation | #1417 | P default-{w} | A filled, A incomplete |
 | Line "Illustrative data · As of <time> · project" | all | no page-wide snapshot time; project is in the shell | tracked | 09.10.1-T5 | P default-{w} | A filled |
 | Anchor tabs "Evidence" and "Decision" | default | four URL tabs: Attempts, Evidence, Live decision, Context | deviation | #1417 | P default-{w} | A filled |
@@ -472,7 +472,7 @@ differences are not listed. Decision Q2=A means the owner answer "no Rerun" appl
 |---|---|---|---|---|---|---|
 | "Loading run detail" | loading | loading pattern | match | UI loading pattern | P loading-{w} | B loading-{w}; A loading |
 | "Could not load", request id, Retry | error | 503 state with request id and retry | match | UI error states | P error-{w} | A error-503 |
-| "Session expired / Sign in" | 401 | redirect to the sign-in screen | deviation | #1326 sign-in (session is global) | P 401-{w} | A error-401 |
+| "Session expired / Sign in" | 401 | redirect to the sign-in screen | deviation | #1321 sign-in (session is global) | P 401-{w} | A error-401 |
 | "Not authorized" | 403 | same | match | UI error states | P 403-{w} | B 403-{w}; A error-403 |
 | "Not found" | 404 | same | match | UI error states | P 404-{w} | B 404-{w}; A error-404 |
 | "Too many requests", retry after | 429 | 429 state with request id and countdown | match | UI error states | P 429-{w} | A error-429 |
@@ -504,9 +504,9 @@ differences are not listed. Decision Q2=A means the owner answer "no Rerun" appl
 | Mockup element | State | Live app | Class | Reference | Prototype shot | App shot |
 |---|---|---|---|---|---|---|
 | "Confirm run action" title and run id | dialog | "Request run cancellation?" and copyable run id | match | 09.3.1-T7 | P dialog-cancel-{w} | B cancel-dialog-{w}; A cancel-dialog |
-| "Action" select (cancel, rerun, reprocess) | dialog | one command: cancel | deviation | Q2=A | P dialog-cancel-{w} | A cancel-dialog |
-| Rerun option and dialog | dialog | no rerun | deviation | Q2=A (#1417, #1418) | P dialog-rerun-{w} | A cancel-dialog |
-| Reprocess option and dialog | dialog | no reprocess | deviation | Q2=A | P dialog-reprocess-{w} | A cancel-dialog |
+| "Action" select (cancel, rerun, reprocess) | dialog | one command: cancel | other feature | 09.3.1-T7 | P dialog-cancel-{w} | A cancel-dialog |
+| Rerun option and dialog | dialog | no rerun | other feature | 09.3.1-T7 | P dialog-rerun-{w} | A cancel-dialog |
+| Reprocess option and dialog | dialog | no reprocess | other feature | 09.3.1-T7 | P dialog-reprocess-{w} | A cancel-dialog |
 | Consequence text | dialog | dialog description | match | 09.3.1-T7 | P dialog-cancel-{w} | A cancel-dialog |
 | "Back" and confirm buttons | dialog | "Keep run" and destructive "Record cancel request" | match | UI33 | P dialog-cancel-{w} | A cancel-dialog |
 | (live only) optional reason with limit and error | dialog | present | added | contract `CancelRunRequest` | - | A cancel-dialog-invalid |
@@ -540,7 +540,7 @@ differences are not listed. Decision Q2=A means the owner answer "no Rerun" appl
 | long strings, copy +40%, text 200% | A long-strings; A {attempts,decision,context,history}-{longer,200}-{en,vi}-light-390 |
 | dialogs | A cancel-dialog, cancel-dialog-invalid, cancel-submitting, attempt-inspector |
 
-No geometry assertion was replaced.
+One geometry assertion changed (`run-attempts-target-size.spec.ts`): the attempt-id control sits on its own line below the attempt number, so it asserts `top >= numberBottom - 1` with that line as its reference row; the execution-key control keeps `bottom <= numberTop + 1`. Every size and overlap check is unchanged.
 
 ## Evidence panel and producer ledger (mockup 05)
 
@@ -650,10 +650,10 @@ No route lists the artifacts of a run or revision (`/v1/artifacts/{a}` reads one
 | "No evidence records … not a passing result" | empty | "No frozen evidence revision yet … No evidence verdict is inferred." | match | | P/empty | A/05-evidence-empty-en-light-1440 |
 | "No results match these filters" + Clear | filtered | No artifact filter exists | tracked | 09.4.1-T5 | P/filtered | B/05-default |
 | Error title, request id, Retry | error | Error pattern with request id and retry | match | | P/error | A/05-evidence-error-503-en-light-1440 |
-| "Not authorized" | 403 | Error pattern (403) | match | | P/403 | A/05-evidence-forbidden-403-en-light-1440 |
-| "Not found" | 404 | Error pattern (404) | match | | P/404 | A/05-evidence-not-found-404-en-light-1440 |
+| "Not authorized" | 403 | "Not authorized" pattern (the first load read "Something went wrong" before) | fixed here | `evidence-panel.first-load.spec.ts` | P/403 | A/05-evidence-forbidden-403-en-light-1440 |
+| "Not found" | 404 | "Not found" pattern (the first load read "Something went wrong" before) | fixed here | `evidence-panel.first-load.spec.ts` | P/404 | A/05-evidence-not-found-404-en-light-1440 |
 | "Session expired" + Sign in | 401 | Handled by the session layer, not by this screen | deviation | the sign-in redirect is the app shell's | P/401 | not rendered |
-| "Too many requests" + Retry-After | 429 | Error pattern / retry-after notice | match | | P/429 | A/05-evidence-rate-limited-429-en-light-1440, A/05-evidence-older-429-en-light-1440 |
+| "Too many requests" + Retry-After | 429 | Rate-limit panel with the server wait, Retry held until then (the first load had no wait before) | fixed here | `evidence-panel.first-load.spec.ts` | P/429 | A/05-evidence-rate-limited-429-en-light-1440, A/05-evidence-older-429-en-light-1440 |
 | "Someone else changed this" (linked policy edit) | 412 | This screen has no write | deviation | no mutating operation on the evidence tab | P/412 | not rendered |
 | "Collecting snapshot ev-1" + Return | earliest | Only frozen revisions are listed; revision 1 is a normal pin | deviation | contract `listEvidenceRevisions` returns frozen revisions | P/earliest | A/05-evidence-historical-en-light-1440 |
 | Historical revision note + "View ev-3" | historical | Newer-revision note + "View latest revision" | match | | P/historical | A/05-evidence-historical-en-light-1440 |
@@ -692,9 +692,28 @@ No route lists the artifacts of a run or revision (`/v1/artifacts/{a}` reads one
 | artifact states (filtered, no artifacts, deleted, viewer) | not rendered: no route lists artifacts |
 | full-value dialog | not rendered: the screen shows no truncated identifier with a dialog |
 
-#### Changed keyboard-walk assertions (no geometry assertion was replaced)
+#### Changed keyboard-walk assertions
 
 | Spec | Old assertion | New assertion |
 |---|---|---|
 | `run-detail-producers.spec.ts` | Shift+Tab from the first producer copy lands on the revision select | Lands on the "Producers" jump link, then on the revision select |
 | `a11y-keyboard-runs.spec.ts` | Tab from the revision select enters the producer ledger | Tab reaches the "Producers" jump link first, then the ledger |
+| `a11y-keyboard-runs.spec.ts` | Clear is pressed right after Apply | Waits for Apply's read to settle (Clear ignores a press while busy), then asserts the same stops |
+| `run-detail-evidence.spec.ts`, `run-layout-focus.spec.ts` | A retryable 503 on the first revision read shows the error pattern | Shows the refusal window with the server wait, as the decision region does |
+| `run-list-clarity.spec.ts` | The rerun label reads `failed_subset` | Reads the fixture's new label `subset:smoke` (`failed_subset` is now the scope, not a label) |
+
+## UX pass (skill ui-ux-pro-max, priorities 1-9)
+
+One review on the built fixtures screens; findings are fixed or in the carried rows named above.
+
+| # | Category | Result | Evidence |
+|---|---|---|---|
+| 1 | Accessibility | pass | `runs-fit-*` axe and contrast specs; every status has text plus icon or marker |
+| 2 | Touch and interaction | pass | filter selects, Apply and tabs are 44 px at 390; submitting states disable and say so |
+| 3 | Performance | not measured | loading skeletons present; layout shift not measured |
+| 4 | Style | pass | one card, table and icon set across the five screens |
+| 5 | Layout and responsive | pass | tables become records at 390; filter panel reachable from 320x568 to 1440x900 |
+| 6 | Typography and colour | fixed | overview credit amounts now use the locale's separators |
+| 7 | Animation | not checked | no animation added |
+| 8 | Forms and feedback | fixed | evidence first-load 403, 404 and 429 now name the refusal and the wait |
+| 9 | Navigation | pass | breadcrumbs, back link and active tab |
