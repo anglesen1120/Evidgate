@@ -111,6 +111,8 @@ public sealed partial class FixtureApiTests
     [InlineData("orders", "0190f3a2-7b1c-7a4e-9d2b-3c4f5a6b7c8d", "fixtures/catalog/users.seed.sql")]
     [InlineData("orders", "${{ secrets.NAME }}", "fixtures/catalog/users.seed.sql")]
     [InlineData("orders", "secret:NAME", "fixtures/catalog/users.seed.sql")]
+    [InlineData("orders", "${{ secrets.API_TOKEN }}", "fixtures/catalog/users.seed.sql")]
+    [InlineData("orders", "seed-" + Hex40, "fixtures/oauth/access_token.json")]
     [InlineData("orders", "v1", "0190f3a2-7b1c-7a4e-9d2b-3c4f5a6b7c8d")]
     [InlineData("orders", "v1", "fixtures/catalog/" + Hex40 + ".sql")]
     public async Task Create_WithAnAcceptedName_201AndStored(string key, string seedVersion, string bodyRef)

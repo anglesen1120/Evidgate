@@ -1,22 +1,23 @@
+using System.Text.RegularExpressions;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
 
 namespace Evidgate.Modules.Catalog.Domain;
 
 /// <summary>
 /// The secret-shape rule for the catalog's name-like fields: a fixture key, a body pointer, a seed version, a slug, a
-/// requirement pointer or a URL path. It reuses the shared <see cref="SecretShape"/> patterns and adds the git
-/// object id exemption, so a 40 or 64 hex segment (a commit or blob hash) stays accepted as a name. A rejected value
-/// is never echoed in the refusal.
+/// requirement pointer or a URL path. It reuses the shared <see cref="SecretShape"/> patterns and exempts what a name
+/// legitimately holds. A rejected value is never echoed in the refusal.
 /// </summary>
-internal static class CatalogSecretRule
+internal static partial class CatalogSecretRule
 {
-    private const int GitObjectIdLength = 40;
-    private const int GitObjectIdSha256Length = 64;
+    // Stands in for a git object id: short and not word-like, so a vendor prefix in front of it is still seen.
+    private const string GitObjectIdStandIn = "0a1b2c3d";
 
     /// <summary>
     /// True when <paramref name="value"/> carries a credential form, or a path or dotted segment of it looks like a
-    /// secret run (a vendor prefix, a long hex or random run) rather than a name. A 40 or 64 character hex segment
-    /// (a git object id) is exempt, because commit and seed hashes are legitimate names.
+    /// secret run (a vendor prefix, a long hex or random run) rather than a name. Accepted: a CI reference
+    /// <c>${{ secrets.NAME }}</c>, a 40 or 64 character git object id, and the words <c>access_token</c> or
+    /// <c>client_secret</c> in a name that assigns them no value.
     /// </summary>
     /// <param name="value">The name-like value as sent.</param>
     public static bool NameCarriesSecret(string? value)
@@ -26,14 +27,21 @@ internal static class CatalogSecretRule
             return false;
         }
 
-        if (SecretShape.ValueHasCredentialForm(value))
+        if (CiSecretReference().Match(value) is { Success: true } reference)
+        {
+            var name = reference.Groups[1].Value;
+
+            return SecretShape.SecretNameLooksLikeValue(name) || SecretShape.NameHasSecretRun(name);
+        }
+
+        if (SecretShape.ValueHasCredentialForm(BareSecretWord().Replace(value, "name")))
         {
             return true;
         }
 
-        foreach (var part in value.Split('/', '.'))
+        foreach (var part in GitObjectId().Replace(value, GitObjectIdStandIn).Split('/', '.'))
         {
-            if (!IsGitObjectId(part) && SecretShape.NameHasSecretRun(part))
+            if (SecretShape.NameHasSecretRun(part))
             {
                 return true;
             }
@@ -59,23 +67,12 @@ internal static class CatalogSecretRule
         return !string.Equals(unescaped, path, StringComparison.Ordinal) && NameCarriesSecret(unescaped);
     }
 
-    /// <summary>True when <paramref name="value"/> is 40 or 64 ASCII hex characters (a git object id).</summary>
-    /// <param name="value">One path or dotted segment.</param>
-    private static bool IsGitObjectId(string value)
-    {
-        if (value.Length is not (GitObjectIdLength or GitObjectIdSha256Length))
-        {
-            return false;
-        }
+    [GeneratedRegex(@"\A\s*\$\{\{\s*secrets\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}\s*\z", RegexOptions.CultureInvariant, 100)]
+    private static partial Regex CiSecretReference();
 
-        foreach (var character in value)
-        {
-            if (!char.IsAsciiHexDigit(character))
-            {
-                return false;
-            }
-        }
+    [GeneratedRegex("(?<![0-9A-Za-z])(?:[0-9A-Fa-f]{64}|[0-9A-Fa-f]{40})(?![0-9A-Za-z])", RegexOptions.CultureInvariant, 100)]
+    private static partial Regex GitObjectId();
 
-        return true;
-    }
+    [GeneratedRegex("(?:access_token|client_secret)(?!=)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 100)]
+    private static partial Regex BareSecretWord();
 }

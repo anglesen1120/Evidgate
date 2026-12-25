@@ -1988,7 +1988,7 @@ export const setCaseRequirementRef = <ThrowOnError extends boolean = false>(opti
  *
  * `files` is the COMPLETE set of the project's annotated test files and `evidgate.cases.yaml` sidecars at `commit_sha`: a registered case whose id is absent from it becomes `missing`. There is no partial mode. The caller must send commits in order; nothing here stops an older tree from overwriting a newer one. A tree with no test case is 422 `empty_tree`, and one that would mark most active cases missing is 422 `incomplete_tree`; neither writes anything. The server parses the text itself and keeps only what a case revision keeps; a file body is never stored, logged or echoed.
  *
- * A file whose identity conflicts (a duplicate `evidgate.id`, or an annotation and a sidecar that disagree) is reported in `cases.entries` and writes nothing, while the other files are written. A suite that names a conflicted, unknown or other-project case refuses the whole request with 422 `cross_project_member`. Cases, revisions, suites and suite revisions commit together or not at all. Sending the same tree again writes nothing and answers the same ids, so a retry is safe and the route takes no `Idempotency-Key`.
+ * A file whose identity conflicts (a duplicate `evidgate.id`, or an annotation and a sidecar that disagree) is reported in `cases.entries` and writes nothing, while the other files are written. A suite that names a conflicted, unknown or other-project case refuses the whole request with 422 `cross_project_member`. A secret-shaped requirement pointer is dropped with a warning and never stored; a secret-shaped suite slug is 422 `secret_value_rejected`. Cases, revisions, suites and suite revisions commit together or not at all. Sending the same tree again writes nothing and answers the same ids, so a retry is safe and the route takes no `Idempotency-Key`.
  *
  * `suites_manifest` is the text of `evidgate.suites.yaml` (`contracts/catalog/suites.v1.json`; YAML without anchors, aliases, tags or duplicate keys). Each suite is found by project and `slug`, or created. Its revision is appended only when the content differs; shard strategy, retry policy and environment requirements are carried over from the suite's current revision.
  */
@@ -2288,7 +2288,7 @@ export const listSuites = <ThrowOnError extends boolean = false>(options: Option
 /**
  * Create a suite in a project (03.2.1)
  *
- * A suite is the named, project-scoped line of immutable revisions. 409 `suite_slug_taken` when the slug is used in the project; another org's project is the same 404 as a missing one.
+ * A suite is the named, project-scoped line of immutable revisions. 409 `suite_slug_taken` when the slug is used in the project; another org's project is the same 404 as a missing one. A slug that looks like a secret is 422 `secret_value_rejected`, with a pointer and never the value.
  */
 export const createSuite = <ThrowOnError extends boolean = false>(options: Options<CreateSuiteData, ThrowOnError>): RequestResult<CreateSuiteResponses, CreateSuiteErrors, ThrowOnError> => (options.client ?? client).post<CreateSuiteResponses, CreateSuiteErrors, ThrowOnError>({
     security: [{

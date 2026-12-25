@@ -6735,7 +6735,9 @@ paths:
 
         A file whose identity conflicts (a duplicate `evidgate.id`, or an annotation and a sidecar that disagree) is
         reported in `cases.entries` and writes nothing, while the other files are written. A suite that names a
-        conflicted, unknown or other-project case refuses the whole request with 422 `cross_project_member`.
+        conflicted, unknown or other-project case refuses the whole request with 422 `cross_project_member`. A
+        secret-shaped requirement pointer is dropped with a warning and never stored; a secret-shaped suite slug is
+        422 `secret_value_rejected`.
         Cases, revisions, suites and suite revisions commit together or not at all. Sending the same tree again
         writes nothing and answers the same ids, so a retry is safe and the route takes no `Idempotency-Key`.
 
@@ -7500,7 +7502,8 @@ paths:
       summary: Create a suite in a project (03.2.1)
       description: >-
         A suite is the named, project-scoped line of immutable revisions. 409 `suite_slug_taken` when the slug is used
-        in the project; another org's project is the same 404 as a missing one.
+        in the project; another org's project is the same 404 as a missing one. A slug that looks like a secret is
+        422 `secret_value_rejected`, with a pointer and never the value.
       x-permission: suite:write
       x-version: v1
       parameters:
@@ -19260,7 +19263,8 @@ components:
         member or a value outside that rule is 422 `request_invalid` with `requirement_ref` (or the offending
         member) in `details[]` and a field-level reason: `invalid_length` or `invalid_value` for the pointer
         itself, `invalid_type` for a non-string non-null value, `unknown_field` for another member, `required`
-        for a missing one.
+        for a missing one. A pointer that looks like a secret is 422 `secret_value_rejected`, with `/requirement_ref`
+        in `details[]` and never the value.
       additionalProperties: false
       required: [requirement_ref]
       properties:
@@ -20135,6 +20139,7 @@ components:
           $ref: '#/components/schemas/EnrolmentBundle'
     RotateServiceIdentityRequest:
       type: object
+      additionalProperties: false
       properties:
         overlap_minutes:
           type: [integer, 'null']

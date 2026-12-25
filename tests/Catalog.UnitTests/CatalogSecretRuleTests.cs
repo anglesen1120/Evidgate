@@ -8,6 +8,7 @@ namespace Catalog.UnitTests;
 public sealed class CatalogSecretRuleTests
 {
     private const string GitHubToken = "ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789";
+    private const string Sha1 = "a3f1c9e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2";
 
     [Theory]
     [InlineData("orders")]
@@ -15,9 +16,17 @@ public sealed class CatalogSecretRuleTests
     [InlineData("fixtures/catalog/users.seed.sql")]
     [InlineData("fixtures/orders/seed.sql")]
     [InlineData("0190f3a2-7b1c-7a4e-9d2b-3c4f5a6b7c8d")]
-    [InlineData("a3f1c9e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2")]
-    [InlineData("a3f1c9e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2a3f1c9e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2")]
+    [InlineData(Sha1)]
+    [InlineData("a3f1c9e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6a8b0d2f4a6c8e0b2d4f6")]
+    [InlineData("seed-" + Sha1)]
+    [InlineData("users@" + Sha1)]
+    [InlineData("github.com:acme/r#" + Sha1)]
+    [InlineData("fixtures/seed_" + Sha1 + ".sql")]
     [InlineData("${{ secrets.NAME }}")]
+    [InlineData("${{ secrets.API_TOKEN }}")]
+    [InlineData("${{secrets.STAGING_SEED_ACCESS_TOKEN}}")]
+    [InlineData("fixtures/oauth/access_token.json")]
+    [InlineData("fixtures/oauth/client_secret_rotation.sql")]
     [InlineData("secret:NAME")]
     [InlineData("v1")]
     public void NameCarriesSecret_AnAcceptedName_ReturnsFalse(string value) =>
@@ -33,6 +42,13 @@ public sealed class CatalogSecretRuleTests
     [InlineData("token=hunter2")]
     [InlineData("Bearer abcdef1234567890")]
     [InlineData("secret:" + GitHubToken)]
+    [InlineData("ghp_" + Sha1)]
+    [InlineData("fixtures/glpat-" + Sha1)]
+    [InlineData("x/sk-" + Sha1)]
+    [InlineData("${{ secrets." + GitHubToken + " }}")]
+    [InlineData("${{ secrets.A }} " + GitHubToken)]
+    [InlineData("access_token=hunter2")]
+    [InlineData("client_secret=hunter2")]
     public void NameCarriesSecret_ASecretShapedValue_ReturnsTrue(string? value) =>
         CatalogSecretRule.NameCarriesSecret(value).ShouldBeTrue();
 
