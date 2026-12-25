@@ -13,8 +13,11 @@ namespace Evidgate.Modules.Authoring.Application.GeneratedScripts;
 /// <param name="db">The open tenant scope's data access.</param>
 internal sealed class AuthoringScriptStabilityReader(ITenantDb db) : IAuthoringScriptStabilityReader
 {
-    /// <summary>Scripts whose evidence one query reads.</summary>
-    internal const int ScriptBatch = 200;
+    /// <summary>
+    /// Scripts whose evidence one query reads. Kept small because the rows are every counted run of their builds,
+    /// not a fixed window.
+    /// </summary>
+    internal const int ScriptBatch = 20;
 
     /// <inheritdoc />
     public async ValueTask<AuthoringScriptStabilityFacts> ReadAsync(
