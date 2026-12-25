@@ -10,7 +10,8 @@ namespace Evidgate.Modules.Orchestrator.Application.Jobs;
 /// <param name="LeaseId">The lease the agent says it holds.</param>
 /// <param name="Epoch">The epoch of that lease.</param>
 /// <param name="Status"><c>running</c>, <c>finished</c> or null.</param>
-internal sealed record JobHeartbeat(Guid LeaseId, int Epoch, string? Status);
+/// <param name="Reason">One of <see cref="JobRules.FinishReasons"/>, only with <c>finished</c>; otherwise null.</param>
+internal sealed record JobHeartbeat(Guid LeaseId, int Epoch, string? Status, string? Reason);
 
 /// <summary>
 /// The closed body of the heartbeat route. Bytes that are not JSON are 400; a member the route does not accept, a
@@ -18,7 +19,7 @@ internal sealed record JobHeartbeat(Guid LeaseId, int Epoch, string? Status);
 /// </summary>
 internal static class JobHeartbeatBody
 {
-    private static readonly string[] Allowed = ["lease_id", "epoch", "status"];
+    private static readonly string[] Allowed = ["lease_id", "epoch", "status", "reason"];
 
     internal static (JobHeartbeat? Beat, Error? Error) Read(ReadOnlyMemory<byte> content)
     {
@@ -71,7 +72,17 @@ internal static class JobHeartbeatBody
             }
         }
 
-        return (new JobHeartbeat(leaseId, epoch, status), null);
+        string? reason = null;
+        if (root.TryGetProperty("reason", out var reasonElement))
+        {
+            reason = Text(reasonElement);
+            if (reason is null || status != JobRules.Finished || !JobRules.FinishReasons.Contains(reason))
+            {
+                return (null, Invalid("/reason", "invalid_value"));
+            }
+        }
+
+        return (new JobHeartbeat(leaseId, epoch, status, reason), null);
     }
 
     private static string? Text(JsonElement element) =>

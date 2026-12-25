@@ -37,7 +37,8 @@ internal static class ReconcileMissingCodes
 
     /// <summary>
     /// In a closed shard: a <c>test.finished</c> whose normalized status is <c>blocked</c> — a setup that failed, so
-    /// the run cannot be complete (00 §8.3; 05.3.2-T2.3, T14).
+    /// the run cannot be complete — or a slot closed with <c>stopped_by = setup_error</c>, whose tests could not start
+    /// or finish (migration 0202).
     /// </summary>
     public const string SetupError = "setup_error";
 
@@ -54,7 +55,8 @@ internal static class ReconcileMissingCodes
     /// <summary>
     /// A closed shard whose slot carries <c>stopped_by = shard_timeout</c>: the CLI stopped it at its time limit before
     /// its tests ended, so the shard cannot count as run whatever its events say. One entry per such shard, added beside
-    /// every other reason the shard names (<c>migrations/0197</c>).
+    /// every other reason the shard names (<c>migrations/0197</c>); a slot carrying <c>setup_error</c> names
+    /// <see cref="SetupError"/> instead.
     /// </summary>
     public const string ShardTimeout = "shard_timeout";
 }
@@ -66,8 +68,8 @@ internal static class ReconcileMissingCodes
 /// <param name="DeclaredLastSequence">The first close's declared high-water mark; null while the slot is open.</param>
 /// <param name="DeclaredCount">The first close's declared event count; null while the slot is open.</param>
 /// <param name="StoppedBy">
-/// The stop reason the first close stored (<c>shard_timeout</c>); null while the slot is open or when the shard ran to
-/// its end.
+/// The stop reason the first close stored (<c>shard_timeout</c> or <c>setup_error</c>); null while the slot is open or
+/// when the shard ran to its end.
 /// </param>
 internal sealed record PlannedShard(
     string ProducerId,

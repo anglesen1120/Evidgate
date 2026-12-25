@@ -48,8 +48,9 @@ internal sealed record RunIdentity(
 /// <summary>
 /// The optional <c>ref</c> object of the create body (05.2.2 §5), after its shape was validated (AC4): the seven wire
 /// members <c>kind</c>, <c>name</c>, <c>pr_number</c>, <c>head_sha</c>, <c>base_sha</c>, <c>trigger_event</c>,
-/// <c>is_fork</c>. A member the body omits is null (except <see cref="IsFork"/>); an unknown member is a 422 before
-/// this type exists.
+/// <c>is_fork</c>. A member the body omits is null, and so is <see cref="IsFork"/>: omitted and <c>false</c> must
+/// stay apart because an agent run accepts only an explicit <c>false</c>. An unknown member is a 422 before this
+/// type exists.
 /// </summary>
 internal sealed record RunRefInput(
     string? Kind,
@@ -58,7 +59,7 @@ internal sealed record RunRefInput(
     string? HeadSha,
     string? BaseSha,
     string? TriggerEvent,
-    bool IsFork);
+    bool? IsFork);
 
 /// <summary>
 /// The run-identity rules of 05.2.2-T1.3 as pure functions, so the trust policy is unit-testable without a database:
@@ -118,7 +119,7 @@ internal static class RunIdentityRules
         string? headSha = null;
         string? baseSha = null;
         string? triggerEvent = null;
-        var isFork = false;
+        bool? isFork = null;
 
         foreach (var member in element.EnumerateObject())
         {

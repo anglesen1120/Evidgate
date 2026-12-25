@@ -221,6 +221,7 @@ select j.id as job_id,
        j.epoch,
        j.side_effecting,
        j.execution_timeout_at,
+       j.finish_reason,
        l.id as lease_id,
        l.service_identity_id,
        l.epoch as lease_epoch,
@@ -238,6 +239,8 @@ commit;
 How to read it.
 
 - An `expired` lease is freed on a clock by the lease sweep (`expired_lease_sweep`, every minute, migration `0200`; §4.5) and also by the next claim of the same pool, which frees up to 10 first. A job freed by the sweep returns to `queued` with its epoch unchanged (the next claim raises it), or becomes `lost`. A fire that meets a job row a heartbeat or an ingest holds waits for it and checks the lease again; a claim skips it.
+- A job whose producer slot was already closed becomes `finished` instead, with no `finish_reason`: the shard was declared, so it is not run again and the run is decided from what that holder sent (`side_effecting` and the lease budget do not matter here).
+- `job.finish_reason` (migration `0202`) is the code the agent's `finished` heartbeat gave, or null: `completed`, `tests_failed`, `jobspec_invalid`, `secret_unavailable`, `setup_failed`, `limit_reached`, `artifact_policy`, `runner_error`. It is the agent's own statement and decides nothing about the run; detail is in the agent's log on the customer's host. A run whose revision misses `setup_error` with no blocked test had a shard finalized with `stopped_by = setup_error` (`producer_slot.stopped_by`).
 - `lost` is final: the job had side effects (`side_effecting`), or used every lease it may (5 leases), so it is never handed out again. An event a holder sends after its lease ended is stored with `stale = true` and counts nowhere, so a `lost` job's late evidence is kept but never completes or decides the run.
 - `unschedulable` is final: a claim found the job's stored document unreadable, or the pool no longer able to run it (the audit row's `reason` names the engine, platform, protocol or cancel clause, `profile_removed`, `project_removed`, `requirement_unreadable` or `slot_missing`).
 - A `queued` job is not handed out while its pool already holds `concurrency_cap` leased or running jobs, while the pool is disabled, or after `queue_timeout_at`. It stays `queued` until the run's collection deadline closes the run and the sweep cancels it. To stop an organization's queued jobs early, remove the project or the whole `execution_profile` from the pool (they become `unschedulable` at the next claim), disable the pool, or cancel the run.
@@ -415,7 +418,7 @@ Migration names below are stable names under `migrations/`. Column lists are gro
 | Identifier | Kind | Source |
 |---|---|---|
 | public.run | table | `0031_orchestration_run` |
-| public.job, public.job_lease | tables + columns used in §4.4 | `0198_orchestration_job_lease` |
+| public.job, public.job_lease | tables + columns used in §4.4 | `0198_orchestration_job_lease`; `job.finish_reason` `0202_orchestration_job_ending` |
 | run.state, run_state_check; seven states | column + CHECK | `0031_orchestration_run`; `RunStates`, `RunStateMachine` |
 | run.collection_deadline_at | NOT NULL column | `0031_orchestration_run` |
 | run.version, run.updated_at | columns + shared update trigger | `0031_orchestration_run` |

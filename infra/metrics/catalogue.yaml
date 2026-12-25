@@ -721,7 +721,7 @@ entries:
     meter: evidgate
     kind: counter
     unit: '{lease}'
-    description: Expired job leases by the state the job moved to (queued, lost) and the source that freed them (claim, sweep).
+    description: Expired job leases by the state the job moved to (queued, lost, finished) and the source that freed them (claim, sweep).
     labels: [state, source]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.JobLeases.cs
 
