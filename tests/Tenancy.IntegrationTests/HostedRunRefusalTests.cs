@@ -317,7 +317,8 @@ public sealed class HostedRunRefusalTests(PostgresTenancyFixture fixture, Tenanc
             HttpMethod.Post, "/v1/ci/token", _ => { }, new { ingest_token = ingest.Text("secret")! });
         exchanged.Status.ShouldBe(HttpStatusCode.OK, exchanged.ErrorMessage);
 
-        foreach (var token in new[] { minted.Text("token")!, exchanged.Text("token")! })
+        // The two principals are refused by different rules, each with its own code.
+        foreach (var (token, code) in new[] { (minted.Text("token")!, "permission_denied"), (exchanged.Text("token")!, "forbidden") })
         {
             Action<HttpRequestHeaders> bearer = headers =>
                 headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -325,7 +326,7 @@ public sealed class HostedRunRefusalTests(PostgresTenancyFixture fixture, Tenanc
                 HttpMethod.Post, $"/v1/projects/{hosted.Project:D}/hosted-runs", bearer, hosted.Body(), NewKey());
 
             answer.Status.ShouldBe(HttpStatusCode.Forbidden, answer.Body.GetRawText());
-            answer.ErrorCode.ShouldBe("permission_denied");
+            answer.ErrorCode.ShouldBe(code);
             await hosted.AssertWroteNothingAsync();
         }
 
