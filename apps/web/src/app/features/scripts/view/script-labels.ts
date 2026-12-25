@@ -119,6 +119,7 @@ export const EXCLUSION_REASONS: Readonly<Record<ExclusionReason, string>> = {
 export const RUN_ORIGINS: Readonly<Record<RunOrigin, string>> = {
   ci: $localize`:@@scripts.origin.ci:CI`,
   local: $localize`:@@scripts.origin.local:Local`,
+  hosted: $localize`:@@scripts.origin.hosted:Hosted by Evidgate`,
   unknown: $localize`:@@scripts.origin.unknown:Unknown`,
 };
 
