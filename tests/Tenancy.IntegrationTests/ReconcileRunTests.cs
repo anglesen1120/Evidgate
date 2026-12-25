@@ -106,12 +106,16 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         string? database = null,
         Action<IServiceCollection>? configure = null,
         int? suiteMemberCount = null,
-        int plannedCount = 0)
+        int plannedCount = 0,
+        string? boundOwnerId = null,
+        int planned = 2)
     {
         var world = await IngestTestWorld.StartAsync(
             _fixture,
             IngestTestWorld.Writer(),
+            planned: planned,
             slots: slots,
+            boundOwnerId: boundOwnerId,
             database: database,
             suiteMemberCount: suiteMemberCount,
             plannedCount: plannedCount,
@@ -231,17 +235,20 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         Guid runId,
         string producer,
         long declaredLastSequence,
-        int declaredCount)
+        int declaredCount,
+        string? stoppedBy = null)
     {
         await using var scope = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(world.Database));
         (await scope.ExecuteAsync(
             """
             update public.producer_slot
-               set closed_at = now(), declared_last_sequence = @last_sequence, declared_count = @declared_count
+               set closed_at = now(), declared_last_sequence = @last_sequence, declared_count = @declared_count,
+                   stopped_by = @stopped_by
              where org_id = @org_id and run_id = @run_id and producer_id = @producer_id
             """,
             ("last_sequence", declaredLastSequence),
             ("declared_count", declaredCount),
+            ("stopped_by", (object?)stoppedBy ?? DBNull.Value),
             ("org_id", world.Org),
             ("run_id", runId),
             ("producer_id", producer))).ShouldBe(1);

@@ -242,6 +242,9 @@ internal sealed partial class TenantRowFactory
             // a fresh value per generated row keeps the corrupt sibling from colliding on that key first.
             ("public.incident", "execution_key") =>
                 Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture) + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
+            ("public.incident_label", "label") => "unknown", // closed CHECKs; a human row has an author and no rule
+            ("public.incident_label", "label_source") => "human",
+            ("public.incident_label", "evidence_refs") => "[]", // the generic '{}' is not an array
             ("public.incident_attempt", "result") => "failed",
             // event's execution_key is the 00 §7 sha256 hex (0034 CHECK ^[0-9a-f]{64}$), its type is the
             // envelope's dotted lower_snake shape and its payload_hash is the 00 §7 RFC 8785 content
@@ -434,30 +437,6 @@ internal sealed partial class TenantRowFactory
         return close < 0
             ? storeType
             : (storeType[..open] + storeType[(close + 1)..]).Trim();
-    }
-
-    /// <summary>
-    /// A corrupt row of the composite-FK suite fills <c>call_id</c>; the column that travels with it is set here, or a
-    /// CHECK (23514) would answer before the foreign key (23503) under test.
-    /// </summary>
-    private static void ApplyAiCreditRules(string table, Dictionary<string, object> values)
-    {
-        if (!values.ContainsKey("call_id"))
-        {
-            return;
-        }
-
-        // A credit entry that names a call must be a call-bound kind (0135).
-        if (string.Equals(table, "public.ai_credit_entry", StringComparison.Ordinal))
-        {
-            values["kind"] = "reserve";
-        }
-
-        // A transfer record is resolved with its call or not at all.
-        if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
-        {
-            values["resolved_at"] = DateTimeOffset.UtcNow;
-        }
     }
 
     /// <summary>The parent row for <paramref name="org"/>: the generated one, or (when allowed) a freshly created and inserted one.</summary>

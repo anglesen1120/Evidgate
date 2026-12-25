@@ -4,7 +4,7 @@
 // maps to `passed` + `ext.xfail`; and `test.started` never carries the status keys,
 // even when the TestResult has same-named own members. Harness as in callbacks.test.ts;
 // every envelope is validated against contracts/schemas/event-envelope.v1.json.
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,20 +72,7 @@ function fakeResult(overrides: Record<string, unknown> = {}): TestResult {
   } as unknown as TestResult;
 }
 
-/** One test, one attempt, through onBegin → onTestBegin → onTestEnd → onEnd. */
-function runOne(test: TestCase, result: TestResult): EventEnvelope[] {
-  const spool = tempSpool();
-  const reporter = new EvidgateReporter({
-    spool_dir: spool,
-    run_id: 'run-1',
-    producer_id: 'pw-0',
-    engineVersion: '1.63.0',
-  });
-  reporter.onBegin();
-  reporter.onTestBegin(test, result);
-  reporter.onTestEnd(test, result);
-  void reporter.onEnd({ status: 'passed', startTime: new Date(), duration: 1 });
-
+function readEnvelopes(spool: string): EventEnvelope[] {
   const dir = join(spool, 'run-1', 'pw-0');
   const envelopes: EventEnvelope[] = [];
   for (const file of readdirSync(dir)
@@ -100,6 +87,45 @@ function runOne(test: TestCase, result: TestResult): EventEnvelope[] {
     expect(validateEnvelope.errors ?? [], `${envelope.type} #${envelope.sequence}`).toEqual([]);
   }
   return envelopes;
+}
+
+/** One test, one attempt, through onBegin → onTestBegin → onTestEnd → onEnd. */
+function runOne(test: TestCase, result: TestResult): EventEnvelope[] {
+  const spool = tempSpool();
+  const reporter = new EvidgateReporter({
+    spool_dir: spool,
+    run_id: 'run-1',
+    producer_id: 'pw-0',
+    engineVersion: '1.63.0',
+  });
+  reporter.onBegin();
+  reporter.onTestBegin(test, result);
+  reporter.onTestEnd(test, result);
+  void reporter.onEnd({ status: 'passed', startTime: new Date(), duration: 1 });
+  return readEnvelopes(spool);
+}
+
+function markStopped(spool: string): void {
+  const dir = join(spool, 'run-1', 'pw-0');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'stopped-by'), 'shard_timeout\n');
+}
+
+/** One test, one attempt, with the marker on disk before onTestEnd. */
+function runOneStopped(test: TestCase, result: TestResult): EventEnvelope[] {
+  const spool = tempSpool();
+  const reporter = new EvidgateReporter({
+    spool_dir: spool,
+    run_id: 'run-1',
+    producer_id: 'pw-0',
+    engineVersion: '1.63.0',
+  });
+  reporter.onBegin();
+  reporter.onTestBegin(test, result);
+  markStopped(spool);
+  reporter.onTestEnd(test, result);
+  void reporter.onEnd({ status: 'interrupted', startTime: new Date(), duration: 1 });
+  return readEnvelopes(spool);
 }
 
 function single(envelopes: readonly EventEnvelope[], type: string): EventEnvelope {
@@ -172,6 +198,28 @@ describe('interrupted vs timedOut', () => {
     expect(interrupted.ext.normalized).toBe('error');
     expect(timedOut.status).toBe('timedOut');
     expect(timedOut.ext.normalized).toBe('timed_out');
+  });
+
+  it('with the stopped-by marker, an interrupted attempt appends nothing and test.started stays', () => {
+    const envelopes = runOneStopped(
+      fakeTest(),
+      fakeResult({
+        status: 'interrupted',
+        steps: [{ title: 'a step after the stop', category: 'test.step', duration: 1 }],
+      }),
+    );
+
+    expect(envelopes.filter((item) => item.type === 'test.started')).toHaveLength(1);
+    expect(envelopes.filter((item) => item.type === 'test.finished')).toEqual([]);
+    expect(envelopes.filter((item) => item.type === 'test.step')).toEqual([]);
+  });
+
+  it('the stopped-by marker leaves passed, failed and timedOut attempts untouched', () => {
+    for (const status of ['passed', 'failed', 'timedOut']) {
+      const envelopes = runOneStopped(fakeTest(), fakeResult({ status }));
+      const finished = single(envelopes, 'test.finished');
+      expect(finished.status, status).toBe(status);
+    }
   });
 });
 

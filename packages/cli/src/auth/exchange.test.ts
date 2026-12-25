@@ -378,6 +378,58 @@ describe('exchangeToken', () => {
     expect(error.code).toBe('token_invalid');
   });
 
+  it('exchangeToken abort signal ends a hanging fetch promptly', async () => {
+    const config = await ingestConfig();
+    const controller = new AbortController();
+    let signal: AbortSignal | undefined;
+    const fetchImpl: typeof fetch = (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      signal = request.signal;
+      return new Promise<Response>((_, reject) => {
+        request.signal.addEventListener('abort', () => {
+          reject(new DOMException('aborted', 'AbortError'));
+        });
+      });
+    };
+    const pending = exchangeToken(config, { fetch: fetchImpl, signal: controller.signal });
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ code: 'transport' });
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('exchangeToken abort signal wakes a waiting retry sleep', async () => {
+    const config = await ingestConfig();
+    const controller = new AbortController();
+    let sleeping = false;
+    let wake!: () => void;
+    const started = new Promise<void>((resolve) => {
+      wake = resolve;
+    });
+    const pending = exchangeToken(config, {
+      fetch: () => Promise.resolve(new Response('busy', { status: 503 })),
+      signal: controller.signal,
+      sleep: () => {
+        sleeping = true;
+        wake();
+        return new Promise<void>(() => {});
+      },
+      now: () => 0,
+      random: () => 0.5,
+    });
+    await started;
+    expect(sleeping).toBe(true);
+    controller.abort();
+    const outcome = await Promise.race([
+      pending.then(
+        () => 'resolved',
+        () => 'rejected',
+      ),
+      new Promise<string>((resolve) => setTimeout(() => resolve('pending'), 500)),
+    ]);
+    expect(outcome).not.toBe('pending');
+  });
+
   it('exchanges against a real HTTP server (integration)', async () => {
     const cacheDir = await tempCacheDir();
     const received: Array<{

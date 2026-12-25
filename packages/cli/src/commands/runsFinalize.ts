@@ -19,8 +19,9 @@ import { ExitCode } from '../exitCodes.js';
 import { serverErrorFromResponse, transportError } from '../serverError.js';
 import { ProducerSpool, SpoolCorruptError, spoolCursorFileName } from '../spool.js';
 import { assertNoLiveWriter } from '../spoolLock.js';
+import { readStoppedBy, type StoppedByValue } from '../spoolStopMarker.js';
 
-import { requiredFlag } from './eventsSendArgs.js';
+import { flagValue, requiredFlag } from './eventsSendArgs.js';
 
 import type { CommandDefinition, ParsedValues } from './index.js';
 
@@ -66,12 +67,17 @@ export interface FinalizeIdempotencyKeyInput {
   readonly count: number;
   /** The `--manifest-hash` value. */
   readonly manifestHash: string;
+  /**
+   * `stopped_by`, when present (the marker or `--stopped-by`). Appended to the pre-image
+   * ONLY when present, so every key derived before this field existed stays byte-identical.
+   */
+  readonly stoppedBy?: StoppedByValue;
 }
 
 /**
  * The derived `Idempotency-Key`: the lowercase hex SHA-256 of the UTF-8 JSON array
  * `['evidgate.finalize-key.v1', run_id, producer_id, shard, last_sequence, count,
- * manifest_hash]`.
+ * manifest_hash]`, with `stopped_by` appended only when present.
  *
  * A JSON array is unambiguous (no separator can collide with a value) and the field order
  * is fixed, so two invocations with the same inputs — in this process or after a restart —
@@ -89,6 +95,7 @@ export function deriveFinalizeIdempotencyKey(input: FinalizeIdempotencyKeyInput)
     input.lastSequence,
     input.count,
     input.manifestHash,
+    ...(input.stoppedBy === undefined ? [] : [input.stoppedBy]),
   ]);
   return createHash('sha256').update(preImage, 'utf8').digest('hex');
 }
@@ -116,6 +123,7 @@ export const runsFinalizeCommand: CommandDefinition = {
     shard: { type: 'string', multiple: true },
     'manifest-hash': { type: 'string', multiple: true },
     'keep-spool': { type: 'boolean', multiple: true },
+    'stopped-by': { type: 'string', multiple: true },
   },
   run: async ({ config, io, values, deps, env }) => {
     // Flags first, token second: an invalid flag must not reach the network, and a
@@ -135,6 +143,7 @@ export const runsFinalizeCommand: CommandDefinition = {
       throw usageError('--manifest-hash must be sha256:<64 lowercase hex>');
     }
     const keepSpool = flagSwitch(values, 'keep-spool');
+    const stoppedBy = stoppedByFlag(values);
 
     // Configuration before the token too: a missing spool directory is `missing_config`
     // (refused already in `validateConfig`) and costs no token exchange. The settings are
@@ -162,6 +171,7 @@ export const runsFinalizeCommand: CommandDefinition = {
       shard,
       manifestHash,
       keepSpool,
+      ...(stoppedBy === undefined ? {} : { stoppedBy }),
       report: ({ lastSequence, count }) => {
         if (config.json) {
           io.stdout(
@@ -198,6 +208,8 @@ export interface FinalizeProducerInput {
   readonly shard: number;
   readonly manifestHash: string;
   readonly keepSpool: boolean;
+  /** Explicit `--stopped-by`; when absent the producer's marker is read under the lock. */
+  readonly stoppedBy?: StoppedByValue;
   /** Called on the 202, before the spool is purged. */
   readonly report: (finalized: FinalizedSlot) => void;
 }
@@ -213,7 +225,8 @@ export async function finalizeProducer(input: FinalizeProducerInput): Promise<vo
   await spool.withLock(
     async () => {
       const slot = await ackedSlot(input);
-      await requestFinalize(input, slot);
+      const stoppedBy = input.stoppedBy ?? (await readStoppedBy(spool.directory));
+      await requestFinalize(input, slot, stoppedBy);
       input.report(slot);
       // Only after a 202: a refused finalize must keep every chunk, because the run is
       // not closed and its events may still need a send.
@@ -254,7 +267,11 @@ async function ackedSlot(input: FinalizeProducerInput): Promise<FinalizedSlot> {
   return { lastSequence, count };
 }
 
-async function requestFinalize(input: FinalizeProducerInput, slot: FinalizedSlot): Promise<void> {
+async function requestFinalize(
+  input: FinalizeProducerInput,
+  slot: FinalizedSlot,
+  stoppedBy: StoppedByValue | undefined,
+): Promise<void> {
   const { config, deps, runId, producerId, shard, manifestHash } = input;
   const { lastSequence, count } = slot;
   const idempotencyKey = deriveFinalizeIdempotencyKey({
@@ -264,6 +281,7 @@ async function requestFinalize(input: FinalizeProducerInput, slot: FinalizedSlot
     lastSequence,
     count,
     manifestHash,
+    ...(stoppedBy === undefined ? {} : { stoppedBy }),
   });
   const { token } = await getToken(config, deps);
   const client = createApiClient(config, token, deps.fetch ?? fetch);
@@ -273,6 +291,7 @@ async function requestFinalize(input: FinalizeProducerInput, slot: FinalizedSlot
     last_sequence: lastSequence,
     count,
     manifest_hash: manifestHash,
+    ...(stoppedBy === undefined ? {} : { stopped_by: stoppedBy }),
   };
   const result = await callApi(
     (signal) =>
@@ -336,6 +355,18 @@ function usageError(message: string): CliError {
   return new CliError(message, { code: 'usage', hint: helpHint });
 }
 
+/** `--stopped-by` is the closed value `shard_timeout`; a repetition or another word refuses. */
+function stoppedByFlag(values: ParsedValues): StoppedByValue | undefined {
+  const raw = flagValue(values, 'stopped-by');
+  if (raw === undefined) {
+    return undefined;
+  }
+  if (raw !== 'shard_timeout') {
+    throw usageError('--stopped-by must be shard_timeout');
+  }
+  return raw;
+}
+
 /**
  * Maps a non-2xx finalize reply and adds the one hint the command owns: the server's slot
  * close makes a repeat a no-op 202, so re-running after fixing the cause is safe. The server
@@ -385,7 +416,7 @@ function flagSwitch(values: ParsedValues, flag: string): boolean {
  * leading zero, then the openapi range 1..256. `Number` of the digits is exact here
  * because the pattern caps the value at three digits.
  */
-function parseShard(raw: string): number {
+export function parseShard(raw: string): number {
   if (!shardDigitsPattern.test(raw)) {
     throw usageError(`--shard must be an integer from ${minShard} to ${maxShard}`);
   }

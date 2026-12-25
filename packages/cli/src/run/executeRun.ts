@@ -7,15 +7,18 @@ import { delimiter, join, resolve } from 'node:path';
 import { createAttachmentUploader } from '../attachmentUpload.js';
 import { CliError } from '../errors.js';
 import { listProducers, ProducerSpool } from '../spool.js';
+import { readStoppedBy, writeStoppedBy } from '../spoolStopMarker.js';
 import { delegationEnvName } from '../uploadDelegation.js';
 import { envNames } from '../configEnv.js';
 
 import { createUploadBroker } from './attachmentBroker.js';
 import { buildChildEnv } from './childEnv.js';
 import { runChild } from './childProcess.js';
+import { type GuardStopReason } from './guard.js';
 import { childSettings } from './openRun.js';
 import { writeReporterShim } from './reporterShim.js';
 import { requireSentPins } from './runPins.js';
+import { startShardGuard } from './shardGuard.js';
 
 import type { AttachmentUploader } from '../attachmentUpload.js';
 import type { ChildRunResult } from './childProcess.js';
@@ -66,6 +69,32 @@ async function spawnTests(job: RunJob, opened: OpenedRun, shim: string): Promise
     output: (text) => (config.json ? io.stderr(text) : io.stdout(text)),
     errorOutput: (text) => io.stderr(text),
     onMessage: broker.handle,
+    beforeTimeoutStop: async () => {
+      try {
+        await writeStoppedBy({ spoolDir: job.spoolDir, runId, producerId: localProducerId });
+      } catch {
+        io.stderr(
+          'evidgate: warning: the shard time limit fired but its marker could not be written\n',
+        );
+      }
+    },
+    guard: (stop) => {
+      const guard = startShardGuard({
+        config,
+        deps: job.context.deps,
+        io,
+        runId,
+        ...(job.args.build.shardMaxDuration === undefined
+          ? {}
+          : { limitSeconds: job.args.build.shardMaxDuration }),
+        onStop: (reason) => {
+          // A canceled run accepts no further attachment uploads.
+          if (reason === 'canceled') void broker.close();
+          stop(reason);
+        },
+      });
+      return () => guard.stop();
+    },
   });
   await broker.close();
   return result;
@@ -97,8 +126,12 @@ export async function keepRecorded(job: RunJob, runId: string): Promise<boolean>
   return await spool.withLock(
     async () => {
       if (await hasTestResults(spool)) return true;
+      const stopped = await readStoppedBy(spool.directory);
       await spool.purge();
-      return false;
+      if (stopped === undefined) return false;
+      // Notes alone are dropped, but a timed-out shard stays timed-out on resume.
+      await writeStoppedBy({ spoolDir: job.spoolDir, runId, producerId: localProducerId });
+      return true;
     },
     { requireNoLiveWriter: true },
   );
@@ -129,7 +162,12 @@ async function checkRecorded(job: RunJob, runId: string, result: ChildRunResult)
   }
 }
 
-export async function executeRun(job: RunJob, opened: OpenedRun): Promise<void> {
+export interface ExecuteRunResult {
+  /** Set when the guard stopped the child (cancel or shard time limit). */
+  readonly stoppedBy?: GuardStopReason;
+}
+
+export async function executeRun(job: RunJob, opened: OpenedRun): Promise<ExecuteRunResult> {
   const { io } = job.context;
   const { runId, disabledKinds } = opened.pointer;
   // The reporter declares `capture_control: false`, so the run cannot stop Playwright
@@ -143,7 +181,19 @@ export async function executeRun(job: RunJob, opened: OpenedRun): Promise<void> 
     const shim = await writeReporterShim(directory, opened.install.reporterPath);
     await requireSentPins(opened.selection.files, opened.selection.rootDir, opened.pins);
     const result = await spawnTests(job, opened, shim);
+    if (result.stoppedBy === 'canceled') {
+      // A canceled run sends nothing more: no spool send, no finalize, no uploads.
+      return { stoppedBy: 'canceled' };
+    }
+    if (result.stoppedBy === 'shard_timeout') {
+      // The marker was written before the stop signal; run notes alone (global setup or web
+      // server, before any test) cannot be finalized, so keepRecorded purges them and keeps
+      // the marker.
+      await keepRecorded(job, runId);
+      return { stoppedBy: 'shard_timeout' };
+    }
     await checkRecorded(job, runId, result);
+    return {};
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

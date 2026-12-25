@@ -1,5 +1,5 @@
 // The refusals the widened `Decision` body adds beyond `status`/`decision`: a `missing` entry
-// outside the closed eight codes, any evaluation member filled on a pending body, an evaluated
+// outside the closed nine codes, any evaluation member filled on a pending body, an evaluated
 // `mode` other than `live`, and an `evidence_revision` that is not an integer.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -20,7 +20,7 @@ import {
   runId,
 } from './gate.kit.testing.js';
 
-/** The closed `missing[]` list of 00 §8.5, in the wire order the server sends it. */
+/** The closed `missing[]` list of 00 §8.5 plus `shard_timeout`, in the wire order. */
 const closedCodes = [
   'missing_shard',
   'count_mismatch',
@@ -30,6 +30,7 @@ const closedCodes = [
   'setup_error',
   'stale_epoch',
   'missing_result',
+  'shard_timeout',
 ];
 
 /**
@@ -79,19 +80,19 @@ describe('gate decision body', () => {
   });
 
   describe('missing codes', () => {
-    it('keeps the closed eight codes in the order the server sent them', () => {
+    it('keeps the closed nine codes in the order the server sent them', () => {
       const outcome = parseDecisionBody(evaluated({ decision: 'FAIL', missing: closedCodes }));
 
       expect(outcome.missing).toStrictEqual(closedCodes);
     });
 
-    it('refuses a code outside the closed eight without echoing it', () => {
+    it('refuses a code outside the closed nine without echoing it', () => {
       const message = refusalMessage(
-        evaluated({ decision: 'FAIL', missing: ['missing_shard', 'shard_timeout'] }),
+        evaluated({ decision: 'FAIL', missing: ['missing_shard', 'shard_stalled'] }),
       );
 
       // The code is server text and could forge a log line, so only the rule is named.
-      expect(message).toBe(refusalFor('the missing list carried a code outside the closed eight'));
+      expect(message).toBe(refusalFor('the missing list carried a code outside the closed nine'));
     });
   });
 
@@ -155,9 +156,9 @@ describe('gate decision body', () => {
   describe('the exit code of a refused body', () => {
     const cases: ReadonlyArray<readonly [string, () => Record<string, unknown>, string]> = [
       [
-        'a missing code outside the closed eight',
-        () => evaluated({ decision: 'PASS', missing: ['shard_timeout'] }),
-        'shard_timeout',
+        'a missing code outside the closed nine',
+        () => evaluated({ decision: 'PASS', missing: ['shard_stalled'] }),
+        'shard_stalled',
       ],
       [
         'a pending body with an evaluation member',

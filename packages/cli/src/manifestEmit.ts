@@ -21,6 +21,8 @@ export interface ManifestOptions {
   readonly targetEnvs?: readonly string[];
   readonly environmentRevisionId?: string;
   readonly shards?: ShardCount;
+  /** `shard_plan.shard_max_duration`, in whole seconds; absent keeps the old bytes. */
+  readonly shardMaxDuration?: number;
 }
 
 /** A `variant` or a `matrix.variants[]` entry; the schema allows nothing else under it. */
@@ -75,6 +77,9 @@ export function buildManifest(
     ...(options.environmentRevisionId === undefined
       ? {}
       : { environmentRevisionId: options.environmentRevisionId }),
+    ...(options.shardMaxDuration === undefined
+      ? {}
+      : { shardMaxDuration: options.shardMaxDuration }),
   });
   return serializedManifest(document);
 }
@@ -195,6 +200,7 @@ interface ManifestDocumentInput {
   readonly targetEnvs: readonly string[];
   readonly shards: readonly ShardDocument[];
   readonly environmentRevisionId?: string;
+  readonly shardMaxDuration?: number;
 }
 
 /** The document in the schema's own key order, so the bytes are stable and reviewable. */
@@ -210,7 +216,12 @@ function manifestDocument(input: ManifestDocumentInput): object {
       variants: input.axes.variants,
       target_envs: input.targetEnvs,
     },
-    shard_plan: { shards: input.shards },
+    shard_plan: {
+      shards: input.shards,
+      ...(input.shardMaxDuration === undefined
+        ? {}
+        : { shard_max_duration: input.shardMaxDuration }),
+    },
     env_needs: { target_envs: input.targetEnvs.map((targetEnv) => ({ target_env: targetEnv })) },
   };
 }

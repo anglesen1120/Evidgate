@@ -297,6 +297,17 @@ describe('main', () => {
     expect(stderr.join('')).toContain("unknown command 'frobnicate'");
   });
 
+  it('exits 3 without echoing words after -- for an unknown command', async () => {
+    const { io, stderr } = capture();
+    await expect(
+      main(['runs', 'exce', '--verbose', '--', 'deploy', '--password', 'X'], {}, io),
+    ).resolves.toBe(3);
+    const text = stderr.join('');
+    expect(text).toContain("unknown command 'runs exce'");
+    expect(text).not.toContain('deploy');
+    expect(text).not.toContain('--password');
+  });
+
   it('exits 3 with usage when no command is given', async () => {
     const { io, stderr } = capture();
     await expect(main([], {}, io)).resolves.toBe(3);

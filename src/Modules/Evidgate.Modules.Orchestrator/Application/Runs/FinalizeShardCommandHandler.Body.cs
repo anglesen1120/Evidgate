@@ -25,9 +25,10 @@ internal sealed partial class FinalizeShardCommandHandler
     private static readonly JsonDocumentOptions DuplicateFreeOptions = new() { AllowDuplicateProperties = false };
 
     /// <summary>
-    /// The body's member set and the five shapes, in the order the contract lists them (00 §9.3, 05.3.2 §5). A
-    /// member outside <see cref="Members"/> is 422 <c>additional_properties</c>, a missing or mistyped one 422
-    /// <c>request_invalid</c> naming the pointer — exactly the shape the run-create body parse gives.
+    /// The body's member set and the shapes, in the order the contract lists them (00 §9.3, 05.3.2 §5;
+    /// <c>stopped_by</c> optional). A member outside <see cref="Members"/> is 422 <c>additional_properties</c>, a
+    /// missing or mistyped one 422 <c>request_invalid</c> naming the pointer — exactly the shape the run-create body
+    /// parse gives.
     /// </summary>
     private static Result<FinalizeShardRequest> ParseBody(ReadOnlyMemory<byte> body)
     {
@@ -139,12 +140,32 @@ internal sealed partial class FinalizeShardCommandHandler
                 [new ErrorDetail("/manifest_hash", InvalidValue)]);
         }
 
+        // Optional, closed one-token list (migration 0197): absent means the shard ran to its end; present null or any
+        // other value is refused at its pointer, never stored.
+        string? stoppedBy = null;
+        if (root.TryGetProperty("stopped_by", out var stoppedElement))
+        {
+            if (stoppedElement.ValueKind != JsonValueKind.String
+                || !string.Equals(
+                    stoppedElement.GetString(),
+                    ProducerSlotLimits.ShardTimeoutStopReason,
+                    StringComparison.Ordinal))
+            {
+                return BodyInvalid(
+                    $"stopped_by must be {ProducerSlotLimits.ShardTimeoutStopReason}",
+                    [new ErrorDetail("/stopped_by", InvalidValue)]);
+            }
+
+            stoppedBy = ProducerSlotLimits.ShardTimeoutStopReason;
+        }
+
         return Result.Success(new FinalizeShardRequest(
             producerElement.GetString()!,
             shard,
             lastSequence,
             count,
-            hashElement.GetString()!));
+            hashElement.GetString()!,
+            stoppedBy));
     }
 
     /// <summary>The one member rule every Orchestrator body parse shares: a missing member is 422 naming its pointer.</summary>
@@ -183,10 +204,12 @@ internal sealed partial class FinalizeShardCommandHandler
     /// <param name="LastSequence">The highest producer sequence the shard declares it sent.</param>
     /// <param name="Count">How many events the shard declares it sent.</param>
     /// <param name="ManifestHash">The run's manifest hash, as the shard knows it (AC3).</param>
+    /// <param name="StoppedBy">Why the shard stopped before its tests ended, or null when it ran to its end.</param>
     private sealed record FinalizeShardRequest(
         string ProducerId,
         int Shard,
         long LastSequence,
         int Count,
-        string ManifestHash);
+        string ManifestHash,
+        string? StoppedBy);
 }

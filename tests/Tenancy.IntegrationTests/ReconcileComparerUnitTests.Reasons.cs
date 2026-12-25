@@ -168,6 +168,44 @@ public sealed partial class ReconcileComparerUnitTests
     // ---- code order and producer order ----------------------------------------------------
 
     [Fact]
+    public void A_Stopped_Shard_Adds_ShardTimeout_NamingItsProducer_AndAnotherShardIsNotNamed()
+    {
+        var planned = new[]
+        {
+            Planned("producer-1", shardIndex: 1, declaredLastSequence: 1, declaredCount: 1),
+            Planned("producer-2", shardIndex: 2, declaredLastSequence: 1, declaredCount: 1, stoppedBy: "shard_timeout"),
+        };
+        var observed = new[]
+        {
+            Observed("producer-1", upTo: 1, min: 1, max: 1),
+            Observed("producer-2", upTo: 1, min: 1, max: 1),
+        };
+
+        var result = ReconcileComparer.CompareEvents(planned, observed);
+
+        var missing = result.Missing.ShouldHaveSingleItem();
+        missing.Code.ShouldBe(ReconcileMissingCodes.ShardTimeout);
+        missing.ProducerId.ShouldBe("producer-2");
+        missing.Detail.ShouldBe("shard_index=2");
+    }
+
+    [Fact]
+    public void A_Stopped_Shard_Names_ShardTimeout_Beside_OtherReasons()
+    {
+        var planned = new[]
+        {
+            Planned("producer-1", shardIndex: 1, declaredLastSequence: 2, declaredCount: 3, stoppedBy: "shard_timeout"),
+        };
+
+        var result = ReconcileComparer.CompareEvents(planned, [Observed("producer-1", upTo: 2, unknown: 1, max: 2)]);
+
+        result.Missing.Select(missing => missing.Code).ShouldContain(ReconcileMissingCodes.ShardTimeout);
+        result.Missing.Select(missing => missing.Code).ShouldContain(ReconcileMissingCodes.CountMismatch);
+        result.Missing.Where(missing => missing.Code == ReconcileMissingCodes.ShardTimeout)
+            .ShouldHaveSingleItem().ProducerId.ShouldBe("producer-1");
+    }
+
+    [Fact]
     public void A_Shard_Reports_CountMismatch_Before_UnknownStatus()
     {
         var result = ReconcileComparer.CompareEvents(

@@ -113,7 +113,7 @@ public sealed partial class ReconcileComparerUnitTests
         // 0049 codes plus the plan-coverage code.
         var migrationCodes = MigrationMissingCodes();
         migrationCodes.ShouldBe(
-            ["missing_shard", "count_mismatch", "artifact_missing", "build_mismatch", "unknown_status", "setup_error", "stale_epoch", "missing_result"],
+            ["missing_shard", "count_mismatch", "artifact_missing", "build_mismatch", "unknown_status", "setup_error", "stale_epoch", "missing_result", "shard_timeout"],
             "the migration CHECK's closed code list");
 
         string[] codeLiterals =
@@ -125,12 +125,13 @@ public sealed partial class ReconcileComparerUnitTests
             ReconcileMissingCodes.StaleEpoch,
             ReconcileMissingCodes.ArtifactMissing,
             ReconcileMissingCodes.MissingResult,
+            ReconcileMissingCodes.ShardTimeout,
         ];
 
         codeLiterals.Where(code => !migrationCodes.Contains(code, StringComparer.Ordinal)).ShouldBeEmpty(
             "every reconciler code must be a literal of the migration CHECK");
         codeLiterals.Order(StringComparer.Ordinal).ToArray().ShouldBe(
-            ["artifact_missing", "count_mismatch", "missing_result", "missing_shard", "setup_error", "stale_epoch", "unknown_status"],
+            ["artifact_missing", "count_mismatch", "missing_result", "missing_shard", "setup_error", "shard_timeout", "stale_epoch", "unknown_status"],
             "the codes the reconciler names");
 
         // Each code the comparer itself emits leaves Missing non-empty, so the reconciler can never report matching
@@ -143,6 +144,7 @@ public sealed partial class ReconcileComparerUnitTests
             (ReconcileMissingCodes.SetupError, [Planned("producer-1")], [Observed("producer-1", blocked: 1)], ExecutionCoverage.Complete),
             (ReconcileMissingCodes.StaleEpoch, [Planned("producer-1")], [Observed("producer-1", stale: 1)], ExecutionCoverage.Complete),
             (ReconcileMissingCodes.MissingResult, [Planned("producer-1")], [Observed("producer-1")], new ExecutionCoverage([new PlannedExecution(Key(9), "producer-1")], 1)),
+            (ReconcileMissingCodes.ShardTimeout, [Planned("producer-1", stoppedBy: "shard_timeout")], [Observed("producer-1")], ExecutionCoverage.Complete),
         ];
 
         foreach (var testCase in cases)

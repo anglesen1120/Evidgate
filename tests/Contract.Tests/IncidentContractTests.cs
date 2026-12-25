@@ -22,6 +22,13 @@ public sealed class IncidentContractTests
                 .ShouldBe("#/components/schemas/" + schema);
         }
 
+        var label = spec.Schema("IncidentLabelSummary");
+        label["additionalProperties"]?.GetValue<bool>().ShouldBeFalse();
+        label["properties"]!.AsObject().Select(p => p.Key)
+            .ShouldBe(["value", "source", "rule_id", "created_at"], ignoreOrder: true);
+        label["properties"]?["source"]?["enum"]?.AsArray().Select(v => v!.GetValue<string>())
+            .ShouldBe(["rule", "model", "human"]);
+
         spec.Schema("IncidentPage")["properties"]?["items"]?["items"]?["$ref"]?.GetValue<string>()
             .ShouldBe("#/components/schemas/IncidentListItem");
         foreach (var schema in new[] { "IncidentListItem", "Incident" })
@@ -32,6 +39,7 @@ public sealed class IncidentContractTests
             members.ShouldContain("locator_strategy");
             members.ShouldContain("fingerprint");
             members.ShouldContain("fingerprint_version");
+            members.ShouldContain("label");
             foreach (var detailOnly in DetailOnlyMembers)
             {
                 members.Contains(detailOnly).ShouldBe(schema == "Incident", $"{schema} {detailOnly}");

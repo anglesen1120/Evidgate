@@ -74,7 +74,7 @@ describe('decision body and view mapper', () => {
     });
   });
 
-  it('keeps an unknown missing literal as the literal, never a ninth code or an empty list', () => {
+  it('keeps an unknown missing literal as the literal, never a tenth code or an empty list', () => {
     const view = map(evaluated({ missing: ['missing_shard', 'future_code'] }));
     expect(view).toMatchObject({ kind: 'evaluated', missing: ['missing_shard', 'future_code'] });
   });
@@ -85,6 +85,14 @@ describe('decision body and view mapper', () => {
 
   it('treats a shadow body as a candidate that may not fill the live slot', () => {
     expect(map(evaluated({ mode: 'shadow' }))).toEqual({ kind: 'shadow' });
+  });
+
+  it('accepts a served body carrying the optional run_state member', () => {
+    const body = evaluated({ run_state: 'canceled' });
+    expect(readDecisionBody(body)).toBe(body);
+    expect(map(body)).toMatchObject({ kind: 'evaluated', decision: 'FAIL' });
+    expect(readDecisionBody(evaluated({ run_state: null }))).not.toBeNull();
+    expect(readDecisionBody(evaluated())).not.toBeNull();
   });
 
   it.each([

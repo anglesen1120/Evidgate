@@ -35,8 +35,9 @@ public sealed partial class ReconcileComparerUnitTests
         int shardIndex = 1,
         bool closed = true,
         long? declaredLastSequence = 0,
-        int? declaredCount = 1) =>
-        new(producerId, shardIndex, closed, declaredLastSequence, declaredCount);
+        int? declaredCount = 1,
+        string? stoppedBy = null) =>
+        new(producerId, shardIndex, closed, declaredLastSequence, declaredCount, stoppedBy);
 
     private static ObservedShard Observed(
         string producerId,
@@ -52,13 +53,13 @@ public sealed partial class ReconcileComparerUnitTests
 
     /// <summary>
     /// The closed code list of the CHECK as the latest migration leaves it —
-    /// <c>migrations/0056_reconcile_missing_result.sql</c>, which re-creates <c>evidence_revision_missing_check</c> over
+    /// <c>migrations/0197_orchestration_shard_stop.sql</c>, which re-creates <c>evidence_revision_missing_check</c> over
     /// 0049's list plus the plan-coverage code — read from the <c>missing &lt;@ array[...]</c> term. This is the pin that
     /// this comparer's literals and the persisted CHECK cannot drift apart.
     /// </summary>
     private static string[] MigrationMissingCodes()
     {
-        var path = Path.Combine(RepositoryRoot(), "migrations", "0056_reconcile_missing_result.sql");
+        var path = Path.Combine(RepositoryRoot(), "migrations", "0197_orchestration_shard_stop.sql");
         File.Exists(path).ShouldBeTrue($"the evidence_revision CHECK migration must be committed at {path}");
 
         var sql = File.ReadAllText(path);

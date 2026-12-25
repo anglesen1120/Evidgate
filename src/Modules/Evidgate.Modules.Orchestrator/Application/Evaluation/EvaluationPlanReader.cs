@@ -67,7 +67,13 @@ internal sealed class EvaluationPlanReader(ITenantDb db) : IOrchestratorEvaluati
             EvaluationPlanSql.LoadHeader,
             new { org_id = orgId, run_id = runId },
             cancellationToken).ConfigureAwait(false) is { } row
-            ? new EvaluationRunHeader(row.ProjectId, row.PolicyRevisionId, row.Purpose, row.IsFork, row.SuiteRevisionId)
+            ? new EvaluationRunHeader(
+                row.ProjectId,
+                row.PolicyRevisionId,
+                row.Purpose,
+                row.IsFork,
+                row.SuiteRevisionId,
+                row.RunState)
             : null;
 
     /// <summary>
@@ -113,5 +119,7 @@ internal sealed class EvaluationPlanReader(ITenantDb db) : IOrchestratorEvaluati
         public bool IsFork { get; set; }
 
         public Guid SuiteRevisionId { get; set; }
+
+        public string RunState { get; set; } = string.Empty;
     }
 }

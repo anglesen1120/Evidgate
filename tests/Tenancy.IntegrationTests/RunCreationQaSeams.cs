@@ -97,8 +97,9 @@ internal sealed class ThrowingProducerRegistry(IProducerRegistry inner) : IProdu
         string ownerId,
         long declaredLastSequence,
         int declaredCount,
-        CancellationToken cancellationToken) =>
-        inner.CloseSlotAsync(runId, producerId, ownerId, declaredLastSequence, declaredCount, cancellationToken);
+        CancellationToken cancellationToken,
+        string? stoppedBy = null) =>
+        inner.CloseSlotAsync(runId, producerId, ownerId, declaredLastSequence, declaredCount, cancellationToken, stoppedBy);
 
     /// <inheritdoc />
     public ValueTask<IReadOnlyList<ProducerSlotView>> GetRunProducerSlotsAsync(Guid runId, CancellationToken cancellationToken) =>
