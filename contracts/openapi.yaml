@@ -2126,17 +2126,20 @@ paths:
         with a different run, body or credential is 409 `idempotency_conflict`.
         The slot's own closed marker, never the key, arbitrates a duplicate
         finalize, so a repeat with a FRESH key is the same no-op 202. A shard the
-        CLI stopped at its own time limit adds `stopped_by: shard_timeout`; the
-        value is stored with the first close only, and it can only make a result
-        worse: the run is incomplete and never decided PASS.
+        CLI stopped at its own time limit adds `stopped_by: shard_timeout`; a
+        producer whose tests of the shard could not start or finish for a reason
+        that is not a test result adds `stopped_by: setup_error`. The value is
+        stored with the first close only, and it can only make a result worse:
+        the run is incomplete (missing `shard_timeout` or `setup_error`) and
+        never decided PASS.
         An agent token (V2) finalizes only the shard of a job of this run whose
         lease its identity holds now: `producer_id` names that shard and the body
         is unchanged. A shard it never leased is the one 404 `not_found`; a lease
         that ended, expired (the database clock decides) or was superseded is 409
         `stale_lease`, with nothing changed. Finalize and upload before sending
         the heartbeat `finished`, which ends the lease. A holder that finalized and
-        then lost its lease leaves the slot closed with the first declaration; a
-        later holder's declaration is ignored like any repeat.
+        then lost its lease leaves the slot closed with the first declaration: its
+        job is `finished` when the lease ends and nobody runs the shard again.
       x-permission: event:write
       x-version: v1
       parameters:
@@ -2187,12 +2190,14 @@ paths:
                     `manifest_invalid` and closes nothing.
                 stopped_by:
                   type: string
-                  enum: [shard_timeout]
+                  enum: [shard_timeout, setup_error]
                   description: >-
-                    Optional. The producer's statement that the shard was stopped
-                    before its tests ended. Omit it for a shard that ran to its
-                    end; `null` or any other value is 422. It is kept from the
-                    first close and a repeat never changes it.
+                    Optional. The producer's statement that the shard did not run
+                    to its end: `shard_timeout` for a shard stopped at its time
+                    limit, `setup_error` for tests that could not start or finish
+                    for a reason that is not a test result. Omit it for a shard
+                    that ran to its end; `null` or any other value is 422. It is
+                    kept from the first close and a repeat never changes it.
       responses:
         '202':
           description: Finalize accepted; reconcile async
@@ -8275,9 +8280,11 @@ paths:
         No request body: the pool comes from the agent token. A job is created by creating or rerunning a run that
         names the pool. `job` is null when the pool has nothing to do, is disabled, or already holds
         `concurrency_cap` leased or running jobs; a job whose run is closed or canceled, or whose queue deadline
-        passed, is never handed out. A claim first frees up to 10 expired leases of its pool: a job with
-        `side_effecting` true, or one that has used its 5 leases, becomes `lost` and is never handed out again;
-        every other job is queued again. A queued job that the pool can no longer run (engine, platform,
+        passed, is never handed out. A claim first frees up to 10 expired leases of its pool: a job whose
+        producer slot is already closed becomes `finished` (its shard was declared, so nobody runs it again);
+        else a job with `side_effecting` true, or one that has used its 5 leases, becomes `lost` and is never
+        handed out again; every other job is queued again. A queued job that the pool can no longer run (engine,
+        platform,
         protocol or cancel support, execution profile or project removed) or whose stored document or producer
         slot cannot be read becomes `unschedulable` and the claim goes on to the next one. A pool whose
         capability names a protocol major the server does not support answers 422
@@ -8324,8 +8331,10 @@ paths:
         `stale_lease`, also when nobody has claimed the job since; a finished or canceled job answers 409
         `job_finished`. A job of another pool or organization answers 404. An extension never passes the job's
         execution timeout. `finished` says only that the agent stopped: it decides nothing about the run; the same
-        lease may repeat it. Idempotency-Key exempt: a replay extends again or answers the same (00 §9.3; README
-        exemption list). The request body is capped at 1024 bytes.
+        lease may repeat it. It may carry `reason`, one code of a closed list saying why the job ended; the first
+        `finished` stores it and a repeat answers the stored one. `reason` with any other `status` is 422.
+        Idempotency-Key exempt: a replay extends again or answers the same (00 §9.3; README exemption list). The
+        request body is capped at 1024 bytes.
       x-permission: job:execute
       x-version: v2
       security:
@@ -17970,7 +17979,8 @@ components:
       description: >-
         Run on the organization's own agents. The server builds the job from the pool's execution profile and
         this run's `ref.head_sha`, its one sha256 component digest, suite revision and environment revision, and
-        queues it in the same transaction; `origin` is stored `ci`. 422 codes, each with no run written:
+        queues it in the same transaction; `origin` is stored `ci`. The body must state `ref.is_fork: false`:
+        a create that omits it or states `true` is 422 `agent_run_fork`. 422 codes, each with no run written:
         `agent_pool_unknown` (no such pool, or its profile does not list this project),
         `agent_pool_no_profile`, `agent_pool_unmatched` (the detail reason names the first unmet capability
         clause), `unsupported_protocol_major`, `agent_run_fork`, `agent_run_commit_required`,
@@ -18083,7 +18093,8 @@ components:
           type: boolean
           default: false
           description: >-
-            A declared fork is advisory-only even when uploaded by a trusted job.
+            A declared fork is advisory-only even when uploaded by a trusted job. A create with `agent` must
+            state `false`; omitting it there is not the same as `false`.
     RunRef:
       type: object
       additionalProperties: false
@@ -20309,6 +20320,22 @@ components:
           type: string
           enum: [running, finished]
           description: Absent only extends the lease.
+        reason:
+          $ref: '#/components/schemas/JobFinishReason'
+          description: Why the job ended; accepted only with `status` `finished`.
+    JobFinishReason:
+      type: string
+      enum:
+        [
+          completed,
+          tests_failed,
+          jobspec_invalid,
+          secret_unavailable,
+          setup_failed,
+          limit_reached,
+          artifact_policy,
+          runner_error,
+        ]
     JobHeartbeatDto:
       type: object
       required: [job_id, lease_id, epoch, state, expires_at]
@@ -20318,6 +20345,9 @@ components:
         epoch: { type: integer, minimum: 1 }
         state: { type: string, enum: [leased, running, finished] }
         expires_at: { type: string, format: date-time }
+        reason:
+          $ref: '#/components/schemas/JobFinishReason'
+          description: The stored reason of a finished job; absent when none was given.
     ApiTokenView:
       type: object
       description: The metadata of an API token; never the secret or its HMAC.

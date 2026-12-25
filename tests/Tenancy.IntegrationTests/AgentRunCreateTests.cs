@@ -238,7 +238,7 @@ public sealed partial class AgentRunCreateTests(PostgresTenancyFixture fixture, 
     private static JsonObject AgentRunBody(Guid manifestId, string poolKey) => new()
     {
         ["manifest_id"] = manifestId.ToString("D"),
-        ["ref"] = new JsonObject { ["kind"] = "branch", ["name"] = "main", ["head_sha"] = JobSpecSamples.Commit },
+        ["ref"] = new JsonObject { ["kind"] = "branch", ["name"] = "main", ["head_sha"] = JobSpecSamples.Commit, ["is_fork"] = false },
         ["components"] = new JsonObject { ["api"] = JobSpecSamples.AppDigest, ["web"] = JobSpecSamples.AppDigest },
         ["agent"] = new JsonObject { ["pool_key"] = poolKey },
     };

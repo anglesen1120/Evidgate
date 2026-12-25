@@ -18,6 +18,16 @@ internal static class JobRules
     internal const string LeaseActive = "active";
     internal const string LeaseCompleted = "completed";
 
+    /// <summary>
+    /// The closed list of why a finished job ended, as the agent reports it: the same eight words the database
+    /// accepts in <c>job.finish_reason</c>. The code decides nothing about the run.
+    /// </summary>
+    internal static readonly IReadOnlyList<string> FinishReasons =
+    [
+        "completed", "tests_failed", "jobspec_invalid", "secret_unavailable",
+        "setup_failed", "limit_reached", "artifact_policy", "runner_error",
+    ];
+
     /// <summary>The one document version this server can hand to an agent.</summary>
     internal const int SpecSchemaVersion = 1;
 

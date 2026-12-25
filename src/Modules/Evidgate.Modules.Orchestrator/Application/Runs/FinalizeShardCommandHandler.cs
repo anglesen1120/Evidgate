@@ -47,9 +47,10 @@ namespace Evidgate.Modules.Orchestrator.Application.Runs;
 /// stored pair stays authoritative for 05.3.2-T2 — [DECISION] Q1) and is counted and logged once.
 /// </para>
 /// <para>
-/// The optional <c>stopped_by</c> says the CLI stopped this shard at its own time limit before its tests ended. It is
-/// stored with the first close only, like the declared values, and a repeat never changes it; the reconciler then
-/// names the missing code <c>shard_timeout</c>.
+/// The optional <c>stopped_by</c> says why the shard stopped before its tests ended: <c>shard_timeout</c> (the CLI
+/// stopped it at its own time limit) or <c>setup_error</c> (its tests could not start or finish). It is stored with
+/// the first close only, like the declared values, and a repeat never changes it; the reconciler then names the
+/// missing code of the same name.
 /// </para>
 /// <para>
 /// <b>Accept-and-mark (T12).</b> A finalize on a <c>collecting</c>, terminal or <c>canceled</c> run still closes its
@@ -287,7 +288,7 @@ internal sealed partial class FinalizeShardCommandHandler(
     }
 
     /// <summary>
-    /// Counts a first close's timeout and either replays a stored close (suppressing this call's audit entry) or
+    /// Counts a first close's shard timeout and either replays a stored close (suppressing this call's audit entry) or
     /// advances the run and enqueues the reconcile row.
     /// </summary>
     private async ValueTask<Result> FinishClosureAsync(
@@ -298,9 +299,10 @@ internal sealed partial class FinalizeShardCommandHandler(
         Activity? activity,
         CancellationToken cancellationToken)
     {
-        // Counted only when this call wrote the close: a repeat that sends stopped_by changes nothing, so it is not a
-        // second timeout. No labels; the run and shard stay out of the metric.
-        if (closure.Closed && closure.StoppedBy is not null)
+        // Counted only when this call wrote a shard_timeout close: a repeat that sends stopped_by changes nothing, so
+        // it is not a second timeout, and a setup_error close is not a timeout. No labels; run and shard stay out.
+        if (closure.Closed
+            && string.Equals(closure.StoppedBy, ProducerSlotLimits.ShardTimeoutStopReason, StringComparison.Ordinal))
         {
             EvidgateTelemetry.RecordShardTimeout();
         }

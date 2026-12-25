@@ -2578,6 +2578,21 @@ Narrowed by S804, the rows stay in `docs/status-carried.md`; their earlier text:
 | Expired leases wait for a claim of the same pool (05.7.2-T1, S797; narrowed S802) | The lease sweep (`expired_lease_sweep`, every minute, migration `0200`) now frees expired leases and cancels open jobs of `complete`/`incomplete` runs, so a pool nobody polls is freed on a clock. Still open: no queue timeout is applied, a job past its queue timeout and still `queued` stays at the head of the claim index (the sweep does not touch it), and a heartbeat still extends a lease of a run that ended `complete`/`incomplete` without a cancel until the sweep cancels the job. | receiver: 05.7.3-T3 (queue timeout); 05.7.3-T2.1 (closed-run queued jobs) |
 | Finished attempt overwritten by a second holder (05.7.2-T1.4, S802) | A second holder of a job continues `attempt_no` after the last one stored (it is another attempt) and the server keeps refusing to overwrite a finished attempt with 409; neither claim nor heartbeat tells the new holder which number is next, and the executor side is not tested end to end yet. A holder that dies between `test.started` and `test.finished` leaves that start unfinished until a finish with the same `attempt_no` arrives, so a successor taking a new number leaves the run never complete (never PASS); untested. | receiver: 05.7.4 |
 
+## Carried rows closed by S808 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Slot closed by a holder that then lost its lease (05.7.2-T1.4, S802) | A holder that finalized and then lost its lease before `finished` leaves the producer slot closed with its first declaration; the next holder's declaration is ignored like any repeat (the slot's own closed marker arbitrates). Whether reconcile and the decision treat that closed slot's incomplete evidence as the next holder expects is not tested end to end. | receiver: 05.7.4 |
+
+Proof: a lease that ends after the finalize leaves the job `finished`, so there is no next holder: `JobClaimTests.Claim_ExpiredLeaseOfFinalizedJob_AnswersNoJobEndsFinishedAndRunReconciles` and `ExpiredLeaseSweepTests.Sweep_ExpiredLeaseOfFinalizedJob_EndsFinishedAndReconcilesAfter`.
+
+Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Finished attempt overwritten by a second holder (05.7.2-T1.4, S802; narrowed S804) | The claim now answers `attempt_offset`. Still open: the executor side is not tested end to end, and a holder that dies between `test.started` and `test.finished` leaves that start unfinished until a finish with the same `attempt_no` arrives, so a successor taking a new number leaves the run never complete (never PASS); untested. | receiver: 05.7.4 |
+| A refused JobSpec has no field to report why (05.7.4-T2.1, S803) | The agent never runs a `job_spec` that fails the contract check, sends one `finished` heartbeat and logs `jobspec_invalid` (JSON pointer and keyword) on its own host. The heartbeat body has no reason field, so the server sees only a finished job. | receiver: 05.7.4-T2.4 |
+
 ## Carried rows closed by S811 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |
