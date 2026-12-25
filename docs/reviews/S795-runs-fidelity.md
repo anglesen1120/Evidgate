@@ -219,12 +219,12 @@ each carries a pattern beside its colour (asserted), and the legend and table na
 ### Missing evidence never reads as PASS
 
 - Overview: `overview.page.spec.ts` `never shows missing evidence as PASS and labels completeness and
-  decision apart`.
+  decision apart` (no "PASS" word, no success tone, no success icon).
 - Comparison: `report-compare.component.spec.ts` `never reads %s as a passing result` (no report,
   waiting run, unparsed, unsupported, partial, count not stated, matching counts: no "PASS" word, no
   success tone). The screen shows no run decision or completeness field.
 
-Limits: the overview test asserts words, not icon or tone. Neither screen has an "expired" value
+Neither screen has an "expired" value
 (`RunSummary.completeness` is `complete`, `incomplete` or null).
 
 ### Replaced assertions
