@@ -51,6 +51,11 @@ internal static class HealingModule
         services.TryAddScoped<RecordIncidentsForEvidenceRevisionHandler>();
         services.TryAddScoped<CaptureIncidentContextHandler>();
         services.TryAddScoped<IIncidentContextStore, IncidentContextStore>();
+        services.TryAddScoped<EvaluateIncidentRulesHandler>();
+        services.TryAddScoped<IIncidentLabelStore, IncidentLabelStore>();
+        // The capture enqueues the incident's rule task in its own transaction; the writer needs only the app-role
+        // data source, so the Api composes it without the Worker's queue.
+        services.TryAddSingleton<ITaskQueueWriter, TaskQueueWriter>();
         services.TryAddSingleton(IncidentFingerprintRegistry.Default);
         services.AddIncidentFingerprintBackfill();
         services.TryAddScoped<HealingSwitchStore>();
@@ -81,6 +86,8 @@ internal static class HealingModule
         services.AddTaskHandler<RecordIncidentsPayload, RecordIncidentsTaskHandler>();
         // Each new incident's context capture follows its outbox event on a task of its own, so the recorder stays idempotent.
         services.AddTaskHandler<IncidentCreatedPayload, IncidentCreatedTaskHandler>();
+        // A capture that stored a context enqueues the incident's first rule label on a task of its own.
+        services.AddTaskHandler<EvaluateIncidentRulesPayload, EvaluateIncidentRulesTaskHandler>();
 
         services.AddEvidgateSecrets(configuration);
         services.TryAddScoped<IAuthoringLlmGateway, AuthoringLlmGateway>();

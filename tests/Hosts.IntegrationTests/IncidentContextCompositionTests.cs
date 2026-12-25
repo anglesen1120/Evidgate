@@ -23,6 +23,19 @@ public sealed class IncidentContextCompositionTests
     }
 
     [Fact]
+    public void Worker_Composition_Wires_One_EvaluateIncidentRules_Handler()
+    {
+        var builder = WorkerHostFactory.Create(
+            "Host=127.0.0.1;Port=1;Username=evidgate_app;Database=evidgate;Timeout=2", healthPort: 0);
+        using IHost host = builder.Build();
+
+        var invoker = host.Services.GetServices<ITaskHandlerInvoker>()
+            .Where(candidate => candidate.TaskType == "evaluate_incident_rules")
+            .ShouldHaveSingleItem();
+        invoker.RequiresTenant.ShouldBeTrue("the rule label is written inside the incident's tenant transaction");
+    }
+
+    [Fact]
     public void Worker_Composition_Wires_One_Fingerprint_Backfill_Handler_And_Hourly_Schedule()
     {
         var builder = WorkerHostFactory.Create(

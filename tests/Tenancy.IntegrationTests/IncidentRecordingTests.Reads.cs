@@ -35,6 +35,7 @@ public sealed partial class IncidentRecordingTests
             var members = item.EnumerateObject().Select(property => property.Name).ToArray();
             members.ShouldContain("error_class");
             members.ShouldContain("locator_strategy");
+            item.GetProperty("label").ValueKind.ShouldBe(JsonValueKind.Null, "no rule ran, so the incident has no label");
             foreach (var detailOnly in DetailOnlyMembers)
             {
                 members.ShouldNotContain(detailOnly);
@@ -61,7 +62,7 @@ public sealed partial class IncidentRecordingTests
         refused.ErrorCode.ShouldBe("project_scope_mismatch");
     }
 
-    private static readonly string[] ClassifyingMembers = ["error_class", "locator_strategy"];
+    private static readonly string[] ClassifyingMembers = ["error_class", "locator_strategy", "label"];
 
     private static readonly string[] DetailOnlyMembers =
     [

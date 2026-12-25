@@ -1,9 +1,17 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 
 namespace Evidgate.Modules.Healing.Application;
+
+/// <summary>The current label of an incident. A rule label is a hypothesis, never ground truth.</summary>
+/// <param name="Value"><c>product_defect</c>, <c>test_drift</c>, <c>environment</c>, <c>data_issue</c> or <c>unknown</c>.</param>
+/// <param name="Source"><c>rule</c>, <c>model</c> or <c>human</c>.</param>
+/// <param name="RuleId">The rule that gave it, set only for a rule label.</param>
+/// <param name="CreatedAt">When it was given.</param>
+internal sealed record IncidentLabelSummary(string Value, string Source, string? RuleId, DateTimeOffset CreatedAt);
 
 /// <summary>One incident as the list answers it: the context's two classifying members, never the masked error text or files.</summary>
 /// <param name="Id">The incident id.</param>
@@ -42,7 +50,17 @@ internal sealed record IncidentListItem(
     string? ErrorClass,
     string? LocatorStrategy,
     string? Fingerprint,
-    string? FingerprintVersion);
+    string? FingerprintVersion,
+    [property: JsonIgnore] string? LabelValue,
+    [property: JsonIgnore] string? LabelSource,
+    [property: JsonIgnore] string? LabelRuleId,
+    [property: JsonIgnore] DateTimeOffset? LabelCreatedAt)
+{
+    /// <summary>The current label, or null while the incident has none.</summary>
+    public IncidentLabelSummary? Label => LabelValue is null
+        ? null
+        : new IncidentLabelSummary(LabelValue, LabelSource!, LabelRuleId, LabelCreatedAt!.Value);
+}
 
 /// <summary>One incident as the detail answers it: the list members plus the captured context. Every context member is null for an incident without one.</summary>
 /// <param name="Id">The incident id.</param>
@@ -91,6 +109,10 @@ internal sealed record Incident(
     string? LocatorStrategy,
     string? Fingerprint,
     string? FingerprintVersion,
+    [property: JsonIgnore] string? LabelValue,
+    [property: JsonIgnore] string? LabelSource,
+    [property: JsonIgnore] string? LabelRuleId,
+    [property: JsonIgnore] DateTimeOffset? LabelCreatedAt,
     string? ErrorText,
     bool? ErrorTextTruncated,
     string? OldLocator,
@@ -99,7 +121,13 @@ internal sealed record Incident(
     Guid? DomArtifactId,
     Guid? A11yArtifactId,
     Guid? TraceArtifactId,
-    string[]? ContextMissing);
+    string[]? ContextMissing)
+{
+    /// <summary>The current label, or null while the incident has none.</summary>
+    public IncidentLabelSummary? Label => LabelValue is null
+        ? null
+        : new IncidentLabelSummary(LabelValue, LabelSource!, LabelRuleId, LabelCreatedAt!.Value);
+}
 
 /// <summary>A cursor page of incidents, newest first.</summary>
 /// <param name="Items">The page.</param>
@@ -153,7 +181,7 @@ internal static class IncidentListRules
 }
 
 /// <summary>
-/// The Dapper statements over <c>public.incident</c> (the first failing attempt is stored on it, so the attempt count is that
+/// The Dapper statements over <c>public.incident</c> and its current label (the first failing attempt is stored on it, so the attempt count is that
 /// plus the retries in <c>incident_attempt</c>). Both are one statement: FORCE RLS hides other orgs and the
 /// explicit <c>org_id</c> predicate is the access path of <c>incident_project_list</c>. The order is that index's:
 /// newest first, <c>id</c> ascending for ties, so the next page continues at an equal timestamp by a larger id.
@@ -164,7 +192,8 @@ internal static class IncidentSql
         id, project_id, run_id, attempt_id, case_id, case_revision_id, execution_key, engine, state, context_state,
         (1 + (select count(*) from public.incident_attempt a
                where a.org_id = incident.org_id and a.incident_id = incident.id))::integer as attempt_count,
-        created_at, updated_at, version, error_class, locator_strategy, fingerprint, fingerprint_version
+        created_at, updated_at, version, error_class, locator_strategy, fingerprint, fingerprint_version,
+        label_value, label_source, label_rule_id, label_created_at
         """;
 
     // The jsonb array of codes becomes text[] in the statement itself, in stored order; a null column stays null.
@@ -177,14 +206,24 @@ internal static class IncidentSql
         end as context_missing
         """;
 
+    // The incident with its current label, at most one by the partial unique index; its names collide with none above.
+    private const string Source = """
+
+          from public.incident
+          left join lateral (
+               select l.label as label_value, l.label_source, l.rule_id as label_rule_id, l.created_at as label_created_at
+                 from public.incident_label l
+                where l.org_id = incident.org_id and l.incident_id = incident.id and l.superseded_by is null
+               ) as current_label on true
+        """;
+
     private const string Filters = """
            and (@state::text is null or state = @state::text)
            and (@execution_key::text is null or execution_key = @execution_key::text)
         """;
 
-    internal const string FirstPage = "select " + Columns + """
+    internal const string FirstPage = "select " + Columns + Source + """
 
-          from public.incident
          where org_id = @org_id::uuid and project_id = @project_id::uuid
         """ + Filters + """
 
@@ -192,9 +231,8 @@ internal static class IncidentSql
          limit @take
         """;
 
-    internal const string NextPage = "select " + Columns + """
+    internal const string NextPage = "select " + Columns + Source + """
 
-          from public.incident
          where org_id = @org_id::uuid and project_id = @project_id::uuid
         """ + Filters + """
 
@@ -204,9 +242,8 @@ internal static class IncidentSql
          limit @take
         """;
 
-    internal const string ById = "select " + DetailColumns + """
+    internal const string ById = "select " + DetailColumns + Source + """
 
-          from public.incident
          where org_id = @org_id::uuid and id = @id::uuid
         """;
 }

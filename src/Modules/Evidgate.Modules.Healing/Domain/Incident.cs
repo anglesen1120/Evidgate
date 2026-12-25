@@ -101,7 +101,7 @@ internal sealed class Incident
             return Refuse($"a {State} incident cannot be triaged");
         }
 
-        if (label is not ("product_defect" or "test_drift" or "environment" or "data_issue" or "unknown"))
+        if (!IncidentLabels.IsKnown(label))
         {
             return Result.Failure(Error.Invalid("a recognized triage label is required"));
         }
