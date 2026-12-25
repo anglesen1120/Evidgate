@@ -9,7 +9,7 @@
 //
 // The area table is checked against the filesystem too: `app.routes.ts` mounts
 // `features/<area>/<area>.routes.ts` for every entry, so an area without that module is a route the
-// shell cannot build.
+// shell cannot build. A nested segment (`catalog/mappings`) names the owning entry's area table.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -132,19 +132,45 @@ describe('NAV_ENTRIES (09.1.1-T4.1)', () => {
     const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
     for (const entry of NAV_ENTRIES) {
       expect(entry.id).toMatch(KEBAB);
-      expect(entry.segment).toMatch(KEBAB);
+      const segments = entry.segment.split('/');
+      expect(segments.length).toBeLessThanOrEqual(2);
+      for (const segment of segments) expect(segment).toMatch(KEBAB);
       expect(entry.area).toMatch(KEBAB);
       expect(existsSync(areaRoutePath(entry.area))).toBe(true);
     }
   });
 
-  it('names the one entry whose URL segment differs from its id', () => {
+  it('keeps a nested segment under an owning entry of the same scope', () => {
+    const nested = NAV_ENTRIES.filter((entry) => entry.segment.includes('/'));
+    expect(nested.map((entry) => entry.id)).toEqual(['mapping']);
+    for (const entry of nested) {
+      const owner = entry.segment.split('/')[0];
+      expect(
+        NAV_ENTRIES.some(
+          (candidate) => candidate.scope === entry.scope && candidate.segment === owner,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it('names every entry whose URL segment differs from its id', () => {
     const renamed = NAV_ENTRIES.filter((entry) => entry.segment !== entry.id);
 
     expect(renamed.map((entry) => `${entry.id}->${entry.segment}`)).toEqual([
       'org-overview->overview',
+      'mapping->catalog/mappings',
       'quota->usage',
     ]);
+  });
+
+  it('gives the moved mapping entry one legacy address, unique across scopes', () => {
+    expect(NAV_ENTRIES.filter((entry) => entry.legacySegment !== undefined)).toEqual([
+      expect.objectContaining({ id: 'mapping', legacySegment: 'mapping' }),
+    ]);
+    const legacy = NAV_ENTRIES.flatMap((entry) =>
+      entry.legacySegment === undefined ? [] : [`${entry.scope}/${entry.legacySegment}`],
+    );
+    expect(legacy).toEqual(['project/mapping']);
   });
 
   it('assigns every entry to a declared group, with unique order values inside a group', () => {

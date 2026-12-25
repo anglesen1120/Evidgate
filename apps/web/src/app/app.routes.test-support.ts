@@ -24,7 +24,9 @@ import type { OrganizationSummaryDto, PermissionView, ProjectDto } from '@evidga
 import { routes } from './app.routes';
 import { IdentityDataService } from './core/data/identity-data.service';
 import { AiCreditDataService } from './core/data/ai-credit-data.service';
+import { OnboardingDataService } from './core/data/onboarding-data.service';
 import { ProjectDashboardDataService } from './core/data/project-dashboard-data.service';
+import { SecretsDataService } from './core/data/secrets-data.service';
 import { ApiRequestError, type ApiError } from './core/http/api-error';
 import { EffectivePermissionsSource } from './core/session/effective-permissions.source';
 import { CallbackPage } from './features/auth/callback/callback.page';
@@ -374,6 +376,14 @@ export async function setUp(
           usage: () => Promise.resolve({ metrics: [] }),
           audit: () => Promise.resolve({ items: [] }),
         },
+      },
+      {
+        provide: SecretsDataService,
+        useValue: { listIngestTokens: () => Promise.resolve({ items: [] }) },
+      },
+      {
+        provide: OnboardingDataService,
+        useValue: { readPolicyActivation: () => Promise.resolve(null) },
       },
       {
         provide: AiCreditDataService,

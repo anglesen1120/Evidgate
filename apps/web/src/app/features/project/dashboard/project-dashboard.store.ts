@@ -1,7 +1,9 @@
 import { computed, inject, resource, type Signal } from '@angular/core';
 import { signalStore, withProps } from '@ngrx/signals';
 import { AiCreditDataService } from '../../../core/data/ai-credit-data.service';
+import { OnboardingDataService } from '../../../core/data/onboarding-data.service';
 import { ProjectDashboardDataService } from '../../../core/data/project-dashboard-data.service';
+import { SecretsDataService } from '../../../core/data/secrets-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { mapApiError } from '../../../core/http/error-mapper';
@@ -43,6 +45,8 @@ export const ProjectDashboardStore = signalStore(
     const session = inject(SessionStore);
     const data = inject(ProjectDashboardDataService);
     const credit = inject(AiCreditDataService);
+    const secrets = inject(SecretsDataService);
+    const onboarding = inject(OnboardingDataService);
     const projectScope = (permission: string) => () =>
       session.currentOrg() && session.has(permission) ? session.currentProject()?.id : undefined;
     const orgScope = (permission: string) => () =>
@@ -58,6 +62,15 @@ export const ProjectDashboardStore = signalStore(
       changes: widgetRead(projectScope('authoring:read'), (id, signal) => data.changes(id, signal)),
       usage: widgetRead(orgScope('usage:read'), (id, signal) => data.usage(id, signal)),
       credit: widgetRead(orgScope('usage:read'), (id, signal) => credit.read(id, signal)),
+      // One page of the contract's maximum size: the list is oldest first, so the newest tokens
+      // are at its end.
+      tokens: widgetRead(projectScope('ingest_token:read'), (id, signal) =>
+        secrets.listIngestTokens(id, undefined, undefined, signal),
+      ),
+      /** `null` is "never activated"; the read answers it for a 404. */
+      policy: widgetRead(projectScope('policy:read'), (id, signal) =>
+        onboarding.readPolicyActivation(id, signal),
+      ),
       audit: widgetRead(orgScope('audit:read'), (id, signal) => data.audit(id, signal)),
       decisionsVisible: computed(() => session.has('decision:read')),
     };

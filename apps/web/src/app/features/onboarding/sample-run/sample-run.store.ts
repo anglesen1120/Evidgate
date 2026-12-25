@@ -55,6 +55,8 @@ interface SampleRunState {
   readonly pollError: ApiError | null;
   /** The page no longer checks by itself. */
   readonly stopped: boolean;
+  /** The last served `Retry-After`; meaningful only while `waiting` is true. */
+  readonly retryAfterSeconds: number | null;
   /** The check the visitor asked for: under way, answered, or none worth reporting. */
   readonly check: 'none' | 'busy' | 'done';
   readonly attempts: AttemptRow[] | null;
@@ -89,6 +91,7 @@ const EMPTY_STATE: SampleRunState = {
   canceled: false,
   pollError: null,
   stopped: false,
+  retryAfterSeconds: null,
   check: 'none',
   ...NO_RESULTS,
 };
@@ -144,6 +147,7 @@ export const SampleRunStore = signalStore(
     function heed(error: ApiError): number {
       if (error.kind === 'rate_limited' || error.kind === 'unavailable') {
         store.wait.start(error.retryAfterSeconds);
+        patchState(store, { retryAfterSeconds: error.retryAfterSeconds });
       }
       return (error.retryAfterSeconds ?? 0) * 1000;
     }
@@ -262,7 +266,8 @@ export const SampleRunStore = signalStore(
         return;
       }
       patchState(store, { pollError: error });
-      if (isTransient(error)) scheduleNext(minimumMs);
+      // A finished run is never read on a timer; the check the visitor asks for reads it again.
+      if (isTransient(error) && !store.terminal()) scheduleNext(minimumMs);
       else patchState(store, { stopped: true });
     }
 

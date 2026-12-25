@@ -174,6 +174,7 @@ interface LedgerRow {
             {{ unavailable }}
           </p>
         }
+        <ng-content />
       </div>
     </section>
   `,

@@ -112,6 +112,14 @@ export class CaseMappingDialogComponent {
     inject(DestroyRef).onDestroy(() => (this.destroyed = true));
   }
 
+  /** What explains a decision button: the refusal that disabled it, else the missing permission. */
+  protected reasonId(disabled: boolean): string | null {
+    // A button that only waits for a case selection must not be described by an unrelated refusal.
+    const byRefusal = this.blocked() || this.refused()?.refusal === 'case_not_found';
+    if (disabled && byRefusal && this.refused()) return 'mapping-refusal-reason';
+    return this.permitted() ? null : 'mapping-no-write';
+  }
+
   protected askDismiss(): void {
     this.confirming.set(true);
     this.focusAfterRender(() => this.keepButton());

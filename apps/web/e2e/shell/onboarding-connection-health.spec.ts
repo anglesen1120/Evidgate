@@ -48,6 +48,7 @@ import {
   expectStepDone,
   nextButton,
   onboardingUrl,
+  openCiSection,
   shell,
   stepperItems,
   STEP_NUMBERS,
@@ -184,7 +185,7 @@ test.describe('the health panel reads the server credential metadata (AC2)', () 
 });
 
 test.describe('a reload re-derives the panel exactly as it re-derives the step (AC1, AC2)', () => {
-  test('a reload on step 2 lands on step 3 and re-renders the panel', async ({ page }) => {
+  test('a reload on step 2 stays there and re-renders the panel', async ({ page }) => {
     await openStepTwo(page, 'en', 'onboarding-project');
 
     // The project has no credential at all: the panel still renders, reporting "no credentials"
@@ -195,9 +196,9 @@ test.describe('a reload re-derives the panel exactly as it re-derives the step (
 
     await page.reload();
     await expect(shell(page)).toBeVisible();
-    await expectCurrentStep(page, 3);
+    await expectCurrentStep(page, 2);
     await expectNoStepInStorage(page, 'the reload');
-    await openConnectStep(page);
+    await openCiSection(page);
     await expect(healthPanel(page)).toHaveAttribute('data-health-state', 'unhealthy');
   });
 
@@ -211,14 +212,14 @@ test.describe('a reload re-derives the panel exactly as it re-derives the step (
       TOKEN_USED_LAST_USED_AT,
     );
 
-    // The reload re-derives the step from the server, so the wizard stands on step 3 again; the
-    // panel is not remembered anywhere, which is why Back has to re-read it from the same reads.
+    // The address keeps the wizard on step 2; the panel is not remembered anywhere, so it is
+    // re-read from the server.
     await page.reload();
     await expect(shell(page)).toBeVisible();
-    await expectCurrentStep(page, 3);
+    await expectCurrentStep(page, 2);
     await expectNoStepInStorage(page, 'the reload');
 
-    await openConnectStep(page);
+    await openCiSection(page);
     await expect(healthPanel(page)).toHaveAttribute('data-health-state', 'healthy');
     await expect(lastUseLine(page).locator('time')).toHaveAttribute(
       'datetime',

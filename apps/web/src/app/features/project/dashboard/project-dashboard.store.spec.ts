@@ -2,7 +2,9 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Mock } from 'vitest';
 import { AiCreditDataService } from '../../../core/data/ai-credit-data.service';
+import { OnboardingDataService } from '../../../core/data/onboarding-data.service';
 import { ProjectDashboardDataService } from '../../../core/data/project-dashboard-data.service';
+import { SecretsDataService } from '../../../core/data/secrets-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { ApiRequestError } from '../../../core/http/api-error';
 import { ProjectDashboardStore } from './project-dashboard.store';
@@ -36,6 +38,8 @@ describe('ProjectDashboardStore', () => {
   );
   let data: Record<string, ReturnType<typeof vi.fn>>;
   let credit: Mock;
+  let tokens: Mock;
+  let activation: Mock;
 
   beforeEach(() => {
     project.set({ id: 'p1' });
@@ -63,11 +67,15 @@ describe('ProjectDashboardStore', () => {
       Promise.resolve({ metrics: [], period: '2026-11', project: null, next_cursor: null }),
     );
     credit = vi.fn(() => Promise.resolve({ unavailable_reason: 'no_ai_credit_account' }));
+    tokens = vi.fn(empty);
+    activation = vi.fn(() => Promise.resolve(null));
     TestBed.configureTestingModule({
       providers: [
         ProjectDashboardStore,
         { provide: ProjectDashboardDataService, useValue: data },
         { provide: AiCreditDataService, useValue: { read: credit } },
+        { provide: SecretsDataService, useValue: { listIngestTokens: tokens } },
+        { provide: OnboardingDataService, useValue: { readPolicyActivation: activation } },
         {
           provide: SessionStore,
           useValue: {
@@ -123,6 +131,41 @@ describe('ProjectDashboardStore', () => {
     store.credit.reload();
     await settle();
     expect(store.credit.visible()).toBe(false);
+  });
+
+  it('reads token metadata for the project only with ingest_token:read', async () => {
+    permissions.set(new Set(['run:read']));
+    TestBed.inject(ProjectDashboardStore);
+    await settle();
+    expect(tokens).not.toHaveBeenCalled();
+    permissions.set(new Set(['ingest_token:read']));
+    await settle();
+    // The default page size is the contract's maximum.
+    expect(tokens).toHaveBeenCalledWith('p1', undefined, undefined, expect.any(AbortSignal));
+  });
+
+  it('reads the activated policy for the project only with policy:read', async () => {
+    permissions.set(new Set(['run:read']));
+    const store = TestBed.inject(ProjectDashboardStore);
+    await settle();
+    expect(activation).not.toHaveBeenCalled();
+    expect(store.policy.visible()).toBe(false);
+    permissions.set(new Set(['policy:read']));
+    await settle();
+    expect(activation).toHaveBeenCalledWith('p1', expect.any(AbortSignal));
+    expect(store.policy.value()).toBeNull();
+  });
+
+  it('aborts the token and policy reads of a project that is no longer selected', async () => {
+    permissions.set(new Set(['ingest_token:read', 'policy:read']));
+    tokens.mockReturnValueOnce(new Promise(() => undefined));
+    activation.mockReturnValueOnce(new Promise(() => undefined));
+    TestBed.inject(ProjectDashboardStore);
+    await settle();
+    project.set({ id: 'p2' });
+    await settle();
+    expect((tokens.mock.calls[0]?.[3] as AbortSignal).aborted).toBe(true);
+    expect((activation.mock.calls[0]?.[1] as AbortSignal).aborted).toBe(true);
   });
 
   it('drops late data from an old project and hides a server-forbidden source', async () => {

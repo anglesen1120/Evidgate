@@ -98,6 +98,34 @@ describe('CaseListDataService', () => {
     await expect(pending).resolves.toEqual({ row: OWNER_CASE, etag: '"4"' });
   });
 
+  it('reads the identity trail and types the refusal when the case cannot be read', async () => {
+    const rename = {
+      from_path: 'tests/receipt.spec.ts',
+      to_path: 'tests/checkout.spec.ts',
+      commit_sha: '9af317c',
+      detected_at: '2026-10-12T15:00:00Z',
+    };
+    const url = `${location.origin}/v1/cases/${OWNER_CASE.id}`;
+    const pending = service.detail(OWNER_CASE.id, new AbortController().signal);
+    (await takeRequest(http, url)).flush(
+      JSON.stringify({ case: OWNER_CASE, identity_sources: [], renames: [rename] }),
+      { headers: JSON_HEADERS },
+    );
+    await expect(pending).resolves.toMatchObject({ renames: [rename] });
+
+    const refused = service.detail(OWNER_CASE.id, new AbortController().signal);
+    const rejected = expect(refused).rejects.toMatchObject({
+      error: { kind: 'not_found', status: 404 },
+    });
+    (await takeRequest(http, url)).flush(
+      JSON.stringify({
+        error: { code: 'not_found', message: 'Not found', request_id: 'request-3', details: [] },
+      }),
+      { status: 404, statusText: 'Not Found', headers: JSON_HEADERS },
+    );
+    await rejected;
+  });
+
   it('surfaces a stale ETag as the typed precondition failure', async () => {
     const pending = service.update(
       OWNER_CASE.id,

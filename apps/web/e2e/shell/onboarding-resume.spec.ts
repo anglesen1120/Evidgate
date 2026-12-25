@@ -59,7 +59,7 @@ test.describe('a reload mid-flow resumes from the server (AC1)', () => {
     expect(
       new URL(page.url()).search,
       'the create navigation carried the fixture toggles to the new address',
-    ).toBe('');
+    ).toBe('?step=2');
 
     await expectCurrentStep(page, 2);
     await expectStepDone(page, 1, true);

@@ -8,6 +8,9 @@ export class CatalogPageHarness extends ComponentHarness {
   readonly empty = this.locatorForOptional('app-empty-pattern');
   readonly error = this.locatorForOptional('app-error-pattern');
   readonly forbidden = this.locatorForOptional('app-forbidden-pattern');
+  readonly filterControls = this.locatorForAll(
+    '#catalog-search, #catalog-status, #catalog-framework, [data-catalog-apply], [data-catalog-clear]',
+  );
   readonly next = this.locatorFor('app-data-table-pager [data-page="next"]');
   readonly previous = this.locatorFor('app-data-table-pager [data-page="previous"]');
   readonly pageNumber = this.locatorFor('app-data-table-pager [role="status"]');

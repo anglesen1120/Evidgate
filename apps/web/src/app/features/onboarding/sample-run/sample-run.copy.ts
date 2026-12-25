@@ -40,6 +40,11 @@ export function frozenRevisionLabel(revision: EvidenceRevision, frozenAt: string
   return $localize`:@@onboarding.sample.frozen-revision:Revision ${revision.revision_no}:revision: · frozen at ${frozenAt}:frozenAt: UTC`;
 }
 
+/** The wait a refused check served; nothing counts it down, the next check is held for it. */
+export function retryWaitLabel(seconds: number): string {
+  return $localize`:@@onboarding.sample.retry-wait:The server asked you to wait before checking again: ${seconds}:seconds: s.`;
+}
+
 export const SAMPLE_COPY = {
   evidenceRevision: $localize`:@@runs.evidence.revision-label:Evidence revision`,
   loading: $localize`:@@onboarding.sample.loading:Loading the sample run`,
@@ -56,6 +61,8 @@ export const SAMPLE_COPY = {
   checkedNoDecision: $localize`:@@onboarding.sample.checked-no-decision:Checked. There is still no decision.`,
   pollFailed: $localize`:@@onboarding.sample.poll-failed:The run could not be checked. The last answer is still shown.`,
   requestId: $localize`:@@onboarding.sample.request-id:Request ID`,
+  rateLimited: $localize`:@@shared.retry-after.title:429 · Rate limited`,
+  retryWaitUnknown: $localize`:@@shared.retry-after.interval-unavailable: The server did not say how long to wait `,
   moreAttempts: $localize`:@@onboarding.sample.more-attempts:Only the first attempts are shown here. Open the run to see all of them.`,
   moreAttemptsOnly: $localize`:@@onboarding.sample.more-attempts-only:Only the first attempts are shown here.`,
   commandsTitle: $localize`:@@onboarding.sample.commands-title:Run your tests from your machine`,

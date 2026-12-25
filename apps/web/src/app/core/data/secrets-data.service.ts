@@ -59,13 +59,19 @@ export class SecretsDataService {
     projectId: string,
     cursor?: string,
     limit = INGEST_TOKEN_PAGE_LIMIT,
+    signal?: AbortSignal,
   ): Promise<IngestTokenListResponse> {
     const query: IngestTokenListQuery = { limit };
     if (cursor !== undefined) {
       query.cursor = cursor;
     }
     return this.gateway.call((client) =>
-      listIngestTokens({ client, path: { p: projectId }, query }),
+      listIngestTokens({
+        client,
+        path: { p: projectId },
+        query,
+        ...(signal === undefined ? {} : { signal }),
+      }),
     );
   }
 
