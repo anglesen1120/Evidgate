@@ -21,6 +21,8 @@ export class AuthoringPendingFixtureScenario {
     path: string,
     variantFor: (operation: string) => string,
   ): FixtureEntry | undefined {
+    if (request.method === 'GET' && /^\/projects\/[^/]+\/authoring\/versions$/.test(path))
+      return this.recentVersions(request, variantFor);
     const match = /^\/projects\/([^/]+)\/authoring\/changes(:apply)?$/.exec(path);
     if (!match?.[1]) return undefined;
     const project = match[1];
@@ -82,6 +84,16 @@ export class AuthoringPendingFixtureScenario {
       rows.filter((row) => !body.change_ids.includes(row.change_id)),
     );
     return this.answer('applyAuthoringChanges', receipt);
+  }
+  /** The unfiltered history read; filtered reads belong to the editor and the import history. */
+  private recentVersions(
+    request: HttpRequest<unknown>,
+    variantFor: (operation: string) => string,
+  ): FixtureEntry | undefined {
+    const params = new URL(request.urlWithParams, 'https://fixture.invalid').searchParams;
+    if (params.has('source') || params.has('entity_kind')) return undefined;
+    const variant = variantFor('listAuthoringVersions');
+    return findFixtureEntry('listAuthoringVersions', variant === 'ok' ? 'recent' : variant);
   }
   /** A queued merge or split joins the queue, so it can be previewed and applied in one walk. */
   private queued(

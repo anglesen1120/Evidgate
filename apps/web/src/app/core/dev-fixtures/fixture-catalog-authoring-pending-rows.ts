@@ -11,6 +11,11 @@ import fixture9 from '../../../../../../fixtures/web-api/authoring-pending-queue
 import fixture10 from '../../../../../../fixtures/web-api/authoring-pending-forbidden/input.json';
 import fixture11 from '../../../../../../fixtures/web-api/authoring-pending-not-found/input.json';
 import fixture12 from '../../../../../../fixtures/web-api/authoring-pending-hostile/input.json';
+import fixture13 from '../../../../../../fixtures/web-api/authoring-pending-versions/input.json';
+import fixture14 from '../../../../../../fixtures/web-api/authoring-pending-apply-refused/input.json';
+import fixture15 from '../../../../../../fixtures/web-api/authoring-pending-empty/input.json';
+import fixture16 from '../../../../../../fixtures/web-api/authoring-pending-unavailable/input.json';
+import fixture17 from '../../../../../../fixtures/web-api/authoring-pending-apply-forbidden/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG_AUTHORING_PENDING_ROWS: readonly FixtureCatalogRow[] = [
@@ -27,4 +32,9 @@ export const FIXTURE_CATALOG_AUTHORING_PENDING_ROWS: readonly FixtureCatalogRow[
   { name: 'authoring-pending-forbidden', document: fixture10 },
   { name: 'authoring-pending-not-found', document: fixture11 },
   { name: 'authoring-pending-hostile', document: fixture12 },
+  { name: 'authoring-pending-versions', document: fixture13 },
+  { name: 'authoring-pending-apply-refused', document: fixture14 },
+  { name: 'authoring-pending-empty', document: fixture15 },
+  { name: 'authoring-pending-unavailable', document: fixture16 },
+  { name: 'authoring-pending-apply-forbidden', document: fixture17 },
 ];

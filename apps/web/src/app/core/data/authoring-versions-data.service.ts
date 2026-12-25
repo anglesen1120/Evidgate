@@ -6,6 +6,18 @@ import { ApiGateway } from '../http/api-gateway';
 export class AuthoringVersionsDataService {
   private readonly gateway = inject(ApiGateway);
 
+  /** The newest versions from every source, unfiltered. */
+  recent(project: string, limit: number, signal?: AbortSignal) {
+    return this.gateway.call((client) =>
+      listAuthoringVersions({
+        client,
+        path: { p: project },
+        query: { limit },
+        ...(signal ? { signal } : {}),
+      }),
+    );
+  }
+
   list(project: string, signal?: AbortSignal, cursor?: string, limit = 20) {
     return this.gateway.call((client) =>
       listAuthoringVersions({

@@ -1,0 +1,18 @@
+{
+  "operation_id": "listAuthoringChanges",
+  "variant": "unavailable",
+  "status": 503,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000af24"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "unavailable",
+      "message": "The pending changes are temporarily unavailable.",
+      "request_id": "018f0000-0000-7000-8000-00000000af24",
+      "retryable": true,
+      "details": []
+    }
+  }
+}

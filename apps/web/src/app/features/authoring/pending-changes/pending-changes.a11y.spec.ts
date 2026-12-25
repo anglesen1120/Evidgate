@@ -20,6 +20,8 @@ import {
   pendingError,
   pendingRow,
 } from './pending-changes.testing';
+import { PENDING_UI } from './pending-changes.ui-copy';
+import { AuthoringVersionsDataService } from '../../../core/data/authoring-versions-data.service';
 
 const SECOND = { ...pendingRow(), change_id: ITEM, target_id: CHANGE };
 
@@ -88,6 +90,10 @@ describe('PendingChangesPage dialog accessibility', () => {
             apply,
             discard,
           },
+        },
+        {
+          provide: AuthoringVersionsDataService,
+          useValue: { recent: vi.fn().mockResolvedValue({ items: [], next_cursor: null }) },
         },
       ],
     });
@@ -204,6 +210,28 @@ describe('PendingChangesPage dialog accessibility', () => {
         expect(await ui.disabled('[data-pending-apply]')).toBe(true);
         expect(await ui.focused('[data-pending-apply]')).toBe(false);
       }
+    });
+  });
+  it('shows a refused change as never applied: icon, text and no receipt', async () => {
+    apply.mockRejectedValue(
+      new ApiRequestError({
+        ...pendingError('conflict', 409),
+        code: 'invalid_transition',
+        details: [{ path: '/change_ids/0', reason: 'target_retired' }],
+      }),
+    );
+    const { fixture, ui } = await setup();
+    await ui.click('[data-pending-apply]');
+    const confirm = consentDialog().querySelector<HTMLElement>('[data-pending-confirm]');
+    if (!confirm) throw new Error('Expected the consent commit control');
+    confirm.click();
+    await fixture.whenStable();
+    await manualChangeDetection(async () => {
+      expect(await ui.count('[data-pending-receipt]')).toBe(0);
+      expect(await ui.count('[data-pending-preview]')).toBe(2);
+      const refused = 'app-data-table tbody tr:first-child app-status-pill';
+      expect(await ui.textAt(refused)).toContain(PENDING_UI.refused);
+      expect(await ui.count(`${refused} hlm-icon`)).toBe(1);
     });
   });
   it('moves focus to the remaining View after discard removes its row', async () => {

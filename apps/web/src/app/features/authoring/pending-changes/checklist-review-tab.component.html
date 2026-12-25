@@ -1,10 +1,16 @@
-<section #inspection tabindex="-1" class="region" [attr.aria-label]="ui.reviewTab">
+<section
+  #inspection
+  hlmCard
+  tabindex="-1"
+  class="region review-card"
+  [attr.aria-label]="ui.reviewTab"
+>
   <app-section-header [title]="ui.reviewTab" [description]="ui.itemScope" />
   @if (!store.canRead()) {
     <app-forbidden-pattern />
   } @else {
     <dl class="context-facts">
-      <div hlmCard [size]="'sm'" [attr.data-review-context]="'parent-item'">
+      <div [attr.data-review-context]="'parent-item'">
         <dt i18n="@@authoring.review-context.parent-item">Parent checklist item</dt>
         <dd>
           <app-copyable-identifier
@@ -14,13 +20,32 @@
           />
         </dd>
       </div>
-      <div hlmCard [size]="'sm'" [attr.data-review-context]="'priority'">
+      <div [attr.data-review-context]="'priority'">
         <dt i18n="@@authoring.review-context.priority">Parent item priority</dt>
         <dd i18n="@@authoring.review-context.not-provided">Not provided</dd>
       </div>
-      <div hlmCard [size]="'sm'" [attr.data-review-context]="'related-cases'">
+      <div [attr.data-review-context]="'related-cases'">
         <dt i18n="@@authoring.review-context.related-cases">Related cases</dt>
-        <dd i18n="@@authoring.review-context.not-provided">Not provided</dd>
+        <dd>
+          @if (cases.status() === 'error') {
+            {{ ui.relatedCasesFailed }}
+          } @else if (cases.hasValue()) {
+            <ul class="related-cases">
+              @for (entry of liveCases(); track entry.case_id) {
+                <li>
+                  <a [routerLink]="casesLink().concat(entry.case_id)"
+                    >{{ entry.code }} · <bdi>{{ entry.title }}</bdi></a
+                  >
+                </li>
+              } @empty {
+                <li>{{ ui.noLiveCases }}</li>
+              }
+            </ul>
+            @if (cases.value().next_cursor !== null) {
+              <p class="full-text text-sm text-muted-foreground">{{ ui.relatedCasesMore }}</p>
+            }
+          }
+        </dd>
       </div>
     </dl>
     <app-request-state
@@ -94,7 +119,6 @@
       }
       <form
         *appDesktopMutation
-        hlmCard
         class="region review-panel"
         [attr.aria-busy]="store.queueing()"
         (ngSubmit)="queueComment()"
@@ -161,13 +185,7 @@
           </div>
         }
         <div class="actions">
-          <button
-            hlmBtn
-            [variant]="'outline'"
-            type="submit"
-            data-review-comment
-            [disabled]="blocked()"
-          >
+          <button hlmBtn type="submit" data-review-comment [disabled]="blocked()">
             {{ copy.commentAction }}
           </button>
           <button

@@ -7,8 +7,6 @@ export const PENDING_COPY = {
   back: $localize`:@@authoring.pending-changes.back:Back to feature tree`,
   queueTitle: $localize`:@@authoring.pending-changes.queue-title:Queued changes`,
   queueScope: $localize`:@@authoring.pending-changes.queue-scope:Loaded pending changes`,
-  selectAll: $localize`:@@authoring.pending-changes.select-all:Select every loaded change`,
-  clearSelection: $localize`:@@authoring.pending-changes.clear-selection:Clear the selection`,
   selectionSummary: $localize`:@@authoring.pending-changes.selection-summary:Selected changes`,
   reasonLabel: $localize`:@@authoring.pending-changes.reason-label:Batch reason`,
   reasonHint: $localize`:@@authoring.pending-changes.reason-sent-hint:Optional, up to 500 characters. Sent with the apply request and stored on every version the batch writes.`,

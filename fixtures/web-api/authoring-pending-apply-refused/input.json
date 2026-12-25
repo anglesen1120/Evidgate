@@ -1,0 +1,23 @@
+{
+  "operation_id": "applyAuthoringChanges",
+  "variant": "refused",
+  "status": 409,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000af22"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "invalid_transition",
+      "message": "A selected change can no longer be applied.",
+      "request_id": "018f0000-0000-7000-8000-00000000af22",
+      "retryable": false,
+      "details": [
+        {
+          "path": "/change_ids/0",
+          "reason": "target_retired"
+        }
+      ]
+    }
+  }
+}
