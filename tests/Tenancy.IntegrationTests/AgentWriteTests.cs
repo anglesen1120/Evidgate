@@ -208,11 +208,7 @@ public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, Tena
             await UploadUrlAsAsync(world, agentA, UploadBody(run, job.ProducerId, keyB, 1, body)),
             await CompleteAsAsync(world, agentA, artifactA),
         ];
-        foreach (var refused in stale)
-        {
-            refused.Status.ShouldBe(HttpStatusCode.Conflict, refused.ErrorMessage);
-            refused.ErrorCode.ShouldBe("stale_lease");
-        }
+        ShouldAllBeStaleLease(stale);
 
         (await world.SlotClosedAsync(run, job.ProducerId)).ShouldBeFalse();
         (await world.ArtifactCountAsync(run)).ShouldBe(artifactsBefore);
@@ -290,13 +286,7 @@ public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, Tena
 
         refusals.Add(await CompleteAsAsync(world, holder, Guid.CreateVersion7()));
 
-        var expected = JobLeaseWorld.RefusalOf(refusals[0]);
-        refusals.ForEach(answer =>
-        {
-            answer.Status.ShouldBe(HttpStatusCode.NotFound, answer.ErrorMessage);
-            JobLeaseWorld.RefusalOf(answer).ShouldBe(expected);
-        });
-        refusals[0].ErrorCode.ShouldBe("not_found");
+        ShouldAllBeTheOneNotFound(refusals);
         (await world.ArtifactStateAsync(artifactId)).ShouldBe("pending_upload");
         (await world.ArtifactCountAsync(run)).ShouldBe(artifactsBefore);
         storage.Presigns.ShouldBe(presignsBefore);
@@ -312,6 +302,26 @@ public sealed partial class AgentWriteTests(PostgresTenancyFixture fixture, Tena
         await world.SeedSlotAsync(run, job.ProducerId, job.ShardIndex);
         await world.ClaimHeldAsync(holder, run, job.JobId);
         return (run, job);
+    }
+
+    private static void ShouldAllBeStaleLease(IEnumerable<ApiAnswer> answers)
+    {
+        foreach (var refused in answers)
+        {
+            refused.Status.ShouldBe(HttpStatusCode.Conflict, refused.ErrorMessage);
+            refused.ErrorCode.ShouldBe("stale_lease");
+        }
+    }
+
+    private static void ShouldAllBeTheOneNotFound(List<ApiAnswer> refusals)
+    {
+        var expected = JobLeaseWorld.RefusalOf(refusals[0]);
+        refusals.ForEach(answer =>
+        {
+            answer.Status.ShouldBe(HttpStatusCode.NotFound, answer.ErrorMessage);
+            JobLeaseWorld.RefusalOf(answer).ShouldBe(expected);
+        });
+        refusals[0].ErrorCode.ShouldBe("not_found");
     }
 
     [Fact]
