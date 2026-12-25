@@ -337,7 +337,8 @@ public sealed partial class EvidenceRawReportEnqueueTests
         {
             (await scope.ExecuteAsync(
                 "insert into public.task (id, org_id, queue, task_type, payload, idempotency_key, state) "
-                + "values (@id, @org_id, 'probe', 'probe', '{}'::jsonb, @key, @state)",
+                + "select @id, @org_id, 'probe', 'probe', '{}'::jsonb, 'outbox:' || id::text, @state "
+                + "from public.outbox where org_id = @org_id and idempotency_key = @key",
                 ("id", Guid.CreateVersion7()), ("org_id", world.Org), ("key", key), ("state", taskState))).ShouldBe(1);
         }
 
