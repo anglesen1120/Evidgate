@@ -13,7 +13,7 @@ public sealed partial class RunCreationTests
     private const string UnknownHash = "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
     /// <summary>One script of a project with its content hash; only <paramref name="approved"/> creates a revision.</summary>
-    private sealed record SeededScript(Guid Project, Guid Script, string Hash, string Content);
+    internal sealed record SeededScript(Guid Project, Guid Script, string Hash, string Content);
 
     /// <summary>A create with <c>origin</c> and <c>script_revisions</c> stores the origin, pins and pending rows, and answers the same shape.</summary>
     [Fact]
@@ -268,7 +268,7 @@ public sealed partial class RunCreationTests
     private static Task<ApiAnswer> RerunAsync(World world, Guid parentRunId, string body) =>
         world.Client.SendAsync(HttpMethod.Post, $"/v1/runs/{parentRunId:D}/rerun", world.Admin, JsonSerializer.Deserialize<JsonElement>(body), NewKey());
 
-    private async Task ExecuteAsync(World world, string sql, params (string Name, object Value)[] parameters)
+    internal async Task ExecuteAsync(World world, string sql, params (string Name, object Value)[] parameters)
     {
         await using var connection = await _fixture.OpenSuperuserAsync(world.Database);
         await using var command = connection.CreateCommand();
@@ -281,7 +281,7 @@ public sealed partial class RunCreationTests
         await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 
-    private async Task<T> ScalarAsync<T>(World world, string sql, params (string Name, object Value)[] parameters)
+    internal async Task<T> ScalarAsync<T>(World world, string sql, params (string Name, object Value)[] parameters)
     {
         await using var connection = await _fixture.OpenSuperuserAsync(world.Database);
         await using var command = connection.CreateCommand();
@@ -314,7 +314,7 @@ public sealed partial class RunCreationTests
         return values;
     }
 
-    private async Task<Guid> InsertProjectAsync(World world, Guid org)
+    internal async Task<Guid> InsertProjectAsync(World world, Guid org)
     {
         var project = Guid.CreateVersion7();
         await ExecuteAsync(
@@ -326,7 +326,7 @@ public sealed partial class RunCreationTests
         return project;
     }
 
-    private async Task<Guid> SeedOtherProjectAsync(World world)
+    internal async Task<Guid> SeedOtherProjectAsync(World world)
     {
         var project = await InsertProjectAsync(world, world.Org);
         var suite = Guid.CreateVersion7();
@@ -356,7 +356,7 @@ public sealed partial class RunCreationTests
         return project;
     }
 
-    private async Task<SeededScript> SeedScriptAsync(
+    internal async Task<SeededScript> SeedScriptAsync(
         World world,
         bool approved,
         Guid? project = null,

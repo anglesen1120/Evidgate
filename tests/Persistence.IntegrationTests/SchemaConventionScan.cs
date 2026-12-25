@@ -317,6 +317,10 @@ internal static class SchemaConventionScan
             "public.agent_pool_project",
             SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
             "A pool's project list (migration 0201): a row is inserted or deleted and never edited — the app role holds no UPDATE — so it keeps created_at only, with no updated_at/version and no version trigger. The pool's own version moves with every change of the list. Its tenant key, composite FKs and RLS are NOT exempt."),
+        new SchemaExemption(
+            "public.hosted_run_request",
+            SchemaRule.AuditColumns | SchemaRule.VersionTrigger,
+            "What a hosted run was asked for (migration 0204): append-only — the app role holds SELECT + INSERT and `hosted_run_request_immutable` refuses UPDATE for every role — so it keeps created_at only, with no updated_at/version and no version trigger. Its tenant key, composite FKs and RLS are NOT exempt."),
     ];
 
     /// <summary>

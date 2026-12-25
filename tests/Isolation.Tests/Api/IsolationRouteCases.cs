@@ -1255,6 +1255,22 @@ public static partial class IsolationRouteCases
         // project answers 200 (zero counts on a project with no runs).
         ProjectCase("GET", "/v1/projects/{p}/runs/decision-counts",
             p => new(HttpMethod.Get, $"/v1/projects/{p}/runs/decision-counts"), ownControl: true),
+        // ---- Hosted runs: another tenant's project is invisible to the request and to its declared origins --------
+        ProjectCase("POST", "/v1/projects/{p}/hosted-runs", p => new(HttpMethod.Post, $"/v1/projects/{p}/hosted-runs",
+            new JsonObject
+            {
+                ["manifest_id"] = Guid.CreateVersion7().ToString(),
+                ["components"] = new JsonObject { ["web"] = "sha256:" + new string('a', 64) },
+                ["script_revision_id"] = Guid.CreateVersion7().ToString(),
+                ["content_hash"] = "sha256:" + new string('b', 64),
+                ["origin_id"] = Guid.CreateVersion7().ToString(),
+            })),
+        ProjectCase("GET", "/v1/projects/{p}/hosted-origins", p => new(HttpMethod.Get, $"/v1/projects/{p}/hosted-origins")),
+        ProjectCase("POST", "/v1/projects/{p}/hosted-origins", p => new(HttpMethod.Post, $"/v1/projects/{p}/hosted-origins",
+            new JsonObject { ["origin"] = "https://intruder.example.com" })),
+        ProjectCase("DELETE", "/v1/projects/{p}/hosted-origins/{origin}", p => new(HttpMethod.Delete,
+            $"/v1/projects/{p}/hosted-origins/{Guid.CreateVersion7()}")),
+
         // 05.2.2-T2: the project-scoped run list. As a list, its positive control is the full-pagination walk
         // (Lists); the extra probes pin the ref_name filter, which must not widen tenancy.
         ProjectCase("GET", "/v1/projects/{p}/runs", p => new(HttpMethod.Get, $"/v1/projects/{p}/runs"), list: true,

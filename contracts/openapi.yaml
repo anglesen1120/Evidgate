@@ -1698,6 +1698,185 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/Unavailable'
+  /projects/{p}/hosted-origins:
+    get:
+      operationId: listHostedOrigins
+      tags: [runs]
+      summary: The project's live hosted origins, oldest first
+      description: >-
+        Requires `project:read`. A user session only: an API, CI or ingest token is refused. Lists the project's
+        live hosted origins, oldest first, at most 10; a removed origin is not listed. An unknown project or one of
+        another tenant is 404 `not_found`.
+      x-permission: project:read
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: The live origins
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostedOriginListDto'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    post:
+      operationId: addHostedOrigin
+      tags: [runs]
+      summary: Declare a live https staging origin for the hosted runner
+      description: >-
+        Requires `project:write`. A user session only: an API, CI or ingest token is refused. The body is
+        `contracts/schemas/hosted-origin-request.v1.json` (≤ 2048 bytes → `413`). `origin` is `https://host[:port]`
+        only: a scheme other than https, user information, a path (including a lone trailing `/`), a query, a
+        fragment or a wildcard is 422 `hosted_origin_invalid`. An address literal in any notation (dotted decimal,
+        single decimal integer, hex, octal, short or mixed forms, IPv6 bracketed or not), `localhost`, a single-label
+        name or a `.local`, `.internal` or `.localhost` name is 422 `hosted_origin_invalid`. An international name is
+        converted to punycode and lower-cased, and every rule is then applied to the ASCII result. A label over 63
+        characters, a host over 253, a leading or trailing hyphen, an underscore, percent-encoding, whitespace or a
+        control character, a trailing dot, an empty port or a port outside 1..65535 are refused the same way. The
+        host is never resolved. At most 10 live origins per project, serialised by a per-project advisory lock: over
+        is 409 `hosted_origin_limit`; the same live host and port is 409 `hosted_origin_duplicate`. Idempotency-Key
+        required; the same key and body replay the 201.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/hosted-origin-request.v1.json'
+      responses:
+        '201':
+          description: Origin declared
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostedOriginDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/hosted-origins/{origin}:
+    delete:
+      operationId: removeHostedOrigin
+      tags: [runs]
+      summary: Remove a live hosted origin of the project
+      description: >-
+        Requires `project:write`. A user session only: an API, CI or ingest token is refused. Marks the live origin
+        removed; an unknown, already removed, other-project or other-tenant id is 404 `not_found` and writes no
+        second audit row, so the route takes no `Idempotency-Key`.
+      x-permission: project:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/HostedOriginId'
+        - $ref: '#/components/parameters/XsrfToken'
+      responses:
+        '204':
+          description: Origin removed
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /projects/{p}/hosted-runs:
+    post:
+      operationId: createHostedRun
+      tags: [runs]
+      summary: Ask for an approved script to run against a declared staging origin
+      description: >-
+        Creates the request, the run (`origin` `hosted`), its `jobspec.v2` job document and one queued hosted job in
+        one transaction. No customer agent can claim that job. A job that no runner claims within the deployment's
+        queue timeout ends the request refused and the run never passes. Only a cookie session of a member holding
+        `hosted_run:create` reaches the route; a CI token or project API token is refused. The body names the
+        script revision by id and content hash, one declared origin, and the manifest and build pins of an ordinary
+        run; an unknown member is 422 `request_invalid`. The manifest must plan exactly one execution of the script's
+        test case (one variant, one target environment) in one shard. `Idempotency-Key` is required: the same key and canonical body replay the first answer, another
+        body is 409 `idempotency_conflict`. A refusal writes nothing.
+
+        409 codes: `hosted_admission_disabled` (the deployment takes no hosted runs, the default),
+        `hosted_runner_image_missing`. 422 codes: `script_revision_not_approved`, `script_revision_hash_mismatch`,
+        `script_revision_retired`, `hosted_script_case_missing`, `hosted_origin_unknown`, `hosted_plan_mismatch`,
+        `hosted_run_build_required`, `hosted_run_build_ambiguous`, `hosted_run_timeout_too_long`,
+        `job_spec_invalid`, and the manifest and `release_id` refusals of `createRun`.
+      x-permission: hosted_run:create
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/hosted-run-request.v1.json'
+      responses:
+        '201':
+          description: Hosted run queued
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HostedRunCreated'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /projects/{p}/runs/decision-counts:
     get:
       operationId: getRunDecisionCounts
@@ -5761,7 +5940,7 @@ paths:
         be held by the creator at creation time and none may be in the deny set (`membership:*`, `role:*`,
         `organization:write`, `project:create`, `project:write`, `api_token:*`,
         `ingest_token:write`, `service_identity:*`, `sso:*`, `support:*`, `billing:*`, `healing:approve`,
-        `healing:revoke`, `healing:configure`, `policy:write`, `artifact:read_sensitive`, `audit:read`,
+        `healing:revoke`, `healing:configure`, `hosted_run:create`, `policy:write`, `artifact:read_sensitive`, `audit:read`,
         `security_event:read`, `webhook:write`). The row keeps the 12-character prefix, an
         `HMAC-SHA256(pepper_vN, secret)` and the pepper version — never the plaintext — so no later call
         can return the token again. `expires_at` is mandatory, in the future and at most the configured
@@ -14616,6 +14795,16 @@ components:
       schema:
         type: string
         format: uuid
+    HostedOriginId:
+      name: origin
+      in: path
+      required: true
+      description: >-
+        The hosted origin's id. An unknown id, a removed origin, or one of another project or tenant is 404, exactly
+        as an unknown one is.
+      schema:
+        type: string
+        format: uuid
     WebhookEndpointId:
       name: e
       in: path
@@ -16587,8 +16776,10 @@ components:
             ]
         run_origin:
           type: string
-          enum: [ci, local, unknown]
-          description: Declared by the caller of the run; not verified.
+          enum: [ci, local, unknown, hosted]
+          description: >-
+            `hosted` is set by the server for a hosted run; the other values are declared by the caller of the run
+            and not verified.
         script_revision_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
         test_commit: { type: string }
         environment_revision_id: { type: string, format: uuid }
@@ -17028,6 +17219,12 @@ components:
             - type: 'null'
           description: >-
             Present when the run has a job on the organization's own agents, null otherwise.
+        hosted_request:
+          oneOf:
+            - $ref: '#/components/schemas/HostedRunView'
+            - type: 'null'
+          description: >-
+            Present when the run was created by a hosted run request, null otherwise.
         run_id:
           type: string
           format: uuid
@@ -18001,6 +18198,51 @@ components:
         same rules; `rerun_scope: failed_subset` of such a run is 422 `agent_run_rerun_scope`.
       properties:
         pool_key: { type: string, pattern: '^[a-z0-9-]{1,64}$' }
+    HostedOriginDto:
+      type: object
+      additionalProperties: false
+      required: [id, origin, created_at]
+      description: >-
+        One live site a project lets the hosted runner reach. `origin` is the canonical writing: lower-case
+        punycode host, `:port` omitted when it is 443.
+      properties:
+        id: { type: string, format: uuid }
+        origin: { type: string, example: 'https://staging.example.com:8443' }
+        created_at: { type: string, format: date-time }
+    HostedOriginListDto:
+      type: object
+      additionalProperties: false
+      required: [items]
+      description: The project's live hosted origins, oldest first; at most 10.
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/HostedOriginDto' }
+    HostedRunCreated:
+      type: object
+      additionalProperties: false
+      required: [request_id, run_id, state]
+      properties:
+        request_id: { type: string, format: uuid }
+        run_id: { type: string, format: uuid }
+        state: { type: string, enum: [queued] }
+    HostedRunView:
+      type: object
+      additionalProperties: false
+      required: [request_id, script_revision_id, origin, state, reason]
+      description: The hosted request a run was created by.
+      properties:
+        request_id: { type: string, format: uuid }
+        script_revision_id: { type: string, format: uuid }
+        origin: { type: string, description: 'The declared origin the script starts at.' }
+        state:
+          type: string
+          enum: [queued, running, done, refused]
+          description: Derived from the run and its job.
+        reason:
+          type: [string, 'null']
+          enum: [run_ended, queue_timeout, lease_lost, canceled, null]
+          description: Why an accepted request was refused; null otherwise.
     RunAgentPool:
       type: object
       additionalProperties: false

@@ -171,9 +171,9 @@ export type ScriptRunEvidenceDto = {
     outcome: 'green' | 'retry_green' | 'red' | 'excluded';
     reason?: 'script_retired' | 'origin_not_ci' | 'fork_run' | 'hash_mismatch' | 'no_linked_case' | 'case_not_run' | 'build_incomplete' | 'before_approval';
     /**
-     * Declared by the caller of the run; not verified.
+     * `hosted` is set by the server for a hosted run; the other values are declared by the caller of the run and not verified.
      */
-    run_origin: 'ci' | 'local' | 'unknown';
+    run_origin: 'ci' | 'local' | 'unknown' | 'hosted';
     script_revision_hash: string;
     test_commit?: string;
     environment_revision_id?: string;
@@ -466,6 +466,10 @@ export type RunStateDto = {
      * Present when the run has a job on the organization's own agents, null otherwise.
      */
     agent_pool?: RunAgentPool | null;
+    /**
+     * Present when the run was created by a hosted run request, null otherwise.
+     */
+    hosted_request?: HostedRunView | null;
     run_id: string;
     state: 'created' | 'queued' | 'running' | 'collecting' | 'complete' | 'incomplete' | 'canceled';
     /**
@@ -1056,6 +1060,48 @@ export type CreateRunRequest = {
  */
 export type CreateRunAgentRequest = {
     pool_key: string;
+};
+
+/**
+ * One live site a project lets the hosted runner reach. `origin` is the canonical writing: lower-case punycode host, `:port` omitted when it is 443.
+ */
+export type HostedOriginDto = {
+    id: string;
+    origin: string;
+    created_at: string;
+};
+
+/**
+ * The project's live hosted origins, oldest first; at most 10.
+ */
+export type HostedOriginListDto = {
+    items: Array<HostedOriginDto>;
+};
+
+export type HostedRunCreated = {
+    request_id: string;
+    run_id: string;
+    state: 'queued';
+};
+
+/**
+ * The hosted request a run was created by.
+ */
+export type HostedRunView = {
+    request_id: string;
+    script_revision_id: string;
+    /**
+     * The declared origin the script starts at.
+     */
+    origin: string;
+    /**
+     * Derived from the run and its job.
+     */
+    state: 'queued' | 'running' | 'done' | 'refused';
+    /**
+     * Why an accepted request was refused; null otherwise.
+     */
+    reason: 'run_ended' | 'queue_timeout' | 'lease_lost' | 'canceled' | null;
 };
 
 /**
@@ -6503,6 +6549,51 @@ export type HealingSwitchSetV1 = {
 };
 
 /**
+ * Hosted origin request v1
+ *
+ * The body of POST /v1/projects/{p}/hosted-origins: one staging site the project lets the hosted runner reach. https only, a host name of at least two labels and an explicit port when it is not 443; an address literal, localhost, an internal name, user information, a path, a query, a fragment or a wildcard is 422 hosted_origin_invalid.
+ */
+export type HostedOriginRequestV1 = {
+    /**
+     * For example https://staging.example.com or https://staging.example.com:8443
+     */
+    origin: string;
+};
+
+/**
+ * Hosted run request v1
+ *
+ * The body of POST /v1/projects/{p}/hosted-runs: which approved script revision to run, at which declared origin, with the same build, suite revision and environment pins an ordinary run takes (they come from the manifest). The schema is closed: no member carries a URL, a repository, a branch, a command, an image or a limit.
+ */
+export type HostedRunRequestV1 = {
+    /**
+     * A complete manifest of the project that plans exactly one execution of the script's test case (one variant, one target environment) in one shard
+     */
+    manifest_id: Uuid;
+    /**
+     * The build under test, the same member as POST /v1/projects/{p}/runs
+     */
+    components: {
+        [key: string]: unknown;
+    };
+    release_id?: Uuid;
+    /**
+     * An approved, not retired script revision of the project
+     */
+    script_revision_id: Uuid;
+    /**
+     * The revision's content hash; a different one is refused
+     */
+    content_hash: string;
+    /**
+     * A live hosted origin of the project
+     */
+    origin_id: Uuid;
+};
+
+export type Uuid = string;
+
+/**
  * JobSpec v1
  *
  * The immutable document an agent executes, stored once under sha256 over its RFC 8785 canonical form. Every engine is pinned to an exact version and image digest; every phase entry names one operation of a closed list with typed parameters, so no member carries a command line. Secrets travel as secret:<name> references only. Rules a schema cannot express (the run's own namespace, pinned suite and environment revision, commit and build digest, declared secret references, secret-shaped values) are the server writer's checks.
@@ -6522,9 +6613,9 @@ export type JobspecV1 = {
      */
     repo: string;
     commit: string;
-    suite_revision_id: Uuid;
+    suite_revision_id: JobspecV1Uuid;
     app_digest: Digest;
-    environment_revision_id: Uuid;
+    environment_revision_id: JobspecV1Uuid;
     engine: {
         family: string;
         /**
@@ -6585,7 +6676,7 @@ export type RelativePath = string;
 
 export type TestSelector = string;
 
-export type Uuid = string;
+export type JobspecV1Uuid = string;
 
 export type ArtifactPolicy = {
     /**
@@ -6766,6 +6857,11 @@ export type ApiTokenId = string;
  * The service identity's id. An id of another org is 404, exactly as an unknown one is (02.9.1).
  */
 export type ServiceIdentityId = string;
+
+/**
+ * The hosted origin's id. An unknown id, a removed origin, or one of another project or tenant is 404, exactly as an unknown one is.
+ */
+export type HostedOriginId = string;
 
 /**
  * The webhook endpoint's id. An id of another org or project, or of a deleted endpoint, is 404, exactly as an unknown one is (02.9.1).
@@ -8593,6 +8689,236 @@ export type CreateRunResponses = {
 };
 
 export type CreateRunResponse = CreateRunResponses[keyof CreateRunResponses];
+
+export type ListHostedOriginsData = {
+    body?: never;
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/hosted-origins';
+};
+
+export type ListHostedOriginsErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type ListHostedOriginsError = ListHostedOriginsErrors[keyof ListHostedOriginsErrors];
+
+export type ListHostedOriginsResponses = {
+    /**
+     * The live origins
+     */
+    200: HostedOriginListDto;
+};
+
+export type ListHostedOriginsResponse = ListHostedOriginsResponses[keyof ListHostedOriginsResponses];
+
+export type AddHostedOriginData = {
+    body: HostedOriginRequestV1;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/hosted-origins';
+};
+
+export type AddHostedOriginErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type AddHostedOriginError = AddHostedOriginErrors[keyof AddHostedOriginErrors];
+
+export type AddHostedOriginResponses = {
+    /**
+     * Origin declared
+     */
+    201: HostedOriginDto;
+};
+
+export type AddHostedOriginResponse = AddHostedOriginResponses[keyof AddHostedOriginResponses];
+
+export type RemoveHostedOriginData = {
+    body?: never;
+    headers?: {
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+        /**
+         * The hosted origin's id. An unknown id, a removed origin, or one of another project or tenant is 404, exactly as an unknown one is.
+         */
+        origin: string;
+    };
+    query?: never;
+    url: '/projects/{p}/hosted-origins/{origin}';
+};
+
+export type RemoveHostedOriginErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RemoveHostedOriginError = RemoveHostedOriginErrors[keyof RemoveHostedOriginErrors];
+
+export type RemoveHostedOriginResponses = {
+    /**
+     * Origin removed
+     */
+    204: void;
+};
+
+export type RemoveHostedOriginResponse = RemoveHostedOriginResponses[keyof RemoveHostedOriginResponses];
+
+export type CreateHostedRunData = {
+    body: HostedRunRequestV1;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        p: string;
+    };
+    query?: never;
+    url: '/projects/{p}/hosted-runs';
+};
+
+export type CreateHostedRunErrors = {
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type CreateHostedRunError = CreateHostedRunErrors[keyof CreateHostedRunErrors];
+
+export type CreateHostedRunResponses = {
+    /**
+     * Hosted run queued
+     */
+    201: HostedRunCreated;
+};
+
+export type CreateHostedRunResponse = CreateHostedRunResponses[keyof CreateHostedRunResponses];
 
 export type GetRunDecisionCountsData = {
     body?: never;

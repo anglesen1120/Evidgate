@@ -63,6 +63,31 @@ internal sealed class JobSpecWriter(ITenantDb db, ITenantScopeAccessor scopes, L
         return await StoreAsync(scope.OrgId, runId, canonical.Utf8, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Stores the document of a hosted run. The server builds every member from the rows of the same transaction, so
+    /// only the schema and the run's namespace are checked; there is no caller-supplied document to compare.
+    /// </summary>
+    internal async ValueTask<Result<string>> WriteHostedAsync(
+        Guid runId,
+        HostedJobSpec spec,
+        CancellationToken cancellationToken)
+    {
+        var scope = scopes.Require();
+        var utf8 = JobSpecCodec.Canonicalize(spec);
+        var verdict = schemas.Value.Validate(JobSpecCodec.HostedSchemaKey, utf8);
+        if (!verdict.IsValid)
+        {
+            return Result.Failure<string>(JobSpecRules.Invalid(JobSpecRules.SchemaDetails(verdict)));
+        }
+
+        if (JobSpecRules.NamespaceDetails(runId, spec.RunNamespace) is { } namespaceDetail)
+        {
+            return Result.Failure<string>(JobSpecRules.Invalid([namespaceDetail]));
+        }
+
+        return await StoreAsync(scope.OrgId, runId, utf8, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Statements 2 and 3: stores the text once under its hash and checks which run owns the stored row.</summary>
     private async ValueTask<Result<string>> StoreAsync(Guid orgId, Guid runId, byte[] utf8, CancellationToken cancellationToken)
     {

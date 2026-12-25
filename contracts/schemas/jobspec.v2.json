@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jobspec.v2.json",
+  "title": "JobSpec v2",
+  "description": "The immutable document a hosted run executes, stored once under sha256 over its RFC 8785 canonical form. The test code is one approved script revision named by id and content hash; no member carries a repository, a URL to load code from, a command line, an image name or a secret. The sites the browser may reach are a copy of what the project declared when the run was requested. Agents are only handed the major version they know, so no agent ever reads this document.",
+  "$comment": "Patterns end in (?![\\s\\S]), not $: the server's regex engine lets $ match before a final newline.",
+  "x-max-bytes": 65536,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_namespace",
+    "side_effecting",
+    "source",
+    "allowed_origins",
+    "start_origin",
+    "suite_revision_id",
+    "environment_revision_id",
+    "app_digest",
+    "image_digest",
+    "queue_timeout_s",
+    "execution_timeout_s",
+    "limits"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "run_namespace": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^run-[0-9a-f]{32}(?![\\s\\S])",
+      "description": "Derived from the run id by the server; scopes what cleanup removes"
+    },
+    "side_effecting": {
+      "type": "boolean",
+      "description": "True when the job changes state outside its workspace, so it is never run a second time by itself"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "script_revision_id", "sha256"],
+      "properties": {
+        "kind": {
+          "const": "script_revision"
+        },
+        "script_revision_id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "sha256": {
+          "$ref": "#/$defs/digest",
+          "description": "The content hash of the approved revision; the runner refuses other bytes"
+        }
+      }
+    },
+    "allowed_origins": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/origin"
+      }
+    },
+    "start_origin": {
+      "$ref": "#/$defs/origin",
+      "description": "The one of allowed_origins the script starts at"
+    },
+    "suite_revision_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "environment_revision_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "app_digest": {
+      "$ref": "#/$defs/digest"
+    },
+    "image_digest": {
+      "$ref": "#/$defs/digest",
+      "description": "The runner image the operator configured"
+    },
+    "queue_timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400
+    },
+    "execution_timeout_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpu_count", "memory_mb", "max_processes", "disk_mb", "wall_clock_s"],
+      "properties": {
+        "cpu_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "memory_mb": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 1048576
+        },
+        "max_processes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "disk_mb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "wall_clock_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400
+        }
+      }
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"
+    },
+    "digest": {
+      "type": "string",
+      "maxLength": 71,
+      "pattern": "^sha256:[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "origin": {
+      "type": "string",
+      "maxLength": 267,
+      "pattern": "^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(:[0-9]{1,5})?(?![\\s\\S])",
+      "description": "https, a lower-case ASCII host, a port only when it is not 443; no path, query or fragment"
+    }
+  }
+}

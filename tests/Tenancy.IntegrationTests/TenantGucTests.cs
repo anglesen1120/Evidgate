@@ -1459,6 +1459,7 @@ public sealed partial class TenantGucTests
         var generationId = await SeedGenerationAsync(scope, orgId, projectId);
         await SeedRoleProfilesAsync(scope, orgId, projectId, aiMembership, generationId);
         await SeedStorageUsageAsync(scope, orgId, projectId);
+        await SeedHostedRunAsync(scope, orgId, projectId, runId);
         // Migration 0191: one pin of the approved revision seeded above, its pending marker and one evidence row.
         await scope.ExecuteAsync(
             """

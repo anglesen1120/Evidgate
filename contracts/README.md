@@ -372,6 +372,9 @@ precondition_failed` instead of applying twice (02.3.1-T3).
   `DELETE /v1/projects/{p}/webhook-endpoints/{e}` — a soft delete (`state: deleted`, history kept): a repeat finds no
   live row, answers `404 not_found` and writes no second audit row (07.6.3).
 
+- `DELETE /v1/projects/{p}/hosted-origins/{origin}` — removal sets `removed_at` and keeps the row: a repeat finds no
+  live row, answers `404 not_found` and writes no second audit row, so a key could change nothing.
+
 ## Validation corpus (`fixtures/contracts/`, 01.3.2-T2)
 
 The accept/reject vectors both runtime validators must agree on live in
