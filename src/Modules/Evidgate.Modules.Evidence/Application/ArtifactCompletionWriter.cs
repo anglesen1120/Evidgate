@@ -3,6 +3,7 @@ using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
@@ -29,6 +30,7 @@ namespace Evidgate.Modules.Evidence.Application;
 /// <param name="RouteProjectId">The project the route names, when it names one; the row must belong to it.</param>
 /// <param name="ManualRunId">The manual run the route names; a manual-result row must belong to it.</param>
 /// <param name="ManualRunCaseId">The run case of that run the file must belong to.</param>
+/// <param name="AgentIdentityId">The agent's service identity, when the caller is an agent; null otherwise.</param>
 internal sealed record ArtifactCompletionWrite(
     Guid ArtifactId,
     ArtifactCompletionVerdict Verdict,
@@ -36,7 +38,8 @@ internal sealed record ArtifactCompletionWrite(
     string? CallerIdentity,
     Guid? RouteProjectId = null,
     Guid? ManualRunId = null,
-    Guid? ManualRunCaseId = null);
+    Guid? ManualRunCaseId = null,
+    Guid? AgentIdentityId = null);
 
 /// <summary>
 /// The outcome of one completion commit: the answer to render and whether the row already held a stored outcome
@@ -69,7 +72,8 @@ internal sealed class ArtifactCompletionWriter(
     ITenantDb db,
     IOptions<ParseRunnerOptions> parseOptions,
     IRawReportProducerKindReader producerKinds,
-    ITenantScopeAccessor scopes)
+    ITenantScopeAccessor scopes,
+    IAgentJobAccess jobs)
 {
     /// <summary>The outbox aggregate the rows belong to (00 §5.3).</summary>
     private const string AggregateType = "artifact";
@@ -85,6 +89,10 @@ internal sealed class ArtifactCompletionWriter(
     /// </summary>
     private const string ProjectStatusSql = "select status from public.project where id = @project_id";
 
+    /// <summary>The planned shard of one execution key of a run; no row means the key is not planned.</summary>
+    private const string PlannedShardSql =
+        "select shard_id from public.planned_execution where org_id = @org_id and run_id = @run_id and execution_key = @execution_key";
+
     /// <summary>Commits one completion verdict inside the caller's tenant transaction.</summary>
     /// <param name="write">The artifact, verdict, caller identity and row shape to commit.</param>
     /// <param name="cancellationToken">Cancels the reads and the statements.</param>
@@ -99,6 +107,33 @@ internal sealed class ArtifactCompletionWriter(
 
         await using var context = contexts.Create();
 
+        var admitted = await AdmitAsync(context, write, cancellationToken).ConfigureAwait(false);
+        if (!admitted.IsSuccess)
+        {
+            return new ArtifactCompletionCommit(Result.Failure<CompleteResponse>(admitted.Error!), Replay: false);
+        }
+
+        var row = admitted.Value!;
+
+        if (IsStored(row.State))
+        {
+            // A replay of a completed artifact changes nothing: the caller answers the stored outcome and knows it
+            // was a replay, so it can suppress a second `artifact.complete` entry instead of recording a new one.
+            return new ArtifactCompletionCommit(Result.Success(Respond(row)), Replay: true);
+        }
+
+        return await CommitAsync(context, write, row, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The row read and the ownership/shape admission: for an agent the job of the row's run and planned shard is
+    /// shared with its lease before anything is replayed or written, so a stale lease answers 409 here.
+    /// </summary>
+    private async ValueTask<Result<Artifact>> AdmitAsync(
+        EvidenceDbContext context,
+        ArtifactCompletionWrite write,
+        CancellationToken cancellationToken)
+    {
         // One row read in the command's tenant scope (P3); RLS and the route's project filter make another tenant's
         // row and another project's row unreachable here. A route that names its project filters by it here, so a
         // sibling project's artifact id answers the same 404 as an unknown one.
@@ -110,6 +145,11 @@ internal sealed class ArtifactCompletionWriter(
 
         var row = await rows.SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
+        if (write.AgentIdentityId is { } identityId)
+        {
+            return await AdmitAgentAsync(row, identityId, cancellationToken).ConfigureAwait(false);
+        }
+
         // The verifier already refused another token or member, another row shape and another project; the row is
         // re-checked here because the verdict was derived before this transaction and a command can reach the
         // handler without passing the endpoint.
@@ -119,17 +159,74 @@ internal sealed class ArtifactCompletionWriter(
                 && (row.ManualRunId != write.ManualRunId || row.ManualRunCaseId != write.ManualRunCaseId))
             || !ArtifactRow.Owned(write.Row, row.OwnerCredentialId, write.CallerIdentity))
         {
-            return new ArtifactCompletionCommit(
-                Result.Failure<CompleteResponse>(EvidenceErrors.ArtifactNotFound), Replay: false);
+            return Result.Failure<Artifact>(EvidenceErrors.ArtifactNotFound);
         }
 
-        if (IsStored(row.State))
+        return Result.Success(row);
+    }
+
+    /// <summary>
+    /// The agent's admission: a run-bound row it minted (strict owner, never an ownerless row), the job of the row's
+    /// run and planned shard it holds or held, then that job's share lock and its re-read live lease. A row that is
+    /// not this identity's own, a job it never held and a stale lease all answer before the stored outcome replay.
+    /// </summary>
+    private async ValueTask<Result<Artifact>> AdmitAgentAsync(
+        Artifact? row,
+        Guid identityId,
+        CancellationToken cancellationToken)
+    {
+        if (row is null
+            || !ArtifactRow.Matches(row.RunId, row.ManualRunCaseId, ArtifactCompletionRow.RunBound)
+            || row.RunId is not { } runId
+            || string.IsNullOrEmpty(row.ExecutionKey)
+            || !string.Equals(row.OwnerCredentialId, identityId.ToString("D"), StringComparison.Ordinal))
         {
-            // A replay of a completed artifact changes nothing: the caller answers the stored outcome and knows it
-            // was a replay, so it can suppress a second `artifact.complete` entry instead of recording a new one.
-            return new ArtifactCompletionCommit(Result.Success(Respond(row)), Replay: true);
+            return Result.Failure<Artifact>(AgentJobErrors.NotFound);
         }
 
+        // The row's planned shard is the job's shard: an execution key with no planned shard has no job.
+        var shard = await db
+            .ScalarAsync<string>(
+                PlannedShardSql,
+                new { org_id = scopes.Require().OrgId, run_id = runId, execution_key = row.ExecutionKey },
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (shard is null)
+        {
+            return Result.Failure<Artifact>(AgentJobErrors.NotFound);
+        }
+
+        var job = await jobs.FindByShardAsync(identityId, runId, shard, cancellationToken).ConfigureAwait(false);
+        if (job is null)
+        {
+            return Result.Failure<Artifact>(AgentJobErrors.NotFound);
+        }
+
+        // Lock order: the job row, then its lease re-read after the share lock (IAgentJobAccess.LockAsync); a claim
+        // takes the job exclusively, so the lease cannot be superseded before this transaction commits.
+        var locked = await jobs.LockAsync(identityId, runId, job.JobId, cancellationToken).ConfigureAwait(false);
+        if (locked is null)
+        {
+            return Result.Failure<Artifact>(AgentJobErrors.NotFound);
+        }
+
+        if (locked.LiveEpoch is null)
+        {
+            return Result.Failure<Artifact>(AgentJobErrors.StaleLease);
+        }
+
+        return locked.ProjectId == row.ProjectId
+            ? Result.Success(row)
+            : Result.Failure<Artifact>(AgentJobErrors.NotFound);
+    }
+
+    /// <summary>The project guard, the state guard, the outcome update and the outbox rows of one completion.</summary>
+    private async ValueTask<ArtifactCompletionCommit> CommitAsync(
+        EvidenceDbContext context,
+        ArtifactCompletionWrite write,
+        Artifact row,
+        CancellationToken cancellationToken)
+    {
         // The project guard the verifier applied before its storage calls, re-applied here at commit time: a
         // project that flipped to `deleted` between the verifier and this transaction must not commit `ready`
         // bytes and outbox rows. A stored outcome returned above is never re-guarded, so
@@ -162,26 +259,9 @@ internal sealed class ArtifactCompletionWriter(
         // guards, so a concurrent completion of the same artifact blocks here and — once this transaction
         // commits — its own update matches no row instead of racing the outbox inserts below into a 23505
         // (T19/T86: one scan and one staging-delete row per artifact, never two).
-        try
+        if (await TrySaveAsync(context, write.ArtifactId, cancellationToken).ConfigureAwait(false) is { } saved)
         {
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            // Another completion committed between the read above and this update; the version token is the
-            // guard, and that completion is the winner. This request is the loser and answers the stored outcome
-            // (the idempotent no-op of AC5) instead of overwriting it — never a 500.
-            var loser = await LoserAsync(context, write.ArtifactId, cancellationToken).ConfigureAwait(false);
-
-            return new ArtifactCompletionCommit(loser, Replay: true);
-        }
-        catch (DbUpdateException exception) when (ArtifactTransitionFault.IsIllegalTransition(exception))
-        {
-            // A writer the version token could not see (a sweeper or an operator statement) moved the row to a state
-            // this completion may not leave: the trigger refused the move. The transaction is aborted, so the stored
-            // outcome cannot be re-read; the contract's 409 answers it, never a 500.
-            return new ArtifactCompletionCommit(
-                Result.Failure<CompleteResponse>(EvidenceErrors.ArtifactStateConflict), Replay: false);
+            return saved;
         }
 
         // The committed verdict is the only place a refusal becomes countable: a replay returns above, and a
@@ -192,25 +272,60 @@ internal sealed class ArtifactCompletionWriter(
             var failureCode = write.Verdict.FailureCode;
             scopes.Require().AfterCommit(() => EvidgateTelemetry.RecordArtifactFailure("upload", failureCode));
         }
-
-        if (write.Verdict.Verified)
+        else if (await TryEnqueueAsync(row, cancellationToken).ConfigureAwait(false) is { } enqueueFailure)
         {
-            try
-            {
-                await EnqueueAsync(row, cancellationToken).ConfigureAwait(false);
-            }
-            catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
-            {
-                // Defensive (T19): the outbox idempotency keys are per artifact (`outbox_org_idem_uq`, 0006), so
-                // a completion that slipped past the row lock cannot enqueue a second scan or staging delete. The
-                // 23505 has aborted this transaction, so the stored outcome cannot be re-read here: the request is
-                // the loser and answers the same 409 the version guard produces, never a 500.
-                return new ArtifactCompletionCommit(
-                    Result.Failure<CompleteResponse>(EvidenceErrors.ArtifactStateConflict), Replay: false);
-            }
+            return enqueueFailure;
         }
 
         return new ArtifactCompletionCommit(Result.Success(Respond(next)), Replay: false);
+    }
+
+    /// <summary>Saves the outcome update; the concurrency loser or an illegal-transition refusal becomes a commit.</summary>
+    private static async ValueTask<ArtifactCompletionCommit?> TrySaveAsync(
+        EvidenceDbContext context,
+        Guid artifactId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another completion committed between the read above and this update; the version token is the
+            // guard, and that completion is the winner. This request is the loser and answers the stored outcome
+            // (the idempotent no-op of AC5) instead of overwriting it — never a 500.
+            var loser = await LoserAsync(context, artifactId, cancellationToken).ConfigureAwait(false);
+            return new ArtifactCompletionCommit(loser, Replay: true);
+        }
+        catch (DbUpdateException exception) when (ArtifactTransitionFault.IsIllegalTransition(exception))
+        {
+            // A writer the version token could not see (a sweeper or an operator statement) moved the row to a state
+            // this completion may not leave: the trigger refused the move. The transaction is aborted, so the stored
+            // outcome cannot be re-read; the contract's 409 answers it, never a 500.
+            return new ArtifactCompletionCommit(
+                Result.Failure<CompleteResponse>(EvidenceErrors.ArtifactStateConflict), Replay: false);
+        }
+    }
+
+    /// <summary>Enqueues the outbox rows of a verified object, turning a defensive 23505 into the 409 commit.</summary>
+    private async ValueTask<ArtifactCompletionCommit?> TryEnqueueAsync(Artifact row, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await EnqueueAsync(row, cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            // Defensive (T19): the outbox idempotency keys are per artifact (`outbox_org_idem_uq`, 0006), so
+            // a completion that slipped past the row lock cannot enqueue a second scan or staging delete. The
+            // 23505 has aborted this transaction, so the stored outcome cannot be re-read here: the request is
+            // the loser and answers the same 409 the version guard produces, never a 500.
+            return new ArtifactCompletionCommit(
+                Result.Failure<CompleteResponse>(EvidenceErrors.ArtifactStateConflict), Replay: false);
+        }
     }
 
     /// <summary>

@@ -11,6 +11,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
@@ -346,7 +347,7 @@ public sealed class HostileFixtureTests(GeneratedHostileFixtures generated) : IC
             .ReadPrefixAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<CancellationToken>(), Arg.Any<string?>())
             .Returns(call => Task.FromResult<byte[]?>(bytes[..Math.Min(bytes.Length, call.ArgAt<int>(1))]));
 
-        var verifier = new ArtifactCompletionVerifier(scopes, db, tenant, permissions, storage);
+        var verifier = new ArtifactCompletionVerifier(scopes, db, tenant, permissions, storage, Substitute.For<IAgentJobAccess>());
         var principal = RequestPrincipal.Service(
             projectId, [Permissions.Artifact.Write], credentialId: IngestTestWorld.OwnerId);
 

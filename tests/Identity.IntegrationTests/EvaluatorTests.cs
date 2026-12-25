@@ -243,11 +243,8 @@ public sealed class EvaluatorTests : CatalogueTestBase
 
         PermissionEvaluator.ServiceRoleCeiling.Order(StringComparer.Ordinal).ToList().ShouldBe(producer);
 
-        PermissionEvaluator.AgentTokenPermissions.ShouldBeSubsetOf(agent);
-        PermissionEvaluator.AgentTokenPermissions.ShouldNotContain(Permissions.Artifact.Write);
-        PermissionEvaluator.AgentTokenPermissions.ShouldNotContain(Permissions.Event.Write);
-        agent.ShouldContain(Permissions.Artifact.Write, "the catalogue agent role holds it, so the exclusion is the token's own rule");
-        agent.ShouldContain(Permissions.Event.Write, "the catalogue agent role holds it, so the exclusion is the token's own rule");
+        PermissionEvaluator.AgentTokenPermissions.Order(StringComparer.Ordinal)
+            .ShouldBe(agent.Order(StringComparer.Ordinal), "an agent token carries exactly the agent role");
     }
 
     /// <summary>
