@@ -23,16 +23,35 @@
         [size]="'subsection'"
       />
       <div hlmCardContent class="grid min-w-0 gap-(--eg-space-5)">
-        <p class="m-0 font-medium wrap-anywhere" data-export-scope>
-          <bdi>{{ store.scopeLabel() }}</bdi>
-        </p>
         <div class="grid min-w-0 items-start gap-(--eg-space-4) md:grid-cols-2">
+          <div class="grid min-w-0 gap-(--eg-space-2)">
+            <label hlmLabel for="authoring-export-format">{{ copy.format }}</label>
+            <hlm-select
+              name="exportFormat"
+              [ngModel]="store.draft().format"
+              [itemToString]="formatLabel"
+              (ngModelChange)="store.edit({ format: $event })"
+              [disabled]="store.pending()"
+            >
+              <hlm-select-trigger
+                [buttonId]="'authoring-export-format'"
+                class="min-h-(--eg-control-touch) w-full"
+                ><hlm-select-value
+              /></hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal [aria-label]="copy.format">
+                @for (format of formats; track format) {
+                  <hlm-select-item [value]="format">{{ formatLabel(format) }}</hlm-select-item>
+                }
+              </hlm-select-content>
+            </hlm-select>
+          </div>
           <div *appDesktopMutation class="grid min-w-0 gap-(--eg-space-4)">
             <div class="grid min-w-0 gap-(--eg-space-2)">
               <label hlmLabel for="authoring-export-scope">{{ copy.exportScope }}</label>
               <hlm-select
                 name="exportScope"
                 [ngModel]="store.draft().scope"
+                [itemToString]="scopeName"
                 (ngModelChange)="store.edit({ scope: $event })"
                 [disabled]="store.pending()"
               >
@@ -69,28 +88,26 @@
               </div>
             }
           </div>
-          <div class="grid min-w-0 gap-(--eg-space-2)">
-            <label hlmLabel for="authoring-export-format">{{ copy.format }}</label>
-            <hlm-select
-              name="exportFormat"
-              [ngModel]="store.draft().format"
-              [itemToString]="formatLabel"
-              (ngModelChange)="store.edit({ format: $event })"
-              [disabled]="store.pending()"
-            >
-              <hlm-select-trigger
-                [buttonId]="'authoring-export-format'"
-                class="min-h-(--eg-control-touch) w-full"
-                ><hlm-select-value
-              /></hlm-select-trigger>
-              <hlm-select-content *hlmSelectPortal [aria-label]="copy.format">
-                @for (format of formats; track format) {
-                  <hlm-select-item [value]="format">{{ formatLabel(format) }}</hlm-select-item>
-                }
-              </hlm-select-content>
-            </hlm-select>
-          </div>
         </div>
+        <dl
+          class="m-0 grid min-w-0 divide-y divide-border [&>div]:grid sm:[&>div]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [&>div]:items-baseline [&>div]:gap-x-(--eg-space-3) [&>div]:py-(--eg-space-3) [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:m-0 [&_dd]:font-medium [&_dd]:wrap-anywhere"
+        >
+          @if (session.currentProject(); as project) {
+            <div>
+              <dt i18n="@@authoring.import-export.project-and-prefix">Project and prefix</dt>
+              <dd data-export-project>
+                <bdi>{{ project.name }}</bdi> ·
+                <bdi class="font-mono">{{ project.case_prefix }}</bdi>
+              </dd>
+            </div>
+          }
+          <div>
+            <dt>{{ copy.exportScope }}</dt>
+            <dd data-export-scope>
+              <bdi>{{ store.scopeLabel() }}</bdi>
+            </dd>
+          </div>
+        </dl>
         <fieldset
           class="m-0 flex min-w-0 flex-wrap gap-x-(--eg-space-5) gap-y-(--eg-space-2) border-0 p-0"
         >
@@ -251,6 +268,7 @@
   <app-authoring-export-confirm
     [scope]="confirmation.label"
     [format]="confirmation.query.format.toUpperCase()"
+    [prefix]="session.currentProject()?.case_prefix ?? ''"
     [included]="included()"
     (confirmed)="download()"
     (dismissed)="store.closeConfirmation()"

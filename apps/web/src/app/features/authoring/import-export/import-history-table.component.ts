@@ -82,8 +82,13 @@ export class ImportHistoryTableComponent {
       cell: (row) => row.entity_id,
       ...template(this.entity()),
     },
-    { id: 'source', header: this.copy.source, role: 'text', cell: (row) => row.source },
-    { id: 'change', header: this.copy.change, role: 'text', cell: (row) => row.change_kind },
+    {
+      id: 'time',
+      header: this.utc,
+      role: 'date',
+      cell: (row) => row.created_at,
+      ...template(this.time()),
+    },
     {
       id: 'author',
       header: this.copy.author,
@@ -91,19 +96,6 @@ export class ImportHistoryTableComponent {
       priority: 'secondary',
       cell: (row) => row.author ?? this.copy.notSupplied,
       ...template(this.author()),
-    },
-    {
-      id: 'reason',
-      header: this.copy.reason,
-      role: 'text',
-      cell: (row) => row.reason ?? this.copy.notSupplied,
-    },
-    {
-      id: 'time',
-      header: this.utc,
-      role: 'date',
-      cell: (row) => row.created_at,
-      ...template(this.time()),
     },
     {
       id: 'actions',

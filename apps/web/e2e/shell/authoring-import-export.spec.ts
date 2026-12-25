@@ -326,3 +326,77 @@ for (const locale of LOCALES) {
     });
   }
 }
+
+async function noSidewaysScroll(page: Page): Promise<void> {
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+    .toBeLessThanOrEqual(0);
+}
+
+for (const locale of LOCALES) {
+  test(`the header stays readable at 390 and nothing scrolls sideways (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(localePath(locale, base));
+    const title = page.locator('main h1');
+    await expect(title).toBeVisible();
+    // The title and description own the whole row; no header action squeezes them.
+    expect((await title.boundingBox())!.width).toBeGreaterThan(320);
+    expect(
+      await title.evaluate(
+        (element) =>
+          element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight),
+      ),
+    ).toBeLessThan(2.5);
+    await expect(page.locator('app-authoring-import-export-page > header button')).toHaveCount(0);
+    for (const width of [390, 768, 900, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await noSidewaysScroll(page);
+    }
+  });
+}
+
+test('the export confirmation stays a compact dialog below 600px and returns focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(localePath('vi', base));
+  await page.locator('[data-impex-export-tab]').click();
+  const opener = page.locator('[data-export-download]');
+  await opener.click();
+  const dialog = page.getByRole('dialog');
+  await expect(page.locator('[data-export-cancel]')).toBeFocused();
+  await expect.poll(async () => (await dialog.boundingBox())!.x).toBeGreaterThan(0);
+  const box = (await dialog.boundingBox())!;
+  expect(box.width).toBeLessThan(390);
+  expect(box.height).toBeLessThan(760);
+  expect(box.y).toBeGreaterThan(0);
+  await noSidewaysScroll(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
+test('row errors and the import result are stated with an icon and words, not colour', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(localePath('en', withVariant(base, '?fixture.variant.importAuthoring=mixed')));
+  await pick(page);
+  await page.locator('[data-import-preview]').click();
+  const refusal = page.locator('#import-file-refusal');
+  await expect(refusal.locator('hlm-icon').first()).toBeVisible();
+  await expect(refusal).not.toHaveText('');
+  await expect(page.locator('[data-import-unverified]')).toBeVisible();
+  await expect(page.locator('[data-import-confirm]')).toBeDisabled();
+  await expect(page.locator('#import-confirm-hint')).toBeVisible();
+
+  await page.goto(localePath('en', base));
+  await pick(page);
+  await page.locator('[data-import-preview]').click();
+  await page.locator('[data-import-confirm]').click();
+  const success = page.locator('[data-import-success] app-inline-feedback');
+  await expect(success.locator('hlm-icon')).toBeVisible();
+  await expect(success).toContainText('Import confirmed');
+});
