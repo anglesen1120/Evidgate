@@ -1,0 +1,11 @@
+# Run of 2026-12-25 before the fix: measure.sh 10, the two starts with a failed test
+vmm	run	start_ms	test_ms	stop_ms	vmm_peak_mib	job_peak_mib	passed	shots
+fc	6	676	2947	47	616	673	1	1
+ch	3	208	2971	118	777	862	1	1
+runs without 2 passed tests and 2 screenshots: 2
+# results/report.json of both starts
+Error: page.goto: net::ERR_NETWORK_CHANGED at https://allowed.test:8443/
+# The same guest image, isolation job, read at job start
+before-fc rc=0 SEE tentative-addresses 1
+before-ch rc=0 SEE tentative-addresses 1
+# After the fix: check-isolation.txt and measure.txt

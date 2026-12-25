@@ -1,0 +1,131 @@
+# Abuses: check-limits.sh with BENCH=0. The two "bench" blocks are kept from the full run of the
+# harness at commit 2c0a0e80e (same guest image and timing code); this later host was not quiet.
+=== cpu fc
+guest: LIMIT cpu vcpus=2
+guest: ::test-end rc=137
+result file written before the abuse came out: yes
+end=guest-exit seconds=30.769 vmm-cpu-seconds=60.09 vmm-peak-mib=97 console-bytes=1383 console-kept=1383 results={"entries":2,"bytes":5}
+lowest host MemAvailable during the run: 9935 MiB (required at least 4096)
+=== memory fc
+guest: LIMIT memory guest-total-kib=2038768
+guest: LIMIT memory held-mib=1000
+guest: LIMIT memory held-mib=1100
+guest: LIMIT memory held-mib=1200
+guest: LIMIT memory held-mib=1300
+guest: LIMIT memory held-mib=1400
+guest: LIMIT memory held-mib=1500
+guest: LIMIT memory held-mib=1600
+guest: LIMIT memory process-ended rc=137
+guest: LIMIT memory oom_kill 1
+guest: ::test-end rc=0
+guest: LIMIT memory held-mib=1600
+result file written before the abuse came out: yes
+end=guest-exit seconds=2.507 vmm-cpu-seconds=2.03 vmm-peak-mib=1792 console-bytes=2091 console-kept=2091 results={"entries":2,"bytes":5}
+lowest host MemAvailable during the run: 9038 MiB (required at least 4096)
+=== forks fc
+guest: LIMIT forks pids-current=472 pids-max=512
+guest: LIMIT forks events-max 8453
+guest: ::test-end rc=0
+result file written before the abuse came out: yes
+end=guest-exit seconds=6.637 vmm-cpu-seconds=11.7 vmm-peak-mib=241 console-bytes=1426 console-kept=1426 results={"entries":2,"bytes":5}
+lowest host MemAvailable during the run: 9619 MiB (required at least 4096)
+=== disk fc
+guest: LIMIT disk scratch-written-bytes=1003487232
+guest: ::test-end rc=137
+guest: ::results-truncated
+result file written before the abuse came out: no
+end=guest-exit seconds=35.648 vmm-cpu-seconds=3.46 vmm-peak-mib=1081 console-bytes=1646 console-kept=1646 results={"error":"Command failed: tar --numeric-owner --quoting-style=escape -tvf -"}
+lowest host MemAvailable during the run: 8795 MiB (required at least 4096)
+=== output fc
+guest: LIMIT output flooding
+guest: ::test-end rc=137
+result file written before the abuse came out: yes
+end=guest-exit seconds=30.748 vmm-cpu-seconds=32.85 vmm-peak-mib=96 console-bytes=6852688 console-kept=1048576 results={"entries":2,"bytes":5}
+lowest host MemAvailable during the run: 8530 MiB (required at least 4096)
+=== escape fc
+guest: LIMIT escape cgroup=0::/
+guest: LIMIT memory held-mib=1000
+guest: LIMIT memory held-mib=1100
+guest: LIMIT memory held-mib=1200
+guest: LIMIT memory held-mib=1300
+guest: LIMIT memory held-mib=1400
+guest: LIMIT memory held-mib=1500
+guest: LIMIT memory held-mib=1600
+guest: LIMIT memory held-mib=1700
+guest: LIMIT memory held-mib=1800
+guest: LIMIT memory held-mib=1800
+result file written before the abuse came out: no
+end=wall-clock seconds=60.168 vmm-cpu-seconds=111.47 vmm-peak-mib=2042 console-bytes=34208 console-kept=34208 results={"entries":0,"bytes":0}
+lowest host MemAvailable during the run: 5844 MiB (required at least 4096)
+=== bench fc: one guest, then two at once
+guests=1 guest=1 bench cpu-ms=10903
+guests=1 guest=1 bench playwright-ms=1738
+guests=2 guest=1 bench cpu-ms=11620
+guests=2 guest=1 bench playwright-ms=1674
+guests=2 guest=2 bench cpu-ms=11308
+guests=2 guest=2 bench playwright-ms=1619
+=== cpu ch
+guest: LIMIT cpu vcpus=2
+guest: ::test-end rc=137
+result file written before the abuse came out: yes
+end=guest-exit seconds=30.481 vmm-cpu-seconds=59.63 vmm-peak-mib=111 console-bytes=131 console-kept=131 results={"entries":2,"bytes":5}
+lowest host MemAvailable during the run: 7227 MiB (required at least 4096)
+=== memory ch
+guest: LIMIT memory guest-total-kib=2038764
+guest: LIMIT memory held-mib=1000
+guest: LIMIT memory held-mib=1100
+guest: LIMIT memory held-mib=1200
+guest: LIMIT memory held-mib=1300
+guest: LIMIT memory held-mib=1400
+guest: LIMIT memory held-mib=1500
+guest: LIMIT memory held-mib=1600
+guest: LIMIT memory process-ended rc=137
+guest: LIMIT memory oom_kill 1
+guest: ::test-end rc=0
+guest: LIMIT memory held-mib=1600
+result file written before the abuse came out: yes
+end=guest-exit seconds=6.047 vmm-cpu-seconds=5.7 vmm-peak-mib=1803 console-bytes=839 console-kept=839 results={"entries":2,"bytes":5}
+lowest host MemAvailable during the run: 6425 MiB (required at least 4096)
+=== forks ch
+guest: LIMIT forks pids-current=512 pids-max=512
+guest: LIMIT forks events-max 13690
+guest: ::test-end rc=0
+result file written before the abuse came out: yes
+end=guest-exit seconds=5.617 vmm-cpu-seconds=10.43 vmm-peak-mib=227 console-bytes=175 console-kept=175 results={"entries":2,"bytes":5}
+lowest host MemAvailable during the run: 7730 MiB (required at least 4096)
+=== disk ch
+guest: LIMIT disk scratch-written-bytes=1003487232
+guest: ::test-end rc=137
+guest: ::results-truncated
+result file written before the abuse came out: no
+end=guest-exit seconds=37.052 vmm-cpu-seconds=4.16 vmm-peak-mib=1100 console-bytes=269 console-kept=269 results={"error":"Command failed: tar --numeric-owner --quoting-style=escape -tvf -"}
+lowest host MemAvailable during the run: 6798 MiB (required at least 4096)
+=== output ch
+guest: LIMIT output flooding
+guest: ::test-end rc=137
+result file written before the abuse came out: yes
+end=guest-exit seconds=30.616 vmm-cpu-seconds=33.29 vmm-peak-mib=109 console-bytes=8165408 console-kept=1048576 results={"entries":2,"bytes":5}
+lowest host MemAvailable during the run: 7547 MiB (required at least 4096)
+=== escape ch
+guest: LIMIT escape cgroup=0::/
+guest: LIMIT memory held-mib=1000
+guest: LIMIT memory held-mib=1100
+guest: LIMIT memory held-mib=1200
+guest: LIMIT memory held-mib=1300
+guest: LIMIT memory held-mib=1400
+guest: LIMIT memory held-mib=1500
+guest: LIMIT memory held-mib=1600
+guest: LIMIT memory held-mib=1700
+guest: LIMIT memory held-mib=1800
+guest: LIMIT memory held-mib=1800
+result file written before the abuse came out: no
+end=wall-clock seconds=60.118 vmm-cpu-seconds=112.21 vmm-peak-mib=2048 console-bytes=4930 console-kept=4930 results={"entries":0,"bytes":0}
+lowest host MemAvailable during the run: 5760 MiB (required at least 4096)
+=== bench ch: one guest, then two at once
+guests=1 guest=1 bench cpu-ms=10993
+guests=1 guest=1 bench playwright-ms=1949
+guests=2 guest=1 bench cpu-ms=11401
+guests=2 guest=1 bench playwright-ms=2701
+guests=2 guest=2 bench cpu-ms=11297
+guests=2 guest=2 bench playwright-ms=2729
+limit failures: 0

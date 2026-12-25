@@ -54,8 +54,9 @@ Legend: ✅ verified with a link · ⚠️ unverified · `[INFERENCE]` · `[DECI
 | B-artifact-parsers | boundary | Untrusted artifact content → parsers/renderers | `plans/11-security-compliance.md` §4.1 |
 | B-webhook-out | boundary | API → webhook receivers | `plans/11-security-compliance.md` §4.1 |
 | B-operator | boundary | Operator → tenant data | `plans/11-security-compliance.md` §4.1 |
+| B-hosted | boundary | Hosted guest → worker, host and network | `plans/features/13-product-phases/13.11.1-hosted-runs.md` §8 |
 
-Under D-NO-GITHUB, Evidgate stores approved scripts as immutable revisions and connects to no customer repository or GitHub service (02.11 retires the old surfaces); hosted runs (13.11) add claim/finalize and executor egress surfaces, with TH-hosted rows to be written by 13.11.1-T1.
+Under D-NO-GITHUB, Evidgate stores approved scripts as immutable revisions and connects to no customer repository or GitHub service (02.11 retires the old surfaces); hosted runs (13.11) add claim/finalize and executor egress surfaces, modelled in B-hosted (§4).
 
 ## 3. Module sections
 
@@ -400,6 +401,27 @@ The platform operator files and lists grants over `/internal/operator/support-gr
 | TH-operator-5 | E | A support grant never expires | Operator | Standing access | control: `evidgate.support_grant_file` refuses a window over 72 h or in the past, expiry is checked at request start and re-checked at commit (`support_read_record` raises `EG001` → 403 `support_grant_expired`), and revoke ends access the same way; the quarterly operator-access review remains planned — 02.8.1-T1, 11.5.1-T4 [implemented: migrations/0158_identity_operator_support_access.sql] |
 | TH-operator-6 | S | An unauthenticated caller reaches the operator ingress | Attacker | Privileged access | control: the operator-only ingress gate on `/internal/operator/*` (operator host, declared access class), workforce sign-in and a server-side staff session; tenant-scoped routes also require `OperatorGrantFilter` (403 `no_support_grant` / `support_grant_expired`) — 01.5.1-T4, 13.12.1-T2 [implemented: src/Evidgate.Api/OperatorIngress/OperatorGate.cs, src/Modules/Evidgate.Modules.Identity/Operators/OperatorSessions.cs, migrations/0154_operator_identity.sql] |
 
+### B-hosted — Hosted guest → worker, host and network
+
+A hosted run executes a tenant's approved Playwright script on Evidgate's own compute (D-HOSTED-RUN). The script, the guest kernel and everything the guest returns are untrusted; the trusted worker outside the guest holds the lease, the egress filter and the upload. The boundary and its rules are in [ADR-0015](../adr/0015-hosted-job-runs-in-its-own-microvm.md) and the [execution sandbox specification](execution-sandbox-spec.md); the [spike](../spikes/05.9.2-hosted-runner.md) measured a prototype, not product code, so every row stays planned. Tests are the acceptance rows of 13.11.1 §9.
+
+| ID | STRIDE | Threat | Attacker | Impact | Disposition |
+|---|---|---|---|---|---|
+| TH-hosted-1 | S, E | A tenant caller or a guest claims a hosted job or finalizes one | Malicious tenant or hostile script | Forged evidence, another tenant's job | control: the worker has its own service identity and the lease binds job, run, tenant and worker; a human create grant is no worker grant and the guest holds no Evidgate credential; refusal: the claim or finalize is rejected; test: AC1, AC2 — 13.11.1-T3, 13.11.1-T14 [planned] |
+| TH-hosted-2 | T, R | A worker whose lease was lost, or a repeated finalize, overwrites the winning result | Delayed or replaying worker | False evidence, double metering | control: finalize is fenced by the current lease epoch and replay-safe, and a lost lease destroys the guest; refusal: the stale finalize changes nothing; test: AC1, AC6 — 13.11.1-T3, 13.11.1-T11 [planned] |
+| TH-hosted-3 | E | A hostile script or guest kernel reaches the host or another guest | Hostile script | Host compromise, cross-tenant compromise | control: one microVM per job with a read-only image, a fresh writable layer, no file share with the host and an unprivileged VMM with seccomp on (SB-01 to SB-09); refusal: a host that cannot create the boundary does not run the job; test: AC2 and the spike's isolation checks — 11.2.1-T5, 13.11.1-T5 [planned] |
+| TH-hosted-4 | I, E | The browser or script reaches an undeclared, private, metadata or platform address, directly, by redirect or after a DNS answer changes | Hostile script or staging page | Internal network access, credential theft | control: the guest's only route is a filter outside it that allows TLS tunnels to the declared origins only (SB-10 to SB-15), resolves names itself and checks every address at connect time in both families; refusal: no connection is made and the case attempt fails with `egress_refused`; test: AC3 — 13.11.1-T6, 13.11.1-T14 [planned] |
+| TH-hosted-5 | I | A connection to an allowed origin is used to reach another service on the same front end | Hostile script | Traffic to an undeclared service | control: the tunnel is TLS only with a server name equal to the declared host (SB-15), and who may declare an origin, with what proof of control over it, is decided before admission; test: AC3 — 13.11.1-T6 [planned] |
+| TH-hosted-6 | I | A staging credential appears in a log, a request record or a published artifact | Hostile script or faulty redaction | Secret disclosure | control: secret references resolve only inside the assigned executor, and the trusted worker redacts before any upload and withholds what it cannot make safe; refusal: the artifact is not published; test: AC4 — 13.11.1-T7, 13.11.1-T14 [planned] |
+| TH-hosted-7 | I, T | The guest uploads an unredacted artifact or reaches the artifact host | Hostile script | Disclosure, forged artifacts | control: the guest has no upload capability and no route to the artifact host; only the worker uploads, through the plan 06 lifecycle; refusal: the connection is refused like any undeclared origin; test: AC4 — 13.11.1-T6, 13.11.1-T9 [planned] |
+| TH-hosted-8 | T, E | Crafted result files attack the trusted worker that reads them | Hostile guest | Worker compromise | control: results leave on a block device and are read as data with a size cap, a path check and no links, never mounted by the host; refusal: the whole result is dropped and the attempt stays without evidence; test: AC2 — 13.11.1-T5 [planned] |
+| TH-hosted-9 | I | The next job sees the previous job's disk, browser profile, memory or credentials | Next tenant | Cross-tenant disclosure | control: guest, disks, network and secret material are destroyed on success, failure, cancel, timeout, lease loss and kill, and abandoned guests are reclaimed; refusal: a slot is not reused before teardown is confirmed; test: AC2 and the spike's teardown checks — 13.11.1-T5, 13.11.1-T14 [planned] |
+| TH-hosted-10 | D | A script exhausts CPU, memory, processes, disk or output, or one tenant takes every slot | Hostile script or busy tenant | Starvation of other tenants | control: fixed guest size, limits inside the guest and on the VMM, a 15-minute wall clock, two concurrent jobs per tenant and a kill switch; refusal: the job is stopped and recorded as not completed; test: AC6 — 13.11.1-T12, 05.7.3-T2 [planned] |
+| TH-hosted-11 | T | A changed guest image or script is executed in place of the approved one | Supply-chain attacker or faulty rollout | Untrusted code on the worker | control: the image is pinned by digest after scan and licence checks and the script by the approved revision hash; refusal: a different digest does not execute; test: AC7 — 13.11.1-T8, 13.11.1-T5.2 [planned] |
+| TH-hosted-12 | E, D | A report, trace archive or image made by the guest attacks the trusted worker that parses it for redaction | Hostile guest | Worker compromise or exhaustion | control: the worker parses guest output as hostile input, without its own secrets in the parsing process and under size, depth and expansion limits; refusal: the artifact is withheld and the attempt stays without evidence; test: AC4 — 13.11.1-T7, 13.11.1-T14 [planned] |
+| TH-hosted-13 | S, T | Code in the guest reports passes, case ids or screenshots that did not happen, and they feed a release decision | Hostile script or compromised guest | False PASS | control: the worker accepts only cases of the pinned revision and records outcomes as claims of that job; who may write a hosted script stays the project's own authoring permission; refusal: an unknown case rejects the result; test: AC5 — 13.11.1-T7, 13.11.1-T9 [planned] |
+| TH-hosted-14 | I | Two guests on one machine leak data through processor side channels | Hostile co-tenant | Cross-tenant disclosure | control: SMT, kernel same-page merging and swap are off on worker hosts, or the residual is accepted in writing before admission; refusal: a host that does not meet the settings takes no job; test: AC2 — 13.11.1-T12 [planned] |
+
 ## 5. Residual-risk register
 
 | ID | Title | State | Owner | Reviewed | Next review | Receiving task | Rationale |
@@ -453,7 +475,7 @@ Steps at each milestone exit:
 | State | Count |
 |---|---|
 | control (implemented) | 65 |
-| control (planned) | 95 |
+| control (planned) | 109 |
 | accepted | 3 |
 | open | 0 |
 
