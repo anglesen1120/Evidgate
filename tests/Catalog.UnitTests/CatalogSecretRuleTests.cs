@@ -25,6 +25,10 @@ public sealed class CatalogSecretRuleTests
     [InlineData("${{ secrets.NAME }}")]
     [InlineData("${{ secrets.API_TOKEN }}")]
     [InlineData("${{secrets.STAGING_SEED_ACCESS_TOKEN}}")]
+    [InlineData("${{ secrets.STAGING_CHECKOUT_PAYMENTS_DATABASE_PASSWORD }}")]
+    [InlineData("${{ secrets.DATABASEPASSWORD }}")]
+    [InlineData("${{ secrets.STAGING_OAUTH2_CLIENT_PASSWORD }}")]
+    [InlineData("${{ secrets.CLIENT_SECRET }}")]
     [InlineData("fixtures/oauth/access_token.json")]
     [InlineData("fixtures/oauth/client_secret_rotation.sql")]
     [InlineData("secret:NAME")]
@@ -49,6 +53,15 @@ public sealed class CatalogSecretRuleTests
     [InlineData("${{ secrets.A }} " + GitHubToken)]
     [InlineData("access_token=hunter2")]
     [InlineData("client_secret=hunter2")]
+    [InlineData("client_secret =hunter2")]
+    [InlineData("client_secret: Winter2026!")]
+    [InlineData("access_token 9f8Kd2mQx7Lp")]
+    [InlineData("client_secrets:hunter2")]
+    [InlineData("client_secret:" + Sha1)]
+    [InlineData("password:" + Sha1)]
+    [InlineData("api-key-" + Sha1)]
+    [InlineData("${{ secrets._" + Sha1 + " }}")]
+    [InlineData("${{ secrets." + "AKIA" + "ABCDEFGH12345678 }}")]
     public void NameCarriesSecret_ASecretShapedValue_ReturnsTrue(string? value) =>
         CatalogSecretRule.NameCarriesSecret(value).ShouldBeTrue();
 
