@@ -345,6 +345,9 @@ for (const locale of LOCALES) {
           'Retained desktop draft at narrow width.',
         );
         await expect(page.locator('[data-ai-save]')).toHaveCount(0);
+        // One card per group that holds saved values; the save group has nothing to read.
+        await expect(page.locator('section[hlmCard] h3[id^="ai-read-group-"]')).toHaveCount(3);
+        await expect(page.locator('#ai-read-group-save')).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );

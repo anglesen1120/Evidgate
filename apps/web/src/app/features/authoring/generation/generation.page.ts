@@ -31,6 +31,7 @@ import { HlmTabsImports } from '@evidgate/ui/tabs';
 
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
 import { SessionStore } from '../../../core/session/session.store';
+import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { HeaderActionsDirective, PageHeaderComponent } from '../../../shared/ui/page-header';
@@ -68,6 +69,7 @@ import {
     HlmLabel,
     HlmSelectImports,
     HlmTabsImports,
+    ShellIconComponent,
     DesktopRequiredNoticeComponent,
     HeaderActionsDirective,
     PageHeaderComponent,

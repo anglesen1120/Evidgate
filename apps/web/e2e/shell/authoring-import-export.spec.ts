@@ -398,6 +398,27 @@ for (const width of [1440, 390]) {
   });
 }
 
+test('a stacked history record leads with its version and keeps identifiers compact', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(localePath('en', base));
+  await pick(page);
+  await page.locator('[data-import-version-view]').first().waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const record = page.locator('[data-import-history] dl').first();
+  await expect(record.locator('dt')).toHaveText([
+    'Entity version',
+    'Entity',
+    'Created at (UTC)',
+    'Author',
+    'Actions',
+  ]);
+  // The first record has no author; no identifier anywhere in the history takes the long form.
+  await expect(record.locator('.identifier.compact')).toHaveCount(1);
+  await expect(page.locator('[data-import-history] .identifier:not(.compact)')).toHaveCount(0);
+});
+
 test('row errors and the import result are stated with an icon and words, not colour', async ({
   page,
 }) => {

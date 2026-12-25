@@ -12,26 +12,70 @@ import { HlmCard } from '@evidgate/ui/card';
 
 import { AiCreditDataService } from '../../../core/data/ai-credit-data.service';
 import { SessionStore } from '../../../core/session/session.store';
+import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
+import type { NavIconName } from '../../../shell/nav/nav.models';
 import { creditDecimal } from '../../../shared/ui/authoring/credit-amount';
-import {
-  DashboardKpiComponent,
-  type DashboardMetric,
-} from '../../../shared/ui/dashboard/dashboard-kpi.component';
 import { GenerationFlowStore } from './generation-flow.store';
 import { UNAVAILABLE_TEXT } from './generation-messages';
 import { GenerationRunStore } from './generation-run.store';
 
 type OutputKind = 'checklist' | 'test_case';
 
+interface SummaryFigure {
+  readonly id: string;
+  readonly icon: NavIconName;
+  readonly label: string;
+  readonly value: string | null;
+  readonly detail: string;
+  readonly unavailableLabel: string;
+}
+
 @Component({
   selector: 'app-generation-summary',
-  imports: [HlmCard, DashboardKpiComponent],
+  imports: [HlmCard, ShellIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
-    <section hlmCard class="gap-0 overflow-hidden p-0" data-generation-summary>
-      <!-- The card already draws the edge; the strip's own top and bottom rules are clipped. -->
-      <app-dashboard-kpi class="-my-(--eg-border-width)" [label]="label" [metrics]="metrics()" />
+    <section hlmCard class="@container gap-0 overflow-hidden p-0" data-generation-summary>
+      <!-- The 1px gap over the border colour draws the dividers; the card draws the edge. -->
+      <dl
+        class="m-0 grid min-w-0 grid-cols-2 gap-px bg-border @4xl:grid-cols-4"
+        [attr.aria-label]="label"
+      >
+        @for (figure of figures(); track figure.id; let first = $first) {
+          <div
+            class="grid min-w-0 content-start gap-(--eg-space-3) bg-card p-(--eg-space-5)"
+            data-summary-figure
+          >
+            <dt
+              class="flex min-w-0 items-center gap-(--eg-space-3) text-sm font-semibold wrap-anywhere"
+            >
+              <span
+                aria-hidden="true"
+                class="grid size-7 shrink-0 place-items-center rounded-md"
+                [class]="
+                  first
+                    ? 'bg-(--eg-accent-soft) text-primary'
+                    : 'bg-(--eg-neutral-bg) text-(--eg-neutral-fg)'
+                "
+              >
+                <app-shell-icon [name]="figure.icon" class="size-(--eg-space-5)" />
+              </span>
+              {{ figure.label }}
+            </dt>
+            <dd class="m-0 grid min-w-0 gap-(--eg-space-2) wrap-anywhere">
+              <strong
+                class="font-(family-name:--eg-font-display) font-bold tabular-nums"
+                [class]="figure.value === null ? 'text-lg' : 'text-2xl'"
+                >{{ figure.value ?? figure.unavailableLabel }}</strong
+              >
+              @if (figure.detail) {
+                <span class="text-xs text-muted-foreground">{{ figure.detail }}</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
     </section>
   `,
 })
@@ -60,15 +104,21 @@ export class GenerationSummaryComponent {
   private readonly unavailable = computed(() => UNAVAILABLE_TEXT[this.flow.locale()]);
   private readonly afterCheck = $localize`:@@authoring.generation.summary-after-check:Shown after the credit check`;
 
-  protected readonly metrics = computed<readonly DashboardMetric[]>(() => [
+  protected readonly figures = computed<readonly SummaryFigure[]>(() => [
     this.balance(),
     this.estimate(
       'checklist',
+      'queue',
       $localize`:@@authoring.generation.summary-checklist:Checklist estimate`,
     ),
-    this.estimate('test_case', $localize`:@@authoring.generation.summary-cases:Test-case estimate`),
+    this.estimate(
+      'test_case',
+      'run',
+      $localize`:@@authoring.generation.summary-cases:Test-case estimate`,
+    ),
     {
       id: 'settings',
+      icon: 'sliders',
       label: $localize`:@@authoring.generation.scope-settings:Settings version`,
       value: this.settingsVersion()?.toString() ?? null,
       unavailableLabel: this.unavailable(),
@@ -77,18 +127,19 @@ export class GenerationSummaryComponent {
   ]);
 
   /** The usage read when permitted; otherwise the figure of the last credit check. */
-  private balance(): DashboardMetric {
-    const metric = {
+  private balance(): SummaryFigure {
+    const figure = {
       id: 'balance',
+      icon: 'grid' as const,
       label: $localize`:@@authoring.generation.scope-balance:AI credit balance`,
       unavailableLabel: this.unavailable(),
     };
     if (!this.mayReadUsage()) {
       const micro = this.flow.estimateForInput()?.credits_available_micro;
       return micro === null || micro === undefined
-        ? { ...metric, value: null, detail: this.afterCheck }
+        ? { ...figure, value: null, detail: this.afterCheck }
         : {
-            ...metric,
+            ...figure,
             value: creditDecimal(micro),
             detail: $localize`:@@authoring.generation.summary-from-check:From the last credit check`,
           };
@@ -96,17 +147,17 @@ export class GenerationSummaryComponent {
     if (!this.credit.hasValue()) {
       const loading = $localize`:@@authoring.generation.summary-loading:Loading`;
       return {
-        ...metric,
+        ...figure,
         value: null,
         detail: '',
-        unavailableLabel: this.credit.isLoading() ? loading : metric.unavailableLabel,
+        unavailableLabel: this.credit.isLoading() ? loading : figure.unavailableLabel,
       };
     }
     const view = this.credit.value();
     const month = view.period_start?.slice(0, 7);
     const cap = view.period_cap_micro === null ? null : creditDecimal(view.period_cap_micro);
     return {
-      ...metric,
+      ...figure,
       value: view.balance_micro === null ? null : creditDecimal(view.balance_micro),
       detail:
         cap === null || month === undefined
@@ -115,10 +166,11 @@ export class GenerationSummaryComponent {
     };
   }
 
-  private estimate(kind: OutputKind, label: string): DashboardMetric {
+  private estimate(kind: OutputKind, icon: NavIconName, label: string): SummaryFigure {
     const micro = this.flow.outputKind() === kind ? this.flow.costMicro() : null;
     return {
       id: kind,
+      icon,
       label,
       value: micro === null ? null : creditDecimal(micro),
       unavailableLabel: $localize`:@@authoring.generation.summary-not-estimated:Not estimated`,

@@ -340,51 +340,45 @@
                     }
                   </form>
                 } @else {
-                  <section hlmCard>
-                    <header hlmCardHeader class="border-b border-border">
-                      <h2
-                        #readOnlyHeading
-                        tabindex="-1"
-                        hlmCardTitle
-                        [size]="'section'"
-                        i18n="@@authoring.ai-settings.read-only-draft"
-                      >
-                        Read-only settings draft
-                      </h2>
-                      <p hlmCardDescription i18n="@@authoring.ai-settings.draft-notice">
-                        Unsaved desktop edits are retained, not saved. Widen the screen to edit.
-                      </p>
-                    </header>
-                    <div hlmCardContent class="grid min-w-0 gap-(--eg-space-5) wrap-anywhere">
-                      @for (group of sections; track group.key) {
-                        <section
-                          class="grid min-w-0 gap-(--eg-space-3)"
-                          [attr.aria-labelledby]="'ai-read-group-' + group.key"
-                        >
-                          <h3
-                            class="m-0 text-base font-semibold"
-                            [id]="'ai-read-group-' + group.key"
-                          >
-                            {{ group.title }}
-                          </h3>
-                          <dl class="m-0 grid min-w-0 gap-(--eg-space-4)">
-                            @for (field of group.fields; track field.key) {
-                              <div>
-                                <dt class="font-semibold">{{ field.label }}</dt>
-                                <dd class="m-0 whitespace-pre-wrap">{{ value(field.key) }}</dd>
-                              </div>
-                            }
-                            @if (group.key === 'context') {
-                              <div>
-                                <dt i18n="@@authoring.ai-settings.languages">Output languages</dt>
-                                <dd class="m-0">{{ store.draft()?.languages?.join(', ') }}</dd>
-                              </div>
-                            }
-                          </dl>
-                        </section>
-                      }
-                    </div>
-                  </section>
+                  <div class="grid min-w-0 gap-(--eg-space-1)">
+                    <h2
+                      #readOnlyHeading
+                      tabindex="-1"
+                      hlmCardTitle
+                      [size]="'section'"
+                      i18n="@@authoring.ai-settings.read-only-draft"
+                    >
+                      Read-only settings draft
+                    </h2>
+                    <p hlmCardDescription i18n="@@authoring.ai-settings.draft-notice">
+                      Unsaved desktop edits are retained, not saved. Widen the screen to edit.
+                    </p>
+                  </div>
+                  @for (group of readSections; track group.key) {
+                    <section hlmCard [attr.aria-labelledby]="'ai-read-group-' + group.key">
+                      <header hlmCardHeader class="border-b border-border">
+                        <h3 hlmCardTitle [size]="'subsection'" [id]="'ai-read-group-' + group.key">
+                          {{ group.title }}
+                        </h3>
+                      </header>
+                      <dl hlmCardContent class="m-0 grid min-w-0 gap-(--eg-space-4) wrap-anywhere">
+                        @for (field of group.fields; track field.key) {
+                          <div>
+                            <dt class="font-semibold">{{ field.label }}</dt>
+                            <dd class="m-0 whitespace-pre-wrap">{{ value(field.key) }}</dd>
+                          </div>
+                        }
+                        @if (group.key === 'context') {
+                          <div>
+                            <dt class="font-semibold" i18n="@@authoring.ai-settings.languages">
+                              Output languages
+                            </dt>
+                            <dd class="m-0">{{ store.draft()?.languages?.join(', ') }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    </section>
+                  }
                 }
               </div>
               <div [hlmTabsContent]="'history'" class="min-w-0">

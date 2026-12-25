@@ -88,6 +88,8 @@ const sections = [
   ...section,
   fields: indexedFields.filter((field) => fieldSection[field.key] === section.key),
 }));
+// Saving is desktop only, so the read-only view has no version reason to show.
+const readSections = sections.filter((section) => section.key !== 'save');
 
 function headingLevel(data: Record<string, unknown>): number {
   const level = data['pageHeadingLevel'];
@@ -142,6 +144,7 @@ export class AiSettingsPage {
   protected readonly fields = FIELDS;
   protected readonly tab = signal('settings');
   protected readonly sections = sections;
+  protected readonly readSections = readSections;
   protected readonly languages: readonly ('en' | 'vi')[] = ['en', 'vi'];
   protected readonly count = count;
   protected readonly reviewLabel = $localize`:@@authoring.ai-settings.review-conflict:Review conflict`;

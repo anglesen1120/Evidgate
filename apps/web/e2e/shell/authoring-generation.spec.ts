@@ -305,6 +305,18 @@ test('the summary card draws one edge above and below its figures', async ({ pag
   for (const gap of shown) expect(gap).toBeLessThanOrEqual(0.5);
 });
 
+test('the title tile, the figure icons and the input card rules are drawn', async ({ page }) => {
+  await open(page, 'en');
+  await expect(page.locator('[data-generation-title-icon] svg')).toBeVisible();
+  await expect(page.locator('[data-summary-figure] app-shell-icon svg')).toHaveCount(4);
+  for (const icon of await page.locator('[data-summary-figure] app-shell-icon svg').all()) {
+    await expect(icon).toBeVisible();
+  }
+  for (const title of ['#generation-input-title', '#generation-attachment-title']) {
+    await expect(page.locator(title).locator('..')).toHaveCSS('border-bottom-width', '1px');
+  }
+});
+
 test('a usage reader sees the balance with its monthly ceiling', async ({ page }) => {
   await open(page, 'en', ['?fixture.variant.listPermissions=authoring-usage-read']);
   await expect(page.locator('[data-generation-summary]')).toContainText(

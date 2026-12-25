@@ -41,7 +41,7 @@ import type { Blocking } from './generation-models';
   host: { class: 'block min-w-0' },
   template: `
     <section hlmCard class="min-w-0" aria-labelledby="generation-blocked-title">
-      <div hlmCardHeader>
+      <div hlmCardHeader class="border-b border-border">
         <h2
           #heading
           hlmCardTitle

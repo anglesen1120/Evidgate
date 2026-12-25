@@ -196,7 +196,9 @@ describe('ImportExportPage presentation and route heading contract', () => {
   it('views a loaded version in one labelled dialog and returns focus without a request', async () => {
     const { fixture, harness } = await setup(file());
     const opener = `button[aria-label="View version 3 of ${history.items[0]?.entity_id}"]`;
-    expect(await harness.textAt('[data-import-history] .caption')).toBe(IMPEX_COPY.history);
+    // The caption names the table; repeating the card title would say nothing.
+    expect(await harness.textAt('[data-import-history] .caption')).toBe(IMPEX_COPY.historyCaption);
+    expect(IMPEX_COPY.historyCaption).not.toBe(IMPEX_COPY.history);
     expect(await harness.textAt('[data-import-history]')).toContain('newest first (server order)');
     expect(await harness.textAt('[data-import-history] app-data-table-pager .page-range')).toBe(
       `Showing 1–${history.items.length}`,

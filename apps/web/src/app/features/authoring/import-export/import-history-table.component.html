@@ -5,11 +5,11 @@
 <ng-template #entity let-row
   ><div class="grid min-w-0 gap-(--eg-space-1)">
     <bdi class="font-semibold">{{ row.entity_kind }}</bdi
-    ><app-copyable-identifier [value]="row.entity_id" [label]="copy.entity" /></div
+    ><app-copyable-identifier [compact]="true" [value]="row.entity_id" [label]="copy.entity" /></div
 ></ng-template>
 <ng-template #author let-row>
   @if (row.author; as membership) {
-    <app-copyable-identifier [value]="membership" [label]="copy.author" />
+    <app-copyable-identifier [compact]="true" [value]="membership" [label]="copy.author" />
   } @else {
     {{ copy.notSupplied }}
   }
@@ -32,7 +32,7 @@
   [progressAtPager]="true"
   class="[--eg-row-default:var(--eg-space-11)]"
   [rowHeight]="'default'"
-  [caption]="copy.history"
+  [caption]="copy.historyCaption"
   [rows]="rows()"
   [rowId]="rowId"
   [columns]="columns()"
