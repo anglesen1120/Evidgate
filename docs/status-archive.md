@@ -2520,3 +2520,9 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 |---|---|---|
 | Runbooks: job-lease inspection not possible yet (S603) | `stuck-run.md` §4 inspects task leases only: no runner `job`/`job_lease` table or run lease/epoch/heartbeat column exists in migrations, so a killed worker's lease cannot be inspected for AC3. Marked `Not possible yet:` in the runbook. | 05.7.2-T1.1 to T1.3 (runner job leases) |
 | Agent claim routes must check pool and lease (02.5.1-T2.1, S793) | No claim, heartbeat or artifact route takes an agent: a live agent token is refused 403 on every tenant route. Whoever opens one must compare the token's pool with the job's and check the lease for artifact writes; only the permission set exists today. | receiver: 05.7.2-T1 |
+
+## Carried rows closed by S802 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Agent events and artifacts take no job lease yet (05.7.2-T1, S797) | Only the claim and heartbeat routes are open to an agent. Whoever opens event or artifact upload to agents must check the job lease (pool, holder, epoch, not expired) and add `IJobEpochResolver` with the `stale_epoch` ingest hook, so an agent whose lease ended cannot report into the run. | receiver: the lane that opens agent event and artifact routes (05.7.4) |

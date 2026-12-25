@@ -237,9 +237,39 @@ commit;
 
 How to read it.
 
-- An `expired` lease changes only when an agent of the same pool claims again: no sweeper frees it. A pool with no polling agent keeps its expired jobs.
-- `lost` is final: the job had side effects, or used every lease it may (`EVIDGATE__JOBS__LEASE__MAXLEASES`). `unschedulable` means its stored document could not be read.
-- Never edit a job or lease row by hand; canceling the run ends its open jobs.
+- An `expired` lease is freed on a clock by the lease sweep (`expired_lease_sweep`, every minute, migration `0200`; §4.5) and also by the next claim of the same pool, which frees up to 10 first. A job freed by the sweep returns to `queued` with the next epoch, or becomes `lost`.
+- `lost` is final: the job had side effects (`side_effecting`), or used every lease it may (5 leases), so it is never handed out again. `unschedulable` means its stored document could not be read. An event a holder sends after its lease ended is stored with `stale = true` and counts nowhere, so a `lost` job's late evidence is kept but never completes or decides the run.
+- Never edit a job or lease row by hand; canceling the run ends its open jobs, and the sweep cancels the open jobs of a `complete` or `incomplete` run.
+
+### 4.5 When the lease sweep is behind, and the `NOT VALID` job keys
+
+What an operator sees when the sweep is behind: `job_lease` rows past `expires_at` with `outcome = 'active'` and jobs still `leased`/`running` whose agent stopped, with no new `job_lease` row; `job.state` stays `leased`/`running` until the sweep or a claim of the same pool runs. `claim` still frees up to 10 expired leases of its own pool, so a pool with an active poller is not stuck; a pool nobody polls waits for the sweep. A job of a `complete`/`incomplete` run left `queued`/`leased`/`running` also clears only when the sweep runs.
+
+```sql
+-- Role: evidgate_worker_sched; returns org ids only: active leases past expires_at, and open jobs of a closed run.
+-- Migration 0200; the sweep calls this each minute.
+select count(*) as orgs_with_lease_work from evidgate.orgs_with_job_lease_work(500);
+```
+
+If that count stays non-zero across several minutes and no lease row changes, the schedule is not firing (see §4.3 for the task-queue view); escalate, do not update job or lease rows by hand.
+
+`event.job_id` and `case_attempt.job_id` reference `public.job` through `event_job_fk` and `case_attempt_job_fk`, added `NOT VALID` by `0200`: new rows are checked, old rows were not. Run these read-only counts as the owner role (no tenant context needed) before validating either key; a non-zero count is an old row to settle or report first, and `ALTER TABLE … VALIDATE CONSTRAINT` is a migration-owner step, never an on-call write.
+
+```sql
+-- Role: evidgate_owner; read-only. Expect 0 before validating event_job_fk.
+start transaction read only;
+select count(*) as orphan_event_job_rows
+  from public.event e
+ where e.job_id is not null
+   and not exists (select 1 from public.job j where j.org_id = e.org_id and j.id = e.job_id);
+select count(*) as orphan_case_attempt_job_rows
+  from public.case_attempt a
+ where a.job_id is not null
+   and not exists (select 1 from public.job j where j.org_id = a.org_id and j.id = a.job_id);
+commit;
+```
+
+The `0200` migration locks: `public.event` is held ACCESS EXCLUSIVE while the sequence key is dropped and rebuilt, so event writes and reads wait (the migrator's `lock_timeout` 5 s stops a deploy that would queue behind a writer); `event`, `case_attempt` and `job` take SHARE ROW EXCLUSIVE for the keys. A deploy shows the migrator waiting on `event` only while that statement runs, not for the life of the release.
 
 ## 5. Reconcile-or-cancel decision
 
