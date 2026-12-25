@@ -192,7 +192,8 @@ describe('the session against the HTTP double', () => {
         return Promise.resolve({ data: null });
       },
       signal,
-      50,
+      // Half of an odd limit, as the heartbeat passes it.
+      50.5,
     );
 
     expect(seen).toEqual([`Bearer ${api.issuedTokens()[0] ?? ''}`]);

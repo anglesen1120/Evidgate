@@ -149,7 +149,8 @@ async function answered(sent: Promise<Reply>): Promise<Reply> {
 
 /** A request is bounded in time and ends with the caller's signal. */
 export function bounded(signal: AbortSignal, timeoutMs: number = requestTimeoutMs): AbortSignal {
-  return AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
+  // `timeout` throws on a fraction, and a limit derived from the lease can be one.
+  return AbortSignal.any([signal, AbortSignal.timeout(Math.ceil(timeoutMs))]);
 }
 
 const codePattern = /^[a-z][a-z0-9_]{0,63}$/;

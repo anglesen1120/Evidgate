@@ -33,9 +33,12 @@ export const minDerivedFormLength = 8;
 
 /**
  * V8 refuses a pattern of more than 32,767 characters and classes, with an error that quotes
- * the whole pattern. A longer encoded secret is registered in its two uniform spellings.
+ * the whole pattern. A longer encoded secret is matched without one, ignoring letter case.
  */
 const maxPatternElements = 30_000;
+
+/** Encoded spellings too long for a pattern, lower-cased. */
+let foldedSecrets: readonly string[] = [];
 
 /**
  * The `Authorization:` header shape, name included, and the `Authorization=` assignment that
@@ -145,20 +148,18 @@ export function registerSecret(value: string | undefined): void {
   }
   let added = false;
   const encoded = encodeURIComponent(value);
-  const forms = secretForms(value);
-  if (encoded.length > maxPatternElements) {
-    forms.push(
-      encoded,
-      encoded.replace(/%[0-9A-F]{2}/g, (escape) => escape.toLowerCase()),
-    );
-  }
-  for (const form of forms) {
+  const tooLong = encoded.length > maxPatternElements;
+  for (const form of secretForms(value)) {
     if (form.length > 0 && !registeredSecrets.has(form)) {
       registeredSecrets.add(form);
       added = true;
     }
   }
-  const pattern = encoded.length > maxPatternElements ? undefined : percentEscapePattern(encoded);
+  const folded = tooLong ? lowerAscii(encoded) : undefined;
+  if (folded !== undefined && !foldedSecrets.includes(folded)) {
+    foldedSecrets = [...foldedSecrets, folded];
+  }
+  const pattern = tooLong ? undefined : percentEscapePattern(encoded);
   if (pattern !== undefined && !secretPatterns.some((known) => known.source === pattern.source)) {
     secretPatterns = [...secretPatterns, pattern];
     added = true;
@@ -258,6 +259,7 @@ export function resetSecrets(): void {
   registeredSecrets.clear();
   secretPatterns = [];
   secretsByLength = [];
+  foldedSecrets = [];
 }
 
 /**
@@ -267,6 +269,16 @@ export function resetSecrets(): void {
  * A second pass over already-redacted text changes nothing.
  */
 export function redact(text: string): string {
+  try {
+    return maskAll(text);
+  } catch {
+    // A text that could not be searched is withheld whole. The error is dropped because it can
+    // quote a pattern built from a secret.
+    return redacted;
+  }
+}
+
+function maskAll(text: string): string {
   // The text is split on the placeholder first, so a secret registered as a short fragment of
   // `[REDACTED]` cannot rewrite one and grow it on every pass.
   let output = text.split(redacted).map(replaceSecrets).join(redacted);
@@ -287,7 +299,27 @@ function replaceSecrets(text: string): string {
   for (const pattern of secretPatterns) {
     output = output.replace(pattern, redacted);
   }
+  for (const secret of foldedSecrets) {
+    output = replaceFolded(output, secret);
+  }
   return output;
+}
+
+/** Lower-cases ASCII letters only, so every position stays where it was. */
+function lowerAscii(text: string): string {
+  return text.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+}
+
+/** Replaces `secret`, already lower-cased, wherever the text spells it in any letter case. */
+function replaceFolded(text: string, secret: string): string {
+  const searched = lowerAscii(text);
+  let output = '';
+  let from = 0;
+  for (let at = searched.indexOf(secret); at !== -1; at = searched.indexOf(secret, from)) {
+    output += `${text.slice(from, at)}${redacted}`;
+    from = at + secret.length;
+  }
+  return `${output}${text.slice(from)}`;
 }
 
 /**

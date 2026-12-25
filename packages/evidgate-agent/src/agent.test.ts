@@ -1,7 +1,9 @@
+import { EventEmitter } from 'node:events';
+
 import { CliError } from '@evidgate/cli/shared';
 import { describe, expect, it } from 'vitest';
 
-import { runAgent } from './agent.js';
+import { runAgent, runAgentProcess } from './agent.js';
 import {
   eventually,
   heldRunner,
@@ -204,6 +206,34 @@ describe('the agent against the HTTP double', () => {
     expect(error).toBeInstanceOf(CliError);
     expect(error).toMatchObject({ code: 'runner_stuck' });
     expect(held.aborted()).toBe(true);
+    expect(world.api.heartbeats().some((beat) => bodyOf(beat)['status'] === 'finished')).toBe(
+      false,
+    );
+    held.finish();
+  });
+});
+
+describe('the agent run as a process', () => {
+  const world: AgentDouble = useAgentDouble();
+
+  it('exits with 3 and says why when the runner does not end, reporting nothing', async () => {
+    const held = heldRunner(world.clock, { honourAbort: false });
+    world.api.enqueue(validJobSpec());
+    const signals = new EventEmitter();
+    const options = await world.agentOptions(
+      held.runner,
+      new AbortController().signal,
+      await world.writeConfig(),
+    );
+    const exit = runAgentProcess(options, signals);
+    await eventually(() => held.started(), 'the runner start');
+
+    signals.emit('SIGTERM');
+
+    expect(await exit).toBe(3);
+    expect(world.log.events()).toContainEqual(
+      expect.objectContaining({ event: 'agent_stopped', code: 'runner_stuck' }),
+    );
     expect(world.api.heartbeats().some((beat) => bodyOf(beat)['status'] === 'finished')).toBe(
       false,
     );

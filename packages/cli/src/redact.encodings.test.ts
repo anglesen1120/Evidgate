@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { main } from './main.js';
 import { redact, redacted, registerSecret, resetSecrets } from './redact.js';
 
 // A token is often echoed already encoded — in a header value or a URL parameter — so the
@@ -62,8 +63,38 @@ describe('registered secret encodings', () => {
     registerSecret(secret);
     const encoded = encodeURIComponent(secret);
     const lower = encoded.replace(/%../g, (escape) => escape.toLowerCase());
-    for (const spelling of [secret, encoded, lower]) {
-      expect(redact(`value ${spelling} here`)).not.toContain('ab');
+    const mixed = encoded.replace('%2F', '%2f');
+    for (const spelling of [secret, encoded, lower, mixed]) {
+      expect(redact(`value ${spelling} here`)).toBe(`value ${redacted} here`);
     }
+  });
+
+  it('withholds the whole text when searching it fails', () => {
+    registerSecret('qa/a:b');
+    const failing = vi.spyOn(RegExp.prototype, Symbol.replace).mockImplementation(() => {
+      throw new SyntaxError('Invalid regular expression: /qa%2Fa%3Ab/');
+    });
+    try {
+      expect(redact('value qa%2Fa%3Ab here')).toBe(redacted);
+    } finally {
+      failing.mockRestore();
+    }
+  });
+
+  it('keeps a long secret out of a command that echoes it', async () => {
+    const secret = 'ab/+='.repeat(10_000);
+    const echoed = encodeURIComponent(secret).replace('%2F', '%2f');
+    const written: string[] = [];
+    const io = {
+      stdout: (text: string) => written.push(text),
+      stderr: (text: string) => written.push(text),
+    };
+
+    const code = await main([echoed], { EVIDGATE_API_TOKEN: secret }, io);
+
+    expect(code).not.toBe(0);
+    const output = written.join('');
+    expect(output).toContain(redacted);
+    expect(output).not.toContain('ab%2');
   });
 });
