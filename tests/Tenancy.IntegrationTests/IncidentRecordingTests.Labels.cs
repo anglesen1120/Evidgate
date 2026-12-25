@@ -95,7 +95,7 @@ public sealed partial class IncidentRecordingTests
             refs[i].GetProperty("id").GetString().ShouldBe(expected[i].Item2);
         }
 
-        await AssertEvidenceRefusalsAsync(seeded.World, seeded.Incident);
+        await AssertInsertRefusalsAsync(seeded.World, seeded.Incident);
     }
 
     [Fact]
@@ -361,39 +361,6 @@ public sealed partial class IncidentRecordingTests
 
         await scope.ExecuteAsync("rollback to savepoint before_refusal");
         await scope.ExecuteAsync("release savepoint before_refusal");
-    }
-
-    private async Task AssertEvidenceRefusalsAsync(World world, Guid incident)
-    {
-        (string Evidence, string Source, string? Reason, bool ByHuman, string Constraint)[] cases =
-        [
-            ("""[{"type":"error_text","id":"019f0000-0000-7000-8000-000000000001"}]""", "model", null, false,
-                "incident_label_evidence_check"),
-            ("""[{"type":"attempt","id":"019f0000-0000-7000-8000-000000000001","text":"secret"}]""", "model", null, false,
-                "incident_label_evidence_check"),
-            ("""[{"type":"artifact","id":"checkout-submit-button"}]""", "model", null, false, "incident_label_evidence_check"),
-            ("""[{"type":"rule","id":"checkout-submit"}]""", "model", null, false, "incident_label_evidence_check"),
-            ("""[[{"type":"attempt","id":"019f0000-0000-7000-8000-000000000001"}]]""", "model", null, false,
-                "incident_label_evidence_check"),
-            ("""[{"type":"attempt","id":"an error text"}]""", "model", null, false, "incident_label_evidence_check"),
-            ("[]", "human", new string('x', 501), true, "incident_label_reason_check"),
-        ];
-        foreach (var (evidence, source, reason, byHuman, constraint) in cases)
-        {
-            await using var scope = await TenantScope.BeginAsync(fixture.AppConnectionString(world.Database), world.Org);
-            var error = await scope.CaptureErrorAsync(
-                """
-                insert into public.incident_label
-                  (id, org_id, incident_id, label, label_source, rule_id, rule_version, evidence_refs, reason, created_by)
-                values (@id, @org_id, @incident_id, 'unknown', @source, null, null, @evidence::jsonb, @reason::text,
-                        @created_by::uuid)
-                """,
-                ("id", Guid.CreateVersion7()), ("org_id", world.Org), ("incident_id", incident),
-                ("source", source), ("evidence", evidence), ("reason", (object?)reason ?? DBNull.Value),
-                ("created_by", byHuman ? (object)Guid.CreateVersion7() : DBNull.Value));
-            error.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation, evidence);
-            error.ConstraintName.ShouldBe(constraint, evidence);
-        }
     }
 
     private async Task<TwoCaptured> SeedTwoCapturedIncidentsAsync()

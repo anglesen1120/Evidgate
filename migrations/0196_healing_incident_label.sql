@@ -1,4 +1,4 @@
--- 0195_healing_incident_label.sql
+-- 0196_healing_incident_label.sql
 -- Why: a captured incident gets one explainable first label, and every label ever given stays on record
 --   (docs/specs/triage-rules-v1.md). A label is a hypothesis, never ground truth.
 -- What: public.incident_label, append only: one current row per incident (superseded_by null), one permitted change
@@ -75,7 +75,8 @@ as $$
 begin
   if tg_op = 'INSERT' then
     if new.superseded_by is not null then
-      raise exception 'incident label must be inserted current' using errcode = '23514';
+      raise exception 'incident label must be inserted current'
+        using errcode = '23514', constraint = 'incident_label_inserted_current';
     end if;
     return new;
   end if;
