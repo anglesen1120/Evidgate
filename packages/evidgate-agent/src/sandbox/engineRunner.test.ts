@@ -34,6 +34,7 @@ import {
 import type { EngineResult } from './types.js';
 
 const proxyNames = [
+  'NODE_USE_ENV_PROXY',
   'HTTP_PROXY',
   'http_proxy',
   'HTTPS_PROXY',
