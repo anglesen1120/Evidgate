@@ -43,7 +43,7 @@ public sealed partial class ViewerContentHostTests
         using var client = factory.CreateClient();
         var artifact = Guid.CreateVersion7();
 
-        using var health = await SendAsync(client, HttpMethod.Get, host, "/health/live");
+        using var health = await SendAsync(client, HttpMethod.Get, host, "/internal/health/live");
         using var report = await SendAsync(client, HttpMethod.Get, host, Address(factory, artifact));
 
         AssertBareRefusal(health, HttpStatusCode.NotFound);
@@ -60,7 +60,7 @@ public sealed partial class ViewerContentHostTests
         await using var factory = Viewer();
         using var client = factory.CreateClient();
 
-        using var health = await SendAsync(client, HttpMethod.Get, host, "/health/live");
+        using var health = await SendAsync(client, HttpMethod.Get, host, "/internal/health/live");
         using var report = await SendAsync(client, HttpMethod.Get, host, Address(factory, Guid.CreateVersion7()));
 
         AssertBareRefusal(health, HttpStatusCode.NotFound);
@@ -78,7 +78,7 @@ public sealed partial class ViewerContentHostTests
         await using var factory = Viewer();
         using var client = factory.CreateClient();
 
-        using var health = await SendAsync(client, HttpMethod.Get, host, "/health/live");
+        using var health = await SendAsync(client, HttpMethod.Get, host, "/internal/health/live");
         using var report = await SendAsync(client, HttpMethod.Get, host, Address(factory, Guid.CreateVersion7()));
 
         health.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -173,7 +173,7 @@ public sealed partial class ViewerContentHostTests
 
             AssertBareRefusal(response, HttpStatusCode.NotFound);
             answers.Add(string.Join(';', response.Headers.Concat(response.Content.Headers)
-                .Where(header => header.Key != "X-Request-Id")
+                .Where(header => !header.Key.Equals("X-Request-ID", StringComparison.OrdinalIgnoreCase))
                 .Select(header => $"{header.Key}={string.Join(',', header.Value)}")
                 .Order(StringComparer.Ordinal)));
         }
@@ -187,7 +187,7 @@ public sealed partial class ViewerContentHostTests
         await using var factory = new EvidgateApiFactory(null);
         using var client = factory.CreateClient();
 
-        using var health = await SendAsync(client, HttpMethod.Get, ContentHost, "/health/live");
+        using var health = await SendAsync(client, HttpMethod.Get, ContentHost, "/internal/health/live");
         using var report = await SendAsync(client, HttpMethod.Get, ContentHost, $"/{Guid.CreateVersion7():D}?t=x.y");
 
         health.StatusCode.ShouldBe(HttpStatusCode.OK);
