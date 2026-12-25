@@ -24,7 +24,7 @@ Everything is written under `$S807_HOME` (default `~/s807`). Every container and
 node cost.mjs         # acceptance 7: price per runner minute from dated list prices
 ```
 
-Check scripts take `fc`, `ch` or both (default). `check-network.sh`, `check-results.sh`, `check-teardown.sh` and `measure.sh` exit non-zero on a failed assertion, `check-isolation.sh` when the VMM user reaches the sink, `check-limits.sh` when a job does not end inside its bounds; `check-isolation.sh` and `scan-image.sh` print observations to be read.
+Check scripts take `fc`, `ch` or both (default). `check-network.sh`, `check-results.sh`, `check-teardown.sh` and `measure.sh` exit non-zero on a failed assertion, `check-isolation.sh` when the VMM user reaches the sink, `check-limits.sh` when a job does not end inside its bounds. The rest of what `check-isolation.sh` prints, and `scan-image.sh`, are observations to be read.
 
 ## Layout
 
