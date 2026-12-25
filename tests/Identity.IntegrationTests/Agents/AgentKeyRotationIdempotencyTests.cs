@@ -33,34 +33,15 @@ public sealed class AgentKeyRotationIdempotencyTests(DatabaseFixture fixture) : 
         const string IdempotencyKey = "rotate-idempotent-key-1";
 
         var spans = new ConcurrentQueue<(string? Path, string Text)>();
-        using var listener = new ActivityListener
-        {
-            ShouldListenTo = _ => true,
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = activity => spans.Enqueue((activity.GetTagItem("url.path") as string, SpanText(activity))),
-        };
-        ActivitySource.AddActivityListener(listener);
+        using var listener = CaptureSpans(spans);
 
         var created = await AgentTestHarness.CreateIdentityAsync(client, org, pool, "idem agent", cancellationToken: Token);
         var first = await RotateRawAsync(client, created.Id, 30, IdempotencyKey, bearer: null, Token);
         first.Status.ShouldBe(HttpStatusCode.OK, first.Body);
         first.NoStore.ShouldBeTrue("the first answer carries a private key and is never cached");
 
-        Guid newId = Guid.Empty;
-        string slice;
-        string pem;
-        using (var document = JsonDocument.Parse(first.Body))
-        {
-            newId = document.RootElement.GetProperty("id").GetGuid();
-            newId.ShouldNotBe(created.Id);
-            document.RootElement.GetProperty("rotated_from_id").GetGuid().ShouldBe(created.Id);
-            document.RootElement.GetProperty("rotation_ends_at").GetDateTimeOffset()
-                .ShouldBe(AgentTestHarness.FixedNow.AddMinutes(30));
-            pem = document.RootElement.GetProperty("bundle").GetProperty("private_key").GetString()!;
-            slice = AgentTestHarness.KeySlice(pem);
-        }
-
+        var (newId, pem) = ReadFirstAnswer(first.Body, created.Id);
+        var slice = AgentTestHarness.KeySlice(pem);
         first.Body.ShouldContain(slice, Case.Sensitive, "the first answer is the one place the new private key appears");
 
         var replay = await RotateRawAsync(client, created.Id, 30, IdempotencyKey, bearer: null, Token);
@@ -80,10 +61,47 @@ public sealed class AgentKeyRotationIdempotencyTests(DatabaseFixture fixture) : 
         conflict.Status.ShouldBe(HttpStatusCode.Conflict);
         CodeOf(conflict.Body).ShouldBe(ApiErrorCode.IdempotencyConflict);
 
+        await AssertStoreAndAuditHoldNoKeyAsync(org, IdempotencyKey, newId, slice);
+        await AssertListAndLogsHoldNoKeyAsync(client, org, logs, slice);
+        await AssertTracesHoldNoKeyAsync(spans, slice);
+
+        using var key = ECDsa.Create();
+        key.ImportFromPem(pem);
+        var minted = await AgentTestHarness.TokenAsync(
+            client, AgentTestHarness.SignAssertion(key, newId, clock.GetUtcNow()), Token);
+        minted.PoolId.ShouldBe(pool);
+    }
+
+    private static ActivityListener CaptureSpans(ConcurrentQueue<(string? Path, string Text)> spans)
+    {
+        var listener = new ActivityListener
+        {
+            ShouldListenTo = _ => true,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity => spans.Enqueue((activity.GetTagItem("url.path") as string, SpanText(activity))),
+        };
+        ActivitySource.AddActivityListener(listener);
+        return listener;
+    }
+
+    private static (Guid NewId, string Pem) ReadFirstAnswer(string body, Guid sourceId)
+    {
+        using var document = JsonDocument.Parse(body);
+        var newId = document.RootElement.GetProperty("id").GetGuid();
+        newId.ShouldNotBe(sourceId);
+        document.RootElement.GetProperty("rotated_from_id").GetGuid().ShouldBe(sourceId);
+        document.RootElement.GetProperty("rotation_ends_at").GetDateTimeOffset()
+            .ShouldBe(AgentTestHarness.FixedNow.AddMinutes(30));
+        return (newId, document.RootElement.GetProperty("bundle").GetProperty("private_key").GetString()!);
+    }
+
+    private async Task AssertStoreAndAuditHoldNoKeyAsync(Guid org, string idempotencyKey, Guid newId, string slice)
+    {
         var stored = await AgentTestHarness.ScalarAsync<string>(
             Fixture,
             "select response_body::text from public.idempotency_record where org_id = @org and key = @key",
-            Token, ("org", org), ("key", IdempotencyKey));
+            Token, ("org", org), ("key", idempotencyKey));
         stored.ShouldNotBeNullOrWhiteSpace("the key completed a store record");
         stored.ShouldNotContain(slice, Case.Sensitive);
         stored.ShouldNotContain("PRIVATE KEY", Case.Sensitive);
@@ -110,7 +128,11 @@ public sealed class AgentKeyRotationIdempotencyTests(DatabaseFixture fixture) : 
             """,
             Token, ("org", org), ("slice", slice));
         auditLeak.ShouldBe(0);
+    }
 
+    private static async Task AssertListAndLogsHoldNoKeyAsync(
+        HttpClient client, Guid org, CapturingLoggerProvider logs, string slice)
+    {
         using var list = await AgentTestHarness.SendAsync(
             client, HttpMethod.Get, $"/v1/orgs/{org:D}/service-identities?limit=50", cancellationToken: Token);
         var listBody = await list.Content.ReadAsStringAsync(Token);
@@ -121,7 +143,11 @@ public sealed class AgentKeyRotationIdempotencyTests(DatabaseFixture fixture) : 
             .Any(text => text.Contains(slice, StringComparison.Ordinal)
                 || text.Contains("BEGIN " + "PRIVATE KEY", StringComparison.Ordinal))
             .ShouldBeFalse("no log line may carry the private key");
+    }
 
+    private static async Task AssertTracesHoldNoKeyAsync(
+        ConcurrentQueue<(string? Path, string Text)> spans, string slice)
+    {
         // A server span stops after its response is flushed, so wait for the rotate spans before reading them.
         for (var deadline = DateTime.UtcNow.AddSeconds(10);
              spans.Count(span => span.Path?.EndsWith("/rotate", StringComparison.Ordinal) == true) < 3
@@ -135,12 +161,6 @@ public sealed class AgentKeyRotationIdempotencyTests(DatabaseFixture fixture) : 
             span => span.Text.Contains(slice, StringComparison.Ordinal)
                 || span.Text.Contains("PRIVATE KEY", StringComparison.Ordinal),
             "no trace may carry the private key");
-
-        using var key = ECDsa.Create();
-        key.ImportFromPem(pem);
-        var minted = await AgentTestHarness.TokenAsync(
-            client, AgentTestHarness.SignAssertion(key, newId, clock.GetUtcNow()), Token);
-        minted.PoolId.ShouldBe(pool);
     }
 
     private static string SpanText(Activity activity) => string.Join(

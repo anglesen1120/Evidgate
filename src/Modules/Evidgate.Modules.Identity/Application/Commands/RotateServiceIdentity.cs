@@ -85,8 +85,7 @@ internal sealed class RotateServiceIdentityCommandHandler(
 
     /// <inheritdoc />
     public async ValueTask<Result<RotatedServiceIdentityResult>> Handle(
-        RotateServiceIdentityCommand command,
-        CancellationToken cancellationToken)
+        RotateServiceIdentityCommand command, CancellationToken cancellationToken)
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Identity, nameof(RotateServiceIdentityCommand));
 
@@ -131,8 +130,7 @@ internal sealed class RotateServiceIdentityCommandHandler(
         }
 
         audit.Describe(new AuditObject(
-            "service_identity",
-            source.Id.ToString("D"),
+            "service_identity", source.Id.ToString("D"),
             Metadata: new Dictionary<string, string> { ["rotated_to_id"] = successorId.ToString("D") }));
 
         return Result.Success(new RotatedServiceIdentityResult

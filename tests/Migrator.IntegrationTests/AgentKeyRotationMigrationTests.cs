@@ -30,12 +30,22 @@ public sealed class AgentKeyRotationMigrationTests
             .ExitCode.ShouldBe(MigratorExitCodes.Success);
 
         var orgId = Guid.CreateVersion7();
-        var membershipId = Guid.CreateVersion7();
-        var poolId = Guid.CreateVersion7();
         var activeId = Guid.CreateVersion7();
         var revokedId = Guid.CreateVersion7();
         var expiredId = Guid.CreateVersion7();
-        await ExecuteAsync(
+        await SeedIdentitiesAsync(database, orgId, activeId, revokedId, expiredId, token);
+
+        migrations.CopyReal(KeyFile);
+        var applied = MigratorHarness.Run(migrations.Path, _fixture.OwnerConnectionString(database));
+        applied.ExitCode.ShouldBe(MigratorExitCodes.Success, applied.Transcript);
+
+        await AssertRowsKeptAsync(database, orgId, activeId, revokedId, expiredId, token);
+        await AssertConstraintsAsync(database, token);
+    }
+
+    private Task SeedIdentitiesAsync(
+        string database, Guid orgId, Guid activeId, Guid revokedId, Guid expiredId, CancellationToken token) =>
+        ExecuteAsync(
             database,
             """
             insert into public.organization (id, slug, name) values (@org, 'rotate-migration', 'Rotate migration');
@@ -55,8 +65,8 @@ public sealed class AgentKeyRotationMigrationTests
             """,
             [
                 ("org", orgId),
-                ("membership", membershipId),
-                ("pool", poolId),
+                ("membership", Guid.CreateVersion7()),
+                ("pool", Guid.CreateVersion7()),
                 ("active", activeId),
                 ("revoked", revokedId),
                 ("expired", expiredId),
@@ -64,10 +74,9 @@ public sealed class AgentKeyRotationMigrationTests
             ],
             token);
 
-        migrations.CopyReal(KeyFile);
-        var applied = MigratorHarness.Run(migrations.Path, _fixture.OwnerConnectionString(database));
-        applied.ExitCode.ShouldBe(MigratorExitCodes.Success, applied.Transcript);
-
+    private async Task AssertRowsKeptAsync(
+        string database, Guid orgId, Guid activeId, Guid revokedId, Guid expiredId, CancellationToken token)
+    {
         (await ScalarAsync(
             database,
             "select count(*) from public.service_identity where org_id = @org and rotated_to_id is null and rotation_ends_at is null",
@@ -88,7 +97,10 @@ public sealed class AgentKeyRotationMigrationTests
             "select count(*) from public.service_identity where id = @id and expires_at = '2026-12-30 12:00+00' and revoked_at is null",
             [("id", activeId)],
             token)).ShouldBe(1, "an active identity stays active");
+    }
 
+    private async Task AssertConstraintsAsync(string database, CancellationToken token)
+    {
         (await ScalarAsync(
             database,
             "select count(*) from pg_constraint where conname = 'service_identity_rotation_check'",
