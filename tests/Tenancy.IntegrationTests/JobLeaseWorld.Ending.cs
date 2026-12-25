@@ -72,8 +72,8 @@ internal sealed partial class JobLeaseWorld
              """);
 
     /// <summary>
-    /// Pins a policy that requires the run's planned cases: the seeded suite has other members, so a policy that names
-    /// none would hold every verdict open as not covering the suite.
+    /// Pins a policy that requires the run's planned cases and counts them on the seeded manifest: the seeded run plans
+    /// zero executions and the suite has other members, so without both no verdict could reach a pass.
     /// </summary>
     internal async Task PinPlannedCasesPolicyAsync(Guid runId)
     {
@@ -98,9 +98,18 @@ internal sealed partial class JobLeaseWorld
             ("created_by", Guid.CreateVersion7()))).ShouldBe(1);
         await scope.CommitAsync();
 
+        // A manifest is append-only, so the count is written with triggers skipped.
         await _fixture.ExecuteAsync(
             Database,
-            $"update public.run set policy_revision_id = '{revisionId:D}' where id = '{runId:D}'");
+            $"""
+             begin;
+             set local session_replication_role = replica;
+             update public.manifest
+                set planned_count = (select count(*) from public.planned_execution where run_id = '{runId:D}')
+              where id = (select manifest_id from public.run where id = '{runId:D}');
+             update public.run set policy_revision_id = '{revisionId:D}' where id = '{runId:D}';
+             commit;
+             """);
     }
 
     /// <summary>Evaluates the latest frozen revision and answers the stored live decision, or empty when none was written.</summary>

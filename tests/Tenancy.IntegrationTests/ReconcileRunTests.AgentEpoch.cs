@@ -130,7 +130,6 @@ public sealed partial class ReconcileRunTests
         var second = await TakeOverAsync(seed);
         second.AttemptOffset.ShouldBe(1, "A's attempt 1 is the highest stored for the shard");
         var nextAttempt = 1 + second.AttemptOffset;
-        nextAttempt.ShouldBe(2);
         (await world.PostAgentEventsAsync(
             seed.HolderB,
             seed.Run,
@@ -151,10 +150,13 @@ public sealed partial class ReconcileRunTests
         finalized.Status.ShouldBe(HttpStatusCode.Accepted, finalized.ErrorMessage);
         await world.CollectAsync(seed.Run);
 
-        var summary = await ReconciledSummaryAsync(world, seed.Run);
-        summary.ShouldBe("complete|{}");
+        (await ReconciledSummaryAsync(world, seed.Run)).ShouldBe("complete|{}");
         (await world.RunStateAsync(seed.Run)).ShouldBe("complete");
-        (await world.EvaluateLatestRevisionAsync(seed.Run)).ShouldBe("PASS");
+        (await world.EvaluateLatestRevisionAsync(seed.Run)).ShouldBe(
+            "INCONCLUSIVE", "A's failed attempt before B's pass counts against the flaky budget of zero");
+        (await world.ScalarAsync<string>(
+            $"select array_to_string(reasons, ',') from public.evaluation where run_id = '{seed.Run:D}'"))
+            .ShouldBe("flaky_budget_exceeded");
 
         var attempts = await world.ScalarAsync<string>(
             "select coalesce(string_agg(execution_key || ':' || attempt_no || ':' || raw_status, ',' "
