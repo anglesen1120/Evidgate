@@ -224,7 +224,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     icon: 'code',
     scope: 'project',
     segment: 'scripts',
-    permission: 'run:read',
+    permission: 'authoring:read',
     area: 'scripts',
     label: $localize`:@@shell.screen.scripts:Generated scripts`,
   },

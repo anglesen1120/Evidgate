@@ -142,6 +142,15 @@
         "sensitive": false,
         "reserved": false,
         "tenant_assignable": true
+      },
+      {
+        "code": "script:generate",
+        "resource": "script",
+        "action": "generate",
+        "description": "Generate a test script from a manual test case and open it against the customer repository as a pull request (13.5.1).",
+        "sensitive": false,
+        "reserved": false,
+        "tenant_assignable": true
       }
     ],
     "next_cursor": null
