@@ -49,16 +49,70 @@ internal static class JobLeaseSql
 
     internal const string ExpireNamedLease = ExpiredRows + FreeExpiredRows;
 
+    // The pool row is the claim's turnstile: it waits (never skips) so a claim at a busy pool cannot report an empty
+    // queue, and it is taken before any job row. A key-share holder (a job insert) is not blocked by it.
+    internal const string LockPool = """
+        select p.state as "State", p.capability::text as "Capability",
+               p.execution_profile is not null as "HasProfile", p.concurrency_cap as "Cap"
+          from public.agent_pool p
+         where p.org_id = @org_id and p.id = @pool_id
+           for no key update of p
+        """;
+
+    // A statement of its own: inside the locking one it would read the snapshot taken before the lock was granted.
+    internal const string PoolProjects = """
+        select project_id
+          from public.agent_pool_project
+         where org_id = @org_id and pool_id = @pool_id
+         order by project_id
+         limit @max
+        """;
+
+    // Counted by state, not by lease end: now() is the transaction start, so a heartbeat that extends a lease while
+    // this claim runs would otherwise hide a live holder. Never reads more than the cap.
+    internal const string HeldCount = """
+        select count(*)::int
+          from (select 1
+                  from public.job
+                 where org_id = @org_id and pool_id = @pool_id and state in ('leased', 'running')
+                 limit @cap) held
+        """;
+
+    // What an agent needs to send and finalize its shard from the claim answer alone. The event read is a prefix
+    // scan of event_run_producer_sequence_key; the attempt read follows the planned-execution and attempt keys.
+    internal const string ClaimFacts = """
+        select j.shard_id as "ProducerId", s.shard_index as "Shard", m.manifest_hash as "ManifestHash",
+               coalesce((select array_agg(k.key order by k.key)
+                           from jsonb_each(r.capture_config::jsonb -> 'kinds') k
+                          where k.value ->> 'capture_enabled' = 'false'), '{}'::text[]) as "DisabledKinds",
+               greatest(
+                   coalesce((select max(e.attempt_no)
+                               from public.event e
+                              where e.org_id = j.org_id and e.run_id = j.run_id and e.producer_id = j.shard_id
+                                and not e.stale), 0),
+                   coalesce((select max(a.attempt_no)
+                               from public.planned_execution pe
+                               join public.case_attempt a
+                                 on a.org_id = pe.org_id and a.run_id = pe.run_id and a.execution_key = pe.execution_key
+                              where pe.org_id = j.org_id and pe.run_id = j.run_id and pe.shard_id = j.shard_id), 0)
+               ) as "AttemptOffset"
+          from public.job j
+          join public.run r on r.org_id = j.org_id and r.id = j.run_id
+          join public.manifest m on m.org_id = r.org_id and m.id = r.manifest_id
+          left join public.producer_slot s
+            on s.org_id = j.org_id and s.run_id = j.run_id and s.producer_id = j.shard_id
+         where j.org_id = @org_id and j.id = @job_id
+        """;
+
     // The share lock on the run makes a cancel either wait for this claim or hide the run's jobs from it.
     internal const string NextQueued = """
-        select j.id as "JobId", j.run_id as "RunId", r.project_id as "ProjectId", j.job_spec_hash as "JobSpecHash"
+        select j.id as "JobId", j.run_id as "RunId", r.project_id as "ProjectId", j.job_spec_hash as "JobSpecHash",
+               j.capability_requirement::text as "CapabilityRequirement"
           from public.job j
           join public.run r on r.org_id = j.org_id and r.id = j.run_id
          where j.org_id = @org_id and j.pool_id = @pool_id and j.state = 'queued'
            and (j.queue_timeout_at is null or j.queue_timeout_at > now())
            and r.state not in ('complete', 'incomplete', 'canceled')
-           and exists (select 1 from public.agent_pool p
-                        where p.org_id = j.org_id and p.id = j.pool_id and p.state = 'active')
          order by j.created_at, j.id
          limit 1
            for update of j skip locked

@@ -19,8 +19,8 @@ namespace Evidgate.Modules.Orchestrator.Endpoints;
 /// </summary>
 public static partial class OrchestratorEndpoints
 {
-    /// <summary>A 16 KiB capability and a few short members, with room for the reader to name an oversized one.</summary>
-    internal const int MaxAgentPoolBytes = 32 * 1024;
+    /// <summary>A 16 KiB capability and a profile of at most as much again, with room to name an oversized one.</summary>
+    internal const int MaxAgentPoolBytes = 64 * 1024;
 
     private static void MapAgentPools(RouteGroupBuilder group)
     {

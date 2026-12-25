@@ -36,7 +36,8 @@ internal sealed record GetRunQuery(Guid RunId) : IQuery<Result<RunStateDto>>;
 internal sealed class GetRunQueryHandler(
     ITenantDb db,
     IRequestPrincipalAccessor principals,
-    IRequestTenantContextAccessor tenant)
+    IRequestTenantContextAccessor tenant,
+    IPermissionEvaluator permissions)
     : IQueryHandler<GetRunQuery, Result<RunStateDto>>
 {
     /// <summary>
@@ -75,6 +76,7 @@ internal sealed class GetRunQueryHandler(
                r.ref_kind, r.ref_name, r.pr_number, r.head_sha, r.base_sha, r.trigger_event, r.is_fork, r.unverified_ref,
                r.capture_config is not null as capture_config_stored,
                r.parent_run_id, r.rerun_scope,
+               agent.pool_key as agent_pool_key,
                m.manifest_hash,
                r.suite_revision_id, r.policy_revision_id,
                er.id as environment_revision_id, er.environment_id, e.environment_key, er.revision_no, er.revision_hash,
@@ -102,6 +104,14 @@ internal sealed class GetRunQueryHandler(
                 from public.producer_slot p
                where p.org_id = r.org_id and p.run_id = r.id
           ) slots on true
+          left join lateral (
+              select ap.pool_key
+                from public.job j
+                join public.agent_pool ap on ap.org_id = j.org_id and ap.id = j.pool_id
+               where j.org_id = r.org_id and j.run_id = r.id
+               order by j.created_at, j.id
+               limit 1
+          ) agent on true
          where r.id = @run_id
         """;
 
@@ -165,6 +175,12 @@ internal sealed class GetRunQueryHandler(
         var releases = BoundReleasesFromRow(row.BoundReleases);
         var producers = ProducersFromRow(row.ProducerSlots);
         var stateHistory = RunStateHistoryReader.FromRow(row.StateHistoryKnown, row.StateHistory);
+        RunAgentPool? agentPool = null;
+        if (row.AgentPoolKey is not null)
+        {
+            var canReadPool = await CanReadAgentPoolAsync(cancellationToken).ConfigureAwait(false);
+            agentPool = new RunAgentPool(canReadPool ? row.AgentPoolKey : null);
+        }
 
         var counts = await ReadCountsAsync(row.RunId, cancellationToken).ConfigureAwait(false);
         var executionsPage = await ListRunAttemptsQueryHandler
@@ -206,7 +222,18 @@ internal sealed class GetRunQueryHandler(
             row.CaptureUncontrolled ? "capture_uncontrolled" : row.CaptureControlled ? "controlled" : "unknown",
             row.CaptureConfigStored,
             row.ParentRunId,
-            row.RerunScope));
+            row.RerunScope,
+            agentPool));
+    }
+
+    private async ValueTask<bool> CanReadAgentPoolAsync(CancellationToken cancellationToken)
+    {
+        var context = tenant.Require();
+        return principals.Current is { } principal
+            && (await permissions
+                .EvaluateAsync(Permissions.AgentPool.Read, principal, context, cancellationToken)
+                .ConfigureAwait(false))
+                .IsGranted;
     }
 
     /// <summary>The bindings column of <see cref="RunStateById"/>: one item per stored binding, already ordered and bounded.</summary>
@@ -318,6 +345,9 @@ internal sealed class GetRunQueryHandler(
         public Guid? ParentRunId { get; set; }
 
         public string? RerunScope { get; set; }
+
+        /// <summary>The agent pool key of the run's job, or null when the run has no job.</summary>
+        public string? AgentPoolKey { get; set; }
 
         /// <summary>The slot facts column of <see cref="ProducerSlotFactsSql.SlotFactsColumn"/>.</summary>
         public string ProducerSlots { get; set; } = "[]";

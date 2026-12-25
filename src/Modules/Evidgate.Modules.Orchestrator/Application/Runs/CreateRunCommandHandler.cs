@@ -16,6 +16,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Ingestion.Contracts;
+using Evidgate.Modules.Orchestrator.Application.Jobs;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
@@ -70,27 +71,10 @@ internal sealed partial class CreateRunCommandHandler(
     IOptions<RunsOptions> options,
     IOptions<IngestionLimits> ingestionLimits,
     IAuditTrail audit,
-    IRunScriptPins runPins)
+    IRunScriptPins runPins,
+    AgentRunJobs agentJobs)
     : ICommandHandler<CreateRunCommand, Result<RunCreateOutcome>>
 {
-    /// <summary>The largest serialised <c>components</c> object accepted (stricter than the column's 64 KiB CHECK).</summary>
-    internal const int MaxComponentsBytes = 8 * 1024;
-
-    /// <summary>The longest <c>release</c> name, in code points (Postgres <c>char_length</c> semantics).</summary>
-    internal const int MaxReleaseRunes = 128;
-
-    /// <summary>The most <c>script_revisions</c> entries a run may pin.</summary>
-    internal const int MaxScriptPins = 200;
-
-    /// <summary>
-    /// The largest absolute decimal exponent a numeric literal in <c>components</c> may carry. PostgreSQL stores
-    /// <c>jsonb</c> numbers as <c>numeric</c>, whose exponent is bounded (about 131072 digits before the radix point
-    /// and 16383 after); a literal such as <c>1e9999999</c> is a handful of bytes but the cast raises SQLSTATE 22003,
-    /// which would surface as a 500. This bound sits far inside those limits and far above anything component
-    /// metadata holds, so it refuses only values the database cannot store.
-    /// </summary>
-    internal const long MaxComponentNumberExponent = 1000;
-
     internal const string UnknownCaseRevision = "unknown_case_revision";
     internal const string UnknownSuiteRevision = "unknown_suite_revision";
     internal const string UnknownEnvironmentRevision = "unknown_environment_revision";
@@ -143,7 +127,7 @@ internal sealed partial class CreateRunCommandHandler(
 
         foreach (var member in body.EnumerateObject())
         {
-            if (member.Name is not ("manifest_id" or "release" or "release_id" or "components" or "purpose" or "replay_grant_id" or "ref" or "origin" or "script_revisions"))
+            if (member.Name is not ("manifest_id" or "release" or "release_id" or "components" or "purpose" or "replay_grant_id" or "ref" or "origin" or "script_revisions" or "agent"))
             {
                 return BodyInvalid("the request body carries an unknown field", [new ErrorDetail(RequestMemberPath.ForUnknown(member.Name), "additional_properties")]);
             }
@@ -232,6 +216,12 @@ internal sealed partial class CreateRunCommandHandler(
         if (componentsRefusal is not null)
         {
             return Result.Failure<RunCreateOutcome>(componentsRefusal);
+        }
+
+        var (agentPoolKey, agentRefusal) = ParseAgent(body);
+        if (agentRefusal is not null)
+        {
+            return Result.Failure<RunCreateOutcome>(agentRefusal);
         }
 
         // (1b2) the release the run wants to be bound to. Shape only here — the uuid and nothing else — because an
@@ -361,6 +351,28 @@ internal sealed partial class CreateRunCommandHandler(
             }
         }
 
+        // (5f) the agent pool a run names is resolved before the writes: every refusal leaves no run, job document or
+        // job row. A run without the member keeps exactly the CI path and writes no job.
+        AgentRunPlan? agentPlan = null;
+        if (agentPoolKey is not null)
+        {
+            var facts = new AgentRunRunFacts(
+                identity.IsFork,
+                identity.HeadSha,
+                components?.GetRawText() ?? "{}",
+                collectionTimeout,
+                set.ShardCount);
+            var resolved = await agentJobs
+                .ResolveByKeyAsync(orgId, command.ProjectId, agentPoolKey, facts, cancellationToken)
+                .ConfigureAwait(false);
+            if (!resolved.IsSuccess)
+            {
+                return Result.Failure<RunCreateOutcome>(resolved.Error!);
+            }
+
+            agentPlan = resolved.Value;
+        }
+
         // (6) the writes, all inside the one C2 tenant transaction.
         var runId = Guid.CreateVersion7();
 
@@ -390,7 +402,7 @@ internal sealed partial class CreateRunCommandHandler(
             lateWindowMinutes,
             identity,
             captureConfig,
-            Origin: origin);
+            Origin: agentPlan is not null ? "ci" : origin);
 
         async ValueTask<Result<IReadOnlyList<int>>> WriteExecutionsAsync(CancellationToken token)
         {
@@ -417,7 +429,7 @@ internal sealed partial class CreateRunCommandHandler(
         // The binding writes its own audit row and outbox event, in this transaction: a run create that pinned a
         // release changed the same rows an explicit bind would, so the chain must say so either way. A replayed
         // Idempotency-Key never reaches here (the idempotency stage answers the stored response).
-        async ValueTask AfterSlotsAsync(CancellationToken token)
+        async ValueTask<Result> AfterSlotsAsync(CancellationToken token)
         {
             if (scriptPins.Count > 0)
             {
@@ -438,6 +450,12 @@ internal sealed partial class CreateRunCommandHandler(
                     AuditActorResolver.From(principals.Current),
                     token).ConfigureAwait(false);
             }
+
+            return agentPlan is null
+                ? Result.Success()
+                : await agentJobs
+                    .EnqueueAsync(orgId, runId, manifest.SuiteRevisionId, environmentRevisionId, agentPlan, token)
+                    .ConfigureAwait(false);
         }
 
         var written = await writer
@@ -462,22 +480,4 @@ internal sealed partial class CreateRunCommandHandler(
     private static Result<RunCreateOutcome> ManifestInvalid(IReadOnlyList<ErrorDetail> details) =>
         Result.Failure<RunCreateOutcome>(
             OrchestratorErrors.ManifestInvalid("the manifest cannot be used to create a run", details));
-
-    /// <summary>The manifest row the handler derives from (Dapper maps the snake_case columns).</summary>
-    private sealed class ManifestRow
-    {
-        public Guid SuiteRevisionId { get; set; }
-
-        public Guid? EnvironmentRevisionId { get; set; }
-
-        public string Document { get; set; } = string.Empty;
-    }
-
-    /// <summary>Whether the manifest's suite and environment revisions resolve in the project.</summary>
-    private sealed class RevisionRow
-    {
-        public bool SuiteKnown { get; set; }
-
-        public bool EnvironmentKnown { get; set; }
-    }
 }

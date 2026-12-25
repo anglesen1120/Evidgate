@@ -185,6 +185,7 @@ internal sealed partial class JobLeaseWorld
             $"""
              insert into public.producer_slot (id, org_id, run_id, shard_index, producer_id, bound_token_jti)
              values ('{Guid.CreateVersion7()}', '{Org}', '{runId:D}', {shardIndex}, '{producerId}', null)
+             on conflict do nothing
              """);
 
     /// <summary>Claims as <paramref name="agent"/> and expects the job handed out to be <paramref name="jobId"/>.</summary>

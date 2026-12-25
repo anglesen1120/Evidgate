@@ -48,12 +48,19 @@ internal static class JobSpecCodec
     /// <summary>The canonical bytes as text, the parameter the <c>jsonb</c> column receives.</summary>
     internal static string Text(byte[] canonicalUtf8) => Encoding.UTF8.GetString(canonicalUtf8);
 
+    /// <summary>Writes a part of a job document (a pool's profile, a job's requirement) in the document's wire names.</summary>
+    internal static string Write<T>(T value) => JsonSerializer.Serialize(value, Strict);
+
     /// <summary>The document of strict canonical bytes, or null when any member is missing, unknown, null or of the wrong shape.</summary>
-    internal static JobSpec? Deserialize(ReadOnlySpan<byte> canonicalUtf8)
+    internal static JobSpec? Deserialize(ReadOnlySpan<byte> canonicalUtf8) => Read<JobSpec>(canonicalUtf8);
+
+    /// <summary>Reads what <see cref="Write"/> wrote, or null when it is not exactly that shape.</summary>
+    internal static T? Read<T>(ReadOnlySpan<byte> utf8)
+        where T : class
     {
         try
         {
-            return JsonSerializer.Deserialize<JobSpec>(canonicalUtf8, Strict);
+            return JsonSerializer.Deserialize<T>(utf8, Strict);
         }
         catch (JsonException)
         {
