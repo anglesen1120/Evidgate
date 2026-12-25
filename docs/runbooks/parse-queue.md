@@ -2,8 +2,56 @@
 
 The parse queue is the `parse` task queue the Worker polls for the three out-of-process parse tasks:
 `artifact_parse`, `raw_report_parse` and `ingest.reprocess_report`. These tasks are registered only when
-`EVIDGATE__PARSE__OUTOFPROCESS` is true (the default stays **false**), and claim rows are written to `task` like any
-other task. With the flag off nothing uses this queue and the in-process parser runs as before.
+`EVIDGATE__PARSE__OUTOFPROCESS` is true, which is the **default** in every environment, and claim rows are written to
+`task` like any other task. With the flag off nothing uses this queue and an uploaded report is stored and not read.
+
+## Start check
+
+With the flag on, a Worker runs a `<testsuite/>` document through the parse child before it claims a task or reports
+ready. A failed run is tried again, three attempts in all, each bounded by `EVIDGATE__PARSE__WALLCLOCKSECONDS`; a
+missing child assembly is not retried. If the check fails the Worker exits with **code 4** and one line on stderr:
+
+```
+Parse child check failed: <reason> (child path: <absolute path>)
+```
+
+`<reason>` is `the child assembly is missing`, `the probe report did not parse: <failure>, child exit <code|none>` or
+`the probe run threw <type>`. Each failed attempt also logs a warning with the child's stderr excerpt. Only this check
+ends the process; a child that dies later fails one task, which the queue retries. The Worker never reads a report in
+its own process.
+
+What to do:
+
+1. Check that the file named in the line exists and is readable by the Worker's user. The worker image carries it at
+   `/app/parser/`, and a local build at `parser/` beside the Worker's binary. `EVIDGATE__PARSE__CHILDPATH` overrides
+   the location; unset it unless the layout is not the default one.
+2. If the file is there, read the attempt warnings. `SpawnFailed` means `dotnet` could not be started.
+   `ExitedAbnormally` with a child exit code means the child ran and refused or crashed. `WallClockExceeded` means the
+   host is too slow or out of memory for one start within the wall clock; give the Worker more CPU or memory. The
+   child needs room for its own heap (`EVIDGATE__PARSE__MEMORYLIMITBYTES`) inside the container limit.
+3. To run without reading reports while you fix it, switch reading off (below).
+
+## Switching reading off
+
+Set `EVIDGATE__PARSE__OUTOFPROCESS=false` on **both** the Api and the Worker and restart them. The Api stops writing
+parse rows for new uploads, and the Worker runs no parse child and logs at start:
+
+```
+Uploaded reports are stored and will not be read: EVIDGATE__PARSE__OUTOFPROCESS is false, so this Worker runs no parse child.
+```
+
+Uploads are still accepted and stored. Rows already in the `parse` queue wait until reading is on again. Remove the
+setting to turn it back on.
+
+## A run waiting on a report
+
+A reconcile of a run puts itself back (5 s, `awaits_report` in the reconcile line) while one of its reports is still
+being checked or parsed. It stops waiting when the parse ends or the collection deadline passes; past the deadline the
+report is recorded as `artifact_missing` and a later parse writes a new revision. `GET /v1/runs/{r}/reports` lists under
+`unread[]` each report that was not read and why: `pending`, `rejected`, `malformed`, `gave_up` (dead-lettered: see
+`dead-letter.md`; a replay reads it) or `skipped` (the parse ended without results, for example the run was already
+closed to evidence). On Linux and macOS only: on a Windows developer host the child refuses the CPU limit, so set the
+switch to `false` there.
 
 ## Cap and slots
 
