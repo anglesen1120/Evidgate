@@ -150,6 +150,7 @@ public static partial class OrchestratorEndpoints
 
         ReleaseEndpoints.Map(group);
         MapAgentPools(group);
+        MapJobs(group);
 
         return group;
     }

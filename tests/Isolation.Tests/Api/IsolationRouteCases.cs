@@ -1337,6 +1337,7 @@ public static partial class IsolationRouteCases
 
         // The CI catalog push route.
         .. CaseRegistrationCases(),
+        .. JobCases(),
 
         // The manual run create, list, detail, result and release-bind routes.
         .. ManualRunCases(),

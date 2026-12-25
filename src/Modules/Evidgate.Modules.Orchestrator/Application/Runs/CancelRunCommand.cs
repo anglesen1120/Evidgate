@@ -15,6 +15,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Orchestrator.Application.Jobs;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Domain;
@@ -162,6 +163,8 @@ internal sealed partial class CancelRunCommandHandler(
             return Accepted(activity, "no_op");
         }
 
+        await CancelJobsAsync(projectId, command.RunId, cancellationToken).ConfigureAwait(false);
+
         var inserted = await RecordRequestAsync(command.RunId, requestedBy, (string?)parsed.SuccessValue, cancellationToken)
             .ConfigureAwait(false);
         if (inserted == 0)
@@ -176,6 +179,15 @@ internal sealed partial class CancelRunCommandHandler(
 
         return Result.Success(StatusCodes.Status202Accepted);
     }
+
+    // Runs before the run's own entry is described: each canceled job writes one of its own.
+    private Task CancelJobsAsync(Guid projectId, Guid runId, CancellationToken cancellationToken) =>
+        JobCancellation.CancelOpenAsync(
+            db,
+            audit,
+            AuditActorResolver.From(principals.Current),
+            (scopes.Require().OrgId, projectId, runId),
+            cancellationToken);
 
     /// <summary>
     /// The project half of the scope rule, read unlocked before the guarded transition: a project-scoped credential must

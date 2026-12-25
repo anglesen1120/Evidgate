@@ -3,6 +3,7 @@ using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.Modules.Orchestrator.Application.Attempts;
 using Evidgate.Modules.Orchestrator.Application.Environments;
 using Evidgate.Modules.Orchestrator.Application.Evaluation;
+using Evidgate.Modules.Orchestrator.Application.Jobs;
 using Evidgate.Modules.Orchestrator.Application.JobSpecs;
 using Evidgate.Modules.Orchestrator.Application.Queries;
 using Evidgate.Modules.Orchestrator.Application.Runs;
@@ -77,6 +78,12 @@ internal static class OrchestratorModule
         services
             .AddOptions<RunCancelOptions>()
             .BindConfiguration(RunCancelOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services
+            .AddOptions<JobLeaseOptions>()
+            .BindConfiguration(JobLeaseOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
 

@@ -95,8 +95,7 @@ public sealed class CatalogueTests
     /// the code is neither handler-referenced nor unreferenced. The catalogue's own
     /// description names the owning story of each — <c>draft:dry_run</c> and
     /// <c>draft:merge_request</c> (V2, 03.6.1), <c>healing:approve</c> and
-    /// <c>healing:revoke</c> (V2, 00 §8.7, 08), <c>job:claim</c> and
-    /// <c>job:execute</c> (V2, 00 §9.3, 05.7).
+    /// <c>healing:revoke</c> (V2, 00 §8.7, 08).
     /// </summary>
     /// <remarks>
     /// The set is pinned rather than derived: a new spec-only reserved code must be
@@ -109,8 +108,6 @@ public sealed class CatalogueTests
         "draft:merge_request",
         "healing:approve",
         "healing:revoke",
-        "job:claim",
-        "job:execute",
     ];
 
     // ------------------------------------------------------------------ real solution
