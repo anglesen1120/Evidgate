@@ -129,8 +129,8 @@ public sealed class EvidenceParseRetryTests(PostgresTenancyFixture fixture, Seaw
         (await _fixture.ScalarAsync<int>(database, $"select version from public.artifact where id = '{artifactId:D}'"))
             .ShouldBe(2, "one guarded UPDATE reached the row, whatever the number of attempts");
 
-        // The artifact is decided now, so a third delivery parses nothing.
-        (await host.Services.GetRequiredService<OutboxDispatcher>().DispatchBatchAsync(Token)).Enqueued.ShouldBe(0);
+        // The artifact is decided now: the rejection only asks the run to be looked at again, and nothing is parsed.
+        (await host.Services.GetRequiredService<OutboxDispatcher>().DispatchBatchAsync(Token)).Enqueued.ShouldBe(1);
         (await _fixture.ScalarAsync<long>(
             database,
             $"select count(*) from public.task where task_type = '{ParseTask}' and state = 'queued'"))

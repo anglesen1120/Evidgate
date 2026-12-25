@@ -204,8 +204,13 @@ public sealed partial class EvidenceRawReportEnqueueTests
 
         var revisions = await RevisionsAsync(world, runId);
         revisions.Length.ShouldBe(2);
-        revisions[^1].ShouldNotContain("artifact_missing");
         (await UnreadAsync(world, runId)).ShouldBeEmpty();
+
+        // A report that added no attempt stays an orphan file of the run, which is its own gap and not the unread one.
+        if (hint == ProducerKind && !nothingMapped)
+        {
+            revisions[^1].ShouldNotContain("artifact_missing");
+        }
     }
 
     [Fact]

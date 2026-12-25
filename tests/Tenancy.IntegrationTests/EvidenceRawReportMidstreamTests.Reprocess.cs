@@ -57,7 +57,8 @@ public sealed partial class ReprocessReportTaskTests
         retry.Message.ShouldBe("parse_child_killed");
         (await ProducerRowsAsync(world, "event", producer)).ShouldBe(0);
         (await ProducerRowsAsync(world, "producer_slot", producer)).ShouldBe(0);
-        await AssertSourceIntactAsync(world, evidenceBefore);
+        (await SnapshotAsync(world, seeded.SourceProducer))
+            .ShouldBe(evidenceBefore, "an attempt with no verdict writes nothing, not even a trigger");
         (await SourceRowAsync(world, seeded.SourceReportId)).ShouldBe(sourceRow);
     }
 
