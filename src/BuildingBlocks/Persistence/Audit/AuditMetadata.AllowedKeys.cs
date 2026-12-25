@@ -116,5 +116,7 @@ public static partial class AuditMetadata
         "epoch",
         "holder_id",
         "source",
+        // A service-identity rotation names the successor row it created; an id only, never key material.
+        "rotated_to_id",
     };
 }

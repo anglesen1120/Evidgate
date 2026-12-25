@@ -36,6 +36,15 @@ internal static class CatalogErrors
         StatusCodes.Status422UnprocessableEntity,
         Retryable: false,
         Details: [new ErrorDetail(field, "immutable")]);
+
+    /// <summary>A catalog field carries a secret-shaped value: 422 with the field pointer, the value never echoed.</summary>
+    /// <param name="details">One <c>secret_value</c> detail per refused field.</param>
+    internal static Error SecretValueRejected(IReadOnlyList<ErrorDetail> details) => new(
+        ApiErrorCode.SecretValueRejected,
+        "a catalog field carries a secret-shaped value; store only a name or pointer, never a secret",
+        StatusCodes.Status422UnprocessableEntity,
+        Retryable: false,
+        Details: details);
 }
 
 /// <summary>

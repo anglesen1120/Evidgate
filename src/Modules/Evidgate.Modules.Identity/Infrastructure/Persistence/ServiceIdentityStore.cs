@@ -17,6 +17,8 @@ internal sealed class ServiceIdentityRow
 
     public DateTimeOffset? RevokedAt { get; set; }
 
+    public DateTimeOffset? RotationEndsAt { get; set; }
+
     public bool OrgActive { get; set; }
 }
 

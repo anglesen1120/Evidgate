@@ -60,7 +60,7 @@ internal sealed class MintAgentTokenCommandHandler(
             return Result.Failure<AgentTokenResponse>(AgentErrors.Refused);
         }
 
-        switch (ServiceIdentityStatus.At(row.RevokedAt, row.ExpiresAt, now))
+        switch (ServiceIdentityStatus.AuthState(row.RevokedAt, row.RotationEndsAt, row.ExpiresAt, now))
         {
             case ServiceIdentityStatus.Revoked:
                 return Result.Failure<AgentTokenResponse>(AgentErrors.Revoked);

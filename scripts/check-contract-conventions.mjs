@@ -154,6 +154,7 @@ const EXPECTED = [
   ['/orgs/{o}/service-identities', 'post', 'service_identity:write', 'v1'],
   ['/orgs/{o}/service-identities', 'get', 'service_identity:read', 'v1'],
   ['/service-identities/{s}', 'delete', 'service_identity:write', 'v1'],
+  ['/service-identities/{s}/rotate', 'post', 'service_identity:write', 'v1'],
   ['/agents/token', 'post', 'none', 'v1'],
   // 07.6.3: outbound webhook endpoints and their delivery log — the writes carry `webhook:write`,
   // the reads `webhook:read`; the signing secret is returned once by the create and never read again.

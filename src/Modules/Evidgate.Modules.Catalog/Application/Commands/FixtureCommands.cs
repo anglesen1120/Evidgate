@@ -81,6 +81,12 @@ internal sealed class CreateFixtureCommandHandler(
             return Result.Failure<FixtureRevisionHead>(CatalogErrors.ProjectNotFound);
         }
 
+        var secrets = FixtureSecretFields.SecretDetails(command.FixtureKey, command.BodyRef, command.SeedVersion);
+        if (secrets.Count > 0)
+        {
+            return Result.Failure<FixtureRevisionHead>(FixtureErrors.SecretValueRejected(secrets));
+        }
+
         var revision = RevisionInput.From(command.SeedVersion, command.BodyRef, command.TimeoutS, command.CleanupPolicy);
         var revisionHash = FixtureHasher.Hash(command.FixtureKey, revision.SeedVersion, revision.TimeoutS, revision.CleanupPolicy, revision.BodyRef);
 
@@ -177,6 +183,13 @@ internal sealed class CreateFixtureRevisionCommandHandler(
         if (peek is null || CatalogScope.Project(peek.ProjectId, principals, tenant) is not null)
         {
             return Result.Failure<FixtureRevisionHead>(FixtureErrors.NotFound);
+        }
+
+        // The stored key is not re-checked: an append validates only the revision it stores.
+        var secrets = FixtureSecretFields.SecretDetails(null, command.Body.BodyRef, command.Body.SeedVersion);
+        if (secrets.Count > 0)
+        {
+            return Result.Failure<FixtureRevisionHead>(FixtureErrors.SecretValueRejected(secrets));
         }
 
         var revision = RevisionInput.From(command.Body.SeedVersion, command.Body.BodyRef, command.Body.TimeoutS, command.Body.CleanupPolicy);

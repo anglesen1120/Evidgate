@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Catalog.Domain;
 using Microsoft.AspNetCore.Http;
 
 namespace Evidgate.Modules.Catalog.Application;
@@ -33,4 +34,37 @@ internal static class FixtureErrors
         StatusCodes.Status422UnprocessableEntity,
         Retryable: false,
         Details: details);
+
+    /// <summary>A fixture field carries a secret-shaped value: 422 with the field pointer, the value never echoed.</summary>
+    /// <param name="details">One <c>secret_value</c> detail per refused field.</param>
+    internal static Error SecretValueRejected(IReadOnlyList<ErrorDetail> details) => CatalogErrors.SecretValueRejected(details);
+}
+
+/// <summary>Collects the secret-shaped fixture fields so create and revision refuse the same way, after scope checks.</summary>
+internal static class FixtureSecretFields
+{
+    /// <summary>The <c>secret_value</c> details of the supplied fields; empty when every field is accepted.</summary>
+    /// <param name="fixtureKey">The fixture key when creating, or null when appending to an existing fixture.</param>
+    /// <param name="bodyRef">The body pointer.</param>
+    /// <param name="seedVersion">The seed version as sent.</param>
+    public static List<ErrorDetail> SecretDetails(string? fixtureKey, string? bodyRef, string? seedVersion)
+    {
+        var details = new List<ErrorDetail>();
+        if (fixtureKey is not null && CatalogSecretRule.NameCarriesSecret(fixtureKey))
+        {
+            details.Add(new ErrorDetail("/fixture_key", "secret_value"));
+        }
+
+        if (CatalogSecretRule.NameCarriesSecret(bodyRef))
+        {
+            details.Add(new ErrorDetail("/body_ref", "secret_value"));
+        }
+
+        if (CatalogSecretRule.NameCarriesSecret(seedVersion?.Trim()))
+        {
+            details.Add(new ErrorDetail("/seed_version", "secret_value"));
+        }
+
+        return details;
+    }
 }

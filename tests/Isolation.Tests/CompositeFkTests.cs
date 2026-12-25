@@ -86,6 +86,8 @@ public sealed class CompositeFkTests : HarnessTest
     /// <c>IncidentRlsTests</c> drives those five keys by update.
     /// A label is inserted current only, so a corrupt <c>superseded_by</c> answers 23514 first; the labels' own tests
     /// drive that key by update.
+    /// Only a rotation names a successor, by update, so the app role holds no INSERT grant on <c>rotated_to_id</c>;
+    /// <c>AgentIdentityRulesTests</c> drives that key by update.
     /// </summary>
     private static readonly HashSet<(string Table, string Constraint)> InsertGuardedNotGeneratable =
         [("public.authoring_generation", "authoring_generation_ai_run_fk"),
@@ -97,7 +99,8 @@ public sealed class CompositeFkTests : HarnessTest
          ("public.incident", "incident_trace_artifact_fk"),
          ("public.incident", "incident_suite_revision_fk"),
          ("public.incident", "incident_environment_revision_fk"),
-         ("public.incident_label", "incident_label_superseded_by_fk")];
+         ("public.incident_label", "incident_label_superseded_by_fk"),
+         ("public.service_identity", "service_identity_rotated_to_fk")];
 
     /// <summary>
     /// A composite key whose corrupt row the BEFORE row trigger refuses with 23514 before the foreign key is reached:

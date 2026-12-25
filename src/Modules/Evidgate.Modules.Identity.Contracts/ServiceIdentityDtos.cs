@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace Evidgate.Modules.Identity.Contracts;
 
@@ -21,6 +22,31 @@ public sealed record ServiceIdentityCreatedResponse(
     Guid PoolId,
     DateTimeOffset ExpiresAt,
     EnrolmentBundle Bundle);
+
+/// <summary>Body of <c>POST /v1/service-identities/{s}/rotate</c>.</summary>
+/// <param name="OverlapMinutes">How long the old key keeps working: 0 to 4320, 1440 when absent.</param>
+// Unknown members are refused: a misspelt `overlap_minutes` must not quietly keep the old key for a day.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record RotateServiceIdentityRequest(int? OverlapMinutes = null);
+
+/// <summary>
+/// Response of the rotate route: the new identity, plus the enrolment bundle in the first answer only.
+/// </summary>
+/// <param name="Id">The new identity's id.</param>
+/// <param name="Name">The name it shares with the old identity.</param>
+/// <param name="PoolId">The pool it shares with the old identity.</param>
+/// <param name="ExpiresAt">When the new identity stops authenticating.</param>
+/// <param name="RotatedFromId">The identity whose key it replaces.</param>
+/// <param name="RotationEndsAt">When the old identity stops authenticating.</param>
+/// <param name="Bundle">What the agent needs to sign in; absent on a reused <c>Idempotency-Key</c>.</param>
+public sealed record RotatedServiceIdentityResponse(
+    Guid Id,
+    string Name,
+    Guid PoolId,
+    DateTimeOffset ExpiresAt,
+    Guid RotatedFromId,
+    DateTimeOffset RotationEndsAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] EnrolmentBundle? Bundle = null);
 
 /// <summary>The enrolment bundle of <c>contracts/agent/enrolment-bundle.v1.json</c>.</summary>
 /// <param name="Version">Bundle format, currently 1.</param>
@@ -59,8 +85,10 @@ public sealed record EnrolmentBundle(
 /// <param name="Id">Identity id.</param>
 /// <param name="Name">Label chosen by the creator.</param>
 /// <param name="PoolId">The pool the identity belongs to.</param>
-/// <param name="Status"><c>active</c>, <c>expired</c> or <c>revoked</c>.</param>
+/// <param name="Status"><c>active</c>, <c>rotated</c>, <c>expired</c> or <c>revoked</c>.</param>
 /// <param name="ExpiresAt">When the identity stops authenticating.</param>
+/// <param name="RotatedToId">The identity that replaced it, or null.</param>
+/// <param name="RotationEndsAt">When a rotated identity stops authenticating, or null.</param>
 /// <param name="RevokedAt">When it was revoked, or null.</param>
 /// <param name="LastSeenAt">Last token exchange, written at most once a minute, or null.</param>
 /// <param name="CreatedBy">The member who created it.</param>
@@ -71,6 +99,8 @@ public sealed record ServiceIdentityView(
     Guid PoolId,
     string Status,
     DateTimeOffset ExpiresAt,
+    Guid? RotatedToId,
+    DateTimeOffset? RotationEndsAt,
     DateTimeOffset? RevokedAt,
     DateTimeOffset? LastSeenAt,
     Guid CreatedBy,

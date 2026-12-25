@@ -156,6 +156,30 @@ The GitHub App key and its custody procedure were removed by D-NO-GITHUB; only t
 
 **Key ring loss.** A secret sealed under a deleted ring key (§2.7 emergency reset) cannot be opened: publish each platform secret again after the reset.
 
+### 2.9 Agent identity keys
+
+**Where it lives.** The private key exists only on the customer's agent host (`key_file` with `identity_id` in the agent's configuration, `packages/evidgate-agent/README.md`). Evidgate keeps the public half in `public.service_identity` (migration `0195`) and cannot show the private half again.
+
+**Who may rotate.** A tenant member with `service_identity:write`, with a browser session. API tokens and agent tokens are refused.
+
+**Steps (planned rotation).**
+
+1. List the identities with `GET /v1/orgs/{o}/service-identities`; pick the one the agent host uses (`last_seen_at`).
+2. Call `POST /v1/service-identities/{s}/rotate` with an `Idempotency-Key` and `{"overlap_minutes": n}` (0 to 4320, default 1440). The answer names a new identity (same pool and name) and carries its `bundle` once. A repeat of the same key answers the same identity without the bundle. If the bundle is lost, revoke the new identity and create another one (`POST /v1/orgs/{o}/service-identities`): the old identity is already rotated and cannot be rotated again.
+3. On the agent host, store the new private key, set `identity_id` and `key_file` to the new values and restart the agent before `rotation_ends_at`.
+
+**Jobs in flight.** A job leased by the old identity stays with it until the job ends or the overlap does. The new identity does not take over its lease. Stop the old agent only after its job ended, or accept that the job's lease lapses when the overlap ends (`stuck-run.md`). An overlap shorter than the longest job cuts that job off.
+
+**Compromised key.** Do not rotate with an overlap. Revoke it: `DELETE /v1/service-identities/{s}` ends it on its next call, tokens already issued included, and leaves a successor alone. Then create a new identity. `overlap_minutes: 0` has the same effect on the old key and issues the successor in one step.
+
+**Every agent of one organization (platform staff).** `POST /internal/operator/orgs/{o}/service-identities/revoke-all` with `{"reason": "…"}` (1 to 500 characters), on the operator origin with the operator session cookie and antiforgery token; the session must be younger than 15 minutes (`operator-sign-in.md`). The answer is `{"revoked": n}`; a repeat answers 0. It revokes active, expired and rotating identities. There is no console screen. The organization creates new identities afterwards.
+
+**Verify.** The list shows `revoked` or `rotated` with `rotation_ends_at`. An ended key is refused at `POST /v1/agents/token` (`identity_revoked` or `identity_expired`). The successor's `last_seen_at` moves once the agent calls.
+
+**Rollback.** During an overlap, point the agent back at the old `identity_id` and key; it stops at `rotation_ends_at`, and a rotation is not undone or repeated. A revocation is final.
+
+**Audit events.** `service_identity.create`, `service_identity.rotate`, `service_identity.revoke`, `service_identity.token_mint`, and `service_identity.revoke_all` (actor type `platform_operator`, with the count; the reason and the operator stay in `public.platform_operator_audit`).
+
 ## 3. Pepper rotation — T4.2 written half
 
 T5 [DECISION] requires new tokens to use the new pepper version while older versions verify until their last token expires (`plans/features/README.md`). This is a requirement, not proof that AC5 has been achieved. The shipped code supports **at most two live versions per class**: one current and one previous pepper for CI/ingest (`CiSecrets`) and sessions (`SessionSecrets`); invites have the current pepper only (`InviteSecrets.Verify and InviteOptionsSecretPostConfigure.PostConfigure`). There is no `pepper_vN` ring beyond that, and `HashWithVersion` returns `null` for any version that is neither current nor previous (`CiSecrets.HashWithVersion`), so a second rotation before the first window drains strands the older version. [OPEN O-D] Receiver for a wider CI window: 02.4.2 (no task exists today); sessions' two-candidate limit is [DECISION D-S85-D4] (`plans/features/02-identity-tenancy/02.3.2-sessions-and-revocation.md`), so drain it before rotating again. Project API tokens use the same CI pepper; their verifier is not shipped (§3.4).

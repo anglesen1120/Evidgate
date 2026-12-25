@@ -5932,8 +5932,9 @@ paths:
       tags: [identity]
       summary: Cursor page of an organization's agent identities, no key material (02.5.1)
       description: >-
-        Keyset-ordered on `(created_at, id)`. `status` is derived (`active`, `expired` or `revoked`) and
-        `last_seen_at` moves at most once a minute. An unknown organization, or another one, is 404.
+        Keyset-ordered on `(created_at, id)`. `status` is derived (`revoked`, else `rotated`, else `expired`, else
+        `active`) and `last_seen_at` moves at most once a minute. A rotated identity keeps authenticating until
+        `rotation_ends_at`. An unknown organization, or another one, is 404.
       x-permission: service_identity:read
       x-version: v1
       parameters:
@@ -5956,6 +5957,63 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /service-identities/{s}/rotate:
+    post:
+      operationId: rotateServiceIdentity
+      tags: [identity]
+      summary: Replace an agent identity's key, keeping the old one for a bounded overlap (02.5.1)
+      description: >-
+        Makes a new identity with a new key pair in the same pool and with the same name, expiring 90 days ahead,
+        and sets `rotated_to_id` on the old one. The old key stops at the earlier of its own expiry and now plus
+        `overlap_minutes` (0 stops it at once, tokens already issued included). A job the old identity holds stays
+        with it until the job ends or the overlap does. Revoking either identity leaves the other alone. A revoked,
+        expired or already rotated identity is 409 (`identity_revoked`, `identity_expired`, `identity_rotated`);
+        of two concurrent rotations one wins. An unknown id, or one of another org, is 404. A rotated identity does
+        not count against the 200 active identities. The private half is in `bundle` of the first answer only: a
+        replay of the same `Idempotency-Key` answers the same identity without `bundle`. A deployment without a
+        signing key answers 503. The request body is capped at 4096 bytes.
+      x-permission: service_identity:write
+      x-version: v1
+      parameters:
+        - $ref: '#/components/parameters/ServiceIdentityId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RotateServiceIdentityRequest'
+      responses:
+        '200':
+          description: The new identity; its bundle is in the first answer only
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RotatedServiceIdentityResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '429':
@@ -6683,7 +6741,9 @@ paths:
 
         A file whose identity conflicts (a duplicate `evidgate.id`, or an annotation and a sidecar that disagree) is
         reported in `cases.entries` and writes nothing, while the other files are written. A suite that names a
-        conflicted, unknown or other-project case refuses the whole request with 422 `cross_project_member`.
+        conflicted, unknown or other-project case refuses the whole request with 422 `cross_project_member`. A
+        secret-shaped requirement pointer is dropped with a warning and never stored; a secret-shaped suite slug is
+        422 `secret_value_rejected`.
         Cases, revisions, suites and suite revisions commit together or not at all. Sending the same tree again
         writes nothing and answers the same ids, so a retry is safe and the route takes no `Idempotency-Key`.
 
@@ -7280,6 +7340,8 @@ paths:
         A fixture is the project-scoped identity a suite revision pins by key and revision number; its first revision is
         written in the same transaction. 409 `fixture_key_taken` when the key is used in the project; another org's
         project is the same 404 as a missing one. The body is a pointer (`body_ref`), never the body itself.
+        422 `secret_value_rejected` when `fixture_key`, `body_ref` or `seed_version` carries a secret-shaped value;
+        the detail names the field and never echoes the value.
       x-permission: fixture:write
       x-version: v1
       parameters:
@@ -7392,6 +7454,8 @@ paths:
       description: >-
         `revision_no` is allocated per fixture (concurrent appends get n and n+1). Identical content returns the existing
         revision (200, `created: false`) instead of allocating another. The resource prefix is derived by the server.
+        422 `secret_value_rejected` when `body_ref` or `seed_version` carries a secret-shaped value; the detail names
+        the field and never echoes the value.
       x-permission: fixture:write
       x-version: v1
       parameters:
@@ -7444,7 +7508,8 @@ paths:
       summary: Create a suite in a project (03.2.1)
       description: >-
         A suite is the named, project-scoped line of immutable revisions. 409 `suite_slug_taken` when the slug is used
-        in the project; another org's project is the same 404 as a missing one.
+        in the project; another org's project is the same 404 as a missing one. A slug that looks like a secret is
+        422 `secret_value_rejected`, with a pointer and never the value.
       x-permission: suite:write
       x-version: v1
       parameters:
@@ -19210,7 +19275,8 @@ components:
         member or a value outside that rule is 422 `request_invalid` with `requirement_ref` (or the offending
         member) in `details[]` and a field-level reason: `invalid_length` or `invalid_value` for the pointer
         itself, `invalid_type` for a non-string non-null value, `unknown_field` for another member, `required`
-        for a missing one.
+        for a missing one. A pointer that looks like a secret is 422 `secret_value_rejected`, with `/requirement_ref`
+        in `details[]` and never the value.
       additionalProperties: false
       required: [requirement_ref]
       properties:
@@ -20083,6 +20149,43 @@ components:
           format: date-time
         bundle:
           $ref: '#/components/schemas/EnrolmentBundle'
+    RotateServiceIdentityRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        overlap_minutes:
+          type: [integer, 'null']
+          minimum: 0
+          maximum: 4320
+          description: How long the old key keeps working; 1440 when absent.
+    RotatedServiceIdentityResponse:
+      type: object
+      required: [id, name, pool_id, expires_at, rotated_from_id, rotation_ends_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        pool_id:
+          type: string
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        rotated_from_id:
+          type: string
+          format: uuid
+        rotation_ends_at:
+          type: string
+          format: date-time
+          description: When the old identity stops authenticating.
+        bundle:
+          description: Absent on a replayed answer.
+          oneOf:
+            - $ref: '#/components/schemas/EnrolmentBundle'
+            - type: 'null'
     EnrolmentBundle:
       $ref: './agent/enrolment-bundle.v1.json'
     ServiceIdentityView:
@@ -20101,11 +20204,19 @@ components:
           format: uuid
         status:
           type: string
-          enum: [active, expired, revoked]
-          description: Derived from `revoked_at` and `expires_at`; never stored.
+          enum: [active, expired, revoked, rotated]
+          description: Derived from `revoked_at`, `rotated_to_id` and `expires_at`; never stored.
         expires_at:
           type: string
           format: date-time
+        rotated_to_id:
+          type: [string, 'null']
+          format: uuid
+          description: The identity that replaced this one.
+        rotation_ends_at:
+          type: [string, 'null']
+          format: date-time
+          description: When a rotated identity stops authenticating.
         revoked_at:
           type: [string, 'null']
           format: date-time
