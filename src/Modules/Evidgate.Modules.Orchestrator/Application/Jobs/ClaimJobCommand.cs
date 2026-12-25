@@ -70,30 +70,15 @@ internal sealed class ClaimJobCommandHandler(
         return Result.Success(new JobClaimDto(job));
     }
 
-    private async ValueTask FreeExpiredAsync(Claimant claim, CancellationToken cancellationToken)
-    {
-        var freed = await db.QueryAsync<FreedRow>(
-            JobLeaseSql.ExpireLeases,
-            new
-            {
-                org_id = claim.OrgId,
-                pool_id = claim.PoolId,
-                batch = ExpiredPerClaim,
-                max_leases = options.Value.MaxLeases,
-            },
-            cancellationToken).ConfigureAwait(false);
-
-        foreach (var job in freed)
-        {
-            var lost = job.State == JobRules.Lost;
-            JobAudit.Record(
-                audit,
-                lost ? JobAudit.Lose : JobAudit.LeaseExpire,
-                claim.Actor,
-                JobAudit.Expired(job.JobId, job.RunId, job.ProjectId, job.State, job.Epoch, job.HolderId));
-            EvidgateTelemetry.RecordJobLeaseExpired(lost);
-        }
-    }
+    private Task<int> FreeExpiredAsync(Claimant claim, CancellationToken cancellationToken) =>
+        JobLeaseExpiry.FreeAsync(
+            db,
+            audit,
+            claim.Actor,
+            new LeaseExpiryScope(
+                claim.OrgId, claim.PoolId, null, ExpiredPerClaim, EvidgateTelemetry.JobLeaseSourceClaim),
+            options.Value.MaxLeases,
+            cancellationToken);
 
     private async ValueTask<ClaimedJobDto?> TakeNextAsync(Claimant claim, CancellationToken cancellationToken)
     {
@@ -167,8 +152,6 @@ internal sealed class ClaimJobCommandHandler(
     }
 
     private sealed record Claimant(Guid OrgId, Guid PoolId, Guid IdentityId, AuditActor Actor);
-
-    private sealed record FreedRow(Guid JobId, Guid RunId, Guid ProjectId, string State, int Epoch, Guid HolderId);
 
     private sealed record QueuedRow(Guid JobId, Guid RunId, Guid ProjectId, string JobSpecHash);
 

@@ -22,12 +22,6 @@ internal static class JobRules
 
     internal static Error NotAnAgent { get; } = Error.Forbidden("only an agent may use this route");
 
-    /// <summary>One answer for an unknown job and for a job of another pool or organization.</summary>
-    internal static Error NotFound { get; } = Error.NotFound("the job does not exist");
-
-    internal static Error StaleLease { get; } =
-        Error.Conflict(ApiErrorCode.StaleLease, "the lease is no longer yours; stop the job");
-
     internal static Error JobFinished { get; } =
         Error.Conflict(ApiErrorCode.JobFinished, "the job is finished or canceled; stop the job");
 }

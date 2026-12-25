@@ -24,7 +24,7 @@ internal sealed record LeaseRow(
 /// host with agent authentication, agents enrolled by owner SQL with real P-256 keys, and jobs inserted queued with a
 /// document written by the production writer (no production code creates a job yet).
 /// </summary>
-internal sealed class JobLeaseWorld : IAsyncDisposable
+internal sealed partial class JobLeaseWorld : IAsyncDisposable
 {
     private readonly PostgresTenancyFixture _fixture;
     private readonly Dictionary<Guid, (Guid Org, Guid Membership)> _pools = [];
@@ -61,9 +61,10 @@ internal sealed class JobLeaseWorld : IAsyncDisposable
     internal static async Task<JobLeaseWorld> StartAsync(
         PostgresTenancyFixture fixture,
         TenancyHostPool hosts,
-        IReadOnlyDictionary<string, string?>? settings = null)
+        IReadOnlyDictionary<string, string?>? settings = null,
+        string? database = null)
     {
-        var specs = await JobSpecTestWorld.StartAsync(fixture, hosts);
+        var specs = await JobSpecTestWorld.StartAsync(fixture, hosts, database: database);
         var admin = await SeedMemberAsync(fixture, specs.Database, specs.Org);
         var host = TenancyApiFactory.Ci(fixture.AppConnectionString(specs.Database), settings);
 

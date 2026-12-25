@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.Modules.Orchestrator.Application.Attempts;
 using Evidgate.Modules.Orchestrator.Application.Environments;
 using Evidgate.Modules.Orchestrator.Application.Evaluation;
@@ -57,6 +58,9 @@ internal static class OrchestratorModule
         // plus the planned-execution membership probe. Scoped like every other module service; it takes the ambient
         // scope through ITenantDb/ITenantScopeAccessor, never a connection of its own.
         services.TryAddScoped<IRunEventScope, RunEventScopeReader>();
+
+        // The one reader of job leases for the routes an agent writes through: ingestion, finalize and evidence.
+        services.TryAddScoped<IAgentJobAccess, AgentJobAccess>();
 
         // 05.1.1/05.1.2: the manifest and environment-revision routes validate their bodies against the contract schema
         // set, which is compiled on first use (the routes resolve it per request, never at start-up).
@@ -145,6 +149,14 @@ internal static class OrchestratorModule
         // gets one more retry and then one alert row, never a page. Registered in both hosts like every module piece.
         services.AddTaskHandler<StuckRunSweepPayload, StuckRunSweepTaskHandler>();
         services.AddTaskSchedule(StuckRunSweeps.Sweep);
+
+        // The expired-lease sweep, and the schedule that fires it every minute: a lease no agent came back to is
+        // freed on a clock whether or not a claim ever visits the pool, and open jobs of closed runs are canceled.
+        // The platform scan enqueues one tenant task per organization with work; that task opens its own short
+        // scopes, one transaction per job or run, so a failing row or organization never stops the others.
+        services.AddTaskHandler<ExpiredLeaseSweepPayload, ExpiredLeaseSweepScanTaskHandler>();
+        services.AddTransactionlessTaskHandler<ExpiredLeaseOrgPayload, ExpiredLeaseSweepOrgTaskHandler>();
+        services.AddTaskSchedule(ExpiredLeaseSweeps.Schedule);
 
         return services;
     }

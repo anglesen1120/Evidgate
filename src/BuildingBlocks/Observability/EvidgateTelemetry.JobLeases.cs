@@ -8,8 +8,17 @@ public static partial class EvidgateTelemetry
     /// <summary>Counter of job claims, labelled with <c>result</c>: <c>claimed</c> or <c>empty</c>.</summary>
     public const string JobClaimsMetricName = "evidgate_job_claims_total";
 
-    /// <summary>Counter of expired job leases, labelled with the <c>state</c> the job moved to: <c>queued</c> or <c>lost</c>.</summary>
+    /// <summary>
+    /// Counter of expired job leases, labelled with the <c>state</c> the job moved to (<c>queued</c> or <c>lost</c>) and
+    /// the <c>source</c> that noticed the expiry (<c>claim</c> or <c>sweep</c>).
+    /// </summary>
     public const string JobLeasesExpiredMetricName = "evidgate_job_leases_expired_total";
+
+    /// <summary>The <c>source</c> label of a lease a claim freed on its way.</summary>
+    public const string JobLeaseSourceClaim = "claim";
+
+    /// <summary>The <c>source</c> label of a lease the expired-lease sweep freed.</summary>
+    public const string JobLeaseSourceSweep = "sweep";
 
     /// <summary>Histogram of the seconds one claim took inside its handler.</summary>
     public const string JobClaimDurationMetricName = "evidgate_job_claim_duration_seconds";
@@ -22,7 +31,7 @@ public static partial class EvidgateTelemetry
     private static readonly Counter<long> JobLeasesExpired = EvidgateMeter.Instance.CreateCounter<long>(
         JobLeasesExpiredMetricName,
         unit: "{lease}",
-        description: "Expired job leases by the state the job moved to.");
+        description: "Expired job leases by the state the job moved to and the source that freed them.");
 
     private static readonly Histogram<double> JobClaimDuration = EvidgateMeter.Instance.CreateHistogram<double>(
         JobClaimDurationMetricName,
@@ -40,6 +49,10 @@ public static partial class EvidgateTelemetry
 
     /// <summary>Records one lease that expired and was freed.</summary>
     /// <param name="lost">True when the job was given up instead of queued again.</param>
-    public static void RecordJobLeaseExpired(bool lost) =>
-        JobLeasesExpired.Add(1, new KeyValuePair<string, object?>("state", lost ? "lost" : "queued"));
+    /// <param name="source"><see cref="JobLeaseSourceClaim"/> or <see cref="JobLeaseSourceSweep"/>.</param>
+    public static void RecordJobLeaseExpired(bool lost, string source) =>
+        JobLeasesExpired.Add(
+            1,
+            new KeyValuePair<string, object?>("state", lost ? "lost" : "queued"),
+            new KeyValuePair<string, object?>("source", source));
 }
