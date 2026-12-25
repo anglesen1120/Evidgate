@@ -96,7 +96,7 @@ test('RealReport_OpenedFromTheApp_DrawsInANewTabWithoutAnOpener', async ({ page 
   });
 
   await expectListAndFailure(tab);
-  expect(await tab.evaluate(() => window.opener)).toBeNull();
+  expect(await tab.evaluate(() => window.opener === null)).toBe(true);
   expect(problems).toEqual([]);
 });
 
