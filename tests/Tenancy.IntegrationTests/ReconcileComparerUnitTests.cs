@@ -53,13 +53,13 @@ public sealed partial class ReconcileComparerUnitTests
 
     /// <summary>
     /// The closed code list of the CHECK as the latest migration leaves it —
-    /// <c>migrations/0196_orchestration_shard_stop.sql</c>, which re-creates <c>evidence_revision_missing_check</c> over
+    /// <c>migrations/0197_orchestration_shard_stop.sql</c>, which re-creates <c>evidence_revision_missing_check</c> over
     /// 0049's list plus the plan-coverage code — read from the <c>missing &lt;@ array[...]</c> term. This is the pin that
     /// this comparer's literals and the persisted CHECK cannot drift apart.
     /// </summary>
     private static string[] MigrationMissingCodes()
     {
-        var path = Path.Combine(RepositoryRoot(), "migrations", "0196_orchestration_shard_stop.sql");
+        var path = Path.Combine(RepositoryRoot(), "migrations", "0197_orchestration_shard_stop.sql");
         File.Exists(path).ShouldBeTrue($"the evidence_revision CHECK migration must be committed at {path}");
 
         var sql = File.ReadAllText(path);

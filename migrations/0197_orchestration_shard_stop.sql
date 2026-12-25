@@ -1,4 +1,4 @@
--- 0196_orchestration_shard_stop.sql
+-- 0197_orchestration_shard_stop.sql
 --
 -- WHY: the CLI stops a shard when its run is canceled or the shard outlives the manifest's shard_max_duration, and
 -- the server must name that reason. The shard says so once, with its finalize: `producer_slot.stopped_by`. The

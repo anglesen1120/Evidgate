@@ -10,6 +10,7 @@ internal sealed partial class TenantRowFactory
         (table, foreignKey) is ("public.role_profile_use", "role_profile_use_version_fk")
             or ("public.ai_settings_use", "ai_settings_use_saved_fk")
             or ("public.release_component", "release_component_environment_revision_fk")
+            or ("public.incident_label", "incident_label_created_by_fk")
         || (table, foreignKey, corruptedForeignKey) is
             ("public.tracker_issue_operation", "tracker_issue_operation_attempt_fk", "tracker_issue_operation_test_case_fk")
         || (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal)
@@ -26,6 +27,60 @@ internal sealed partial class TenantRowFactory
             or ("public.project_testability_snapshot", "score")
             or ("public.generated_script_run", "reason");
 
+    /// <summary>
+    /// A corrupt row of the composite-FK suite fills <c>call_id</c>; the column that travels with it is set here, or a
+    /// CHECK (23514) would answer before the foreign key (23503) under test.
+    /// </summary>
+    private static void ApplyAiCreditRules(string table, Dictionary<string, object> values)
+    {
+        if (!values.ContainsKey("call_id"))
+        {
+            return;
+        }
+
+        // A credit entry that names a call must be a call-bound kind (0135).
+        if (string.Equals(table, "public.ai_credit_entry", StringComparison.Ordinal))
+        {
+            values["kind"] = "reserve";
+        }
+
+        // A transfer record is resolved with its call or not at all.
+        if (string.Equals(table, "public.ai_transfer_intent", StringComparison.Ordinal))
+        {
+            values["resolved_at"] = DateTimeOffset.UtcNow;
+        }
+    }
+
+    // An incident is unique per run and execution key, and takes both from its attempt, so a second incident of one
+    // org needs a run, planned execution and attempt of its own.
+    private async Task<GeneratedRow> CreateIncidentOfAnotherRunAsync(Guid org, CancellationToken cancellationToken)
+    {
+        (string Table, Guid Org)[] lineage =
+            [("public.run", org), ("public.planned_execution", org), ("public.case_attempt", org)];
+        var cached = lineage.Where(_created.ContainsKey).Select(key => (Key: key, Row: _created[key])).ToArray();
+        foreach (var key in lineage)
+        {
+            _created.Remove(key);
+        }
+
+        try
+        {
+            return await CreateBesideCacheAsync("public.incident", org, cancellationToken);
+        }
+        finally
+        {
+            foreach (var key in lineage)
+            {
+                _created.Remove(key);
+            }
+
+            foreach (var (key, row) in cached)
+            {
+                _created[key] = row;
+            }
+        }
+    }
+
     // The pin tables hold one row per run (0145, 0163): a corrupt row whose run key is not the key under test needs a
     // run of its own, or it duplicates the valid row's (org_id, ai_run_id) key (23505) before its foreign key is
     // reached.
@@ -36,6 +91,15 @@ internal sealed partial class TenantRowFactory
         Dictionary<string, object> values,
         CancellationToken cancellationToken)
     {
+        // One current label per incident is a partial index, which the duplicate repair cannot see: the corrupt author
+        // row takes an incident of its own, or it answers 23505 before its foreign key.
+        if (string.Equals(corruptedForeignKey, "incident_label_created_by_fk", StringComparison.Ordinal))
+        {
+            var sibling = await CreateIncidentOfAnotherRunAsync(org, cancellationToken);
+            values["incident_id"] = sibling.Values[TenantFkScan.TenantKeyColumn];
+            return;
+        }
+
         // A write consent names its connection (0183 CHECK ties the intent to it), so the connection key under test
         // needs the write intent, or the CHECK answers before the foreign key.
         if (string.Equals(table, "public.tracker_oauth_state", StringComparison.Ordinal)

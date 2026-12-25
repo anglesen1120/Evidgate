@@ -138,7 +138,7 @@ internal static class ReconcileComparer
             closed++;
 
             // A shard closed with a stop reason did not run to its end, whatever its events say: the reason is added
-            // beside every other one the shard names and is never removed by them (migration 0196).
+            // beside every other one the shard names and is never removed by them (migration 0197).
             if (shard.StoppedBy is not null)
             {
                 missing.Add(new ReconcileMissing(

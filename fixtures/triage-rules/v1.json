@@ -1,0 +1,275 @@
+{
+  "version": "tr1",
+  "error_classes": [
+    "locator_not_found",
+    "strict_mode_violation",
+    "assertion_mismatch",
+    "timeout",
+    "navigation",
+    "page_closed",
+    "other"
+  ],
+  "user_actions": [
+    "click",
+    "dblclick",
+    "tap",
+    "fill",
+    "press",
+    "pressSequentially",
+    "type",
+    "check",
+    "uncheck",
+    "setChecked",
+    "selectOption",
+    "selectText",
+    "setInputFiles",
+    "hover",
+    "focus",
+    "blur",
+    "clear",
+    "dragTo",
+    "scrollIntoViewIfNeeded"
+  ],
+  "assertion_matchers": [
+    "toBeAttached",
+    "toBeChecked",
+    "toBeDisabled",
+    "toBeEditable",
+    "toBeEmpty",
+    "toBeEnabled",
+    "toBeFocused",
+    "toBeHidden",
+    "toBeInViewport",
+    "toBeVisible",
+    "toContainClass",
+    "toContainText",
+    "toHaveAccessibleDescription",
+    "toHaveAccessibleErrorMessage",
+    "toHaveAccessibleName",
+    "toHaveAttribute",
+    "toHaveClass",
+    "toHaveCount",
+    "toHaveCSS",
+    "toHaveId",
+    "toHaveJSProperty",
+    "toHaveRole",
+    "toHaveScreenshot",
+    "toHaveText",
+    "toHaveValue",
+    "toHaveValues",
+    "toMatchAriaSnapshot"
+  ],
+  "other_actions": [
+    "waitFor",
+    "waitForElementState",
+    "textContent",
+    "innerText",
+    "innerHTML",
+    "inputValue",
+    "getAttribute",
+    "isChecked",
+    "isDisabled",
+    "isEditable",
+    "isEnabled",
+    "isHidden",
+    "isVisible",
+    "boundingBox",
+    "screenshot",
+    "evaluate",
+    "dispatchEvent",
+    "ariaSnapshot"
+  ],
+  "vectors": [
+    {
+      "error_class": "locator_not_found",
+      "locator_action": null,
+      "label": "unknown",
+      "rule_id": "locator_missing_unclear"
+    },
+    {
+      "error_class": "locator_not_found",
+      "locator_action": "click",
+      "label": "test_drift",
+      "rule_id": "locator_missing_on_action"
+    },
+    {
+      "error_class": "locator_not_found",
+      "locator_action": "toBeVisible",
+      "label": "unknown",
+      "rule_id": "locator_missing_on_assertion"
+    },
+    {
+      "error_class": "locator_not_found",
+      "locator_action": "madeUpAction",
+      "label": "unknown",
+      "rule_id": "locator_missing_unclear"
+    },
+    {
+      "error_class": "strict_mode_violation",
+      "locator_action": null,
+      "label": "test_drift",
+      "rule_id": "strict_mode"
+    },
+    {
+      "error_class": "strict_mode_violation",
+      "locator_action": "click",
+      "label": "test_drift",
+      "rule_id": "strict_mode"
+    },
+    {
+      "error_class": "strict_mode_violation",
+      "locator_action": "toBeVisible",
+      "label": "test_drift",
+      "rule_id": "strict_mode"
+    },
+    {
+      "error_class": "strict_mode_violation",
+      "locator_action": "madeUpAction",
+      "label": "test_drift",
+      "rule_id": "strict_mode"
+    },
+    {
+      "error_class": "assertion_mismatch",
+      "locator_action": null,
+      "label": "product_defect",
+      "rule_id": "assertion_mismatch"
+    },
+    {
+      "error_class": "assertion_mismatch",
+      "locator_action": "click",
+      "label": "product_defect",
+      "rule_id": "assertion_mismatch"
+    },
+    {
+      "error_class": "assertion_mismatch",
+      "locator_action": "toBeVisible",
+      "label": "product_defect",
+      "rule_id": "assertion_mismatch"
+    },
+    {
+      "error_class": "assertion_mismatch",
+      "locator_action": "madeUpAction",
+      "label": "product_defect",
+      "rule_id": "assertion_mismatch"
+    },
+    { "error_class": "timeout", "locator_action": null, "label": "unknown", "rule_id": "no_rule" },
+    {
+      "error_class": "timeout",
+      "locator_action": "click",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "timeout",
+      "locator_action": "toBeVisible",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "timeout",
+      "locator_action": "madeUpAction",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "navigation",
+      "locator_action": null,
+      "label": "environment",
+      "rule_id": "navigation"
+    },
+    {
+      "error_class": "navigation",
+      "locator_action": "click",
+      "label": "environment",
+      "rule_id": "navigation"
+    },
+    {
+      "error_class": "navigation",
+      "locator_action": "toBeVisible",
+      "label": "environment",
+      "rule_id": "navigation"
+    },
+    {
+      "error_class": "navigation",
+      "locator_action": "madeUpAction",
+      "label": "environment",
+      "rule_id": "navigation"
+    },
+    {
+      "error_class": "page_closed",
+      "locator_action": null,
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "page_closed",
+      "locator_action": "click",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "page_closed",
+      "locator_action": "toBeVisible",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "page_closed",
+      "locator_action": "madeUpAction",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    { "error_class": "other", "locator_action": null, "label": "unknown", "rule_id": "no_rule" },
+    { "error_class": "other", "locator_action": "click", "label": "unknown", "rule_id": "no_rule" },
+    {
+      "error_class": "other",
+      "locator_action": "toBeVisible",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "other",
+      "locator_action": "madeUpAction",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    { "error_class": null, "locator_action": null, "label": "unknown", "rule_id": "no_rule" },
+    { "error_class": null, "locator_action": "click", "label": "unknown", "rule_id": "no_rule" },
+    {
+      "error_class": null,
+      "locator_action": "toBeVisible",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": null,
+      "locator_action": "madeUpAction",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "made_up_class",
+      "locator_action": null,
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "made_up_class",
+      "locator_action": "click",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "made_up_class",
+      "locator_action": "toBeVisible",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    },
+    {
+      "error_class": "made_up_class",
+      "locator_action": "madeUpAction",
+      "label": "unknown",
+      "rule_id": "no_rule"
+    }
+  ]
+}
