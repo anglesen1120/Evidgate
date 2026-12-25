@@ -1,4 +1,4 @@
--- 0202_identity_agent_key_rotation.sql
+-- 0203_identity_agent_key_rotation.sql
 -- Why: an agent key is replaced without stopping the agent, and staff can cut off every agent identity of one
 --   organization at once.
 -- What: public.service_identity gains rotated_to_id and rotation_ends_at; the guard makes a rotation final. The
