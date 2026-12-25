@@ -48,8 +48,15 @@ describe('gate', () => {
     }
   });
 
-  it('keeps the process contract 0/1/2/3', () => {
-    expect(ExitCode).toStrictEqual({ Ok: 0, Fail: 1, Inconclusive: 2, Error: 3 });
+  it('keeps the process contract 0/1/2/3 and the two stop codes 4/5', () => {
+    expect(ExitCode).toStrictEqual({
+      Ok: 0,
+      Fail: 1,
+      Inconclusive: 2,
+      Error: 3,
+      Canceled: 4,
+      ShardTimeout: 5,
+    });
     expect(exitCodeForDecision('PASS')).toBe(0);
     expect(exitCodeForDecision('FAIL')).toBe(1);
     expect(exitCodeForDecision('INCONCLUSIVE')).toBe(2);

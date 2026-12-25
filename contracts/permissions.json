@@ -509,7 +509,7 @@
       "action": "claim",
       "description": "Claim a queued job matching the agent's pool and capability (V2, 00 §9.3, 05.7).",
       "sensitive": false,
-      "reserved": true,
+      "reserved": false,
       "tenant_assignable": false,
       "admin": false
     },
@@ -529,7 +529,7 @@
       "action": "execute",
       "description": "Heartbeat the current job lease and report its execution events (V2, 00 §9.3, 05.7).",
       "sensitive": false,
-      "reserved": true,
+      "reserved": false,
       "tenant_assignable": false,
       "admin": false
     },

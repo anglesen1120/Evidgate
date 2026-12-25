@@ -32,7 +32,7 @@ public sealed class SuiteCoverageTests
 
     /// <summary>The version is stored on every evaluation row and filters the existing-row read.</summary>
     [Fact]
-    public void EvaluatorVersion_NamesTheCoverageRule() => IPolicyEvaluator.EvaluatorVersion.ShouldBe("1.3.0");
+    public void EvaluatorVersion_NamesTheCoverageRule() => IPolicyEvaluator.EvaluatorVersion.ShouldBe("1.4.0");
 
     [Theory]
     [MemberData(nameof(DemandingPolicies))]

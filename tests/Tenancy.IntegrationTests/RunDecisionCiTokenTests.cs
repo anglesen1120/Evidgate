@@ -48,6 +48,7 @@ public sealed class RunDecisionCiTokenTests
         own.Status.ShouldBe(HttpStatusCode.OK);
         own.Text("decision").ShouldBe("PASS");
         own.Text("evaluation_id").ShouldBe(evaluationId.ToString("D"));
+        own.Text("run_state").ShouldBe("created");
 
         // The unknown-run envelope is the yardstick every out-of-scope answer has to match character for character,
         // apart from the per-request `request_id`.
@@ -74,7 +75,8 @@ public sealed class RunDecisionCiTokenTests
 
     /// <summary>
     /// The permission, not the credential: an ingest token minted without <c>decision:read</c> is refused 403 before
-    /// the run is read, and an agent-role service token is refused the same way.
+    /// the run is read. A producer token carrying agent-role permissions is over the producer ceiling, so it is not a
+    /// valid credential at all: 401.
     /// </summary>
     [Fact]
     public async Task TokenWithoutDecisionRead_IsForbiddenBeforeTheRunIsRead()
@@ -89,9 +91,29 @@ public sealed class RunDecisionCiTokenTests
 
         var agent = AgentToken(world);
         var agentAnswer = await GetAsync(world.Client, runId, Bearer(agent));
-        agentAnswer.Status.ShouldBe(HttpStatusCode.Forbidden);
-        agentAnswer.ErrorCode.ShouldBe("forbidden");
+        agentAnswer.Status.ShouldBe(HttpStatusCode.Unauthorized);
     }
+
+    [Fact]
+    public async Task MintedCiToken_ReadsRunState_AcrossCreatedRunningAndCanceled()
+    {
+        await using var world = await StartAsync();
+        var runId = await SeedRunAsync(world);
+        var token = await MintAsync(world.Client, world);
+
+        (await GetAsync(world.Client, runId, Bearer(token))).Text("run_state").ShouldBe("created");
+
+        await RunStateWalk.MoveAsync(_fixture, world.Database, runId, "running");
+        (await GetAsync(world.Client, runId, Bearer(token))).Text("run_state").ShouldBe("running");
+
+        await RunStateWalk.MoveAsync(_fixture, world.Database, runId, "canceled");
+        var canceled = await GetAsync(world.Client, runId, Bearer(token));
+        canceled.Status.ShouldBe(HttpStatusCode.OK);
+        canceled.Text("status").ShouldBe("pending");
+        canceled.Text("run_state").ShouldBe("canceled");
+    }
+
+    // ---------------------------------------------------------------- helpers
 
     // ---------------------------------------------------------------- helpers
 

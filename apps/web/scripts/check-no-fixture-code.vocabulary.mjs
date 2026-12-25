@@ -17,6 +17,7 @@ const MISSING_CODES = new Set([
   'setup_error',
   'stale_epoch',
   'missing_result',
+  'shard_timeout',
 ]);
 
 // Product vocabulary: built-in role label, shared with fixtures by design. The member roles
@@ -67,7 +68,7 @@ export const ENUM_MEMBERS = new Map([
   // `scope_kind`, so production code carries the values.
   ['scope_kind', new Set(['feature_nodes', 'requirements'])],
   // The decision body's closed vocabularies: the run decision view names them (outcome labels and
-  // the eight missing-evidence codes), so production code carries the same words.
+  // the nine missing-evidence codes), so production code carries the same words.
   ['outcome', new Set(['all_passed', 'has_failures', 'no_results'])],
   // `outcome_code` enum of the generation read (openapi.yaml); the generation screen maps each to a sentence.
   [

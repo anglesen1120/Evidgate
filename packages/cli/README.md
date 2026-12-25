@@ -67,6 +67,38 @@ failure is retried inside `EVIDGATE_UPLOAD_DEADLINE`, and an expired presigned U
 re-mints at most three times in total per invocation (each dead URL costs one
 mint).
 
+## Shard stop and `runs exec`
+
+`evidgate run --shard-max-duration <duration>` and `evidgate manifests build
+--shard-max-duration <duration>` accept whole seconds from 60 to 86400 (`<n>`,
+`<n>s`, `<n>m`, `<n>h`) and emit `shard_plan.shard_max_duration`. While a shard
+runs, the CLI polls the run's decision about every 10 s: a literal
+`run_state: canceled` stops the child and exits **4** (sending nothing), and the
+time limit writes `<spool_dir>/<run_id>/<producer>/stopped-by` (`shard_timeout`, 0600) before it stops the shard, sends the recorded results and exits **5** (a
+failed marker write warns and still stops). With that marker on disk the reporter
+omits a Playwright `interrupted` attempt's `test.finished`, so a stopped attempt
+stays missing instead of becoming a failure. A failed poll, `5xx`, `429` or a lost
+network never stops the run; a `401`/`403` stops polling with one stderr line.
+Stopping sends SIGINT to the process group, then SIGKILL after 30 s; a further
+user signal while only the stopped group's grace remains SIGKILLs it at once.
+
+In CI that runs its own sharded command, wrap it:
+
+```sh
+evidgate runs exec --run <run_id> --shard <n> [--manifest <file>] -- <command> [args...]
+```
+
+`-- <command>` is required and never goes through a shell; the child inherits your
+environment as it is, including any Evidgate token set there (`EVIDGATE_INGEST_TOKEN`);
+the reporter needs it. The CLI adds no token and never prints the command line,
+arguments or environment values. `--manifest` must be the
+exact manifest file the run was created with (the CLI reads it for the shard and
+the limit; it cannot prove it matches the uploaded manifest). Without a limit
+one stderr line says so. The exit code is the child's, `128 + signal`, or 4/5 on
+a stop; a time limit writes the marker before its SIGINT. `runs exec` sends and
+finalizes nothing: use `events send` and `runs finalize`; finalize reads the
+`stopped-by` marker, or pass `--stopped-by shard_timeout`.
+
 ## Quickstart
 
 `evidgate quickstart` renders a CI recipe for the project:
@@ -136,7 +168,8 @@ member, a `status` outside `pending`/`evaluated`, a body without a `decision`
 member, any `decision` outside `PASS`/`FAIL`/`INCONCLUSIVE` (`"pass"`, `""`, a
 number), `status: pending` carrying a decision, `status: evaluated` with
 `decision: null`, a `missing` or `reasons` member that is neither `null` nor
-a list of strings, a `missing` entry outside the closed eight codes of 00 §8.5,
+a list of strings, a `missing` entry outside the closed nine codes of 00 §8.5
+(`shard_timeout` is now one of them),
 `status: pending` with any evaluation member other than `url` filled (a falsey
 non-null value such as `missing: []`, `0`, `false` or `""` counts), and
 `status: evaluated` with a `mode` other than `live`. A body whose `status` and

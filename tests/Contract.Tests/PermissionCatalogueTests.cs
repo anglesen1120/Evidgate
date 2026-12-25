@@ -39,7 +39,7 @@ public sealed class PermissionCatalogueTests
     [
         "ai_draft:request", "draft:dry_run",
         "draft:merge_request", "healing:approve", "healing:revoke",
-        "job:claim", "job:cleanup", "job:execute", "sso:read", "sso:write",
+        "job:cleanup", "sso:read", "sso:write",
     ];
 
     /// <summary>

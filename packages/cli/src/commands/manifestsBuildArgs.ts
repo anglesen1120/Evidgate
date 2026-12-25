@@ -5,6 +5,7 @@
 import { CliError } from '../errors.js';
 import { defaultTargetEnv } from '../manifestEmit.js';
 import { parseShardCount, type ShardCount } from '../manifestShards.js';
+import { parseShardMaxDurationFlag } from '../run/shardLimit.js';
 
 import { flagValue, uuidPattern } from './eventsSendArgs.js';
 
@@ -19,15 +20,19 @@ export interface BuildFlags {
   readonly targetEnvs: readonly string[];
   readonly environmentRevisionId?: string;
   readonly shards: ShardCount;
+  /** `shard_plan.shard_max_duration`, in whole seconds; absent means no limit. */
+  readonly shardMaxDuration?: number;
 }
 
 /** Reads and validates the three optional flags; repetition of a single-value flag is refused. */
 export function readBuildFlags(values: ParsedValues): BuildFlags {
   const environmentRevisionId = readEnvironmentRevisionId(values);
+  const shardMaxDuration = readShardMaxDuration(values);
   return {
     targetEnvs: readTargetEnvs(values),
     shards: readShardCount(values),
     ...(environmentRevisionId === undefined ? {} : { environmentRevisionId }),
+    ...(shardMaxDuration === undefined ? {} : { shardMaxDuration }),
   };
 }
 
@@ -83,4 +88,10 @@ function readEnvironmentRevisionId(values: ParsedValues): string | undefined {
 function readShardCount(values: ParsedValues): ShardCount {
   const raw = flagValue(values, 'shards');
   return raw === undefined ? 1 : parseShardCount(raw);
+}
+
+/** The shard time limit; absence keeps the manifest without the member. */
+function readShardMaxDuration(values: ParsedValues): number | undefined {
+  const raw = flagValue(values, 'shard-max-duration');
+  return raw === undefined ? undefined : parseShardMaxDurationFlag(raw);
 }

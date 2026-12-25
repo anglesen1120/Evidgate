@@ -58,6 +58,7 @@ export const manifestsBuildCommand: CommandDefinition = {
     'target-env': { type: 'string', multiple: true },
     'environment-revision-id': { type: 'string', multiple: true },
     shards: { type: 'string', multiple: true },
+    'shard-max-duration': { type: 'string', multiple: true },
   },
   run: async ({ config, io, values, deps }) => {
     const requested = requiredFlag(values, 'suite-revision');

@@ -455,7 +455,7 @@ export const postRunEvents = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Finalize a shard (202, reconcile async)
  *
- * A CI shard declares it has sent everything for its producer slot: `producer_id`, `shard`, `last_sequence`, `count`, `manifest_hash` (00 §9.3) → 202 with no body; reconciliation is asynchronous. Only the identity bound to that slot may finalize it (T9): the first accepted write binds the slot to the caller's token identity, a different identity is 403 `producer_slot_taken` with nothing changed, and a producer id the run does not plan is 422 `unknown_producer`. `shard` must be the slot's own 1-based manifest shard and `manifest_hash` must be the hash of the run's own manifest; a mismatched hash is 422 `manifest_invalid` and closes nothing, so a finalize is never taken as evidence against the wrong plan. The call is idempotent on the slot's close: a repeat answers the same 202 and changes nothing — no second state transition and no second reconcile trigger — and the first declaration's `last_sequence` and `count` stay authoritative even when a repeat declares different values. A project being deleted is 409 `project_deleting`, a suspended project 403 `org_suspended`. The request body is capped at 8 KiB and is refused with 413 `payload_too_large` before it is parsed. `Idempotency-Key` is REQUIRED (00 §9.1): a missing, blank or longer-than-128-character key is 400 `request_invalid` before the body is parsed. A retry replays the stored 202 only for the same caller identity and the same body; the same key with a different run, body or credential is 409 `idempotency_conflict`. The slot's own closed marker, never the key, arbitrates a duplicate finalize, so a repeat with a FRESH key is the same no-op 202.
+ * A CI shard declares it has sent everything for its producer slot: `producer_id`, `shard`, `last_sequence`, `count`, `manifest_hash` (00 §9.3) → 202 with no body; reconciliation is asynchronous. Only the identity bound to that slot may finalize it (T9): the first accepted write binds the slot to the caller's token identity, a different identity is 403 `producer_slot_taken` with nothing changed, and a producer id the run does not plan is 422 `unknown_producer`. `shard` must be the slot's own 1-based manifest shard and `manifest_hash` must be the hash of the run's own manifest; a mismatched hash is 422 `manifest_invalid` and closes nothing, so a finalize is never taken as evidence against the wrong plan. The call is idempotent on the slot's close: a repeat answers the same 202 and changes nothing — no second state transition and no second reconcile trigger — and the first declaration's `last_sequence` and `count` stay authoritative even when a repeat declares different values. A project being deleted is 409 `project_deleting`, a suspended project 403 `org_suspended`. The request body is capped at 8 KiB and is refused with 413 `payload_too_large` before it is parsed. `Idempotency-Key` is REQUIRED (00 §9.1): a missing, blank or longer-than-128-character key is 400 `request_invalid` before the body is parsed. A retry replays the stored 202 only for the same caller identity and the same body; the same key with a different run, body or credential is 409 `idempotency_conflict`. The slot's own closed marker, never the key, arbitrates a duplicate finalize, so a repeat with a FRESH key is the same no-op 202. A shard the CLI stopped at its own time limit adds `stopped_by: shard_timeout`; the value is stored with the first close only, and it can only make a result worse: the run is incomplete and never decided PASS.
  */
 export const finalizeRun = <ThrowOnError extends boolean = false>(options: Options<FinalizeRunData, ThrowOnError>): RequestResult<FinalizeRunResponses, FinalizeRunErrors, ThrowOnError> => (options.client ?? client).post<FinalizeRunResponses, FinalizeRunErrors, ThrowOnError>({
     security: [{
@@ -1714,7 +1714,7 @@ export const revokeServiceIdentity = <ThrowOnError extends boolean = false>(opti
 /**
  * Exchange an agent's signed assertion for a 15-minute agent token (02.5.1)
  *
- * `assertion` is an ES256 JWT the agent signs with its enrolment key: `iss` and `sub` the identity id, `aud` `urn:evidgate:agents:token`, a `jti` of 1 to 128 visible ASCII characters used once, `iat` and `exp` at most 60 seconds after it, with 30 seconds of clock skew. No other algorithm and no key in the header are accepted. An unknown identity, a wrong key, a malformed, expired or replayed assertion are one identical 401 `unauthenticated`; only a holder of the key hears 401 `identity_revoked` or `identity_expired`. The token carries the organization, the pool and the identity and exactly `job:claim` and `job:execute`; the identity's status is read again on every request that presents it, and no route is open to it yet (403 `permission_denied`). Throttled by caller address and identity id. Every exchange mints a new token, so no `Idempotency-Key` applies (README). The request body is capped at 4096 bytes.
+ * `assertion` is an ES256 JWT the agent signs with its enrolment key: `iss` and `sub` the identity id, `aud` `urn:evidgate:agents:token`, a `jti` of 1 to 128 visible ASCII characters used once, `iat` and `exp` at most 60 seconds after it, with 30 seconds of clock skew. No other algorithm and no key in the header are accepted. An unknown identity, a wrong key, a malformed, expired or replayed assertion are one identical 401 `unauthenticated`; only a holder of the key hears 401 `identity_revoked` or `identity_expired`. The token carries the organization, the pool and the identity and exactly `job:claim` and `job:execute`; the identity's status is read again on every request that presents it. It opens the job claim and heartbeat routes and nothing else (403 `permission_denied` elsewhere). Throttled by caller address and identity id. Every exchange mints a new token, so no `Idempotency-Key` applies (README). The request body is capped at 4096 bytes.
  */
 export const exchangeAgentToken = <ThrowOnError extends boolean = false>(options: Options<ExchangeAgentTokenData, ThrowOnError>): RequestResult<ExchangeAgentTokenResponses, ExchangeAgentTokenErrors, ThrowOnError> => (options.client ?? client).post<ExchangeAgentTokenResponses, ExchangeAgentTokenErrors, ThrowOnError>({
     url: '/agents/token',
@@ -2477,7 +2477,7 @@ export const listAgentPools = <ThrowOnError extends boolean = false>(options: Op
 /**
  * Create an agent pool; a second pool with the same key is 409 agent_pool_exists
  *
- * Requires `agent_pool:write`. A user session only. `pool_key` is unique in the organization and never changes. `capability` is a `capability.v1` document (`contracts/adapter/capability.v1.json`, at most 16384 bytes): one that fails the schema, or is `ingest_only`, is 422 `capability_invalid` with the failing JSON Pointer and never the value; an unserved protocol major is 422 `unsupported_protocol_major`. An organization holds at most 50 pools, disabled ones included. `concurrency_cap` is stored now and takes effect when jobs are claimed. Idempotency-Key required.
+ * Requires `agent_pool:write`. A user session only. `pool_key` is unique in the organization and never changes. `capability` is a `capability.v1` document (`contracts/adapter/capability.v1.json`, at most 16384 bytes): one that fails the schema, or is `ingest_only`, is 422 `capability_invalid` with the failing JSON Pointer and never the value; an unserved protocol major is 422 `unsupported_protocol_major`. An organization holds at most 50 pools, disabled ones included. `concurrency_cap` is stored now; the job claim does not enforce it yet. Idempotency-Key required.
  */
 export const createAgentPool = <ThrowOnError extends boolean = false>(options: Options<CreateAgentPoolData, ThrowOnError>): RequestResult<CreateAgentPoolResponses, CreateAgentPoolErrors, ThrowOnError> => (options.client ?? client).post<CreateAgentPoolResponses, CreateAgentPoolErrors, ThrowOnError>({
     security: [{
@@ -2528,22 +2528,20 @@ export const updateAgentPool = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
- * Pool + capability match → lease, epoch, deadline (V2)
+ * Lease the oldest queued job of the agent's pool (V2)
+ *
+ * No request body: the pool comes from the agent token. `job` is null when the pool has nothing to do or is disabled, and a job whose run is closed or canceled is never handed out. A claim first frees up to 10 expired leases of its pool: a job with `side_effecting` true, or one that has used its 5 leases, becomes `lost` and is never handed out again; every other job is queued again. A queued job whose stored document cannot be read becomes `unschedulable` and the claim goes on to the next one. `Idempotency-Key` is required and is scoped to the calling identity: a replay answers the same lease, so use a new key for every poll. Nothing creates jobs yet; shard planning does that later.
  */
 export const claimJob = <ThrowOnError extends boolean = false>(options: Options<ClaimJobData, ThrowOnError>): RequestResult<ClaimJobResponses, ClaimJobErrors, ThrowOnError> => (options.client ?? client).post<ClaimJobResponses, ClaimJobErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/agents/jobs/claim',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
+    ...options
 });
 
 /**
- * Extend the lease for the current epoch only (V2)
+ * Extend the live lease and report that the job runs or finished (V2)
  *
- * Idempotency-Key exempt: replay is naturally idempotent — the server extends only when the presented epoch is current (00 §9.3; README exemption list).
+ * Only the identity that holds the lease, at the job's current epoch and before `expires_at` by the database clock, changes anything. An ended lease, another identity, another lease or another epoch answers 409 `stale_lease`, also when nobody has claimed the job since; a finished or canceled job answers 409 `job_finished`. A job of another pool or organization answers 404. An extension never passes the job's execution timeout. `finished` says only that the agent stopped: it decides nothing about the run; the same lease may repeat it. Idempotency-Key exempt: a replay extends again or answers the same (00 §9.3; README exemption list). The request body is capped at 1024 bytes.
  */
 export const heartbeatJob = <ThrowOnError extends boolean = false>(options: Options<HeartbeatJobData, ThrowOnError>): RequestResult<HeartbeatJobResponses, HeartbeatJobErrors, ThrowOnError> => (options.client ?? client).post<HeartbeatJobResponses, HeartbeatJobErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

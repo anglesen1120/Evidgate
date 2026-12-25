@@ -795,9 +795,9 @@ export type EvidenceRevision = {
      */
     completeness: 'complete' | 'incomplete';
     /**
-     * `evidence_revision.missing` verbatim: the closed 00 §8.5 reason list (`missing_shard`, `count_mismatch`, `artifact_missing`, `build_mismatch`, `unknown_status`, `setup_error`, `stale_epoch`, `missing_result`). Empty exactly when `completeness` is `complete`.
+     * `evidence_revision.missing` verbatim: the closed 00 §8.5 reason list (`missing_shard`, `count_mismatch`, `artifact_missing`, `build_mismatch`, `unknown_status`, `setup_error`, `stale_epoch`, `missing_result`, `shard_timeout`). Empty exactly when `completeness` is `complete`.
      */
-    missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result'>;
+    missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result' | 'shard_timeout'>;
     /**
      * The `evaluation.id` (0059) evaluated from this revision with `mode` = `live`, or `null` while the revision has no stored live evaluation. A `shadow` evaluation is never served: it is not the verdict the run reports.
      */
@@ -1349,9 +1349,9 @@ export type Decision = unknown & {
     completeness: 'complete' | 'incomplete' | null;
     outcome: 'all_passed' | 'has_failures' | 'no_results' | null;
     /**
-     * Null while pending, never `[]`; closed eight-code list.
+     * Null while pending, never `[]`; closed nine-code list.
      */
-    missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result'> | null;
+    missing: Array<'missing_shard' | 'count_mismatch' | 'artifact_missing' | 'build_mismatch' | 'unknown_status' | 'setup_error' | 'stale_epoch' | 'missing_result' | 'shard_timeout'> | null;
     /**
      * Closed reason tokens (00 §8.6), ordered by token. `subset_rerun` marks a `failed_subset` rerun: a clean subset is never PASS. `suite_not_covered` marks a run that planned fewer than the required cases of its pinned suite revision under a policy that demands the whole suite (an empty `required_cases`, or `required_suites` naming that suite): the decision is INCONCLUSIVE, never PASS; run the whole suite.
      */
@@ -1367,6 +1367,10 @@ export type Decision = unknown & {
      * Run page URL; null when the deployment has no public base URL.
      */
     url: string | null;
+    /**
+     * The run's current state (00 §8.1), filled for pending and evaluated runs alike. It is not copied from the evaluation row: the CLI polls it to stop the tests of a canceled run. Optional, so a client of an older server still reads the body.
+     */
+    run_state?: 'created' | 'queued' | 'running' | 'collecting' | 'complete' | 'incomplete' | 'canceled' | null;
 };
 
 /**
@@ -2363,6 +2367,42 @@ export type AgentTokenResponse = {
     pool_id: string;
 };
 
+export type JobClaimDto = {
+    /**
+     * The job now leased to the caller, or null when its pool has nothing to do.
+     */
+    job: ClaimedJobDto | null;
+};
+
+export type ClaimedJobDto = {
+    job_id: string;
+    lease_id: string;
+    /**
+     * A later claim of the job has a higher epoch.
+     */
+    epoch: number;
+    expires_at: string;
+    heartbeat_interval_seconds: number;
+    job_spec: JobspecV1;
+};
+
+export type JobHeartbeatRequest = {
+    lease_id: string;
+    epoch: number;
+    /**
+     * Absent only extends the lease.
+     */
+    status?: 'running' | 'finished';
+};
+
+export type JobHeartbeatDto = {
+    job_id: string;
+    lease_id: string;
+    epoch: number;
+    state: 'leased' | 'running' | 'finished';
+    expires_at: string;
+};
+
 /**
  * The metadata of an API token; never the secret or its HMAC.
  */
@@ -2987,7 +3027,7 @@ export type AgentPoolDto = {
     id: string;
     pool_key: string;
     /**
-     * Jobs the pool may run at once; it takes effect when jobs are claimed.
+     * Jobs the pool may run at once; the job claim does not enforce it yet.
      */
     concurrency_cap: number;
     capability: {
@@ -3005,7 +3045,7 @@ export type AgentPoolDto = {
 export type AgentPoolCreateRequest = {
     pool_key: string;
     /**
-     * Stored now; it takes effect when jobs are claimed.
+     * Stored now; the job claim does not enforce it yet.
      */
     concurrency_cap: number;
     capability: {
@@ -5748,41 +5788,6 @@ export type TrackerImportResponse = {
 };
 
 /**
- * Adapter capability document v1
- *
- * 00 §10 adapter protocol capability document (04.7.1-T1.1). The server rejects an incompatible protocol.major; supports is extensible — flags the server does not know are recorded verbatim in adapter_capability.supports and never evaluated (04.7.1 AC3). capture_control: false declares that the adapter cannot honour the run-create configuration document (contracts/adapter/config.v1.json), so its runs carry the capture_uncontrolled label (T97, AC7); an absent capture_control means the configuration document must be honoured. The document is untrusted input capped at 16 KiB. See contracts/README.md for the *.vN.json versioning rule.
- */
-export type CapabilityV1 = {
-    protocol: {
-        major: number;
-        minor: number;
-    };
-    engine: {
-        family: string;
-        /**
-         * Exact engine version; carried here and (V2) pinned in the immutable JobSpec with the image digest — runners never resolve 'latest' at run time (D8)
-         */
-        version: string;
-    };
-    platforms: Array<string>;
-    supports: {
-        discovery: boolean;
-        step_events: boolean;
-        retry: boolean;
-        cancel: boolean;
-        /**
-         * false = the adapter cannot honour contracts/adapter/config.v1.json at run create, so the run carries the capture_uncontrolled label (T97, AC7); absent = the configuration document is delivered and must be honoured
-         */
-        capture_control?: boolean;
-        [key: string]: boolean | undefined;
-    };
-    /**
-     * ingest_only results are viewable but not gate-eligible unless the manifest is proven complete (00 §10)
-     */
-    mode: 'full' | 'ingest_only';
-};
-
-/**
  * Adapter run configuration document v1
  *
  * The adapter protocol v1 run-create configuration document (T97, 04.7.1-T1.2). It is assembled server-side at run create (05.2.1-T1 from 06.2.2's per-project capture flags, redaction patterns and per-kind size caps) and delivered to the adapter, which applies redaction and skips capture for a disabled kind before any byte leaves the CI runner. A capability document declaring capture_control: false may ignore this document; the run is then labelled capture_uncontrolled (04.7.1 AC7) when that producer registers its capability, not at run create. Directions: server → adapter. Kinds are the closed 00 §7 artifact-kind list; redaction rule types are the 06.2.2 allowlist. The body is capped at 128 KiB (x-max-bytes) as a defensive transport bound — the 04.7.1 §8 16 KiB rule applies to the capability document, which the adapter sends.
@@ -5877,6 +5882,10 @@ export type ManifestV1 = {
         target_envs: Array<TargetEnv>;
     };
     shard_plan: {
+        /**
+         * Optional time limit in seconds, one value for every shard. The CLI stops a shard that runs longer; absent means no limit
+         */
+        shard_max_duration?: number;
         /**
          * One entry per producer slot (05.2.1 registers one per shard); the index ranges partition planned_executions exactly (05.1.1-T2.4)
          */
@@ -6351,6 +6360,91 @@ export type HealingSwitchSetV1 = {
      */
     reason?: string | null;
 };
+
+/**
+ * JobSpec v1
+ *
+ * The immutable document an agent executes, stored once under sha256 over its RFC 8785 canonical form. Every engine is pinned to an exact version and image digest; every phase entry names one operation of a closed list with typed parameters, so no member carries a command line. Secrets travel as secret:<name> references only. Rules a schema cannot express (the run's own namespace, pinned suite and environment revision, commit and build digest, declared secret references, secret-shaped values) are the server writer's checks.
+ */
+export type JobspecV1 = {
+    schema_version: 1;
+    /**
+     * Derived from the run id by the server; scopes what cleanup removes
+     */
+    run_namespace: string;
+    /**
+     * True when the job changes state outside its workspace, so cleanup must be confirmed
+     */
+    side_effecting: boolean;
+    /**
+     * Test repository over https, without user info, query or fragment
+     */
+    repo: string;
+    commit: string;
+    suite_revision_id: Uuid;
+    app_digest: Digest;
+    environment_revision_id: Uuid;
+    engine: {
+        family: string;
+        /**
+         * One exact version; a range or latest is refused
+         */
+        version: string;
+        image_digest: Digest;
+    };
+    queue_timeout_s: number;
+    execution_timeout_s: number;
+    limits: {
+        cpu_ms?: number;
+        memory_mb: number;
+        wall_clock_s: number;
+    };
+    secret_refs: Array<string>;
+    artifact_policy: {
+        /**
+         * Workspace-relative files or directories collection may read
+         */
+        allow_paths: Array<RelativePath>;
+        max_bytes: number;
+        kinds: Array<'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy'>;
+        default_sensitivity: 'normal' | 'sensitive';
+    };
+    prepare: Array<{
+        operation: 'install_dependencies';
+        params: {
+            directory?: RelativePath;
+        };
+    }>;
+    execute: Array<{
+        operation: 'run_tests';
+        params: {
+            /**
+             * Test files, each with an optional :line[:column]; empty runs the whole suite revision
+             */
+            selectors: Array<TestSelector>;
+        };
+    }>;
+    collect: Array<{
+        operation: 'collect_artifacts';
+        params: NoParams;
+    }>;
+    cleanup: Array<{
+        operation: 'remove_run_data';
+        params: NoParams;
+    }>;
+};
+
+export type Digest = string;
+
+export type NoParams = {
+    [key: string]: never;
+};
+
+export type RelativePath = string;
+
+export type TestSelector = string;
+
+export type Uuid = string;
 
 /**
  * Policy revision v1
@@ -8670,6 +8764,10 @@ export type FinalizeRunData = {
          * The hash of the run's own manifest; a mismatch is 422 `manifest_invalid` and closes nothing.
          */
         manifest_hash: string;
+        /**
+         * Optional. The producer's statement that the shard was stopped before its tests ended. Omit it for a shard that ran to its end; `null` or any other value is 422. It is kept from the first close and a repeat never changes it.
+         */
+        stopped_by?: 'shard_timeout';
     };
     headers: {
         /**
@@ -15919,10 +16017,7 @@ export type UpdateAgentPoolResponses = {
 export type UpdateAgentPoolResponse = UpdateAgentPoolResponses[keyof UpdateAgentPoolResponses];
 
 export type ClaimJobData = {
-    body: {
-        pool: string;
-        capability: CapabilityV1;
-    };
+    body?: never;
     headers: {
         /**
          * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
@@ -15936,6 +16031,10 @@ export type ClaimJobData = {
 
 export type ClaimJobErrors = {
     /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
      * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
      */
     401: ErrorEnvelope;
@@ -15944,9 +16043,9 @@ export type ClaimJobErrors = {
      */
     403: ErrorEnvelope;
     /**
-     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
      */
-    422: ErrorEnvelope;
+    409: ErrorEnvelope;
     /**
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */
@@ -15961,15 +16060,15 @@ export type ClaimJobError = ClaimJobErrors[keyof ClaimJobErrors];
 
 export type ClaimJobResponses = {
     /**
-     * Lease issued (job, lease, epoch, deadline)
+     * The lease, or `job` null
      */
-    200: unknown;
+    200: JobClaimDto;
 };
 
+export type ClaimJobResponse = ClaimJobResponses[keyof ClaimJobResponses];
+
 export type HeartbeatJobData = {
-    body: {
-        epoch: number;
-    };
+    body: JobHeartbeatRequest;
     path: {
         j: string;
     };
@@ -15978,6 +16077,10 @@ export type HeartbeatJobData = {
 };
 
 export type HeartbeatJobErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
     /**
      * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
      */
@@ -15995,6 +16098,14 @@ export type HeartbeatJobErrors = {
      */
     409: ErrorEnvelope;
     /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */
     429: ErrorEnvelope;
@@ -16008,10 +16119,12 @@ export type HeartbeatJobError = HeartbeatJobErrors[keyof HeartbeatJobErrors];
 
 export type HeartbeatJobResponses = {
     /**
-     * Lease extended
+     * The lease after the heartbeat
      */
-    200: unknown;
+    200: JobHeartbeatDto;
 };
+
+export type HeartbeatJobResponse = HeartbeatJobResponses[keyof HeartbeatJobResponses];
 
 export type ApproveHealingCandidateData = {
     body: {

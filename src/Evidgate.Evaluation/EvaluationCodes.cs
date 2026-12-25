@@ -43,6 +43,7 @@ public static class EvaluationCodes
         MissingReasonCode.SetupError => "setup_error",
         MissingReasonCode.StaleEpoch => "stale_epoch",
         MissingReasonCode.MissingResult => "missing_result",
+        MissingReasonCode.ShardTimeout => "shard_timeout",
         _ => throw new ArgumentOutOfRangeException(nameof(value), value, "not a missing code"),
     };
 
@@ -71,6 +72,7 @@ public static class EvaluationCodes
         EvaluationReason.FlakyWithinBudget => "flaky_within_budget",
         EvaluationReason.SubsetRerun => "subset_rerun",
         EvaluationReason.SuiteNotCovered => "suite_not_covered",
+        EvaluationReason.ShardTimeout => "shard_timeout",
         _ => throw new ArgumentOutOfRangeException(nameof(value), value, "not a reason code"),
     };
 

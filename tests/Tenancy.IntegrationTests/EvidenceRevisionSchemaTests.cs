@@ -53,6 +53,7 @@ public sealed partial class EvidenceRevisionSchemaTests(PostgresTenancyFixture f
         "setup_error",
         "stale_epoch",
         "missing_result",
+        "shard_timeout",
     ];
 
     /// <summary>A well-formed manifest hash: the 00 §7 RFC 8785 content address.</summary>

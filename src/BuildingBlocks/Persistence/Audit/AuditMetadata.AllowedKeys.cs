@@ -111,5 +111,8 @@ public static partial class AuditMetadata
         "signal",
         "greens",
         "projected",
+        // A job's claim, expiry and finish rows name the lease epoch; an expiry also the identity that held it.
+        "epoch",
+        "holder_id",
     };
 }

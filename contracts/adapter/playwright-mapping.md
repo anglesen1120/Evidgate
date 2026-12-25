@@ -196,6 +196,11 @@ mapping is a pure, table-driven function (`mapStatus` in
 - **`interrupted` vs `timedOut`** stay distinct in both fields: `interrupted` →
   `error` (the run was stopped, the attempt has no verdict), `timedOut` →
   `timed_out`.
+- **Timeout marker:** when `<spool_dir>/<run_id>/<producer_id>/stopped-by` exists,
+  `onTestEnd` appends nothing for an attempt whose raw status is `interrupted`
+  (`test.started` stays; no `test.finished`, steps or attachment uploads). Without the
+  marker, `interrupted` keeps the table row; the marker never changes `passed`,
+  `failed`, `timedOut`, `skipped` or unknown statuses.
 - **xfail** applies only to the two rows above. `expectedStatus: "failed"` with a
   `timedOut`, `interrupted` or `skipped` outcome maps by the plain row, without
   `xfail`.

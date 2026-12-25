@@ -7,6 +7,7 @@ export const MISSING_CODES = [
   'setup_error',
   'stale_epoch',
   'missing_result',
+  'shard_timeout',
 ] as const;
 
 export type MissingCode = (typeof MISSING_CODES)[number];

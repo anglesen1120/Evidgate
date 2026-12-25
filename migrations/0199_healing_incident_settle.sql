@@ -1,4 +1,4 @@
--- 0197_healing_incident_settle.sql
+-- 0199_healing_incident_settle.sql
 -- Closing an incident's context after the run's late window, and the indexes earlier similar incidents are read by.
 -- content_hash keeps covering what the capture wrote; a file linked at settle time is not part of it.
 -- Lock: the column is a catalogue change; the check scans incident once and the indexes block incident writes while

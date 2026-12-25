@@ -27,6 +27,7 @@ const TARGET_KIND: Record<MissingCode, TargetKind> = {
   setup_error: 'attempt',
   stale_epoch: 'producer',
   missing_result: 'attempt',
+  shard_timeout: 'producer',
 };
 
 function isMissingCode(code: string): code is MissingCode {
@@ -34,7 +35,7 @@ function isMissingCode(code: string): code is MissingCode {
 }
 
 function unknownCodeEntry(code: string): MissingReason {
-  // An unknown literal is a closed-vocabulary violation, never a ninth reason: keep the exact
+  // An unknown literal is a closed-vocabulary violation, never a tenth reason: keep the exact
   // escaped value visible as the diagnostic instead of dropping it or guessing an explanation.
   const diagnostic = escapeFormatChars(code);
   return {

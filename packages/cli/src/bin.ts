@@ -7,7 +7,7 @@ import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 import { formatInternalError } from './errors.js';
-import { ExitCode } from './exitCodes.js';
+import { ExitCode, type ProcessExitCode } from './exitCodes.js';
 import { main } from './main.js';
 import { createRedactingIo, type Io } from './redact.js';
 
@@ -39,7 +39,7 @@ export function reportInternalError(error: unknown, io: Io): void {
  * lower code (contracts/cli.md §5). Exported so `bin.test.ts` can assert the ordering
  * without running the CLI.
  */
-export function applyExitCode(exitCode: ExitCode): void {
+export function applyExitCode(exitCode: ProcessExitCode): void {
   if (process.exitCode !== ExitCode.Error) {
     process.exitCode = exitCode;
   }

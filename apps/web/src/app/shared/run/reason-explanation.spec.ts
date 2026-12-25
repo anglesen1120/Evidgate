@@ -45,8 +45,14 @@ describe('decisionReasonExplanation', () => {
   it('shares translated evidence text with Decision without a second mapping', () => {
     loadTranslations({
       'shared.run.evidence.reason.missing-result': 'Thiếu một kết quả kiểm thử dự kiến.',
+      'shared.run.evidence.reason.shard-timeout':
+        'Một phân đoạn đã bị dừng khi chạm giới hạn thời gian cho mỗi phân đoạn, trước khi các kiểm thử chạy xong, nên kết quả có thể chưa đầy đủ. Hãy kiểm tra vì sao phân đoạn bị treo, hoặc tăng giới hạn rồi chạy lại.',
     });
     expect(missingReasonExplanation('missing_result')).toBe('Thiếu một kết quả kiểm thử dự kiến.');
     expect(decisionReasonExplanation('missing_result')).toBe('Thiếu một kết quả kiểm thử dự kiến.');
+    const shardTimeout =
+      'Một phân đoạn đã bị dừng khi chạm giới hạn thời gian cho mỗi phân đoạn, trước khi các kiểm thử chạy xong, nên kết quả có thể chưa đầy đủ. Hãy kiểm tra vì sao phân đoạn bị treo, hoặc tăng giới hạn rồi chạy lại.';
+    expect(missingReasonExplanation('shard_timeout')).toBe(shardTimeout);
+    expect(decisionReasonExplanation('shard_timeout')).toBe(shardTimeout);
   });
 });

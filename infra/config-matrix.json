@@ -2530,6 +2530,78 @@
       "note": "resident rate-limit partitions before ended windows are swept. One request needs two: its project's partition and its token's, so the floor is 2 — a smaller map would refuse every request. A token that arrives while every partition is live is charged to the project's budget alone rather than growing the map without bound; a project that cannot get a partition is refused with 429. Option default 10000; the range 2..100000 bounds the map's memory."
     },
     {
+      "key": "EVIDGATE__JOBS__LEASE__LEASESECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "requiredBy": "src/Modules/Evidgate.Modules.Orchestrator/Application/Jobs/JobLeaseOptions.cs",
+      "constraints": {
+        "min": 15,
+        "max": 3600
+      },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "seconds a job lease lives without a heartbeat; never past the job's execution timeout. Option default 90."
+    },
+    {
+      "key": "EVIDGATE__JOBS__LEASE__HEARTBEATINTERVALSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "requiredBy": "src/Modules/Evidgate.Modules.Orchestrator/Application/Jobs/JobLeaseOptions.cs",
+      "constraints": {
+        "min": 1,
+        "max": 600
+      },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "seconds between heartbeats that a claim tells the agent. Option default 15; boot refuses a value above a third of EVIDGATE__JOBS__LEASE__LEASESECONDS, so two lost heartbeats do not expire a live lease."
+    },
+    {
+      "key": "EVIDGATE__JOBS__LEASE__MAXLEASES",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "requiredBy": "src/Modules/Evidgate.Modules.Orchestrator/Application/Jobs/JobLeaseOptions.cs",
+      "constraints": {
+        "min": 1,
+        "max": 100
+      },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "leases one job may use before an expiry makes it lost instead of queued again. Option default 5."
+    },
+    {
       "key": "EVIDGATE__RUNS__CANCEL__SOFTSTOPDELAY",
       "scope": "runtime",
       "consumers": ["api", "dev-stack", "migrator", "worker"],

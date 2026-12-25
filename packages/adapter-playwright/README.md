@@ -347,7 +347,12 @@ chars) and `ext.normalized` the 00 §8.3 value — `passed`, `failed`, `timedOut
 warning per distinct raw status. `ext.error_summary` is the first line of the first error
 message (ANSI, control and BIDI characters removed, URL userinfo and query/fragment
 redacted), ≤ 256 UTF-16 units, never a stack line. These four keys are set on
-`test.finished` only.
+`test.finished` only. While the CLI's `stopped-by` marker exists at
+`<spool_dir>/<run_id>/<producer_id>/stopped-by`, `onTestEnd` appends nothing for a
+raw `interrupted` attempt (`test.started` stays; no `test.finished`, steps or
+attachment uploads), so a shard stopped by its time limit records a missing result
+instead of a failure. Without the marker, `interrupted` maps to `error` as above;
+`passed`, `failed` and `timedOut` attempts are untouched either way.
 
 ## Attachments (04.3.3-T2)
 
