@@ -257,7 +257,7 @@ Only declared keys reach `ext`; everything else is dropped, and a key whose name
 | `marker`            | `run.log` marker: `run_begin` \| `run_end`                                          |
 | `capability`        | the capability document carrier                                                     |
 | `category`          | `step.category`                                                                     |
-| `case_id`           | the resolved catalog case id (04.3.2-T1.2)                                          |
+| `case_id`           | the resolved `evidgate.id`, not `test_case.id` (04.3.2-T1.2)                        |
 | `variant_hash`      | `sha256:<hex>` over the canonical normalised params (04.3.2-T1.3)                   |
 | `target_env`        | `EVIDGATE_TARGET_ENV`, else the Playwright project name (04.3.2-T1.4)               |
 | `identity_conflict` | `true` when annotation and sidecar disagree (04.3.2 AC2)                            |

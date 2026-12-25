@@ -15,7 +15,8 @@ Sources: 00 §7 (identifier contract), 00 §8.3 (normalised status), 00 §9.4
 
 ## Case identity
 
-`ext.case_id` is the durable catalog case id (a UUID) the test belongs to. It is
+`ext.case_id` is the test's own `evidgate.id` (a UUID, the case's `annotation_id`), never the
+server's `test_case.id`. It is
 resolved per test, in this order:
 
 1. **Annotation.** A `test.annotations` entry with `type === 'evidgate.id'` and a
