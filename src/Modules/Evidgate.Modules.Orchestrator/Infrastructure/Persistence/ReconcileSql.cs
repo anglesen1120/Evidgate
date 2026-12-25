@@ -108,6 +108,17 @@ internal static class ReconcileSql
     /// unrelated type never becomes an unfinished attempt.
     /// </para>
     /// <para>
+    /// A start of an agent event from a lease epoch the job has since moved past also counts as settled when a later
+    /// holder finished the same test: the same <c>job_id</c> and <c>execution_key</c>, a live <c>test.finished</c> of a
+    /// higher epoch and a higher <c>attempt_no</c>. The next holder numbers its attempts after the highest one stored
+    /// (the claim's <c>attempt_offset</c>), so it can never repeat the dead holder's number and the plain
+    /// same-attempt match above would leave that start unfinished for ever. The condition is a separate top-level
+    /// <c>not exists</c> whose equalities (<c>job_id</c>, <c>execution_key</c>) stay hashable, so the planner still
+    /// joins the two sides once instead of probing per start row. A finish of a lower or equal attempt number, of
+    /// another test, a stale finish, or one from the same epoch does not settle it, and a CI start (no
+    /// <c>job_id</c>) never matches, so CI events behave as before.
+    /// </para>
+    /// <para>
     /// Flag counts ride along without narrowing the acknowledged total: blocked finishes produce <c>setup_error</c>
     /// and stale events produce <c>stale_epoch</c> on closed shards. Either prevents complete evidence.
     /// </para>
@@ -152,6 +163,16 @@ internal static class ReconcileSql
                       and f.execution_key = st.execution_key
                       and f.attempt_no = st.attempt_no
                       and not (fj.id is not null and f.stale))
+               and not exists (
+                   select 1
+                     from public.event f
+                    where f.org_id = @org_id and f.run_id = @run_id
+                      and f.type = 'test.finished'
+                      and f.job_id = st.job_id
+                      and f.execution_key = st.execution_key
+                      and f.epoch > st.epoch
+                      and f.attempt_no > st.attempt_no
+                      and not f.stale)
              group by st.producer_id
         )
         select g.producer_id as producer_id,
