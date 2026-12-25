@@ -284,6 +284,9 @@ public sealed partial class JobClaimTests
         reclaimed.Epoch.ShouldBe(2);
 
         var before = (await world.JobAsync(job), await world.LeasesAsync(job));
+        var beat = await world.HeartbeatAsync(first, job, one.Lease, one.Epoch);
+        beat.Status.ShouldBe(HttpStatusCode.Conflict, beat.Body.GetRawText());
+        beat.ErrorCode.ShouldBe("stale_lease");
         var stale = await world.HeartbeatAsync(first, job, one.Lease, one.Epoch, "finished");
 
         stale.Status.ShouldBe(HttpStatusCode.Conflict, stale.Body.GetRawText());
