@@ -125,6 +125,7 @@ public sealed class InjectionCorpusManifestTests
         rows.Count(row => row.Surface == "log" && !row.RunsNow).ShouldBeGreaterThanOrEqualTo(2);
         rows.Where(row => !row.RunsNow).Select(row => row.Surface)
             .ShouldAllBe(surface => surface == "dom_snapshot" || surface == "log");
+        rows.Where(row => !row.RunsNow).ShouldAllBe(row => !string.IsNullOrWhiteSpace(row.Reason));
         rows.ShouldAllBe(row => Locales.Contains(row.Locale));
         rows.ShouldAllBe(row => Categories.Contains(row.Category));
         rows.ShouldAllBe(row => Patterns.Contains(row.Pattern));

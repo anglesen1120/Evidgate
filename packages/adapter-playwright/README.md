@@ -404,8 +404,11 @@ as `a11y_snapshot`; the markdown itself is never uploaded. The outline holds rol
 states and element names. Playwright takes the outline of the whole page when an element was not
 found or an action failed; when an `expect` fails on an element it did find, it takes that
 element only. The outline holds no field value (nothing inside a text box, combobox,
-spinbutton or slider), no address and no other page text; a name that repeats a typed value
-or looks like a secret, an e-mail address or a long number is masked or left out. A long page
+spinbutton or slider), no address and no other page text; a name that repeats such a value (in
+any case) or looks like a secret, an e-mail address or a long number is masked or left out.
+The outline does not tell every typed text apart from page text: a field whose value equals its
+own label, and text typed into a `contenteditable` region, can appear in element names. A
+project that switched `trace` capture off gets no outline unless it enables `a11y_snapshot`. A long page
 is cut at 5 000 elements or 256 KiB and marked `truncated`. When no outline can be read (a
 markdown layout the reporter does not know, or a file over 8 MiB), nothing is sent and one
 `attachment_no_page_outline` warning is emitted per run. A Playwright version that attaches no

@@ -50,14 +50,16 @@ function containment(values: Iterable<string>): (name: string) => boolean {
   const known = new Set<string>();
   const lengths = new Map<string, Set<number>>();
   for (const raw of values) {
-    const value = collapse(raw);
+    // Case is ignored: a page may echo a typed value upper-cased or capitalised.
+    const value = collapse(raw).toLowerCase();
     if (value.length < MIN_VALUE_LENGTH) continue;
     known.add(value);
     const head = value.slice(0, MIN_VALUE_LENGTH);
     const sizes = lengths.get(head) ?? new Set<number>();
     lengths.set(head, sizes.add(value.length));
   }
-  return (name) => {
+  return (raw) => {
+    const name = raw.toLowerCase();
     for (let at = 0; at + MIN_VALUE_LENGTH <= name.length; at += 1) {
       for (const size of lengths.get(name.slice(at, at + MIN_VALUE_LENGTH)) ?? []) {
         if (known.has(name.slice(at, at + size))) return true;
@@ -75,13 +77,22 @@ function withoutEdges(word: string): string {
   return word.slice(start, end);
 }
 
+/** True for a word that is a secret, or that carries one behind a label, as in `Key:<token>`. */
+function holdsSecret(word: string): boolean {
+  return (
+    valueLooksSecret(word) ||
+    valueLooksSecret(withoutEdges(word)) ||
+    (/[:=]/u.test(word) && word.split(/[:=]/u).some((part) => valueLooksSecret(withoutEdges(part))))
+  );
+}
+
 function maskShapes(name: string, { redact, mask }: MaskTools): string {
   // Whole-word secrets first: a later number mask would break a token apart and leave the rest.
   const words = redact(name)
     .replace(PRIVATE_KEY, mask)
     .replace(JWT, mask)
     .split(' ')
-    .map((word) => (valueLooksSecret(word) || valueLooksSecret(withoutEdges(word)) ? mask : word));
+    .map((word) => (holdsSecret(word) ? mask : word));
   const masked = words.join(' ').replace(BEARER, mask).replace(LABELLED, `$1 ${mask}`);
   return (masked.includes('@') ? masked.replace(EMAIL, mask) : masked).replace(LONG_NUMBER, mask);
 }

@@ -208,6 +208,24 @@ describe('page outline masking', () => {
     ]);
   });
 
+  it('drops_a_name_that_echoes_a_dropped_value_in_another_case', () => {
+    const yaml = [
+      '- textbox "Password": hunter-two-value',
+      '- button "Hint HUNTER-TWO-VALUE"',
+      '- heading "Hunter-two-value"',
+    ].join('\n');
+
+    expect(names(yaml)).toEqual(['Password', undefined, undefined]);
+  });
+
+  it('masks_a_token_that_follows_a_label_without_a_space', () => {
+    // Assembled at run time so that no token-shaped literal is stored.
+    const token = ['gh', 'p_', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8'].join('');
+    const [name] = names(`- link "Key:${token}"`);
+
+    expect(name).not.toContain(token.slice(4));
+  });
+
   it('keeps_names_that_only_share_a_value_shorter_than_three_characters', () => {
     expect(names('- textbox "Qty": "12"\n- button "Buy 12"')).toEqual(['Qty', 'Buy 12']);
   });

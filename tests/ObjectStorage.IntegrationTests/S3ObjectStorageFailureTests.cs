@@ -26,6 +26,7 @@ public sealed class S3ObjectStorageFailureTests(SeaweedFsFixture fixture)
 
     [Theory]
     [InlineData("head")]
+    [InlineData("get")]
     [InlineData("delete")]
     [InlineData("list")]
     public async Task UnreachableStore_AnswersTheTypedException(string operation)
@@ -35,6 +36,7 @@ public sealed class S3ObjectStorageFailureTests(SeaweedFsFixture fixture)
         var failure = await Should.ThrowAsync<ObjectStorageException>(() => operation switch
         {
             "head" => adapter.HeadAsync("org/some/key", CancellationToken.None),
+            "get" => adapter.GetAsync("org/some/key", 1024, CancellationToken.None),
             "delete" => adapter.DeleteAsync("org/some/key", CancellationToken.None),
             _ => adapter.ListAsync("org/", null, 10, CancellationToken.None),
         });

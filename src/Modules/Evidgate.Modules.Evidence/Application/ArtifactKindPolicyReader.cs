@@ -54,10 +54,16 @@ internal static class ArtifactKindPolicyReader
     {
         var row = await ReadRowAsync(contexts, orgId, projectId, kind, cancellationToken).ConfigureAwait(false);
 
-        return ArtifactKindDefaults.Resolve(
-            kind,
-            row is null
-                ? null
-                : new KindPolicyRow(row.MaxBytes, row.MediaTypes, row.CaptureEnabled, row.DefaultSensitivity));
+        // An outline with no row of its own follows the trace switch.
+        var trace = row is null && kind == ArtifactKind.A11ySnapshot
+            ? await ReadRowAsync(contexts, orgId, projectId, ArtifactKind.Trace, cancellationToken).ConfigureAwait(false)
+            : null;
+
+        return ArtifactKindDefaults.Resolve(kind, ToPolicyRow(row), ToPolicyRow(trace));
     }
+
+    private static KindPolicyRow? ToPolicyRow(ArtifactKindPolicy? row) =>
+        row is null
+            ? null
+            : new KindPolicyRow(row.MaxBytes, row.MediaTypes, row.CaptureEnabled, row.DefaultSensitivity);
 }

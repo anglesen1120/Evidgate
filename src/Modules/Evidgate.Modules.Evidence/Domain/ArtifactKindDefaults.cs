@@ -226,8 +226,12 @@ internal static class ArtifactKindDefaults
     /// </summary>
     /// <param name="kind">One of <see cref="ArtifactKind.All"/>.</param>
     /// <param name="row">The project's row for the kind, or null when it has none.</param>
+    /// <param name="traceRow">
+    /// The project's <c>trace</c> row where a new capture is being allowed: an outline without its own row is off when
+    /// the project switched traces off. A read of an already stored file passes none.
+    /// </param>
     /// <returns>The effective policy, or null when neither a row nor a default exists.</returns>
-    public static EffectiveKindPolicy? Resolve(string kind, KindPolicyRow? row)
+    public static EffectiveKindPolicy? Resolve(string kind, KindPolicyRow? row, KindPolicyRow? traceRow = null)
     {
         ArgumentNullException.ThrowIfNull(kind);
 
@@ -246,7 +250,7 @@ internal static class ArtifactKindDefaults
                     : new EffectiveKindPolicy(
                         @default.MaxBytes,
                         @default.MediaTypes,
-                        CaptureEnabled: true,
+                        CaptureEnabled: kind != ArtifactKind.A11ySnapshot || traceRow is not { CaptureEnabled: false },
                         ArtifactSensitivity.ForKind(kind)));
         }
 

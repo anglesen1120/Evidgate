@@ -18,7 +18,7 @@ public sealed partial class IncidentRecordingTests
     [Theory]
     [InlineData("ready", "clean", null)]
     [InlineData("deleted", "clean", "NotReady")]
-    [InlineData("uploaded", "pending", "NotReady")]
+    [InlineData("pending_delete", "clean", "NotReady")]
     [InlineData("ready", "pending", "NotScanned")]
     [InlineData("ready", "flagged", "Flagged")]
     [InlineData("rejected", "flagged", "Flagged")]
@@ -79,10 +79,11 @@ public sealed partial class IncidentRecordingTests
         await using var world = await StartAsync(1);
         var incidentId = await SeedCapturableIncidentAsync(world);
         var storage = new RecordingObjectStorage();
+        // A name holds at most 200 characters, so each payload is split over several nodes and arrives whole.
         var names = InjectionCorpusManifestTests.Manifest().Payloads
             .Where(payload => payload.Surface == "dom_snapshot")
             .Select(payload => File.ReadAllText(Path.Combine(InjectionCorpusManifestTests.Root, payload.File)).Trim())
-            .Select(text => text[..Math.Min(text.Length, 200)])
+            .SelectMany(text => text.Chunk(200).Select(chunk => new string(chunk)))
             .ToArray();
         names.Length.ShouldBeGreaterThanOrEqualTo(3);
         await LinkOutlineAsync(world, incidentId, storage, Outline(names));
@@ -90,7 +91,7 @@ public sealed partial class IncidentRecordingTests
 
         var read = await ReadSnapshotAsync(world, incidentId, storage);
 
-        read.Page.ShouldNotBeNull().Nodes.Count.ShouldBe(names.Length);
+        read.Page.ShouldNotBeNull().Nodes.Select(node => node.Name).ShouldBe(names);
         (await EffectsAsync(world)).ShouldBe(before);
     }
 
@@ -170,7 +171,10 @@ public sealed partial class IncidentRecordingTests
         return (id, key);
     }
 
-    /// <summary>Seeds the artifact and links it to the incident, which the guard allows until the capture.</summary>
+    /// <summary>
+    /// Seeds a ready artifact, lets the capture link it (the only way a link is written), then moves the artifact to
+    /// <paramref name="state"/>.
+    /// </summary>
     private async Task<(Guid ArtifactId, string Key)> LinkOutlineAsync(
         World world,
         Guid incidentId,
@@ -180,10 +184,21 @@ public sealed partial class IncidentRecordingTests
         string scanState = "clean")
     {
         var seeded = await SeedOutlineAsync(
-            world, await AttemptIdOfAsync(world, incidentId), storage, content, state, scanState);
-        await fixture.ExecuteAsync(
-            world.Database,
-            $"update public.incident set a11y_artifact_id = '{seeded.ArtifactId:D}' where id = '{incidentId:D}'");
+            world, await AttemptIdOfAsync(world, incidentId), storage, content, "ready", scanState);
+        await HandleCreatedAsync(world, incidentId, storage);
+        string[] moves = state switch
+        {
+            "ready" => [],
+            "deleted" => ["pending_delete", "deleted"],
+            _ => [state],
+        };
+        foreach (var move in moves)
+        {
+            await fixture.ExecuteAsync(
+                world.Database,
+                $"update public.artifact set state = '{move}' where id = '{seeded.ArtifactId:D}'");
+        }
+
         return seeded;
     }
 

@@ -119,6 +119,17 @@ public sealed class IncidentSnapshotLoaderTests
     }
 
     [Fact]
+    public async Task Load_ARowOfAnotherMediaType_IsInvalid()
+    {
+        var content = Document(string.Empty);
+
+        var read = await LoadAsync(new Stored(content), Row(content) with { MediaType = "text/plain" });
+
+        read.Reason.ShouldBe(IncidentSnapshotReason.Invalid);
+        read.Page.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Load_OtherBytesThanTheChecksumNames_IsADigestMismatch()
     {
         var read = await LoadAsync(new Stored(Document(string.Empty, truncated: true)), Row(Document(string.Empty)));

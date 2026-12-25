@@ -71,6 +71,23 @@ public sealed partial class EvidenceKindDefaultsTests
         (await ArtifactRowsAsync(world)).ShouldBe(1);
     }
 
+    /// <summary>A project that switched traces off sends no outline either, until it says so for the outline itself.</summary>
+    [Fact]
+    public async Task UploadUrl_A11ySnapshot_WithoutARowFollowsTheTraceSwitch()
+    {
+        await using var world = await StartAsync();
+        var runId = await SeedRunAsync(world);
+        await InsertKindPolicyAsync(world, "trace", maxBytes: 1024, mediaTypes: [ZipType], captureEnabled: false);
+
+        var withoutRow = await UploadUrlAsync(world, Body(runId, "a11y_snapshot", JsonType, 1024), NewKey());
+        await InsertKindPolicyAsync(world, "a11y_snapshot", maxBytes: 1024, mediaTypes: [JsonType]);
+        var withRow = await UploadUrlAsync(world, Body(runId, "a11y_snapshot", JsonType, 1024), NewKey());
+
+        withoutRow.Status.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        withoutRow.ErrorCode.ShouldBe("kind_disabled");
+        withRow.Status.ShouldBe(HttpStatusCode.OK, withRow.ErrorMessage);
+    }
+
     /// <summary>Only the server writes a <c>patch</c>: a producer's upload is refused with or without a row.</summary>
     [Fact]
     public async Task UploadUrl_Patch_IsKindDisabled_WithAndWithoutARow()

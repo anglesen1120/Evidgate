@@ -89,6 +89,20 @@ public sealed partial class RunCreationTests
     }
 
     [Fact]
+    public async Task CreateRun_CaptureConfig_WithTracesOff_SwitchesTheOutlineOff()
+    {
+        await using var world = await StartAsync(_fixture, hosts: _hosts);
+        (await PutPolicyAsync(world, "trace", enabled: false)).Status.ShouldBe(HttpStatusCode.OK);
+
+        var answer = await CreateRunAsync(world, RunBody(world.ManifestId));
+
+        answer.Status.ShouldBe(HttpStatusCode.Created, answer.ErrorMessage);
+        using var config = JsonDocument.Parse(ConfigRaw(answer));
+        config.RootElement.GetProperty("kinds").GetProperty("a11y_snapshot")
+            .GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task CreateRun_Replay_ReturnsStoredConfigByteForByte_NextRunSeesChangedOptions()
     {
         await using var world = await StartAsync(_fixture, hosts: _hosts);
