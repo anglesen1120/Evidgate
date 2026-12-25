@@ -129,6 +129,8 @@ public static class SecretNames
         MigratorConnectionString,
         ObjectAccessKey,
         ObjectSecretKey,
+        ViewerKey,
+        ViewerPreviousKey,
         OidcGoogleClientSecret,
         OidcEntraClientSecret,
         TrackersJiraCloudClientSecret,

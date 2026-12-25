@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
+using Evidgate.Modules.Evidence.Contracts;
 using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Evidence.Application.Viewer;
@@ -30,15 +31,18 @@ internal sealed class ViewerTokens
     private const int MaxTokenLength = 512;
 
     private readonly HmacKeyRing _keys;
+    private readonly IParsing _parsing;
     private readonly TimeProvider _time;
 
-    public ViewerTokens(IOptions<ViewerOptions> options, TimeProvider time)
+    public ViewerTokens(IOptions<ViewerOptions> options, IParsing parsing, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(parsing);
         ArgumentNullException.ThrowIfNull(time);
 
         var value = options.Value;
         _keys = new HmacKeyRing(value.Key, value.KeyVersion, value.PreviousKey, value.PreviousKeyVersion);
+        _parsing = parsing;
         _time = time;
     }
 
@@ -94,11 +98,19 @@ internal sealed class ViewerTokens
             : null;
     }
 
-    private static (int Version, ViewerClaims Claims)? Read(byte[] utf8)
+    // The claims are read before the signature can be checked, so they go through the bounded parser profile.
+    private (int Version, ViewerClaims Claims)? Read(byte[] utf8)
     {
+        using var content = new MemoryStream(utf8, writable: false);
+        var parsed = _parsing.ParseJson(content, MaxTokenLength, CancellationToken.None);
+        if (!parsed.IsSuccess)
+        {
+            return null;
+        }
+
         try
         {
-            using var document = JsonDocument.Parse(utf8);
+            using var document = parsed.Value;
             var root = document.RootElement;
 
             return (
@@ -110,7 +122,7 @@ internal sealed class ViewerTokens
                     root.GetProperty("kind").GetString() ?? string.Empty,
                     DateTimeOffset.FromUnixTimeSeconds(root.GetProperty("expires_at").GetInt64())));
         }
-        catch (Exception exception) when (exception is JsonException or KeyNotFoundException
+        catch (Exception exception) when (exception is KeyNotFoundException
             or InvalidOperationException or FormatException or ArgumentOutOfRangeException)
         {
             return null;

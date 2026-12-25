@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using Evidgate.Modules.Evidence.Application.Viewer;
+using Evidgate.Modules.Evidence.Infrastructure.Parsing;
 using Microsoft.Extensions.Options;
 using Shouldly;
 using Xunit;
@@ -121,6 +122,7 @@ public sealed class ViewerTokenTests
                 PreviousKey = previous,
                 PreviousKeyVersion = previousVersion,
             }),
+            new ParsingService(),
             clock ?? TimeProvider.System);
 }
 
