@@ -137,7 +137,7 @@ export class ScriptStabilityComponent {
       role: 'text',
       priority: 'primary',
       width: { min: '18ch' },
-      cell: (row) => (row.reason ? EXCLUSION_REASONS[row.reason] : this.copy.notReported),
+      cell: (row) => (row.reason ? EXCLUSION_REASONS[row.reason] : this.copy.none),
     },
     {
       id: 'build',

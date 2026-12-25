@@ -34287,347 +34287,354 @@
           <context context-type="linenumber">122</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="scripts.dialog.none" datatype="html">
+        <source>None</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
+          <context context-type="linenumber">123</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="scripts.dialog.not-reported" datatype="html">
         <source>Not reported</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">123</context>
+          <context context-type="linenumber">124</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.lint-heading" datatype="html">
         <source>Locator-policy lint</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">124</context>
+          <context context-type="linenumber">125</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.lint-policy" datatype="html">
         <source>Prefer role, label or test id, then text, then CSS. Absolute XPath, nth(), force: true, skip/fixme and catch-and-ignore are rejected. Per-step findings are not provided; only the script result is.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">125</context>
+          <context context-type="linenumber">126</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.lint-missing" datatype="html">
         <source>No result was supplied. Missing lint is not a pass.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">126</context>
+          <context context-type="linenumber">127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-heading" datatype="html">
         <source>Source</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">127</context>
+          <context context-type="linenumber">128</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-help" datatype="html">
         <source>Generated text, shown as text only. It is loaded when you ask for it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">128</context>
+          <context context-type="linenumber">129</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.show-source" datatype="html">
         <source>Show source</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">129</context>
+          <context context-type="linenumber">130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.hide-source" datatype="html">
         <source>Hide source</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">130</context>
+          <context context-type="linenumber">131</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-loading" datatype="html">
         <source>Loading the source</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">131</context>
+          <context context-type="linenumber">132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-failed" datatype="html">
         <source>The source could not be loaded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">132</context>
+          <context context-type="linenumber">133</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-retry" datatype="html">
         <source>Try again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">133</context>
+          <context context-type="linenumber">134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-stale" datatype="html">
         <source>The script changed after this text was read</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">134</context>
+          <context context-type="linenumber">135</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-stale-text" datatype="html">
         <source>Reload the script, then show the source again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">135</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.dialog.source-hash" datatype="html">
         <source>Source hash</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">136</context>
+          <context context-type="linenumber">137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.action.need-source" datatype="html">
         <source>Show the source and read it to approve it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">140</context>
+          <context context-type="linenumber">141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.action.stale-source" datatype="html">
         <source>The script changed. Reload it to approve.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">141</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.action.pending" datatype="html">
         <source>Sending the request…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.action.cancel" datatype="html">
         <source>Cancel</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">143</context>
+          <context context-type="linenumber">144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.approve-title" datatype="html">
         <source>Approve this script revision?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">144</context>
+          <context context-type="linenumber">145</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.approve-text" datatype="html">
         <source>You approve the stored text you just read. It is not proven to be what the command-line tool printed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">145</context>
+          <context context-type="linenumber">146</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.approve-no-lint" datatype="html">
         <source>The server did not lint it: lint is unavailable.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">146</context>
+          <context context-type="linenumber">147</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.approve-submit" datatype="html">
         <source>Approve revision</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">147</context>
+          <context context-type="linenumber">148</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.unbound" datatype="html">
         <source>Unbound steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">148</context>
+          <context context-type="linenumber">149</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.retire-title" datatype="html">
         <source>Retire this script?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">149</context>
+          <context context-type="linenumber">150</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.retire-text" datatype="html">
         <source>A retired script no longer counts runs and cannot be approved or activated again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">151</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.retire-reason" datatype="html">
         <source>Why is it retired?</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.retire-choose" datatype="html">
         <source>Choose a reason</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">152</context>
+          <context context-type="linenumber">153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.confirm.retire-submit" datatype="html">
         <source>Retire script</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">153</context>
+          <context context-type="linenumber">154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.approved" datatype="html">
         <source>Revision approved</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">157</context>
+          <context context-type="linenumber">158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.approved-text" datatype="html">
         <source>Pull it into your repository with the command in Script revision.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.checked" datatype="html">
         <source>Stability checked</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">159</context>
+          <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.state-changed" datatype="html">
         <source>The script status changed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">160</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.state-kept" datatype="html">
         <source>The script status did not change.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.activated" datatype="html">
         <source>Script activated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.already-active" datatype="html">
         <source>The script was already active.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">163</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.retired" datatype="html">
         <source>Script retired</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">164</context>
+          <context context-type="linenumber">165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.already-retired" datatype="html">
         <source>The script was already retired.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">165</context>
+          <context context-type="linenumber">166</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.stale-title" datatype="html">
         <source>The script changed while you were working</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">166</context>
+          <context context-type="linenumber">167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.stale-text" datatype="html">
         <source>Nothing was written. Reload to read the current version; the source closes and must be opened again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">167</context>
+          <context context-type="linenumber">168</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.unknown-title" datatype="html">
         <source>We do not know whether the request took effect</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">168</context>
+          <context context-type="linenumber">169</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.unknown-text" datatype="html">
-        <source>No answer came back. Nothing is sent again by itself. Reload to read what the server holds.</source>
+        <source>The server did not confirm the result. Nothing is sent again by itself. Reload to read what the server holds.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">169</context>
+          <context context-type="linenumber">170</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.refused" datatype="html">
         <source>Refused</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">171</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.forbidden" datatype="html">
         <source>You need the script:generate permission on this project.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">171</context>
+          <context context-type="linenumber">172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.signed-out" datatype="html">
         <source>Your session expired. Sign in again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.not-found" datatype="html">
         <source>The script was not found. It may have been removed, or you may not have access.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.rate-limited" datatype="html">
         <source>Too many requests. Wait, then try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">174</context>
+          <context context-type="linenumber">175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.unavailable" datatype="html">
         <source>The server is busy. Try again later.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">175</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.idempotency" datatype="html">
         <source>This attempt clashed with an earlier request. Reload, then try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">176</context>
+          <context context-type="linenumber">177</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.outcome.request-id" datatype="html">
         <source>Request ID</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-copy.ts</context>
-          <context context-type="linenumber">177</context>
+          <context context-type="linenumber">178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.state.draft" datatype="html">

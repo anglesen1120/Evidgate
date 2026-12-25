@@ -88,7 +88,7 @@ type Cell = TemplateRef<DataTableCellContext<Step>>;
             }
           </span>
         } @else {
-          <span class="text-muted-foreground">{{ copy.notReported }}</span>
+          <span class="text-muted-foreground">{{ copy.none }}</span>
         }
         <span class="text-xs text-muted-foreground">{{ wordsOf(row).source }}</span>
       </span>
@@ -102,7 +102,7 @@ type Cell = TemplateRef<DataTableCellContext<Step>>;
           <span>{{ copy.enabled }}: {{ check.enabled ? copy.passedCheck : copy.failedCheck }}</span>
         </span>
       } @else {
-        <span class="text-muted-foreground">{{ copy.notReported }}</span>
+        <span class="text-muted-foreground">{{ copy.none }}</span>
       }
     </ng-template>
   `,
@@ -163,7 +163,7 @@ export class ScriptStepsComponent {
       role: 'text',
       priority: 'primary',
       width: { min: '16ch' },
-      cell: (row) => (row.reason ? STEP_REASONS[row.reason] : this.copy.notReported),
+      cell: (row) => (row.reason ? STEP_REASONS[row.reason] : this.copy.none),
     },
     {
       id: 'locator',
@@ -171,7 +171,7 @@ export class ScriptStepsComponent {
       role: 'text',
       priority: 'secondary',
       width: { min: '18ch' },
-      cell: (row) => row.locator?.value ?? this.copy.notReported,
+      cell: (row) => row.locator?.value ?? this.copy.none,
       cellTemplate: this.locatorCell(),
     },
     {
@@ -180,7 +180,7 @@ export class ScriptStepsComponent {
       role: 'text',
       priority: 'secondary',
       width: { min: '14ch' },
-      cell: (row) => (row.pre_action_check ? this.copy.preCheck : this.copy.notReported),
+      cell: (row) => (row.pre_action_check ? this.copy.preCheck : this.copy.none),
       cellTemplate: this.checkCell(),
     },
   ]);
