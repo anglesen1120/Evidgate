@@ -136,7 +136,7 @@ internal sealed partial class TemplateDatabase : IDisposable
         {
             await ExecuteSuperuserAsync(
                 MaintenanceDatabase,
-                $"create database \"{database}\" owner {OwnerRole} template \"{template}\"").ConfigureAwait(false);
+                CopyStatement(database, template)).ConfigureAwait(false);
         }
         finally
         {
@@ -145,6 +145,11 @@ internal sealed partial class TemplateDatabase : IDisposable
 
         return database;
     }
+
+    // The default strategy writes every copied page to the write-ahead log as well as to the new files; under a full
+    // suite that saturates a slow disk. Copying the files writes about a quarter as much.
+    private static string CopyStatement(string database, string source) =>
+        $"create database \"{database}\" owner {OwnerRole} template \"{source}\" strategy file_copy";
 
     // Every name this type splices into SQL is generated, so only that ASCII shape is accepted.
     // \A…\z, not ^…$: $ also matches before a terminal newline.
@@ -249,7 +254,7 @@ internal sealed partial class TemplateDatabase : IDisposable
                     $"select pg_terminate_backend(pid) from pg_stat_activity where datname = '{source}' and pid <> pg_backend_pid()").ConfigureAwait(false);
                 await ExecuteSuperuserAsync(
                     MaintenanceDatabase,
-                    $"create database \"{_templateName}\" owner {OwnerRole} template \"{source}\"").ConfigureAwait(false);
+                    CopyStatement(_templateName, source)).ConfigureAwait(false);
                 return;
             }
             catch (PostgresException exception) when (
