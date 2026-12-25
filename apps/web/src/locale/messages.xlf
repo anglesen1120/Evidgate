@@ -24322,7 +24322,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="onboarding.sample.needs-case-ids" datatype="html">
-        <source>Every selected test carries its catalog case ID in an evidgate.id annotation.</source>
+        <source>Every selected test carries its case&apos;s stable identity, not its case ID, in an evidgate.id annotation.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/onboarding/sample-run/sample-run.copy.ts</context>
           <context context-type="linenumber">76</context>

@@ -11,7 +11,7 @@ import { runGenerate, type GenerateRunInput } from './runGenerate.js';
 import {
   projectId,
   caseId,
-  testCaseId,
+  annotationId,
   baseUrl,
   spies,
   depsFor,
@@ -83,7 +83,7 @@ describe('runGenerate lint gate', () => {
         `test.use({ baseURL: "${baseUrl}/" });`,
         '',
         'test("Save settings", { annotation: { type: "evidgate.id", description: ' +
-          `"${testCaseId}" } }, async ({ page }) => {`,
+          `"${annotationId}" } }, async ({ page }) => {`,
         '  await test.step("Open the home page", async () => {',
         `    await page.goto("${baseUrl}/");`,
         '  });',

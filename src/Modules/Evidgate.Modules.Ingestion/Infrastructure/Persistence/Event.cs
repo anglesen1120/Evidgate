@@ -92,7 +92,7 @@ internal sealed class Event
     /// <summary>The producer's monotonic sequence; <c>unique (org_id, run_id, producer_id, sequence)</c> (FR-04-3).</summary>
     public long Sequence { get; }
 
-    /// <summary>The 00 §7 <c>sha256(case_id ‖ variant_hash ‖ target_env)</c> hex of the planned execution (T10).</summary>
+    /// <summary>The 00 §7 <c>sha256(annotation_id ‖ variant_hash ‖ target_env)</c> hex of the planned execution (T10).</summary>
     public string ExecutionKey { get; }
 
     /// <summary>The 1-based attempt number (00 §7).</summary>

@@ -33,7 +33,7 @@
       "type": "array",
       "maxItems": 1000,
       "uniqueItems": true,
-      "description": "Cases that can never be quarantined and can never be skipped (00 §8.6, DECISIONS O9)",
+      "description": "Cases that can never be quarantined and can never be skipped (00 §8.6, DECISIONS O9); each entry is the server's case id (GET /v1/cases), not the file's evidgate.id",
       "items": {
         "type": "string",
         "minLength": 1,

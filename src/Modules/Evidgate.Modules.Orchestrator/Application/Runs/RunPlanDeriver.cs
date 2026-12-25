@@ -12,9 +12,10 @@ using Evidgate.Modules.Orchestrator.Domain;
 namespace Evidgate.Modules.Orchestrator.Application.Runs;
 
 /// <summary>
-/// The one derivation of a run's planned executions from a manifest document, shared by run creation and a full
-/// rerun: case ids through Catalog, variant hashes through Catalog's normaliser (computed once per distinct params
-/// object), the server-side <c>execution_key</c>, and the shard id from the shard plan's 1-based ordinal. Any
+/// The one derivation of a run's planned executions from a manifest document: case ids through Catalog, variant
+/// hashes through Catalog's normaliser (computed once per distinct params object), the server-side
+/// <c>execution_key</c> over the case's <c>annotation_id</c> (the id the reporter reads from the test file), and the
+/// shard id from the shard plan's 1-based ordinal. Any
 /// unresolved case revision or variant, or a duplicate execution key, is a refusal before any write.
 /// </summary>
 internal static class RunPlanDeriver
@@ -76,7 +77,7 @@ internal static class RunPlanDeriver
 
         for (var i = 0; i < count; i++)
         {
-            if (!caseIds.TryGetValue(caseRevisionIds[i], out var caseId))
+            if (!caseIds.TryGetValue(caseRevisionIds[i], out var testCase))
             {
                 return (null, ManifestInvalidError(
                     [new ErrorDetail($"/planned_executions/{i}/case_revision_id", CreateRunCommandHandler.UnknownCaseRevision, i)]));
@@ -88,14 +89,14 @@ internal static class RunPlanDeriver
                     [new ErrorDetail($"/planned_executions/{i}/variant/params", CreateRunCommandHandler.InvalidVariant, i)]));
             }
 
-            var key = ExecutionKey.Compute(caseId, variantHash, targetEnvs[i]);
+            var key = ExecutionKey.Compute(testCase.AnnotationId, variantHash, targetEnvs[i]);
             if (!seen.Add(key))
             {
                 return (null, OrchestratorErrors.ExecutionKeyConflict(
                     [new ErrorDetail($"/planned_executions/{i}", ApiErrorCode.ExecutionKeyConflict, i)]));
             }
 
-            plannedCases.Add(caseId);
+            plannedCases.Add(testCase.CaseId);
             rows.Add(new PlannedRow(Guid.CreateVersion7(), key, caseRevisionIds[i], variantHash, targetEnvs[i], shardIds[i]));
         }
 

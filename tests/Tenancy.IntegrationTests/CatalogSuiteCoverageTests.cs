@@ -71,7 +71,7 @@ public sealed class CatalogSuiteCoverageTests(PostgresTenancyFixture fixture, IT
         ),
         cases as (
           insert into public.test_case (id, org_id, project_id, annotation_id, name, framework, first_seen_commit)
-          select i.case_id, @org_id, @project_id, i.case_id, 'case-' || (i.ordinality - 1), 'playwright', 'abcdef0'
+          select i.case_id, @org_id, @project_id, gen_random_uuid(), 'case-' || (i.ordinality - 1), 'playwright', 'abcdef0'
             from input i
           returning id
         ),

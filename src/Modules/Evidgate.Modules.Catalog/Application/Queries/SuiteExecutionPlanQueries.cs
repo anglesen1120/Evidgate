@@ -161,11 +161,12 @@ internal sealed class GetSuiteExecutionPlanQueryHandler(
     [
         .. rows
             .Select(row => row.CaseId is { } caseId
+                && row.AnnotationId is { } annotationId
                 && row.CaseRevisionId is { } caseRevisionId
                 && row.VariantHash is { } variantHash
                 && row.Ordinal is { } ordinal
                 && row.Id is { } id
-                    ? new ServedMember(new SuiteRevisionExecutionPlanMember(caseId, variantHash, caseRevisionId), ordinal, id)
+                    ? new ServedMember(new SuiteRevisionExecutionPlanMember(caseId, annotationId, variantHash, caseRevisionId), ordinal, id)
                     : (ServedMember?)null)
             .OfType<ServedMember>(),
     ];
@@ -190,6 +191,8 @@ internal sealed class SuitePlanRow
 
     /// <summary>The case that revision belongs to.</summary>
     public Guid? CaseId { get; set; }
+
+    public Guid? AnnotationId { get; set; }
 
     /// <summary>The pinned variant's hash.</summary>
     public string? VariantHash { get; set; }

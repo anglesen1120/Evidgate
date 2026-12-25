@@ -2827,7 +2827,8 @@ paths:
         tenant's revision is `404`. A revision whose `critical_cases` names a
         case with an active quarantine entry in the project is refused `422
         critical_case_quarantined` with the offending case ids in
-        `error.details[].path`; a `critical_cases` entry that is not a case UUID
+        `error.details[].path` (each entry is the server's case id from
+        `GET /v1/cases`, not the file's `evidgate.id`); a `critical_cases` entry that is not a case UUID
         is `422` with a pointer to that entry. A credential scoped to another
         project is `403 project_scope_mismatch`; a project row another writer
         holds past the lock timeout is `503 unavailable`. `Idempotency-Key`
@@ -16548,6 +16549,12 @@ components:
           type: [string, 'null']
           format: uuid
           description: The linked catalog case when exactly one live link exists.
+        annotation_id:
+          type: [string, 'null']
+          format: uuid
+          description: >-
+            The linked case's `annotation_id`, the value a script carries as `evidgate.id`; null when
+            `test_case_id` is null.
         steps:
           type: array
           items: { $ref: '#/components/schemas/ScriptGenerationStepDto' }
@@ -17641,6 +17648,7 @@ components:
           attempt_id,
           execution_key,
           case_id,
+          annotation_id,
           attempt_no,
           raw_status,
           normalized_status,
@@ -17663,6 +17671,10 @@ components:
           type: string
           format: uuid
           description: '`case_attempt.case_id`.'
+        annotation_id:
+          type: string
+          format: uuid
+          description: The case's `annotation_id`, the `evidgate.id` in the test file.
         attempt_no:
           type: integer
           minimum: 1
@@ -20242,9 +20254,13 @@ components:
         variant_hash: { type: string }
     SuiteRevisionExecutionPlanMember:
       type: object
-      required: [case_id, variant_hash, case_revision_id]
+      required: [case_id, annotation_id, variant_hash, case_revision_id]
       properties:
         case_id: { type: string, format: uuid }
+        annotation_id:
+          type: string
+          format: uuid
+          description: The case's `annotation_id`, the `evidgate.id` in the test file.
         variant_hash: { type: string }
         case_revision_id: { type: string, format: uuid }
     SuiteRevisionExecutionPlan:
@@ -21542,7 +21558,12 @@ components:
       properties:
         project_id: { type: string, format: uuid }
         scope: { type: string, enum: [case, suite] }
-        target_id: { type: string, format: uuid }
+        target_id:
+          {
+            type: string,
+            format: uuid,
+            description: "For `scope: case`, the server's case id (`GET /v1/cases`), not the file's `evidgate.id`.",
+          }
         reason: { type: string, minLength: 1, maxLength: 2000 }
         expires_at: { type: string, format: date-time }
     WaiverPage:
@@ -21579,7 +21600,12 @@ components:
       required: [project_id, case_id, owner, reason, expires_at]
       properties:
         project_id: { type: string, format: uuid }
-        case_id: { type: string, format: uuid }
+        case_id:
+          {
+            type: string,
+            format: uuid,
+            description: "The server's case id (`GET /v1/cases`), not the file's `evidgate.id`.",
+          }
         owner: { type: string, format: uuid }
         reason: { type: string, minLength: 1, maxLength: 2000 }
         expires_at: { type: string, format: date-time }
@@ -23962,7 +23988,12 @@ components:
       additionalProperties: false
       required: [test_case_id]
       properties:
-        test_case_id: { type: string, format: uuid }
+        test_case_id:
+          {
+            type: string,
+            format: uuid,
+            description: "The server's case id (`GET /v1/cases`), not the file's `evidgate.id`.",
+          }
     LinkManualCaseResponse:
       type: object
       description: >-
@@ -25726,6 +25757,7 @@ components:
         test_case_id:
           type: string
           format: uuid
+          description: "The server's case id (`GET /v1/cases`), not the file's `evidgate.id`."
     CreateTrackerItemLinkResponse:
       type: object
       additionalProperties: false

@@ -8,6 +8,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Mediator;
@@ -58,6 +59,7 @@ internal sealed record ListRunAttemptsQuery(Guid RunId, string? Cursor, int Limi
 [Permission(Permissions.Run.Read)]
 internal sealed class ListRunAttemptsQueryHandler(
     ITenantDb db,
+    ICatalogContracts catalog,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant)
     : IQueryHandler<ListRunAttemptsQuery, Result<RunAttemptPage>>
@@ -77,7 +79,8 @@ internal sealed class ListRunAttemptsQueryHandler(
             return Result.Failure<RunAttemptPage>(RunNotFound);
         }
 
-        return await ReadPageAsync(db, query.RunId, query.Cursor, query.Limit, cancellationToken).ConfigureAwait(false);
+        return await ReadPageAsync(db, catalog, run.ProjectId, query.RunId, query.Cursor, query.Limit, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -85,12 +88,16 @@ internal sealed class ListRunAttemptsQueryHandler(
     /// against <paramref name="runId"/>: one minted for another run is refused like a malformed one.
     /// </summary>
     /// <param name="db">The ambient tenant scope.</param>
+    /// <param name="catalog">Answers each case's <c>annotation_id</c>, one statement per page.</param>
+    /// <param name="projectId">The run's project.</param>
     /// <param name="runId">The run the caller already resolved as visible.</param>
     /// <param name="cursor">The previous page's <c>next_cursor</c>, or null for the first page.</param>
     /// <param name="limit">Page size, 1–200.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     internal static async ValueTask<Result<RunAttemptPage>> ReadPageAsync(
         ITenantDb db,
+        ICatalogContracts catalog,
+        Guid projectId,
         Guid runId,
         string? cursor,
         int limit,
@@ -116,12 +123,16 @@ internal sealed class ListRunAttemptsQueryHandler(
 
         var hasMore = rows.Count > limit;
         IReadOnlyList<RunAttemptRow> page = hasMore ? [.. rows.Take(limit)] : rows;
+        var annotations = await catalog
+            .GetAnnotationIdsAsync(projectId, [.. page.Select(row => row.CaseId).Distinct()], cancellationToken)
+            .ConfigureAwait(false);
 
         return Result.Success(new RunAttemptPage(
             [.. page.Select(row => new RunAttemptSummary(
                 row.AttemptId,
                 row.ExecutionKey,
                 row.CaseId,
+                annotations[row.CaseId],
                 row.AttemptNo,
                 row.RawStatus,
                 row.NormalizedStatus,

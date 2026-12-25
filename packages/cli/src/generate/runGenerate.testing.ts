@@ -10,6 +10,7 @@ export const orgId = '00000000-0000-7000-8000-000000000009';
 export const projectId = '00000000-0000-7000-8000-000000000001';
 export const caseId = '0198a000-0000-7000-8000-000000000002';
 export const testCaseId = '0198a000-0000-7000-8000-000000000003';
+export const annotationId = '0198a000-0000-7000-8000-000000000004';
 export const revisionHash = `sha256:${'a'.repeat(64)}`;
 export const baseUrl = 'https://staging.example.test';
 export const caps: ExplorationCaps = { pages: 25, steps: 200, seconds: 120, dom_bytes: 2_097_152 };
@@ -34,6 +35,7 @@ export function contextBody(
       title: 'Save settings',
       version_no: 3,
       test_case_id: testCaseId,
+      annotation_id: annotationId,
       steps: contextSteps,
       ...overrides.case,
     },

@@ -2,7 +2,7 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 
 /// <summary>
 /// One row of <c>GET /v1/runs/{r}/attempts</c> (F52, S143; 09.3.1-T4's attempts table), read from
-/// <c>case_attempt</c> (0032). The wire names are <c>attempt_id</c>, <c>execution_key</c>, <c>case_id</c>,
+/// <c>case_attempt</c> (0032). The wire names are <c>attempt_id</c>, <c>execution_key</c>, <c>case_id</c>, <c>annotation_id</c>,
 /// <c>attempt_no</c>, <c>raw_status</c>, <c>normalized_status</c>, <c>started_at</c>, <c>finished_at</c>,
 /// <c>duration_ms</c>, <c>artifact_count</c> and <c>healing_candidate</c> (the host's <c>SnakeCaseLower</c> policy).
 /// <para>
@@ -20,6 +20,7 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 /// sha256 hex.
 /// </param>
 /// <param name="CaseId">The case the attempt ran, <c>case_attempt.case_id</c>.</param>
+/// <param name="AnnotationId">That case's <c>evidgate.id</c>, the UUID in the test file.</param>
 /// <param name="AttemptNo">1-based within the execution; 2 or more is a retry of the previous attempt.</param>
 /// <param name="RawStatus"><c>case_attempt.raw_status</c> exactly as the producer sent it (0..64 characters).</param>
 /// <param name="NormalizedStatus"><c>case_attempt.normalized_status</c>, one of the 00 §8.5 values.</param>
@@ -38,6 +39,7 @@ public sealed record RunAttemptSummary(
     Guid AttemptId,
     string ExecutionKey,
     Guid CaseId,
+    Guid AnnotationId,
     int AttemptNo,
     string RawStatus,
     string NormalizedStatus,

@@ -99,9 +99,27 @@ describe('manifests build input refusals', () => {
     await refuse('manifest_test_unmapped', () => jsonResponse(200, page()), fixture);
   });
 
+  it('a_local_id_equal_to_the_annotation_id_builds', async () => {
+    const fixture = await setup({
+      text: customReport([{ projectId: 'p', annotations: [annotation(member(1).annotation_id)] }]),
+    });
+    const stub = stubFetch(() => jsonResponse(200, page([member(1)])));
+
+    const outcome = await run(fixture, stub.fetchImpl);
+
+    expect(outcome.code, outcome.stderr.join('')).toBe(0);
+  });
+
+  it('a_local_id_equal_to_the_case_id_only_is_unmapped', async () => {
+    const fixture = await setup({
+      text: customReport([{ projectId: 'p', annotations: [annotation(member(1).case_id)] }]),
+    });
+    await refuse('manifest_test_unmapped', () => jsonResponse(200, page([member(1)])), fixture);
+  });
+
   it('a_conflicting_annotation_is_ambiguous', async () => {
-    const first = member(1).case_id;
-    const second = member(2).case_id;
+    const first = member(1).annotation_id;
+    const second = member(2).annotation_id;
     const fixture = await setup({
       text: customReport([
         { projectId: 'p', annotations: [annotation(first), annotation(second)] },
@@ -111,7 +129,7 @@ describe('manifests build input refusals', () => {
   });
 
   it('two_local_tests_with_one_identity_are_duplicates', async () => {
-    const id = member(1).case_id;
+    const id = member(1).annotation_id;
     const fixture = await setup({
       text: customReport([
         { projectId: 'p', annotations: [annotation(id)] },
@@ -135,7 +153,8 @@ describe('manifests build input refusals', () => {
       () => jsonResponse(200, page([member(1), member(2)])),
       fixture,
     );
-    expect(outcome.stderr.join('')).toContain(member(2).case_id);
+    expect(outcome.stderr.join('')).toContain(member(2).annotation_id);
+    expect(outcome.stderr.join('')).not.toContain(member(2).case_id);
   });
 
   it('a_non_string_variant_param_is_unrepresentable', async () => {
@@ -210,11 +229,11 @@ describe('manifests build input refusals', () => {
           specs: [
             {
               title: 'one',
-              tests: [{ projectId: 'a', annotations: [annotation(member(1).case_id)] }],
+              tests: [{ projectId: 'a', annotations: [annotation(member(1).annotation_id)] }],
             },
             {
               title: 'two',
-              tests: [{ projectId: 'b', annotations: [annotation(member(2).case_id)] }],
+              tests: [{ projectId: 'b', annotations: [annotation(member(2).annotation_id)] }],
             },
           ],
         },

@@ -40,11 +40,13 @@ internal static class SuitePlanReadSql
         page as (
           select m.case_revision_id,
                  tr.case_id,
+                 c.annotation_id,
                  v.variant_hash,
                  m.ordinal,
                  m.id
             from public.suite_member m
             join public.test_revision tr on tr.org_id = m.org_id and tr.id = m.case_revision_id
+            join public.test_case c on c.org_id = tr.org_id and c.id = tr.case_id
             join public.variant v on v.org_id = m.org_id and v.id = m.variant_id
            where m.org_id = @org_id
              and m.suite_revision_id = @revision_id
@@ -57,6 +59,7 @@ internal static class SuitePlanReadSql
                an.present as anchor_present,
                p.case_revision_id,
                p.case_id,
+               p.annotation_id,
                p.variant_hash,
                p.ordinal,
                p.id

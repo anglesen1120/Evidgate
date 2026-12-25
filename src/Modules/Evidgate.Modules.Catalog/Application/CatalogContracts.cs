@@ -56,11 +56,11 @@ internal sealed class CatalogContracts(ITenantDb db) : ICatalogContracts
     }
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyDictionary<Guid, Guid>> GetCaseIdsAsync(Guid projectId, IReadOnlyCollection<Guid> caseRevisionIds, CancellationToken cancellationToken)
+    public async ValueTask<IReadOnlyDictionary<Guid, PlannedCaseIds>> GetCaseIdsAsync(Guid projectId, IReadOnlyCollection<Guid> caseRevisionIds, CancellationToken cancellationToken)
     {
         if (caseRevisionIds.Count == 0)
         {
-            return new Dictionary<Guid, Guid>();
+            return new Dictionary<Guid, PlannedCaseIds>();
         }
 
         // Same scoping and same one-statement JSON-text transport as FindCaseRevisionsAsync (the Dapper read path refuses
@@ -68,7 +68,7 @@ internal sealed class CatalogContracts(ITenantDb db) : ICatalogContracts
         var json = System.Text.Json.JsonSerializer.Serialize(caseRevisionIds);
         var rows = await db.QueryAsync<CaseRevisionRow>(
             """
-            select r.id as case_revision_id, c.id as case_id from public.test_revision r
+            select r.id as case_revision_id, c.id as case_id, c.annotation_id from public.test_revision r
               join public.test_case c on c.org_id = r.org_id and c.id = r.case_id
              where c.project_id = @project_id
                and r.id in (select value::uuid from jsonb_array_elements_text(@ids::jsonb))
@@ -76,7 +76,28 @@ internal sealed class CatalogContracts(ITenantDb db) : ICatalogContracts
             new { project_id = projectId, ids = json },
             cancellationToken).ConfigureAwait(false);
 
-        return rows.ToDictionary(row => row.CaseRevisionId, row => row.CaseId);
+        return rows.ToDictionary(row => row.CaseRevisionId, row => new PlannedCaseIds(row.CaseId, row.AnnotationId));
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyDictionary<Guid, Guid>> GetAnnotationIdsAsync(Guid projectId, IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken)
+    {
+        if (caseIds.Count == 0)
+        {
+            return new Dictionary<Guid, Guid>();
+        }
+
+        var json = System.Text.Json.JsonSerializer.Serialize(caseIds);
+        var rows = await db.QueryAsync<CaseAnnotationRow>(
+            """
+            select c.id as case_id, c.annotation_id from public.test_case c
+             where c.project_id = @project_id
+               and c.id in (select value::uuid from jsonb_array_elements_text(@ids::jsonb))
+            """,
+            new { project_id = projectId, ids = json },
+            cancellationToken).ConfigureAwait(false);
+
+        return rows.ToDictionary(row => row.CaseId, row => row.AnnotationId);
     }
 
     /// <inheritdoc />
@@ -213,7 +234,9 @@ internal sealed class CatalogContracts(ITenantDb db) : ICatalogContracts
 
     private sealed record CaseStatusRow(Guid Id, string Status);
 
-    private sealed record CaseRevisionRow(Guid CaseRevisionId, Guid CaseId);
+    private sealed record CaseRevisionRow(Guid CaseRevisionId, Guid CaseId, Guid AnnotationId);
+
+    private sealed record CaseAnnotationRow(Guid CaseId, Guid AnnotationId);
 
     private sealed record CaseIdentityRow(Guid CaseRevisionId, Guid CaseId, string CaseKey);
 }

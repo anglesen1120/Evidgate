@@ -129,7 +129,7 @@
     "params": {
       "type": "object",
       "maxProperties": 32,
-      "description": "Normalised secret-free variant parameters (03.2.1): the server hashes them into variant_hash, and execution_key = sha256(case_id ‖ variant_hash ‖ target_env) (00 §7). A literal where a secret is meant is rejected by 05.1.1-T2.3, not by this schema.",
+      "description": "Normalised secret-free variant parameters (03.2.1): the server hashes them into variant_hash, and execution_key = sha256(annotation_id ‖ variant_hash ‖ target_env) (00 §7), where annotation_id is the file's evidgate.id. A literal where a secret is meant is rejected by 05.1.1-T2.3, not by this schema.",
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9_]{0,63}$"
       },

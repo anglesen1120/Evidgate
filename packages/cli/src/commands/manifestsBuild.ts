@@ -32,6 +32,7 @@ import {
   memberKey,
   type ExecutionPlan,
   type MappingEntry,
+  type PlanMember,
 } from '../manifestMapping.js';
 import { loadPackagedContractSchemas } from '../packagedSchemas.js';
 import { parsePlaywrightListWithParams, readPlaywrightList } from '../playwrightList.js';
@@ -133,7 +134,9 @@ export function planManifest(
   const mapped = new Set(
     mapping.entries.map(({ test }) => memberKey(test.caseId ?? '', test.variantHash)),
   );
-  const members = plan.members.filter((m) => mapped.has(memberKey(m.case_id, m.variant_hash)));
+  const members = plan.members.filter((m) =>
+    mapped.has(memberKey(m.annotation_id, m.variant_hash)),
+  );
   const executions = mappedExecutions(
     coverage === 'every-member' ? plan.members : members,
     mapping.entries,
@@ -195,9 +198,9 @@ function pageRefusal(error: unknown, response: Response): CliError {
   });
 }
 
-/** Indexes each mapped local test by the case and variant hash the plan names it with. */
+/** Indexes each mapped local test by the annotation id and variant hash the plan names it with. */
 function mappedExecutions(
-  members: readonly { case_id: string; variant_hash: string; case_revision_id: string }[],
+  members: readonly PlanMember[],
   entries: readonly MappingEntry<ListedTest>[],
 ): PlannedExecution[] {
   const byIdentity = new Map<string, ListedTest>();
@@ -217,13 +220,13 @@ function mappedExecutions(
  * its parameters (the hash is over them), so each distinct variant is normalised once.
  */
 function planExecutions(
-  members: readonly { case_id: string; variant_hash: string; case_revision_id: string }[],
+  members: readonly PlanMember[],
   byIdentity: ReadonlyMap<string, ListedTest>,
 ): PlannedExecution[] {
   const executions: PlannedExecution[] = [];
   const variants = new Map<string, VariantResult>();
   for (const member of members) {
-    const test = byIdentity.get(memberKey(member.case_id, member.variant_hash));
+    const test = byIdentity.get(memberKey(member.annotation_id, member.variant_hash));
     if (test === undefined) {
       throw new CliError('the execution plan changed while it was read', {
         code: 'manifest_plan_invalid',

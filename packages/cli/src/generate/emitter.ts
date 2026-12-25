@@ -26,8 +26,8 @@ const unicodeEscape = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 
 export interface EmitInput {
   readonly title: string;
-  /** The linked catalog case id, or `undefined` when the case has no single live link. */
-  readonly testCaseId?: string | undefined;
+  /** The linked case's annotation id, or `undefined` when the case has no single live link. */
+  readonly annotationId?: string | undefined;
   readonly baseUrl: string;
   readonly steps: readonly BoundStep[];
 }
@@ -153,9 +153,9 @@ export function emitScriptBody(input: EmitInput): string {
   }
   const lines: string[] = [importLine, '', `test.use({ baseURL: ${literal(input.baseUrl)} });`, ''];
   const details =
-    input.testCaseId === undefined
+    input.annotationId === undefined
       ? ''
-      : `{ annotation: { type: "evidgate.id", description: ${literal(input.testCaseId)} } }, `;
+      : `{ annotation: { type: "evidgate.id", description: ${literal(input.annotationId)} } }, `;
   lines.push(`test(${literal(input.title)}, ${details}async ({ page }) => {`);
   // Exploration opens the base URL before step 1, so a spec starting with a click must too;
   // a leading goto of the base URL already does it and is not repeated.

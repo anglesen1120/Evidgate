@@ -280,8 +280,9 @@ run_dogfood() { # TOKEN SUITE CASE_REV ENV_REV
   fi
 
   # The dev token cannot read the catalog and the dev user has no login, so the
-  # one seeded case comes straight out of the throwaway review database.
-  case_id="$(rv_compose_read exec -T postgres psql -U postgres -d evidgate -At -c 'select id from test_case limit 1')"
+  # one seeded case comes straight out of the throwaway review database. A test
+  # reports under its evidgate.id (annotation_id), never the server's id.
+  case_id="$(rv_compose_read exec -T postgres psql -U postgres -d evidgate -At -c 'select annotation_id from test_case limit 1')"
   [ -n "$case_id" ] || rv_die "the review database has no test_case row; the dev seed did not run"
 
   # api-debug is the Api with a loopback port: the tunnel profile publishes
