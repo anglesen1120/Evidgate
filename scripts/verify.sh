@@ -108,8 +108,8 @@ Runs the full local gate (FR-01-1). With no --stage the stages run in the order
 below, narrowed to the ones the change set can fail: a documentation-only change
 runs the formatter and the check stages, a change confined to the review
 deployment (infra/review, scripts/review) adds that stack's own checks, a
-web/script-only change also skips the .NET and Docker stages, and anything else
-still runs everything (the tier is
+web/script-only change skips the .NET and image stages but keeps vitest-containers
+(Linux with Docker 28+), and anything else still runs everything (the tier is
 computed by scripts/gate_scope.py, fail closed; EVIDGATE_GATE_SCOPE may widen it,
 never narrow it). An explicit --stage list is never narrowed.
 CI (01.7.1) passes --stage explicitly so both run one command list.

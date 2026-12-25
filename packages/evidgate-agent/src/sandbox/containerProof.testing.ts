@@ -293,23 +293,45 @@ function probeTargets(
   };
 }
 
+/** Removes every container and network with the proofs' label; fine when there are none. */
+function removeProofObjects(proofLabel: string): void {
+  const containers = docker('ps', '-a', '-q', '--filter', `label=${proofLabel}`);
+  if (containers !== '') {
+    docker('rm', '-f', '-v', ...containers.split('\n'));
+  }
+  const networks = docker('network', 'ls', '-q', '--filter', `label=${proofLabel}`);
+  if (networks !== '') {
+    docker('network', 'rm', ...networks.split('\n'));
+  }
+}
+
 /** Builds the server, the repositories and the second network. Slow: it may pull images. */
 export async function createWorld(directory: string): Promise<ProofWorld> {
   const id = randomBytes(6).toString('hex');
   const proofLabel = `evidgate.proof=${id}`;
+  try {
+    return await buildWorld(directory, id, proofLabel);
+  } catch (error) {
+    removeProofObjects(proofLabel);
+    throw error;
+  }
+}
+
+async function buildWorld(directory: string, id: string, proofLabel: string): Promise<ProofWorld> {
   pullImages();
   const format = '{{(index .IPAM.Config 0).Gateway}}';
   const gateway = docker('network', 'inspect', 'bridge', '--format', format);
   const serverName = `evidgate-proof-${id}-server`;
   const server = startServer(directory, serverName, proofLabel, gateway);
   const neighbour = startNeighbour(`evidgate-proof-${id}`, proofLabel);
-  const { hang, hangPort } = await listenHang();
   const otherJobId = randomUUID();
   const outside = join(directory, 'outside');
   writeFileSync(outside, 'untouched');
   const targets = probeTargets(directory, gateway, server, neighbour.address, otherJobId);
   const commits = buildRepositories(join(server.serve, 'repos'), directory, targets, outside);
   const config = sandboxConfig(join(directory, 'workspaces'), server, gateway);
+  // Last, so that nothing after it can fail and leave the listener open.
+  const { hang, hangPort } = await listenHang();
   return {
     directory,
     agentId: randomUUID(),
@@ -327,11 +349,7 @@ export async function createWorld(directory: string): Promise<ProofWorld> {
     outside,
     close() {
       hang.close();
-      const containers = docker('ps', '-a', '-q', '--filter', `label=${proofLabel}`);
-      if (containers !== '') {
-        docker('rm', '-f', '-v', ...containers.split('\n'));
-      }
-      docker('network', 'rm', neighbour.network);
+      removeProofObjects(proofLabel);
     },
   };
 }

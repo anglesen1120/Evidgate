@@ -40,8 +40,11 @@ PROOF_DRIVER = textwrap.dedent("""\
       printf 'NPM %s\\n' "$*"
       local arg
       for arg in "$@"; do
-        case "$arg" in --outputFile.json=*) printf '%s' "$fake_report" >"${arg#*=}" ;; esac
+        case "$arg" in
+        --outputFile.json=*) [[ -z "$fake_report" ]] || printf '%s' "$fake_report" >"${arg#*=}" ;;
+        esac
       done
+      return "${FAKE_NPM_STATUS:-0}"
     }
     run_container_proofs
     """)
@@ -50,10 +53,11 @@ PROOF_DRIVER = textwrap.dedent("""\
 class ContainerProofs(unittest.TestCase):
     """The real-container proofs: nothing run or something skipped is a failure."""
 
-    def run_proofs(self, passed, skipped=0, **env):
+    def run_proofs(self, passed, skipped=0, written=True, **env):
         tree = Path(tempfile.mkdtemp(prefix="evgt-verify-proofs-"))
         self.addCleanup(shutil.rmtree, tree, True)
         report = f'{{"numPassedTests":{passed},"numPendingTests":{skipped},"numTodoTests":0}}'
+        report = report if written else ""
         environment = dict(os.environ, CI="", EVIDGATE_VERIFY_SKIP_DOCKER="")
         environment.update(env)
         return bash("-c", PROOF_DRIVER, "driver", str(VERIFY), str(tree), report, env=environment)
@@ -72,6 +76,12 @@ class ContainerProofs(unittest.TestCase):
 
     def test_a_skipped_proof_fails(self):
         self.assert_proves_nothing(self.run_proofs(passed=3, skipped=1), "3 passed, 1 skipped")
+
+    def test_a_failed_run_fails_whatever_the_report_counts(self):
+        self.assertNotEqual(self.run_proofs(passed=3, FAKE_NPM_STATUS="1").returncode, 0)
+
+    def test_a_run_that_wrote_no_report_fails(self):
+        self.assertNotEqual(self.run_proofs(passed=3, written=False).returncode, 0)
 
     def test_the_skip_variable_skips_outside_ci_only(self):
         local = self.run_proofs(passed=0, EVIDGATE_VERIFY_SKIP_DOCKER="1")
