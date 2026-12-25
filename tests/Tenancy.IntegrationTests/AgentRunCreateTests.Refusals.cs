@@ -76,7 +76,7 @@ public sealed partial class AgentRunCreateTests
         try
         {
             using var anonymous = ciHost.CreateClient();
-            var (secret, _) = await IngestBearer.CreateTokenAsync(world.Client, world.Admin, world.Project, "pipeline");
+            var (secret, _) = await IngestBearer.CreateTokenAsync(anonymous, world.Admin, world.Project, "pipeline");
             using var ciClient = await IngestBearer.BearerClientAsync(ciHost, anonymous, secret);
             var answer = await ciClient.SendRawAsync(
                 HttpMethod.Post,
@@ -88,7 +88,7 @@ public sealed partial class AgentRunCreateTests
             answer.ErrorCode.ShouldBe("agent_pool_unknown");
 
             // The same token scoped to another project never reaches the pool at all.
-            var (foreignSecret, _) = await IngestBearer.CreateTokenAsync(world.Client, world.Admin, sibling, "other");
+            var (foreignSecret, _) = await IngestBearer.CreateTokenAsync(anonymous, world.Admin, sibling, "other");
             using var foreignClient = await IngestBearer.BearerClientAsync(ciHost, anonymous, foreignSecret);
             var foreign = await foreignClient.SendRawAsync(
                 HttpMethod.Post,
