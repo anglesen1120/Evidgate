@@ -7,7 +7,7 @@ import type { JobPlan } from '../jobspec.js';
 import type { Log } from '../log.js';
 import { resolveSecrets, type SecretHost, type SecretValue } from '../secrets.js';
 
-import { removeLabelled } from './cleanup.js';
+import { containersRemain, removeLabelled } from './cleanup.js';
 import { jobLabels, jobNames, type ContainerSpec, type Mount } from './containerArgs.js';
 import { pinEndpoints, type HostLookup, type PinnedEndpoint } from './egress.js';
 import { secretEnvironment } from './environment.js';
@@ -124,7 +124,10 @@ async function runPrepared(
     if (!(await removeLabelled(host.runtime, labels, host.clock))) {
       // Tried again before the next job, and on the next start by the agent's label.
       unremoved.set(jobId, labels);
-      input.workspace.abandon();
+      // A leftover network cannot write the workspace; only a container makes it unsafe to read.
+      if (await containersRemain(host.runtime, labels)) {
+        input.workspace.abandon();
+      }
       host.log('sandbox_resources_left', { job_id: jobId });
     }
   }

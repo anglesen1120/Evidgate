@@ -250,6 +250,25 @@ describe('createJobRunner', () => {
     expect(await missing(join(watch.root, 'spool', jobId))).toBe(true);
   });
 
+  it('runner_AbortedWithContainersLeft_MovesTheSpoolAside', async () => {
+    const watch = await watched();
+    const left: Sandbox = {
+      ...watch.sandbox,
+      run: async (job) => {
+        await writeFile(join(job.spoolDirectory, 'written'), 'by the job');
+        job.onContainersLeft?.();
+        return { kind: 'aborted' };
+      },
+    };
+    const deliver = recordingDeliver(() => ({ end: { reason: 'completed' }, kept: false }));
+    const runner = createJobRunner(options(world, { ...watch, sandbox: left }, deliver.deliver));
+    expect(await runner.runner(contextOf(planOf()))).toEqual({ silent: true });
+    expect(deliver.calls).toEqual([]);
+    const aside = join(watch.root, 'quarantine', `spool-${jobId}-1`, 'written');
+    expect(await readFile(aside, 'utf8')).toBe('by the job');
+    expect(await missing(join(watch.root, 'spool', jobId))).toBe(true);
+  });
+
   it.each([
     { delivery: 60_000, seconds: 100, limit: 80_000, window: 60_000, uploads: 45_000 },
     { delivery: 60_000, seconds: 1000, limit: 940_000, window: 60_000, uploads: 45_000 },

@@ -51,8 +51,6 @@ type RunOutcome =
       readonly result: JobResult;
       readonly collection: Collection;
       readonly window: DeliveryContext;
-      /** A container could not be removed: nothing it may still write is read. */
-      readonly containersLeft: boolean;
     };
 
 export function createJobRunner(options: JobRunnerOptions): AgentRunner {
@@ -74,20 +72,20 @@ async function runClaimed(options: JobRunnerOptions, job: JobContext): Promise<J
   const leaseCap = options.clock.elapsed() + job.plan.executionTimeoutS * 1000;
   const directories = await options.sandbox.directories(job.jobId);
   let keep = false;
-  let containersLeft = false;
+  // Set while the sandbox runs, so it holds on the silent path too.
+  const containers = { left: false };
   let window: DeliveryContext | undefined;
   try {
-    const outcome = await runSandbox(options, job, runId, directories, leaseCap);
+    const outcome = await runSandbox(options, { job, runId, directories, leaseCap, containers });
     if (outcome.kind === 'silent') {
       return { silent: true };
     }
     window = outcome.window;
-    containersLeft = outcome.containersLeft;
     const delivered = await (options.deliver ?? deliverJob)({
       claim: job.claim,
       runId,
       result: outcome.result,
-      ...(outcome.result.kind === 'setup_failed' || containersLeft
+      ...(outcome.result.kind === 'setup_failed' || containers.left
         ? {}
         : { spoolDirectory: directories.spoolDirectory }),
       outboundDirectory: directories.outboundDirectory,
@@ -102,30 +100,34 @@ async function runClaimed(options: JobRunnerOptions, job: JobContext): Promise<J
     return delivered.end;
   } finally {
     window?.close();
-    await directories.release({ keep, epoch: job.epoch, spoolInUse: containersLeft });
+    await directories.release({ keep, epoch: job.epoch, spoolInUse: containers.left });
   }
+}
+
+interface SandboxRun {
+  readonly job: JobContext;
+  readonly runId: string;
+  readonly directories: JobDirectories;
+  readonly leaseCap: number;
+  readonly containers: { left: boolean };
 }
 
 async function runSandbox(
   options: JobRunnerOptions,
-  job: JobContext,
-  runId: string,
-  directories: JobDirectories,
-  leaseCap: number,
+  { job, runId, directories, leaseCap, containers }: SandboxRun,
 ): Promise<RunOutcome> {
   let collection: Collection = emptyCollection;
   let window: DeliveryContext | undefined;
   let collectFailed = false;
-  let containersLeft = false;
   const open = (): DeliveryContext => (window ??= openDelivery(options, job.signal, leaseCap));
   const left = (): void => {
-    containersLeft = true;
+    containers.left = true;
   };
   let result: EngineResult;
   try {
     const next = sandboxJob(job, directories, executionLimitMs(options, job), left);
     result = await options.sandbox.run(next, async (finished) => {
-      if (containersLeft) {
+      if (containers.left) {
         return;
       }
       const collected = await collectInside(options, job, runId, directories, finished, open);
@@ -138,14 +140,14 @@ async function runSandbox(
       return { kind: 'silent' };
     }
     const failed: JobResult = { kind: 'runner_error' };
-    return { kind: 'deliver', result: failed, collection, window: open(), containersLeft };
+    return { kind: 'deliver', result: failed, collection, window: open() };
   }
   if (job.signal.aborted || result.kind === 'aborted') {
     window?.close();
     return { kind: 'silent' };
   }
-  const effective: JobResult = collectFailed || containersLeft ? { kind: 'runner_error' } : result;
-  return { kind: 'deliver', result: effective, collection, window: open(), containersLeft };
+  const effective: JobResult = collectFailed || containers.left ? { kind: 'runner_error' } : result;
+  return { kind: 'deliver', result: effective, collection, window: open() };
 }
 
 /** The tests stop early enough to leave time for delivery before the server ends the lease. */
