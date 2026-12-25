@@ -832,6 +832,12 @@ internal static class RouteRequests
             Run(ctx), IdempotencyKey: Key()));
         Add("GET", "/v1/projects/{p}/releases", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/releases"));
         Add("GET", "/v1/projects/{p}/runs", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/runs"));
+        Add("POST", "/v1/projects/{p}/hosted-runs", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/hosted-runs",
+            new JsonObject { ["manifest_id"] = Guid.CreateVersion7().ToString() }, IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/hosted-origins", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/hosted-origins"));
+        Add("POST", "/v1/projects/{p}/hosted-origins", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/hosted-origins",
+            new JsonObject { ["origin"] = "https://probe.example.com" }, IdempotencyKey: Key()));
+        Add("DELETE", "/v1/projects/{p}/hosted-origins/{origin}", ctx => new(HttpMethod.Delete, $"/v1/projects/{ctx.ProjectId}/hosted-origins/{Guid.CreateVersion7()}"));
         Add("GET", "/v1/projects/{p}/runs/decision-counts", ctx =>
             new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/runs/decision-counts"));
         Add("POST", "/v1/projects/{p}/environments/{e}/revisions", ctx =>
