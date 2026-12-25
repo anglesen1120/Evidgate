@@ -88,12 +88,15 @@ internal static class LoginTraceRedaction
     /// <param name="activity">The span being enriched (null outside a sampled request: nothing to do).</param>
     /// <param name="path">The request path the span belongs to.</param>
     /// <returns><c>true</c> when a tag was redacted.</returns>
-    internal static bool Redact(Activity? activity, string? path)
+    internal static bool Redact(Activity? activity, string? path) =>
+        activity is not null && IsLoginRoute(path) && StripQuery(activity);
+
+    /// <summary>Takes the query off every tag of <paramref name="activity"/> that carries one.</summary>
+    /// <param name="activity">The span of a request whose query holds a credential.</param>
+    /// <returns><c>true</c> when a tag was redacted.</returns>
+    internal static bool StripQuery(Activity activity)
     {
-        if (activity is null || !IsLoginRoute(path))
-        {
-            return false;
-        }
+        ArgumentNullException.ThrowIfNull(activity);
 
         var redacted = false;
 

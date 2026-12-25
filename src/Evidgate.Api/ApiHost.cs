@@ -6,6 +6,7 @@ using Evidgate.Api.Management;
 using Evidgate.Api.Middleware;
 using Evidgate.Api.OperatorIngress;
 using Evidgate.Api.Tenancy;
+using Evidgate.Api.Viewer;
 using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Observability.Correlation;
@@ -22,6 +23,7 @@ using Evidgate.Modules.Authoring;
 using Evidgate.Modules.Authoring.Endpoints;
 using Evidgate.Modules.Catalog;
 using Evidgate.Modules.Evidence;
+using Evidgate.Modules.Evidence.Application.Viewer;
 using Evidgate.Modules.Identity;
 using Evidgate.Modules.Identity.DevLogin;
 using Evidgate.Modules.Identity.Endpoints;
@@ -102,7 +104,10 @@ public static partial class ApiHost
                 // span on those two routes only (`LoginTraceRedaction`: `url.query` deleted, the query
                 // stripped from `url.full`/`http.url`).
                 options.EnrichWithHttpRequest = (activity, request) =>
-                    LoginTraceRedaction.Redact(activity, request.Path.Value)));
+                {
+                    LoginTraceRedaction.Redact(activity, request.Path.Value);
+                    ViewerTraceRedaction.Redact(activity, request);
+                }));
         // The server request-duration histogram (http.server.request.duration) is the ingest SLI's source:
         // its p95 per route template is what the dashboards read, and the instrumentation labels a request by
         // its template rather than its URL, so no path parameter becomes a series.
@@ -128,6 +133,7 @@ public static partial class ApiHost
         // 02.6.2-T1.1: pre-tenant resolution; credential authenticators (02.3.2, 02.4.x)
         // register ICallerAuthenticator, none exists yet so a deployed host authenticates nobody.
         builder.Services.AddSingleton<TenantResolver>();
+        builder.Services.AddSingleton<ViewerStreamLimiter>();
 
         // Scoped, not the generator's Singleton default: handlers consume the per-request tenant
         // transaction and scoped stores. The option is read at compile time, so each host sets it.
@@ -239,6 +245,8 @@ public static partial class ApiHost
         // Before any body is read: the route's limit, then the management/public listener split.
         app.UseMiddleware<ManagementPortMiddleware>();
         app.UseMiddleware<RequestBodyLimitMiddleware>();
+        // The report viewer's own host name ends here, before any route or credential of the application.
+        app.UseMiddleware<ViewerContentMiddleware>();
         // Before any credential is looked up: the budgets of an address.
         app.UseMiddleware<AnonymousBudgetMiddleware>();
 
@@ -417,5 +425,8 @@ public static partial class ApiHost
 
         // Intake caps: an out-of-range limit must refuse the boot, never run loosened.
         app.Services.ValidateAuthoringOptions();
+
+        // A viewer origin that could reach the application, or has no key, must refuse the boot.
+        _ = app.Services.GetRequiredService<IOptions<ViewerOptions>>().Value;
     }
 }

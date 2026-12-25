@@ -1,0 +1,136 @@
+using System.Net;
+using Evidgate.Modules.Evidence.Domain;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+using Xunit;
+
+namespace Tenancy.IntegrationTests;
+
+/// <summary>Streaming over real sockets: limits, a client that stalls or leaves, the time limit and memory.</summary>
+public sealed partial class ReportViewerTests
+{
+    // Larger than what the sockets and Kestrel buffer, so a client that reads nothing keeps its stream open.
+    private const long Held = 64L * 1024 * 1024;
+
+    [Fact]
+    public async Task Open_PastTheStreamLimits_Is503UntilAClientLeaves()
+    {
+        await using var world = await StartAsync(maxStreams: 3, perOrg: 2, sockets: true);
+        var large = await world.SeedLargeReportAsync(Held);
+        var view = await world.ViewUrlAsync(large.Id);
+        using var client = world.Client();
+
+        var first = await world.OpenAsync(view, client, HttpCompletionOption.ResponseHeadersRead);
+        var second = await world.OpenAsync(view, client, HttpCompletionOption.ResponseHeadersRead);
+        first.StatusCode.ShouldBe(HttpStatusCode.OK);
+        second.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        using (var third = await world.OpenAsync(view, client, HttpCompletionOption.ResponseHeadersRead))
+        {
+            third.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable, "the organization holds its two");
+            third.Headers.RetryAfter.ShouldNotBeNull();
+        }
+
+        // The browser goes away: the stream ends, the store object is released and the slot is free again.
+        first.Dispose();
+        await UntilAsync(() => world.Probe.Open == 1, "the dropped client's store stream is released");
+        using (var next = await world.OpenAsync(view, client, HttpCompletionOption.ResponseHeadersRead))
+        {
+            next.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        second.Dispose();
+        await UntilAsync(() => world.Probe.Open == 0, "every store stream is released");
+    }
+
+    [Fact]
+    public async Task Open_PastTheProcessLimit_IsRefusedForAnotherOrganizationToo()
+    {
+        await using var world = await StartAsync(maxStreams: 1, perOrg: 1, sockets: true);
+        var large = await world.SeedLargeReportAsync(Held);
+        var view = await world.ViewUrlAsync(large.Id);
+        using var client = world.Client();
+        using var holding = await world.OpenAsync(view, client, HttpCompletionOption.ResponseHeadersRead);
+        holding.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var org = Guid.CreateVersion7();
+        var other = new Uri(
+            $"https://{ContentHost}/{large.Id:D}?t="
+            + world.Host.Services.GetRequiredService<Evidgate.Modules.Evidence.Application.Viewer.ViewerTokens>()
+                .Issue(org, Guid.CreateVersion7(), large.Id, ArtifactKind.RawReport));
+        using var refused = await world.OpenAsync(other, client);
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
+    public async Task Open_PastTheTimeLimit_IsCutShortAndReleasesTheStore()
+    {
+        await using var world = await StartAsync(timeout: 1, sockets: true);
+        var large = await world.SeedLargeReportAsync(Held);
+        using var client = world.Client();
+        using var page = await world.OpenAsync(
+            await world.ViewUrlAsync(large.Id), client, HttpCompletionOption.ResponseHeadersRead);
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await UntilAsync(() => world.Probe.Open == 0, "the time limit releases the store stream");
+
+        await Should.ThrowAsync<HttpRequestException>(async () => await page.Content.CopyToAsync(Stream.Null, Token));
+    }
+
+    [Fact]
+    public async Task Open_TheLargestReport_IsStreamedAndNeverHeld()
+    {
+        // The platform's cap on a raw report.
+        const long Largest = 256L * 1024 * 1024;
+        await using var world = await StartAsync(sockets: true);
+        var large = await world.SeedLargeReportAsync(Largest);
+        var view = await world.ViewUrlAsync(large.Id);
+        using var client = world.Client();
+        var baseline = GC.GetTotalMemory(forceFullCollection: true);
+
+        using var page = await world.OpenAsync(view, client, HttpCompletionOption.ResponseHeadersRead);
+        page.StatusCode.ShouldBe(HttpStatusCode.OK);
+        await Task.Delay(TimeSpan.FromSeconds(2), Token);
+        var pulledWhileStalled = world.Probe.Pulled;
+        var heldWhileStalled = GC.GetTotalMemory(forceFullCollection: true) - baseline;
+
+        var received = 0L;
+        var peak = 0L;
+        var buffer = new byte[64 * 1024];
+        await using (var body = await page.Content.ReadAsStreamAsync(Token))
+        {
+            int read;
+            var sinceSample = 0L;
+            while ((read = await body.ReadAsync(buffer, Token)) > 0)
+            {
+                received += read;
+                sinceSample += read;
+                if (sinceSample >= 16 * 1024 * 1024)
+                {
+                    sinceSample = 0;
+                    peak = Math.Max(peak, GC.GetTotalMemory(forceFullCollection: true) - baseline);
+                }
+            }
+        }
+
+        TestContext.Current.TestOutputHelper!.WriteLine(
+            $"report {Largest} B: pulled while stalled {pulledWhileStalled} B, heap growth stalled "
+            + $"{heldWhileStalled} B, peak while reading {peak} B");
+        received.ShouldBe(page.Content.Headers.ContentLength!.Value);
+        received.ShouldBe(Largest + ViewerFixture.Load().Prefix.Length);
+        pulledWhileStalled.ShouldBeLessThan(32L * 1024 * 1024, "a client that reads nothing stops the store read");
+        heldWhileStalled.ShouldBeLessThan(64L * 1024 * 1024);
+        peak.ShouldBeLessThan(64L * 1024 * 1024);
+    }
+
+    private static async Task UntilAsync(Func<bool> condition, string what)
+    {
+        for (var attempt = 0; attempt < 300 && !condition(); attempt++)
+        {
+            await Task.Delay(100, Token);
+        }
+
+        condition().ShouldBeTrue(what);
+    }
+}

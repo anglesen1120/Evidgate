@@ -3338,12 +3338,16 @@ export type ArtifactMetadataView = {
 };
 
 /**
- * The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is never rendered inline.
+ * The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is never rendered inline. `view_url` is the only way a stored file opens as a page, and only on the separate viewer origin.
  */
 export type DownloadUrlResponse = {
     artifact_id: string;
     download_url: string;
     expires_at: string;
+    /**
+     * Where an HTML report opens in the browser: a `ready` artifact of kind `raw_report` with media type `text/html` that the secret scan has not flagged, on a deployment with a viewer origin; otherwise `null`. The address is a bearer credential: it opens this one file, as often as asked, for 60 seconds, to whoever holds it, and is never logged or audited. The report's scripts run in a sandboxed opaque origin with no network access, and the page is the stored file behind a fixed script that stands in for web storage; `download_url` answers the stored bytes unchanged.
+     */
+    view_url?: string | null;
 };
 
 /**

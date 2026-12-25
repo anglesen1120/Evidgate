@@ -43,6 +43,12 @@ public static class SecretNames
     /// <summary>Secret key of the object-storage identity (06.1.2-T1).</summary>
     public const string ObjectSecretKey = "EVIDGATE__OBJECT__SECRETKEY";
 
+    /// <summary>Base64 current key that signs report viewer addresses.</summary>
+    public const string ViewerKey = "EVIDGATE__VIEWER__KEY";
+
+    /// <summary>Base64 previous viewer key, kept while addresses signed with it can still be live.</summary>
+    public const string ViewerPreviousKey = "EVIDGATE__VIEWER__PREVIOUSKEY";
+
     /// <summary>Client secret of the Google OIDC login client (02.3.1-T1.2); the client id is plain configuration.</summary>
     public const string OidcGoogleClientSecret = "EVIDGATE__OIDC__GOOGLE__CLIENTSECRET";
 

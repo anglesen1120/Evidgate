@@ -3543,7 +3543,8 @@ paths:
         other than the one the request is narrowed to is the one `404 artifact_not_found`; a member's request carries
         no project, so a member of the org reads every project of it. A read that records an audit row, so no
         `Idempotency-Key`. The issued link always downloads: the store answers it `Content-Disposition: attachment`,
-        fixed and part of the signature, so the bytes are never rendered.
+        fixed and part of the signature, so the bytes are never rendered. An HTML report also answers `view_url`, an
+        address on the viewer origin that renders it; issuing it is audited like the download of the same file.
       x-permission: artifact:read
       x-version: v1
       parameters:
@@ -21574,13 +21575,24 @@ components:
       description: >-
         The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned
         once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is
-        never rendered inline.
+        never rendered inline. `view_url` is the only way a stored file opens as a page, and only on the separate
+        viewer origin.
       additionalProperties: false
       required: [artifact_id, download_url, expires_at]
       properties:
         artifact_id: { type: string, format: uuid }
         download_url: { type: string, format: uri }
         expires_at: { type: string, format: date-time }
+        view_url:
+          type: [string, 'null']
+          format: uri
+          description: >-
+            Where an HTML report opens in the browser: a `ready` artifact of kind `raw_report` with media type
+            `text/html` that the secret scan has not flagged, on a deployment with a viewer origin; otherwise `null`.
+            The address is a bearer credential: it opens this one file, as often as asked, for 60 seconds, to whoever
+            holds it, and is never logged or audited. The report's scripts run in a sandboxed opaque origin with no
+            network access, and the page is the stored file behind a fixed script that stands in for web storage;
+            `download_url` answers the stored bytes unchanged.
     ArtifactKindPolicyRequest:
       type: object
       description: >-
