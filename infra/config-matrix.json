@@ -351,6 +351,66 @@
       "note": "exactly the command-\"evidgate_app\" string, Host/Port/Database/Username/Password keys only: evidgate_app is the string `evidgate_app` and the boot refuses any other role name (00 §5.4.3); the password is generated per environment."
     },
     {
+      "key": "EVIDGATE__HOSTED__ADMISSIONENABLED",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "boolean",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Hosted:AdmissionEnabled`: whether a hosted run may be requested at all. Default false, and it stays false in every environment until the hosted worker (13.11.1-T5), the egress filter (13.11.1-T6.2) and the usage limits (13.11.1-T12) are delivered; off, the request is 409 `hosted_admission_disabled` and writes nothing. No start-up refusal depends on it."
+    },
+    {
+      "key": "EVIDGATE__HOSTED__QUEUETIMEOUTSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": { "max": 86400, "min": 1 },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Hosted:QueueTimeoutSeconds`: how long a hosted job may wait for a runner before it ends `unschedulable`. Default 900; a value outside 1..86400 fails the boot naming this key."
+    },
+    {
+      "key": "EVIDGATE__HOSTED__RUNNERIMAGEDIGEST",
+      "scope": "runtime",
+      "consumers": ["api", "migrator", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Hosted:RunnerImageDigest`: the runner image every `jobspec.v2` document pins, `sha256:` and 64 lower-case hex. Unset, a hosted run is refused 409 `hosted_runner_image_missing` and writes nothing; a malformed value fails the boot."
+    },
+    {
       "key": "EVIDGATE__IDENTITY__CUSTOMROLESENABLED",
       "scope": "runtime",
       "consumers": ["api", "migrator", "worker"],

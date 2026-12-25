@@ -98,6 +98,12 @@ public static class ContractSchemaKeys
 
     /// <summary><c>contracts/schemas/script-generation-context.v1.json</c> — the <c>POST .../generated-scripts/context</c> body.</summary>
     public const string ScriptGenerationContext = "script-generation-context.v1";
+
+    /// <summary><c>contracts/schemas/hosted-origin-request.v1.json</c> — the <c>POST /v1/projects/{p}/hosted-origins</c> body.</summary>
+    public const string HostedOriginRequest = "hosted-origin-request.v1";
+
+    /// <summary><c>contracts/schemas/hosted-run-request.v1.json</c> — the <c>POST /v1/projects/{p}/hosted-runs</c> body.</summary>
+    public const string HostedRunRequest = "hosted-run-request.v1";
 }
 
 /// <summary>

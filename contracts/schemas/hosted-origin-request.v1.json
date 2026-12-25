@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "hosted-origin-request.v1.json",
+  "title": "Hosted origin request v1",
+  "description": "The body of POST /v1/projects/{p}/hosted-origins: one staging site the project lets the hosted runner reach. https only, a host name of at least two labels and an explicit port when it is not 443; an address literal, localhost, an internal name, user information, a path, a query, a fragment or a wildcard is 422 hosted_origin_invalid.",
+  "x-max-bytes": 2048,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["origin"],
+  "properties": {
+    "origin": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "description": "For example https://staging.example.com or https://staging.example.com:8443"
+    }
+  }
+}

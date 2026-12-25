@@ -9,6 +9,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 using Mediator;
 
@@ -77,6 +78,8 @@ internal sealed class GetRunQueryHandler(
                r.capture_config is not null as capture_config_stored,
                r.parent_run_id, r.rerun_scope,
                agent.pool_key as agent_pool_key,
+               hosted.id as hosted_request_id, hosted.script_revision_id as hosted_script_revision_id,
+               hosted.host as hosted_host, hosted.port as hosted_port, hosted.job_state as hosted_job_state,
                m.manifest_hash,
                r.suite_revision_id, r.policy_revision_id,
                er.id as environment_revision_id, er.environment_id, e.environment_key, er.revision_no, er.revision_hash,
@@ -112,6 +115,13 @@ internal sealed class GetRunQueryHandler(
                order by j.created_at, j.id
                limit 1
           ) agent on true
+          left join lateral (
+              select h.id, h.script_revision_id, o.host, o.port, j.state as job_state
+                from public.hosted_run_request h
+                join public.hosted_egress_origin o on o.org_id = h.org_id and o.id = h.origin_id
+                join public.job j on j.org_id = h.org_id and j.run_id = h.run_id
+               where h.org_id = r.org_id and h.run_id = r.id
+          ) hosted on true
          where r.id = @run_id
         """;
 
@@ -223,7 +233,24 @@ internal sealed class GetRunQueryHandler(
             row.CaptureConfigStored,
             row.ParentRunId,
             row.RerunScope,
-            agentPool));
+            agentPool,
+            HostedFromRow(row)));
+    }
+
+    private static HostedRunView? HostedFromRow(RunStateRow row)
+    {
+        if (row.HostedRequestId is not { } requestId)
+        {
+            return null;
+        }
+
+        var (state, reason) = HostedRun.StateOf(row.HostedJobState!, row.State);
+        return new HostedRunView(
+            requestId,
+            row.HostedScriptRevisionId!.Value,
+            new HostedOrigin(row.HostedHost!, row.HostedPort!.Value).Render(),
+            state,
+            reason);
     }
 
     private async ValueTask<bool> CanReadAgentPoolAsync(CancellationToken cancellationToken)
@@ -348,6 +375,17 @@ internal sealed class GetRunQueryHandler(
 
         /// <summary>The agent pool key of the run's job, or null when the run has no job.</summary>
         public string? AgentPoolKey { get; set; }
+
+        /// <summary>The hosted request the run came from, or null; the four columns below are set with it.</summary>
+        public Guid? HostedRequestId { get; set; }
+
+        public Guid? HostedScriptRevisionId { get; set; }
+
+        public string? HostedHost { get; set; }
+
+        public int? HostedPort { get; set; }
+
+        public string? HostedJobState { get; set; }
 
         /// <summary>The slot facts column of <see cref="ProducerSlotFactsSql.SlotFactsColumn"/>.</summary>
         public string ProducerSlots { get; set; } = "[]";

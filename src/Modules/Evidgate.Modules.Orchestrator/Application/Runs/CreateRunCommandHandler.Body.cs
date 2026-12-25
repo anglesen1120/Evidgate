@@ -108,7 +108,7 @@ internal sealed partial class CreateRunCommandHandler
     }
 
     /// <summary>The optional <c>components</c> object: shape, serialised size and storable numbers, or a 422.</summary>
-    private static (JsonElement? Components, Error? Refusal) ParseComponents(JsonElement body)
+    internal static (JsonElement? Components, Error? Refusal) ParseComponents(JsonElement body)
     {
         JsonElement? components = null;
         if (body.TryGetProperty("components", out var componentsElement))
@@ -294,21 +294,4 @@ internal sealed partial class CreateRunCommandHandler
     private static Result<RunCreateOutcome> BodyInvalid(string message, IReadOnlyList<ErrorDetail> details) =>
         Result.Failure<RunCreateOutcome>(Error.Invalid(message, details));
 
-    /// <summary>The manifest row the handler derives from (Dapper maps the snake_case columns).</summary>
-    private sealed class ManifestRow
-    {
-        public Guid SuiteRevisionId { get; set; }
-
-        public Guid? EnvironmentRevisionId { get; set; }
-
-        public string Document { get; set; } = string.Empty;
-    }
-
-    /// <summary>Whether the manifest's suite and environment revisions resolve in the project.</summary>
-    private sealed class RevisionRow
-    {
-        public bool SuiteKnown { get; set; }
-
-        public bool EnvironmentKnown { get; set; }
-    }
 }

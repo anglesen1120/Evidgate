@@ -164,6 +164,11 @@ const EXPECTED = [
   ['/projects/{p}/webhook-endpoints/{e}', 'patch', 'webhook:write', 'v1'],
   ['/projects/{p}/webhook-endpoints/{e}', 'delete', 'webhook:write', 'v1'],
   ['/projects/{p}/webhook-deliveries', 'get', 'webhook:read', 'v1'],
+  ['/projects/{p}/hosted-runs', 'post', 'hosted_run:create', 'v1'],
+  // Hosted origins: a project's declared staging sites; the list is bounded, so it takes no cursor.
+  ['/projects/{p}/hosted-origins', 'get', 'project:read', 'v1'],
+  ['/projects/{p}/hosted-origins', 'post', 'project:write', 'v1'],
+  ['/projects/{p}/hosted-origins/{origin}', 'delete', 'project:write', 'v1'],
   ['/orgs/{o}/audit', 'get', 'audit:read', 'v1'],
   ['/orgs/{o}/audit/export', 'get', 'audit:read', 'v1'],
   ['/support-grants/{g}/approve', 'post', 'support:approve', 'v1'],
@@ -507,6 +512,7 @@ const IDEM_EXEMPT = new Set([
   'post /projects/{p}/webhook-endpoints',
   'patch /projects/{p}/webhook-endpoints/{e}',
   'delete /projects/{p}/webhook-endpoints/{e}',
+  'delete /projects/{p}/hosted-origins/{origin}',
 ]);
 for (const { path, method, op } of ops) {
   for (const prm of op.parameters ?? []) {

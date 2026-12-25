@@ -23,6 +23,16 @@ internal static class RunScriptPinsSql
          limit 1
         """;
 
+    /// <summary>One revision of the project by its own id, with its script share-locked against retirement.</summary>
+    internal const string LockRevision = """
+        select r.script_id, r.content_hash, r.test_case_id, s.state = 'retired' as retired
+          from public.script_revision r
+          join public.generated_script s
+            on s.org_id = r.org_id and s.project_id = r.project_id and s.id = r.script_id
+         where r.org_id = @org_id and r.project_id = @project_id and r.id = @revision_id
+           for share of s
+        """;
+
     /// <summary>Stores the pins of a new run and a pending row for each.</summary>
     internal const string Pin = """
         with pinned as (
@@ -59,6 +69,18 @@ internal static class RunScriptPinsSql
         insert into public.script_run_pending (org_id, project_id, run_id, script_id)
         select org_id, project_id, run_id, script_id from copied
         """;
+}
+
+/// <summary>One revision as <see cref="RunScriptPinsSql.LockRevision"/> returns it.</summary>
+internal sealed class RevisionFactsRow
+{
+    public Guid ScriptId { get; set; }
+
+    public string ContentHash { get; set; } = string.Empty;
+
+    public Guid? TestCaseId { get; set; }
+
+    public bool Retired { get; set; }
 }
 
 /// <summary>The first refused pin as <see cref="RunScriptPinsSql.FirstFault"/> returns it.</summary>

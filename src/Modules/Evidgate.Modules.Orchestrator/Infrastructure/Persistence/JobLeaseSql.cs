@@ -134,6 +134,8 @@ internal static class JobLeaseSql
           from public.job j
           join public.run r on r.org_id = j.org_id and r.id = j.run_id
          where j.org_id = @org_id and j.pool_id = @pool_id and j.state = 'queued'
+           -- A hosted job is never a customer agent's, whatever pool its row carries.
+           and j.executor = 'agent'
            and (j.queue_timeout_at is null or j.queue_timeout_at > now())
            and r.state not in ('complete', 'incomplete', 'canceled')
          order by j.created_at, j.id

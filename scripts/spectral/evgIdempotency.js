@@ -85,6 +85,9 @@ var IDEMPOTENCY_EXEMPT = {
     'the If-Match version makes a replay of the already-applied version answer 412 precondition_failed instead of applying twice (07.6.3)',
   'delete /projects/{p}/webhook-endpoints/{e}':
     'deletion is a row state: the first call sets state deleted and a repeat answers 404 not_found on the dead row without a second audit row, so a key could change nothing (07.6.3)',
+
+  'delete /projects/{p}/hosted-origins/{origin}':
+    'deletion is a row state: the first call sets removed_at and a repeat answers 404 not_found on the dead row without a second audit row, so a key could change nothing',
 };
 
 module.exports = function evgIdempotency(targetVal, opts, ctx) {

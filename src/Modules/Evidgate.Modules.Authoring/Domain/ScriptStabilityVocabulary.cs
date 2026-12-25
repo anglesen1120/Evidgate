@@ -45,6 +45,9 @@ internal static class ScriptStabilityVocabulary
 
     /// <summary>The origin a run declared at create.</summary>
     internal const string OriginCi = "ci";
+
+    /// <summary>A run Evidgate executed itself; it counts like a CI run.</summary>
+    internal const string OriginHosted = "hosted";
 }
 
 /// <summary>

@@ -34994,130 +34994,137 @@
           <context context-type="linenumber">121</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="scripts.origin.hosted" datatype="html">
+        <source>Hosted by Evidgate</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
+          <context context-type="linenumber">122</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="scripts.origin.unknown" datatype="html">
         <source>Unknown</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">122</context>
+          <context context-type="linenumber">123</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.retire-reason.superseded" datatype="html">
         <source>Superseded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">126</context>
+          <context context-type="linenumber">127</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.retire-reason.obsolete-case" datatype="html">
         <source>The manual case is obsolete</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">127</context>
+          <context context-type="linenumber">128</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.retire-reason.replaced" datatype="html">
         <source>Replaced by a new generation</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">128</context>
+          <context context-type="linenumber">129</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.retire-reason.withdrawn" datatype="html">
         <source>Withdrawn</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">129</context>
+          <context context-type="linenumber">130</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.action.approve" datatype="html">
         <source>Approve</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">133</context>
+          <context context-type="linenumber">134</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.action.check" datatype="html">
         <source>Check stability</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">134</context>
+          <context context-type="linenumber">135</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.action.activate" datatype="html">
         <source>Activate</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">135</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.action.retire" datatype="html">
         <source>Retire</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">136</context>
+          <context context-type="linenumber">137</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.refusal.script-retired" datatype="html">
         <source>The script is retired.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">140</context>
+          <context context-type="linenumber">141</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.refusal.unbound-steps" datatype="html">
         <source>A step has no locator.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">141</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.refusal.lint-failed" datatype="html">
         <source>The locator lint rejected the script.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">142</context>
+          <context context-type="linenumber">143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.refusal.case-not-approved" datatype="html">
         <source>The manual case version is not approved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">145</context>
+          <context context-type="linenumber">146</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.refusal.approval-missing" datatype="html">
         <source>There is no approved revision.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">149</context>
+          <context context-type="linenumber">150</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.refusal.no-counted-runs" datatype="html">
         <source>No run is counted yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.refusal.green-runs-missing" datatype="html">
         <source>Not enough green first-attempt runs on one build.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">154</context>
+          <context context-type="linenumber">155</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.refusal.hash-mismatch" datatype="html">
         <source>The stored source is no longer the text you read.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="scripts.refusal.counts" datatype="html">
         <source><x id="sentence" equiv-text="sentence"/> Needed: <x id="limit" equiv-text="detail.limit"/>, found: <x id="actual" equiv-text="detail.actual"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/scripts/view/script-labels.ts</context>
-          <context context-type="linenumber">169</context>
+          <context context-type="linenumber">170</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.api-tokens.name-correction" datatype="html">

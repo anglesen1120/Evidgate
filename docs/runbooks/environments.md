@@ -244,6 +244,14 @@ environment), restart the process, and nothing in the code changes — that is 1
 property. Rotation of ingest tokens, DB credentials, JWT keys and the HMAC pepper is
 `10.7.1-T4`'s runbook, not this one.
 
+### Hosted runs stay off
+
+`EVIDGATE__HOSTED__ADMISSIONENABLED` is `false` by default and **stays `false` in every environment** until the
+hosted worker (13.11.1-T5), the egress filter (13.11.1-T6.2) and the usage limits (13.11.1-T12) are delivered.
+Nothing refuses to start when it is `true`: turned on early, `POST /v1/projects/{p}/hosted-runs` admits jobs that
+no worker runs, each ends `unschedulable` after `EVIDGATE__HOSTED__QUEUETIMEOUTSECONDS` and its run becomes
+INCONCLUSIVE at the collection deadline. Admission also needs `EVIDGATE__HOSTED__RUNNERIMAGEDIGEST`.
+
 ### Secret resolution
 
 Every secret an Evidgate process resolves goes through one interface,

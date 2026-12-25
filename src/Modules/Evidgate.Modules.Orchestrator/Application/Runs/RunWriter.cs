@@ -27,7 +27,8 @@ internal sealed record NewRun(
     string? RerunScope = null,
     Guid? SourceEvidenceRevisionId = null,
     IReadOnlyDictionary<string, string>? AuditMetadata = null,
-    string Origin = "unknown");
+    string Origin = "unknown",
+    string? TestCommit = null);
 
 /// <summary>
 /// The one writer of a new run, so every way of creating one commits the same rows: <c>run</c>, its planned
@@ -82,6 +83,7 @@ internal sealed class RunWriter(
                 rerun_scope = run.RerunScope,
                 source_evidence_revision_id = run.SourceEvidenceRevisionId,
                 origin = run.Origin,
+                test_commit = run.TestCommit,
             },
             cancellationToken).ConfigureAwait(false);
 
