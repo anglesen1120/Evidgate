@@ -75,7 +75,7 @@ internal sealed class HeartbeatJobCommandHandler(
             && lease!.Outcome == JobRules.LeaseCompleted)
         {
             audit.Suppress();
-            return Accepted(command.JobId, beat, JobRules.Finished, lease.ExpiresAt);
+            return Accepted(command.JobId, beat, JobRules.Finished, lease.ExpiresAt, job.FinishReason);
         }
 
         if (job.State is JobRules.Finished or JobRules.Canceled)
@@ -100,7 +100,10 @@ internal sealed class HeartbeatJobCommandHandler(
         if (call.Beat.Status == JobRules.Running && state == JobRules.Leased)
         {
             state = JobRules.Running;
-            await SetStateAsync(call, state, cancellationToken).ConfigureAwait(false);
+            await db.ExecuteAsync(
+                JobLeaseSql.SetState,
+                new { org_id = call.OrgId, job_id = call.JobId, state },
+                cancellationToken).ConfigureAwait(false);
         }
 
         var extended = await db.QuerySingleOrDefaultAsync<ExtendedRow>(
@@ -110,7 +113,7 @@ internal sealed class HeartbeatJobCommandHandler(
             ?? throw new InvalidOperationException($"the lease of job {call.JobId} ended while the job was locked");
 
         audit.Suppress();
-        return Accepted(call.JobId, call.Beat, state, extended.ExpiresAt);
+        return Accepted(call.JobId, call.Beat, state, extended.ExpiresAt, job.FinishReason);
     }
 
     private async ValueTask<Result<JobHeartbeatDto>> FinishAsync(
@@ -123,24 +126,24 @@ internal sealed class HeartbeatJobCommandHandler(
             JobLeaseSql.Complete,
             new { org_id = call.OrgId, lease_id = call.Beat.LeaseId },
             cancellationToken).ConfigureAwait(false);
-        await SetStateAsync(call, JobRules.Finished, cancellationToken).ConfigureAwait(false);
+        // The reason is written with the state: the database refuses one on a job that is not finished.
+        await db.ExecuteAsync(
+            JobLeaseSql.Finish,
+            new { org_id = call.OrgId, job_id = call.JobId, reason = call.Beat.Reason },
+            cancellationToken).ConfigureAwait(false);
 
-        audit.Describe(JobAudit.Subject(call.JobId, job.RunId, job.ProjectId, JobRules.Finished, call.Beat.Epoch));
-        return Accepted(call.JobId, call.Beat, JobRules.Finished, expiresAt);
+        audit.Describe(JobAudit.Subject(
+            call.JobId, job.RunId, job.ProjectId, JobRules.Finished, call.Beat.Epoch, call.Beat.Reason));
+        return Accepted(call.JobId, call.Beat, JobRules.Finished, expiresAt, call.Beat.Reason);
     }
 
-    private Task<int> SetStateAsync(Call call, string state, CancellationToken cancellationToken) =>
-        db.ExecuteAsync(
-            JobLeaseSql.SetState,
-            new { org_id = call.OrgId, job_id = call.JobId, state },
-            cancellationToken);
-
-    private static Result<JobHeartbeatDto> Accepted(Guid jobId, JobHeartbeat beat, string state, DateTimeOffset expiresAt) =>
-        Result.Success(new JobHeartbeatDto(jobId, beat.LeaseId, beat.Epoch, state, expiresAt));
+    private static Result<JobHeartbeatDto> Accepted(
+        Guid jobId, JobHeartbeat beat, string state, DateTimeOffset expiresAt, string? reason) =>
+        Result.Success(new JobHeartbeatDto(jobId, beat.LeaseId, beat.Epoch, state, expiresAt, reason));
 
     private sealed record Call(Guid OrgId, Guid JobId, JobHeartbeat Beat);
 
-    private sealed record JobRow(Guid RunId, Guid ProjectId, string State, int Epoch);
+    private sealed record JobRow(Guid RunId, Guid ProjectId, string State, int Epoch, string? FinishReason);
 
     private sealed record LeaseRow(Guid IdentityId, int Epoch, string Outcome, DateTimeOffset ExpiresAt, bool Live);
 
