@@ -70,7 +70,7 @@ internal sealed class AgentAuthenticator(
             return new Verdict(null, AgentErrors.Refused);
         }
 
-        return ServiceIdentityStatus.At(row.RevokedAt, row.ExpiresAt, clock.GetUtcNow()) switch
+        return ServiceIdentityStatus.AuthState(row.RevokedAt, row.RotationEndsAt, row.ExpiresAt, clock.GetUtcNow()) switch
         {
             ServiceIdentityStatus.Revoked => new Verdict(null, AgentErrors.Revoked),
             ServiceIdentityStatus.Expired => new Verdict(null, AgentErrors.Expired),

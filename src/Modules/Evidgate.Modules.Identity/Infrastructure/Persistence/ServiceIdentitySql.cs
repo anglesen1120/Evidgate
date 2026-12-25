@@ -11,6 +11,7 @@ internal static class ServiceIdentitySql
           from public.service_identity
          where org_id = @org_id
            and revoked_at is null
+           and rotated_to_id is null
            and expires_at > @now
         """;
 
@@ -23,8 +24,9 @@ internal static class ServiceIdentitySql
 
     /// <summary>No key column: the list never reads key material.</summary>
     internal const string List = """
-        select id as Id, name as Name, pool_id as PoolId, expires_at as ExpiresAt, revoked_at as RevokedAt,
-               last_seen_at as LastSeenAt, created_by as CreatedBy, created_at as CreatedAt
+        select id as Id, name as Name, pool_id as PoolId, expires_at as ExpiresAt, rotated_to_id as RotatedToId,
+               rotation_ends_at as RotationEndsAt, revoked_at as RevokedAt, last_seen_at as LastSeenAt,
+               created_by as CreatedBy, created_at as CreatedAt
           from public.service_identity
          where org_id = @org_id
            and (@cursor_created_at::timestamptz is null or (created_at, id) > (@cursor_created_at, @cursor_id::uuid))
@@ -42,10 +44,35 @@ internal static class ServiceIdentitySql
 
     internal const string Exists = "select exists (select 1 from public.service_identity where id = @id)";
 
+    /// <summary>What a rotate reads under the create lock: the row's identity, lifetime and current state.</summary>
+    internal const string RotateSource = """
+        select s.id as Id, s.pool_id as PoolId, p.pool_key as PoolKey, s.name as Name, s.expires_at as ExpiresAt,
+               s.revoked_at as RevokedAt, s.rotated_to_id as RotatedToId, s.created_at as CreatedAt
+          from public.service_identity s
+          join public.agent_pool p on p.org_id = s.org_id and p.id = s.pool_id
+         where s.org_id = @org_id
+           and s.id = @id
+        """;
+
+    /// <summary>
+    /// Sets the pair on the old row only while it is still active and unrotated. Zero rows means a concurrent
+    /// rotation or revoke got there first; the caller fails so the new row inserted before this rolls back.
+    /// </summary>
+    internal const string RotateOld = """
+        update public.service_identity
+           set rotated_to_id = @rotated_to_id,
+               rotation_ends_at = @rotation_ends_at
+         where org_id = @org_id
+           and id = @id
+           and rotated_to_id is null
+           and revoked_at is null
+           and expires_at > @now
+        """;
+
     /// <summary>What an exchange and every agent request read: the status is never taken from a token.</summary>
     internal const string Read = """
         select s.pool_id as PoolId, s.public_key as PublicKey, s.expires_at as ExpiresAt,
-               s.revoked_at as RevokedAt, o.status = 'active' as OrgActive
+               s.revoked_at as RevokedAt, s.rotation_ends_at as RotationEndsAt, o.status = 'active' as OrgActive
           from public.service_identity s
           join public.organization o on o.id = s.org_id
          where s.org_id = @org_id

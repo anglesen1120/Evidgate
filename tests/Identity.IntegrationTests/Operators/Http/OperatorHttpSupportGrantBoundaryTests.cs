@@ -29,6 +29,8 @@ public sealed class OperatorHttpSupportGrantBoundaryTests(DatabaseFixture fixtur
         "POST /internal/operator/mail/diagnostics",
         // A platform command of any signed-in operator, outside every organization.
         "PUT /internal/operator/plans/{code}",
+        // A platform command of any signed-in operator, naming one organization to cut off its agents.
+        "POST /internal/operator/orgs/{o:guid}/service-identities/revoke-all",
         // Checks for a billing grant in its own database function; refused under a read grant by the plan tests.
         "PUT /internal/operator/orgs/{o:guid}/plan-assignment",
     ];
