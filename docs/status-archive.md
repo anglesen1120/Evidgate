@@ -2599,3 +2599,9 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 |---|---|---|
 | Fixture body_ref secret-shape lint (S253) | A credential-shaped `body_ref` is stored today; only whitespace, length and path shape are checked | receiver: 03.3.1-T3.1 (`SecretShapeRules` on fixture revision, AC3) |
 | Agent key rotation and bulk revoke (02.5.1-T3, S793) | Only single revoke exists. There is no `rotate` route, no overlap of two keys and no operator route that revokes every identity of an organization; replacing a key means creating a new identity and revoking the old one. | receiver: 02.5.1-T3.1 (rotation), 02.5.1-T3.2 (bulk revoke) |
+
+## Carried rows closed by S809 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| A refused JobSpec has no field to report why (05.7.4-T2.1, S803; narrowed S808) | Since `0202` the server takes an optional `reason` (`jobspec_invalid` and others) on the `finished` heartbeat and `stopped_by: setup_error` on finalize. Still open: the agent sends neither; it logs `jobspec_invalid` on its own host only. | receiver: 05.7.4-T2.4 |
