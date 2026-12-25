@@ -25,6 +25,7 @@ import {
   labelled,
   playwrightDigest,
   playwrightVersion,
+  runCleanups,
   type ProofWorld,
 } from './sandbox/containerProof.testing.js';
 import { startSandbox } from './sandbox/start.js';
@@ -104,8 +105,8 @@ describe('evidgate-agent run in real containers', () => {
   }, 900_000);
 
   afterAll(async () => {
-    for (const cleanup of cleanups.reverse()) await cleanup();
-  });
+    await runCleanups(cleanups);
+  }, 300_000);
 
   /** Queues a job that runs `spec` and starts `evidgate-agent run` against it. */
   function start(spec: string, eventFaults: DeliveryFault[] = []) {
@@ -132,6 +133,12 @@ describe('evidgate-agent run in real containers', () => {
     const stop = (): void => {
       signals.emit('SIGTERM', 'SIGTERM');
     };
+    // A test that failed leaves its agent running; the second signal aborts its job.
+    cleanups.push(async () => {
+      stop();
+      stop();
+      await exit;
+    });
     return { jobId, fakes, output, exit, stop };
   }
 
