@@ -103,6 +103,16 @@ app-request-state,
   font-weight: var(--eg-weight-semibold);
   cursor: pointer;
 }
+.queue-select-all:has(:disabled) {
+  cursor: default;
+}
+.queue-narrow {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--eg-text-sm);
+  line-height: var(--eg-leading-sm);
+  color: var(--eg-text-muted);
+}
 .queue-selection {
   margin-inline-end: auto;
   color: var(--eg-text-muted);

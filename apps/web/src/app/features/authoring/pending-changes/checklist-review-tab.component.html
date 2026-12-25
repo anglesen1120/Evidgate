@@ -38,12 +38,17 @@
                   >
                 </li>
               } @empty {
-                <li>{{ ui.noLiveCases }}</li>
+                <!-- A later page may hold a live case, so only a complete list can say none. -->
+                @if (cases.value().next_cursor === null) {
+                  <li>{{ ui.noLiveCases }}</li>
+                }
               }
             </ul>
             @if (cases.value().next_cursor !== null) {
               <p class="full-text text-sm text-muted-foreground">{{ ui.relatedCasesMore }}</p>
             }
+          } @else if (cases.isLoading()) {
+            {{ ui.relatedCasesLoading }}
           }
         </dd>
       </div>

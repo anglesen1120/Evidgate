@@ -370,6 +370,11 @@ describe('PendingChangesPage', () => {
       expect(await root.getAllHarnesses(PendingConsentHarness)).toHaveLength(0);
       expect(await ui.count('[data-pending-apply]')).toBe(0);
       expect(await ui.text()).toContain('Review this change');
+      // The selection only feeds Apply, so both kinds of checkbox lock and say why.
+      expect(await ui.disabled('[data-pending-select-all] button')).toBe(true);
+      expect(await ui.disabled('app-data-table hlm-checkbox button')).toBe(true);
+      expect(await ui.textAt('#pending-select-narrow')).toBe(PENDING_UI.narrowSelection);
+      expect(await ui.count('button[aria-describedby~="pending-select-narrow"]')).toBe(2);
       expect(apply).not.toHaveBeenCalled();
     });
   });

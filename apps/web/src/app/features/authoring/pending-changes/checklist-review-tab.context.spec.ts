@@ -200,6 +200,32 @@ describe.each(['en', 'vi'] as const)('Checklist review context in %s', (locale) 
     expect(await ui.value('context', 'related-cases')).toBe('Related cases could not be loaded.');
   });
 
+  it('does not claim there are no live cases while later pages are unread', async () => {
+    itemCases.mockResolvedValue({
+      items: [{ case_id: 'case-retired', code: 'TC-2', title: 'Retired case', state: 'retired' }],
+      next_cursor: 'later',
+    });
+    const { ui } = await mount();
+    expect(await ui.value('context', 'related-cases')).toBe(
+      'This item has more cases than are listed here.',
+    );
+  });
+
+  it('says the related cases are loading while the read is open', async () => {
+    itemCases.mockReturnValue(new Promise(() => undefined));
+    const fixture = TestBed.createComponent(ChecklistReviewTabComponent);
+    fixture.componentRef.setInput('projectId', PROJECT);
+    fixture.componentRef.setInput('itemId', ITEM);
+    // The open read keeps the fixture unstable, so the DOM is read after each pass.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const value = (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-review-context="related-cases"] dd',
+      );
+      expect(value?.textContent?.trim()).toBe('Loading related cases…');
+    });
+  });
+
   it('renders the supplied operation in the localized change description', async () => {
     const { ui } = await mountView();
     expect(await ui.overlayText('[data-pending-preview-content] [hlmDialogDescription]')).toBe(

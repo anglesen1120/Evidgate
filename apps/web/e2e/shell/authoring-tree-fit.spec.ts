@@ -87,8 +87,27 @@ for (const locale of LOCALES) {
         );
       expect(heights).toHaveLength(7);
       for (const height of heights) expect(height).toBeCloseTo(width < 768 ? 44 : 36, 0);
+      for (const action of await page.locator('[data-case-apply], [data-case-clear]').all()) {
+        const box = await action.boundingBox();
+        expect(box?.height).toBeCloseTo(width < 768 ? 44 : 36, 0);
+      }
     });
   }
+
+  test.describe(`coarse pointer (${locale})`, () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width: 1024, height: 900 } });
+
+    test('Apply filters and Reset are touch sized', async ({ page }) => {
+      await page.goto(authoringTreePath(locale));
+      await expect(page.locator(`${ROWS} [data-case-key]`).first()).toBeVisible();
+      const actions = page.locator('[data-case-apply], [data-case-clear]');
+      await expect(actions).toHaveCount(2);
+      for (const action of await actions.all()) {
+        const box = await action.boundingBox();
+        expect(box?.height).toBeCloseTo(44, 0);
+      }
+    });
+  });
 
   test(`case status carries an icon and words, and the row shows its version (${locale})`, async ({
     page,

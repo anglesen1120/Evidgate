@@ -248,7 +248,8 @@
               data-pending-select-all
               [checked]="allSelected()"
               [indeterminate]="someSelected()"
-              [disabled]="busy() || readBusy()"
+              [disabled]="selectionLocked()"
+              [aria-describedby]="policy.canMutate() ? null : 'pending-select-narrow'"
               (checkedChange)="toggleAll()"
             />
             <span id="pending-select-all-label">{{ ui.selectAll }}</span>
@@ -257,6 +258,9 @@
           <button hlmBtn [variant]="'outline'" type="button" (click)="reviewSelection()">
             {{ ui.reviewSelection }}
           </button>
+          @if (!policy.canMutate()) {
+            <p id="pending-select-narrow" class="queue-narrow">{{ ui.narrowSelection }}</p>
+          }
         </div>
         <app-pending-change-table
           [fetching]="readBusy()"
@@ -412,7 +416,8 @@
     [inputId]="'pending-select-' + row.change_id"
     [aria-labelledby]="'pending-select-label-' + row.change_id"
     [checked]="store.selectedIdSet().has(row.change_id)"
-    [disabled]="busy() || readBusy()"
+    [disabled]="selectionLocked()"
+    [aria-describedby]="policy.canMutate() ? null : 'pending-select-narrow'"
     (checkedChange)="store.toggle(row.change_id)"
   />
   <span [id]="'pending-select-label-' + row.change_id" class="sr-only"

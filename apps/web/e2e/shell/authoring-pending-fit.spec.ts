@@ -70,6 +70,15 @@ for (const locale of LOCALES) {
     await expect(page.locator('#pending-apply-explanation')).toHaveCount(0);
   });
 
+  test(`a narrow screen locks the selection and says why (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(queue(locale));
+    const boxes = page.locator('.queue-panel').getByRole('checkbox');
+    await expect(boxes).toHaveCount(5);
+    for (const box of await boxes.all()) await expect(box).toBeDisabled();
+    await expect(page.locator('#pending-select-narrow')).toBeVisible();
+  });
+
   test(`the apply confirmation states what it does not publish (${locale})`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(queue(locale));

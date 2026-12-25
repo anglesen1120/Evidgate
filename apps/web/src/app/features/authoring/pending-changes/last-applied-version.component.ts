@@ -33,7 +33,10 @@ function newestBatches(rows: readonly AuthoringVersionListItemDto[]): readonly B
   return [...batches.values()];
 }
 
-/** Enough rows to find the two newest batches; one batch writes one version per entity. */
+/**
+ * One batch writes one version per entity, so a large batch can fill the page on its own; the
+ * previous one is then reported as not listed rather than dropped.
+ */
 const RECENT_LIMIT = 50;
 
 @Component({
@@ -60,8 +63,12 @@ const RECENT_LIMIT = 50;
           }
         </p>
         @if (batches()[1]; as previous) {
-          <p class="m-0 text-sm text-muted-foreground">
+          <p class="m-0 text-sm text-muted-foreground" data-pending-previous-version>
             {{ ui.previousVersion }} · <app-absolute-time [value]="previous.createdAt" />
+          </p>
+        } @else if (truncated()) {
+          <p class="m-0 text-sm text-muted-foreground" data-pending-previous-unlisted>
+            {{ ui.previousVersionUnlisted }}
           </p>
         }
       </section>
@@ -87,6 +94,9 @@ export class LastAppliedVersionComponent {
       this.data.recent(params.project, RECENT_LIMIT, abortSignal),
   });
   protected readonly failed = computed(() => this.versions.status() === 'error');
+  protected readonly truncated = computed(
+    () => this.versions.hasValue() && this.versions.value().next_cursor !== null,
+  );
   protected readonly batches = computed(() =>
     this.versions.hasValue() ? newestBatches(this.versions.value().items) : [],
   );

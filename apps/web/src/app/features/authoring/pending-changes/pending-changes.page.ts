@@ -149,6 +149,10 @@ export class PendingChangesPage {
     () => this.store.applying() || this.store.discardingId() !== null,
   );
   protected readonly readBusy = computed(() => this.store.queueLoading());
+  /** The selection only feeds Apply, a desktop write, so it is fixed where Apply is not offered. */
+  protected readonly selectionLocked = computed(
+    () => this.busy() || this.readBusy() || !this.policy.canMutate(),
+  );
   protected readonly blocked = computed(
     () =>
       this.store.applyBlockedReason() !== null ||

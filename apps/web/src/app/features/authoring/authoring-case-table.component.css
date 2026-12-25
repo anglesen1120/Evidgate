@@ -57,11 +57,6 @@
 .filter-fields input {
   block-size: var(--eg-control-md);
 }
-@media (max-width: 767px), (pointer: coarse) {
-  .filter-fields input {
-    block-size: var(--eg-control-touch);
-  }
-}
 .filter-disclosure {
   min-inline-size: 0;
   padding-inline: var(--eg-space-4);
@@ -149,9 +144,17 @@ button:not([appRowAction]) {
 @media (pointer: coarse) {
   hlm-select-trigger,
   input,
-  button,
   .lifecycle-strip .lifecycle-option,
   .filter-disclosure summary {
+    min-block-size: var(--eg-control-touch);
+  }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .filter-fields input {
+    block-size: var(--eg-control-touch);
+  }
+  /* Matches the specificity of the desktop height above, which would otherwise win. */
+  button:not([appRowAction]) {
     min-block-size: var(--eg-control-touch);
   }
 }

@@ -13,6 +13,8 @@ import type { FixtureEntry } from './fixture-catalog-entries';
 import { findFixtureEntry } from './fixture-catalog';
 
 const ETAG = '"batch-7"';
+/** The one project whose applied history is seeded. */
+const HISTORY_PROJECT = '018f0000-0000-7000-8000-000000000011';
 export class AuthoringPendingFixtureScenario {
   private readonly queues = new Map<string, readonly AuthoringChangeListItem[]>();
   private readonly receipts = new Map<string, ApplyAuthoringChangesResponse>();
@@ -21,8 +23,9 @@ export class AuthoringPendingFixtureScenario {
     path: string,
     variantFor: (operation: string) => string,
   ): FixtureEntry | undefined {
-    if (request.method === 'GET' && /^\/projects\/[^/]+\/authoring\/versions$/.test(path))
-      return this.recentVersions(request, variantFor);
+    const history = /^\/projects\/([^/]+)\/authoring\/versions$/.exec(path);
+    if (request.method === 'GET' && history?.[1])
+      return this.recentVersions(request, history[1], variantFor);
     const match = /^\/projects\/([^/]+)\/authoring\/changes(:apply)?$/.exec(path);
     if (!match?.[1]) return undefined;
     const project = match[1];
@@ -88,10 +91,14 @@ export class AuthoringPendingFixtureScenario {
   /** The unfiltered history read; filtered reads belong to the editor and the import history. */
   private recentVersions(
     request: HttpRequest<unknown>,
+    project: string,
     variantFor: (operation: string) => string,
   ): FixtureEntry | undefined {
     const params = new URL(request.urlWithParams, 'https://fixture.invalid').searchParams;
     if (params.has('source') || params.has('entity_kind')) return undefined;
+    // Answered here, not passed on: the corpus fallback would serve the seeded history.
+    if (project !== HISTORY_PROJECT)
+      return this.answer('listAuthoringVersions', { items: [], next_cursor: null });
     const variant = variantFor('listAuthoringVersions');
     return findFixtureEntry('listAuthoringVersions', variant === 'ok' ? 'recent' : variant);
   }
