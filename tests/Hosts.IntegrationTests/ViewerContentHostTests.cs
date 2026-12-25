@@ -184,7 +184,7 @@ public sealed partial class ViewerContentHostTests
     [Fact]
     public async Task ViewerOff_NoHostAnswersTheReportRoute()
     {
-        await using var factory = new EvidgateApiFactory(null);
+        await using var factory = new EvidgateApiFactory(DeadConnectionString);
         using var client = factory.CreateClient();
 
         using var health = await SendAsync(client, HttpMethod.Get, ContentHost, "/internal/health/live");
