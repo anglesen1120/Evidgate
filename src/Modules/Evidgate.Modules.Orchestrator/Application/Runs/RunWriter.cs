@@ -46,12 +46,12 @@ internal sealed class RunWriter(
 
     /// <param name="run">The run row's values.</param>
     /// <param name="writeExecutions">Writes the planned executions and answers the 1-based shard indexes to open.</param>
-    /// <param name="afterSlots">The caller's own writes that belong between the slots and the event.</param>
+    /// <param name="afterSlots">The caller's own writes that belong between the slots and the event; a refusal rolls the run back.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     internal async ValueTask<Result> WriteAsync(
         NewRun run,
         Func<CancellationToken, ValueTask<Result<IReadOnlyList<int>>>> writeExecutions,
-        Func<CancellationToken, ValueTask>? afterSlots,
+        Func<CancellationToken, ValueTask<Result>>? afterSlots,
         CancellationToken cancellationToken)
     {
         var identity = run.Identity;
@@ -100,7 +100,11 @@ internal sealed class RunWriter(
 
         if (afterSlots is not null)
         {
-            await afterSlots(cancellationToken).ConfigureAwait(false);
+            var after = await afterSlots(cancellationToken).ConfigureAwait(false);
+            if (!after.IsSuccess)
+            {
+                return Result.Failure(after.Error!);
+            }
         }
 
         await outbox.EnqueueAsync(

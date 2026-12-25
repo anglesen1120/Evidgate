@@ -31,16 +31,17 @@ public sealed partial class JobClaimTests
     }
 
     [Fact]
-    public async Task Claim_SelectOverAFewHundredQueuedJobs_UsesTheClaimIndexWithoutASort()
+    public async Task Claim_SelectOverTenThousandQueuedJobs_UsesTheClaimIndexWithoutASort()
     {
         await using var world = await StartAsync();
         var run = await world.SeedRunAsync();
         var pools = new List<Guid>();
-        for (var p = 0; p < 3; p++)
+        int[] sizes = [500, 10_000, 500];
+        for (var p = 0; p < sizes.Length; p++)
         {
             var pool = await world.SeedPoolAsync();
             pools.Add(pool);
-            await SeedQueuedAsync(world, pool, run, shardOffset: p * 1000, count: 150);
+            await SeedQueuedAsync(world, pool, run, shardOffset: p * 10_000, count: sizes[p]);
         }
 
         await world.ExecuteAsync("analyze public.job; analyze public.run; analyze public.agent_pool;");

@@ -42,6 +42,17 @@ internal static class JobAudit
         return subject with { Metadata = metadata };
     }
 
+    /// <summary>A job set aside before leasing, with the closed reason that unfitted it; never capability text.</summary>
+    internal static AuditObject Unfitted(Guid jobId, Guid runId, Guid projectId, string reason)
+    {
+        var subject = Subject(jobId, runId, projectId, JobRules.Unschedulable);
+        var metadata = new Dictionary<string, string>(subject.Metadata!, StringComparer.Ordinal)
+        {
+            ["reason"] = reason,
+        };
+        return subject with { Metadata = metadata };
+    }
+
     /// <summary>Writes an entry beside the command's own, for a job the command moved on the way.</summary>
     internal static void Record(IAuditTrail audit, string action, AuditActor actor, AuditObject subject)
     {

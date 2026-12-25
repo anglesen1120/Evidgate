@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Orchestrator.Domain;
 
 namespace Evidgate.Modules.Orchestrator.Application.Jobs;
 
@@ -24,4 +25,29 @@ internal static class JobRules
 
     internal static Error JobFinished { get; } =
         Error.Conflict(ApiErrorCode.JobFinished, "the job is finished or canceled; stop the job");
+
+    /// <summary>The audit reason of a job set aside because its stored requirement cannot be read.</summary>
+    internal const string RequirementUnreadable = "requirement_unreadable";
+
+    /// <summary>The audit reason of a job set aside because its pool has no execution profile any more.</summary>
+    internal const string ProfileRemoved = "profile_removed";
+
+    /// <summary>The audit reason of a job set aside because its run's project left the pool's project list.</summary>
+    internal const string ProjectRemoved = "project_removed";
+
+    /// <summary>The audit reason of a job set aside because no producer slot exists for its shard.</summary>
+    internal const string SlotMissing = "slot_missing";
+
+    /// <summary>The clause's wire name: the closed vocabulary an unschedulable job's audit reason uses.</summary>
+    internal static string ClauseName(CapabilityClause clause) => clause switch
+    {
+        CapabilityClause.PoolDisabled => "pool_disabled",
+        CapabilityClause.IngestOnly => "ingest_only",
+        CapabilityClause.ProtocolMajor => "protocol_major",
+        CapabilityClause.EngineFamily => "engine_family",
+        CapabilityClause.EngineVersion => "engine_version",
+        CapabilityClause.Platform => "platform",
+        CapabilityClause.Cancel => "cancel",
+        _ => throw new ArgumentOutOfRangeException(nameof(clause), clause, "unknown capability clause"),
+    };
 }

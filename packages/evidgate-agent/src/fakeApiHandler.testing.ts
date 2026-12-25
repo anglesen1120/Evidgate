@@ -376,6 +376,11 @@ function claim(state: DoubleState, idempotencyKey: string): ReplyPlan {
       expires_at: new Date(lease.expiresAt).toISOString(),
       heartbeat_interval_seconds: Math.max(1, Math.round(state.heartbeatMs / 1000)),
       job_spec: job.spec,
+      producer_id: 'shard-1',
+      shard: 1,
+      manifest_hash: `sha256:${'a'.repeat(64)}`,
+      disabled_kinds: [],
+      attempt_offset: 0,
     },
   };
   state.replays.set(idempotencyKey, { body, offContract: job.offContractSpec });

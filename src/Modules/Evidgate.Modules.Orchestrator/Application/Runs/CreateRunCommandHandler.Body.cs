@@ -28,6 +28,61 @@ namespace Evidgate.Modules.Orchestrator.Application.Runs;
 
 internal sealed partial class CreateRunCommandHandler
 {
+    /// <summary>The largest serialised <c>components</c> object accepted (stricter than the column's 64 KiB CHECK).</summary>
+    internal const int MaxComponentsBytes = 8 * 1024;
+
+    /// <summary>The longest <c>release</c> name, in code points (Postgres <c>char_length</c> semantics).</summary>
+    internal const int MaxReleaseRunes = 128;
+
+    /// <summary>The most <c>script_revisions</c> entries a run may pin.</summary>
+    internal const int MaxScriptPins = 200;
+
+    /// <summary>
+    /// The largest absolute decimal exponent a numeric literal in <c>components</c> may carry. PostgreSQL stores
+    /// <c>jsonb</c> numbers as <c>numeric</c>, whose exponent is bounded (about 131072 digits before the radix point
+    /// and 16383 after); a literal such as <c>1e9999999</c> is a handful of bytes but the cast raises SQLSTATE 22003,
+    /// which would surface as a 500. This bound sits far inside those limits and far above anything component
+    /// metadata holds, so it refuses only values the database cannot store.
+    /// </summary>
+    internal const long MaxComponentNumberExponent = 1000;
+
+    /// <summary>The optional <c>agent</c> member: a closed object naming the pool key, or absent for a CI run.</summary>
+    private static (string? PoolKey, Error? Refusal) ParseAgent(JsonElement body)
+    {
+        if (!body.TryGetProperty("agent", out var agent))
+        {
+            return (null, null);
+        }
+
+        if (agent.ValueKind != JsonValueKind.Object)
+        {
+            return (null, Error.Invalid("agent must be a JSON object", [new ErrorDetail("/agent", InvalidValue)]));
+        }
+
+        foreach (var member in agent.EnumerateObject())
+        {
+            if (member.Name != "pool_key")
+            {
+                return (null, Error.Invalid(
+                    "agent carries an unknown field",
+                    [new ErrorDetail(RequestMemberPath.ForUnknown(member.Name, "/agent"), "additional_properties")]));
+            }
+        }
+
+        if (!agent.TryGetProperty("pool_key", out var keyElement) || keyElement.ValueKind != JsonValueKind.String)
+        {
+            return (null, Error.Invalid("agent requires pool_key as a string", [new ErrorDetail("/agent/pool_key", InvalidValue)]));
+        }
+
+        var key = keyElement.GetString();
+        if (!AgentPoolRules.IsPoolKey(key))
+        {
+            return (null, Error.Invalid("agent pool_key is not a valid key", [new ErrorDetail("/agent/pool_key", InvalidValue)]));
+        }
+
+        return (key, null);
+    }
+
     /// <summary>The optional legacy <c>release</c> name: a string of 1..<see cref="MaxReleaseRunes"/> code points, or a 422.</summary>
     private static (string? Release, Error? Refusal) ParseReleaseName(JsonElement body)
     {
@@ -238,4 +293,22 @@ internal sealed partial class CreateRunCommandHandler
 
     private static Result<RunCreateOutcome> BodyInvalid(string message, IReadOnlyList<ErrorDetail> details) =>
         Result.Failure<RunCreateOutcome>(Error.Invalid(message, details));
+
+    /// <summary>The manifest row the handler derives from (Dapper maps the snake_case columns).</summary>
+    private sealed class ManifestRow
+    {
+        public Guid SuiteRevisionId { get; set; }
+
+        public Guid? EnvironmentRevisionId { get; set; }
+
+        public string Document { get; set; } = string.Empty;
+    }
+
+    /// <summary>Whether the manifest's suite and environment revisions resolve in the project.</summary>
+    private sealed class RevisionRow
+    {
+        public bool SuiteKnown { get; set; }
+
+        public bool EnvironmentKnown { get; set; }
+    }
 }

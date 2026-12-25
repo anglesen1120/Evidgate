@@ -26,7 +26,17 @@ public sealed record CreateRunRequest(Guid ManifestId, string? Release, JsonElem
 
     /// <summary>Optional approved script revisions the run executes, at most 200, no script twice; the wire name is <c>script_revisions</c>.</summary>
     public IReadOnlyList<ScriptRevisionPin>? ScriptRevisions { get; init; }
+
+    /// <summary>Optional agent pool the run executes on; absent is an ordinary CI run with no job row.</summary>
+    public CreateRunAgentRequest? Agent { get; init; }
 }
+
+/// <summary>
+/// The optional <c>agent</c> member of <see cref="CreateRunRequest"/>: the pool whose agents run the job. The block
+/// is closed and holds one member, <c>pool_key</c>; an unknown member is 422 <c>request_invalid</c>.
+/// </summary>
+/// <param name="PoolKey">The key of an agent pool the run's project is listed on and that can run the profile.</param>
+public sealed record CreateRunAgentRequest(string PoolKey);
 
 /// <summary>
 /// The optional <c>ref</c> block of <see cref="CreateRunRequest"/> (05.2.2 §5, AC1–AC4): the identity the caller claims

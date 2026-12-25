@@ -85,6 +85,10 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 /// <param name="CaptureConfigStored">False for a run created before runs stored their capture configuration.</param>
 /// <param name="ParentRunId">The run this rerun was created from, or null for an ordinary create (05.5.1).</param>
 /// <param name="RerunScope"><c>full</c> or <c>failed_subset</c> for a rerun, or null for an ordinary create.</param>
+/// <param name="AgentPool">
+/// The agent pool the run's job is queued on, or null for a run with no job. An agent run's <c>pool_key</c> is
+/// null when the caller holds no <c>agent_pool:read</c> permission.
+/// </param>
 public sealed record RunStateDto(
     Guid RunId,
     string State,
@@ -108,7 +112,8 @@ public sealed record RunStateDto(
     string CaptureControl,
     bool CaptureConfigStored,
     Guid? ParentRunId,
-    string? RerunScope)
+    string? RerunScope,
+    RunAgentPool? AgentPool = null)
 {
     /// <summary>
     /// The run's advisory label, derived from <see cref="RunRef.IsFork"/> and never stored separately: a fork run is
@@ -116,6 +121,13 @@ public sealed record RunStateDto(
     /// </summary>
     public bool AdvisoryOnly => Ref.IsFork;
 }
+
+/// <summary>
+/// The run's queued agent job in the read model: present for a run that has a job and null for a CI run. The key
+/// is reported only to a caller holding <c>agent_pool:read</c>; otherwise <c>pool_key</c> is null.
+/// </summary>
+/// <param name="PoolKey">The pool's key, or null without the permission.</param>
+public sealed record RunAgentPool(string? PoolKey);
 
 /// <summary>
 /// The run's case attempts counted by normalised status (00 §8.5), in one grouped pass so the run detail stays
