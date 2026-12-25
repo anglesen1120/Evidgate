@@ -3,7 +3,7 @@
 // plain address always means "resume". It names a step to show and never marks one as done.
 
 import { DOCUMENT, LocationStrategy } from '@angular/common';
-import { type Signal, computed, effect, inject, signal, untracked } from '@angular/core';
+import { type Signal, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
 
 import { STEP_NUMBERS, type StepNumber } from '../data/step-derivation';
 
@@ -42,7 +42,10 @@ export function keepStepInAddress(
 ): Signal<string> {
   const document = inject(DOCUMENT);
   const location = inject(LocationStrategy);
-  const addressStep = signal<StepNumber | null>(null);
+  const addressStep = linkedSignal<StepNumber | null | undefined, StepNumber | null>({
+    source: step,
+    computation: (wanted, previous) => (wanted === undefined ? (previous?.value ?? null) : wanted),
+  });
   effect(() => {
     // A navigation drops the query, so it is written again.
     currentUrl();
@@ -52,7 +55,6 @@ export function keepStepInAddress(
       const history = document.defaultView?.history;
       const address = withStep(document.location.href, wanted);
       if (address !== null) history?.replaceState(history.state, '', address);
-      addressStep.set(wanted);
     });
   });
   return computed(() => {

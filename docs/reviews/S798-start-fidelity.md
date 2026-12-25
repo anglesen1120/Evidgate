@@ -376,6 +376,18 @@ Captured after the matrix run, en light at 1440 and 390, outside `catalog-fit.sp
 - Removed owner membership (`catalog-owner-removed`, `-view`): forced with `page.route`, which changed the owner's membership id in the `listMemberships` fixture. The row and the dialog show "Member details unavailable".
 - 201 cases (`catalog-large`, `-scrolled`; `listCases=bulk` fixture): at 1440 the table is windowed (16 rows in the DOM at the top, 14 after scrolling to case 201). At 390 the card list is not windowed: 200 cards are in the DOM on the first page.
 
+## States added by the review fix round
+
+Shots in `s798-shots/app-after/`: `overview-policy-only-en-light-390` (policy line without setup), `overview-setup-step2-{en,vi}-light-1440` (setup link lands on step 2), `catalog-view-dialog-no-write-en-light-1440` (Edit owner disabled with reason), `onboarding-step3-wait-503-en-light-{1440,390}` (Check now wait reason).
+
+## Angular pass (W1-W9, A1-A15)
+
+W1-W9, A1, A4, A6-A12, A14 pass; A13 n/a (no `@defer` touched). A2: fixed (the viewed step is a `linkedSignal`, the effect only writes history). Not followed, with reason:
+
+- A3: onboarding reads `?step` once from the document address, because the wizard rewrites it with `replaceState` (no navigation), so router query signals would be stale.
+- A5: permission names are string literals, as in the rest of the app; no generated constants exist.
+- A15: the overview repeats the token status and policy mode label/tone maps of `features/settings/**`; sharing them needs a `shared/**` change.
+
 ## UX pass (ui-ux-pro-max)
 
 Script: `S=$HOME/.omp/plugins/cache/plugins/ui-ux-pro-max-skill___ui-ux-pro-max___2.15.0/.claude/skills/ui-ux-pro-max/scripts/search.py`, `-n 3`, no `--persist`.
