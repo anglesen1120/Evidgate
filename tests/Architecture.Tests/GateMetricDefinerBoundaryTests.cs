@@ -15,6 +15,7 @@ public sealed class GateMetricDefinerBoundaryTests
     [InlineData("read_gate_metric_snapshots", "GateMetricSnapshotReader.cs")]
     [InlineData("record_gate_metric_snapshot(", "GateMetricSnapshotWriter.cs")]
     [InlineData("gate_metric_org_ids", "GateMetricOrgSource.cs")]
+    [InlineData("gate_metric_script_org_ids", "GateMetricOrgSource.cs")]
     public void TheDefinerHasOneCaller(string definer, string file)
     {
         var naming = SolutionLayout.SourceFiles("src")

@@ -237,7 +237,7 @@ public sealed class GateMetricRouteTests
     }
 
     // One factory per case: a derived WithWebHostBuilder host would leave its parent undisposed.
-    private TenancyApiFactory CreateHost(string database, OperatorGateMode gate) =>
+    internal TenancyApiFactory CreateHost(string database, OperatorGateMode gate) =>
         TenancyApiFactory.RealResolver(
             _fixture.AppConnectionString(database),
             UsageReadsWorld.OperatorHost,
@@ -249,14 +249,14 @@ public sealed class GateMetricRouteTests
                 }
             });
 
-    private static HttpClient CreateOperatorClient(TenancyApiFactory host)
+    internal static HttpClient CreateOperatorClient(TenancyApiFactory host)
     {
         var client = host.CreateClient();
         client.BaseAddress = new Uri(UsageReadsWorld.OperatorOrigin);
         return client;
     }
 
-    private static async Task<(HttpStatusCode Status, string Body)> GetAsync(HttpClient client, string url)
+    internal static async Task<(HttpStatusCode Status, string Body)> GetAsync(HttpClient client, string url)
     {
         using var response = await client.GetAsync(url, TestContext.Current.CancellationToken);
         return (response.StatusCode, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));

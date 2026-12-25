@@ -2626,3 +2626,10 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 |---|---|---|
 | A refused JobSpec has no field to report why (05.7.4-T2.1, S803; narrowed S808) | Since `0202` the server takes an optional `reason` (`jobspec_invalid` and others) on the `finished` heartbeat and `stopped_by: setup_error` on finalize. Still open: the agent sends neither; it logs `jobspec_invalid` on its own host only. | receiver: 05.7.4-T2.4 |
 | Finished attempt overwritten by a second holder (05.7.2-T1.4, S802; narrowed S804, S808) | The claim answers `attempt_offset`, and a later lease's higher attempt now settles an earlier lease's unfinished start. Still open: the executor side (the agent numbering its attempts above the offset) is not tested end to end. | receiver: 05.7.4 |
+
+## Carried rows closed by S814 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| The server cannot tell a local run (13.5.2-T1, S764) | Run create has no origin member and `evidgate run` sends no ref, so a local run looks like any run without a ref; `origin=local` exists only in the command's output. | receiver: 13.9.1-T2 / 05.2.2-T2 |
+| The generated-script metric cannot be computed from server data (13.5.1-T4.2, S786) | `OI-13-515` counts greens after merge on a PR with exactly the generated commit and divides by scripts that reached `pr_state = open`; the server holds approved hash, build and run outcome but no PR or merge fact | receiver: 13.9.1-T2 |
