@@ -130,6 +130,13 @@ export class OnboardingSampleRunComponent {
     const seconds = error.retryAfterSeconds;
     return seconds === null ? this.copy.retryWaitUnknown : retryWaitLabel(seconds);
   });
+  /** Why Check now is held, unless the rate-limit alert above already says the same. */
+  protected readonly waitNote = computed(() => {
+    const seconds = this.store.retryAfterSeconds();
+    if (!this.store.waiting() || seconds === null) return null;
+    const note = retryWaitLabel(seconds);
+    return note === this.rateLimitWait() ? null : note;
+  });
   /** Changes on a state change, a failed or requested check or the end of checking only. */
   protected readonly announcement = computed(() => {
     if (this.store.phase() !== 'ready') return '';

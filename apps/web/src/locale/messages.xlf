@@ -14608,7 +14608,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">163</context>
+          <context context-type="linenumber">165</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-record.copy.ts</context>
@@ -14623,7 +14623,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">164</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-record.copy.ts</context>
@@ -14660,7 +14660,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">167</context>
+          <context context-type="linenumber">169</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-record.copy.ts</context>
@@ -14675,7 +14675,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">168</context>
+          <context context-type="linenumber">170</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-record.copy.ts</context>
@@ -14690,7 +14690,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">169</context>
+          <context context-type="linenumber">171</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-record.copy.ts</context>
@@ -14776,42 +14776,42 @@
         <source><x id="INTERPOLATION" equiv-text="{{ store.rows().length | number }}"/> loaded</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.html</context>
-          <context context-type="linenumber">169,170</context>
+          <context context-type="linenumber">171,172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.loaded-search-no-results" datatype="html">
         <source>No matching identities in loaded results.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.html</context>
-          <context context-type="linenumber">172,176</context>
+          <context context-type="linenumber">174,178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.loaded-search-results" datatype="html">
         <source><x id="INTERPOLATION" equiv-text="{{ store.visibleRows().length | number }}"/> matching identities in loaded results.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.html</context>
-          <context context-type="linenumber">176,178</context>
+          <context context-type="linenumber">178,180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owner-saved-title" datatype="html">
         <source>Owner assignment saved</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">157</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.title" datatype="html">
         <source>Test catalog</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.mappings.title" datatype="html">
         <source>Mapping resolution</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">159</context>
+          <context context-type="linenumber">161</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/catalog.routes.ts</context>
@@ -14826,189 +14826,189 @@
         <source>Browse stable automated test identities in this project. A missing identity is not a failed test.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">160</context>
+          <context context-type="linenumber">162</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.results-oldest-first" datatype="html">
         <source>Catalog results (oldest first)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">161</context>
+          <context context-type="linenumber">163</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.framework-hint" datatype="html">
         <source>Exact framework name, for example playwright. Leave blank for all frameworks.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">164</context>
+          <context context-type="linenumber">166</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.page-search" datatype="html">
         <source>Search name or ID on this page</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">165</context>
+          <context context-type="linenumber">167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.all" datatype="html">
         <source>Active and missing</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">166</context>
+          <context context-type="linenumber">168</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.apply" datatype="html">
         <source>Apply filters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">172</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.clear" datatype="html">
         <source>Clear filters</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">171</context>
+          <context context-type="linenumber">173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.loading" datatype="html">
         <source>Loading test identities…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.empty-title" datatype="html">
         <source>No test identities in this project</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.empty-description" datatype="html">
         <source>Test identities appear here after catalog ingestion. No test outcome is inferred from an empty catalog.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">174</context>
+          <context context-type="linenumber">176</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.loaded-no-match-title" datatype="html">
         <source>No matching identities in loaded results</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">175</context>
+          <context context-type="linenumber">177</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.page-no-match-description" datatype="html">
         <source>Clear the filters or browse another page. Local search only checks the current page.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">176</context>
+          <context context-type="linenumber">178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.available-fields-note" datatype="html">
         <source>This list does not supply revision, platform, level or purpose; these columns are not displayed.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">177</context>
+          <context context-type="linenumber">179</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.browse-capped" datatype="html">
         <source>Case list is at its load limit</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">178</context>
+          <context context-type="linenumber">180</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.browse-capped-help" datatype="html">
         <source>Narrow the status or framework filters to reach cases beyond the <x id="cap" equiv-text="formatNumber(this.cap, this.locale)"/> loaded here. Search only checks loaded results.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">179</context>
+          <context context-type="linenumber">181</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.page-load-failed" datatype="html">
         <source>The requested page could not be loaded. The displayed page is unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">180</context>
+          <context context-type="linenumber">182</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.retry-page" datatype="html">
         <source>Retry page</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">181</context>
+          <context context-type="linenumber">183</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owners-loading" datatype="html">
         <source>Loading owner choices…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">182</context>
+          <context context-type="linenumber">184</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owners-failed" datatype="html">
         <source>Owner choices could not be loaded. Existing ownership is unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">183</context>
+          <context context-type="linenumber">185</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.retry-owners" datatype="html">
         <source>Retry owner choices</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">184</context>
+          <context context-type="linenumber">186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owners-empty" datatype="html">
         <source>No active members are available to assign. Existing ownership is unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">185</context>
+          <context context-type="linenumber">187</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owner-members-permission-reason" datatype="html">
         <source>membership:read is required to choose an owner.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">186</context>
+          <context context-type="linenumber">188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owner-permission-reason" datatype="html">
         <source>case:write is required to assign an owner.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">187</context>
+          <context context-type="linenumber">189</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owner-narrow-reason" datatype="html">
         <source>Assign owners on a screen at least 768 pixels wide. Owner details remain readable here.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">188</context>
+          <context context-type="linenumber">190</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owner-choices-hint" datatype="html">
         <source>Choose an active member by email. Clearing an owner is not supported.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">189</context>
+          <context context-type="linenumber">191</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.case-view.loaded-count" datatype="html">
         <source>Loaded identities: <x id="count" equiv-text="formatNumber(this.store.rows().length, this.locale)"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">218</context>
+          <context context-type="linenumber">220</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.owner-saved-detail" datatype="html">
-        <source><x id="case" equiv-text="updated.name"/> is now assigned to <x id="owner" equiv-text="owner"/>.</source>
+        <source><x id="case" equiv-text="name"/> is now assigned to <x id="owner" equiv-text="owner"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/catalog/case-list.page.ts</context>
-          <context context-type="linenumber">369</context>
+          <context context-type="linenumber">379</context>
         </context-group>
       </trans-unit>
       <trans-unit id="catalog.case-view.labels" datatype="html">
@@ -25740,7 +25740,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.setup-hint" datatype="html">
-        <source>The CI step of project setup shows connection health and the CLI quickstart.</source>
+        <source>Step 2 of project setup shows connection health and the CLI quickstart under “Send results from your CI”.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
           <context context-type="linenumber">36</context>
@@ -25753,25 +25753,36 @@
           <context context-type="linenumber">37</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="settings.policy.release-title" datatype="html">
+        <source>Release policy</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
+          <context context-type="linenumber">38</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/settings/policy/policy.page.ts</context>
+          <context context-type="linenumber">175</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="project.dashboard.policy" datatype="html">
         <source>Current policy</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">38</context>
+          <context context-type="linenumber">39</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.policy-none" datatype="html">
         <source>No policy activated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">39</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.policy.advisory" datatype="html">
         <source>Advisory</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">41</context>
+          <context context-type="linenumber">42</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/policy/policy-mode-chip.component.ts</context>
@@ -25782,7 +25793,7 @@
         <source>Gating</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">42</context>
+          <context context-type="linenumber">43</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/policy/policy-mode-chip.component.ts</context>
@@ -25793,63 +25804,63 @@
         <source>Credential metadata</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.credentials-hint" datatype="html">
         <source>Ingest tokens of this project. No secret is shown here.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">45</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.tokens-empty" datatype="html">
         <source>No ingest token issued yet</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">46</context>
+          <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.token-prefix" datatype="html">
         <source>Prefix only</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.token-created" datatype="html">
         <source>Created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">48</context>
+          <context context-type="linenumber">49</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.token-expires" datatype="html">
         <source>Expires</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">49</context>
+          <context context-type="linenumber">50</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.token-no-expiry" datatype="html">
         <source>No expiry</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">50</context>
+          <context context-type="linenumber">51</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="project.dashboard.tokens-more" datatype="html">
-        <source>Only the first tokens are shown.</source>
+      <trans-unit id="project.dashboard.token-list-open" datatype="html">
+        <source>Open all tokens in Settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">51</context>
+          <context context-type="linenumber">52</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.secrets.status-active" datatype="html">
         <source>Active</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">53</context>
+          <context context-type="linenumber">54</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
@@ -25860,7 +25871,7 @@
         <source>Rotated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">54</context>
+          <context context-type="linenumber">55</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
@@ -25871,7 +25882,7 @@
         <source>Revoked</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">55</context>
+          <context context-type="linenumber">56</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
@@ -25882,7 +25893,7 @@
         <source>Expired</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">56</context>
+          <context context-type="linenumber">57</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/secrets/secrets.copy.ts</context>
@@ -25893,161 +25904,175 @@
         <source>Browse cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">58</context>
+          <context context-type="linenumber">59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.drafts" datatype="html">
         <source>Draft manual cases</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">59</context>
+          <context context-type="linenumber">60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.function-tree" datatype="html">
         <source>Function tree</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.function-tree-empty" datatype="html">
         <source>No functions yet.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">61</context>
+          <context context-type="linenumber">62</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.shortcuts" datatype="html">
         <source>Authoring shortcuts</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">62</context>
+          <context context-type="linenumber">63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.results" datatype="html">
         <source>Organization results quota</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.empty-usage" datatype="html">
         <source>No usage metrics returned.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">64</context>
+          <context context-type="linenumber">65</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.no-access" datatype="html">
         <source>No dashboard data is available with your current permissions.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">65</context>
+          <context context-type="linenumber">66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.tokens-truncated" datatype="html">
+        <source>Only the first <x id="total" equiv-text="total"/> tokens (oldest first) were considered, so newer tokens may be missing.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
+          <context context-type="linenumber">132</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.tokens-newest" datatype="html">
+        <source>Showing the <x id="shown" equiv-text="shown"/> newest of <x id="total" equiv-text="total"/> tokens.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
+          <context context-type="linenumber">135</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.credit-no-cap" datatype="html">
         <source><x id="available" equiv-text="available"/> credits available · <x id="used" equiv-text="used"/> used this month · No monthly ceiling</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.credit-used" datatype="html">
         <source><x id="available" equiv-text="available"/> credits available · <x id="used" equiv-text="used"/> of <x id="cap" equiv-text="localizedCredit(cap, this.locale)"/> used this month</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">174</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.register-recent" datatype="html">
         <source>Showing the <x id="count" equiv-text="count"/> most recent runs in the sample.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">181</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.register-loaded" datatype="html">
         <source>Showing <x id="count" equiv-text="count"/> runs from the oldest loaded pages.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">159</context>
+          <context context-type="linenumber">182</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.loaded-runs" datatype="html">
         <source>Loaded runs (not the latest)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">163</context>
+          <context context-type="linenumber">186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-partial" datatype="html">
         <source>Oldest pages only; newer runs are not loaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">173</context>
+          <context context-type="linenumber">196</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-latest" datatype="html">
         <source>Latest <x id="total" equiv-text="total"/> runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">175</context>
+          <context context-type="linenumber">198</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-loaded" datatype="html">
         <source>Loaded sample</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">176</context>
+          <context context-type="linenumber">199</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-fraction" datatype="html">
         <source><x id="count" equiv-text="count"/> / <x id="total" equiv-text="total"/> runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">191</context>
+          <context context-type="linenumber">214</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-of" datatype="html">
         <source>Of <x id="total" equiv-text="total"/> runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">200</context>
+          <context context-type="linenumber">223</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.failure-scope" datatype="html">
         <source>Sampled FAILs in the last 7 days; <x id="total" equiv-text="total"/> FAIL across the sample.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">231</context>
+          <context context-type="linenumber">254</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.quota-no-limit" datatype="html">
         <source><x id="used" equiv-text="used"/> results used · Limit unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">282</context>
+          <context context-type="linenumber">305</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.quota-used" datatype="html">
         <source><x id="used" equiv-text="used"/> of <x id="limit" equiv-text="limit"/> results used</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">284</context>
+          <context context-type="linenumber">307</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.ai-no-limit" datatype="html">
         <source><x id="used" equiv-text="used"/> tokens used · Limit unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">291</context>
+          <context context-type="linenumber">314</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.ai-used" datatype="html">
         <source><x id="used" equiv-text="used"/> of <x id="limit" equiv-text="limit"/> tokens used</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">293</context>
+          <context context-type="linenumber">316</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.quality.flaky" datatype="html">
@@ -36043,13 +36068,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/settings/policy/policy-summary.component.ts</context>
           <context context-type="linenumber">254</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="settings.policy.release-title" datatype="html">
-        <source>Release policy</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/settings/policy/policy.page.ts</context>
-          <context context-type="linenumber">175</context>
         </context-group>
       </trans-unit>
       <trans-unit id="settings.policy.active-revision" datatype="html">

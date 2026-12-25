@@ -54,6 +54,10 @@ export class OverviewHarness extends ComponentHarness {
   readonly usageLinks = this.locatorForAll('[data-dashboard-usage-links] a');
   readonly setupLink = this.locatorForOptional('[data-dashboard-setup] a');
   readonly tokens = this.locatorForAll('[data-dashboard-credentials] li');
+  readonly tokenNames = this.locatorForAll('[data-dashboard-credentials] li h3');
+  readonly tokensOmitted = this.locatorForOptional('[data-dashboard-tokens-omitted]');
+  readonly tokenListLink = this.locatorForOptional('[data-dashboard-credentials] a');
+  readonly setupPanel = this.locatorForOptional('[data-dashboard-setup]');
   readonly policy = this.locatorForOptional('[data-dashboard-policy] dd');
   readonly tree = this.locatorFor('[data-dashboard-tree]');
   readonly headers = this.locatorForAll('app-dashboard-runs th');
@@ -134,6 +138,8 @@ export const CREDIT: AiCreditView = {
 interface Options {
   readonly navIds?: readonly string[];
   readonly runsOpen?: boolean;
+  readonly secretsOpen?: boolean;
+  readonly permissions?: readonly string[];
   readonly locale?: string;
 }
 
@@ -173,11 +179,16 @@ export function mount(
         useValue: {
           currentProject,
           currentOrg: signal({ id: 'o1', name: 'Organization A' }),
-          has: (permission: string) => allowed && permission === 'healing:triage',
+          has: (permission: string) =>
+            allowed && (options.permissions ?? ['healing:triage']).includes(permission),
         },
       },
       { provide: NavViewService, useValue: { groups: signal(nav(...(options.navIds ?? []))) } },
-      { provide: ENTRY_ACTIVE, useValue: () => options.runsOpen === true },
+      {
+        provide: ENTRY_ACTIVE,
+        useValue: (id: string) =>
+          (id === 'secrets' ? options.secretsOpen : options.runsOpen) === true,
+      },
       { provide: LOCALE_ID, useValue: options.locale ?? 'en-US' },
     ],
   });

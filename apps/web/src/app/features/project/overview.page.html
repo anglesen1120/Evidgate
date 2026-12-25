@@ -305,9 +305,14 @@
           }
         </app-dashboard-widget>
       }
-      @if (setupLink(); as link) {
-        <app-dashboard-widget data-dashboard-setup [title]="copy.setup">
-          <p class="m-0 text-sm text-muted-foreground">{{ copy.setupHint }}</p>
+      @if (setupLink() || store.policy.visible()) {
+        <app-dashboard-widget
+          data-dashboard-setup
+          [title]="setupLink() ? copy.setup : copy.releasePolicy"
+        >
+          @if (setupLink() && store.tokens.visible()) {
+            <p class="m-0 text-sm text-muted-foreground">{{ copy.setupHint }}</p>
+          }
           @if (store.policy.visible()) {
             <dl class="policy-line" data-dashboard-policy>
               <dt>{{ copy.policy }}</dt>
@@ -327,13 +332,16 @@
               </dd>
             </dl>
           }
-          <a
-            hlmBtn
-            [variant]="'outline'"
-            class="mt-(--eg-space-4) h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
-            [routerLink]="link"
-            >{{ copy.openSetup }}</a
-          >
+          @if (setupLink(); as link) {
+            <a
+              hlmBtn
+              [variant]="'outline'"
+              class="mt-(--eg-space-4) h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              [routerLink]="link"
+              [queryParams]="{ step: 2 }"
+              >{{ copy.openSetup }}</a
+            >
+          }
         </app-dashboard-widget>
       }
       @if (store.tokens.visible()) {
@@ -381,8 +389,13 @@
               </li>
             }
           </ul>
-          @if (store.tokens.value()?.next_cursor) {
-            <p class="scope-note">{{ copy.tokensMore }}</p>
+          @if (tokensOmitted(); as omitted) {
+            <p class="scope-note" data-dashboard-tokens-omitted>{{ omitted }}</p>
+            @if (tokenListLink(); as link) {
+              <a hlmBtn [variant]="'link'" class="widget-link" [routerLink]="link">{{
+                copy.openTokenList
+              }}</a>
+            }
           }
         </app-dashboard-widget>
       }

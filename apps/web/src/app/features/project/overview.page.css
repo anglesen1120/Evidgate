@@ -66,6 +66,9 @@
   margin: var(--eg-space-4) 0 0;
   font-size: var(--eg-text-sm);
 }
+.policy-line:first-child {
+  margin-top: 0;
+}
 .policy-line dt {
   color: var(--eg-text-muted);
 }

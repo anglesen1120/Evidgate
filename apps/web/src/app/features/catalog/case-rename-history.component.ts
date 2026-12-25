@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject, input, resource } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  resource,
+} from '@angular/core';
 import { CaseListDataService } from '../../core/data/case-list-data.service';
-import { isApiRequestError } from '../../core/http/api-error';
+import { isApiRequestError, type ApiError } from '../../core/http/api-error';
+import { createRetryAfterWait } from '../../core/http/retry';
 import { AbsoluteTimeComponent } from '../../shared/time/absolute-time.component';
+import { RetryAfterComponent } from '../../shared/ui/conflict/retry-after.component';
 import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.component';
 import { escapeFormatChars } from '../../shared/ui/values/ref-name-display';
 import { CATALOG_RECORD } from './case-record.copy';
@@ -9,7 +18,7 @@ import { CATALOG_RECORD } from './case-record.copy';
 /** Every detected move of one case's test file, newest first as the case read returns them. */
 @Component({
   selector: 'app-case-rename-history',
-  imports: [AbsoluteTimeComponent, InlineFeedbackComponent],
+  imports: [AbsoluteTimeComponent, InlineFeedbackComponent, RetryAfterComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
@@ -17,13 +26,23 @@ import { CATALOG_RECORD } from './case-record.copy';
     @if (history.isLoading()) {
       <p class="m-0 text-muted-foreground" role="status">{{ copy.renamesLoading }}</p>
     } @else if (history.error()) {
+      @let failed = failure();
+      @let timed = failed && timedKind(failed);
       <app-inline-feedback
         [tone]="'destructive'"
         [title]="copy.renamesFailed"
-        [actionLabel]="copy.renamesRetry"
+        [actionLabel]="failed?.retryable && !timed ? copy.renamesRetry : undefined"
         (action)="history.reload()"
       >
-        @if (requestId(); as id) {
+        @if (timed) {
+          <app-retry-after
+            [kind]="timed"
+            [retryAfterSeconds]="failed?.retryAfterSeconds ?? null"
+            [retryEligible]="retryWait.ready()"
+            [requestId]="failed?.requestId ?? null"
+            (retry)="history.reload()"
+          />
+        } @else if (failed?.requestId; as id) {
           <p class="m-0">
             {{ copy.requestId }}: <code class="wrap-anywhere">{{ id }}</code>
           </p>
@@ -69,14 +88,34 @@ export class CaseRenameHistoryComponent {
   readonly caseId = input.required<string>();
   protected readonly copy = CATALOG_RECORD;
   protected readonly display = escapeFormatChars;
+  protected readonly retryWait = createRetryAfterWait();
   protected readonly history = resource({
     params: () => this.caseId(),
-    loader: async ({ params, abortSignal }) =>
-      (await this.data.detail(params, abortSignal)).renames,
+    loader: async ({ params, abortSignal }) => {
+      this.retryWait.clear();
+      try {
+        return (await this.data.detail(params, abortSignal)).renames;
+      } catch (cause) {
+        if (!abortSignal.aborted && isApiRequestError(cause))
+          this.retryWait.start(cause.error.retryAfterSeconds);
+        throw cause;
+      }
+    },
   });
 
-  protected requestId(): string | null {
-    const failure = this.history.error();
-    return isApiRequestError(failure) ? (failure.error.requestId ?? null) : null;
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.retryWait.clear());
+  }
+
+  protected failure(): ApiError | null {
+    const cause = this.history.error();
+    return isApiRequestError(cause) ? cause.error : null;
+  }
+
+  /** The kind of a retryable refusal that names its own wait panel. */
+  protected timedKind(failed: ApiError): 'rate_limited' | 'unavailable' | null {
+    if (!failed.retryable) return null;
+    if (failed.kind === 'rate_limited') return failed.kind;
+    return failed.kind === 'unavailable' && failed.retryAfterSeconds !== null ? failed.kind : null;
   }
 }

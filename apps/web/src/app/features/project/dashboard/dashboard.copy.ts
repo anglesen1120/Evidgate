@@ -33,8 +33,9 @@ export const DASHBOARD_COPY = {
   noCreditAccount: $localize`:@@project.dashboard.credit-no-account:No AI credit account`,
   creditsShared: $localize`:@@project.dashboard.credits-shared:Shared across projects. Manual authoring stays available at zero credits.`,
   setup: $localize`:@@project.dashboard.setup:Project setup`,
-  setupHint: $localize`:@@project.dashboard.setup-hint:The CI step of project setup shows connection health and the CLI quickstart.`,
+  setupHint: $localize`:@@project.dashboard.setup-hint:Step 2 of project setup shows connection health and the CLI quickstart under “Send results from your CI”.`,
   openSetup: $localize`:@@project.dashboard.setup-open:Open project setup`,
+  releasePolicy: $localize`:@@settings.policy.release-title:Release policy`,
   policy: $localize`:@@project.dashboard.policy:Current policy`,
   noPolicy: $localize`:@@project.dashboard.policy-none:No policy activated`,
   policyMode: {
@@ -48,7 +49,7 @@ export const DASHBOARD_COPY = {
   tokenCreated: $localize`:@@project.dashboard.token-created:Created`,
   tokenExpires: $localize`:@@project.dashboard.token-expires:Expires`,
   tokenNoExpiry: $localize`:@@project.dashboard.token-no-expiry:No expiry`,
-  tokensMore: $localize`:@@project.dashboard.tokens-more:Only the first tokens are shown.`,
+  openTokenList: $localize`:@@project.dashboard.token-list-open:Open all tokens in Settings`,
   tokenStatus: {
     active: $localize`:@@settings.secrets.status-active:Active`,
     rotated: $localize`:@@settings.secrets.status-rotated:Rotated`,

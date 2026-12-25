@@ -50,6 +50,17 @@ async function openStep(
   await expect(page.locator(STEP_TITLE)).toBeVisible();
 }
 
+/**
+ * The shell picks its layout in a resize handler, so until the next frame a resized page still has
+ * the previous width's layout; wait for this width's before measuring.
+ */
+async function resizeTo(page: Page, width: number, height = 900): Promise<void> {
+  await page.setViewportSize({ width, height });
+  const layout =
+    width < 768 ? '.shell.mobile' : width < 1280 ? '.shell.rail' : '.shell:not(.mobile, .rail)';
+  await expect(page.locator(layout)).toBeAttached();
+}
+
 /** Nothing may push the page sideways, and no text on screen may be smaller than 12px. */
 async function expectLayoutHolds(page: Page, context: string): Promise<void> {
   const found = await page.evaluate(() => {
@@ -153,11 +164,11 @@ test.describe('every step holds its layout and is axe clean', () => {
           await openStep(page, locale, step, seed);
 
           for (const width of WIDTHS) {
-            await page.setViewportSize({ width, height: 900 });
+            await resizeTo(page, width);
             await expectLayoutHolds(page, `step ${step} at ${width}`);
           }
           for (const width of [1440, 390] as const) {
-            await page.setViewportSize({ width, height: 900 });
+            await resizeTo(page, width);
             await expectNoA11yViolations(page, `onboarding step ${step} ${locale}/${theme}`);
           }
         });
@@ -171,12 +182,12 @@ test.describe('every step holds its layout and is axe clean', () => {
         await openStep(page, locale, step, seed);
         await padCopy(page);
         for (const width of WIDTHS) {
-          await page.setViewportSize({ width, height: 900 });
+          await resizeTo(page, width);
           await expectLayoutHolds(page, `step ${step}, copy +40 %, at ${width}`);
         }
         await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
         for (const width of WIDTHS) {
-          await page.setViewportSize({ width, height: 900 });
+          await resizeTo(page, width);
           await expectLayoutHolds(page, `step ${step}, text 200 %, at ${width}`);
         }
       });
@@ -188,7 +199,7 @@ test.describe('every step holds its layout and is axe clean', () => {
       // The step is chosen at the wide size, where its button is on screen.
       await page.setViewportSize({ width: 1440, height: 900 });
       await openStep(page, 'en', step, seed);
-      await page.setViewportSize({ width: 390, height: 844 });
+      await resizeTo(page, 390, 844);
       await page.locator(STEP_TITLE).focus();
       for (let stop = 0; stop < 30; stop += 1) {
         await pressTab(page);

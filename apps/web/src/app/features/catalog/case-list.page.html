@@ -76,94 +76,96 @@
       [description]="detail"
     />
   }
-  <form
-    class="grid min-w-0 gap-(--eg-space-3) border-b border-border p-(--eg-space-5) md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))] md:p-(--eg-space-6) xl:grid-cols-[minmax(0,1.7fr)_repeat(2,minmax(0,1fr))_auto]"
-    (ngSubmit)="!(store.status() === 'loading' || store.loadingMore()) && apply()"
-  >
-    <div class="grid min-w-0 content-start gap-(--eg-space-2) md:row-span-3 md:grid-rows-subgrid">
-      <label hlmLabel for="catalog-search" class="whitespace-normal">{{ copy.search }}</label>
-      <input
-        hlmInput
-        type="search"
-        id="catalog-search"
-        name="search"
-        class="min-h-(--eg-control-touch) min-w-0 w-full"
-        [ngModel]="draft().search"
-        (ngModelChange)="updateDraft({ search: $event })"
-      />
-    </div>
-    <div class="grid min-w-0 content-start gap-(--eg-space-2) md:row-span-3 md:grid-rows-subgrid">
-      <label hlmLabel for="catalog-status" class="whitespace-normal">{{ copy.status }}</label>
-      <hlm-select
-        name="status"
-        [ngModel]="draft().status"
-        (ngModelChange)="updateDraft({ status: $event })"
-        [itemToString]="statusLabel"
-      >
-        <hlm-select-trigger
-          [buttonId]="'catalog-status'"
-          class="min-h-(--eg-control-touch) w-full whitespace-normal"
-        >
-          <hlm-select-value [placeholder]="copy.all" />
-        </hlm-select-trigger>
-        <hlm-select-content *hlmSelectPortal [aria-label]="copy.status">
-          @for (option of statusOptions; track option.value) {
-            <hlm-select-item
-              [value]="option.value"
-              class="min-h-(--eg-control-touch) whitespace-normal"
-              >{{ option.label }}</hlm-select-item
-            >
-          }
-        </hlm-select-content>
-      </hlm-select>
-    </div>
-    <div class="grid min-w-0 content-start gap-(--eg-space-2) md:row-span-3 md:grid-rows-subgrid">
-      <app-field-hint
-        [descriptionId]="'catalog-framework-hint'"
-        [label]="copy.framework"
-        [text]="copy.frameworkHint"
-      >
-        <label hlmLabel for="catalog-framework" class="whitespace-normal">{{
-          copy.framework
-        }}</label>
-      </app-field-hint>
-      <input
-        hlmInput
-        id="catalog-framework"
-        name="framework"
-        class="min-h-(--eg-control-touch) min-w-0 w-full"
-        [ngModel]="draft().framework"
-        (ngModelChange)="updateDraft({ framework: $event })"
-        [aria-describedby]="'catalog-framework-hint'"
-      />
-    </div>
-    <div
-      class="flex min-w-0 flex-wrap items-start gap-(--eg-space-3) md:col-span-3 xl:col-span-1 xl:col-start-4 xl:row-start-2"
+  @if (!denied()) {
+    <form
+      class="grid min-w-0 gap-(--eg-space-3) border-b border-border p-(--eg-space-5) md:grid-cols-[minmax(0,1.5fr)_repeat(2,minmax(0,1fr))] md:p-(--eg-space-6) xl:grid-cols-[minmax(0,1.7fr)_repeat(2,minmax(0,1fr))_auto]"
+      (ngSubmit)="!(store.status() === 'loading' || store.loadingMore()) && apply()"
     >
-      <button
-        hlmBtn
-        type="submit"
-        class="whitespace-normal"
-        [disabled]="store.status() === 'loading' || store.loadingMore()"
-        [attr.aria-busy]="store.status() === 'loading' || store.loadingMore()"
-        data-catalog-apply
+      <div class="grid min-w-0 content-start gap-(--eg-space-2) md:row-span-3 md:grid-rows-subgrid">
+        <label hlmLabel for="catalog-search" class="whitespace-normal">{{ copy.search }}</label>
+        <input
+          hlmInput
+          type="search"
+          id="catalog-search"
+          name="search"
+          class="min-h-(--eg-control-touch) min-w-0 w-full"
+          [ngModel]="draft().search"
+          (ngModelChange)="updateDraft({ search: $event })"
+        />
+      </div>
+      <div class="grid min-w-0 content-start gap-(--eg-space-2) md:row-span-3 md:grid-rows-subgrid">
+        <label hlmLabel for="catalog-status" class="whitespace-normal">{{ copy.status }}</label>
+        <hlm-select
+          name="status"
+          [ngModel]="draft().status"
+          (ngModelChange)="updateDraft({ status: $event })"
+          [itemToString]="statusLabel"
+        >
+          <hlm-select-trigger
+            [buttonId]="'catalog-status'"
+            class="min-h-(--eg-control-touch) w-full whitespace-normal"
+          >
+            <hlm-select-value [placeholder]="copy.all" />
+          </hlm-select-trigger>
+          <hlm-select-content *hlmSelectPortal [aria-label]="copy.status">
+            @for (option of statusOptions; track option.value) {
+              <hlm-select-item
+                [value]="option.value"
+                class="min-h-(--eg-control-touch) whitespace-normal"
+                >{{ option.label }}</hlm-select-item
+              >
+            }
+          </hlm-select-content>
+        </hlm-select>
+      </div>
+      <div class="grid min-w-0 content-start gap-(--eg-space-2) md:row-span-3 md:grid-rows-subgrid">
+        <app-field-hint
+          [descriptionId]="'catalog-framework-hint'"
+          [label]="copy.framework"
+          [text]="copy.frameworkHint"
+        >
+          <label hlmLabel for="catalog-framework" class="whitespace-normal">{{
+            copy.framework
+          }}</label>
+        </app-field-hint>
+        <input
+          hlmInput
+          id="catalog-framework"
+          name="framework"
+          class="min-h-(--eg-control-touch) min-w-0 w-full"
+          [ngModel]="draft().framework"
+          (ngModelChange)="updateDraft({ framework: $event })"
+          [aria-describedby]="'catalog-framework-hint'"
+        />
+      </div>
+      <div
+        class="flex min-w-0 flex-wrap items-start gap-(--eg-space-3) md:col-span-3 xl:col-span-1 xl:col-start-4 xl:row-start-2"
       >
-        {{ copy.apply }}
-      </button>
-      <button
-        hlmBtn
-        type="button"
-        [variant]="'outline'"
-        class="whitespace-normal"
-        (click)="!(store.status() === 'loading' || store.loadingMore()) && clear()"
-        [disabled]="store.status() === 'loading' || store.loadingMore()"
-        [attr.aria-busy]="store.status() === 'loading' || store.loadingMore()"
-        data-catalog-clear
-      >
-        {{ copy.clear }}
-      </button>
-    </div>
-  </form>
+        <button
+          hlmBtn
+          type="submit"
+          class="whitespace-normal"
+          [disabled]="store.status() === 'loading' || store.loadingMore()"
+          [attr.aria-busy]="store.status() === 'loading' || store.loadingMore()"
+          data-catalog-apply
+        >
+          {{ copy.apply }}
+        </button>
+        <button
+          hlmBtn
+          type="button"
+          [variant]="'outline'"
+          class="whitespace-normal"
+          (click)="!(store.status() === 'loading' || store.loadingMore()) && clear()"
+          [disabled]="store.status() === 'loading' || store.loadingMore()"
+          [attr.aria-busy]="store.status() === 'loading' || store.loadingMore()"
+          data-catalog-clear
+        >
+          {{ copy.clear }}
+        </button>
+      </div>
+    </form>
+  }
   <p class="sr-only" role="status" data-catalog-summary>
     @if (store.status() === 'ready' && !store.loadingMore()) {
       <span i18n="@@catalog.loaded-count-live">{{ store.rows().length | number }} loaded</span>

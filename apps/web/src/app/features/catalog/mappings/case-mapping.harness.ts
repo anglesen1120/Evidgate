@@ -38,6 +38,7 @@ export class CaseMappingPageHarness extends ComponentHarness {
   readonly confirmDismiss = this.overlay.locatorFor('[data-testid="mapping-dismiss-confirm"]');
   readonly reason = this.overlay.locatorForOptional('[data-testid="mapping-reason"]');
   readonly refusal = this.overlay.locatorForOptional('[data-testid="mapping-refusal"]');
+  readonly refusalReason = this.overlay.locatorForOptional('#mapping-refusal-reason');
   readonly stale = this.overlay.locatorForOptional('[data-testid="mapping-stale"]');
   readonly selected = this.overlay.locatorForOptional('[data-testid="mapping-selected"]');
   /** Settles the page, then opens the dialog of the nth listed identity. */

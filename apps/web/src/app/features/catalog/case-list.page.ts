@@ -33,6 +33,8 @@ import { RequestStateComponent } from '../../shared/ui/states/request-state.comp
 import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.component';
 import { DataTablePagerComponent } from '../../shared/ui/data-table/data-table-pager.component';
 import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
+import { patternForError } from '../../shared/ui/states/state-pattern';
+import { escapeFormatChars } from '../../shared/ui/values/ref-name-display';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
 import { ShellIconComponent } from '../../shell/layout/shell-icon.component';
 import { CatalogMembersReader } from './catalog-members.reader';
@@ -254,6 +256,11 @@ export class CaseListPage {
   protected readonly narrowOwnerNotice = computed(
     () => this.ownerUnavailable() === this.copy.narrowReason,
   );
+  /** A refused list has nothing to filter, so the controls leave with the rows. */
+  protected readonly denied = computed(
+    () =>
+      this.store.status() === 'error' && patternForError(this.store.loadError()) === 'forbidden',
+  );
   /** A failed or empty result is a panel of its own and needs the card's inset. */
   protected readonly insetState = computed(
     () => this.store.status() === 'error' || this.store.isEmpty(),
@@ -343,11 +350,13 @@ export class CaseListPage {
   }
 
   protected readonly assignOwner = async (row: CaseDto, membershipId: string): Promise<boolean> => {
+    // Read before the write: the member list can change while it is in flight.
+    const member = this.members.members().get(membershipId);
     if (
       !this.canReadMembers() ||
       !this.viewport.allowsMutation() ||
       !this.store.canAssign() ||
-      this.members.members().get(membershipId)?.status !== 'active'
+      member?.status !== 'active'
     )
       return false;
     const current = this.store.visibleRows().find((r) => r.id === row.id);
@@ -364,9 +373,10 @@ export class CaseListPage {
     const updated = this.store.visibleRows().find((r) => r.id === row.id);
     if (this.store.ownerFailure(row.id) || updated?.owner_membership_id !== membershipId)
       return false;
-    const owner = this.members.members().get(membershipId)?.invited_email;
+    const name = escapeFormatChars(updated.name || updated.id);
+    const owner = escapeFormatChars(member.invited_email);
     this.ownerSaved.set(
-      $localize`:@@catalog.owner-saved-detail:${updated.name}:case: is now assigned to ${owner}:owner:.`,
+      $localize`:@@catalog.owner-saved-detail:${name}:case: is now assigned to ${owner}:owner:.`,
     );
     return true;
   };

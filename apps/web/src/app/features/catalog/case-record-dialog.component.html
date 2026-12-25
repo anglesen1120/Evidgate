@@ -96,7 +96,7 @@
         </hlm-select>
       } @else {
         <app-case-record-facts [row]="row()" [ownerName]="ownerName()" />
-        @if (!eligible()) {
+        @if (!eligible() && !desktop()) {
           <p class="mt-(--eg-space-4) text-muted-foreground">{{ ownerHelp() }}</p>
         }
         <div class="mt-(--eg-space-4)">
@@ -119,11 +119,11 @@
           <app-inline-feedback
             [tone]="'destructive'"
             [title]="failed.title"
-            [description]="failed.message"
             [actionLabel]="reloadOwner() ? reloadLabel : undefined"
             [actionDisabled]="busy() || saving()"
             (action)="reload()"
           >
+            <p class="m-0" id="catalog-record-reason">{{ failed.message }}</p>
             @if (failed.requestId) {
               <p class="m-0">
                 {{ copy.requestId }}: <code class="wrap-anywhere">{{ failed.requestId }}</code>
@@ -161,7 +161,14 @@
         >
           {{ copy.cancel }}
         </button>
-        <button hlmBtn type="button" data-catalog-save [disabled]="!canSave()" (click)="save()">
+        <button
+          hlmBtn
+          type="button"
+          data-catalog-save
+          [disabled]="!canSave()"
+          [attr.aria-describedby]="failure() ? 'catalog-record-reason' : null"
+          (click)="save()"
+        >
           {{ copy.save }}
         </button>
       } @else {
@@ -173,8 +180,26 @@
         >
           {{ copy.close }}
         </button>
-        @if (eligible()) {
-          <button hlmBtn type="button" (click)="startEdit()">{{ copy.edit }}</button>
+        @if (desktop()) {
+          @if (!eligible()) {
+            <p
+              id="catalog-record-edit-reason"
+              class="m-0 min-w-0 self-center text-muted-foreground"
+            >
+              {{ ownerHelp() }}
+            </p>
+          }
+          <button
+            hlmBtn
+            [variant]="eligible() ? 'default' : 'outline'"
+            type="button"
+            data-catalog-record-edit
+            [disabled]="!eligible()"
+            [attr.aria-describedby]="eligible() ? null : 'catalog-record-edit-reason'"
+            (click)="startEdit()"
+          >
+            {{ copy.edit }}
+          </button>
         }
       }
     </footer>

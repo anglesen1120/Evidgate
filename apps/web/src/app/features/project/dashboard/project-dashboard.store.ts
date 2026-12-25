@@ -40,9 +40,6 @@ function widgetRead<T>(
   };
 }
 
-/** The overview shows the newest tokens only; the full register is the secrets screen. */
-export const DASHBOARD_TOKEN_LIMIT = 5;
-
 export const ProjectDashboardStore = signalStore(
   withProps(() => {
     const session = inject(SessionStore);
@@ -65,11 +62,15 @@ export const ProjectDashboardStore = signalStore(
       changes: widgetRead(projectScope('authoring:read'), (id, signal) => data.changes(id, signal)),
       usage: widgetRead(orgScope('usage:read'), (id, signal) => data.usage(id, signal)),
       credit: widgetRead(orgScope('usage:read'), (id, signal) => credit.read(id, signal)),
-      tokens: widgetRead(projectScope('ingest_token:read'), (id) =>
-        secrets.listIngestTokens(id, undefined, DASHBOARD_TOKEN_LIMIT),
+      // One page of the contract's maximum size: the list is oldest first, so the newest tokens
+      // are at its end.
+      tokens: widgetRead(projectScope('ingest_token:read'), (id, signal) =>
+        secrets.listIngestTokens(id, undefined, undefined, signal),
       ),
       /** `null` is "never activated"; the read answers it for a 404. */
-      policy: widgetRead(projectScope('policy:read'), (id) => onboarding.readPolicyActivation(id)),
+      policy: widgetRead(projectScope('policy:read'), (id, signal) =>
+        onboarding.readPolicyActivation(id, signal),
+      ),
       audit: widgetRead(orgScope('audit:read'), (id, signal) => data.audit(id, signal)),
       decisionsVisible: computed(() => session.has('decision:read')),
     };

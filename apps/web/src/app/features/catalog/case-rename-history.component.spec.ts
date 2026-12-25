@@ -24,6 +24,7 @@ class RenameHarness extends ComponentHarness {
   static hostSelector = 'app-case-rename-history';
   readonly moves = this.locatorForAll('[data-catalog-rename]');
   readonly retry = this.locatorFor('app-inline-feedback button');
+  readonly buttons = this.locatorForAll('button');
   async text(): Promise<string> {
     return (await this.host()).text();
   }
@@ -67,6 +68,45 @@ describe('Catalog rename history', () => {
     expect(await harness.moves()).toHaveLength(0);
     expect(await harness.text()).toContain('No moved test file is recorded');
   });
+
+  it('offers no retry for a refusal that cannot be retried', async () => {
+    detail.mockRejectedValue(
+      new ApiRequestError({ ...REFUSED.error, kind: 'forbidden', status: 403, retryable: false }),
+    );
+    const harness = await render();
+    expect(await harness.text()).toContain('request-9');
+    expect(await harness.buttons()).toHaveLength(0);
+  });
+
+  it.each([
+    ['rate_limited', 429],
+    ['unavailable', 503],
+  ] as const)(
+    'holds Retry after a %s refusal until the server wait is over',
+    async (kind, status) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+      try {
+        detail
+          .mockRejectedValueOnce(
+            new ApiRequestError({ ...REFUSED.error, kind, status, retryAfterSeconds: 30 }),
+          )
+          .mockResolvedValue(DETAIL);
+        const harness = await render();
+        const retry = await harness.retry();
+        expect(await retry.getProperty('disabled')).toBe(true);
+        expect(await harness.text()).toContain('Retry after: 30 s');
+        await vi.advanceTimersByTimeAsync(29_000);
+        expect(await retry.getProperty('disabled')).toBe(true);
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(await retry.getProperty('disabled')).toBe(false);
+        await retry.click();
+        expect(await harness.moves()).toHaveLength(1);
+        expect(detail).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it('keeps a refused read on screen with its request id until Retry succeeds', async () => {
     detail.mockRejectedValueOnce(REFUSED).mockResolvedValue(DETAIL);

@@ -140,7 +140,8 @@ describe('ProjectDashboardStore', () => {
     expect(tokens).not.toHaveBeenCalled();
     permissions.set(new Set(['ingest_token:read']));
     await settle();
-    expect(tokens).toHaveBeenCalledWith('p1', undefined, 5);
+    // The default page size is the contract's maximum.
+    expect(tokens).toHaveBeenCalledWith('p1', undefined, undefined, expect.any(AbortSignal));
   });
 
   it('reads the activated policy for the project only with policy:read', async () => {
@@ -151,8 +152,20 @@ describe('ProjectDashboardStore', () => {
     expect(store.policy.visible()).toBe(false);
     permissions.set(new Set(['policy:read']));
     await settle();
-    expect(activation).toHaveBeenCalledWith('p1');
+    expect(activation).toHaveBeenCalledWith('p1', expect.any(AbortSignal));
     expect(store.policy.value()).toBeNull();
+  });
+
+  it('aborts the token and policy reads of a project that is no longer selected', async () => {
+    permissions.set(new Set(['ingest_token:read', 'policy:read']));
+    tokens.mockReturnValueOnce(new Promise(() => undefined));
+    activation.mockReturnValueOnce(new Promise(() => undefined));
+    TestBed.inject(ProjectDashboardStore);
+    await settle();
+    project.set({ id: 'p2' });
+    await settle();
+    expect((tokens.mock.calls[0]?.[3] as AbortSignal).aborted).toBe(true);
+    expect((activation.mock.calls[0]?.[1] as AbortSignal).aborted).toBe(true);
   });
 
   it('drops late data from an old project and hides a server-forbidden source', async () => {

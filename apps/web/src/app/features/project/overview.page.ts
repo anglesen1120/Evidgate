@@ -38,6 +38,9 @@ import {
   sampleRuns,
 } from './dashboard/dashboard-summary';
 
+/** How many ingest tokens the overview lists; the rest are in the secrets settings. */
+const TOKENS_SHOWN = 5;
+
 /** `creditDecimal` with the locale's separators; every fraction digit is kept, so nothing rounds. */
 function localizedCredit(micro: number, locale: string): string {
   const [whole = '0', fraction] = creditDecimal(Math.abs(micro)).split('.');
@@ -106,16 +109,36 @@ export class ProjectOverviewPage {
     this.navEntries(['authoring', 'pending-changes', 'generation']),
   );
   protected readonly usageLinks = computed(() => this.navEntries(['quota', 'ai-settings']));
-  /** Ingest token metadata; a token past its expiry reads expired whatever state was stored. */
+  /** The newest ingest tokens, newest first; past its expiry a token reads expired. */
   protected readonly tokens = computed(() => {
     const now = Date.now();
-    return (this.store.tokens.value()?.items ?? []).map((token) => {
+    const newest = [...(this.store.tokens.value()?.items ?? [])]
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .slice(0, TOKENS_SHOWN);
+    return newest.map((token) => {
       const past = !!token.expires_at && Date.parse(token.expires_at) <= now;
       const status = past && token.status === 'active' ? 'expired' : token.status;
       const tone: StatusTone =
         status === 'active' ? 'success' : status === 'expired' ? 'danger' : 'neutral';
       return { ...token, tone, label: this.copy.tokenStatus[status] };
     });
+  });
+  /** What the token list leaves out; `null` when it shows every token of the project. */
+  protected readonly tokensOmitted = computed(() => {
+    const page = this.store.tokens.value();
+    if (!page) return null;
+    const total = formatNumber(page.items.length, this.locale);
+    if (page.next_cursor)
+      return $localize`:@@project.dashboard.tokens-truncated:Only the first ${total}:total: tokens (oldest first) were considered, so newer tokens may be missing.`;
+    if (page.items.length <= TOKENS_SHOWN) return null;
+    const shown = formatNumber(TOKENS_SHOWN, this.locale);
+    return $localize`:@@project.dashboard.tokens-newest:Showing the ${shown}:shown: newest of ${total}:total: tokens.`;
+  });
+  /** The secrets settings, or `null` while the caller cannot open them in this build. */
+  protected readonly tokenListLink = computed(() => {
+    const org = this.session.currentOrg();
+    if (!org || !this.session.has('ingest_token:read') || !this.entryActive('secrets')) return null;
+    return ['/orgs', org.id, 'settings', 'secrets'];
   });
   /** The activated release policy's mode; unset until the read answers. */
   protected readonly policy = computed(() => {
@@ -125,7 +148,7 @@ export class ProjectOverviewPage {
     const tone: StatusTone = activation.mode === 'advisory' ? 'warning' : 'info';
     return { tone, label: this.copy.policyMode[activation.mode] };
   });
-  /** The setup steps of this project, where its CI token and connection health live. */
+  /** This project's setup; step 2 holds its CI token and connection health. */
   protected readonly setupLink = computed(() => {
     const entry = this.navEntries(['onboarding'])[0];
     const project = this.project();

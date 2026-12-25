@@ -244,6 +244,7 @@ describe('CaseListPage', () => {
     );
     await fixture.whenStable();
     expect(await harness.forbidden()).not.toBeNull();
+    expect(await harness.filterControls()).toHaveLength(0);
     expect(await harness.text()).not.toContain(previous.annotation_id);
     expect(await harness.text()).not.toContain(previous.owner_membership_id);
     expect(await harness.table()).toBeNull();

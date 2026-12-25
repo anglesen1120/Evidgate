@@ -28686,7 +28686,7 @@
       <trans-unit id="project.dashboard.credit-no-account" datatype="html"><source>No AI credit account</source><target>Chưa có tài khoản tín dụng AI</target></trans-unit>
       <trans-unit id="project.dashboard.credits-shared" datatype="html"><source>Shared across projects. Manual authoring stays available at zero credits.</source><target>Dùng chung cho mọi dự án. Vẫn biên soạn thủ công được khi hết tín dụng.</target></trans-unit>
       <trans-unit id="project.dashboard.setup" datatype="html"><source>Project setup</source><target>Thiết lập dự án</target></trans-unit>
-      <trans-unit id="project.dashboard.setup-hint" datatype="html"><source>The CI step of project setup shows connection health and the CLI quickstart.</source><target>Bước CI khi thiết lập dự án hiển thị tình trạng kết nối và phần bắt đầu nhanh với CLI.</target></trans-unit>
+      <trans-unit id="project.dashboard.setup-hint" datatype="html"><source>Step 2 of project setup shows connection health and the CLI quickstart under “Send results from your CI”.</source><target>Bước 2 khi thiết lập dự án hiển thị tình trạng kết nối và phần bắt đầu nhanh với CLI trong mục “Gửi kết quả từ CI của bạn”.</target></trans-unit>
       <trans-unit id="project.dashboard.setup-open" datatype="html"><source>Open project setup</source><target>Mở phần thiết lập dự án</target></trans-unit>
       <trans-unit id="project.dashboard.policy" datatype="html"><source>Current policy</source><target>Chính sách hiện hành</target></trans-unit>
       <trans-unit id="project.dashboard.policy-none" datatype="html"><source>No policy activated</source><target>Chưa kích hoạt chính sách nào</target></trans-unit>
@@ -28697,7 +28697,9 @@
       <trans-unit id="project.dashboard.token-created" datatype="html"><source>Created</source><target>Thời điểm tạo</target></trans-unit>
       <trans-unit id="project.dashboard.token-expires" datatype="html"><source>Expires</source><target>Hết hạn</target></trans-unit>
       <trans-unit id="project.dashboard.token-no-expiry" datatype="html"><source>No expiry</source><target>Không hết hạn</target></trans-unit>
-      <trans-unit id="project.dashboard.tokens-more" datatype="html"><source>Only the first tokens are shown.</source><target>Chỉ hiển thị các mã đầu tiên.</target></trans-unit>
+      <trans-unit id="project.dashboard.tokens-truncated" datatype="html"><source>Only the first <x id="total" equiv-text="total"/> tokens (oldest first) were considered, so newer tokens may be missing.</source><target>Chỉ xét <x id="total"/> mã đầu tiên (cũ nhất trước), nên có thể thiếu các mã mới hơn.</target></trans-unit>
+      <trans-unit id="project.dashboard.tokens-newest" datatype="html"><source>Showing the <x id="shown" equiv-text="shown"/> newest of <x id="total" equiv-text="total"/> tokens.</source><target>Đang hiển thị <x id="shown"/> mã mới nhất trong số <x id="total"/> mã.</target></trans-unit>
+      <trans-unit id="project.dashboard.token-list-open" datatype="html"><source>Open all tokens in Settings</source><target>Mở tất cả mã trong Cài đặt</target></trans-unit>
       <trans-unit id="project.dashboard.browse-cases" datatype="html"><source>Browse cases</source><target>Duyệt ca kiểm thử</target></trans-unit>
       <trans-unit id="project.dashboard.drafts" datatype="html"><source>Draft manual cases</source><target>Ca kiểm thử thủ công bản nháp</target></trans-unit>
       <trans-unit id="project.dashboard.function-tree" datatype="html"><source>Function tree</source><target>Cây chức năng</target></trans-unit>

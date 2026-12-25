@@ -30,6 +30,7 @@ class SampleRunHarness extends ComponentHarness {
   readonly canceledNote = this.locatorForOptional('[data-testid="onboarding-sample-canceled"]');
   readonly check = this.locatorForOptional('[data-testid="onboarding-sample-check"]');
   readonly checking = this.locatorForOptional('[data-testid="onboarding-sample-checking"]');
+  readonly wait = this.locatorForOptional('#onboarding-sample-wait');
   readonly pollError = this.locatorForOptional('[data-testid="onboarding-sample-poll-error"]');
   readonly moreAttempts = this.locatorForOptional(
     '[data-testid="onboarding-sample-more-attempts"]',
@@ -255,12 +256,50 @@ describe('OnboardingSampleRunComponent', () => {
     const button = await harness.check();
     expect(await button?.getAttribute('aria-disabled')).toBe('true');
     expect(await button?.getAttribute('aria-describedby')).toBe('onboarding-sample-rate-limit');
-    // The store reads again once the served wait is over; that read succeeds.
+    // A finished run is not read again by itself: once the served wait is over, the visitor checks.
     get.mockResolvedValue(runIn('complete'));
     await tick(30_000);
-    expect(await harness.pollError()).toBeNull();
     expect(await (await harness.check())?.getAttribute('aria-describedby')).toBeNull();
+    await (await harness.check())?.click();
+    await tick(0);
+    expect(await harness.pollError()).toBeNull();
   });
+
+  it('names the wait beside Check now after a check refused as unavailable', async () => {
+    list.mockResolvedValue({ items: [runSummary('r-1', 'complete')], next_cursor: null });
+    get.mockResolvedValue(runIn('complete'));
+    const harness = await render();
+    get.mockRejectedValueOnce(failure('unavailable', 503, 30));
+    await (await harness.check())?.click();
+    await tick(0);
+
+    const button = await harness.check();
+    expect(await button?.getAttribute('aria-disabled')).toBe('true');
+    expect(await button?.getAttribute('aria-describedby')).toBe('onboarding-sample-wait');
+    expect(await (await harness.wait())?.text()).toContain('wait before checking again: 30 s.');
+    expect(await (await harness.card())?.text()).not.toContain('429');
+
+    await tick(30_000);
+    expect(await (await harness.check())?.getAttribute('aria-disabled')).toBe('false');
+    expect(await (await harness.check())?.getAttribute('aria-describedby')).toBeNull();
+    expect(await harness.wait()).toBeNull();
+  });
+
+  it.each([429, 503])(
+    'names the wait beside Check now after the attempts are refused with %s',
+    async (status) => {
+      get.mockResolvedValue(runIn('complete'));
+      listAttempts.mockRejectedValue(
+        failure(status === 429 ? 'rate_limited' : 'unavailable', status, 30),
+      );
+      const harness = await render();
+
+      const button = await harness.check();
+      expect(await button?.getAttribute('aria-disabled')).toBe('true');
+      expect(await button?.getAttribute('aria-describedby')).toBe('onboarding-sample-wait');
+      expect(await (await harness.wait())?.text()).toContain('wait before checking again: 30 s.');
+    },
+  );
 
   it.each([
     ['forbidden', 403, 'forbidden'],

@@ -260,6 +260,10 @@ describe('CaseMappingPage', () => {
     expect(await page.reason()).not.toBeNull();
     expect(await (await page.bind())?.getProperty('disabled')).toBe(true);
     expect(await (await page.dismiss())?.getProperty('disabled')).toBe(true);
+    for (const control of [await page.bind(), await page.dismiss()]) {
+      expect(await control?.getAttribute('aria-describedby')).toBe('mapping-refusal-reason');
+    }
+    expect(await (await page.refusalReason())?.text()).toContain('not allowed to decide');
   });
 
   it.each([

@@ -281,8 +281,9 @@ describe('ProjectOverviewPage dashboard', () => {
       await Promise.all((await harness.usageLinks()).map((link) => link.getAttribute('href'))),
     ).toEqual(['/orgs/o1/projects/p1/quota', '/orgs/o1/projects/p1/ai-settings']);
     expect(await (await harness.setupLink())?.getAttribute('href')).toBe(
-      '/orgs/o1/projects/p1/onboarding/p1',
+      '/orgs/o1/projects/p1/onboarding/p1?step=2',
     );
+    expect(await harness.text()).toContain('under “Send results from your CI”');
     expect(await harness.text()).toContain('Manual authoring stays available at zero credits.');
   });
 
@@ -293,9 +294,10 @@ describe('ProjectOverviewPage dashboard', () => {
       balance_micro: null,
       unavailable_reason: 'no_ai_credit_account',
     });
+    store.policy.visible.set(false);
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
     expect(await harness.usageLinks()).toHaveLength(0);
-    expect(await harness.setupLink()).toBeNull();
+    expect(await harness.setupPanel()).toBeNull();
     expect(await harness.text()).not.toContain('Manual authoring stays available');
   });
 
@@ -318,7 +320,7 @@ describe('ProjectOverviewPage dashboard', () => {
           expires_at: '2000-01-01T00:00:00Z',
         },
       ],
-      next_cursor: 'more',
+      next_cursor: null,
     });
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
     const [first, second] = await Promise.all((await harness.tokens()).map((item) => item.text()));
@@ -327,7 +329,76 @@ describe('ProjectOverviewPage dashboard', () => {
     expect(first).toContain('No expiry');
     expect(second).toContain('Expired');
     expect(second).not.toContain('Active');
-    expect(await harness.text()).toContain('Only the first tokens are shown.');
+    expect(await harness.tokensOmitted()).toBeNull();
+  });
+
+  const tokenPage = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `t${i + 1}`,
+      project_id: 'p1',
+      name: `Token ${i + 1}`,
+      prefix: `egt_${i + 1}`,
+      scopes: ['event:write'],
+      status: 'active' as const,
+      created_at: `2026-01-${String(i + 1).padStart(2, '0')}T00:00:00Z`,
+      expires_at: null,
+    }));
+
+  it('lists the five newest of an oldest-first token page, newest first', async () => {
+    const { fixture, store } = mount([RUN], true, true, {
+      permissions: ['ingest_token:read'],
+      secretsOpen: true,
+    });
+    store.tokens.value.set({ items: tokenPage(7), next_cursor: null });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await Promise.all((await harness.tokenNames()).map((name) => name.text()))).toEqual([
+      'Token 7',
+      'Token 6',
+      'Token 5',
+      'Token 4',
+      'Token 3',
+    ]);
+    expect(await (await harness.tokensOmitted())?.text()).toBe('Showing the 5 newest of 7 tokens.');
+    expect(await (await harness.tokenListLink())?.getAttribute('href')).toBe(
+      '/orgs/o1/settings/secrets',
+    );
+  });
+
+  it.each([
+    { secretsOpen: true, permissions: ['ingest_token:read'], href: '/orgs/o1/settings/secrets' },
+    { secretsOpen: false, permissions: ['ingest_token:read'], href: null },
+    { secretsOpen: true, permissions: [], href: null },
+  ])(
+    'says a truncated token page was only partly considered; secrets open $secretsOpen, $permissions',
+    async ({ secretsOpen, permissions, href }) => {
+      const { fixture, store } = mount([RUN], true, true, { permissions, secretsOpen });
+      store.tokens.value.set({ items: tokenPage(6), next_cursor: 'more' });
+      const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+      expect(await (await harness.tokensOmitted())?.text()).toBe(
+        'Only the first 6 tokens (oldest first) were considered, so newer tokens may be missing.',
+      );
+      const link = await harness.tokenListLink();
+      expect(link ? await link.getAttribute('href') : null).toBe(href);
+    },
+  );
+
+  it('keeps the current policy for a caller without project setup, under its own title', async () => {
+    const { fixture } = mount([RUN], true, true, { navIds: ['authoring'] });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await (await harness.policy())?.text()).toBe('No policy activated');
+    const panel = await (await harness.setupPanel())!.text();
+    expect(panel).toContain('Release policy');
+    expect(panel).not.toContain('Project setup');
+    expect(panel).not.toContain('Step 2');
+    expect(await harness.setupLink()).toBeNull();
+  });
+
+  it('promises no CI connection health to a caller who cannot read ingest tokens', async () => {
+    const { fixture, store } = mount([RUN], true, true, { navIds: ['onboarding'] });
+    store.tokens.visible.set(false);
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await harness.setupLink()).not.toBeNull();
+    expect(await harness.text()).not.toContain('Send results from your CI');
   });
 
   it('names the activated policy mode, and says when none was activated', async () => {

@@ -116,7 +116,10 @@ for (const locale of LOCALES) {
           'href',
           /\/projects\/[^/]+\/ai-settings$/,
         );
-        await expect(setup.getByRole('link')).toHaveAttribute('href', /\/onboarding\/[0-9a-f-]+$/);
+        await expect(setup.getByRole('link')).toHaveAttribute(
+          'href',
+          /\/onboarding\/[0-9a-f-]+\?step=2$/,
+        );
         const [usageBox, setupBox] = [await usage.boundingBox(), await setup.boundingBox()];
         if (width >= 768) expect(setupBox!.y).toBeCloseTo(usageBox!.y, 0);
         else expect(setupBox!.y).toBeGreaterThanOrEqual(usageBox!.y + usageBox!.height);
@@ -161,6 +164,46 @@ for (const width of [1440, 390]) {
   });
 }
 
+for (const locale of LOCALES) {
+  test(`the setup link opens step 2, which holds the section the hint names ${locale}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(fitViewport(1440));
+    await open(page, withVariants(overviewPath(locale), [DASHBOARD]));
+    const setup = page.locator('[data-dashboard-setup]');
+    const hint = (await setup.locator('p').first().textContent()) ?? '';
+    await setup.getByRole('link').click();
+    await expect(page).toHaveURL(/\/onboarding\/[0-9a-f-]+\?step=2$/u);
+    await expect(page.getByTestId('onboarding-select-step-2')).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    const toggle = page.getByTestId('onboarding-ci-toggle');
+    await expect(toggle).toBeVisible();
+    expect(hint).toContain((await toggle.innerText()).trim());
+    await toggle.click();
+    await expect(page.locator('#onboarding-ci-panel app-connection-health')).toBeVisible();
+    await expect(page.locator('#onboarding-ci-panel app-cli-quickstart')).toBeVisible();
+    await shot(page, shotName('overview', 'setup-step2', locale, 'light', 1440));
+  });
+}
+
+test('keeps the current policy without project setup', async ({ page }) => {
+  await page.setViewportSize(fitViewport(390));
+  await open(
+    page,
+    withVariants(overviewPath('en'), [set('listPermissions', 'settings-policy-readonly')]),
+  );
+  const panel = page.locator('[data-dashboard-setup]');
+  await expect(panel.getByRole('heading', { name: 'Release policy' })).toBeVisible();
+  await expect(panel.locator('[data-dashboard-policy] dd')).toHaveText(/\S/u);
+  await expect(panel.getByRole('link')).toHaveCount(0);
+  expect(await smallText(page)).toEqual([]);
+  expect(await documentOverflow(page)).toBeLessThanOrEqual(0);
+  await shot(page, shotName('overview', 'policy-only', 'en', 'light', 390));
+  await expectNoA11yViolations(page, 'overview policy only');
+});
+
 for (const state of DARK_STATES) {
   test(`overview ${state.name} state is axe clean in the dark theme`, async ({ page }) => {
     await page.setViewportSize(fitViewport(1440));
@@ -189,7 +232,11 @@ for (const state of TOKEN_STATES) {
           // The status reads as words with an icon, never as a colour alone.
           const pills = credentials.locator('app-status-pill');
           const rows = await credentials.locator('li').count();
-          expect(rows).toBeGreaterThan(0);
+          expect(rows).toBe(5);
+          // The fixture holds six tokens in no particular order: the oldest one is left out.
+          await expect(credentials.locator('li h3').first()).toHaveText('Upload successor');
+          await expect(credentials).not.toContainText('Legacy importer');
+          await expect(credentials.locator('[data-dashboard-tokens-omitted]')).toBeVisible();
           await expect(pills.locator('.status-pill__label')).toHaveText(Array(rows).fill(/\S/u));
           await expect(pills.locator('.status-pill hlm-icon')).toHaveCount(rows);
           await enlargeText(page);

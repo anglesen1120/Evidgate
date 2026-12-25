@@ -31,10 +31,10 @@ Evidence limits: rows marked `code-read` were not rendered. Classes citing "#141
 | Numbered step list with Saved / Resume here | all | top step navigator with Complete / Upcoming / Next required + Viewing | deviation | UI62 | P:default | A:step1-created |
 | Side "Saved resources" panel | all | single ledger below the step, full width | deviation | UI62 | P:default | A:step1-created |
 | Ledger table Resource / Reference / View | saved | "Created resources" table Resource / Confirmed value / Actions | match | | P:default | A:step1-created |
-| Back / Next | all | Back / Next, disabled with reason; Skip for now on unfinished steps 3 and 4 | match (+added Skip) | #1414-#1419 | P:step4 | A:step1-empty |
+| Back / Next | all | Back / Next, disabled with reason; Skip for now on unfinished steps 3 and 4 | match | #1414-#1419; "Skip for now" is added | P:step4 | A:step1-empty |
 | "Project overview" button | all | absent before; now a link below the ledger while setup is unfinished (`onboarding-project-overview`) | fixed here | unit `onboarding-shell.links.spec.ts` | P:step4 | N:step1-created |
 | Resume keeps the step | reload | before: a reload jumped to the derived step; now `?step=N` when the viewed step differs | fixed here | brief AC5; `shell/step-address.ts`; e2e `onboarding-fit.spec.ts` (5 steps, en + vi) | P:default | e2e assertion; a screenshot cannot show a reload |
-| Design review controls, fixture footnotes | all | absent | deviation | mockup review chrome, not product | P:loading | - |
+| Design review controls, fixture footnotes | all | absent | deviation | UI31 (no production mockup-review controls) | P:loading | - |
 
 ### Step 1, Create project (mockup step4)
 
@@ -52,14 +52,14 @@ Evidence limits: rows marked `code-read` were not rendered. Classes citing "#141
 | Mockup element | State | Live app | Class | Reference | Prototype shot | App shot |
 |---|---|---|---|---|---|---|
 | "Choose a connection method, GitHub OIDC recommended" | default | "Where does your work come from?" (Jira, Linear, documents) + optional CI ingest token | deviation | #1414-#1419 | P:step5 | A:step2-project |
-| Connection credentials table (CI binding + token) | saved | token credential table only | untracked (needs a carried row) | S664 row names CI bindings under screen 24, not 23 | P:step5 | A:step2-token-used |
+| Connection credentials table (CI binding + token) | saved | token credential table only | tracked | T:S664 (CI OIDC binding) | P:step5 | A:step2-token-used |
 | Connection health table | saved | connection health panel | match | | P:step5 | A:step2-token-used |
 | `export` / `evidgate ingest` commands | saved | CLI quickstart with placeholders, no credentials | match | #1414-#1419; e2e `onboarding-connection-health.spec.ts` | P:step5 | A:step2-project |
 | Token view dialog (prefix, expiry, rotation state) | dialog | token dialog with prefix and metadata | match | e2e `onboarding-connect-ci.spec.ts` | P:dialog-view-token | A:step2-token-dialog |
-| Binding / health view dialogs | dialog | no CI binding exists to view | untracked (needs a carried row) | S664 row does not name it for screen 23 | P:dialog-view-binding, P:dialog-view-health | - |
+| Binding / health view dialogs | dialog | no CI binding exists to view | tracked | T:S664 (CI binding and health dialogs) | P:dialog-view-binding, P:dialog-view-health | - |
 | Show once on issue | issue | one-time reveal, Copy, Dismiss | match | e2e `onboarding-connect-ci.spec.ts` | P:dialog-view-token | A:step2-reveal |
 | "Credential expired" | invalid | credential health marks unusable | match | | P:invalid | A:step2-unusable |
-| "Connection callback failed" + request id | callback | no CI callback flow | untracked (needs a carried row) | S664 row does not name it for screen 23 | P:callback | - |
+| "Connection callback failed" + request id | callback | no CI callback flow | tracked | T:S664 (connection-callback failure) | P:callback | - |
 | (not drawn) rotate confirm, rotate conflict 409, rate limit 429 | write | confirm dialog, conflict and wait refusals | added | contract refusals of `rotateIngestToken` | - | A:step2-rotate-confirm, A:step2-rotate-conflict, A:step2-rotate-429 |
 | (not drawn) no write grant / tokens forbidden / name invalid / closed section | states | reason text, retry, field error | added | | - | A:step2-no-write-grant, A:step2-tokens-forbidden, A:step2-name-invalid, A:step2-closed |
 
@@ -82,10 +82,10 @@ Evidence limits: rows marked `code-read` were not rendered. Classes citing "#141
 | Mockup element | State | Live app | Class | Reference | Prototype shot | App shot |
 |---|---|---|---|---|---|---|
 | First frozen revision, report id | default | report facts: time, producer, parser, received | match | #1582 | P:step7 | A:step4 |
-| Original / normalized counts, raw digest | default | counts table; raw download gated by `artifact:read` | match / deviation | #1582 | P:step7 | A:step4 |
+| Original / normalized counts, raw digest | default | counts table; raw download gated by `artifact:read` | deviation | #1582 (counts match; raw download is gated by `artifact:read`) | P:step7 | A:step4 |
 | Producer case identity / mapping table | default | not in report compare | other feature | mapping feature (report-compare owner); not changed here | P:step7 | A:step4 |
 | "Comparison counts match" notice | matches | "Matches the report" | match | #1582 | P:matches | A:step4 |
-| "Inspect comparison" | default | not verified | not verified | report-compare owns it | P:step7 | A:step4 |
+| "Inspect comparison" | default | the comparison is shown on the step itself (`report-compare/**`, not this task) | deviation | #1582 | P:step7 | A:step4 |
 
 ### Step 5, Enable collection (mockup step8)
 
@@ -96,7 +96,7 @@ Evidence limits: rows marked `code-read` were not rendered. Classes citing "#141
 | Confirm advisory-only activation | confirm | confirm button | match | | P:step8 | A:step5-confirm |
 | "Ask your release approver", disabled Enable | permission | disabled with reason | match | | P:permission | A:step5-no-grant |
 | "Project enabled and collecting, advisory only", audited activation | enabled | terminal panel with activation facts | match | | P:enabled | A:step5-enabled |
-| Runs / Catalog links | enabled | built: `onboarding-open-runs` / `-catalog` render when those entries are open; both are G2 entries, so this G1 build hides them (a link would end on Not found) | fixed here / phase-gated | `shell/setup-links.ts`; `product-phase.ts` (CR-D-2); unit `onboarding-shell.links.spec.ts` only, not seen in a browser | P:enabled | N:step5-enabled (hidden) |
+| Runs / Catalog links | enabled | built: `onboarding-open-runs` / `-catalog` render when those entries are open; both are G2 entries, so this G1 build hides them (a link would end on Not found) | fixed here | hidden until its phase opens; `shell/setup-links.ts`; `product-phase.ts` (CR-D-2); unit `onboarding-shell.links.spec.ts` only, not seen in a browser | P:enabled | N:step5-enabled (hidden) |
 | Connection health link | enabled | health is step 2 of this wizard (stepper) | deviation | UI62 | P:enabled | A:step5-enabled |
 | "Someone else changed this, reload" | conflict | invalid-transition refusal, re-read | match | e2e `onboarding-enable-collection.spec.ts` | P:conflict | A:step5-invalid-transition |
 | (not drawn) enforcing already, read forbidden | states | notice / refusal | added | | - | A:step5-enforcing, A:step5-read-forbidden |
@@ -111,10 +111,10 @@ Evidence limits: rows marked `code-read` were not rendered. Classes citing "#141
 | Request failed + Retry + request id | error | before: retry only; now message, code, request id + one retry | fixed here | `shell/load-failure.ts`; unit `onboarding-shell.links.spec.ts` | P:error | A:runs-unavailable (before), N:load-429 |
 | Not authorized | 403 | forbidden pattern | match | | P:denied | A:forbidden |
 | Not found | 404 | not-found pattern | match | | P:missing | A:not-found |
-| Sign in again | 401 | owned by the app shell re-authentication | deviation | `onboarding.store.ts` header (401 belongs to the shell); code-read | P:expired | - |
+| Sign in again | 401 | owned by the app shell re-authentication | deviation | UI42 (401 belongs to the shell re-authentication, `onboarding.store.ts`); code-read | P:expired | - |
 | Too many requests, Retry-After 30 | 429 load | before: retry at once; now retry disabled for the named wait, sentence tied by `aria-describedby` | fixed here | unit + e2e `onboarding-fit.spec.ts` | P:limited | N:load-429 |
 | Conflict on write 409/412 | write | step 2 rotate conflict, step 5 invalid transition | match | see steps 2 and 5 | P:conflict | A:step2-rotate-conflict |
-| Ledger "View" dialogs: project, binding, sample run, frozen evidence | dialog | record view for project, sample run, evidence revision | match (binding: untracked, needs a carried row) | `onboarding-record-view.component.ts` | P:dialog-view-g2-1..4 | A:dialog-project, A:dialog-run, A:dialog-evidence |
+| Ledger "View" dialogs: project, binding, sample run, frozen evidence | dialog | record view for project, sample run, evidence revision | match | binding view: T:S664; `onboarding-record-view.component.ts` | P:dialog-view-g2-1..4 | A:dialog-project, A:dialog-run, A:dialog-evidence |
 
 ### State x screen (screenshot state matrix)
 
@@ -129,7 +129,7 @@ Cells are shot names (`N:` after, otherwise before). `-` = the state does not ex
 | partial | - | step2-unusable | N:step3-running | N:step4-partial (count mismatch) | step5-confirm |
 | unreadable report | - | - | - | N:step4-malformed | - |
 | canceled run | - | - | N:step3-canceled | - | - |
-| error with request id | N:load-429 (page) | step2-tokens-forbidden | N:step3-read-503 (page load) | N:step4-unavailable | step5-read-forbidden |
+| error with request id | N:load-429 (page) | step2-rotate-429 (the token-list 403 shows no request id) | N:step3-read-503 (page load) | N:step4-unavailable | step5-read-forbidden |
 | 403 | forbidden | step2-tokens-forbidden | forbidden | forbidden, N:step4-forbidden (report read) | step5-read-forbidden |
 | 403 on write | - | - | - (no write) | - (no write) | N:step5-write-forbidden (1440; no write at 390) |
 | 404 | not-found | not-found | not-found | not-found | not-found |
@@ -174,14 +174,14 @@ Rows cited:
 
 | Mockup element | State | Live app | Class | Reference | Prototype shot | App shot |
 |---|---|---|---|---|---|---|
-| Sidebar, nav count badges, topbar, org/project switchers | default | shared shell | deviation | shell-owned; ui-rules UI31 (prototype-only counts) | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
+| Sidebar, nav count badges, topbar, org/project switchers | default | shared shell | deviation | shell-owned, as merged by #1415, #1416; no count is served | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | Design review state controls | all | none | deviation | prototype-only (ui-rules UI31) | P/overview-default-1440.png | - |
 | Breadcrumb | default | org > project > Overview | match | shell | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | H1 "Project overview" + project/org subtitle | default | same | match | S795 | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | "As of" timestamp | default | none | tracked | S795 (overview as-of) | P/overview-default-1440.png | - |
-| "Read-only on mobile" notice | mobile | none | deviation | the overview has no write | P/overview-default-390.png | A/overview-setup-vi-dark-390.png |
-| Unavailable-record panel | unavailable/404 | shell 404; `!project()` empty state | deviation | route is project-scoped | P/overview-unavailable-1440.png | harness gap (shell) |
-| Project select + 3 options | default | shell project switcher | deviation | S795 / shell | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
+| "Read-only on mobile" notice | mobile | none | deviation | #1414-#1419 (desktop-only writes); the overview has no write | P/overview-default-390.png | A/overview-setup-vi-dark-390.png |
+| Unavailable-record panel | unavailable/404 | shell 404; `!project()` empty state | deviation | UI44 (route is project-scoped) | P/overview-unavailable-1440.png | harness gap (shell) |
+| Project select + 3 options | default | shell project switcher | deviation | #1416; #1603 | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | Connection badge "Connected · advisory" | default | policy mode in "Project setup"; no connection state served | tracked | S664 (connection health); mode part = added below | P/overview-default-1440.png | A/overview-policy-advisory-en-light-390.png |
 | Two tabs | default | none (setup is its own route, linked) | tracked | S664 (connection health panel) | P/overview-default-1440.png | - |
 | KPI "Linked automated" / "Uncovered" | default | none (`ManualCaseListResponse` has no totals) | tracked | S664 (coverage) | P/overview-default-1440.png | - |
@@ -192,20 +192,20 @@ Rows cited:
 | Authoring shortcut "Review changes" | default | "Pending changes" link | match | #1603 | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | Pending changes badges / "High priority" / note | default | count only | deviation | #1603 | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | Tenant AI credits: month balance, meter | default | meter: available / used of cap | match | #1603 | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
-| "Organization opt-in" | default | none (only `estimateAuthoringGeneration` returns it) | tracked | no GET route; S664 needs widening | P/overview-default-1440.png | - |
+| "Organization opt-in" | default | none (only `estimateAuthoringGeneration` returns it) | tracked | no GET route; T:S664 (AI opt-in) | P/overview-default-1440.png | - |
 | "Unavailable —" | unavailable | "Unavailable" text / error with retry | match | #1603 | P/overview-default-1440.png | A/overview-credit-error-en-light-1440.png |
 | "Confirmed zero" | zero | served zero renders 0; no-account and unmetered own copy | match | #1603 | P/overview-default-1440.png | A/overview-credit-no-account-en-light-1440.png, A/overview-credit-unmetered-en-light-1440.png |
 | Credit shared-across-projects note | default | note under meter | fixed here | mockup 24 | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | "Usage details" | default | "Usage and AI credits" link | fixed here | quota nav entry | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | "AI settings" | default | "Project AI settings" link | fixed here | ai-settings nav entry | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
-| Continue setup: "G1 progress", "Resume at", note | default | none | tracked | no route; S664 needs widening | P/overview-default-1440.png | - |
+| Continue setup: "G1 progress", "Resume at", note | default | none | tracked | no route; T:S664 (G1 progress, resume-at) | P/overview-default-1440.png | - |
 | "Resume onboarding" | default | "Open project setup" (no step claimed) | fixed here | onboarding route | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | Health badge "Ingest received" | health | none (token `last_used_at` is not a successful ingest) | tracked | S664 (connection health) | P/overview-health-1440.png | - |
 | Health badge "GitHub OIDC" | health | none (no GET for CI bindings) | tracked | S664 (CI bindings) | P/overview-health-1440.png | - |
 | Health badge "ADVISORY" | health | "Current policy: Advisory / Gating / No policy activated" | fixed here | `GET /projects/{p}/policy-activation`; labels as policy screen (`settings.policy.advisory/gating`) | P/overview-health-1440.png | A/overview-policy-advisory-en-light-390.png, A/overview-policy-gating-en-light-390.png, A/overview-policy-none-en-light-390.png |
 | Repository / Workflow / Branch / CI binding / Status | health | none | tracked | S664 (CI bindings) | P/overview-health-1440.png | - |
 | Last successful ingest | health | none | tracked | S664 (connection health) | P/overview-health-1440.png | - |
-| Current policy "pr-12 · advisory" | health | mode only; no revision number | fixed here (mode); revision number tracked | S664 (version history) | P/overview-health-1440.png | A/overview-policy-advisory-en-light-390.png |
+| Current policy "pr-12 · advisory" | health | mode only; no revision number | fixed here | mode fixed here; revision number: T:S664 (version history) | P/overview-health-1440.png | A/overview-policy-advisory-en-light-390.png |
 | Catalog revision | health | none (no suite-revision list route) | tracked | S664 (version history) | P/overview-health-1440.png | - |
 | "Connection setup" button | health | "Open project setup" | fixed here | onboarding route | P/overview-health-1440.png | A/overview-setup-en-light-1440.png |
 | "Test catalog" button | health | none (nav entry `catalog` phase G2) | other feature | G2 catalog nav | P/overview-health-1440.png | - |
@@ -288,12 +288,12 @@ Prototype states `P/overview-<state>-{1440,390}.png`.
 | "Owner assignment saved" notice | step done | success notice naming case and new owner | fixed here | `updateCase` :6833 | P catalog-success-{w} | A catalog-write-saved-{w} |
 | "Owner assignment refused" | 403 | refusal in the dialog with request id, previous owner restored | match | :6833 | P catalog-rejected-{w} | A catalog-write-403-{w} |
 | "Someone else changed this — reload" with retained draft | 409 / 412 | refusal with Reload, previous owner restored | match | :6872, :6874 | P catalog-conflict-{w} | A catalog-write-409-{w}, catalog-write-412-{w} |
-| Loading | loading | shared loading pattern | deviation | shared state component | P catalog-loading-{w} | A catalog-loading-{w} |
+| Loading | loading | shared loading pattern | deviation | UI42 (shared state component) | P catalog-loading-{w} | A catalog-loading-{w} |
 | No resources | empty / first visit | one empty state | match | - | P catalog-empty-{w} | A catalog-first-visit-empty-{w} |
 | No matches | no result for filter | filtered empty state | match | - | P catalog-nomatch-{w} | A catalog-no-match-{w} |
 | Request failed | error | error with request id and retry | match | - | P catalog-error-{w} | A catalog-unavailable-503-{w} |
-| 403 / 404 | 403, 404 | shared forbidden / not found | deviation | shared state component; :6507 | P catalog-denied-{w} | A catalog-forbidden-403-{w}, catalog-not-found-404-{w} |
-| 401 session expired | expired | global sign-in handling | deviation | shell auth handling | P catalog-expired-{w} | A catalog-401-{w} (forced) |
+| 403 / 404 | 403, 404 | shared forbidden / not found | deviation | UI42, UI44 (shared state component); :6507 | P catalog-denied-{w} | A catalog-forbidden-403-{w}, catalog-not-found-404-{w} |
+| 401 session expired | expired | global sign-in handling | deviation | UI42 (shell auth handling) | P catalog-expired-{w} | A catalog-401-{w} (forced) |
 | 429 | 429 | shared rate-limit state | match | :6511 | P catalog-limited-{w} | A catalog-rate-limited-429-{w} |
 | All manual cases covered | covered | view does not exist | tracked | T:S664 | P catalog-covered-{w} | - |
 | Authoring read revoked | revoked | no linked manual case is shown at all | tracked | T:S664 | P catalog-revoked-{w} | - |
@@ -325,16 +325,16 @@ Reclassified from `docs/reviews/S772-mapping-resolution-fidelity.md` against thi
 | Dialog for conflicted row | view conflicted | nothing preselected | tracked | T:S772 | P mapping-dialog-view-map-63-{w} | A mapping-resolve-dialog-{w} |
 | Dialog for mapped row | step done | read-only facts with case | match | - | P mapping-dialog-view-map-64-{w} | S772 `dialog-view` |
 | Decision confirmation | bind / dismiss | bind sends once; dismiss asks in an alert dialog | deviation | 09.2.1-T8 task; confirmation only for destructive | P mapping-dialog-view-{w} | A mapping-dismiss-dialog-{w} |
-| Title = identity, id beneath; header Close | dialog | task title, name beneath; footer Close and Escape | deviation | shared dialog shell, S772 | P mapping-dialog-view-{w} | A mapping-resolve-dialog-{w} |
+| Title = identity, id beneath; header Close | dialog | task title, name beneath; footer Close and Escape | deviation | UI2 (shared dialog shell), #1579 | P mapping-dialog-view-{w} | A mapping-resolve-dialog-{w} |
 | Producer / suite | dialog | separate facts | match | - | P mapping-dialog-view-{w} | A mapping-resolve-dialog-{w} |
 | Original result, revision, run/report, digest, red note, report comparison link | dialog | first-seen run and time; later-imports note | tracked | T:S772 | P mapping-dialog-view-{w} | A mapping-resolve-dialog-{w} |
 | Candidate cases with revision | picker | filterable loaded cases, "Load more", suggestion preselected | deviation | D-S772-Q3 | P mapping-dialog-resolve1-{w} | A mapping-resolve-dialog-{w} |
 | "Resolve mapping" / "Dismiss mapping" | dialog | "Bind to case" / "Dismiss identity" | match | - | P mapping-dialog-resolve0-{w} | A mapping-resolve-dialog-{w} |
 | (none) Desktop-required notice | dialog 390 | facts and Close only | added | narrow mutation policy | - | A mapping-resolve-dialog-narrow-390 |
-| loading | loading | table skeleton | deviation | shared state component | P mapping-loading-{w} | A mapping-loading-{w} |
+| loading | loading | table skeleton | deviation | UI42 (shared state component) | P mapping-loading-{w} | A mapping-loading-{w} |
 | empty / filtered + Clear | empty | per-filter empty states | match | - | P mapping-empty-{w} | A mapping-step-done-empty-{w} |
-| error, denied, missing | error, 403, 404 | shared states with request id | deviation | shared state components | P mapping-error-{w} | A mapping-unavailable-503-{w}, mapping-forbidden-403-{w}, mapping-not-found-404-{w} |
-| expired | 401 | global sign-in | deviation | shell auth handling | P mapping-expired-{w} | A mapping-401-{w} (forced) |
+| error, denied, missing | error, 403, 404 | shared states with request id | deviation | UI42 (shared state components) | P mapping-error-{w} | A mapping-unavailable-503-{w}, mapping-forbidden-403-{w}, mapping-not-found-404-{w} |
+| expired | 401 | global sign-in | deviation | UI42 (shell auth handling) | P mapping-expired-{w} | A mapping-401-{w} (forced) |
 | limited | 429 | shared rate-limit state | match | - | P mapping-limited-{w} | A mapping-rate-limited-429-{w} |
 | conflict (412 example) | 412 | does not exist | deviation | `resolveCaseImportMapping` :6746 declares 409 :6788, no 412 | P mapping-conflict-{w} | - |
 | pending | submitting | buttons disabled, status line in footer | match | - | P mapping-pending-{w} | S772 `dialog-submitting` |

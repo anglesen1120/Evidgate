@@ -102,6 +102,8 @@ export class CaseRecordDialogComponent {
   protected readonly reloadLabel = $localize`:@@catalog.owner-reload:Reload to retry`;
   protected readonly display = escapeFormatChars;
   protected readonly editing = computed(() => this.mode() === 'edit' && this.eligible());
+  /** Writes are desktop-only: there an unavailable edit stays on screen with its reason. */
+  protected readonly desktop = computed(() => this.viewport.canMutate());
   protected readonly bugTarget = computed((): BugTarget => ({
     projectId: this.row().project_id,
     kind: 'automated',
