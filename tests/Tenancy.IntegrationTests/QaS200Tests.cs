@@ -130,7 +130,10 @@ public sealed class QaS200Tests(PostgresTenancyFixture fixture)
     {
         await using var world = await StartAsync();
         var failures = new List<string>();
-        foreach (var (label, slug) in Hostile("ab", 63).Append(("one-character", "a")))
+        var cases = Hostile("ab", 63)
+            .Select(item => item.Label == "one-over" ? (item.Label, Value: WordSlug(64)) : item)
+            .Append(("one-character", "a"));
+        foreach (var (label, slug) in cases)
         {
             await RefusesAsync(() => world.Client.SendAsync(HttpMethod.Post, $"/v1/projects/{world.Project}/suites",
                 world.Admin, new { name = "Suite", slug }, NewKey()), label, failures);
@@ -138,7 +141,7 @@ public sealed class QaS200Tests(PostgresTenancyFixture fixture)
 
         (await fixture.ScalarAsync<long>(world.Database, $"select count(*) from public.suite where org_id = '{world.Org}'"))
             .ShouldBe(0);
-        foreach (var slug in new[] { "ab", new string('a', 63) })
+        foreach (var slug in new[] { "ab", WordSlug(63) })
         {
             (await world.Client.SendAsync(HttpMethod.Post, $"/v1/projects/{world.Project}/suites",
                 world.Admin, new { name = "Suite", slug }, NewKey())).Status.ShouldBe(HttpStatusCode.Created);
@@ -146,6 +149,9 @@ public sealed class QaS200Tests(PostgresTenancyFixture fixture)
 
         failures.ShouldBeEmpty();
     }
+
+    // The catalog refuses a long run of hex letters as a secret, so a length boundary needs a slug that reads as words.
+    private static string WordSlug(int length) => string.Concat(Enumerable.Repeat("word-", (length / 5) + 1))[..length];
 
     private static object Configuration(string reference = "secret:database") => new
     {

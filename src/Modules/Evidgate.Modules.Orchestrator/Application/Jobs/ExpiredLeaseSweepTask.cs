@@ -134,9 +134,10 @@ internal sealed partial class ExpiredLeaseSweepScanTaskHandler(
 }
 
 /// <summary>
-/// One organization's pass of the expired-lease sweep: cancels the open jobs of runs already closed, then frees
-/// leases past their end. It opens its own scopes, one short transaction per job or run, so a failing row never
-/// stops the organization's other rows and a failing organization never stops the other organizations' tasks.
+/// One organization's pass of the expired-lease sweep: cancels the open jobs of runs already closed, ends overdue
+/// hosted jobs in one bounded batch, then frees leases past their end. It opens its own scopes, one short
+/// transaction per job or run, so a failing row or batch never stops the organization's other rows and a failing
+/// organization never stops the other organizations' tasks.
 /// Claim, heartbeat and this sweep lock the job row before its lease, and a lease is ended only once: the lock
 /// holder re-reads its state and a moved lease is skipped.
 /// </summary>
@@ -163,11 +164,25 @@ internal sealed partial class ExpiredLeaseSweepOrgTaskHandler(
         LogSwept(orgId, changed);
     }
 
-    /// <summary>Sweeps one organization only: closed runs' open jobs first, then the expired leases.</summary>
+    /// <summary>Sweeps one organization only: closed runs' open jobs first, then overdue hosted jobs and expired leases.</summary>
     internal async Task<int> SweepOrganizationAsync(Guid organization, CancellationToken cancellationToken)
     {
         var failures = new List<Exception>();
         var canceled = await CancelClosedRunsAsync(organization, failures, cancellationToken).ConfigureAwait(false);
+        var unclaimed = 0;
+        try
+        {
+            unclaimed = await EndOverdueHostedAsync(organization, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            // A failing hosted batch never keeps a dead agent's leases from being freed.
+            failures.Add(exception);
+        }
         var expired = await ExpireLeasesAsync(organization, failures, cancellationToken).ConfigureAwait(false);
 
         if (failures.Count > 0)
@@ -180,7 +195,32 @@ internal sealed partial class ExpiredLeaseSweepOrgTaskHandler(
                 failures);
         }
 
-        return canceled + expired;
+        return canceled + unclaimed + expired;
+    }
+
+    /// <summary>Hosted jobs past their queue timeout end unschedulable; their runs then close without a result.</summary>
+    private async Task<int> EndOverdueHostedAsync(Guid organization, CancellationToken cancellationToken)
+    {
+        await using var orgScope = await scopes
+            .BeginAsync(organization, projectId: null, readOnlyTransaction: false, cancellationToken)
+            .ConfigureAwait(false);
+        using var unit = audit.BeginUnit();
+        var ended = (await db.QueryAsync<OverdueHostedRow>(
+            HostedJobSql.EndOverdue,
+            new { org_id = organization, batch = ExpiredLeaseSweeps.RunBatch },
+            cancellationToken).ConfigureAwait(false)).ToList();
+        foreach (var job in ended)
+        {
+            JobAudit.Record(
+                audit,
+                JobAudit.Unschedulable,
+                SystemActor,
+                JobAudit.Subject(job.JobId, job.RunId, job.ProjectId, JobRules.Unschedulable));
+        }
+
+        await audit.FlushAsync(organization, db, cancellationToken).ConfigureAwait(false);
+        await orgScope.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return ended.Count;
     }
 
     private async Task<int> CancelClosedRunsAsync(
@@ -356,6 +396,8 @@ internal sealed partial class ExpiredLeaseSweepOrgTaskHandler(
     private sealed record ClosedRunRow(Guid RunId, Guid ProjectId);
 
     private sealed record ExpiredCandidateRow(DateTimeOffset ExpiresAt, Guid JobId);
+
+    private sealed record OverdueHostedRow(Guid JobId, Guid RunId, Guid ProjectId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Expired lease sweep changed {Changed} job(s) of organization {Org}")]
     private partial void LogSwept(Guid org, int changed);

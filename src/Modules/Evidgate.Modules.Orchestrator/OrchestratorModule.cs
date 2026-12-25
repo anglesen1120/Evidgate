@@ -11,6 +11,7 @@ using Evidgate.Modules.Orchestrator.Application.Runs;
 using Evidgate.Modules.Orchestrator.Application.Releases;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
+using Evidgate.Modules.Orchestrator.Application.Hosted;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -32,6 +33,7 @@ internal static class OrchestratorModule
         // Orchestrator only through its .Contracts project).
         services.TryAddScoped<IRunPlanReader, RunPlanReader>();
         services.TryAddScoped<RunWriter>();
+        services.TryAddScoped<RunPreparation>();
         services.TryAddScoped<IFrozenIncidentFailures, FrozenIncidentFailuresReader>();
 
         // The digest-match surface the evaluation path reads (build_mismatch): the stored bindings of a release/run
@@ -91,6 +93,12 @@ internal static class OrchestratorModule
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services
+            .AddOptions<HostedRunOptions>()
+            .BindConfiguration(HostedRunOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         // The decision-count scan cap is a plain registered value (not configuration); a test replaces it with a small one.
         services.TryAddSingleton(new RunDecisionCountsScanCap(RunDecisionCountsScanCap.DefaultRows));
 
@@ -104,6 +112,7 @@ internal static class OrchestratorModule
         // hash, the reader verifies it on read. Both run on the ambient tenant transaction through
         // ITenantDb/ITenantScopeAccessor, never a connection of their own.
         services.TryAddScoped<IJobSpecWriter, JobSpecWriter>();
+        services.TryAddScoped<JobSpecWriter>();
         services.TryAddScoped<IJobSpecReader, JobSpecReader>();
         services.TryAddScoped<AgentRunJobs>();
 

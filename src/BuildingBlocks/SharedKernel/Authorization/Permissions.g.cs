@@ -161,6 +161,14 @@ public static class Permissions
         public const string Triage = "healing:triage";
     }
 
+    /// <summary>The <c>hosted_run</c> resource.</summary>
+    public static class HostedRun
+    {
+        /// hosted_run:create — Ask Evidgate to run an approved script against a declared staging origin on the
+        /// hosted runner.
+        public const string Create = "hosted_run:create";
+    }
+
     /// <summary>The <c>ingest_token</c> resource.</summary>
     public static class IngestToken
     {
@@ -386,6 +394,7 @@ public static class Permissions
         "healing:configure",
         "healing:revoke",
         "healing:triage",
+        "hosted_run:create",
         "ingest_token:read",
         "ingest_token:write",
         "job:claim",
@@ -443,6 +452,7 @@ public static class Permissions
             "healing:approve",
             "healing:configure",
             "healing:revoke",
+            "hosted_run:create",
             "ingest_token:write",
             "membership:read",
             "membership:write",
@@ -495,6 +505,7 @@ public static class Permissions
         "healing:configure",
         "healing:revoke",
         "healing:triage",
+        "hosted_run:create",
         "ingest_token:read",
         "ingest_token:write",
         "job:claim",

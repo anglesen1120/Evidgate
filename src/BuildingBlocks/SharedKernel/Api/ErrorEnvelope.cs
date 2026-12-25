@@ -332,6 +332,15 @@ public static class ApiErrorCode
     /// <summary>409: the organization already has an agent pool with that key, active or disabled.</summary>
     public const string AgentPoolExists = "agent_pool_exists";
 
+    /// <summary>422: the declared hosted origin is not a valid public https site.</summary>
+    public const string HostedOriginInvalid = "hosted_origin_invalid";
+
+    /// <summary>409: the project already has the maximum number of live hosted origins.</summary>
+    public const string HostedOriginLimit = "hosted_origin_limit";
+
+    /// <summary>409: the project already declares that live hosted origin.</summary>
+    public const string HostedOriginDuplicate = "hosted_origin_duplicate";
+
     /// <summary>422: the mint command carried a client-supplied object key; keys are server-chosen only (06.1.1 AC1, FR-06-1).</summary>
     public const string ObjectKeyNotAllowed = "object_key_not_allowed";
 

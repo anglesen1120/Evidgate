@@ -16,6 +16,9 @@ internal static class JobSpecCodec
     /// <summary>The schema key of the document (<c>contracts/schemas/jobspec.v1.json</c>).</summary>
     internal const string SchemaKey = "jobspec.v1";
 
+    /// <summary>The hosted runner's document (<c>contracts/schemas/jobspec.v2.json</c>).</summary>
+    internal const string HostedSchemaKey = "jobspec.v2";
+
     /// <summary>The strict options shared by the writer and the reader, so one cannot accept what the other refuses.</summary>
     private static readonly JsonSerializerOptions Strict = new()
     {
@@ -28,6 +31,14 @@ internal static class JobSpecCodec
 
     /// <summary>The canonical UTF-8 bytes of <paramref name="spec"/>; throws when the record cannot be serialised.</summary>
     internal static byte[] Canonicalize(JobSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+
+        return JsonCanonicalizer.CanonicalizeUtf8(JsonSerializer.SerializeToUtf8Bytes(spec, Strict));
+    }
+
+    /// <summary>The canonical UTF-8 bytes of the hosted document, written with the same strict options.</summary>
+    internal static byte[] Canonicalize(HostedJobSpec spec)
     {
         ArgumentNullException.ThrowIfNull(spec);
 

@@ -40,6 +40,7 @@
         "draft:merge_request",
         "draft:write",
         "healing:triage",
+        "hosted_run:create",
         "job:cleanup",
         "manual_run:write",
         "organization:read",
@@ -78,6 +79,7 @@
         "fixture:write",
         "healing:approve",
         "healing:revoke",
+        "hosted_run:create",
         "job:cleanup",
         "manual_run:write",
         "organization:read",
@@ -142,6 +144,7 @@
         "environment:write",
         "fixture:write",
         "healing:configure",
+        "hosted_run:create",
         "ingest_token:read",
         "ingest_token:write",
         "manual_run:write",
@@ -482,6 +485,16 @@
       "reserved": false,
       "tenant_assignable": true,
       "admin": false
+    },
+    {
+      "code": "hosted_run:create",
+      "resource": "hosted_run",
+      "action": "create",
+      "description": "Ask Evidgate to run an approved script against a declared staging origin on the hosted runner.",
+      "sensitive": false,
+      "reserved": false,
+      "tenant_assignable": true,
+      "admin": true
     },
     {
       "code": "ingest_token:read",
@@ -869,6 +882,7 @@
     "healing:approve",
     "healing:revoke",
     "healing:configure",
+    "hosted_run:create",
     "policy:write",
     "artifact:read_sensitive",
     "audit:read",

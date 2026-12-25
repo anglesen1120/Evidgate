@@ -17,12 +17,25 @@ public sealed record ScriptPinFault(int Index, string Reason)
     public const string HashMismatch = "script_revision_hash_mismatch";
 }
 
+/// <summary>One approved script revision, as a create that names it by its own id needs it.</summary>
+/// <param name="ScriptId">The generated script the revision was approved from.</param>
+/// <param name="ContentHash">The <c>sha256:</c> content hash of the revision.</param>
+/// <param name="TestCaseId">The catalogue case the revision was approved for, or null when it has none.</param>
+/// <param name="Retired">The script was retired; its revisions start no new hosted run.</param>
+public sealed record PinnedScriptRevision(Guid ScriptId, string ContentHash, Guid? TestCaseId, bool Retired);
+
 /// <summary>
 /// The script revisions a run executes, owned by the module that owns the scripts. Every call runs inside the caller's
 /// tenant transaction, so a refused or failed run create leaves no pin.
 /// </summary>
 public interface IRunScriptPins
 {
+    /// <summary>
+    /// The approved revision of this project with that id, or null. The script row is share-locked until the
+    /// transaction ends, so a concurrent retirement cannot slip between this read and the run it starts.
+    /// </summary>
+    Task<PinnedScriptRevision?> LockRevisionAsync(Guid projectId, Guid revisionId, CancellationToken cancellationToken);
+
     /// <summary>The first entry that names no approved revision of this project with exactly that hash, or null.</summary>
     Task<ScriptPinFault?> FindFaultAsync(Guid projectId, IReadOnlyList<ScriptRevisionPin> pins, CancellationToken cancellationToken);
 
@@ -45,7 +58,9 @@ public interface IRunScriptPins
 /// <param name="RevisionId">The newest evidence revision, or null while the run is not finished.</param>
 /// <param name="RevisionNo">The number of that revision; 0 without one.</param>
 /// <param name="FinishedAt">When the run got its first evidence revision; null while the run is not finished.</param>
-/// <param name="Origin">The caller-declared origin: <c>ci</c>, <c>local</c> or <c>unknown</c>.</param>
+/// <param name="Origin">
+/// <c>hosted</c> for a run Evidgate executed; otherwise the caller-declared <c>ci</c>, <c>local</c> or <c>unknown</c>.
+/// </param>
 /// <param name="TestCommit">The commit the run declared it tests, or null.</param>
 /// <param name="EnvironmentRevisionId">The environment revision of the run, or null.</param>
 /// <param name="ComponentsJson">The run's component map as stored; <c>{}</c> when the caller sent none.</param>

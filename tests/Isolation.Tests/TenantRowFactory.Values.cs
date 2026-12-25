@@ -393,6 +393,9 @@ internal sealed partial class TenantRowFactory
             ("public.agent_token_issue", "expires_at") => DateTimeOffset.UtcNow.AddDays(30),
             // job (0198) closes the shard grammar and holds one row per (org, run, shard, attempt).
             ("public.job", "shard_id") => "shard-" + Interlocked.Increment(ref _sequence).ToString(CultureInfo.InvariantCulture),
+            // hosted_egress_origin (0204) closes the host to a dotted lower-case name and holds one live site per project.
+            ("public.hosted_egress_origin", "host") =>
+                "site" + Interlocked.Increment(ref _sequence).ToString(CultureInfo.InvariantCulture) + ".example.test",
             _ => (object?)null,
         };
 
