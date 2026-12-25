@@ -120,12 +120,10 @@ describe('parseConfig', () => {
 
   it('refuses userinfo, query and fragment in api_url without quoting them', () => {
     const credentials = 'supersecretvalue';
-    const withUserInfo = errorOf(
-      base.replace(
-        'https://api.evidgate.test/v1',
-        `https://agent:${credentials}@api.evidgate.test/v1`,
-      ),
-    );
+    const userInfoUrl = new URL('https://api.evidgate.test/v1');
+    userInfoUrl.username = 'agent';
+    userInfoUrl.password = credentials;
+    const withUserInfo = errorOf(base.replace('https://api.evidgate.test/v1', userInfoUrl.href));
     const withQuery = errorOf(
       base.replace(
         'https://api.evidgate.test/v1',
