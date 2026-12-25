@@ -34,9 +34,20 @@ internal sealed class SnapshotArtifactReader(ITenantDb db, IObjectStorage storag
             cancellationToken);
 
     /// <inheritdoc />
-    public Task<byte[]?> FetchAsync(SnapshotArtifact artifact, long maxBytes, CancellationToken cancellationToken)
+    public async Task<byte[]?> FetchAsync(SnapshotArtifact artifact, long maxBytes, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(artifact);
-        return BoundedObjectRead.FetchAsync(storage, artifact.ObjectKey, maxBytes, cancellationToken);
+        try
+        {
+            return await BoundedObjectRead.FetchAsync(storage, artifact.ObjectKey, maxBytes, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException
+            || (e is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+        {
+            // The store lets a dropped connection or its own timeout through unwrapped. An outline is optional, so
+            // that is "no bytes" here; other readers of the shared fetch keep failing and retry.
+            return null;
+        }
     }
 }

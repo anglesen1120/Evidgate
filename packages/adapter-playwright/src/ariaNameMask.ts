@@ -45,28 +45,44 @@ function collapse(text: string): string {
     .normalize('NFC');
 }
 
-/** True when any dropped value occurs in the name; indexed so many values stay cheap. */
-function containment(values: Iterable<string>): (name: string) => boolean {
+type Accept = (text: string, start: number, end: number) => boolean;
+
+/** Finds any of the values inside a text; indexed so many values stay cheap. */
+function occurrence(values: string[]): (text: string, accept: Accept) => boolean {
   const known = new Set<string>();
   const lengths = new Map<string, Set<number>>();
-  for (const raw of values) {
-    // Case is ignored: a page may echo a typed value upper-cased or capitalised.
-    const value = collapse(raw).toLowerCase();
+  for (const value of values) {
     if (value.length < MIN_VALUE_LENGTH) continue;
     known.add(value);
     const head = value.slice(0, MIN_VALUE_LENGTH);
     const sizes = lengths.get(head) ?? new Set<number>();
     lengths.set(head, sizes.add(value.length));
   }
-  return (raw) => {
-    const name = raw.toLowerCase();
-    for (let at = 0; at + MIN_VALUE_LENGTH <= name.length; at += 1) {
-      for (const size of lengths.get(name.slice(at, at + MIN_VALUE_LENGTH)) ?? []) {
-        if (known.has(name.slice(at, at + size))) return true;
+  return (text, accept) => {
+    for (let at = 0; at + MIN_VALUE_LENGTH <= text.length; at += 1) {
+      for (const size of lengths.get(text.slice(at, at + MIN_VALUE_LENGTH)) ?? []) {
+        if (known.has(text.slice(at, at + size)) && accept(text, at, at + size)) return true;
       }
     }
     return false;
   };
+}
+
+const WORD_CHARACTER = /[\p{L}\p{M}\p{N}]/u;
+
+const anywhere: Accept = () => true;
+const wholeWords: Accept = (text, start, end) =>
+  !WORD_CHARACTER.test(text.charAt(start - 1)) && !WORD_CHARACTER.test(text.charAt(end));
+
+/**
+ * True when the name repeats a dropped value: anywhere as typed, or in another case as whole
+ * words, so that a chosen `All` does not also remove `Install`.
+ */
+function containment(values: Iterable<string>): (name: string) => boolean {
+  const dropped = Array.from(values, collapse);
+  const exact = occurrence(dropped);
+  const folded = occurrence(dropped.map((value) => value.toLowerCase()));
+  return (name) => exact(name, anywhere) || folded(name.toLowerCase(), wholeWords);
 }
 
 function withoutEdges(word: string): string {

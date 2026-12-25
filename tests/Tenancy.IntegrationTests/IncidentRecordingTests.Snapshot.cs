@@ -136,6 +136,23 @@ public sealed partial class IncidentRecordingTests
             .ShouldBe(new IncidentRedactionReport().Hash());
     }
 
+    [Fact]
+    public async Task Capture_AnUnreachableStore_DoesNotBlockTheContext()
+    {
+        await using var world = await StartAsync(1);
+        var incidentId = await SeedCapturableIncidentAsync(world);
+        var storage = new RecordingObjectStorage { GetFailure = new HttpRequestException("store unreachable") };
+        await SeedOutlineAsync(
+            world, await AttemptIdOfAsync(world, incidentId), storage, Outline("Save"), "ready", "clean");
+
+        await HandleCreatedAsync(world, incidentId, storage);
+        var read = await ReadSnapshotAsync(world, incidentId, storage);
+
+        using var row = JsonDocument.Parse(await IncidentJsonAsync(world, incidentId));
+        row.RootElement.GetProperty("content_hash").ValueKind.ShouldBe(JsonValueKind.String);
+        read.Reason.ShouldBe(IncidentSnapshotReason.FileUnavailable);
+    }
+
     private static byte[] Outline(params string[] names) =>
         JsonSerializer.SerializeToUtf8Bytes(new
         {

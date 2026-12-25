@@ -304,10 +304,6 @@ internal sealed partial class S3ObjectStorage : IObjectStorage, IDisposable
         {
             throw StorageFailure("read", exception);
         }
-        catch (Exception exception) when (IsTransportFailure(exception, cancellationToken))
-        {
-            throw StorageFailure("read", exception);
-        }
     }
 
     /// <inheritdoc />
