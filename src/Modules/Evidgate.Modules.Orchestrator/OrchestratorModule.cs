@@ -105,6 +105,7 @@ internal static class OrchestratorModule
         // ITenantDb/ITenantScopeAccessor, never a connection of their own.
         services.TryAddScoped<IJobSpecWriter, JobSpecWriter>();
         services.TryAddScoped<IJobSpecReader, JobSpecReader>();
+        services.TryAddScoped<AgentRunJobs>();
 
         // 05.3.1-T1.1: the guarded run state transition (00 §8.1) that 04's event handler (queued -> running),
         // 05.3.2's reconciler (running -> collecting, collecting -> complete|incomplete) and 05.4.1's cancel

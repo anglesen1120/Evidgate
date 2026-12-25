@@ -13,6 +13,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Ingestion.Contracts;
+using Evidgate.Modules.Orchestrator.Application.Jobs;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
@@ -40,7 +41,8 @@ internal sealed class RerunRunCommandHandler(
     ICaptureOptionsReader captureOptionsReader,
     Lazy<ContractSchemaSet> schemas,
     IOptions<IngestionLimits> ingestionLimits,
-    IRunScriptPins runPins)
+    IRunScriptPins runPins,
+    AgentRunJobs agentJobs)
     : ICommandHandler<RerunRunCommand, Result<RunRerunOutcome>>
 {
     private const string ScopeMember = "rerun_scope";
@@ -69,6 +71,12 @@ internal sealed class RerunRunCommandHandler(
         }
 
         var rerunScope = parsedScope.Value;
+        var isAgentRun = parent.AgentPoolId is not null;
+        if (isAgentRun && rerunScope == "failed_subset")
+        {
+            return Result.Failure<RunRerunOutcome>(AgentRunErrors.RerunScope);
+        }
+
         if (rerunScope == "failed_subset" && parent.CurrentEvidenceRevisionId is null)
         {
             return Result.Failure<RunRerunOutcome>(OrchestratorErrors.NoSourceRevision);
@@ -86,6 +94,30 @@ internal sealed class RerunRunCommandHandler(
             planned = derived.Value;
         }
 
+        AgentRunPlan? agentPlan = null;
+        if (isAgentRun)
+        {
+            var resolved = await agentJobs
+                .ResolveByPoolIdAsync(
+                    parent.OrgId,
+                    parent.ProjectId,
+                    parent.AgentPoolId!.Value,
+                    new AgentRunRunFacts(
+                        parent.IsFork,
+                        parent.HeadSha,
+                        parent.Components,
+                        TimeSpan.FromTicks(parent.CollectionTimeoutMicroseconds * 10),
+                        planned!.ShardCount),
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (!resolved.IsSuccess)
+            {
+                return Result.Failure<RunRerunOutcome>(resolved.Error!);
+            }
+
+            agentPlan = resolved.Value;
+        }
+
         var runId = Guid.CreateVersion7();
         var captureOptions = await captureOptionsReader.GetAsync(parent.OrgId, parent.ProjectId, cancellationToken)
             .ConfigureAwait(false);
@@ -95,13 +127,33 @@ internal sealed class RerunRunCommandHandler(
             return Result.Failure<RunRerunOutcome>(captureConfig.Error!);
         }
 
+        var newRun = BuildRun(parent, runId, rerunScope, captureConfig.Value);
+        if (agentPlan is not null)
+        {
+            newRun = newRun with { Origin = "ci" };
+        }
+
         var written = await writer
             .WriteAsync(
-                BuildRun(parent, runId, rerunScope, captureConfig.Value),
+                newRun,
                 token => planned is null
                     ? InsertFailedSubsetAsync(parent, runId, token)
                     : InsertPlannedAsync(parent.OrgId, runId, planned, token),
-                afterSlots: async token => await runPins.CopyAsync(parent.ProjectId, parent.Id, runId, token).ConfigureAwait(false),
+                afterSlots: async token =>
+                {
+                    await runPins.CopyAsync(parent.ProjectId, parent.Id, runId, token).ConfigureAwait(false);
+                    return agentPlan is null
+                        ? Result.Success()
+                        : await agentJobs
+                            .EnqueueAsync(
+                                parent.OrgId,
+                                runId,
+                                parent.SuiteRevisionId,
+                                parent.EnvironmentRevisionId,
+                                agentPlan,
+                                token)
+                            .ConfigureAwait(false);
+                },
                 cancellationToken)
             .ConfigureAwait(false);
         if (!written.IsSuccess)
