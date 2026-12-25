@@ -31369,6 +31369,7 @@
 <trans-unit id="onboarding.sample.no-decision" datatype="html"><source>There is no decision yet and this page no longer checks by itself.</source><target>Chưa có quyết định và trang này không còn tự kiểm tra.</target></trans-unit>
 <trans-unit id="onboarding.sample.check-now" datatype="html"><source>Check now</source><target>Kiểm tra ngay</target></trans-unit>
 <trans-unit id="onboarding.sample.poll-failed" datatype="html"><source>The run could not be checked. The last answer is still shown.</source><target>Không kiểm tra được lượt chạy. Câu trả lời gần nhất vẫn đang hiển thị.</target></trans-unit>
+<trans-unit id="onboarding.sample.retry-wait" datatype="html"><source>The server asked you to wait before checking again: <x id="seconds" equiv-text="seconds"/> s.</source><target>Máy chủ yêu cầu chờ trước khi kiểm tra lại: <x id="seconds" equiv-text="seconds"/> giây.</target></trans-unit>
 <trans-unit id="onboarding.sample.request-id" datatype="html"><source>Request ID</source><target>Mã yêu cầu</target></trans-unit>
 <trans-unit id="onboarding.sample.more-attempts" datatype="html"><source>Only the first attempts are shown here. Open the run to see all of them.</source><target>Ở đây chỉ hiển thị những lần thử đầu tiên. Mở lượt chạy để xem tất cả.</target></trans-unit>
 <trans-unit id="onboarding.sample.more-attempts-only" datatype="html"><source>Only the first attempts are shown here.</source><target>Ở đây chỉ hiển thị những lần thử đầu tiên.</target></trans-unit>

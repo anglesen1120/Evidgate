@@ -223,6 +223,46 @@ describe('OnboardingSampleRunComponent', () => {
   });
 
   it.each([
+    [30, 'wait before checking again: 30 s.'],
+    [null, 'The server did not say how long to wait'],
+  ])('says a check was rate limited and names the served wait (%s)', async (seconds, wait) => {
+    const harness = await render();
+    get.mockRejectedValue(failure('rate_limited', 429, seconds));
+    await tick(POLL_FAST_MS);
+    const alert = await (await harness.pollError())?.text();
+    expect(alert).toContain('429 · Rate limited');
+    expect(alert).toContain(wait);
+    expect(await (await harness.announcement()).text()).toContain(wait);
+  });
+
+  it('does not call another refused check rate limited', async () => {
+    const harness = await render();
+    get.mockRejectedValue(failure('unavailable', 503, 30));
+    await tick(POLL_FAST_MS);
+    const alert = await (await harness.pollError())?.text();
+    expect(alert).toContain('could not be checked');
+    expect(alert).not.toContain('429');
+    expect(alert).not.toContain('wait');
+  });
+
+  it('ties Check now to the rate-limit reason only while the wait is open', async () => {
+    list.mockResolvedValue({ items: [runSummary('r-1', 'complete')], next_cursor: null });
+    get.mockResolvedValue(runIn('complete'));
+    const harness = await render();
+    get.mockRejectedValue(failure('rate_limited', 429, 30));
+    await (await harness.check())?.click();
+    await tick(0);
+    const button = await harness.check();
+    expect(await button?.getAttribute('aria-disabled')).toBe('true');
+    expect(await button?.getAttribute('aria-describedby')).toBe('onboarding-sample-rate-limit');
+    // The store reads again once the served wait is over; that read succeeds.
+    get.mockResolvedValue(runIn('complete'));
+    await tick(30_000);
+    expect(await harness.pollError()).toBeNull();
+    expect(await (await harness.check())?.getAttribute('aria-describedby')).toBeNull();
+  });
+
+  it.each([
     ['forbidden', 403, 'forbidden'],
     ['not_found', 404, 'notFound'],
     ['unavailable', 503, 'loadError'],

@@ -45,6 +45,7 @@ import { buildSampleRunCommands } from './sample-run-commands';
 import {
   checkedLabel,
   frozenRevisionLabel,
+  retryWaitLabel,
   SAMPLE_COPY,
   SAMPLE_PENDING_MESSAGES,
   SAMPLE_STAGE_MESSAGES,
@@ -122,11 +123,23 @@ export class OnboardingSampleRunComponent {
     const frozenAt = formatDate(revision.created_at, this.dateTimeFormat, this.locale, 'UTC');
     return frozenRevisionLabel(revision, frozenAt);
   });
+  /** The served wait of a check refused as rate limited; `null` for every other failure. */
+  protected readonly rateLimitWait = computed(() => {
+    const error = this.store.pollError();
+    if (error?.kind !== 'rate_limited') return null;
+    const seconds = error.retryAfterSeconds;
+    return seconds === null ? this.copy.retryWaitUnknown : retryWaitLabel(seconds);
+  });
   /** Changes on a state change, a failed or requested check or the end of checking only. */
   protected readonly announcement = computed(() => {
     if (this.store.phase() !== 'ready') return '';
     if (this.checking()) return this.copy.checkingNow;
-    if (this.store.pollError()) return this.copy.pollFailed;
+    if (this.store.pollError()) {
+      const wait = this.rateLimitWait();
+      return wait === null
+        ? this.copy.pollFailed
+        : `${this.copy.pollFailed} ${this.copy.rateLimited}. ${wait}`;
+    }
     const title = this.store.canceled()
       ? `${this.copy.canceledTitle}. ${this.title()}`
       : this.title();
