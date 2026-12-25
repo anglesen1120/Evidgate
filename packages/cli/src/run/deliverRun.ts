@@ -1,10 +1,11 @@
 // Sends what the reporter spooled, finalizes the slot and prints the result. A fresh run and
 // a resumed one take the same path, so neither can report what the other would not.
 import { createEnvelopeValidator } from '../batchEnvelope.js';
-import { drainProducers } from '../commands/eventsSendDrain.js';
-import { finalizeProducer } from '../commands/runsFinalize.js';
+import { ciBearer } from '../bearer.js';
 import { CliError } from '../errors.js';
+import { finalizeProducer } from '../slotFinalize.js';
 import { ProducerSpool } from '../spool.js';
+import { drainProducers } from '../spoolDrain.js';
 
 import { localProducerId, resumeHint } from './executeRun.js';
 import { deletePointer } from './runPointer.js';
@@ -45,18 +46,17 @@ async function send(
   });
   // Counted before the finalize removes the spool.
   const counts = await countRun(spool.readAll());
+  const delivery = { server: config, bearer: ciBearer(config, deps) };
   const reports = await drainProducers({
     ...producer,
-    config,
+    ...delivery,
     onlyProducer: localProducerId,
     sendDeadlineMs,
     validate: createEnvelopeValidator(),
-    io,
     seams: deps,
-    deps,
   });
   await finalizeProducer({
-    config,
+    ...delivery,
     deps,
     io,
     spool,

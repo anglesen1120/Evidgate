@@ -7,6 +7,7 @@ import { checkJobSpec, type JobPlan } from './jobspec.js';
 import {
   holdLease,
   reportFinished,
+  type JobReason,
   type Lease,
   type LeaseContext,
   type LeaseLoss,
@@ -16,6 +17,8 @@ import { resolveSecrets, type SecretHost, type SecretValue } from './secrets.js'
 export interface JobContext {
   readonly jobId: string;
   readonly epoch: number;
+  /** The claim's own facts: the slot, the manifest and where attempt numbers start. */
+  readonly claim: ClaimedJob;
   readonly plan: JobPlan;
   /** By reference, exactly the ones the plan names. */
   readonly secrets: ReadonlyMap<string, SecretValue>;
@@ -23,12 +26,25 @@ export interface JobContext {
   readonly signal: AbortSignal;
 }
 
+/**
+ * How a job ended. `silent`: nothing more is sent for this epoch, not even `finished`.
+ */
+export type JobEnd = { readonly reason: JobReason } | { readonly silent: true };
+
 /** Runs one job. It resolves when the job's work has ended, whatever the outcome. */
-export type JobRunner = (job: JobContext) => Promise<void>;
+export type JobRunner = (job: JobContext) => Promise<JobEnd | void>;
+
+/** A job that may not run, held under its lease while its shard is closed. */
+export interface RefusedJob {
+  readonly claim: ClaimedJob;
+  readonly reason: 'jobspec_invalid' | 'secret_unavailable';
+  readonly signal: AbortSignal;
+}
 
 export interface JobHost extends LeaseContext {
   readonly secrets: SecretHost;
   readonly runner: JobRunner;
+  readonly refused?: (job: RefusedJob) => Promise<JobEnd | void>;
   /** How long an aborted runner may take to end. */
   readonly stopGraceMs: number;
 }
@@ -50,29 +66,61 @@ export async function runJob(
       pointer: first?.path ?? '',
       keyword: first?.reason ?? '',
     });
-    return finish(host, lease, stop);
+    return refuse(host, lease, stop, 'jobspec_invalid');
   }
   const secrets = await resolveSecrets(checked.plan.secretRefs, host.secrets);
   if (!secrets.ok) {
     host.log('secret_unavailable', { ...id, code: secrets.problem, secret_ref: secrets.ref });
-    return finish(host, lease, stop);
+    return refuse(host, lease, stop, 'secret_unavailable');
   }
   if (stop.aborted) {
     return;
   }
+  host.log('job_started', id);
+  await underLease(host, lease, stop, (signal) =>
+    host.runner({
+      jobId: job.jobId,
+      epoch: job.epoch,
+      claim: job,
+      plan: checked.plan,
+      secrets: secrets.values,
+      signal,
+    }),
+  );
+}
 
+/** A refused job has nothing to run; its shard is still closed before the agent says it stopped. */
+async function refuse(
+  host: JobHost,
+  lease: Lease,
+  stop: AbortSignal,
+  reason: RefusedJob['reason'],
+): Promise<void> {
+  const { refused } = host;
+  if (refused === undefined) {
+    return finish(host, lease, stop, reason);
+  }
+  await underLease(
+    host,
+    lease,
+    stop,
+    async (signal) => (await refused({ claim: lease.job, reason, signal })) ?? { reason },
+  );
+}
+
+/** Keeps the lease while `work` runs, then reports how the job ended. */
+async function underLease(
+  host: JobHost,
+  lease: Lease,
+  stop: AbortSignal,
+  work: (signal: AbortSignal) => Promise<JobEnd | void>,
+): Promise<void> {
+  const id = { job_id: lease.job.jobId, epoch: lease.job.epoch };
   const abort = new AbortController();
   const done = new AbortController();
   const stopRunner = (): void => abort.abort();
   stop.addEventListener('abort', stopRunner, { once: true });
-  host.log('job_started', id);
-  const running = start(host, {
-    jobId: job.jobId,
-    epoch: job.epoch,
-    plan: checked.plan,
-    secrets: secrets.values,
-    signal: abort.signal,
-  }).finally(() => done.abort());
+  const running = settle(host, id, work(abort.signal)).finally(() => done.abort());
 
   let lost: LeaseLoss | undefined;
   try {
@@ -86,22 +134,32 @@ export async function runJob(
   }
   if (lost !== undefined) {
     host.log('lease_lost', { ...id, code: lost });
+    return;
+  }
+  const end = await running;
+  if (end !== undefined && 'silent' in end) {
+    host.log('job_abandoned', id);
   } else if (!stop.aborted) {
-    await finish(host, lease, stop);
+    await finish(host, lease, stop, end?.reason);
   }
 }
 
-async function start(host: JobHost, context: JobContext): Promise<void> {
+async function settle(
+  host: JobHost,
+  id: { readonly job_id: string; readonly epoch: number },
+  running: Promise<JobEnd | void>,
+): Promise<JobEnd | void> {
   try {
-    await host.runner(context);
+    return await running;
   } catch {
     // The error's text is the runner's own and may hold a test name or a value; only the fact is logged.
-    host.log('job_failed', { job_id: context.jobId, epoch: context.epoch, code: 'runner_error' });
+    host.log('job_failed', { ...id, code: 'runner_error' });
+    return { reason: 'runner_error' };
   }
 }
 
 /** Waits for an aborted runner. A second job never starts beside one that does not end. */
-async function ended(host: JobHost, running: Promise<void>): Promise<void> {
+async function ended(host: JobHost, running: Promise<unknown>): Promise<void> {
   const timer = new AbortController();
   const late = host.clock.sleep(host.stopGraceMs, timer.signal).then(
     () => true,
@@ -114,8 +172,13 @@ async function ended(host: JobHost, running: Promise<void>): Promise<void> {
   }
 }
 
-async function finish(host: JobHost, lease: Lease, stop: AbortSignal): Promise<void> {
-  const lost = await reportFinished(lease, host, stop);
+async function finish(
+  host: JobHost,
+  lease: Lease,
+  stop: AbortSignal,
+  reason?: JobReason,
+): Promise<void> {
+  const lost = await reportFinished(lease, host, stop, reason);
   const id = { job_id: lease.job.jobId, epoch: lease.job.epoch };
   if (lost !== undefined) {
     host.log('lease_lost', { ...id, code: lost });

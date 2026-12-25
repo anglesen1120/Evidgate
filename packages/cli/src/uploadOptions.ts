@@ -59,7 +59,7 @@ export interface UploadDeps extends UploadRetryDeps {
 }
 
 export interface UploadRequest {
-  readonly config: ResolvedConfig;
+  readonly config: Pick<ResolvedConfig, 'apiUrl'>;
   /** The `ci_producer` bearer; only the SDK calls see it, never the object store. */
   readonly token: string;
   readonly runId: string;
@@ -71,6 +71,8 @@ export interface UploadRequest {
   /** The media type the kind policy accepts (derived from the kind or `--media-type`). */
   readonly mediaType: string;
   readonly file: UploadFile;
+  /** Raises the stored sensitivity; no byte is sent unless the server confirms it. */
+  readonly sensitivity?: 'sensitive';
   /** The digest of pass 1, in `sha256:<hex>` form. */
   readonly sha256: string;
   /** The resume store, or `undefined` when `EVIDGATE_SPOOL_DIR` is unset. */

@@ -10,7 +10,6 @@ import {
   createArtifactUploadUrl,
   type Client,
   type CompleteResponse,
-  type UploadUrlResponse,
 } from '@evidgate/sdk';
 
 import { createApiClient } from './client.js';
@@ -31,7 +30,12 @@ import {
 import { journalBestEffortWaitMs, maxMintAttempts } from './uploadOptions.js';
 import type { UploadOutcome, UploadRequest } from './uploadOptions.js';
 import { PresignExpiredError, putWithRetry } from './uploadPut.js';
-import { failureCodeLabel, readComplete, readUploadUrl } from './uploadResponse.js';
+import {
+  failureCodeLabel,
+  readComplete,
+  readUploadUrl,
+  type MintedUpload,
+} from './uploadResponse.js';
 import { retryAttempts, type Attempt } from './uploadRetry.js';
 import {
   isSpoolLocked,
@@ -233,6 +237,14 @@ async function mintAndPut(
   let lastExpiry: CliError | undefined;
   for (let mint = 0; mint < maxMintAttempts; mint += 1) {
     const presigned = await requestUploadUrl({ ...o, mintNo });
+    // A server that does not know the member stores the kind's default, so only its own answer
+    // shows that these bytes will be kept as sensitive.
+    if (o.sensitivity !== undefined && presigned.sensitivity !== o.sensitivity) {
+      throw new UploadFailedError('the server did not confirm the sensitivity of the artifact', {
+        code: 'sensitivity_unconfirmed',
+        hint: 'nothing was sent; the server has to be upgraded before this file can be uploaded',
+      });
+    }
     const artifactId = presigned.artifact_id;
     if (o.journal !== undefined) {
       await o.journal.write({
@@ -282,7 +294,7 @@ async function requestUploadUrl(
   o: UploadRun & {
     readonly mintNo: number;
   },
-): Promise<UploadUrlResponse> {
+): Promise<MintedUpload> {
   const key = deriveUploadUrlIdempotencyKey({
     runId: o.runId,
     producerId: o.producerId,
@@ -291,9 +303,10 @@ async function requestUploadUrl(
     kind: o.kind,
     fileSha256: o.sha256,
     mintNo: o.mintNo,
+    ...(o.sensitivity === undefined ? {} : { sensitivity: o.sensitivity }),
   });
   return retryAttempts(
-    async (_attemptNo, signal): Promise<Attempt<UploadUrlResponse>> => {
+    async (_attemptNo, signal): Promise<Attempt<MintedUpload>> => {
       const result = await createArtifactUploadUrl({
         client: o.client,
         headers: { 'Idempotency-Key': key },
@@ -306,6 +319,7 @@ async function requestUploadUrl(
           media_type: o.mediaType,
           bytes: o.file.size,
           sha256: o.sha256,
+          ...(o.sensitivity === undefined ? {} : { sensitivity: o.sensitivity }),
         },
         signal,
       });

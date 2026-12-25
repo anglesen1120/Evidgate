@@ -35,6 +35,7 @@ export const UPLOAD_URL: UploadUrlResponse = {
   upload_url: 'https://storage.invalid/put?signature=synthetic',
   required_headers: { 'Content-Type': 'application/pdf' },
   expires_at: '2030-01-01T00:00:00Z',
+  sensitivity: 'sensitive',
 };
 
 export const COMPLETED: CompleteResponse = {

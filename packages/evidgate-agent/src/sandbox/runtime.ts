@@ -60,6 +60,9 @@ function runCommand(
   const child = spawn(binary, args, {
     env,
     shell: false,
+    // A process group of its own: a terminal's Ctrl-C then reaches the agent only, not a
+    // `docker start --attach`, which would forward it into the job's containers.
+    detached: true,
     stdio: [
       options.input === undefined ? 'ignore' : 'pipe',
       options.discardOutput === true ? 'ignore' : 'pipe',

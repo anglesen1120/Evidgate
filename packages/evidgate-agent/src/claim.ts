@@ -7,9 +7,20 @@ export interface ClaimedJob {
   readonly heartbeatMs: number;
   /** Unchecked: `checkJobSpec` decides whether it may run. */
   readonly spec: unknown;
+  /** The producer slot this job delivers to, and its place in the run's manifest. */
+  readonly producerId: string;
+  readonly shard: number;
+  readonly manifestHash: string;
+  /** Artifact kinds the organisation has switched off. */
+  readonly disabledKinds: readonly string[];
+  /** Attempt numbers of this lease start after this one. */
+  readonly attemptOffset: number;
 }
 
 export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const producerPattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
+const manifestHashPattern = /^sha256:[0-9a-f]{64}$/;
+const maxShard = 256;
 // The server's largest configured interval is 600 s.
 const maxHeartbeatSeconds = 3600;
 
@@ -37,13 +48,49 @@ export function readClaim(data: unknown): ClaimedJob | null | undefined {
   ) {
     return undefined;
   }
+  const slot = readSlot(job);
+  if (slot === undefined) {
+    return undefined;
+  }
   return {
+    ...slot,
     jobId: job_id,
     leaseId: lease_id,
     epoch,
     expiresAt: expires_at,
     heartbeatMs: heartbeat_interval_seconds * 1000,
     spec: job_spec,
+  };
+}
+
+type Slot = Pick<
+  ClaimedJob,
+  'producerId' | 'shard' | 'manifestHash' | 'disabledKinds' | 'attemptOffset'
+>;
+
+function readSlot(job: Readonly<Record<string, unknown>>): Slot | undefined {
+  const { producer_id, shard, manifest_hash, disabled_kinds, attempt_offset } = job;
+  if (
+    typeof producer_id !== 'string' ||
+    !producerPattern.test(producer_id) ||
+    !isCount(shard) ||
+    shard > maxShard ||
+    typeof manifest_hash !== 'string' ||
+    !manifestHashPattern.test(manifest_hash) ||
+    !Array.isArray(disabled_kinds) ||
+    !disabled_kinds.every((kind): kind is string => typeof kind === 'string') ||
+    typeof attempt_offset !== 'number' ||
+    !Number.isSafeInteger(attempt_offset) ||
+    attempt_offset < 0
+  ) {
+    return undefined;
+  }
+  return {
+    producerId: producer_id,
+    shard,
+    manifestHash: manifest_hash,
+    disabledKinds: disabled_kinds,
+    attemptOffset: attempt_offset,
   };
 }
 

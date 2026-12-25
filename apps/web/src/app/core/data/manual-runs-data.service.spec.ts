@@ -104,6 +104,7 @@ const UPLOAD: UploadUrlResponse = {
   upload_url: 'https://storage.example/put',
   required_headers: { 'x-signature': 'signed' },
   expires_at: '2026-12-20T10:05:00Z',
+  sensitivity: 'normal',
 };
 
 const COMPLETE: CompleteResponse = {

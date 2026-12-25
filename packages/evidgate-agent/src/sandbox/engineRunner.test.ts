@@ -344,8 +344,18 @@ describe('createEngineRunner', () => {
         sorted([...baseNames, 'npm_config_cache', 'npm_config_update_notifier', 'REGISTRY_URL']),
       );
       expect(sorted(test?.keys() ?? [])).toEqual(
-        sorted([...baseNames, 'CI', 'NODE_PATH', 'EVIDGATE_SPOOL_DIR', 'EVIDGATE_RUN_ID']),
+        sorted([
+          ...baseNames,
+          'CI',
+          'NODE_PATH',
+          'EVIDGATE_SPOOL_DIR',
+          'EVIDGATE_RUN_ID',
+          'EVIDGATE_PRODUCER_ID',
+          'EVIDGATE_ATTACHMENT_DELEGATE',
+        ]),
       );
+      expect(test?.get('EVIDGATE_PRODUCER_ID')).toBe('shard-1');
+      expect(test?.get('EVIDGATE_ATTACHMENT_DELEGATE')).toBe('spool');
       for (const created of fixture.fake.calls.filter((args) => args[0] === 'create')) {
         const text = created.join('\n');
         expect(text).not.toContain(canary);
@@ -386,7 +396,15 @@ describe('createEngineRunner', () => {
         ]),
       );
       expect(sorted(test?.keys() ?? [])).toEqual(
-        sorted([...baseNames, 'CI', 'NODE_PATH', 'EVIDGATE_SPOOL_DIR', 'EVIDGATE_RUN_ID']),
+        sorted([
+          ...baseNames,
+          'CI',
+          'NODE_PATH',
+          'EVIDGATE_SPOOL_DIR',
+          'EVIDGATE_RUN_ID',
+          'EVIDGATE_PRODUCER_ID',
+          'EVIDGATE_ATTACHMENT_DELEGATE',
+        ]),
       );
       expect(checkout?.get('GIT_CA_PEM')).toContain('BEGIN CERTIFICATE');
       expect(install?.get('REGISTRY_CA_PEM')).toContain('BEGIN CERTIFICATE');

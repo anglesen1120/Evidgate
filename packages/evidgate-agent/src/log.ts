@@ -10,6 +10,9 @@ export interface LogFields {
   readonly pointer?: string;
   readonly keyword?: string;
   readonly secret_ref?: string;
+  /** A file's base name, never a path. */
+  readonly name?: string;
+  readonly count?: number;
 }
 
 export type Log = (event: string, fields?: LogFields) => void;
@@ -25,6 +28,8 @@ const fieldNames = [
   'pointer',
   'keyword',
   'secret_ref',
+  'name',
+  'count',
 ] as const satisfies readonly (keyof LogFields)[];
 
 export function createLog(write: (line: string) => void, wall: () => number = Date.now): Log {

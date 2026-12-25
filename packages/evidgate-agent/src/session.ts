@@ -17,6 +17,13 @@ export interface Reply {
 }
 
 export interface Session {
+  /**
+   * The token for a caller that sends its own requests.
+   * @throws {CliError} when no token can be had now or the identity is refused.
+   */
+  token(signal: AbortSignal): Promise<string>;
+  /** The server refused the token; the next call signs in again. */
+  forget(): void;
   /** Exchanges now. Answers the route's reply, so a caller can tell an outage from a success. */
   signIn(signal: AbortSignal): Promise<Reply>;
   /**
@@ -116,6 +123,16 @@ export function createSession(options: SessionOptions): Session {
 
   return {
     signIn,
+    async token(signal) {
+      const failed = await ensureToken(signal, undefined);
+      if (failed !== undefined || token === undefined) {
+        throw new CliError('the agent could not sign in', { code: 'sign_in_unavailable' });
+      }
+      return token.value;
+    },
+    forget() {
+      token = undefined;
+    },
     async call(operation, signal, renewWithinMs) {
       const first = await attempt(operation, signal, renewWithinMs);
       if (first.response?.status !== 401) {

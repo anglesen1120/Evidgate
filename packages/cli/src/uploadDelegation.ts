@@ -15,6 +15,8 @@ import type {
 /** Set to `ipc` only by `evidgate run`; a CI job never delegates, IPC channel or not. */
 export const delegationEnvName = 'EVIDGATE_ATTACHMENT_DELEGATE';
 export const delegationEnvValue = 'ipc';
+/** A runner that reads attachment requests from the spool after the tests sets this value. */
+export const spoolDelegationValue = 'spool';
 
 const protocol = 'evidgate.upload.v1';
 const maxFileChars = 4096;
@@ -25,15 +27,19 @@ const mediaTypePattern = /^[\x20-\x7e]{1,127}$/;
 const artifactIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const codePattern = /^[a-z0-9_.-]{1,64}$/;
 
-/** What the child may ask for. The run is the parent's own and is never taken from here. */
-export interface DelegatedRequest {
-  readonly id: number;
+/** The members of a request that name one attachment. */
+export interface AttachmentFields {
   readonly producerId: string;
   readonly executionKey: string;
   readonly attemptNo: number;
   readonly kind: ArtifactKind;
   readonly mediaType: string;
   readonly file: string;
+}
+
+/** What the child may ask for. The run is the parent's own and is never taken from here. */
+export interface DelegatedRequest extends AttachmentFields {
+  readonly id: number;
   readonly deadlineMs: number;
 }
 
@@ -71,20 +77,29 @@ function isKind(value: unknown): value is ArtifactKind {
   return typeof value === 'string' && artifactKinds.some((kind) => kind === value);
 }
 
-/** `undefined` for anything that is not exactly one well-formed request. */
-export function readDelegatedRequest(message: unknown): DelegatedRequest | undefined {
-  const record = fields(message);
-  if (record === undefined) return undefined;
-  if (Object.keys(record).some((key) => !requestKeys.includes(key))) return undefined;
-  const { id, producerId, executionKey, attemptNo, kind, mediaType, file, deadlineMs } = record;
-  if (!isCount(id, Number.MAX_SAFE_INTEGER) || !isCount(attemptNo, maxAttemptNo)) return undefined;
-  if (!isCount(deadlineMs, maxDeadlineMs) || !isKind(kind)) return undefined;
+/** The attachment a request names, or `undefined` when any member is not well formed. */
+export function attachmentFields(record: Record<string, unknown>): AttachmentFields | undefined {
+  const { producerId, executionKey, attemptNo, kind, mediaType, file } = record;
+  if (!isCount(attemptNo, maxAttemptNo) || !isKind(kind)) return undefined;
   if (!isText(executionKey, executionKeyPattern) || !isText(mediaType, mediaTypePattern)) {
     return undefined;
   }
   if (typeof producerId !== 'string' || typeof file !== 'string') return undefined;
   if (file.length === 0 || file.length > maxFileChars || file.includes('\0')) return undefined;
-  return { id, producerId, executionKey, attemptNo, kind, mediaType, file, deadlineMs };
+  return { producerId, executionKey, attemptNo, kind, mediaType, file };
+}
+
+/** `undefined` for anything that is not exactly one well-formed request. */
+export function readDelegatedRequest(message: unknown): DelegatedRequest | undefined {
+  const record = fields(message);
+  if (record === undefined) return undefined;
+  if (Object.keys(record).some((key) => !requestKeys.includes(key))) return undefined;
+  const { id, deadlineMs } = record;
+  if (!isCount(id, Number.MAX_SAFE_INTEGER) || !isCount(deadlineMs, maxDeadlineMs)) {
+    return undefined;
+  }
+  const attachment = attachmentFields(record);
+  return attachment === undefined ? undefined : { id, ...attachment, deadlineMs };
 }
 
 /** The reply as it goes on the wire. */
