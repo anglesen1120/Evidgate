@@ -26,7 +26,7 @@ public class UsageMeteringBoundaryTests
             .ShouldBeEmpty(string.Join(Environment.NewLine, UsageMeteringRules.FindLedgerReferenceViolations(files)));
 
         // Non-vacuity: the rule sees both the owner's call and the ingest caller it was written for.
-        files.ShouldContain(file => file.Path == UsageMeteringRules.MeteringHandlerPath && file.Text.Contains("IUsageLedger", StringComparison.Ordinal));
+        files.ShouldContain(file => file.Path == UsageMeteringRules.MeteringPath && file.Text.Contains("IUsageLedger", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -78,9 +78,15 @@ public class UsageMeteringBoundaryTests
     [Fact]
     public void Metering_Handler_Reaches_No_Http_Client()
     {
-        var handler = SourceFiles().Where(file => file.Path == UsageMeteringRules.MeteringHandlerPath).ShouldHaveSingleItem();
+        var metering = SourceFiles()
+            .Where(file => file.Path is UsageMeteringRules.MeteringHandlerPath or UsageMeteringRules.MeteringPath)
+            .ToList();
 
-        UsageMeteringRules.FindNetworkViolations(handler.Path, handler.Text).ShouldBeEmpty();
+        metering.Count.ShouldBe(2);
+        foreach (var (path, text) in metering)
+        {
+            UsageMeteringRules.FindNetworkViolations(path, text).ShouldBeEmpty();
+        }
 
         // The negative control: the same rule fires on the reference it exists to ban.
         var violations = UsageMeteringRules.FindNetworkViolations(

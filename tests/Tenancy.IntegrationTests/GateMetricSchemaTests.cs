@@ -183,6 +183,7 @@ public sealed class GateMetricSchemaTests
         var functions = new[]
         {
             ("evidgate.gate_metric_org_ids(date, date, uuid, integer)", "evidgate_worker_sched"),
+            ("evidgate.gate_metric_script_org_ids(date, date, uuid, integer)", "evidgate_worker_sched"),
             ("evidgate.record_gate_metric_snapshot(jsonb)", "evidgate_worker_sched"),
             ("evidgate.read_gate_metric_snapshots(text, text, date, date, boolean, timestamptz, uuid, integer)", "evidgate_app"),
         };

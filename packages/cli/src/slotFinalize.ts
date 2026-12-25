@@ -2,7 +2,7 @@
 // delivers a spool reach the same request, the same derived key and the same purge.
 import { createHash } from 'node:crypto';
 
-import { finalizeRun, type FinalizeRunData } from '@evidgate/sdk';
+import { finalizeRun } from '@evidgate/sdk';
 
 import { errnoName } from './boundedFile.js';
 import { callApi } from './callApi.js';
@@ -176,8 +176,7 @@ async function requestFinalize(
         client,
         path: { r: runId },
         headers: { 'Idempotency-Key': idempotencyKey },
-        // The server also reads `setup_error`, which the generated type does not list yet.
-        body: body as FinalizeRunData['body'],
+        body,
         signal,
       }),
     // The derived key makes a replay a no-op the server recognises, so a transport
