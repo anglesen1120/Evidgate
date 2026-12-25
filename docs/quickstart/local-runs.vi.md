@@ -13,10 +13,11 @@ English: [local-runs.md](local-runs.md). Hợp đồng lệnh đầy đủ:
   checkout Evidgate (`npm ci && npm run build`), rồi trong dự án của bạn liên kết reporter bằng
   `npm link <checkout>/packages/adapter-playwright`. Reporter được liên kết sẽ ghi phiên bản
   Playwright của bản checkout, nên hãy để hai bên cùng phiên bản.
-- Mỗi test được chọn phải mang mã case trong catalog:
+- Mỗi test được chọn phải mang `evidgate.id` của chính nó. Trong catalog, đó là
+  **Định danh ổn định** của case, không phải **Mã ca kiểm thử**:
 
   ```ts
-  test('đăng nhập', { annotation: { type: 'evidgate.id', description: '<uuid của case>' } }, async () => {});
+  test('đăng nhập', { annotation: { type: 'evidgate.id', description: '<uuid định danh ổn định>' } }, async () => {});
   ```
 
 - Mã suite revision và mã environment revision của thứ bạn kiểm thử.

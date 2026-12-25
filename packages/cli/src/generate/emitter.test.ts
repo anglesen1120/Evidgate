@@ -62,7 +62,7 @@ describe('emitScriptBody', () => {
   it('keeps hostile title, step text and accessible name inside single string literals', () => {
     const input: EmitInput = {
       title: hostile[0] ?? '',
-      testCaseId: '0198a000-0000-7000-8000-000000000002',
+      annotationId: '0198a000-0000-7000-8000-000000000002',
       baseUrl,
       steps: [
         {
@@ -162,7 +162,7 @@ describe('emitScriptBody', () => {
   it('adds the evidgate.id annotation only for a linked case', () => {
     const linked = emitScriptBody({
       title: 'Case',
-      testCaseId: '0198a000-0000-7000-8000-000000000002',
+      annotationId: '0198a000-0000-7000-8000-000000000002',
       baseUrl,
       steps: [boundStep],
     });

@@ -187,8 +187,16 @@ public sealed class CatalogRunPlanningReadsTests
         mine.ContainsKey(world.Revisions[1]).ShouldBeTrue();
         mine.ContainsKey(siblingRevisions[0]).ShouldBeFalse();
         mine.ContainsKey(otherRevisions[0]).ShouldBeFalse();
-        mine[world.Revisions[0]].ShouldBe(await CaseIdOfAsync(world, world.Revisions[0]));
-        mine[world.Revisions[1]].ShouldBe(await CaseIdOfAsync(world, world.Revisions[1]));
+        mine[world.Revisions[0]].CaseId.ShouldBe(await CaseIdOfAsync(world, world.Revisions[0]));
+        mine[world.Revisions[1]].CaseId.ShouldBe(await CaseIdOfAsync(world, world.Revisions[1]));
+        mine[world.Revisions[0]].AnnotationId.ShouldNotBe(mine[world.Revisions[0]].CaseId);
+
+        // The annotation lookup keeps the same project and tenant scope.
+        var annotations = await contracts.GetAnnotationIdsAsync(
+            world.Project,
+            [mine[world.Revisions[0]].CaseId, await CaseIdOfAsync(world, siblingRevisions[0]), Guid.CreateVersion7()],
+            TestContext.Current.CancellationToken);
+        annotations.ShouldHaveSingleItem().Value.ShouldBe(mine[world.Revisions[0]].AnnotationId);
 
         // Empty input: an empty answer, no round trip.
         world.Api.Statements.Clear();

@@ -19,6 +19,7 @@ public sealed record ScriptGenerationContextResponse(
 /// <param name="Title">Its title.</param>
 /// <param name="VersionNo">The approved version number.</param>
 /// <param name="TestCaseId">The linked catalog case when exactly one live link exists.</param>
+/// <param name="AnnotationId">That case's <c>annotation_id</c>: the value a script carries as <c>evidgate.id</c>.</param>
 /// <param name="Steps">The steps of the approved version: number, action and expected only.</param>
 public sealed record ScriptGenerationCaseDto(
     Guid Id,
@@ -26,6 +27,7 @@ public sealed record ScriptGenerationCaseDto(
     string Title,
     int VersionNo,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? TestCaseId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? AnnotationId,
     IReadOnlyList<ScriptGenerationStepDto> Steps);
 
 /// <summary>One step of the approved case version as the context route returns it. The only place step text leaves the server.</summary>

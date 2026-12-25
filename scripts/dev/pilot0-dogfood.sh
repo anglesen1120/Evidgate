@@ -18,12 +18,12 @@
 #   PILOT0_SUITE_REVISION_ID         suite_revision_id of the seeded suite revision
 #   PILOT0_CASE_REVISION_ID          case_revision_id of the seeded sample case
 #   PILOT0_ENVIRONMENT_REVISION_ID   environment_revision_id of the seeded dev environment
-#   PILOT0_CASE_ID                   catalog case id (test_case.id) of the seeded sample
+#   PILOT0_CASE_ID                   evidgate.id (test_case.annotation_id) of the seeded sample
 #                                    case; seed-dev prints only the revision ids, and the
 #                                    case list needs a login, so read it once from the dev
 #                                    database:
 #                                    docker exec evidgate-dev-postgres psql -U postgres \
-#                                      -d evidgate -At -c "select id from test_case limit 1"
+#                                      -d evidgate -At -c "select annotation_id from test_case limit 1"
 # Optional: EVIDGATE_API_URL (default http://127.0.0.1:8080), EVIDGATE_PROJECT (default
 # the seeded dev project), PILOT0_TARGET_ENV (default local), PILOT0_GATE_WAIT (90s),
 # PILOT0_GATE_WAIT_C (20s, independent of PILOT0_GATE_WAIT: run C only has to observe the

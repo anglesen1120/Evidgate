@@ -15,7 +15,8 @@ Sources: 00 §7 (identifier contract), 00 §8.3 (normalised status), 00 §9.4
 
 ## Case identity
 
-`ext.case_id` is the durable catalog case id (a UUID) the test belongs to. It is
+`ext.case_id` is the test's own `evidgate.id` (a UUID, the case's `annotation_id`), never the
+server's `test_case.id`. It is
 resolved per test, in this order:
 
 1. **Annotation.** A `test.annotations` entry with `type === 'evidgate.id'` and a
@@ -154,8 +155,10 @@ No other environment variable is read for the target env.
 
 ## `execution_key`
 
-`execution_key = sha256(case_id ‖ variant_hash ‖ target_env)` is **computed by the
-server** from the manifest (00 §7); the reporter must not derive it. Until
+`execution_key = sha256(annotation_id ‖ variant_hash ‖ target_env)` is **computed by the
+server** from the manifest (00 §7); the reporter must not derive it. `annotation_id` is the
+file's `evidgate.id` (the case's `annotation_id`, never the server's `test_case.id`); the
+reporter carries it as `ext.case_id`. Until
 05.2.1-T3.1 defines the byte layout and owns the wiring, the reporter emits
 `PLACEHOLDER_EXECUTION_KEY` (`'0'.repeat(64)`, valid per the envelope pattern
 `^[0-9a-f]{64}$`) behind its injectable `identity` resolver seam, and emits

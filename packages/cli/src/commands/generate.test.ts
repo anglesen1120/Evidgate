@@ -29,6 +29,7 @@ const project = '00000000-0000-7000-8000-000000000001';
 const orgId = '00000000-0000-7000-8000-000000000009';
 const caseId = '0198a000-0000-7000-8000-000000000002';
 const linkedCaseId = '0198a000-0000-7000-8000-000000000003';
+const annotationId = '0198a000-0000-7000-8000-000000000004';
 const revisionHash = `sha256:${'a'.repeat(64)}`;
 const apiToken = 'evg_test_project_token_value';
 
@@ -65,6 +66,7 @@ function contextBody(
       title: 'Save settings',
       version_no: 3,
       test_case_id: linkedCaseId,
+      annotation_id: annotationId,
       steps,
     },
     environment: {
@@ -286,6 +288,8 @@ describe('generate command', () => {
     expect(files).toEqual([`${String(summary['script_id'])}.spec.ts`]);
     const content = await readFile(join(outDir, files[0] ?? ''), 'utf8');
     expect(content.startsWith(`// evidgate.script: ${String(summary['script_id'])}\n`)).toBe(true);
+    expect(content).toContain(`"evidgate.id", description: "${annotationId}"`);
+    expect(content).not.toContain(linkedCaseId);
   }, 60_000);
 
   it('exits 0 and registers the draft when a step cannot be bound', async () => {

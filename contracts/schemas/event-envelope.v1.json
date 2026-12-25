@@ -44,7 +44,7 @@
         "execution_key": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$",
-          "description": "sha256(case_id ‖ variant_hash ‖ target_env) hex, computed by the server (00 §7)"
+          "description": "sha256(annotation_id ‖ variant_hash ‖ target_env) hex, computed by the server (00 §7); annotation_id is the file's evidgate.id, sent as ext.case_id"
         },
         "attempt_no": { "type": "integer", "minimum": 1 },
         "type": {
