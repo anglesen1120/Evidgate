@@ -55,14 +55,13 @@ internal static class JobLeaseExpiry
 
         foreach (var job in freed)
         {
-            var lost = job.State == JobRules.Lost;
             JobAudit.Record(
                 audit,
-                lost ? JobAudit.Lose : JobAudit.LeaseExpire,
+                job.State == JobRules.Lost ? JobAudit.Lose : JobAudit.LeaseExpire,
                 actor,
                 JobAudit.Expired(
                     job.JobId, job.RunId, job.ProjectId, job.State, job.Epoch, job.HolderId, scope.Source));
-            EvidgateTelemetry.RecordJobLeaseExpired(lost, scope.Source);
+            EvidgateTelemetry.RecordJobLeaseExpired(job.State, scope.Source);
         }
 
         return freed.Count;

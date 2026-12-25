@@ -1,5 +1,12 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Modules.Policy.Application.Evaluation;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using static Tenancy.IntegrationTests.RegistryApi;
 
@@ -63,4 +70,97 @@ internal sealed partial class JobLeaseWorld
                                                  and j.shard_id = ps.producer_id
                                where j.id = '{jobId:D}'), false)
              """);
+
+    /// <summary>
+    /// Pins a policy that requires the run's planned cases: the seeded suite has other members, so a policy that names
+    /// none would hold every verdict open as not covering the suite.
+    /// </summary>
+    internal async Task PinPlannedCasesPolicyAsync(Guid runId)
+    {
+        var revisionId = Guid.CreateVersion7();
+        await using var scope = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(Database));
+        (await scope.ExecuteAsync(
+            """
+            insert into public.policy_revision (id, org_id, project_id, revision_no, hash, body, state, created_by)
+            select @id, @org_id, @project_id, 1, @hash,
+                   jsonb_build_object('required_cases', jsonb_agg(c.name order by c.name)), 'active', @created_by
+              from public.planned_execution pe
+              join public.test_revision tr on tr.org_id = pe.org_id and tr.id = pe.case_revision_id
+              join public.test_case c on c.org_id = tr.org_id and c.id = tr.case_id
+             where pe.org_id = @org_id and pe.run_id = @run_id
+            """,
+            ("id", revisionId),
+            ("org_id", Org),
+            ("project_id", Project),
+            ("hash", "sha256:" + Convert.ToHexStringLower(
+                SHA256.HashData(Encoding.UTF8.GetBytes($"policy|{runId:D}")))),
+            ("run_id", runId),
+            ("created_by", Guid.CreateVersion7()))).ShouldBe(1);
+        await scope.CommitAsync();
+
+        await _fixture.ExecuteAsync(
+            Database,
+            $"update public.run set policy_revision_id = '{revisionId:D}' where id = '{runId:D}'");
+    }
+
+    /// <summary>Evaluates the latest frozen revision and answers the stored live decision, or empty when none was written.</summary>
+    internal async Task<string> EvaluateLatestRevisionAsync(Guid runId)
+    {
+        var revision = await _fixture.ScalarAsync<string>(
+            Database,
+            $"""
+             select coalesce((select id::text || '|' || revision_no::text
+                                from public.evidence_revision
+                               where org_id = '{Org:D}' and run_id = '{runId:D}'
+                               order by revision_no desc limit 1), '')
+             """);
+        revision.ShouldNotBeNullOrWhiteSpace("the run has an evidence revision to evaluate");
+        var parts = revision.Split('|');
+        var revisionId = Guid.Parse(parts[0]);
+        var revisionNo = int.Parse(parts[1], CultureInfo.InvariantCulture);
+
+        await using var scope = await Host.Services.GetRequiredService<ITenantScopeFactory>()
+            .BeginAsync(Org, cancellationToken: Token);
+        await using var services = Host.Services.CreateAsyncScope();
+        var handler = services.ServiceProvider.GetRequiredService<EvidenceRevisionFrozenTaskHandler>();
+        await handler.HandleAsync(
+            new EvidenceRevisionFrozenPayload(Org, Project, runId, revisionId, revisionNo),
+            scope,
+            Token);
+        await scope.CommitAsync();
+
+        return await _fixture.ScalarAsync<string>(
+            Database,
+            $"""
+             select coalesce((select decision from public.evaluation
+                               where org_id = '{Org:D}' and run_id = '{runId:D}'
+                               order by created_at desc, id desc limit 1), '')
+             """);
+    }
+
+    /// <summary>Waits until at least <paramref name="expected"/> sessions of the database wait on a lock.</summary>
+    internal async Task WaitForLockWaitersAsync(int expected)
+    {
+        var deadline = Stopwatch.StartNew();
+        while (true)
+        {
+            var waiting = await _fixture.ScalarAsync<long>(
+                Database,
+                $"""
+                 select count(*) from pg_stat_activity
+                  where datname = '{Database}' and wait_event_type = 'Lock' and state = 'active'
+                 """);
+            if (waiting >= expected)
+            {
+                return;
+            }
+
+            if (deadline.Elapsed > TimeSpan.FromSeconds(20))
+            {
+                throw new TimeoutException($"expected {expected} lock waiter(s) in {Database}, saw {waiting}");
+            }
+
+            await Task.Delay(25, Token);
+        }
+    }
 }

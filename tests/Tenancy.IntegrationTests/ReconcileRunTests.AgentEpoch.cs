@@ -110,6 +110,7 @@ public sealed partial class ReconcileRunTests
     {
         var seed = await SeedTakeoverAsync();
         await using var world = seed.World;
+        await world.PinPlannedCasesPolicyAsync(seed.Run);
         var key0 = seed.Plan[0].ExecutionKey;
         var key1 = seed.Plan[1].ExecutionKey;
 
@@ -153,6 +154,7 @@ public sealed partial class ReconcileRunTests
         var summary = await ReconciledSummaryAsync(world, seed.Run);
         summary.ShouldBe("complete|{}");
         (await world.RunStateAsync(seed.Run)).ShouldBe("complete");
+        (await world.EvaluateLatestRevisionAsync(seed.Run)).ShouldBe("PASS");
 
         var attempts = await world.ScalarAsync<string>(
             "select coalesce(string_agg(execution_key || ':' || attempt_no || ':' || raw_status, ',' "
@@ -346,6 +348,44 @@ public sealed partial class ReconcileRunTests
                 Guid.CreateVersion7(), key1, 3, seed.Job, second.Epoch, seed.Shard, attemptNo: 2,
                 status: "passed"))).Status.ShouldBe(HttpStatusCode.OK);
         var finalized = await FinalizeAsAgentAsync(world, seed.HolderB, seed.Run, second, lastSequence: 3, count: 3);
+        finalized.Status.ShouldBe(HttpStatusCode.Accepted, finalized.ErrorMessage);
+        await world.CollectAsync(seed.Run);
+
+        var outcome = await world.ReconcileAsync(seed.Run);
+        outcome.Disposition.ShouldBe(ReconcileDisposition.Compared, Describe(outcome));
+        var comparison = outcome.Comparison.ShouldNotBeNull();
+        comparison.Missing.ShouldContain(missing =>
+            missing.Code == ReconcileMissingCodes.UnknownStatus && missing.Detail == "null_status=0;unfinished=1");
+        (await world.RevisionSummaryAsync(seed.Run)).ShouldStartWith("incomplete|");
+    }
+
+    /// <summary>
+    /// Negative: holder A's own late finish of its own attempt (same attempt number the live start carries) arrives
+    /// after takeover, so it is stored stale and must not settle the live start.
+    /// </summary>
+    [Fact]
+    public async Task AgentEpoch_DeadHolderLateFinishOfItsOwnAttempt_StaysIncomplete()
+    {
+        var seed = await SeedTakeoverAsync();
+        await using var world = seed.World;
+        var key0 = seed.Plan[0].ExecutionKey;
+        (await world.PostAgentEventsAsync(
+            seed.HolderA,
+            seed.Run,
+            JobLeaseWorld.AgentEvent(
+                Guid.CreateVersion7(), key0, 1, seed.Job, seed.First.Epoch, seed.Shard, attemptNo: 1,
+                type: "test.started", status: null))).Status.ShouldBe(HttpStatusCode.OK);
+
+        var second = await TakeOverAsync(seed);
+        (await world.PostAgentEventsAsync(
+            seed.HolderA,
+            seed.Run,
+            JobLeaseWorld.AgentEvent(
+                Guid.CreateVersion7(), key0, 2, seed.Job, seed.First.Epoch, seed.Shard, attemptNo: 1,
+                status: "passed"))).Status.ShouldBe(HttpStatusCode.OK, "a late finish is stored as stale evidence");
+        (await world.ScalarAsync<long>(
+            $"select count(*) from public.event where run_id = '{seed.Run:D}' and stale")).ShouldBe(1);
+        var finalized = await FinalizeAsAgentAsync(world, seed.HolderB, seed.Run, second, lastSequence: 0, count: 0);
         finalized.Status.ShouldBe(HttpStatusCode.Accepted, finalized.ErrorMessage);
         await world.CollectAsync(seed.Run);
 

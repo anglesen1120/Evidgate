@@ -145,6 +145,35 @@ public sealed partial class JobHeartbeatTests
         reason.ShouldBe("secret_unavailable");
     }
 
+    [Theory]
+    [InlineData(1024, true)]
+    [InlineData(1025, false)]
+    public async Task Heartbeat_FinishedReasonBodyAtByteCap_AcceptedAt1024AndRefusedAt1025(int bytes, bool accepted)
+    {
+        await using var world = await StartAsync();
+        var held = await world.HoldAsync();
+        var before = await world.SnapshotAsync(held.JobId);
+        var json = ReasonBody(held, "finished", "completed");
+        json += new string(' ', bytes - json.Length);
+        System.Text.Encoding.UTF8.GetByteCount(json).ShouldBe(bytes);
+
+        var answer = await world.BeatRawAsync(held.Agent, held.JobId, json);
+
+        if (accepted)
+        {
+            answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
+            answer.Body.GetProperty("reason").GetString().ShouldBe("completed");
+            (await world.FinishReasonAsync(held.JobId)).ShouldBe("completed");
+            (await world.JobAsync(held.JobId)).State.ShouldBe("finished");
+        }
+        else
+        {
+            answer.Status.ShouldBe(HttpStatusCode.RequestEntityTooLarge, answer.ErrorMessage);
+            answer.ErrorCode.ShouldBe("payload_too_large");
+            (await world.SnapshotAsync(held.JobId)).ShouldBeUnchangedFrom(before);
+        }
+    }
+
     private static string ReasonBody(HeldJob held, string status, string reason) =>
         $$"""{"lease_id":"{{held.LeaseId:D}}","epoch":{{held.Epoch}},"status":"{{status}}","reason":"{{reason}}"}""";
 

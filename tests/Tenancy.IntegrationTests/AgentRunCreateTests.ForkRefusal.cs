@@ -98,6 +98,33 @@ public sealed partial class AgentRunCreateTests
         (await SpecCountAsync(world)).ShouldBe(0);
     }
 
+    [Fact]
+    public async Task RunWithoutAgent_RefWithoutIsFork_IsCreatedAndStoresFalse()
+    {
+        await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
+        var manifestId = await UploadOneShardAsync(world);
+        var body = new JsonObject
+        {
+            ["manifest_id"] = manifestId.ToString("D"),
+            ["ref"] = new JsonObject
+            {
+                ["kind"] = "branch",
+                ["name"] = "main",
+                ["head_sha"] = JobSpecSamples.Commit,
+            },
+        };
+
+        var created = await CreateAgentRunAsync(world, body);
+
+        created.Status.ShouldBe(HttpStatusCode.Created, created.ErrorMessage);
+        var runId = created.Id("run_id");
+        (await ScalarAsync<string>(
+            world,
+            $"select is_fork::text from public.run where org_id = '{world.Org:D}' and id = '{runId:D}'")).ShouldBe("false");
+        (await JobCountAsync(world)).ShouldBe(0);
+        (await SpecCountAsync(world)).ShouldBe(0);
+    }
+
     private async Task AssertNoRunJobSpecJobSlotOrUsageAsync(World world)
     {
         await AssertNoAgentRowsAsync(world);

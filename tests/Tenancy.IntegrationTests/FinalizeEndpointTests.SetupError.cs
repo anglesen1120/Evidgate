@@ -1,14 +1,10 @@
 using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Text;
 using Evidgate.BuildingBlocks.Observability;
-using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Identity.Ci;
 using Evidgate.Modules.Orchestrator.Application.Runs;
 using Evidgate.Modules.Orchestrator.Contracts;
-using Evidgate.Modules.Policy.Application.Evaluation;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Xunit;
@@ -51,7 +47,7 @@ public sealed partial class FinalizeEndpointTests
 
         await AssertRepeatsKeepFirstStopAsync(world, run, lastSequence, count);
         await AssertReconcilesIncompleteWithSetupErrorAsync(world, run, withPassingEvents);
-        await EvaluateFrozenRevisionAsync(world, run.RunId);
+        (await world.EvaluateLatestRevisionAsync(run.RunId)).ShouldBe("INCONCLUSIVE");
         await AssertInconclusiveDecisionAsync(world, run.RunId);
     }
 
@@ -81,7 +77,7 @@ public sealed partial class FinalizeEndpointTests
         (await JobScalarAsync<string>(world, $"select state from public.run where id = '{run.RunId:D}'"))
             .ShouldBe("complete");
 
-        await EvaluateFrozenRevisionAsync(world, run.RunId);
+        await world.EvaluateLatestRevisionAsync(run.RunId);
         var answer = await DecisionAsync(world, run.RunId);
         answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
         answer.Text("decision").ShouldBe("PASS");
@@ -219,7 +215,7 @@ public sealed partial class FinalizeEndpointTests
     }
 
     /// <summary>Seeds a run with one planned execution and one slot, claiming a lease for the agent caller.</summary>
-    private async Task<ArrangedRun> ArrangeRunAsync(
+    private static async Task<ArrangedRun> ArrangeRunAsync(
         JobLeaseWorld world, bool agentCaller, bool pinPolicy = true, string ciTokenName = "ci-ingest")
     {
         if (agentCaller)
@@ -233,7 +229,7 @@ public sealed partial class FinalizeEndpointTests
             var lease = await world.ClaimLeaseAsync(agent);
             if (pinPolicy)
             {
-                await PinEmptyPolicyAsync(world, runId);
+                await world.PinPlannedCasesPolicyAsync(runId);
             }
 
             return new ArrangedRun(
@@ -245,35 +241,12 @@ public sealed partial class FinalizeEndpointTests
         await world.SeedSlotAsync(ciRun, CiShardId, CiShardIndex);
         if (pinPolicy)
         {
-            await PinEmptyPolicyAsync(world, ciRun);
+            await world.PinPlannedCasesPolicyAsync(ciRun);
         }
 
         var (ci, _) = await world.CiClientAsync(ciTokenName);
         return new ArrangedRun(
             ciRun, CiShardId, CiShardIndex, await world.ManifestHashAsync(ciRun), ciPlan, null, null, ci);
-    }
-
-    private async Task PinEmptyPolicyAsync(JobLeaseWorld world, Guid runId)
-    {
-        var revisionId = Guid.CreateVersion7();
-        await using var scope = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(world.Database));
-        (await scope.ExecuteAsync(
-            """
-            insert into public.policy_revision (id, org_id, project_id, revision_no, hash, body, state, created_by)
-            values (@id, @org_id, @project_id, 1, @hash, @body::jsonb, 'active', @created_by)
-            """,
-            ("id", revisionId),
-            ("org_id", world.Org),
-            ("project_id", world.Project),
-            ("hash", "sha256:" + Convert.ToHexStringLower(
-                SHA256.HashData(Encoding.UTF8.GetBytes($"policy|{runId:D}")))),
-            ("body", "{}"),
-            ("created_by", Guid.CreateVersion7()))).ShouldBe(1);
-        await scope.CommitAsync();
-
-        await _fixture.ExecuteAsync(
-            world.Database,
-            $"update public.run set policy_revision_id = '{revisionId:D}' where id = '{runId:D}'");
     }
 
     private static async Task PostPassingEventAsync(JobLeaseWorld world, ArrangedRun run)
@@ -297,28 +270,6 @@ public sealed partial class FinalizeEndpointTests
         }
 
         answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
-    }
-
-    private static async Task EvaluateFrozenRevisionAsync(JobLeaseWorld world, Guid runId)
-    {
-        var revisionId = Guid.Parse(await JobScalarAsync<string>(
-            world,
-            $"select id::text from public.evidence_revision where org_id = '{world.Org:D}' "
-            + $"and run_id = '{runId:D}' order by revision_no desc limit 1"));
-        var revisionNo = await JobScalarAsync<int>(
-            world,
-            $"select revision_no from public.evidence_revision where org_id = '{world.Org:D}' "
-            + $"and run_id = '{runId:D}' order by revision_no desc limit 1");
-        await using var scope = await world.Host.Services.GetRequiredService<ITenantScopeFactory>()
-            .BeginAsync(world.Org, cancellationToken: TestContext.Current.CancellationToken);
-        await using var services = world.Host.Services.CreateAsyncScope();
-        var handler = services.ServiceProvider.GetRequiredService<EvidenceRevisionFrozenTaskHandler>();
-
-        await handler.HandleAsync(
-            new EvidenceRevisionFrozenPayload(world.Org, world.Project, runId, revisionId, revisionNo),
-            scope,
-            TestContext.Current.CancellationToken);
-        await scope.CommitAsync(TestContext.Current.CancellationToken);
     }
 
     private static async Task<ApiAnswer> DecisionAsync(JobLeaseWorld world, Guid runId)

@@ -1,4 +1,7 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
 using System.Net;
+using Evidgate.BuildingBlocks.Observability;
 using Evidgate.Modules.Orchestrator.Application.Runs;
 using Npgsql;
 using Shouldly;
@@ -24,6 +27,7 @@ public sealed partial class ExpiredLeaseSweepTests
         var shard = await world.ShardOfAsync(job);
         var plan = await world.SeedPlanAsync(run, shard, inShard: 2);
         await world.SeedSlotAsync(run, shard);
+        await world.PinPlannedCasesPolicyAsync(run);
         var held = await world.ClaimNextAsync(agent, run, job);
         await world.EndingEmitPassedAsync(agent, run, job, shard, held.Epoch, plan);
         var finalized = await world.FinalizeHeldAsync(agent, run, job, lastSequence: 2, count: 2);
@@ -54,6 +58,7 @@ public sealed partial class ExpiredLeaseSweepTests
         outcome.Disposition.ShouldBe(ReconcileDisposition.Compared);
         (await world.RevisionSummaryAsync(run)).ShouldBe("complete|{}");
         (await world.RunStateAsync(run)).ShouldBe("complete");
+        (await world.EvaluateLatestRevisionAsync(run)).ShouldBe("PASS");
     }
 
     [Theory]
@@ -62,6 +67,29 @@ public sealed partial class ExpiredLeaseSweepTests
     public async Task Sweep_ExpiredLeaseOfFinalizedJob_EndsFinishedNotLostWhenSideEffectingOrAtLeaseBudget(
         bool sideEffecting, bool atLeaseBudget)
     {
+        // The meter is process-wide, so only the presence of the label is asserted.
+        var states = new ConcurrentBag<string?>();
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, meterListener) =>
+        {
+            if (instrument.Meter.Name == EvidgateTelemetry.MeterName
+                && instrument.Name == EvidgateTelemetry.JobLeasesExpiredMetricName)
+            {
+                meterListener.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+        {
+            foreach (var tag in tags)
+            {
+                if (tag.Key == "state")
+                {
+                    states.Add(tag.Value as string);
+                }
+            }
+        });
+        listener.Start();
+
         await using var database = await _fixture.CreateDedicatedDatabaseAsync();
         var settings = atLeaseBudget
             ? new Dictionary<string, string?> { ["EVIDGATE:Jobs:Lease:MaxLeases"] = "1" }
@@ -83,6 +111,7 @@ public sealed partial class ExpiredLeaseSweepTests
         (await world.LeasesAsync(job)).ShouldHaveSingleItem().Outcome.ShouldBe("expired");
         (await world.AuditCountAsync("job.lease_expire", job)).ShouldBe(1);
         (await world.AuditCountAsync("job.lose", job)).ShouldBe(0);
+        states.ShouldContain("finished", "the expiry counter names the state the job was left in");
     }
 
     [Fact]
@@ -116,10 +145,10 @@ public sealed partial class ExpiredLeaseSweepTests
         }
 
         var finalize = world.FinalizeHeldAsync(agent, run, job, lastSequence: 2, count: 2);
-        await WaitForLockWaitersAsync(world.Database, 1);
+        await world.WaitForLockWaitersAsync(1);
         await world.SetLeaseEndAsync(held.LeaseId, TimeSpan.FromSeconds(-5));
         var sweep = world.OrgSweepHandler().SweepOrganizationAsync(world.Org, Token);
-        await WaitForLockWaitersAsync(world.Database, 2);
+        await world.WaitForLockWaitersAsync(2);
 
         await tx.CommitAsync(Token);
         var finalized = await finalize;
@@ -163,9 +192,9 @@ public sealed partial class ExpiredLeaseSweepTests
         }
 
         var sweep = world.OrgSweepHandler().SweepOrganizationAsync(world.Org, Token);
-        await WaitForLockWaitersAsync(world.Database, 1);
+        await world.WaitForLockWaitersAsync(1);
         var finalize = world.FinalizeHeldAsync(agent, run, job, lastSequence: 2, count: 2);
-        await WaitForLockWaitersAsync(world.Database, 2);
+        await world.WaitForLockWaitersAsync(2);
 
         await tx.CommitAsync(Token);
         await sweep;
@@ -182,29 +211,4 @@ public sealed partial class ExpiredLeaseSweepTests
         (slotClosed && after.State == "queued").ShouldBeFalse("a closed slot never sits beside a queued job");
     }
 
-    private async Task WaitForLockWaitersAsync(string database, int expected)
-    {
-        var token = TestContext.Current.CancellationToken;
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (true)
-        {
-            var waiting = await _fixture.ScalarAsync<long>(
-                database,
-                $"""
-                 select count(*) from pg_stat_activity
-                  where datname = '{database}' and wait_event_type = 'Lock' and state = 'active'
-                 """);
-            if (waiting >= expected)
-            {
-                return;
-            }
-
-            if (DateTime.UtcNow >= deadline)
-            {
-                throw new TimeoutException($"expected {expected} lock waiter(s) in {database}, saw {waiting}");
-            }
-
-            await Task.Delay(25, token);
-        }
-    }
 }
