@@ -26,7 +26,7 @@ import { ReleaseEvidenceContextComponent } from './release-evidence-context.comp
 import { ReleaseSummaryComponent } from './release-summary.component';
 import { RELEASE_COPY } from './release-view-copy';
 import { hasContext, type DecisionAvailability } from './release-view-facts';
-import { retryReady } from './retry-ready';
+import { retryReady } from '../../../shared/time/retry-ready';
 
 function requestStatus(status: RegionStatus): 'loading' | 'ready' | 'error' {
   if (status === 'ready') return 'ready';
