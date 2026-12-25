@@ -56,6 +56,17 @@ export function hasSensitiveAnnotation(test: TestCase, result: TestResult): bool
   return false;
 }
 
+/**
+ * The error texts of a failed or timed-out attempt that was not expected to fail; `undefined`
+ * for any other attempt, which then sends no page outline.
+ */
+function failureOf({ mapping, result }: AttemptDraft): { errorTexts: string[] } | undefined {
+  const failed = mapping.normalized === 'failed' || mapping.normalized === 'timed_out';
+  if (!failed || mapping.xfail === true) return undefined;
+  const errorTexts = (result.errors ?? []).flatMap((error) => error.message ?? []);
+  return { errorTexts };
+}
+
 export interface AttachmentCoordinatorDeps {
   readonly runId: string;
   /** The `onEnd` drain deadline, named in the abandonment warning. */
@@ -95,6 +106,7 @@ export class AttachmentCoordinator {
     const work = pipeline.process({
       attachments,
       sensitiveAnnotated,
+      failure: failureOf(attempt),
       runId: this.deps.runId,
       producerId,
       executionKey: attempt.identity.execution_key,

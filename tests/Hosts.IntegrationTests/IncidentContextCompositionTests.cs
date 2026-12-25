@@ -19,7 +19,10 @@ public sealed class IncidentContextCompositionTests
         var invoker = host.Services.GetServices<ITaskHandlerInvoker>()
             .Where(candidate => candidate.TaskType == "incident.created")
             .ShouldHaveSingleItem();
-        invoker.RequiresTenant.ShouldBeTrue("the capture runs inside the incident's tenant transaction");
+        invoker.RequiresTenant.ShouldBeTrue("the capture's handler names a tenant");
+        invoker.OpensOwnTransactions.ShouldBeTrue("the page outline is read with no transaction open");
+        host.Services.GetRequiredService<Evidgate.Modules.Healing.Application.IIncidentSnapshotReader>()
+            .ShouldNotBeNull();
     }
 
     [Fact]

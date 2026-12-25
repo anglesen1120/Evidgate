@@ -11,9 +11,16 @@ internal sealed class IncidentRedactionReport
     /// <summary>Adds the findings of one masked field; the call's own path is replaced by the incident field name.</summary>
     internal void Add(string fieldPath, RedactionOutcome outcome)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(fieldPath);
         ArgumentNullException.ThrowIfNull(outcome);
-        foreach (var finding in outcome.Report.Findings)
+        Add(fieldPath, outcome.Report.Findings);
+    }
+
+    /// <summary>Adds findings already made for one field, such as those of an earlier read of a file.</summary>
+    internal void Add(string fieldPath, IReadOnlyList<RedactionFinding> masked)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fieldPath);
+        ArgumentNullException.ThrowIfNull(masked);
+        foreach (var finding in masked)
         {
             findings.Add(finding with { FieldPath = fieldPath });
         }

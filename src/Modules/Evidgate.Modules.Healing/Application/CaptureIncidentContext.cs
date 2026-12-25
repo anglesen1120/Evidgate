@@ -14,7 +14,15 @@ namespace Evidgate.Modules.Healing.Application;
 /// <param name="ProjectId">The project of the run.</param>
 /// <param name="RunId">The run the incident belongs to.</param>
 /// <param name="IncidentId">The incident to capture.</param>
-internal sealed record CaptureIncidentContext(Guid ProjectId, Guid RunId, Guid IncidentId);
+/// <param name="Snapshot">The masking of the outline read before this transaction; null when none was read.</param>
+internal sealed record CaptureIncidentContext(
+    Guid ProjectId, Guid RunId, Guid IncidentId, IncidentSnapshotMasking? Snapshot = null);
+
+/// <summary>What masking one outline artifact found, for the incident's redaction report.</summary>
+internal sealed record IncidentSnapshotMasking(Guid ArtifactId, IReadOnlyList<RedactionFinding> Findings);
+
+/// <summary>The outline artifact the capture would link, with what is needed to read it outside a transaction.</summary>
+internal sealed record IncidentSnapshotCandidate(Guid ArtifactId, SnapshotArtifact Artifact);
 
 /// <summary>
 /// The <c>incident.created</c> continuation: inside the worker's tenant transaction it locks the incident, reads the
@@ -26,6 +34,7 @@ internal sealed record CaptureIncidentContext(Guid ProjectId, Guid RunId, Guid I
 internal sealed class CaptureIncidentContextHandler(
     IIncidentAttemptFacts attemptFacts,
     IAttemptArtifactReader artifacts,
+    ISnapshotArtifactReader snapshots,
     IRedactionPipeline redaction,
     IIncidentContextStore store,
     IAuditTrail audit,
@@ -50,12 +59,54 @@ internal sealed class CaptureIncidentContextHandler(
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Healing, nameof(CaptureIncidentContext));
         var scope = scopes.Require();
         var org = scope.OrgId;
+        var input = await ReadInputAsync(command, cancellationToken).ConfigureAwait(false);
+        if (input is not var (target, facts, rows))
+        {
+            // Absent (another scope, an unknown id) or already captured: nothing to write, nothing to audit.
+            return Result.Success<int>(0);
+        }
+
+        var write = IncidentContextBuilder.Build(target, facts, rows, redaction, fingerprints, command.Snapshot);
+        var written = await store.WriteAsync(target.Id, write, cancellationToken).ConfigureAwait(false);
+        if (written == 1)
+        {
+            await RecordAuditAsync(org, target.Id, cancellationToken).ConfigureAwait(false);
+            await EnqueueRulesAsync(scope, command, cancellationToken).ConfigureAwait(false);
+        }
+
+        return Result.Success<int>(written);
+    }
+
+    /// <summary>
+    /// The outline artifact the capture would link now, or null when there is nothing to capture or to read. The
+    /// caller drops this transaction, so the bytes are fetched with none open.
+    /// </summary>
+    internal async ValueTask<IncidentSnapshotCandidate?> FindSnapshotAsync(
+        CaptureIncidentContext command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var input = await ReadInputAsync(command, cancellationToken).ConfigureAwait(false);
+        if (input is not var (target, facts, rows)
+            || IncidentContextBuilder.SelectFiles(rows, target.AttemptId, facts.AttemptNo).A11y is not { } selected)
+        {
+            return null;
+        }
+
+        var artifact = await snapshots
+            .FindAsync(scopes.Require().OrgId, command.ProjectId, selected.Id, cancellationToken)
+            .ConfigureAwait(false);
+        return artifact is null ? null : new IncidentSnapshotCandidate(selected.Id, artifact);
+    }
+
+    /// <summary>Locks the incident and reads what its context is built from; null when there is nothing to do.</summary>
+    private async ValueTask<(IncidentContextTarget Target, IncidentAttemptFacts Facts, IReadOnlyList<AttemptArtifact> Rows)?>
+        ReadInputAsync(CaptureIncidentContext command, CancellationToken cancellationToken)
+    {
         var target = await store.LockAsync(command.ProjectId, command.RunId, command.IncidentId, cancellationToken)
             .ConfigureAwait(false);
         if (target is null || target.ContentHash is not null)
         {
-            // Absent (another scope, an unknown id) or already captured: nothing to write, nothing to audit.
-            return Result.Success<int>(0);
+            return null;
         }
 
         var facts = await attemptFacts.FindAsync(command.ProjectId, command.RunId, target.AttemptId, cancellationToken)
@@ -68,15 +119,7 @@ internal sealed class CaptureIncidentContextHandler(
         var rows = await artifacts
             .ListAsync(command.ProjectId, command.RunId, target.ExecutionKey, facts.AttemptNo, cancellationToken)
             .ConfigureAwait(false);
-        var write = IncidentContextBuilder.Build(target, facts, rows, redaction, fingerprints);
-        var written = await store.WriteAsync(target.Id, write, cancellationToken).ConfigureAwait(false);
-        if (written == 1)
-        {
-            await RecordAuditAsync(org, target.Id, cancellationToken).ConfigureAwait(false);
-            await EnqueueRulesAsync(scope, command, cancellationToken).ConfigureAwait(false);
-        }
-
-        return Result.Success<int>(written);
+        return (target, facts, rows);
     }
 
     private Task<Guid?> EnqueueRulesAsync(ITenantScope scope, CaptureIncidentContext command, CancellationToken cancellationToken) =>

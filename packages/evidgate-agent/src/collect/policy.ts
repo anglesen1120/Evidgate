@@ -17,7 +17,11 @@ export function checkKindPolicy(
   if (kind === refusedKind) {
     return new CollectRefusal('kind_refused', true);
   }
-  if (!plan.artifactPolicy.kinds.includes(kind)) {
+  // The page outline is evidence of the same failed attempt as the trace and holds less than it,
+  // so a plan that collects traces collects outlines; the claim can still switch it off.
+  const planned: readonly ArtifactKind[] =
+    kind === 'a11y_snapshot' ? ['a11y_snapshot', 'trace'] : [kind];
+  if (!planned.some((item) => plan.artifactPolicy.kinds.includes(item))) {
     return new CollectRefusal('kind_not_allowed', true);
   }
   if (claim.disabledKinds.includes(kind)) {

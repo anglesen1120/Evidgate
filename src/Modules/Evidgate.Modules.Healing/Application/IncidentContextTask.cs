@@ -14,12 +14,16 @@ namespace Evidgate.Modules.Healing.Application;
 internal sealed record IncidentCreatedPayload(Guid OrgId, Guid ProjectId, Guid RunId, Guid IncidentId);
 
 /// <summary>
-/// The <c>incident.created</c> consumer: runs the capture inside the worker's tenant transaction. It places no network
-/// call, so the scope-owning consumer commits and a failure retries and dead-letters under the queue's own rules.
+/// The <c>incident.created</c> consumer. It opens its own tenant transactions because the page outline is read from
+/// the object store, which no transaction may be open across: the first names the file and is dropped, the file is
+/// read and masked, the second captures and commits. A failure retries and dead-letters under the queue's own rules;
+/// an outline that cannot be read never is one.
 /// </summary>
 internal sealed partial class IncidentCreatedTaskHandler(
+    ITenantScopeFactory scopes,
     IServiceScopeFactory serviceScopes,
-    ILogger<IncidentCreatedTaskHandler> logger) : ITaskHandler<IncidentCreatedPayload>
+    IncidentSnapshotLoader snapshots,
+    ILogger<IncidentCreatedTaskHandler> logger) : ITransactionlessTaskHandler<IncidentCreatedPayload>
 {
     /// <inheritdoc />
     public string TaskType => IncidentCreated.Action;
@@ -27,15 +31,15 @@ internal sealed partial class IncidentCreatedTaskHandler(
     /// <inheritdoc />
     public async ValueTask HandleAsync(
         IncidentCreatedPayload payload,
-        ITenantScope? scope,
+        Guid orgId,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(payload);
-        if (scope is null || payload.OrgId != scope.OrgId)
+        if (payload.OrgId != orgId)
         {
-            // The scope's org is the only identity the work may run under; a payload naming another is a misrouted row.
+            // The row's org is the only identity the work may run under; a payload naming another is a misrouted row.
             throw new InvalidOperationException(
-                "the incident.created task has no tenant scope or names another org, so no context is captured");
+                "the incident.created task names another org than its row, so no context is captured");
         }
 
         if (payload.ProjectId == Guid.Empty || payload.RunId == Guid.Empty || payload.IncidentId == Guid.Empty)
@@ -43,21 +47,52 @@ internal sealed partial class IncidentCreatedTaskHandler(
             throw new InvalidOperationException("the incident.created task names no project, run or incident");
         }
 
+        var command = new CaptureIncidentContext(payload.ProjectId, payload.RunId, payload.IncidentId);
+        var candidate = await FindSnapshotAsync(orgId, command, cancellationToken).ConfigureAwait(false);
+        if (candidate is not null)
+        {
+            var read = await snapshots.LoadAsync(candidate.Artifact, cancellationToken).ConfigureAwait(false);
+            command = command with { Snapshot = new IncidentSnapshotMasking(candidate.ArtifactId, read.Findings) };
+        }
+
+        var written = await CaptureAsync(orgId, command, cancellationToken).ConfigureAwait(false);
+        LogCaptured(logger, payload.IncidentId, written);
+    }
+
+    private async Task<IncidentSnapshotCandidate?> FindSnapshotAsync(
+        Guid orgId, CaptureIncidentContext command, CancellationToken cancellationToken)
+    {
+        // Writable only for the row lock; never committed.
+        await using var tenant = await scopes
+            .BeginAsync(orgId, projectId: null, readOnlyTransaction: false, cancellationToken)
+            .ConfigureAwait(false);
         await using var services = serviceScopes.CreateAsyncScope();
-        var capture = services.ServiceProvider.GetRequiredService<CaptureIncidentContextHandler>();
-        var result = await capture
-            .Handle(new CaptureIncidentContext(payload.ProjectId, payload.RunId, payload.IncidentId), cancellationToken)
+        return await services.ServiceProvider.GetRequiredService<CaptureIncidentContextHandler>()
+            .FindSnapshotAsync(command, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<int> CaptureAsync(
+        Guid orgId, CaptureIncidentContext command, CancellationToken cancellationToken)
+    {
+        await using var tenant = await scopes
+            .BeginAsync(orgId, projectId: null, readOnlyTransaction: false, cancellationToken)
+            .ConfigureAwait(false);
+        await using var services = serviceScopes.CreateAsyncScope();
+        var result = await services.ServiceProvider.GetRequiredService<CaptureIncidentContextHandler>()
+            .Handle(command, cancellationToken)
             .ConfigureAwait(false);
 
         if (!result.IsSuccess)
         {
             // Never swallow: a returned failure would let the consumer mark the row done with nothing written.
             throw new InvalidOperationException(
-                $"capturing context for incident {payload.IncidentId:D} was refused "
+                $"capturing context for incident {command.IncidentId:D} was refused "
                 + $"({result.Error?.Code ?? "unknown"}), so the task is retried");
         }
 
-        LogCaptured(logger, payload.IncidentId, result.Value);
+        await tenant.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return result.Value;
     }
 
     [LoggerMessage(

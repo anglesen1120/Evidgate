@@ -66,8 +66,8 @@ export const ALL_CAPS: AttachmentUploader['kindMaxBytes'] = {
   screenshot: 1024,
   raw_report: undefined,
   dom_snapshot: undefined,
-  a11y_snapshot: undefined,
-  patch: undefined,
+  a11y_snapshot: 262_144,
+  patch: 65_536,
   ui_hierarchy: undefined,
 };
 

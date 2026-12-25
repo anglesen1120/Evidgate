@@ -78,19 +78,21 @@ internal sealed record EffectiveKindPolicy(
 /// <summary>
 /// The static per-kind defaults of DECISIONS §8.1 D-A9 and their resolution against a project's
 /// <c>artifact_kind_policy</c> row (06.1.2-T3.1, 06.1.2 §10 T3.1 "seeded as <c>artifact_kind_policy</c> fallback
-/// when no project row exists"). Six of the ten 00 §7 kinds get a default:
+/// when no project row exists"). Eight of the ten 00 §7 kinds get a default:
 /// <list type="table">
 /// <item><term><c>trace</c></term><description>100 MiB, <c>application/zip</c></description></item>
 /// <item><term><c>video</c></term><description>200 MiB, <c>video/mp4</c></description></item>
 /// <item><term><c>screenshot</c></term><description>10 MiB, <c>image/png</c>, <c>image/jpeg</c></description></item>
 /// <item><term><c>raw_report</c></term><description>256 MiB, the XML family, <c>application/json</c>, <c>text/html</c>, <c>application/zip</c></description></item>
+/// <item><term><c>a11y_snapshot</c></term><description>256 KiB, <c>application/json</c>, always sensitive</description></item>
+/// <item><term><c>patch</c></term><description>64 KiB, <c>text/x-diff</c>, written by the server only</description></item>
 /// <item><term><c>requirement_document</c></term><description>25 MiB, DOCX, PDF</description></item>
 /// <item><term><c>requirement_image</c></term><description>10 MiB, <c>image/png</c>, <c>image/jpeg</c>, <c>image/webp</c></description></item>
 /// </list>
 /// D-A9's <c>html_report</c> (100 MiB) folds into <c>raw_report</c>, whose 256 MiB cap is the higher of the two;
 /// D-A9's <c>log</c> (20 MiB) has no kind in the 00 §7 closed list and is therefore unmapped, not implemented.
 /// <para>
-/// <c>dom_snapshot</c>, <c>a11y_snapshot</c>, <c>patch</c> and <c>ui_hierarchy</c> deliberately have NO default:
+/// <c>dom_snapshot</c> and <c>ui_hierarchy</c> deliberately have NO default:
 /// with no project row they keep the fail-closed 422 <c>kind_disabled</c>, because D-A9 fixes no cap for them
 /// (the owner decision for <c>ui_hierarchy</c> arrives with 06.3.5-T1.1 and the per-kind policy admin with
 /// 06.2.1). Nobody guesses a cap for them; the resolution returns null and the caller's existing refusal stands.
@@ -101,6 +103,11 @@ internal sealed record EffectiveKindPolicy(
 /// and the sensitivity, and for a kind that also has a default the effective cap is the LOWER of the row's and
 /// the default's (D-A9: "configurable down, never up without a decision"), while a row for a kind without a
 /// default is used exactly as it is.
+/// </para>
+/// <para>
+/// Two kinds are floored after that: an <c>a11y_snapshot</c> is always <c>sensitive</c> and
+/// <c>application/json</c> only whatever the row says, and a <c>patch</c> is never capturable by an upload
+/// because only the server writes it.
 /// </para>
 /// </summary>
 internal static class ArtifactKindDefaults
@@ -138,6 +145,9 @@ internal static class ArtifactKindDefaults
     /// <summary>The recorded video type (the only video container the sniffer recognises).</summary>
     private const string Mp4Type = "video/mp4";
 
+    /// <summary>The plain-text unified diff a server-written patch is.</summary>
+    private const string DiffType = "text/x-diff";
+
     /// <summary>A trace archive is one zip.</summary>
     private static readonly string[] TraceTypes = [ZipType];
 
@@ -149,6 +159,12 @@ internal static class ArtifactKindDefaults
 
     /// <summary>The XML family, JSON, HTML and the plain zip a runner report may be.</summary>
     private static readonly string[] RawReportTypes = [XmlType, TextXmlType, JsonType, HtmlType, ZipType];
+
+    /// <summary>The one document type an accessibility outline may be.</summary>
+    private static readonly string[] A11ySnapshotTypes = [JsonType];
+
+    /// <summary>The one type a patch may be.</summary>
+    private static readonly string[] PatchTypes = [DiffType];
 
     /// <summary>The two document types a requirement document may be.</summary>
     private static readonly string[] RequirementDocumentTypes = [DocxType, PdfType];
@@ -167,6 +183,8 @@ internal static class ArtifactKindDefaults
         (ArtifactKind.Video, new ArtifactKindDefault(200L * 1024 * 1024, VideoTypes)),
         (ArtifactKind.Screenshot, new ArtifactKindDefault(10L * 1024 * 1024, ScreenshotTypes)),
         (ArtifactKind.RawReport, new ArtifactKindDefault(256L * 1024 * 1024, RawReportTypes)),
+        (ArtifactKind.A11ySnapshot, new ArtifactKindDefault(256L * 1024, A11ySnapshotTypes)),
+        (ArtifactKind.Patch, new ArtifactKindDefault(64L * 1024, PatchTypes)),
         (ArtifactKind.RequirementDocument, new ArtifactKindDefault(25L * 1024 * 1024, RequirementDocumentTypes)),
         (ArtifactKind.RequirementImage, new ArtifactKindDefault(10L * 1024 * 1024, RequirementImageTypes)),
     ];
@@ -208,8 +226,12 @@ internal static class ArtifactKindDefaults
     /// </summary>
     /// <param name="kind">One of <see cref="ArtifactKind.All"/>.</param>
     /// <param name="row">The project's row for the kind, or null when it has none.</param>
+    /// <param name="traceRow">
+    /// The project's <c>trace</c> row where a new capture is being allowed: an outline without its own row is off when
+    /// the project switched traces off. A read of an already stored file passes none.
+    /// </param>
     /// <returns>The effective policy, or null when neither a row nor a default exists.</returns>
-    public static EffectiveKindPolicy? Resolve(string kind, KindPolicyRow? row)
+    public static EffectiveKindPolicy? Resolve(string kind, KindPolicyRow? row, KindPolicyRow? traceRow = null)
     {
         ArgumentNullException.ThrowIfNull(kind);
 
@@ -217,17 +239,19 @@ internal static class ArtifactKindDefaults
         {
             // A row for a defaulted kind may only LOWER its cap; it still supplies the media types, the capture
             // switch and the sensitivity.
-            return row is { } withDefault
-                ? new EffectiveKindPolicy(
-                    Math.Min(withDefault.MaxBytes, @default.MaxBytes),
-                    withDefault.MediaTypes,
-                    withDefault.CaptureEnabled,
-                    withDefault.DefaultSensitivity)
-                : new EffectiveKindPolicy(
-                    @default.MaxBytes,
-                    @default.MediaTypes,
-                    CaptureEnabled: true,
-                    ArtifactSensitivity.ForKind(kind));
+            return ApplyFloors(
+                kind,
+                row is { } withDefault
+                    ? new EffectiveKindPolicy(
+                        Math.Min(withDefault.MaxBytes, @default.MaxBytes),
+                        withDefault.MediaTypes,
+                        withDefault.CaptureEnabled,
+                        withDefault.DefaultSensitivity)
+                    : new EffectiveKindPolicy(
+                        @default.MaxBytes,
+                        @default.MediaTypes,
+                        CaptureEnabled: kind != ArtifactKind.A11ySnapshot || traceRow is not { CaptureEnabled: false },
+                        ArtifactSensitivity.ForKind(kind)));
         }
 
         // No default: only the project's own row can enable the kind, and it is used exactly as it is.
@@ -239,4 +263,20 @@ internal static class ArtifactKindDefaults
                 withoutDefault.DefaultSensitivity)
             : null;
     }
+
+    /// <summary>
+    /// The rules no project row may loosen: an outline is sensitive JSON whatever the row says, and a patch is
+    /// written by the server, so no upload may ever be allowed for it.
+    /// </summary>
+    private static EffectiveKindPolicy ApplyFloors(string kind, EffectiveKindPolicy policy) =>
+        kind switch
+        {
+            ArtifactKind.A11ySnapshot => policy with
+            {
+                MediaTypes = A11ySnapshotTypes,
+                DefaultSensitivity = ArtifactSensitivity.Floor(kind, policy.DefaultSensitivity),
+            },
+            ArtifactKind.Patch => policy with { CaptureEnabled = false },
+            _ => policy,
+        };
 }

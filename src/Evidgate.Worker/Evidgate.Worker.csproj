@@ -1,4 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <!-- Worker tasks read documents against JSON Schemas, and the engine Roslyn-compiles each validator at runtime;
+         without the compile assets in deps.json that task never completes. Evidgate.Api sets it for the same reason. -->
+    <PreserveCompilationContext>true</PreserveCompilationContext>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Mediator.Abstractions" />
     <PackageReference Include="Mediator.SourceGenerator" PrivateAssets="all" />

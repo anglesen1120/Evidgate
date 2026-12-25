@@ -36,6 +36,10 @@
     <EmbeddedResource Include="..\..\..\contracts\schemas\authoring-generation-checklist-translation.v1.json" LogicalName="Evidgate.Modules.Healing.contracts.schemas.authoring-generation-checklist-translation.v1.json" />
     <EmbeddedResource Include="..\..\..\contracts\schemas\authoring-generation-test-cases-translation.v1.json" LogicalName="Evidgate.Modules.Healing.contracts.schemas.authoring-generation-test-cases-translation.v1.json" />
   </ItemGroup>
+  <!-- The contract an uploaded page outline is held to on every read. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\contracts\evidence\a11y-snapshot.v1.json" LogicalName="Evidgate.Modules.Healing.contracts.evidence.a11y-snapshot.v1.json" />
+  </ItemGroup>
   <!-- 01.1.2-T2.1: internal implementation, opened to the composition root and the tests. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Evidgate.Api" />

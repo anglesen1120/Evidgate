@@ -235,6 +235,50 @@ describe('collectArtifacts', () => {
     expect(world.server.calls).toEqual([]);
   });
 
+  it('delivers_the_page_outline_wherever_the_plan_collects_traces', async () => {
+    const world = await createWorld({ kinds: ['trace'] });
+    const container = await world.writeCheckout('test-results/a11y.json', '{"nodes":[]}');
+    const placeholder = await world.request(container, {
+      kind: 'a11y_snapshot',
+      mediaType: 'application/json',
+    });
+
+    const collection = await collectArtifacts(world.input());
+
+    expect(collection.artifacts.get(placeholder)).toHaveProperty('artifactId');
+    expect(collection.violations).toBe(0);
+    expect(world.server.calls[0]?.json).toMatchObject({
+      kind: 'a11y_snapshot',
+      media_type: 'application/json',
+    });
+  });
+
+  it.each([
+    ['kind_not_allowed', { kinds: ['screenshot' as const] }],
+    ['kind_disabled', { kinds: ['trace' as const], disabledKinds: ['a11y_snapshot'] }],
+  ])('refuses_the_page_outline_as_%s', async (code, options) => {
+    const world = await createWorld(options);
+    const container = await world.writeCheckout('test-results/a11y.json', '{"nodes":[]}');
+    const placeholder = await world.request(container, {
+      kind: 'a11y_snapshot',
+      mediaType: 'application/json',
+    });
+
+    const collection = await collectArtifacts(world.input());
+
+    expect(collection.artifacts.get(placeholder)).toEqual({ skipped: code });
+    expect(world.server.calls).toEqual([]);
+  });
+
+  it('holds_the_page_outline_to_its_256_kib_cap', async () => {
+    const plan = (await createWorld({ maxBytes: 1_000_000 })).input().plan;
+
+    expect(checkSizePolicy(262_144, 'a11y_snapshot', plan)).toBeUndefined();
+    expect(checkSizePolicy(262_145, 'a11y_snapshot', plan)).toMatchObject({
+      code: 'over_kind_cap',
+    });
+  });
+
   it('checks_the_cli_kind_cap_beyond_the_policy_cap', async () => {
     const screenshotCap = artifactKindMaxBytes.screenshot;
     expect(screenshotCap).toBeDefined();

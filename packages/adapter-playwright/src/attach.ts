@@ -35,14 +35,16 @@
 // This module is the public surface: the pipeline itself is `attachPipeline.ts`, the shapes are
 // `attachTypes.ts` and the record-name hygiene is `attachNames.ts`.
 import { AttachmentPipelineCore } from './attachPipeline.js';
-import type { AttachmentPipelineOptions, CliModule } from './attachTypes.js';
+import type { AttachmentPipelineOptions, CliModule, CliSharedModule } from './attachTypes.js';
 
-/** The pipeline with the one runtime load of the CLI wired in as its default. */
+/** The pipeline with the runtime loads of the CLI wired in as its defaults. */
 export class AttachmentPipeline extends AttachmentPipelineCore {
   constructor(options: AttachmentPipelineOptions) {
     super({
       ...options,
       importCli: options.importCli ?? ((): Promise<CliModule> => import('@evidgate/cli')),
+      importShared:
+        options.importShared ?? ((): Promise<CliSharedModule> => import('@evidgate/cli/shared')),
     });
   }
 }
@@ -58,4 +60,5 @@ export {
   type AttachmentWarning,
   type AttachmentWarningCode,
   type CliModule,
+  type CliSharedModule,
 } from './attachTypes.js';
