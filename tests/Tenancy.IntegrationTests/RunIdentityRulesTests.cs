@@ -22,7 +22,7 @@ public sealed class RunIdentityRulesTests
         string? headSha = null,
         string? baseSha = null,
         string? triggerEvent = null,
-        bool isFork = false) =>
+        bool? isFork = null) =>
         new(kind, name, prNumber, headSha, baseSha, triggerEvent, isFork);
 
     private static readonly string Sha1 = new('a', 40);
@@ -111,6 +111,28 @@ public sealed class RunIdentityRulesTests
             errors.Single().Path.ShouldBe("/ref");
             errors.Single().Reason.ShouldBe("invalid_value");
         }
+    }
+
+    [Fact]
+    public void ParseBodyRef_IsForkKeepsOmittedAndFalseApart()
+    {
+        // An agent run accepts only an explicit false, so parsing must not fold an omitted member into false.
+        var (omitted, omittedErrors) = RunIdentityRules.ParseBodyRef(
+            Body("""{"ref":{"kind":"branch","name":"main"}}"""));
+        var (explicitFalse, falseErrors) = RunIdentityRules.ParseBodyRef(
+            Body("""{"ref":{"kind":"branch","name":"main","is_fork":false}}"""));
+        var (explicitTrue, trueErrors) = RunIdentityRules.ParseBodyRef(
+            Body("""{"ref":{"kind":"branch","name":"main","is_fork":true}}"""));
+
+        omittedErrors.ShouldBeEmpty();
+        falseErrors.ShouldBeEmpty();
+        trueErrors.ShouldBeEmpty();
+        omitted!.IsFork.ShouldBeNull();
+        explicitFalse!.IsFork.ShouldBe(false);
+        explicitTrue!.IsFork.ShouldBe(true);
+        RunIdentityRules.Resolve(omitted).IsFork.ShouldBeFalse();
+        RunIdentityRules.Resolve(explicitFalse).IsFork.ShouldBeFalse();
+        RunIdentityRules.Resolve(explicitTrue).IsFork.ShouldBeTrue();
     }
 
     [Fact]
