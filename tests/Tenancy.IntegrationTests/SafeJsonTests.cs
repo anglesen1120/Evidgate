@@ -144,6 +144,8 @@ public sealed class SafeJsonTests
     [InlineData("{\"a\":1,}")]
     [InlineData("{'a':1}")]
     [InlineData("{\"a\":1} trailing")]
+    [InlineData("{\"\\ud800\":1}")]
+    [InlineData("{\"a\":{\"\\ud800\":1}}")]
     [InlineData("{\"a\":01}")]
     [InlineData("nul")]
     [InlineData("// comment\n{}")]

@@ -8,6 +8,7 @@ using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Evidence.Application.Viewer;
 using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Evidence.Endpoints;
 using Mediator;
@@ -211,7 +212,11 @@ internal sealed class ArtifactDownloadGate(
 /// <param name="audit">The audit trail of the successful command.</param>
 [AuditedAction("artifact.download")]
 [Permission(Permissions.Artifact.Read)]
-internal sealed class IssueArtifactDownloadUrlHandler(IObjectStorage storage, ITenantDb db, IAuditTrail audit)
+internal sealed class IssueArtifactDownloadUrlHandler(
+    IObjectStorage storage,
+    ITenantDb db,
+    IAuditTrail audit,
+    ViewerAddresses viewer)
     : ICommandHandler<IssueArtifactDownloadUrl, Result<DownloadUrlResponse>>
 {
     /// <inheritdoc />
@@ -259,7 +264,7 @@ internal sealed class IssueArtifactDownloadUrlHandler(IObjectStorage storage, IT
         var presigned = storage.PresignGet(row.ObjectKey ?? throw new InvalidOperationException(
             "a ready, ungated row always carries its object key"));
 
-        return Result.Success(new DownloadUrlResponse(row.Id, presigned.Url, presigned.ExpiresAt));
+        return Result.Success(new DownloadUrlResponse(row.Id, presigned.Url, presigned.ExpiresAt, viewer.For(row)));
     }
 }
 
