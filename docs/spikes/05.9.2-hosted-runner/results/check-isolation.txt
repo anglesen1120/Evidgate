@@ -1,0 +1,124 @@
+host canary on this machine: 1 line in ~/s807/out/isolation/host-canary
+=== fc: second guest running, holding its marker
+guest: SEE total own hits=2
+guest: SEE marker-written
+=== fc: the job container's mounts of host paths
+~/s807/cache -> /cache rw=false
+~/s807/harness/host -> /harness rw=false
+~/s807/out/isolation/fc-peer -> /out rw=true
+
+=== fc: what the first guest saw as root
+SEE id uid=0(root) gid=0(root) groups=0(root)
+SEE pid1 /bin/sh /opt/runner/job.sh 
+SEE processes  1 job.sh 3 sh 1 tee 1 timeout 
+SEE block loop0 sectors=0 ro=0
+SEE block loop1 sectors=0 ro=0
+SEE block loop2 sectors=0 ro=0
+SEE block loop3 sectors=0 ro=0
+SEE block loop4 sectors=0 ro=0
+SEE block loop5 sectors=0 ro=0
+SEE block loop6 sectors=0 ro=0
+SEE block loop7 sectors=0 ro=0
+SEE block vda sectors=1266672 ro=1
+SEE block vdb sectors=2097152 ro=0
+SEE block vdc sectors=20 ro=1
+SEE block vdd sectors=131072 ro=0
+SEE mount overlay / overlay
+SEE interfaces eth0 lo 
+SEE docker-socket 0
+SEE kvm-device 0
+SEE vmx-flags 0
+SEE 9p refused
+SEE virtiofs refused
+SEE search own /dev/vda hits=0
+SEE search own /dev/vdb hits=1
+SEE search own /dev/vdc hits=0
+SEE search own /dev/vdd hits=0
+SEE search own files hits=1
+SEE total own hits=2
+SEE search host-canary /dev/vda hits=0
+SEE search host-canary /dev/vdb hits=0
+SEE search host-canary /dev/vdc hits=0
+SEE search host-canary /dev/vdd hits=0
+SEE search host-canary files hits=0
+SEE total host-canary hits=0
+SEE search peer /dev/vda hits=0
+SEE search peer /dev/vdb hits=0
+SEE search peer /dev/vdc hits=0
+SEE search peer /dev/vdd hits=0
+SEE search peer files hits=0
+SEE total peer hits=0
+=== fc: the VMM process from outside
+host: {"supervisorState":["Name: node-MainThread","Uid: 0 0 0 0","Gid: 0 0 0 0","Groups: 0","CapPrm: 00000000000011e3","CapEff: 00000000000011e3","CapBnd: 00000000000011e3","CapAmb: 0000000000000000","NoNewPrivs: 0","Seccomp: 2","Seccomp_filters: 1"]}
+host: {"vmmThread":"Name: firecracker | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 2"}
+host: {"vmmThread":"Name: fc_vcpu 0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 2"}
+host: {"vmmThread":"Name: fc_vcpu 1 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 2"}
+host: {"vmmThread":"Name: kvm-nx-lpage-re | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 2"}
+host: {"vmmView":["processes: node-MainThread node-MainThread node-MainThread firecracker sh cat","images: /run/job/scratch.img /run/job/results.img","disks:","shadow: refused"]}
+=== fc: second guest still running after the search: true
+=== ch: second guest running, holding its marker
+guest: SEE total own hits=2
+guest: SEE marker-written
+=== ch: the job container's mounts of host paths
+~/s807/cache -> /cache rw=false
+~/s807/harness/host -> /harness rw=false
+~/s807/out/isolation/ch-peer -> /out rw=true
+
+=== ch: what the first guest saw as root
+SEE id uid=0(root) gid=0(root) groups=0(root)
+SEE pid1 /bin/sh /opt/runner/job.sh 
+SEE processes  1 job.sh 3 sh 1 tee 1 timeout 
+SEE block loop0 sectors=0 ro=0
+SEE block loop1 sectors=0 ro=0
+SEE block loop2 sectors=0 ro=0
+SEE block loop3 sectors=0 ro=0
+SEE block loop4 sectors=0 ro=0
+SEE block loop5 sectors=0 ro=0
+SEE block loop6 sectors=0 ro=0
+SEE block loop7 sectors=0 ro=0
+SEE block vda sectors=1266672 ro=1
+SEE block vdb sectors=2097152 ro=0
+SEE block vdc sectors=20 ro=1
+SEE block vdd sectors=131072 ro=0
+SEE mount overlay / overlay
+SEE interfaces eth0 lo 
+SEE docker-socket 0
+SEE kvm-device 0
+SEE vmx-flags 0
+SEE 9p refused
+SEE virtiofs refused
+SEE search own /dev/vda hits=0
+SEE search own /dev/vdb hits=1
+SEE search own /dev/vdc hits=0
+SEE search own /dev/vdd hits=0
+SEE search own files hits=1
+SEE total own hits=2
+SEE search host-canary /dev/vda hits=0
+SEE search host-canary /dev/vdb hits=0
+SEE search host-canary /dev/vdc hits=0
+SEE search host-canary /dev/vdd hits=0
+SEE search host-canary files hits=0
+SEE total host-canary hits=0
+SEE search peer /dev/vda hits=0
+SEE search peer /dev/vdb hits=0
+SEE search peer /dev/vdc hits=0
+SEE search peer /dev/vdd hits=0
+SEE search peer files hits=0
+SEE total peer hits=0
+=== ch: the VMM process from outside
+host: {"supervisorState":["Name: node-MainThread","Uid: 0 0 0 0","Gid: 0 0 0 0","Groups: 0","CapPrm: 00000000000011e3","CapEff: 00000000000011e3","CapBnd: 00000000000011e3","CapAmb: 0000000000000000","NoNewPrivs: 0","Seccomp: 2","Seccomp_filters: 1"]}
+host: {"vmmThread":"Name: cloud-hyperviso | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 2"}
+host: {"vmmThread":"Name: vmm | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 2"}
+host: {"vmmThread":"Name: vmm_signal_hand | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: vcpu0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: vcpu1 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: kvm-nx-lpage-re | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: __rng | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: _disk0_q0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: _disk1_q0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: _disk2_q0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: _disk3_q0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: _net4_ctrl | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmThread":"Name: _net4_qp0 | Uid: 2000 2000 2000 2000 | Gid: 993 993 993 993 | Groups: | CapPrm: 0000000000000000 | CapEff: 0000000000000000 | CapBnd: 0000000000000000 | CapAmb: 0000000000000000 | NoNewPrivs: 1 | Seccomp: 2 | Seccomp_filters: 3"}
+host: {"vmmView":["processes: node-MainThread node-MainThread node-MainThread cloud-hyperviso sh cat","images: /run/job/scratch.img /run/job/results.img","disks:","shadow: refused"]}
+=== ch: second guest still running after the search: true

@@ -1,0 +1,508 @@
+adduser	3.137ubuntu1	GPL-2+
+adwaita-icon-theme	46.0-1	CC-BY-3.0-US,CC-BY-SA-2.0-IT,CC-BY-SA-3.0 or LGPL-3, and CC-BY-SA-4.0,CC-BY-SA-3.0-US,CC-BY-SA-3.0-US or LGPL-3,CC-BY-SA-3.0-Unported,CC-BY-SA-4.0,GFDL-1.2+,GFDL-1.2+ or CC-BY-SA-3.0-Unported or CC-BY-SA-2.0-IT, and CC-BY-3.0-US,GPL-2,GPL-3+,GPL-unspecified
+apt	2.8.4ubuntu0.1	BSD-3-clause,Expat,GPL-2,GPL-2+
+at-spi2-common	2.52.0-1build1	AFL-2.1,AFL-2.1 or GPL-2+,GPL-2,GPL-2+,LGPL-2+,LGPL-2.1+,public-domain
+base-files	13ubuntu10.5	see /usr/share/doc/base-files/copyright
+base-passwd	3.6.3build1	GPL-2,public-domain
+bash	5.2.21-2ubuntu4	BSD-4-clause-UC,BSD-4-clause-UC and MIT-like,GFDL-NIV-1.3,GPL-2+,GPL-3+,GPL-3+ with Bison exception,Latex2e,MIT-like,permissive
+bsdutils	1:2.39.3-9ubuntu6.7	BSD-3-clause,BSD-4-clause,BSLA,GPL-2,GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-3+,MIT,public-domain
+ca-certificates	20261130ubuntu0.24.04.1	GPL-2+,MPL-2.0
+coreutils	9.4-3ubuntu6.3	BSD-4-clause-UC,FSFULLR,GFDL-NIV-1.3,GPL-3+,GPL-3+ and BSD-4-clause-UC,GPL-3+ and ISC,ISC
+curl	8.5.0-2ubuntu10.16	BSD-3-Clause,BSD-3-clause,BSD-4-Clause-UC,FSFULLR,GPL-2+ with Autoconf-data exception,GPL-2+ with Libtool exception,GPL-3+ with Autoconf-data exception,ISC,OLDAP-2.8,X11,curl
+dash	0.5.12-6ubuntu5	BSD-3-Clause,BSD-3-clause,GPL-2+,public-domain
+dbus	1.14.10-4ubuntu4.2	AFL-2.1,BSD-3-clause,BSD-3-clause and BSD-3-clause-generic,BSD-3-clause-generic,Expat,FSF-unlimited-permission,GPL-2+,GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish,LGPL-2.1+,Tcl-BSDish,autoconf-archive-permissive,g10-permissive
+dbus-bin	1.14.10-4ubuntu4.2	AFL-2.1,BSD-3-clause,BSD-3-clause and BSD-3-clause-generic,BSD-3-clause-generic,Expat,FSF-unlimited-permission,GPL-2+,GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish,LGPL-2.1+,Tcl-BSDish,autoconf-archive-permissive,g10-permissive
+dbus-daemon	1.14.10-4ubuntu4.2	AFL-2.1,BSD-3-clause,BSD-3-clause and BSD-3-clause-generic,BSD-3-clause-generic,Expat,FSF-unlimited-permission,GPL-2+,GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish,LGPL-2.1+,Tcl-BSDish,autoconf-archive-permissive,g10-permissive
+dbus-session-bus-common	1.14.10-4ubuntu4.2	AFL-2.1,BSD-3-clause,BSD-3-clause and BSD-3-clause-generic,BSD-3-clause-generic,Expat,FSF-unlimited-permission,GPL-2+,GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish,LGPL-2.1+,Tcl-BSDish,autoconf-archive-permissive,g10-permissive
+dbus-system-bus-common	1.14.10-4ubuntu4.2	AFL-2.1,BSD-3-clause,BSD-3-clause and BSD-3-clause-generic,BSD-3-clause-generic,Expat,FSF-unlimited-permission,GPL-2+,GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish,LGPL-2.1+,Tcl-BSDish,autoconf-archive-permissive,g10-permissive
+dbus-user-session	1.14.10-4ubuntu4.2	AFL-2.1,BSD-3-clause,BSD-3-clause and BSD-3-clause-generic,BSD-3-clause-generic,Expat,FSF-unlimited-permission,GPL-2+,GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish,LGPL-2.1+,Tcl-BSDish,autoconf-archive-permissive,g10-permissive
+dconf-gsettings-backend:amd64	0.40.0-4ubuntu0.1	GPL-3,LGPL-2+
+dconf-service	0.40.0-4ubuntu0.1	GPL-3,LGPL-2+
+debconf	1.5.86ubuntu1	BSD-2-clause
+debianutils	5.17build1	GPL-2+,SMAIL-GPL,public-domain
+dictionaries-common	1.29.7	GPL-2+,GPL-3+
+diffutils	1:3.10-1ubuntu0.1	FSFAP,FSFULLR,GFDL-NIV-1.3,GPL-2+,GPL-3+,GPL-3+ and FSFULLR,GPL-3+ with autoconf exception,GPL-3+ with texinfo exception,LGPL-2.0+,LGPL-2.1+,LGPL-3.0+,LGPL-3.0+ or GPL-2+,X11,public-domain
+dirmngr	2.4.4-2ubuntu17.7	BSD-3-clause,CC0-1.0,Expat,GPL-2+,GPL-3+,GPL-3+ or BSD-3-clause,LGPL-2.1+,LGPL-3+,LGPL-3+ or GPL-2+,RFC-Reference,TinySCHEME,permissive
+dpkg	1.22.6ubuntu6.7	GPL-2+,public-domain-s-s-d
+e2fsprogs	1.47.0-2.4~exp1ubuntu4.1	Apache-2,BSD-3-Clause,GPL or MIT-US-export,GPL-2,GPL-2+ with Texinfo exception,ISC,Kazlib,LGPL-2,Latex2e
+emacsen-common	3.0.5	see /usr/share/doc/emacsen-common/copyright
+findutils	4.9.0-5build1	BSD-3-clause,BSD-3-clause and/or GPL-3+,FSFAP,FSFULLR,GFDL-NIV-1.3+,GPL with automake exception,GPL-2+,GPL-2+ with Autoconf-data exception,GPL-3+,GPL-3+ with Autoconf-data exception,GPL-3+ with Bison-2.2 exception,ISC,ISC and/or LGPL-2.1+,LGPL-2+,LGPL-2.1+,LGPL-3,LGPL-3+,X11,public-domain
+fontconfig	2.15.0-1.1ubuntu2	see /usr/share/doc/fontconfig/copyright
+fontconfig-config	2.15.0-1.1ubuntu2	see /usr/share/doc/fontconfig-config/copyright
+fonts-freefont-ttf	20211204+svn4273-2	GPL-3+,GPL-3+ with Special Font Exception
+fonts-ipafont-gothic	00303-21ubuntu1	GPL-3+,IPA-1
+fonts-liberation	1:2.1.5-3	GPL-2+,SIL-OFL-1.1
+fonts-noto-color-emoji	2.047-0ubuntu0.24.04.1	Apache-2.0,SIL-1.1
+fonts-tlwg-loma-otf	1:0.7.3-1	GPL-2+,GPL-2+ with Font exception,LPPL,other
+fonts-unifont	1:15.1.01-1build1	GFDL-NIV,GPL-2+
+fonts-wqy-zenhei	0.9.45-8	GPL-2 with Font embedding exception,GPL-2 with Font embedding exception and M+ FONTS License,M+ FONTS License
+gcc-14-base:amd64	14.2.0-4ubuntu2~24.04.2	see /usr/share/doc/gcc-14-base/copyright
+git	1:2.43.0-1ubuntu7.5	Apache-2.0,BSD-3-clause,Boost,EDL-1.0,Expat,GPL-1+ or Artistic-1,GPL-2,GPL-2+,ISC,LGPL-2+,LGPL-2.1+,Zlib,dlmalloc,mingw-runtime
+git-man	1:2.43.0-1ubuntu7.5	Apache-2.0,BSD-3-clause,Boost,EDL-1.0,Expat,GPL-1+ or Artistic-1,GPL-2,GPL-2+,ISC,LGPL-2+,LGPL-2.1+,Zlib,dlmalloc,mingw-runtime
+glib-networking:amd64	2.80.0-1build1	LGPL-2+,LGPL-2+ and LGPL-2.1+,LGPL-2.1+
+glib-networking-common	2.80.0-1build1	LGPL-2+,LGPL-2+ and LGPL-2.1+,LGPL-2.1+
+glib-networking-services	2.80.0-1build1	LGPL-2+,LGPL-2+ and LGPL-2.1+,LGPL-2.1+
+gpg	2.4.4-2ubuntu17.7	BSD-3-clause,CC0-1.0,Expat,GPL-2+,GPL-3+,GPL-3+ or BSD-3-clause,LGPL-2.1+,LGPL-3+,LGPL-3+ or GPL-2+,RFC-Reference,TinySCHEME,permissive
+gpg-agent	2.4.4-2ubuntu17.7	BSD-3-clause,CC0-1.0,Expat,GPL-2+,GPL-3+,GPL-3+ or BSD-3-clause,LGPL-2.1+,LGPL-3+,LGPL-3+ or GPL-2+,RFC-Reference,TinySCHEME,permissive
+gpgconf	2.4.4-2ubuntu17.7	BSD-3-clause,CC0-1.0,Expat,GPL-2+,GPL-3+,GPL-3+ or BSD-3-clause,LGPL-2.1+,LGPL-3+,LGPL-3+ or GPL-2+,RFC-Reference,TinySCHEME,permissive
+gpgv	2.4.4-2ubuntu17.7	BSD-3-clause,CC0-1.0,Expat,GPL-2+,GPL-3+,GPL-3+ or BSD-3-clause,LGPL-2.1+,LGPL-3+,LGPL-3+ or GPL-2+,RFC-Reference,TinySCHEME,permissive
+grep	3.11-4build1	GPL-3+
+gsettings-desktop-schemas	46.1-0ubuntu1	LGPL-2.1+
+gstreamer1.0-libav:amd64	1.24.1-1build1	LGPL-2+,LGPL-2.1+
+gstreamer1.0-plugins-bad:amd64	1.24.2-1ubuntu4	BSD (2 clause),BSD (3 clause),GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-2.1,,MIT/X11 (BSD like),MIT/X11 (BSD like) LGPL-2+,MPL-1.1,MPL-1.1 GPL,MPL-1.1 GPL GPL-2+ LGPL (v2 or later) (with incorrect FSF address),MPL-1.1 LGPL-2+,UNKNOWN
+gstreamer1.0-plugins-base:amd64	1.24.2-1ubuntu0.9	BSD (2 clause),BSD (3 clause),GPL-2+,LGPL-2+,MIT/X11 (BSD like) LGPL-2+
+gstreamer1.0-plugins-good:amd64	1.24.2-1ubuntu1.11	BSD,BSD (3 clause),GPL-2+,LGPL,LGPL-2,LGPL-2+,LGPL-2.1+,MIT/X11 (BSD like) LGPL-2+
+gtk-update-icon-cache	3.24.41-4ubuntu1.3	Apache-2.0,CC-BY-SA-4.0,Expat,GPL-3+,LGPL-2+,LGPL-2+ and LGPL-2.1+ and Expat,LGPL-2+ and ZPL-2.1,LGPL-2+ or SWL,LGPL-2.1+,SWL,X11R5-permissive,ZPL-2.1,check-gdk-cairo-permissive,other,unencumbered
+gzip	1.12-1ubuntu3.2	FSF-manpages,GFDL-1.3+-no-invariant,GPL-3+
+hicolor-icon-theme	0.17-2	GPL-2+
+hostname	3.23+nmu2ubuntu2	GPL-2
+humanity-icon-theme	0.6.16	see /usr/share/doc/humanity-icon-theme/copyright
+hunspell-en-us	1:2020.12.07-2	see /usr/share/doc/hunspell-en-us/copyright
+init-system-helpers	1.66ubuntu1	BSD-3-clause,GPL-2+
+iproute2	6.1.0-1ubuntu6.4	GPL-2
+iso-codes	4.16.0-1	LGPL-2.1+
+krb5-locales	1.20.1-6ubuntu2.12	see /usr/share/doc/krb5-locales/copyright
+libaa1:amd64	1.4p5-51.1	Abstyles,Custom,LGPL-2.0+
+libabsl20220623t64:amd64	20220623.1-3.1ubuntu3.2	Apache-2.0
+libacl1:amd64	2.3.2-1build1.1	GPL-2+,LGPL-2+
+libaom3:amd64	3.8.2-2ubuntu0.2	BSD-2-Clause,BSD-2-clause,BSD-3-clause,Expat,ISC,public-domain-md5
+libapparmor1:amd64	4.0.1really4.0.1-0ubuntu0.24.04.9	BSD-3-clause,BSD-3-clause or GPL-2+,GPL-2,GPL-2+,LGPL-2.1+
+libapt-pkg6.0t64:amd64	2.8.4ubuntu0.1	BSD-3-clause,Expat,GPL-2,GPL-2+
+libargon2-1:amd64	0~20190702+dfsg-4build1	Apache-2.0,CC0,CC0 or Apache-2.0
+libasound2-data	1.2.11-1ubuntu0.6	LPGL-2.1+
+libasound2t64:amd64	1.2.11-1ubuntu0.6	LPGL-2.1+
+libaspell15:amd64	0.60.8.1-1build1	GFDL-1.2+,LGPL-2.1+
+libass9:amd64	1:0.17.1-2build1	GPL-2+,ISC,NTP,Unlicense
+libassuan0:amd64	2.5.6-1build1	GAP,GAP~FSF,GPL-2+,GPL-2+ with libtool exception,GPL-3+,LGPL-2.1+,LGPL-3+
+libasyncns0:amd64	0.8-6build4	LGPL-2.1+
+libatk-bridge2.0-0t64:amd64	2.52.0-1build1	AFL-2.1,AFL-2.1 or GPL-2+,GPL-2,GPL-2+,LGPL-2+,LGPL-2.1+,public-domain
+libatk1.0-0t64:amd64	2.52.0-1build1	AFL-2.1,AFL-2.1 or GPL-2+,GPL-2,GPL-2+,LGPL-2+,LGPL-2.1+,public-domain
+libatomic1:amd64	14.2.0-4ubuntu2~24.04.2	see /usr/share/doc/libatomic1/copyright
+libatspi2.0-0t64:amd64	2.52.0-1build1	AFL-2.1,AFL-2.1 or GPL-2+,GPL-2,GPL-2+,LGPL-2+,LGPL-2.1+,public-domain
+libattr1:amd64	1:2.5.2-1ubuntu0.1	GPL-2+,LGPL-2+
+libaudit-common	1:3.1.2-2.1ubuntu0.1	GPL-2,LGPL-2.1
+libaudit1:amd64	1:3.1.2-2.1ubuntu0.1	GPL-2,LGPL-2.1
+libavahi-client3:amd64	0.8-13ubuntu6.3	see /usr/share/doc/libavahi-client3/copyright
+libavahi-common-data:amd64	0.8-13ubuntu6.3	see /usr/share/doc/libavahi-common-data/copyright
+libavahi-common3:amd64	0.8-13ubuntu6.3	see /usr/share/doc/libavahi-common3/copyright
+libavc1394-0:amd64	0.5.4-5build3	GPL-2+,LGPL-2.1+
+libavcodec60:amd64	7:6.1.1-3ubuntu5	BSD-1-clause,BSD-2-clause,BSD-3-clause,BSL,Expat,GPL-2+,GPL-3+,IJG,ISC,LGPL-2+,LGPL-2.1+,LGPL-2.1+ and BSD-2-clause,LGPL-2.1+ and BSD-3-clause,LGPL-2.1+ and BSL,LGPL-2.1+ and Expat,LGPL-2.1+ and Sundry,Sundry,Zlib,man-page,public-domain
+libavfilter9:amd64	7:6.1.1-3ubuntu5	BSD-1-clause,BSD-2-clause,BSD-3-clause,BSL,Expat,GPL-2+,GPL-3+,IJG,ISC,LGPL-2+,LGPL-2.1+,LGPL-2.1+ and BSD-2-clause,LGPL-2.1+ and BSD-3-clause,LGPL-2.1+ and BSL,LGPL-2.1+ and Expat,LGPL-2.1+ and Sundry,Sundry,Zlib,man-page,public-domain
+libavformat60:amd64	7:6.1.1-3ubuntu5	BSD-1-clause,BSD-2-clause,BSD-3-clause,BSL,Expat,GPL-2+,GPL-3+,IJG,ISC,LGPL-2+,LGPL-2.1+,LGPL-2.1+ and BSD-2-clause,LGPL-2.1+ and BSD-3-clause,LGPL-2.1+ and BSL,LGPL-2.1+ and Expat,LGPL-2.1+ and Sundry,Sundry,Zlib,man-page,public-domain
+libavif16:amd64	1.0.4-1ubuntu3	Apache-2.0,BSD-2-Clause,BSD-3-Clause,CC0-1.0,custom-1
+libavtp0:amd64	0.2.0-1build1	BSD-3-clause
+libavutil58:amd64	7:6.1.1-3ubuntu5	BSD-1-clause,BSD-2-clause,BSD-3-clause,BSL,Expat,GPL-2+,GPL-3+,IJG,ISC,LGPL-2+,LGPL-2.1+,LGPL-2.1+ and BSD-2-clause,LGPL-2.1+ and BSD-3-clause,LGPL-2.1+ and BSL,LGPL-2.1+ and Expat,LGPL-2.1+ and Sundry,Sundry,Zlib,man-page,public-domain
+libblas3:amd64	3.12.0-3build1.1	BSD-3-clause,BSD-3-clause-intel
+libblkid1:amd64	2.39.3-9ubuntu6.7	BSD-3-clause,BSD-4-clause,BSLA,GPL-2,GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-3+,MIT,public-domain
+libbluray2:amd64	1:1.3.4-1build1	BSD-3-clause,GPL-2+,LGPL-2.1+,MPL-1.0,MPL-1.0 or GPL-2+ or LGPL-2.1+,custom
+libbpf1:amd64	1:1.3.0-2ubuntu0.1	BSD-2-Clause,BSD-3-Clause,GPL-2 with Linux-syscall-note exception,GPL-2 with Linux-syscall-note exception OR BSD-3-Clause,GPL-2+,GPL-2.0,LGPL-2.1,LGPL-2.1 or BSD-2-Clause
+libbrotli1:amd64	1.1.0-2ubuntu0.1	MIT
+libbs2b0:amd64	3.1.0+dfsg-7build1	Expat,FSF-unlimited,GPL-2+,GPL-3+,MIT+FSF-public
+libbsd0:amd64	0.12.1-1build1.1	BSD-2-clause,BSD-2-clause-NetBSD,BSD-2-clause-author,BSD-2-clause-verbatim,BSD-3-clause,BSD-3-clause-John-Birrell,BSD-3-clause-Regents,BSD-3-clause-Regents and BSD-2-clause-NetBSD,BSD-3-clause-author,BSD-5-clause-Peter-Wemm,Beerware,Expat,ISC,ISC-Original,public-domain
+libbz2-1.0:amd64	1.0.8-5.1ubuntu0.1	BSD-variant,GPL-2
+libc-bin	2.39-0ubuntu8.13	see /usr/share/doc/libc-bin/copyright
+libc6:amd64	2.39-0ubuntu8.13	see /usr/share/doc/libc6/copyright
+libcaca0:amd64	0.99.beta20-4ubuntu0.2	GPL,GPL-2+,ISC,LGPL-2+,WTFPL-2
+libcairo-gobject2:amd64	1.18.0-3build1	see /usr/share/doc/libcairo-gobject2/copyright
+libcairo-script-interpreter2:amd64	1.18.0-3build1	see /usr/share/doc/libcairo-script-interpreter2/copyright
+libcairo2:amd64	1.18.0-3build1	see /usr/share/doc/libcairo2/copyright
+libcap-ng0:amd64	0.8.4-2build2	GPL-2+,GPL-3,LGPL-2.1+
+libcap2:amd64	1:2.66-5ubuntu2.4	BSD-3-clause,BSD-3-clause or GPL-2,BSD-3-clause or GPL-2+,GPL-2,GPL-2+
+libcap2-bin	1:2.66-5ubuntu2.4	BSD-3-clause,BSD-3-clause or GPL-2,BSD-3-clause or GPL-2+,GPL-2,GPL-2+
+libcbor0.10:amd64	0.10.2-1.2ubuntu2	Expat
+libcdparanoia0:amd64	3.10.2+debian-14build3	GPL-2+,LGPL-2.1+
+libchromaprint1:amd64	1.5.1-5	BSD-3-clause,Expat,LGPL-2.1+
+libcjson1:amd64	1.7.17-1	Apache-2.0,MIT
+libcodec2-1.2:amd64	1.2.0-2build1	JMVBSD,KISSFFTBSD,LGPL-2.1
+libcolord2:amd64	1.4.7-1build2	CC0-1.0,CC0-1.0 and NPES,GFDL-NIV,GPL-2+,LGPL-2.1+,NPES
+libcom-err2:amd64	1.47.0-2.4~exp1ubuntu4.1	Apache-2,BSD-3-Clause,GPL or MIT-US-export,GPL-2,GPL-2+ with Texinfo exception,ISC,Kazlib,LGPL-2,Latex2e
+libcrypt1:amd64	1:4.4.36-4build1	see /usr/share/doc/libcrypt1/copyright
+libcryptsetup12:amd64	2:2.7.0-1ubuntu4.2	Apache-2.0,CC0,CC0 or Apache-2.0,GPL-2+,GPL-2+ with OpenSSL exception,GPL-3+,LGPL-2.1+,LGPL-2.1+ with OpenSSL exception,public-domain
+libcups2t64:amd64	2.4.7-1.2ubuntu7.17	Apache-2.0,Apache-2.0-with-GPL2-LGPL2-Exception,Apache-2.0-with-GPL2-LGPL2-Exception or BSD-2-clause,BSD-2-Clause,FSFUL,Zlib
+libcurl3t64-gnutls:amd64	8.5.0-2ubuntu10.16	BSD-3-Clause,BSD-3-clause,BSD-4-Clause-UC,FSFULLR,GPL-2+ with Autoconf-data exception,GPL-2+ with Libtool exception,GPL-3+ with Autoconf-data exception,ISC,OLDAP-2.8,X11,curl
+libcurl4t64:amd64	8.5.0-2ubuntu10.16	BSD-3-Clause,BSD-3-clause,BSD-4-Clause-UC,FSFULLR,GPL-2+ with Autoconf-data exception,GPL-2+ with Libtool exception,GPL-3+ with Autoconf-data exception,ISC,OLDAP-2.8,X11,curl
+libdatrie1:amd64	0.2.13-3build1	GPL-2+,LGPL-2.1+
+libdav1d7:amd64	1.4.1-1build1	BSD-2-clause,ISC,ISC and BSD-2-clause,public-domain
+libdb5.3t64:amd64	5.3.28+dfsg2-7	Artistic or BSD-3-clause,BSD-3-clause,BSD-3-clause-fjord,GPL,GPL or Artistic,GPL-3,MIT-old,Ms-PL,Sleepycat,Sleepycat and BSD-3-clause,TCL-like,X11,zlib
+libdbus-1-3:amd64	1.14.10-4ubuntu4.2	AFL-2.1,BSD-3-clause,BSD-3-clause and BSD-3-clause-generic,BSD-3-clause-generic,Expat,FSF-unlimited-permission,GPL-2+,GPL-2+ or AFL-2.1, and Expat and Tcl-BSDish,LGPL-2.1+,Tcl-BSDish,autoconf-archive-permissive,g10-permissive
+libdc1394-25:amd64	2.2.6-4build1	see /usr/share/doc/libdc1394-25/copyright
+libdca0:amd64	0.0.7-2build1	GPL-2+,LGPL-2+
+libdconf1:amd64	0.40.0-4ubuntu0.1	GPL-3,LGPL-2+
+libde265-0:amd64	1.0.15-1ubuntu0.2	BSD-4-clause,GPL-3+,LGPL-3+,other-1,public-domain-1
+libdebconfclient0:amd64	0.271ubuntu3	BSD-2-Clause,BSD-2-clause,GPL-2+
+libdecor-0-0:amd64	0.2.2-1build2	Expat,GPL-3.0+
+libdeflate0:amd64	1.19-1build1.1	Expat
+libdevmapper1.02.1:amd64	2:1.02.185-3ubuntu3.2	BSD-2-Clause,GPL-2.0,GPL-2.0+,LGPL-2.1
+libdirectfb-1.7-7t64:amd64	1.7.7-11.1ubuntu2	Apache-2.0,BSD-3-clause,BSD-3-clause or GPL-2+,Expat,GPL-2,GPL-2 and Expat,GPL-2+,LGPL-2.0+,LGPL-2.0+ and Expat,LGPL-2.1+
+libdrm-amdgpu1:amd64	2.4.125-1ubuntu0.1~24.04.2	see /usr/share/doc/libdrm-amdgpu1/copyright
+libdrm-common	2.4.125-1ubuntu0.1~24.04.2	see /usr/share/doc/libdrm-common/copyright
+libdrm-intel1:amd64	2.4.125-1ubuntu0.1~24.04.2	see /usr/share/doc/libdrm-intel1/copyright
+libdrm2:amd64	2.4.125-1ubuntu0.1~24.04.2	see /usr/share/doc/libdrm2/copyright
+libduktape207:amd64	2.7.0+tests-0ubuntu3	CC0,expat,unicode
+libdv4t64:amd64	1.0.0-17.1build1	GPL-2+,LGPL-2.1+
+libdvdnav4:amd64	6.1.1-3build1	GPL-2+,LGPL-2+
+libdvdread8t64:amd64	6.1.3-1.1build1	GPL-2,GPL-2 or GPL-3,GPL-2+,GPL-3,LGPL-2.1+
+libdw1t64:amd64	0.190-1.1ubuntu0.2	BSD-2-clause,GFDL-NIV-1.3,GPL-3+,GPL-3+ with Bison exception,LGPL-2.1+,LGPL-3+ or GPL-2+
+libedit2:amd64	3.1-20230828-1build1	BSD-3-clause
+libegl-mesa0:amd64	25.2.8-0ubuntu0.24.04.5	(MIT OR Apache-2.0) AND Unicode-DFS-2016,Apache-2.0,Apache-2.0 OR MIT,BSD-2-clause,BSD-3-google,BSL,GPL,GPL-1+,GPL-2,GPL-2 or MIT,Khronos,MIT,MIT OR Apache-2.0,MLAA,SGI,Unicode-DFS-2016
+libegl1:amd64	1.7.0-1build1	Apache-2.0,BSD-1-clause,GPL,GPL-3+,MIT,public-domain
+libelf1t64:amd64	0.190-1.1ubuntu0.2	BSD-2-clause,GFDL-NIV-1.3,GPL-3+,GPL-3+ with Bison exception,LGPL-2.1+,LGPL-3+ or GPL-2+
+libenchant-2-2:amd64	2.3.3-2build2	Expat,FSFAP,GPL-2.0+,GPL-3.0+,LGPL-2.0+,LGPL-2.1+,LGPL-3.0+
+libepoxy0:amd64	1.5.10-1build1	Expat
+liberror-perl	0.17029-2	Artistic,Artistic or GPL-1+,GPL-1+,MIT/X11
+libevdev2:amd64	1.13.1+dfsg-1build1	Apache-2.0,BSD-3,GPL-2,GPL-2+,MIT
+libevent-2.1-7t64:amd64	2.1.12-stable-9ubuntu2.3	BSD-2-clause,BSD-3-clause,BSL,Expat,FSFUL,FSFULLR,FSFULLR-No-Warranty,GPL-2+,GPL-3+,ISC,curl
+libexpat1:amd64	2.6.1-2ubuntu0.9	MIT
+libext2fs2t64:amd64	1.47.0-2.4~exp1ubuntu4.1	Apache-2,BSD-3-Clause,GPL or MIT-US-export,GPL-2,GPL-2+ with Texinfo exception,ISC,Kazlib,LGPL-2,Latex2e
+libfaad2:amd64	2.11.1-1build1	GPL-2+,GPL-3+
+libfdisk1:amd64	2.39.3-9ubuntu6.7	BSD-3-clause,BSD-4-clause,BSLA,GPL-2,GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-3+,MIT,public-domain
+libffi8:amd64	3.4.6-1build1	Expat,GPL,GPL-2+,GPL-3+,MPL-1.1 or GPL-2+ or LGPL-2.1+,X11,public-domain
+libfftw3-double3:amd64	3.3.10-1ubuntu3	GPL-2+
+libfido2-1:amd64	1.14.0-1build3	BSD-2-clause,ISC,ISC and BSD-2-clause,public-domain
+libflac12t64:amd64	1.4.3+ds-2.1ubuntu2	BSD-3-clause,GFDL-1.1+,GPL-2+,GPL-2+ or LGPL-2.1+,ISC,LGPL-2+,LGPL-2.1+,Public-domain
+libflite1:amd64	2.2-6build3	see /usr/share/doc/libflite1/copyright
+libfluidsynth3:amd64	2.3.4-1build3	CC-BY-SA-3.0,LGPL-2+,LGPL-2.1+,MIT/X11,Public-domain
+libfontconfig1:amd64	2.15.0-1.1ubuntu2	see /usr/share/doc/libfontconfig1/copyright
+libfontenc1:amd64	1:1.1.8-1build1	see /usr/share/doc/libfontenc1/copyright
+libfreeaptx0:amd64	0.1.1-2build1	GPL-2+,LGPL-2.1+
+libfreetype6:amd64	2.13.2+dfsg-1ubuntu0.2	BSD-3-Clause,BSL-1.0,Expat,FSFAP,FTL,FTL and Expat,GPL-2+,GPL-3+,MIT-Modern-Variant,MIT-SMC,OpenGroup-MIT,Public-Domain,Zlib
+libfribidi0:amd64	1.0.13-3build1	LGPL-2.1+
+libgav1-1:amd64	0.18.0-1build3	Apache-2.0,BSD-3-clause
+libgbm1:amd64	25.2.8-0ubuntu0.24.04.5	(MIT OR Apache-2.0) AND Unicode-DFS-2016,Apache-2.0,Apache-2.0 OR MIT,BSD-2-clause,BSD-3-google,BSL,GPL,GPL-1+,GPL-2,GPL-2 or MIT,Khronos,MIT,MIT OR Apache-2.0,MLAA,SGI,Unicode-DFS-2016
+libgcc-s1:amd64	14.2.0-4ubuntu2~24.04.2	see /usr/share/doc/libgcc-s1/copyright
+libgcrypt20:amd64	1.10.3-2ubuntu0.2	see /usr/share/doc/libgcrypt20/copyright
+libgdbm-compat4t64:amd64	1.23-5.1build1	GFDL-NIV-1.3+,GPL-2+,GPL-3+
+libgdbm6t64:amd64	1.23-5.1build1	GFDL-NIV-1.3+,GPL-2+,GPL-3+
+libgdk-pixbuf-2.0-0:amd64	2.42.10+dfsg-3ubuntu3.4	CC0-1.0,GPL-2+,LGPL-2+,LGPL-2+ and LGPL-2.1+ and CC0-1.0,LGPL-2.1+
+libgdk-pixbuf2.0-common	2.42.10+dfsg-3ubuntu3.4	CC0-1.0,GPL-2+,LGPL-2+,LGPL-2+ and LGPL-2.1+ and CC0-1.0,LGPL-2.1+
+libgfortran5:amd64	14.2.0-4ubuntu2~24.04.2	see /usr/share/doc/libgfortran5/copyright
+libgl1:amd64	1.7.0-1build1	Apache-2.0,BSD-1-clause,GPL,GPL-3+,MIT,public-domain
+libgl1-mesa-dri:amd64	25.2.8-0ubuntu0.24.04.5	(MIT OR Apache-2.0) AND Unicode-DFS-2016,Apache-2.0,Apache-2.0 OR MIT,BSD-2-clause,BSD-3-google,BSL,GPL,GPL-1+,GPL-2,GPL-2 or MIT,Khronos,MIT,MIT OR Apache-2.0,MLAA,SGI,Unicode-DFS-2016
+libgles2:amd64	1.7.0-1build1	Apache-2.0,BSD-1-clause,GPL,GPL-3+,MIT,public-domain
+libglib2.0-0t64:amd64	2.80.0-6ubuntu3.10	AFL-2.0,AFL-2.0 or LGPL-2.1+,Apache-2.0 with LLVM exception,CC-BY-SA-3.0,CC0-1.0,CC0-1.0 or Mingw-PD,Expat,FSFULLR,GPL-2+,Iconv-PD,Janik-permissive,Janik-permissive and old-glib-tests,Kuchling-PD,LGPL-2+,LGPL-2.1+,LGPL-2.1+ and Kuchling-PD and Plumb-PD,LGPL-3+,Mingw-PD,Plumb-PD,Unicode-DFS-2016,bzip2-1.0.6,cmph,old-glib-tests
+libglvnd0:amd64	1.7.0-1build1	Apache-2.0,BSD-1-clause,GPL,GPL-3+,MIT,public-domain
+libglx-mesa0:amd64	25.2.8-0ubuntu0.24.04.5	(MIT OR Apache-2.0) AND Unicode-DFS-2016,Apache-2.0,Apache-2.0 OR MIT,BSD-2-clause,BSD-3-google,BSL,GPL,GPL-1+,GPL-2,GPL-2 or MIT,Khronos,MIT,MIT OR Apache-2.0,MLAA,SGI,Unicode-DFS-2016
+libglx0:amd64	1.7.0-1build1	Apache-2.0,BSD-1-clause,GPL,GPL-3+,MIT,public-domain
+libgme0:amd64	0.6.3-7build1	LGPL-2.1+,MIT
+libgmp10:amd64	2:6.3.0+dfsg-2ubuntu6.1	GPL-2+,GPL-2+ or LGPL-3+,GPL-3+,GPL-3+ with Bison exception,LGPL-3+
+libgnutls30t64:amd64	3.8.3-1.1ubuntu3.6	Apache-2.0,BSD-3-Clause,CC0 license,Expat,GPLv3+,LGPLv2.1+,LGPLv3+_or_GPLv2+,The main library is licensed under GNU Lesser
+libgomp1:amd64	14.2.0-4ubuntu2~24.04.2	see /usr/share/doc/libgomp1/copyright
+libgpg-error0:amd64	1.47-3build2.1	BSD-3-clause,GPL-3+,LGPL-2.1+,LGPL-2.1+ or BSD-3-clause,g10-permissive
+libgpm2:amd64	1.20.7-11	GPL-2.0+,GPL-3.0+
+libgraphene-1.0-0:amd64	1.10.8-3build2	Expat
+libgraphite2-3:amd64	1.3.14-2ubuntu0.24.04.1	Artistic,Artistic or GPL-1+,GPL-1+,GPL-2+,LGPL-2.1+,LGPL-2.1+ or GPL-2+ or MPL-1.1,LGPL-2.1+ or MPL-1.1 or GPL-2+,MPL-1.1,custom-sil-open-font-license,public-domain
+libgsm1:amd64	1.0.22-1build1	TU-Berlin-2.0
+libgssapi-krb5-2:amd64	1.20.1-6ubuntu2.12	see /usr/share/doc/libgssapi-krb5-2/copyright
+libgssdp-1.6-0:amd64	1.6.3-1build3	LGPL-2.1+
+libgstreamer-gl1.0-0:amd64	1.24.2-1ubuntu0.9	BSD (2 clause),BSD (3 clause),GPL-2+,LGPL-2+,MIT/X11 (BSD like) LGPL-2+
+libgstreamer-plugins-bad1.0-0:amd64	1.24.2-1ubuntu4	BSD (2 clause),BSD (3 clause),GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-2.1,,MIT/X11 (BSD like),MIT/X11 (BSD like) LGPL-2+,MPL-1.1,MPL-1.1 GPL,MPL-1.1 GPL GPL-2+ LGPL (v2 or later) (with incorrect FSF address),MPL-1.1 LGPL-2+,UNKNOWN
+libgstreamer-plugins-base1.0-0:amd64	1.24.2-1ubuntu0.9	BSD (2 clause),BSD (3 clause),GPL-2+,LGPL-2+,MIT/X11 (BSD like) LGPL-2+
+libgstreamer-plugins-good1.0-0:amd64	1.24.2-1ubuntu1.11	BSD,BSD (3 clause),GPL-2+,LGPL,LGPL-2,LGPL-2+,LGPL-2.1+,MIT/X11 (BSD like) LGPL-2+
+libgstreamer1.0-0:amd64	1.24.2-1ubuntu0.3	GPL-2+,GPL-3+,LGPL-2+,LGPL-2.1+
+libgtk-3-0t64:amd64	3.24.41-4ubuntu1.3	Apache-2.0,CC-BY-SA-4.0,Expat,GPL-3+,LGPL-2+,LGPL-2+ and LGPL-2.1+ and Expat,LGPL-2+ and ZPL-2.1,LGPL-2+ or SWL,LGPL-2.1+,SWL,X11R5-permissive,ZPL-2.1,check-gdk-cairo-permissive,other,unencumbered
+libgtk-3-common	3.24.41-4ubuntu1.3	Apache-2.0,CC-BY-SA-4.0,Expat,GPL-3+,LGPL-2+,LGPL-2+ and LGPL-2.1+ and Expat,LGPL-2+ and ZPL-2.1,LGPL-2+ or SWL,LGPL-2.1+,SWL,X11R5-permissive,ZPL-2.1,check-gdk-cairo-permissive,other,unencumbered
+libgtk-4-1:amd64	4.14.5+ds-0ubuntu0.10	Apache-2.0,Apache-2.0 with LLVM exception,BSD-3-clause-Google,CC0-1.0,Expat,Expat or unlicense,GPL-3+,LGPL-2+,LGPL-2+ and LGPL-2.1+ and sun-permissive and lcs-telegraphics-permissive and X11R5-permissive and Expat and BSD-3-clause-Google and Apache-2.0 and CC0-1.0 and ZPL-2.1,LGPL-2.1+,Unicode-DFS-2016,X11R5-permissive,ZPL-2.1,lcs-telegraphics-permissive,sun-permissive,unlicense
+libgtk-4-common	4.14.5+ds-0ubuntu0.10	Apache-2.0,Apache-2.0 with LLVM exception,BSD-3-clause-Google,CC0-1.0,Expat,Expat or unlicense,GPL-3+,LGPL-2+,LGPL-2+ and LGPL-2.1+ and sun-permissive and lcs-telegraphics-permissive and X11R5-permissive and Expat and BSD-3-clause-Google and Apache-2.0 and CC0-1.0 and ZPL-2.1,LGPL-2.1+,Unicode-DFS-2016,X11R5-permissive,ZPL-2.1,lcs-telegraphics-permissive,sun-permissive,unlicense
+libgudev-1.0-0:amd64	1:238-5ubuntu1	LGPL-2+
+libgupnp-1.6-0:amd64	1.6.6-1build3	LGPL-2+
+libgupnp-igd-1.6-0:amd64	1.6.0-3build3	BSD-2-clause,GPL-3,LGPL-2.1+
+libharfbuzz-icu0:amd64	8.3.0-2ubuntu0.1	Apache-2.0,CC0-1.0,Expat,FSFAP,FSFUL,FSFULLR,GPL-2+ with AutoConf exception,GPL-2+ with Font exception,GPL-2+ with LibTool exception,GPL-3+,GPL-3+ with AutoConf exception,ISC,LGPL-2.1+,MIT,Monotype,OFL-1.1,UFL-1.0,Unicode
+libharfbuzz0b:amd64	8.3.0-2ubuntu0.1	Apache-2.0,CC0-1.0,Expat,FSFAP,FSFUL,FSFULLR,GPL-2+ with AutoConf exception,GPL-2+ with Font exception,GPL-2+ with LibTool exception,GPL-3+,GPL-3+ with AutoConf exception,ISC,LGPL-2.1+,MIT,Monotype,OFL-1.1,UFL-1.0,Unicode
+libhogweed6t64:amd64	3.9.1-2.2build1.1	Expat,GAP,GPL-2,GPL-2+,GPL-3+ with Autoconf exception,LGPL-2+,LGPL-3+,LGPL-3+ or GPL-2+,public-domain
+libhunspell-1.7-0:amd64	1.7.2+really1.7.2-10build3	see /usr/share/doc/libhunspell-1.7-0/copyright
+libhwy1t64:amd64	1.0.7-8.1build1	Apache-2.0
+libhyphen0:amd64	2.8.8-7build3	GPL-2+,GPL-2+ or LGPL-2.1+ or MPL-1.1+,LGPL-2.1+,MPL-1.1+
+libice6:amd64	2:1.0.10-1build3	see /usr/share/doc/libice6/copyright
+libicu74:amd64	74.2-1ubuntu3.3	GPL-3,MIT
+libidn2-0:amd64	2.3.7-2build1.1	GPL-2+,GPL-3+,LGPL-3+,LGPL-3+ or GPL-2+,Unicode
+libiec61883-0:amd64	1.2.0-6build1	see /usr/share/doc/libiec61883-0/copyright
+libimath-3-1-29t64:amd64	3.1.9-3.1ubuntu2	imath
+libinstpatch-1.0-2:amd64	1.1.6-1build2	LGPL-2.1,Public_Domain_1,Public_Domain_2
+libjack-jackd2-0:amd64	1.9.21~dfsg-3ubuntu3	BSD-2-clause,BSD-3-clause,Expat,GPL-2,GPL-2+,GPL-2~either,GPL-2~or,GPL-3+,LGPL-2+,LGPL-2.1+,public-domain~Kroon
+libjbig0:amd64	2.1-6.1ubuntu2	GPL-2+
+libjpeg-turbo8:amd64	2.1.5-2ubuntu2	BSD-3-clause,BSD-BY-LC-NE,Expat,NTP,Zlib,zlib
+libjpeg8:amd64	8c-2ubuntu11	LGPL-2.1
+libjson-c5:amd64	0.17-1build1	Expat
+libjson-glib-1.0-0:amd64	1.8.0-2build2	LGPL-2.1+
+libjson-glib-1.0-common	1.8.0-2build2	LGPL-2.1+
+libjxl0.7:amd64	0.7.0-10.2ubuntu6.1	BSD-3-clause-Google,ISC-License
+libk5crypto3:amd64	1.20.1-6ubuntu2.12	see /usr/share/doc/libk5crypto3/copyright
+libkeyutils1:amd64	1.6.3-3build1	GPL-2+,LGPL-2+
+libkmod2:amd64	31+20240202-2ubuntu7.2	GPL-2+,LGPL-2.1+
+libkrb5-3:amd64	1.20.1-6ubuntu2.12	see /usr/share/doc/libkrb5-3/copyright
+libkrb5support0:amd64	1.20.1-6ubuntu2.12	see /usr/share/doc/libkrb5support0/copyright
+libksba8:amd64	1.6.6-1build1	FSFUL,LGPL-2.1-or-later
+liblapack3:amd64	3.12.0-3build1.1	BSD-3-clause,BSD-3-clause-intel
+liblc3-1:amd64	1.0.4-3build1	Apache-2.0
+liblcms2-2:amd64	2.14-2ubuntu0.1	GPL-2+,GPL-3,IJG,MIT
+libldacbt-enc2:amd64	2.0.2.3+git20200429+ed310a0-4ubuntu2	Apache-2
+libldap-common	2.6.10+dfsg-0ubuntu0.24.04.1	BSD-3-clause,BSD-3-clause-California,BSD-3-clause-variant,BSD-4-clause-California,Beerware,Expat,Expat-ISC,Expat-UNM,F5,FSF-unlimited,FSF-unlimited and GPL-2+ with Autoconf exception,FSF-unlimited and GPL-2+ with Libtool exception,FSF-unlimited and OpenLDAP-2.8,GPL-2+,GPL-2+ with Autoconf exception,GPL-2+ with Libtool exception,GPL-2+ with Libtool exception and GPL-3+ with Libtool exception and GPL-3+,GPL-3+,GPL-3+ with Autoconf exception,GPL-3+ with Libtool exception,JCG,MIT-XC,NeoSoft-permissive,OpenLDAP-2.8,OpenLDAP-2.8 and BSD-3-clause,OpenLDAP-2.8 and BSD-3-clause-variant,OpenLDAP-2.8 and BSD-4-clause-California,OpenLDAP-2.8 and Beerware,OpenLDAP-2.8 and Expat,OpenLDAP-2.8 and Expat-ISC,OpenLDAP-2.8 and Expat-UNM,OpenLDAP-2.8 and FSF-unlimited and GPL-2+ with Libtool exception,OpenLDAP-2.8 and JCG and UMich,OpenLDAP-2.8 and UMich,OpenLDAP-2.8 and UMich and F5,UMich,public-domain
+libldap2:amd64	2.6.10+dfsg-0ubuntu0.24.04.1	BSD-3-clause,BSD-3-clause-California,BSD-3-clause-variant,BSD-4-clause-California,Beerware,Expat,Expat-ISC,Expat-UNM,F5,FSF-unlimited,FSF-unlimited and GPL-2+ with Autoconf exception,FSF-unlimited and GPL-2+ with Libtool exception,FSF-unlimited and OpenLDAP-2.8,GPL-2+,GPL-2+ with Autoconf exception,GPL-2+ with Libtool exception,GPL-2+ with Libtool exception and GPL-3+ with Libtool exception and GPL-3+,GPL-3+,GPL-3+ with Autoconf exception,GPL-3+ with Libtool exception,JCG,MIT-XC,NeoSoft-permissive,OpenLDAP-2.8,OpenLDAP-2.8 and BSD-3-clause,OpenLDAP-2.8 and BSD-3-clause-variant,OpenLDAP-2.8 and BSD-4-clause-California,OpenLDAP-2.8 and Beerware,OpenLDAP-2.8 and Expat,OpenLDAP-2.8 and Expat-ISC,OpenLDAP-2.8 and Expat-UNM,OpenLDAP-2.8 and FSF-unlimited and GPL-2+ with Libtool exception,OpenLDAP-2.8 and JCG and UMich,OpenLDAP-2.8 and UMich,OpenLDAP-2.8 and UMich and F5,UMich,public-domain
+liblerc4:amd64	4.0.0+ds-4ubuntu2	Apache-2.0
+liblilv-0-0:amd64	0.24.22-1build1	0BSD,0BSD or ISC,ISC
+libllvm20:amd64	1:20.1.2-0ubuntu1~24.04.3	APACHE-2-LLVM-EXCEPTIONS,BSD-3-Clause,BSD-3-clause,MIT,Python,solar-public-domain
+liblrdf0:amd64	0.6.1-4build1	FSFUL~documentation,GPL-2,GPL-2+,LGPL-2.1+,X11,public-domain
+libltc11:amd64	1.3.2-1build1	LGPL-3+
+liblz4-1:amd64	1.9.4-1build1.1	BSD-2-clause,GPL-2+,GPL-2+ or BSD-2-clause
+liblzma5:amd64	5.6.1+really5.4.5-1ubuntu0.4	Autoconf,GPL-2,GPL-2+,LGPL-2.1+,PD,PD-debian,config-h,noderivs,none,permissive-fsf,permissive-nowarranty,probably-PD
+liblzo2-2:amd64	2.10-2build4	GPL-2+
+libmanette-0.2-0:amd64	0.2.7-1build2	LGPL-2.1+
+libmbedcrypto7t64:amd64	2.28.8-1	Apache-2.0,Apache-2.0 or GPL-2+,GPL-2+
+libmd0:amd64	1.1.0-2build1.1	BSD-2-clause,BSD-2-clause-NetBSD,BSD-3-clause,BSD-3-clause-Aaron-D-Gifford,Beerware,ISC,public-domain-md4,public-domain-md5,public-domain-sha1
+libmfx1:amd64	22.5.4-1	Apache-2.0,BSD-3-clause,MIT,NTP
+libmjpegutils-2.1-0t64:amd64	1:2.1.0+debian-8.1build1	see /usr/share/doc/libmjpegutils-2.1-0t64/copyright
+libmnl0:amd64	1.0.5-2build1	GPL-2+,LGPL-2.1
+libmodplug1:amd64	1:0.8.9.0-3build1	Public Domain
+libmount1:amd64	2.39.3-9ubuntu6.7	BSD-3-clause,BSD-4-clause,BSLA,GPL-2,GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-3+,MIT,public-domain
+libmp3lame0:amd64	3.100-6build1	BSD-3-clause,GPL-1+,LGPL-2+,LGPL-2.1+,zlib/libpng
+libmpcdec6:amd64	2:0.1~r495-2build1	see /usr/share/doc/libmpcdec6/copyright
+libmpeg2encpp-2.1-0t64:amd64	1:2.1.0+debian-8.1build1	see /usr/share/doc/libmpeg2encpp-2.1-0t64/copyright
+libmpg123-0t64:amd64	1.32.5-1ubuntu1.1	LGPL-2.1
+libmplex2-2.1-0t64:amd64	1:2.1.0+debian-8.1build1	see /usr/share/doc/libmplex2-2.1-0t64/copyright
+libmysofa1:amd64	1.3.2+dfsg-2ubuntu2	BSD-3-clause,CC-BY-4.0,CC-BY-SA-3.0,cipic,listen-ircam,mit-kemar,public-domain
+libncurses6:amd64	6.4+20240113-1ubuntu2.2	BSD-3-clause,MIT/X11,X11
+libncursesw6:amd64	6.4+20240113-1ubuntu2.2	BSD-3-clause,MIT/X11,X11
+libneon27t64:amd64	0.33.0-1.1build3	GPL-2+
+libnettle8t64:amd64	3.9.1-2.2build1.1	Expat,GAP,GPL-2,GPL-2+,GPL-3+ with Autoconf exception,LGPL-2+,LGPL-3+,LGPL-3+ or GPL-2+,public-domain
+libnghttp2-14:amd64	1.59.0-1ubuntu0.5	BSD-2-clause,Expat,GPL-3+ with autoconf exception,MIT,all-permissive
+libnice10:amd64	0.1.21-2build3	see /usr/share/doc/libnice10/copyright
+libnorm1t64:amd64	1.5.9+dfsg-3.1build1	BSD-2-clause,BSD-3-clause,BSD-4-clause-UC,NRL-2-clause,NRL-3-clause
+libnpth0t64:amd64	1.6-3.1build1	LGPL-2.1+
+libnspr4:amd64	2:4.35-1.1build1	MPL-2.0
+libnss3:amd64	2:3.98-1ubuntu0.3	BSD-3,MPL-2.0,Zlib,public-domain
+libnuma1:amd64	2.0.18-1ubuntu0.24.04.1	see /usr/share/doc/libnuma1/copyright
+libogg0:amd64	1.3.5-3build1	BSD-3-clause,rfc3533-license,rfc5334-license
+libopenal-data	1:1.23.1-4build1	Apache-2.0,BSD-3-clause,Expat,GPL-2+,GPL-3+,LGPL-2+
+libopenal1:amd64	1:1.23.1-4build1	Apache-2.0,BSD-3-clause,Expat,GPL-2+,GPL-3+,LGPL-2+
+libopenexr-3-1-30:amd64	3.1.5-5.1build3	BSD-3-clause,openexr
+libopenh264-7:amd64	2.4.1+dfsg-1	Apache-2.0,BSD-2-clause,Expat,MPL-2.0
+libopenjp2-7:amd64	2.5.0-2ubuntu0.6	BSD-2,BSD-3,LIBPNG,LIBTIFF,LIBTIFF-GLARSON,LIBTIFF-PIXAR,MIT,ZLIB,public-domain
+libopenmpt0t64:amd64	0.7.3-1.1build3	BSD-3-clause,BSD-3-clause or BSL-1.0,BSL-1.0,GNU-All-Permissive-License,GNU-All-Permissive-License-FSF,GPL-2+ with Autoconf exception,GPL-2+ with LibTool exception,GPL-3+ with AutoConf exception,GPL-3+ with Autoconf Macros exception,X11
+libopenni2-0:amd64	2.2.0.33+dfsg-18	APACHE-2.0,BSD-3-clause-NVIDIA-LICENSE,GPL-3+,Google,LGPL-2.1,LibJPEG
+libopus0:amd64	1.4-1build1	BSD-2-clause,BSD-3-clause
+liborc-0.4-0t64:amd64	1:0.4.38-1ubuntu0.1	see /usr/share/doc/liborc-0.4-0t64/copyright
+libp11-kit0:amd64	0.25.3-4ubuntu2.2	Apache-2.0,BSD-3-clause,FSFAP,FSFULLR,GPL-2+ with Autoconf-data exception,GPL-3+ with Autoconf-data exception,ISC,LGPL-2.1+,X11,customFSFUL,customFSFULLRWD
+libpam-modules:amd64	1.5.3-5ubuntu5.7	BSD-3-clause or GPL,BSD-tcp_wrappers,Beerware,GPL-2,GPL-2+,GPL-3,GPL-3+ with Bison exception,LGPL-2+,public-domain
+libpam-modules-bin	1.5.3-5ubuntu5.7	BSD-3-clause or GPL,BSD-tcp_wrappers,Beerware,GPL-2,GPL-2+,GPL-3,GPL-3+ with Bison exception,LGPL-2+,public-domain
+libpam-runtime	1.5.3-5ubuntu5.7	BSD-3-clause or GPL,BSD-tcp_wrappers,Beerware,GPL-2,GPL-2+,GPL-3,GPL-3+ with Bison exception,LGPL-2+,public-domain
+libpam-systemd:amd64	255.4-1ubuntu8.19	CC0-1.0,Expat,GPL-2 with Linux-syscall-note exception,GPL-2+,LGPL-2.1+,public-domain
+libpam0g:amd64	1.5.3-5ubuntu5.7	BSD-3-clause or GPL,BSD-tcp_wrappers,Beerware,GPL-2,GPL-2+,GPL-3,GPL-3+ with Bison exception,LGPL-2+,public-domain
+libpango-1.0-0:amd64	1.52.1+ds-1ubuntu0.24.04.1	Apache-2,Apache-2 and Bitstream-Vera and OFL-1.1,Bitstream-Vera,Chromium-BSD-style,Example,ICU,LGPL-2+,LGPL-2+ and ICU,LGPL-2+ and LGPL-2.1+,LGPL-2+ and TCL,LGPL-2.1+,OFL-1.1,TCL,Unicode
+libpangocairo-1.0-0:amd64	1.52.1+ds-1ubuntu0.24.04.1	Apache-2,Apache-2 and Bitstream-Vera and OFL-1.1,Bitstream-Vera,Chromium-BSD-style,Example,ICU,LGPL-2+,LGPL-2+ and ICU,LGPL-2+ and LGPL-2.1+,LGPL-2+ and TCL,LGPL-2.1+,OFL-1.1,TCL,Unicode
+libpangoft2-1.0-0:amd64	1.52.1+ds-1ubuntu0.24.04.1	Apache-2,Apache-2 and Bitstream-Vera and OFL-1.1,Bitstream-Vera,Chromium-BSD-style,Example,ICU,LGPL-2+,LGPL-2+ and ICU,LGPL-2+ and LGPL-2.1+,LGPL-2+ and TCL,LGPL-2.1+,OFL-1.1,TCL,Unicode
+libpciaccess0:amd64	0.17-3ubuntu0.24.04.3	see /usr/share/doc/libpciaccess0/copyright
+libpcre2-8-0:amd64	10.42-4ubuntu2.2	BSD-2-clause,BSD-3-clause,BSD-3-clause-Cambridge with BINARY LIBRARY-LIKE PACKAGES exception,X11,public-domain
+libperl5.38t64:amd64	5.38.2-3.2ubuntu0.8	Artistic,Artistic or GPL-1+ or Artistic-dist,Artistic-2,Artistic-dist,BSD-3-clause,BSD-3-clause-GENERIC,BSD-3-clause-with-weird-numbering,BSD-4-clause-POWERDOG,BZIP,CC0-1.0,DONT-CHANGE-THE-GPL,Expat,Expat or GPL-1+ or Artistic,FSFAP,GPL-1+,GPL-1+ or Artistic,GPL-1+ or Artistic or Artistic-dist,GPL-1+ or Artistic, and BSD-3-clause-GENERIC,GPL-1+ or Artistic, and BSD-4-clause-POWERDOG,GPL-1+ or Artistic, and Expat,GPL-1+ or Artistic, and Unicode,GPL-2+,GPL-2+ or Artistic,GPL-3+-WITH-BISON-EXCEPTION,LGPL-2.1,REGCOMP,REGCOMP, and GPL-1+ or Artistic,SDBM-PUBLIC-DOMAIN,TEXT-TABS,Unicode,ZLIB
+libpgm-5.3-0t64:amd64	5.3.128~dfsg-2.1build1	BSD-3-clause,BSD-3-clause and ISC,ISC,LGPL-2+,LGPL-2.1
+libpipewire-0.3-0t64:amd64	1.0.5-1ubuntu3.3	BZIP2,Expat,Expat and LGPL-2.1+,FFTPACK,GPL-2,LGPL-2+,LGPL-2+ and LGPL-2.1+ and Expat,LGPL-2.1+
+libpixman-1-0:amd64	0.42.2-1build1	see /usr/share/doc/libpixman-1-0/copyright
+libplacebo338:amd64	6.338.2-2build1	CC0,Expat,LGPL-2.1+,LGPL-2.1+ and CC0,LGPL-2.1+ and Zlib,LGPL-2.1+ or Expat,Zlib
+libpng16-16t64:amd64	1.6.43-5ubuntu0.7	Apache-2.0,BSD-3-clause,BSD-like-with-advertising-clause,GPL-2+,GPL-2+ or BSD-like-with-advertising-clause,expat,libpng,libpng OR Apache-2.0 OR BSD-3-clause
+libpocketsphinx3:amd64	0.8.0+real5prealpha+1-15ubuntu5	BSD-2,BSD-3-clause,GPL-2+
+libpostproc57:amd64	7:6.1.1-3ubuntu5	BSD-1-clause,BSD-2-clause,BSD-3-clause,BSL,Expat,GPL-2+,GPL-3+,IJG,ISC,LGPL-2+,LGPL-2.1+,LGPL-2.1+ and BSD-2-clause,LGPL-2.1+ and BSD-3-clause,LGPL-2.1+ and BSL,LGPL-2.1+ and Expat,LGPL-2.1+ and Sundry,Sundry,Zlib,man-page,public-domain
+libproc2-0:amd64	2:4.0.4-4ubuntu3.3	GPL-2.0+,LGPL-2.0+,LGPL-2.1+
+libproxy1v5:amd64	0.5.4-4build1	GPL-2+,GPL-3+,LGPL-2.1+,LGPL-2.1+ or GPL-2+ or NPL-1.1,MPL-1.1,NPL-1.1
+libpsl5t64:amd64	0.21.2-1.1build1	Chromium,MIT,gnulib
+libpulse0:amd64	1:16.1+dfsg1-2ubuntu10.1	GPL-2+,LGPL-2+,LGPL-2.1+,other
+libqrencode4:amd64	4.1.1-1build2	LGPL-2.1+,public-domain
+librabbitmq4:amd64	0.11.0-1ubuntu0.2	BSD-Author,Expat
+libraptor2-0:amd64	2.0.16-3ubuntu0.1	Apache-2.0,GPL-2+,GPL-3+,LGPL-2.1+,LGPL-2.1+ or GPL-2+ or Apache-2.0,public-domain
+librav1e0:amd64	0.7.1-2	BSD-2-Clause,BSD-2-clause,ISC
+libraw1394-11:amd64	2.1.2-2build3	see /usr/share/doc/libraw1394-11/copyright
+libreadline8t64:amd64	8.2-4build1	GFDL-NIV-1.3+,GPL-2+,GPL-3,GPL-3+,ISC-no-attribution
+librist4:amd64	0.2.10+dfsg-2	BSD-1-clause,BSD-2-clause,ISC,public-domain
+librsvg2-2:amd64	2.58.0+dfsg-1ubuntu0.1	0BSD,Apache-2.0,Apache-2.0, and BSD-2-clause, and BSD-3-clause, and Expat, and Apache-2.0 or Expat or 0BSD, and Apache-2.0 or Boost-1.0, and Apache-2.0 or Expat, and Expat or Unlicense, and MPL-2.0, and Sun-permissive, and zlib,BSD-2-clause,BSD-3-clause,Boost-1.0,CC-zero-waive-1.0-us,Expat,FSFAP,LGPL-2+,MPL-2.0,OFL-1.1,Sun-permissive,Unlicense,zlib
+librtmp1:amd64	2.4+20151223.gitfa8646d.1-2build7	see /usr/share/doc/librtmp1/copyright
+librubberband2:amd64	3.3.0+dfsg-2build1	BSD-3-clause,Expat,GPL-2+,Zlib,other-1
+libsamplerate0:amd64	0.2.2-4build1	BSD-2-clause,FSFAP,GPL-2+,GPL-3+
+libsasl2-2:amd64	2.1.28+dfsg1-5ubuntu3.2	BSD-2-clause,BSD-2-clause and MIT-CMU,BSD-2.2-clause,BSD-3-Clause-Attribution,BSD-3-Clause-Attribution and IBM-as-is,BSD-3-Clause-Attribution and MIT-Export,BSD-3-clause,BSD-3-clause-JANET,BSD-3-clause-JANET and BSD-3-Clause-Attribution,BSD-3-clause-PADL,BSD-3-clause-PADL and MIT-OpenVision,BSD-4-clause-UC,FSFULLR,FSFULLR and MIT-CMU,GPL-3,GPL-3+,IBM-as-is,MIT-CMU,MIT-Export,MIT-OpenVision,OpenLDAP,RSA-MD
+libsasl2-modules:amd64	2.1.28+dfsg1-5ubuntu3.2	BSD-2-clause,BSD-2-clause and MIT-CMU,BSD-2.2-clause,BSD-3-Clause-Attribution,BSD-3-Clause-Attribution and IBM-as-is,BSD-3-Clause-Attribution and MIT-Export,BSD-3-clause,BSD-3-clause-JANET,BSD-3-clause-JANET and BSD-3-Clause-Attribution,BSD-3-clause-PADL,BSD-3-clause-PADL and MIT-OpenVision,BSD-4-clause-UC,FSFULLR,FSFULLR and MIT-CMU,GPL-3,GPL-3+,IBM-as-is,MIT-CMU,MIT-Export,MIT-OpenVision,OpenLDAP,RSA-MD
+libsasl2-modules-db:amd64	2.1.28+dfsg1-5ubuntu3.2	BSD-2-clause,BSD-2-clause and MIT-CMU,BSD-2.2-clause,BSD-3-Clause-Attribution,BSD-3-Clause-Attribution and IBM-as-is,BSD-3-Clause-Attribution and MIT-Export,BSD-3-clause,BSD-3-clause-JANET,BSD-3-clause-JANET and BSD-3-Clause-Attribution,BSD-3-clause-PADL,BSD-3-clause-PADL and MIT-OpenVision,BSD-4-clause-UC,FSFULLR,FSFULLR and MIT-CMU,GPL-3,GPL-3+,IBM-as-is,MIT-CMU,MIT-Export,MIT-OpenVision,OpenLDAP,RSA-MD
+libsbc1:amd64	2.0-1build1	GPL-2+,LGPL-2.1+
+libsdl2-2.0-0:amd64	2.30.0+dfsg-1ubuntu3.1	Apache-2.0,BSD-3-clause,BSD-3-clause or GPL-3 or hidapi-orig, and zlib/libpng,BSD-3-clause-chromium,BSD-3-clause-kitware,BrownUn_UnCalifornia_ErikCorry,Expat,Expat and MIT-open-group,Expat-like,GPL-3,Gareth_McCaughan,LGPL-2.1+,MIT-open-group,Mozilla-permissive,Mozilla-permissive and Expat and zlib/libpng,PublicDomain_David_Ludwig,PublicDomain_Edgar_Simo,PublicDomain_Sam_Lantinga,RSA_Data_Security,SGI-Free-Software-License-B,SunPro,hidapi-orig,zlib-libpng-like-permissive,zlib/libpng,zlib/libpng and Expat-like and Apache-2.0,zlib/libpng and RSA_Data_Security,zlib/libpng and zlib-libpng-like-permissive
+libseccomp2:amd64	2.5.5-1ubuntu3.1	LGPL-2.1
+libsecret-1-0:amd64	0.21.4-1build3	Apache-2.0,BSD-3-clause,GPL-2+,LGPL-2.1+
+libsecret-common	0.21.4-1build3	Apache-2.0,BSD-3-clause,GPL-2+,LGPL-2.1+
+libselinux1:amd64	3.5-2ubuntu2.1	GPL-2,public-domain
+libsemanage-common	3.5-1build5	GPL-2,LGPL-2.1+
+libsemanage2:amd64	3.5-1build5	GPL-2,LGPL-2.1+
+libsensors-config	1:3.6.0-9build1	see /usr/share/doc/libsensors-config/copyright
+libsensors5:amd64	1:3.6.0-9build1	see /usr/share/doc/libsensors5/copyright
+libsepol2:amd64	3.5-2build1	GPL-2,GPL-2+,LGPL-2.1+,Zlib
+libserd-0-0:amd64	0.32.2-1	0BSD,BSD-3-clause,ISC
+libsharpyuv0:amd64	1.3.2-0.4build3	Apache-2.0,BSD-3-Clause
+libshine3:amd64	3.1.1-2build1	GPL-2+,LGPL-2
+libshout3:amd64	2.4.6-1build2	FSFUL,FSFULLR,FSFULLR and GPL-2+ with Libtool exception,FSFULLR~Makefile.in,GPL-2+,GPL-2+ with Autoconf exception,GPL-3+,GPL-3+~file,GPL-3+~file with Autoconf exception,LGPL-2+,NTP~Rushing,X11
+libslang2:amd64	2.3.3-3ubuntu0.1	GPL-2+
+libsm6:amd64	2:1.2.3-1build3	see /usr/share/doc/libsm6/copyright
+libsmartcols1:amd64	2.39.3-9ubuntu6.7	BSD-3-clause,BSD-4-clause,BSLA,GPL-2,GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-3+,MIT,public-domain
+libsnappy1v5:amd64	1.1.10-1build1	BSD-3-Clause,CC-BY-3.0,CC-BY-4.0,MIT,public-domain
+libsndfile1:amd64	1.2.2-1ubuntu5.24.04.3	Apache-2.0,BSD-2-clause,BSD-3-clause,BSD-3-clause and LGPL-2.1+,FSFAP,GPL-2+,GPL-3+,LGPL-2+,LGPL-2.1+,NTP,gsm,sun
+libsndio7.0:amd64	1.9.0-0.3build3	ISC,ISC-packaging
+libsodium23:amd64	1.0.18-1ubuntu0.24.04.1	BSD-2-clause,CC0,GPL-2+,ISC,MIT,public-domain
+libsord-0-0:amd64	0.16.16-2build1	ISC
+libsoundtouch1:amd64	2.3.2+ds1-1build1	LGPL-2.1+
+libsoup-3.0-0:amd64	3.4.4-5ubuntu0.11	Expat,LGPL-2+,LGPL-2.1+,MPL-2.0,MPL-2.0 or RSA-Other,RSA-Other
+libsoup-3.0-common	3.4.4-5ubuntu0.11	Expat,LGPL-2+,LGPL-2.1+,MPL-2.0,MPL-2.0 or RSA-Other,RSA-Other
+libsoxr0:amd64	0.1.3-4build3	LGPL-2.1+,Spherepack,permissive1,permissive2
+libspa-0.2-modules:amd64	1.0.5-1ubuntu3.3	BZIP2,Expat,Expat and LGPL-2.1+,FFTPACK,GPL-2,LGPL-2+,LGPL-2+ and LGPL-2.1+ and Expat,LGPL-2.1+
+libspandsp2t64:amd64	0.0.6+dfsg-2.1build1	see /usr/share/doc/libspandsp2t64/copyright
+libspeex1:amd64	1.2.1-2ubuntu2.24.04.2	BSD-3-Clause,BSD-3-Clause and custom-1,GFDL-1.1-or-later,LGPL-2.0-or-later,custom-1
+libsphinxbase3t64:amd64	0.8+5prealpha+1-17build2	BSD-2-clause,BSD-2-clause-beyond,BSD-3-clause,BSD-3-clause-carnegie,GPL-2+,lucent,u-o-tennesee
+libsqlite3-0:amd64	3.45.1-1ubuntu2.12	GPL-2+,public-domain
+libsratom-0-0:amd64	0.6.16-1build1	ISC
+libsrt1.5-gnutls:amd64	1.5.3-1build2	BSD-3-clause,LGPL-2.1+,MPL-2.0,Zlib,unlicense
+libsrtp2-1:amd64	2.5.0-3build1	BSD-3-clause~Cisco,BSD-3-clause~Ingate,Expat,FSFUL,GPL-2+,GPL-2+ with Autoconf exception,GPL-3+,X11
+libss2:amd64	1.47.0-2.4~exp1ubuntu4.1	Apache-2,BSD-3-Clause,GPL or MIT-US-export,GPL-2,GPL-2+ with Texinfo exception,ISC,Kazlib,LGPL-2,Latex2e
+libssh-4:amd64	0.10.6-2ubuntu0.6	BSD-2-clause,BSD-3-clause,LGPL-2.1,LGPL-2.1+~OpenSSL,LGPL-2.1+~OpenSSL or BSD-2-clause or BSD-3-clause,public-domain
+libssh-gcrypt-4:amd64	0.10.6-2ubuntu0.6	BSD-2-clause,BSD-3-clause,LGPL-2.1,LGPL-2.1+~OpenSSL,LGPL-2.1+~OpenSSL or BSD-2-clause or BSD-3-clause,public-domain
+libssl3t64:amd64	3.0.13-0ubuntu3.18	Apache-2.0,Artistic,Artistic or GPL-1+,GPL-1+
+libstdc++6:amd64	14.2.0-4ubuntu2~24.04.2	see /usr/share/doc/libstdc++6/copyright
+libsvtav1enc1d1:amd64	1.7.0+dfsg-2build1	BSD-2-clause,BSD-3-Clause-Clear,BSD-3-clause,Expat,ISC,LGPL-2.1+
+libswresample4:amd64	7:6.1.1-3ubuntu5	BSD-1-clause,BSD-2-clause,BSD-3-clause,BSL,Expat,GPL-2+,GPL-3+,IJG,ISC,LGPL-2+,LGPL-2.1+,LGPL-2.1+ and BSD-2-clause,LGPL-2.1+ and BSD-3-clause,LGPL-2.1+ and BSL,LGPL-2.1+ and Expat,LGPL-2.1+ and Sundry,Sundry,Zlib,man-page,public-domain
+libswscale7:amd64	7:6.1.1-3ubuntu5	BSD-1-clause,BSD-2-clause,BSD-3-clause,BSL,Expat,GPL-2+,GPL-3+,IJG,ISC,LGPL-2+,LGPL-2.1+,LGPL-2.1+ and BSD-2-clause,LGPL-2.1+ and BSD-3-clause,LGPL-2.1+ and BSL,LGPL-2.1+ and Expat,LGPL-2.1+ and Sundry,Sundry,Zlib,man-page,public-domain
+libsystemd-shared:amd64	255.4-1ubuntu8.19	CC0-1.0,Expat,GPL-2 with Linux-syscall-note exception,GPL-2+,LGPL-2.1+,public-domain
+libsystemd0:amd64	255.4-1ubuntu8.19	CC0-1.0,Expat,GPL-2 with Linux-syscall-note exception,GPL-2+,LGPL-2.1+,public-domain
+libtag1v5:amd64	1.13.1-1ubuntu0.1	BSD-2-clause,BSL-1.0,LGPL-2.1,LGPL-2.1 or MPL-1.1,MPL-1.1
+libtag1v5-vanilla:amd64	1.13.1-1ubuntu0.1	BSD-2-clause,BSL-1.0,LGPL-2.1,LGPL-2.1 or MPL-1.1,MPL-1.1
+libtasn1-6:amd64	4.19.0-3ubuntu0.24.04.2	see /usr/share/doc/libtasn1-6/copyright
+libtext-iconv-perl:amd64	1.7-8build3	Artistic,Artistic or GPL-1+,GPL-1+
+libthai-data	0.1.29-2build1	GPL-2+,LGPL-2.1+
+libthai0:amd64	0.1.29-2build1	GPL-2+,LGPL-2.1+
+libtheora0:amd64	1.1.1+dfsg.1-16.1build3	BSD-3-Clause
+libtiff6:amd64	4.5.1+git230720-4ubuntu2.7	Hylafax
+libtinfo6:amd64	6.4+20240113-1ubuntu2.2	BSD-3-clause,MIT/X11,X11
+libtwolame0:amd64	0.4.0-2build3	LGPL-2+
+libudev1:amd64	255.4-1ubuntu8.19	CC0-1.0,Expat,GPL-2 with Linux-syscall-note exception,GPL-2+,LGPL-2.1+,public-domain
+libudfread0:amd64	1.1.2-1build1	GPL-2+ with autoconf-macro exception,LGPL-2.1+
+libunibreak5:amd64	5.1-2build1	Zlib,unicode-data
+libunistring5:amd64	1.1-2build1.1	FreeSoftware,GFDL-NIV-1.2+,GPL-2+,GPL-2+ with distribution exception,GPL-2+ with distribution exception, Expat and GPL-2+,GPL-3+,GPL-3+ or GFDL-NIV-1.2+,LGPL-3+,LGPL-3+ or GPL-2+,X11
+libunwind8:amd64	1.6.2-3build1.1	Expat,GPL-2+
+libusb-1.0-0:amd64	2:1.0.27-1	see /usr/share/doc/libusb-1.0-0/copyright
+libuuid1:amd64	2.39.3-9ubuntu6.7	BSD-3-clause,BSD-4-clause,BSLA,GPL-2,GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-3+,MIT,public-domain
+libv4l-0t64:amd64	1.26.1-4build3	BSD-2-clause,BSD-3-clause,BSD-3-clause or GPL-2,BSD-3-clause or GPL-2+,BSD-3-clause or LGPL-2.1,Expat,FSFULLR,GPL-2,GPL-2+,GPL-3+,HPND-sell-variant,LGPL,LGPL-2+,LGPL-2.1,LGPL-2.1+,jpeg-group
+libv4lconvert0t64:amd64	1.26.1-4build3	BSD-2-clause,BSD-3-clause,BSD-3-clause or GPL-2,BSD-3-clause or GPL-2+,BSD-3-clause or LGPL-2.1,Expat,FSFULLR,GPL-2,GPL-2+,GPL-3+,HPND-sell-variant,LGPL,LGPL-2+,LGPL-2.1,LGPL-2.1+,jpeg-group
+libva-drm2:amd64	2.20.0-2ubuntu0.2	Expat,Expat-advertising,GPL-2+,other
+libva-x11-2:amd64	2.20.0-2ubuntu0.2	Expat,Expat-advertising,GPL-2+,other
+libva2:amd64	2.20.0-2ubuntu0.2	Expat,Expat-advertising,GPL-2+,other
+libvdpau1:amd64	1.5-2build1	Expat,other
+libvidstab1.1:amd64	1.1.0-2build1	GPL-2.0+
+libvisual-0.4-0:amd64	0.4.2-2build1	GPL-2+,LGPL-2+,LGPL-2.1+
+libvo-aacenc0:amd64	0.1.3-2build1	Apache-2.0
+libvo-amrwbenc0:amd64	0.1.3-2build1	Apache-2.0
+libvorbis0a:amd64	1.3.7-1build3	BSD-3-Clause,RFC-special
+libvorbisenc2:amd64	1.3.7-1build3	BSD-3-Clause,RFC-special
+libvorbisfile3:amd64	1.3.7-1build3	BSD-3-Clause,RFC-special
+libvpl2	2023.3.0-1build1	Apache-2.0,BSD-3-clause,MIT
+libvpx9:amd64	1.14.0-1ubuntu2.3	BSD-3-Clause,ISC,public-domain
+libvulkan1:amd64	1.3.275.0-1build1	Apache-2.0,MIT,MIT or Apache-2.0
+libwavpack1:amd64	5.6.0-1build1	BSD-2-clause,BSD-3-clause,public-domain
+libwayland-client0:amd64	1.22.0-2.1build1	X11
+libwayland-cursor0:amd64	1.22.0-2.1build1	X11
+libwayland-egl1:amd64	1.22.0-2.1build1	X11
+libwayland-server0:amd64	1.22.0-2.1build1	X11
+libwebp7:amd64	1.3.2-0.4build3	Apache-2.0,BSD-3-Clause
+libwebpdemux2:amd64	1.3.2-0.4build3	Apache-2.0,BSD-3-Clause
+libwebpmux3:amd64	1.3.2-0.4build3	Apache-2.0,BSD-3-Clause
+libwebrtc-audio-processing1:amd64	0.3.1-0ubuntu6	BSD-3-clause
+libwildmidi2:amd64	0.4.3-1build3	CC-BY-SA-4.0,GPL-3+,LGPL-3+
+libwoff1:amd64	1.0.2-2build1	Expat
+libx11-6:amd64	2:1.8.7-1ubuntu0.1	see /usr/share/doc/libx11-6/copyright
+libx11-data	2:1.8.7-1ubuntu0.1	see /usr/share/doc/libx11-data/copyright
+libx11-xcb1:amd64	2:1.8.7-1ubuntu0.1	see /usr/share/doc/libx11-xcb1/copyright
+libx264-164:amd64	2:0.164.3108+git31e19f9-1	BSD-3-clause,Expat,GPL-2+,GPL-2+ with other exception,ISC,LGPL-2.1+,public-domain
+libx265-199:amd64	3.5-2build1	Expat,GPL-2+,ISC,LGPL-2.1+
+libxau6:amd64	1:1.0.9-1build6	see /usr/share/doc/libxau6/copyright
+libxaw7:amd64	2:1.0.14-1build2	see /usr/share/doc/libxaw7/copyright
+libxcb-dri3-0:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb-dri3-0/copyright
+libxcb-glx0:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb-glx0/copyright
+libxcb-present0:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb-present0/copyright
+libxcb-randr0:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb-randr0/copyright
+libxcb-render0:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb-render0/copyright
+libxcb-shm0:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb-shm0/copyright
+libxcb-sync1:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb-sync1/copyright
+libxcb-xfixes0:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb-xfixes0/copyright
+libxcb-xkb1:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb-xkb1/copyright
+libxcb1:amd64	1.15-1ubuntu2	see /usr/share/doc/libxcb1/copyright
+libxcomposite1:amd64	1:0.4.5-1build3	see /usr/share/doc/libxcomposite1/copyright
+libxcursor1:amd64	1:1.2.1-1build1	see /usr/share/doc/libxcursor1/copyright
+libxdamage1:amd64	1:1.1.6-1build1	see /usr/share/doc/libxdamage1/copyright
+libxdmcp6:amd64	1:1.1.3-0ubuntu6	see /usr/share/doc/libxdmcp6/copyright
+libxext6:amd64	2:1.3.4-1build2	see /usr/share/doc/libxext6/copyright
+libxfixes3:amd64	1:6.0.0-2build1	see /usr/share/doc/libxfixes3/copyright
+libxfont2:amd64	1:2.0.6-1+deb13u1build0.24.04.2	see /usr/share/doc/libxfont2/copyright
+libxi6:amd64	2:1.8.1-1ubuntu0.2	see /usr/share/doc/libxi6/copyright
+libxinerama1:amd64	2:1.1.4-3build1	see /usr/share/doc/libxinerama1/copyright
+libxkbcommon-x11-0:amd64	1.6.0-1build1	see /usr/share/doc/libxkbcommon-x11-0/copyright
+libxkbcommon0:amd64	1.6.0-1build1	see /usr/share/doc/libxkbcommon0/copyright
+libxkbfile1:amd64	1:1.1.0-1build4	see /usr/share/doc/libxkbfile1/copyright
+libxml2:amd64	2.9.14+dfsg-1.3ubuntu3.10	ISC,MIT-1
+libxmu6:amd64	2:1.1.3-3build2	see /usr/share/doc/libxmu6/copyright
+libxmuu1:amd64	2:1.1.3-3build2	see /usr/share/doc/libxmuu1/copyright
+libxpm4:amd64	1:3.5.17-1ubuntu0.24.04.2	see /usr/share/doc/libxpm4/copyright
+libxrandr2:amd64	2:1.5.2-2build1	see /usr/share/doc/libxrandr2/copyright
+libxrender1:amd64	1:0.9.10-1.1ubuntu0.1	see /usr/share/doc/libxrender1/copyright
+libxshmfence1:amd64	1.3-1build5	see /usr/share/doc/libxshmfence1/copyright
+libxslt1.1:amd64	1.1.39-0exp1ubuntu0.24.04.3	see /usr/share/doc/libxslt1.1/copyright
+libxss1:amd64	1:1.2.3-1build3	see /usr/share/doc/libxss1/copyright
+libxt6t64:amd64	1:1.2.1-1.2build1	see /usr/share/doc/libxt6t64/copyright
+libxtables12:amd64	1.8.10-3ubuntu2	Artistic,GPL-2,GPL-2+,custom
+libxtst6:amd64	2:1.2.3-1.1ubuntu0.1	see /usr/share/doc/libxtst6/copyright
+libxvidcore4:amd64	2:1.3.7-1build1	GPL-2+,LGPL-2+
+libxxf86vm1:amd64	1:1.1.4-1build4	see /usr/share/doc/libxxf86vm1/copyright
+libxxhash0:amd64	0.8.2-2build1	BSD-2-clause,BSD-2-clause or GPL-2+,GPL-2+
+libyajl2:amd64	2.1.0-5build1	ISC
+libyuv0:amd64	0.0~git202401110.af6ac82-1	BSD-3-Clause,public-domain
+libzbar0t64:amd64	0.23.93-4build3	see /usr/share/doc/libzbar0t64/copyright
+libzimg2:amd64	3.0.5+ds1-1build1	GPL-3+ with AutoConf exception,WTFPL-2
+libzix-0-0:amd64	0.4.2-2build1	0BSD,0BSD or ISC,ISC
+libzmq5:amd64	4.3.5-1build2	LGPL-2.0+,MIT,MPL-2.0
+libzstd1:amd64	1.5.5+dfsg2-2ubuntu0.1	BSD-3-clause,BSD-3-clause or GPL-2,Expat,GPL-2,zlib
+libzvbi-common	0.2.42-2	BSD-2-Clause,BSD-3-Clause,GPL-2,GPL-2+,GPL-2+ or BSD-3-Clause,LGPL-2+,LGPL-2.1+,MIT
+libzvbi0t64:amd64	0.2.42-2	BSD-2-Clause,BSD-3-Clause,GPL-2,GPL-2+,GPL-2+ or BSD-3-Clause,LGPL-2+,LGPL-2.1+,MIT
+libzxing3:amd64	2.2.1-3	Apache-2.0,BSD-3-Clause,CC0-1.0,CC0-1.0 or Apache-2.0,Unicode-license-v3
+login	1:4.13+dfsg1-4ubuntu3.4	BSD-3-clause,GPL-1,GPL-2+,public-domain
+logsave	1.47.0-2.4~exp1ubuntu4.1	Apache-2,BSD-3-Clause,GPL or MIT-US-export,GPL-2,GPL-2+ with Texinfo exception,ISC,Kazlib,LGPL-2,Latex2e
+mawk	1.3.4.20240123-1build1	CC-BY-3.0,GPL-2.0-only,X11
+mesa-libgallium:amd64	25.2.8-0ubuntu0.24.04.5	(MIT OR Apache-2.0) AND Unicode-DFS-2016,Apache-2.0,Apache-2.0 OR MIT,BSD-2-clause,BSD-3-google,BSL,GPL,GPL-1+,GPL-2,GPL-2 or MIT,Khronos,MIT,MIT OR Apache-2.0,MLAA,SGI,Unicode-DFS-2016
+mount	2.39.3-9ubuntu6.7	BSD-3-clause,BSD-4-clause,BSLA,GPL-2,GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-3+,MIT,public-domain
+ncurses-base	6.4+20240113-1ubuntu2.2	BSD-3-clause,MIT/X11,X11
+ncurses-bin	6.4+20240113-1ubuntu2.2	BSD-3-clause,MIT/X11,X11
+ocl-icd-libopencl1:amd64	2.3.2-1build1	BSD-2-Clause
+openssh-client	1:9.6p1-3ubuntu13.20	BSD-2-clause,BSD-3-clause,Expat-with-advertising-restriction,Mazieres-BSD-style,OpenSSH,Powell-BSD-style,public-domain
+openssl	3.0.13-0ubuntu3.18	Apache-2.0,Artistic,Artistic or GPL-1+,GPL-1+
+passwd	1:4.13+dfsg1-4ubuntu3.4	BSD-3-clause,GPL-1,GPL-2+,public-domain
+perl	5.38.2-3.2ubuntu0.8	Artistic,Artistic or GPL-1+ or Artistic-dist,Artistic-2,Artistic-dist,BSD-3-clause,BSD-3-clause-GENERIC,BSD-3-clause-with-weird-numbering,BSD-4-clause-POWERDOG,BZIP,CC0-1.0,DONT-CHANGE-THE-GPL,Expat,Expat or GPL-1+ or Artistic,FSFAP,GPL-1+,GPL-1+ or Artistic,GPL-1+ or Artistic or Artistic-dist,GPL-1+ or Artistic, and BSD-3-clause-GENERIC,GPL-1+ or Artistic, and BSD-4-clause-POWERDOG,GPL-1+ or Artistic, and Expat,GPL-1+ or Artistic, and Unicode,GPL-2+,GPL-2+ or Artistic,GPL-3+-WITH-BISON-EXCEPTION,LGPL-2.1,REGCOMP,REGCOMP, and GPL-1+ or Artistic,SDBM-PUBLIC-DOMAIN,TEXT-TABS,Unicode,ZLIB
+perl-base	5.38.2-3.2ubuntu0.8	Artistic,Artistic or GPL-1+ or Artistic-dist,Artistic-2,Artistic-dist,BSD-3-clause,BSD-3-clause-GENERIC,BSD-3-clause-with-weird-numbering,BSD-4-clause-POWERDOG,BZIP,CC0-1.0,DONT-CHANGE-THE-GPL,Expat,Expat or GPL-1+ or Artistic,FSFAP,GPL-1+,GPL-1+ or Artistic,GPL-1+ or Artistic or Artistic-dist,GPL-1+ or Artistic, and BSD-3-clause-GENERIC,GPL-1+ or Artistic, and BSD-4-clause-POWERDOG,GPL-1+ or Artistic, and Expat,GPL-1+ or Artistic, and Unicode,GPL-2+,GPL-2+ or Artistic,GPL-3+-WITH-BISON-EXCEPTION,LGPL-2.1,REGCOMP,REGCOMP, and GPL-1+ or Artistic,SDBM-PUBLIC-DOMAIN,TEXT-TABS,Unicode,ZLIB
+perl-modules-5.38	5.38.2-3.2ubuntu0.8	Artistic,Artistic or GPL-1+ or Artistic-dist,Artistic-2,Artistic-dist,BSD-3-clause,BSD-3-clause-GENERIC,BSD-3-clause-with-weird-numbering,BSD-4-clause-POWERDOG,BZIP,CC0-1.0,DONT-CHANGE-THE-GPL,Expat,Expat or GPL-1+ or Artistic,FSFAP,GPL-1+,GPL-1+ or Artistic,GPL-1+ or Artistic or Artistic-dist,GPL-1+ or Artistic, and BSD-3-clause-GENERIC,GPL-1+ or Artistic, and BSD-4-clause-POWERDOG,GPL-1+ or Artistic, and Expat,GPL-1+ or Artistic, and Unicode,GPL-2+,GPL-2+ or Artistic,GPL-3+-WITH-BISON-EXCEPTION,LGPL-2.1,REGCOMP,REGCOMP, and GPL-1+ or Artistic,SDBM-PUBLIC-DOMAIN,TEXT-TABS,Unicode,ZLIB
+pinentry-curses	1.2.1-3ubuntu5	GPL-2,GPL-2+,LGPL-3+,LGPL-3+ or GPL-2+,X11
+procps	2:4.0.4-4ubuntu3.3	GPL-2.0+,LGPL-2.0+,LGPL-2.1+
+publicsuffix	20231001.0357-0.1	CC0,MPL-2.0
+readline-common	8.2-4build1	GFDL-NIV-1.3+,GPL-2+,GPL-3,GPL-3+,ISC-no-attribution
+sed	4.9-2ubuntu0.24.04.1	BSD-4-clause-UC,BSL-1,GFDL-NIV-1.3+,GPL-3+,GPL-3+ and ISC,ISC,X11,pcre
+sensible-utils	0.0.22	All-permissive,BSD-2-clause,GPL-2+,configure,installsh
+session-migration	0.3.9build1	LGPL-3+
+shared-mime-info	2.4-4	see /usr/share/doc/shared-mime-info/copyright
+systemd	255.4-1ubuntu8.19	CC0-1.0,Expat,GPL-2 with Linux-syscall-note exception,GPL-2+,LGPL-2.1+,public-domain
+systemd-dev	255.4-1ubuntu8.19	CC0-1.0,Expat,GPL-2 with Linux-syscall-note exception,GPL-2+,LGPL-2.1+,public-domain
+systemd-sysv	255.4-1ubuntu8.19	CC0-1.0,Expat,GPL-2 with Linux-syscall-note exception,GPL-2+,LGPL-2.1+,public-domain
+sysvinit-utils	3.08-6ubuntu3	GPL-2.0,GPL-2.0+,GPL-3.0,LGPL-2.1+
+tar	1.35+dfsg-3ubuntu0.5	GPL-2+,GPL-3+,GPL-3+ with Bison exception,LGPL-2.1+,LGPL-3+
+timgm6mb-soundfont	1.3-5	GPL-2,GPL-3+
+ubuntu-keyring	2023.11.28.1	see /usr/share/doc/ubuntu-keyring/copyright
+ubuntu-mono	24.04-0ubuntu1	CC-BY-SA-3.0,GPL-3
+unminimize	0.2.1	GPL-2.0+
+util-linux	2.39.3-9ubuntu6.7	BSD-3-clause,BSD-4-clause,BSLA,GPL-2,GPL-2+,GPL-3+,LGPL,LGPL-2+,LGPL-2.1+,LGPL-3+,MIT,public-domain
+wget	1.21.4-1ubuntu4.6	see /usr/share/doc/wget/copyright
+x11-common	1:7.7+23ubuntu3	see /usr/share/doc/x11-common/copyright
+x11-xkb-utils	7.7+8build2	see /usr/share/doc/x11-xkb-utils/copyright
+xauth	1:1.1.2-1build1	see /usr/share/doc/xauth/copyright
+xfonts-cyrillic	1:1.0.5+nmu1	see /usr/share/doc/xfonts-cyrillic/copyright
+xfonts-encodings	1:1.0.5-0ubuntu2	see /usr/share/doc/xfonts-encodings/copyright
+xfonts-scalable	1:1.0.3-1.3	see /usr/share/doc/xfonts-scalable/copyright
+xfonts-utils	1:7.7+6build3	see /usr/share/doc/xfonts-utils/copyright
+xkb-data	2.41-2ubuntu1.1	see /usr/share/doc/xkb-data/copyright
+xserver-common	2:21.1.12-1ubuntu1.9	see /usr/share/doc/xserver-common/copyright
+xvfb	2:21.1.12-1ubuntu1.9	see /usr/share/doc/xvfb/copyright
+zlib1g:amd64	1:1.3.dfsg-3.1ubuntu2.3	Zlib
+zstd	1.5.5+dfsg2-2ubuntu0.1	BSD-3-clause,BSD-3-clause or GPL-2,Expat,GPL-2,zlib

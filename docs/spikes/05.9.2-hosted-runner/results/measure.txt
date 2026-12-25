@@ -1,0 +1,32 @@
+fc	1	701	1616	63	618	694	2	2
+fc	2	716	1666	70	621	713	2	2
+fc	3	694	1772	60	622	764	2	2
+fc	4	698	1691	64	621	729	2	2
+fc	5	678	1744	73	619	738	2	2
+fc	6	696	1707	57	621	737	2	2
+fc	7	686	1794	61	632	748	2	2
+fc	8	688	2190	104	628	743	2	2
+fc	9	684	1731	67	621	733	2	2
+fc	10	679	1712	51	630	742	2	2
+ch	1	611	2894	160	763	959	2	2
+ch	2	300	2966	140	769	974	2	2
+ch	3	332	2836	141	779	967	2	2
+ch	4	285	3036	132	774	979	2	2
+ch	5	327	3156	134	763	953	2	2
+ch	6	304	2895	134	762	967	2	2
+ch	7	315	2919	155	765	955	2	2
+ch	8	298	3004	135	763	968	2	2
+ch	9	392	2919	136	771	961	2	2
+ch	10	277	2856	135	766	971	2	2
+--- median and worst per VMM
+ch	start_ms	n=10	median=309.5	worst=611
+ch	test_ms	n=10	median=2919	worst=3156
+ch	stop_ms	n=10	median=135.5	worst=160
+ch	vmm_peak_mib	n=10	median=765.5	worst=779
+ch	job_peak_mib	n=10	median=967	worst=979
+fc	start_ms	n=10	median=691	worst=716
+fc	test_ms	n=10	median=1721.5	worst=2190
+fc	stop_ms	n=10	median=63.5	worst=104
+fc	vmm_peak_mib	n=10	median=621	worst=632
+fc	job_peak_mib	n=10	median=737.5	worst=764
+runs without 2 passed tests and 2 screenshots: 0

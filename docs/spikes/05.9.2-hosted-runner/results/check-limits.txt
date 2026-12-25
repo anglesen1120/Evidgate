@@ -1,0 +1,90 @@
+=== cpu fc
+guest: LIMIT cpu vcpus=2
+guest: ::test-end rc=137
+end=guest-exit seconds=30.745 vmm-cpu-seconds=60.16 vmm-peak-mib=97 console-bytes=1383 console-kept=1383 results={"entries":1,"bytes":0}
+lowest host MemAvailable during the run: 11032 MiB (required at least 4096)
+=== memory fc
+guest: LIMIT memory guest-total-kib=2038768
+guest: LIMIT memory held-mib=1000
+guest: LIMIT memory held-mib=1100
+guest: LIMIT memory held-mib=1200
+guest: LIMIT memory held-mib=1300
+guest: LIMIT memory held-mib=1400
+guest: LIMIT memory held-mib=1500
+guest: LIMIT memory held-mib=1600
+guest: LIMIT memory process-ended rc=137
+guest: LIMIT memory oom_kill 1
+guest: ::test-end rc=0
+guest: LIMIT memory held-mib=1600
+end=guest-exit seconds=2.213 vmm-cpu-seconds=1.64 vmm-peak-mib=1792 console-bytes=2091 console-kept=2091 results={"entries":1,"bytes":0}
+lowest host MemAvailable during the run: 9332 MiB (required at least 4096)
+=== forks fc
+guest: LIMIT forks pids-current=512 pids-max=512
+guest: LIMIT forks events-max 17640
+guest: ::test-end rc=0
+end=guest-exit seconds=6.419 vmm-cpu-seconds=11.47 vmm-peak-mib=501 console-bytes=1427 console-kept=1427 results={"entries":1,"bytes":0}
+lowest host MemAvailable during the run: 10594 MiB (required at least 4096)
+=== disk fc
+guest: LIMIT disk scratch-written-bytes=1003487232
+guest: LIMIT disk results-written-bytes=1003487232
+guest: ::test-end rc=0
+guest: ::results-truncated
+end=guest-exit seconds=25.495 vmm-cpu-seconds=3.54 vmm-peak-mib=1154 console-bytes=1681 console-kept=1681 results={"error":"Command failed: tar -tvf /run/job/results.img"}
+lowest host MemAvailable during the run: 10015 MiB (required at least 4096)
+=== output fc
+guest: LIMIT output flooding
+guest: ::test-end rc=137
+end=guest-exit seconds=30.764 vmm-cpu-seconds=33.34 vmm-peak-mib=96 console-bytes=10039474 console-kept=1048576 results={"entries":1,"bytes":0}
+lowest host MemAvailable during the run: 10890 MiB (required at least 4096)
+=== bench fc: one guest, then two at once
+guests=1 guest=1 bench cpu-ms=10924
+guests=1 guest=1 bench playwright-ms=1801
+guests=2 guest=1 bench cpu-ms=11265
+guests=2 guest=1 bench playwright-ms=1685
+guests=2 guest=2 bench cpu-ms=11269
+guests=2 guest=2 bench playwright-ms=1736
+=== cpu ch
+guest: LIMIT cpu vcpus=2
+guest: ::test-end rc=137
+end=guest-exit seconds=30.566 vmm-cpu-seconds=60.11 vmm-peak-mib=101 console-bytes=131 console-kept=131 results={"entries":1,"bytes":0}
+lowest host MemAvailable during the run: 10935 MiB (required at least 4096)
+=== memory ch
+guest: LIMIT memory guest-total-kib=2038764
+guest: LIMIT memory held-mib=1000
+guest: LIMIT memory held-mib=1100
+guest: LIMIT memory held-mib=1200
+guest: LIMIT memory held-mib=1300
+guest: LIMIT memory held-mib=1400
+guest: LIMIT memory held-mib=1500
+guest: LIMIT memory held-mib=1600
+guest: LIMIT memory process-ended rc=137
+guest: LIMIT memory oom_kill 1
+guest: ::test-end rc=0
+guest: LIMIT memory held-mib=1600
+end=guest-exit seconds=3.874 vmm-cpu-seconds=3.78 vmm-peak-mib=1800 console-bytes=839 console-kept=839 results={"entries":1,"bytes":0}
+lowest host MemAvailable during the run: 9647 MiB (required at least 4096)
+=== forks ch
+guest: LIMIT forks pids-current=512 pids-max=512
+guest: LIMIT forks events-max 16048
+guest: ::test-end rc=0
+end=guest-exit seconds=5.604 vmm-cpu-seconds=10.74 vmm-peak-mib=343 console-bytes=175 console-kept=175 results={"entries":1,"bytes":0}
+lowest host MemAvailable during the run: 10876 MiB (required at least 4096)
+=== disk ch
+guest: LIMIT disk scratch-written-bytes=1003487232
+guest: LIMIT disk results-written-bytes=1003487232
+guest: ::test-end rc=0
+guest: ::results-truncated
+end=guest-exit seconds=34.382 vmm-cpu-seconds=4.51 vmm-peak-mib=1169 console-bytes=304 console-kept=304 results={"error":"Command failed: tar -tvf /run/job/results.img"}
+lowest host MemAvailable during the run: 10015 MiB (required at least 4096)
+=== output ch
+guest: LIMIT output flooding
+guest: ::test-end rc=137
+end=guest-exit seconds=30.369 vmm-cpu-seconds=33.47 vmm-peak-mib=108 console-bytes=9413575 console-kept=1048576 results={"entries":1,"bytes":0}
+lowest host MemAvailable during the run: 11045 MiB (required at least 4096)
+=== bench ch: one guest, then two at once
+guests=1 guest=1 bench cpu-ms=10827
+guests=1 guest=1 bench playwright-ms=2605
+guests=2 guest=1 bench cpu-ms=11347
+guests=2 guest=1 bench playwright-ms=2952
+guests=2 guest=2 bench cpu-ms=11511
+guests=2 guest=2 bench playwright-ms=2851
