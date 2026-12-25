@@ -130,6 +130,8 @@ public sealed partial class ReleaseListApiTests : IClassFixture<TenancyHostPool>
         await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
         var sibling = await CreateProjectAsync(world.Client, world.User, world.Org, "other");
         await InsertReleaseAsync(world, "deleted-holder", At("2026-02-01T10:00:00Z"), components: 0, project: sibling);
+        var beforeDelete = await ListAsync(world, project: sibling);
+        beforeDelete.Status.ShouldBe(HttpStatusCode.OK, beforeDelete.ErrorMessage);
         await _fixture.ExecuteAsync(world.Database, $"update public.project set status = 'deleted' where id = '{sibling:D}'");
         var otherUser = Guid.CreateVersion7();
         var otherOrg = await CreateOrgAsync(world.Client, otherUser, Unique.Slug("rival"));
