@@ -16,11 +16,22 @@ export type Log = (event: string, fields?: LogFields) => void;
 
 // Text the server or a document chose is cut, so no line grows without limit.
 const maxFieldLength = 256;
+// Listed here, not read from the object: a member outside `LogFields` never reaches the line.
+const fieldNames = [
+  'job_id',
+  'epoch',
+  'code',
+  'request_id',
+  'pointer',
+  'keyword',
+  'secret_ref',
+] as const satisfies readonly (keyof LogFields)[];
 
 export function createLog(write: (line: string) => void, wall: () => number = Date.now): Log {
   return (event, fields = {}) => {
     const line: Record<string, string | number> = { time: new Date(wall()).toISOString(), event };
-    for (const [name, value] of Object.entries(fields)) {
+    for (const name of fieldNames) {
+      const value = fields[name];
       if (typeof value === 'number') {
         line[name] = value;
       } else if (typeof value === 'string') {

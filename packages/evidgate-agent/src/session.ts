@@ -2,7 +2,7 @@
 // 401. The token lives in memory only.
 import type { KeyObject } from 'node:crypto';
 
-import { CliError } from '@evidgate/cli/shared';
+import { CliError, redact } from '@evidgate/cli/shared';
 import { exchangeAgentToken, isErrorEnvelope, type Client } from '@evidgate/sdk';
 
 import { signAssertion } from './assertion.js';
@@ -123,16 +123,16 @@ export function bounded(signal: AbortSignal, timeoutMs: number = requestTimeoutM
 const codePattern = /^[a-z][a-z0-9_]{0,63}$/;
 const requestIdPattern = /^[A-Za-z0-9:_-]{1,64}$/;
 
-/** The error code of an envelope, only in the shape a code has. */
+/** The error code of an envelope, only in the shape a code has; a server that echoes a secret is masked. */
 export function errorCode(error: unknown): string | undefined {
   return isErrorEnvelope(error) && codePattern.test(error.error.code)
-    ? error.error.code
+    ? redact(error.error.code)
     : undefined;
 }
 
 export function requestId(error: unknown): string | undefined {
   return isErrorEnvelope(error) && requestIdPattern.test(error.error.request_id)
-    ? error.error.request_id
+    ? redact(error.error.request_id)
     : undefined;
 }
 
