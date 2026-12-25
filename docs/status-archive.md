@@ -2559,3 +2559,21 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 Proof: the S723 header by `e2e/shell/authoring-import-export.spec.ts` "the header stays readable at 390". The S742 row "Generation screen differs from the reference page" is narrowed, not closed: its visible points are fixed or match the mockup and the row in `docs/status-carried.md` names what is left.
 
 Narrowed, the rows stay in `docs/status-carried.md`: the export confirmation part of "Other confirm-like dialogs stay full-screen below 600px (S689)"; the authoring part of "S664 browser a11y/geometry not run by QA" (`e2e/shell/authoring-fit.spec.ts`); the authoring part of "Mockup elements without behaviour, onboarding, catalog and authoring (S664)" (shipped since #1337: working filters, generation and import shortcuts, editable save reasons, the generation screen).
+
+## Carried rows closed by S804 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Claim-path major rejection (04.7.1-T2 hand-over, from #24) | AC2 at claim/matching: pool create and change negotiate the major through `ICapabilityReader` and the matcher compares it with the job's; no claim path exists yet, so no claim is refused for it | receiver: 05.7.3-T2; hand-over Notes: `plans/features/04-ingestion-adapters/04.7.1-protocol-v1-contract.md:142` |
+| A job's platform has no source (05.7.3-T1, S790) | The pool matcher requires `platform` in the adapter form (`linux-x64`); `jobspec.v1`, suite revision and manifest carry none, so no job requirement can be built until one does | receiver: 05.7.3-T2.1; hand-over Notes: `plans/features/05-runs-orchestration/05.7.3-scheduling-capability-pools-fairness-timeouts.md`, T2 section |
+| Agent pool concurrency cap is not enforced (05.7.2-T1, S797) | `agent_pool.concurrency_cap` is stored and published, but a claim does not count the pool's live leases against it. Enforcement needs a pool-level lock, or parallel claims race past the count. | receiver: 05.7.3-T2 |
+
+Proof: the major rejection by `JobClaimTests.Claim_PoolCapabilityWithADroppedProtocolMajor_Answers422_AndLeavesTheJobQueued`; the platform comes from the pool execution profile, `AgentRunCreateTests.AgentRun_CreatesOneQueuedJob_WithTheProfileJoinedToTheRunPins`; the cap by `JobClaimTests.Claim_TwentyParallelForTwentyJobs_NeverHoldsMoreLiveLeasesThanTheCap`.
+
+Narrowed by S804, the rows stay in `docs/status-carried.md`; their earlier text:
+
+| Item | Blocker | Owner |
+|---|---|---|
+| A claim leaves the run `queued` and publishes no job events (05.7.2-T1, S797; narrowed S802) | The claim does not move the run to `running` (it would lock the run it only shares; the first accepted event moves it) and no `job.claimed` / `job.lost` outbox event exists, because nothing consumes one; agent events and the lease sweep (S802) did not add one. | receiver: the lane that needs a job event consumer (05.7.3-T2.1 or 05.7.4) |
+| Expired leases wait for a claim of the same pool (05.7.2-T1, S797; narrowed S802) | The lease sweep (`expired_lease_sweep`, every minute, migration `0200`) now frees expired leases and cancels open jobs of `complete`/`incomplete` runs, so a pool nobody polls is freed on a clock. Still open: no queue timeout is applied, a job past its queue timeout and still `queued` stays at the head of the claim index (the sweep does not touch it), and a heartbeat still extends a lease of a run that ended `complete`/`incomplete` without a cancel until the sweep cancels the job. | receiver: 05.7.3-T3 (queue timeout); 05.7.3-T2.1 (closed-run queued jobs) |
+| Finished attempt overwritten by a second holder (05.7.2-T1.4, S802) | A second holder of a job continues `attempt_no` after the last one stored (it is another attempt) and the server keeps refusing to overwrite a finished attempt with 409; neither claim nor heartbeat tells the new holder which number is next, and the executor side is not tested end to end yet. A holder that dies between `test.started` and `test.finished` leaves that start unfinished until a finish with the same `attempt_no` arrives, so a successor taking a new number leaves the run never complete (never PASS); untested. | receiver: 05.7.4 |

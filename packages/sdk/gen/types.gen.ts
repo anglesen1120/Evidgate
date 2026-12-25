@@ -462,6 +462,10 @@ export type RunStateDto = {
      * The scope the rerun selected (`run.rerun_scope`, 05.5.1); null for an ordinary create.
      */
     rerun_scope: 'full' | 'failed_subset' | null;
+    /**
+     * Present when the run has a job on the organization's own agents, null otherwise.
+     */
+    agent_pool?: RunAgentPool | null;
     run_id: string;
     state: 'created' | 'queued' | 'running' | 'collecting' | 'complete' | 'incomplete' | 'canceled';
     /**
@@ -1044,6 +1048,24 @@ export type CreateRunRequest = {
      * Optional approved revisions of generated scripts this run executes, no script twice. Each must name the approved revision of a script of this project with exactly that hash, else the whole create is 422 `request_invalid` (`/script_revisions/{i}`, `script_revision_not_approved` or `script_revision_hash_mismatch`) and no run is created. The pins are fixed for the life of the run and a rerun copies them.
      */
     script_revisions?: Array<ScriptRevisionPin>;
+    agent?: CreateRunAgentRequest;
+};
+
+/**
+ * Run on the organization's own agents. The server builds the job from the pool's execution profile and this run's `ref.head_sha`, its one sha256 component digest, suite revision and environment revision, and queues it in the same transaction; `origin` is stored `ci`. 422 codes, each with no run written: `agent_pool_unknown` (no such pool, or its profile does not list this project), `agent_pool_no_profile`, `agent_pool_unmatched` (the detail reason names the first unmet capability clause), `unsupported_protocol_major`, `agent_run_fork`, `agent_run_commit_required`, `agent_run_build_required`, `agent_run_build_ambiguous`, `agent_run_timeout_too_long`, `agent_run_shards_unsupported`, `job_spec_invalid`. A full rerun queues a job on the same pool under the same rules; `rerun_scope: failed_subset` of such a run is 422 `agent_run_rerun_scope`.
+ */
+export type CreateRunAgentRequest = {
+    pool_key: string;
+};
+
+/**
+ * The pool a run's job is queued on.
+ */
+export type RunAgentPool = {
+    /**
+     * The pool's key; null for a caller without `agent_pool:read`.
+     */
+    pool_key: string | null;
 };
 
 export type ScriptRevisionPin = {
@@ -2418,6 +2440,23 @@ export type ClaimedJobDto = {
     expires_at: string;
     heartbeat_interval_seconds: number;
     job_spec: JobspecV1;
+    /**
+     * The shard id the agent sends its events, artifacts and finalize under.
+     */
+    producer_id: string;
+    /**
+     * The shard index a finalize body compares against.
+     */
+    shard: number;
+    manifest_hash: string;
+    /**
+     * The artifact kinds the run's capture document switched off, sorted; empty when none.
+     */
+    disabled_kinds: Array<string>;
+    /**
+     * The highest attempt number already recorded for this shard.
+     */
+    attempt_offset: number;
 };
 
 export type JobHeartbeatRequest = {
@@ -3061,7 +3100,7 @@ export type AgentPoolDto = {
     id: string;
     pool_key: string;
     /**
-     * Jobs the pool may run at once; the job claim does not enforce it yet.
+     * Jobs of the pool that may hold a lease at once.
      */
     concurrency_cap: number;
     capability: {
@@ -3071,6 +3110,30 @@ export type AgentPoolDto = {
     version: number;
     created_at: string;
     updated_at: string;
+    /**
+     * What runs on the pool's agents, or null when the pool accepts no run.
+     */
+    execution_profile?: AgentPoolExecutionProfile | null;
+};
+
+/**
+ * The administrator's job template of a pool. Every member is required; the values obey the `jobspec.v1` rules for the members of the same name, `engine` and `platform` are the pool capability's, and no value may be secret-shaped. The commit, build digest and revisions of a job come from the run.
+ */
+export type AgentPoolExecutionProfile = {
+    /**
+     * The projects of the organization whose runs the pool takes.
+     */
+    project_ids: Array<string>;
+    repo: Repo;
+    engine: Engine;
+    platform: string;
+    side_effecting: boolean;
+    queue_timeout_s: QueueTimeoutS;
+    execution_timeout_s: ExecutionTimeoutS;
+    limits: Limits;
+    secret_refs: SecretRefs;
+    artifact_policy: ArtifactPolicy;
+    prepare: Prepare;
 };
 
 /**
@@ -3079,12 +3142,13 @@ export type AgentPoolDto = {
 export type AgentPoolCreateRequest = {
     pool_key: string;
     /**
-     * Stored now; the job claim does not enforce it yet.
+     * Jobs of the pool that may hold a lease at once.
      */
     concurrency_cap: number;
     capability: {
         [key: string]: unknown;
     };
+    execution_profile?: AgentPoolExecutionProfile | null;
 };
 
 /**
@@ -3095,6 +3159,7 @@ export type AgentPoolPatchRequest = {
     capability?: {
         [key: string]: unknown;
     };
+    execution_profile?: AgentPoolExecutionProfile | null;
     state?: 'active' | 'disabled';
 };
 
@@ -6479,6 +6544,49 @@ export type RelativePath = string;
 export type TestSelector = string;
 
 export type Uuid = string;
+
+export type ArtifactPolicy = {
+    /**
+     * Workspace-relative files or directories collection may read
+     */
+    allow_paths: Array<RelativePath>;
+    max_bytes: number;
+    kinds: Array<'trace' | 'video' | 'screenshot' | 'raw_report' | 'dom_snapshot' | 'a11y_snapshot' | 'patch' | 'ui_hierarchy'>;
+    default_sensitivity: 'normal' | 'sensitive';
+};
+
+export type Engine = {
+    family: string;
+    /**
+     * One exact version; a range or latest is refused
+     */
+    version: string;
+    image_digest: Digest;
+};
+
+export type ExecutionTimeoutS = number;
+
+export type Limits = {
+    cpu_ms?: number;
+    memory_mb: number;
+    wall_clock_s: number;
+};
+
+export type Prepare = Array<{
+    operation: 'install_dependencies';
+    params: {
+        directory?: RelativePath;
+    };
+}>;
+
+export type QueueTimeoutS = number;
+
+/**
+ * Test repository over https, without user info, query or fragment
+ */
+export type Repo = string;
+
+export type SecretRefs = Array<string>;
 
 /**
  * Policy revision v1
@@ -16133,6 +16241,10 @@ export type ClaimJobErrors = {
      * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
      */
     409: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
     /**
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */

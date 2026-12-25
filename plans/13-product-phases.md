@@ -354,7 +354,7 @@ Notes (D-REALIGN): requirements, reports and tracker import are P1; manual execu
 | 13.11.1-T9 | Artifacts through the 06 upload path | S | V2 | G2 | 13.11.1-T5, 06.1.3-T1 |
 | 13.11.1-T10 | Hosted generation for projects without their own tests (`evidgate generate` inside the executor, output to the script store) | M | V2 | G2 | 13.11.1-T5, 13.5.1-T5 |
 | 13.11.1-T11 | Meter hosted `runner_minutes` against the included monthly subscription quota using the existing gate (12.3.1 / 04.8.1); refuse new hosted runs at exhaustion, no overage billing. Set per-plan allowances after 05.9.2-T1 measures cost | M | V2 | G2 | 12.3.1-T4, 13.11.1-T5 |
-| 13.11.1-T12 | Kill switch, per-tenant concurrency caps, fair scheduling | M | V2 | G2 | 05.7.3-T2, 12.3.1-T4 |
+| 13.11.1-T12 | Kill switch, per-tenant concurrency caps, fair scheduling (including rotation between tenants on shared capacity, which 05.7.3-T2 does not build: its pools are per organization) | M | V2 | G2 | 05.7.3-T2, 12.3.1-T4 |
 | 13.11.1-T13 | UI via `design-ui` first: Run button, staging origin picker, progress, result link; vi + en, WCAG 2.2 AA | M | V2 | G2 | 13.11.1-T2, 13.5.1-T7 |
 | 13.11.1-T14 | Negative tests (egress, SSRF, credential leak, cross-tenant) + hosted e2e on the fixture app | M | V2 | G2 | 13.11.1-T6, 13.11.1-T7, 13.11.1-T9 |
 | 13.11.1-T15 | Hosted runbook (cancel, kill, incident) | S | V2 | G2 | 13.11.1-T12 |

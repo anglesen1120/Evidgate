@@ -2,6 +2,8 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Evidgate.Modules.Orchestrator.Contracts;
+using Evidgate.Modules.Orchestrator.Domain;
 using Npgsql;
 using Shouldly;
 using Xunit;
@@ -71,17 +73,46 @@ internal sealed partial class JobLeaseWorld : IAsyncDisposable
         return new JobLeaseWorld(fixture, specs, host, admin.User);
     }
 
-    /// <summary>One pool of <paramref name="org"/> (the main organization unless named).</summary>
-    internal async Task<Guid> SeedPoolAsync(Guid? org = null, string state = "active")
+    /// <summary>The capability a seeded pool carries: the full-mode adapter the seeded job documents run on.</summary>
+    internal static string CapabilityJson(string engineVersion = "1.50.0", int protocolMajor = 1) =>
+        $$"""
+          {"protocol":{"major":{{protocolMajor}},"minor":0},"engine":{"family":"playwright","version":"{{engineVersion}}"},
+           "platforms":["linux"],"supports":{"discovery":true,"step_events":true,"retry":true,"cancel":true},"mode":"full"}
+          """;
+
+    /// <summary>The execution profile a seeded pool carries; its requirement is what seeded jobs declare.</summary>
+    internal static ExecutionProfile Profile(string engineVersion = "1.50.0") => new(
+        Repo: JobSpecSamples.Repo,
+        Engine: new JobSpecEngine("playwright", engineVersion, JobSpecSamples.EngineDigest),
+        Platform: "linux",
+        SideEffecting: false,
+        QueueTimeoutS: 300,
+        ExecutionTimeoutS: 900,
+        Limits: new JobSpecLimits(2048, 3600),
+        SecretRefs: [],
+        ArtifactPolicy: new JobSpecArtifactPolicy(["test-results", "dist"], 10_485_760, ["screenshot", "trace"], "normal"),
+        Prepare: [new JobSpecStep<InstallDependenciesParams>("install_dependencies", new InstallDependenciesParams())]);
+
+    /// <summary>One pool of <paramref name="org"/> (the main organization unless named), able to run the seeded documents.</summary>
+    internal async Task<Guid> SeedPoolAsync(
+        Guid? org = null, string state = "active", int cap = 100, IReadOnlyList<Guid>? projects = null)
     {
         var owner = org ?? Org;
+        var listed = projects ?? [owner == Org ? Project : Specs.ForeignProject];
         var id = Guid.CreateVersion7();
         var membership = await SeedMemberAsync(_fixture, Database, owner);
+        var rows = string.Join(
+            ", ",
+            listed.Select(project => $"(gen_random_uuid(), '{owner}', '{id}', '{project}')"));
         await _fixture.ExecuteAsync(
             Database,
             $"""
-             insert into public.agent_pool (id, org_id, pool_key, concurrency_cap, capability, state)
-             values ('{id}', '{owner}', 'pool-{id.ToString("N")[20..]}', 100, jsonb_build_object(), '{state}')
+             insert into public.agent_pool
+                 (id, org_id, pool_key, concurrency_cap, capability, execution_profile, state)
+             values ('{id}', '{owner}', 'pool-{id.ToString("N")[20..]}', {cap}, '{CapabilityJson()}'::jsonb,
+                     '{JobSpecCodec.Write(Profile())}'::jsonb, '{state}');
+             insert into public.agent_pool_project (id, org_id, pool_id, project_id)
+             values {rows};
              """);
         _pools[id] = (owner, membership.Membership);
 
@@ -140,13 +171,14 @@ internal sealed partial class JobLeaseWorld : IAsyncDisposable
     /// </summary>
     internal async Task<Guid> SeedJobAsync(
         Guid pool, bool sideEffecting = false, Guid? runId = null, TimeSpan? age = null, string? specHash = null,
-        TimeSpan? queueTimeout = null)
+        TimeSpan? queueTimeout = null, string? requirement = null, Guid? project = null)
     {
         var (org, _) = _pools[pool];
-        var run = runId ?? await SeedRunForAsync(org);
+        var run = runId ?? await SeedRunForAsync(org, project);
         var hash = specHash ?? await WriteSpecAsync(org, run);
         var id = Guid.CreateVersion7();
         var shard = Interlocked.Increment(ref _shard);
+        var needed = (requirement ?? JobSpecCodec.Write(Profile().ToRequirement(1))).Replace("'", "''", StringComparison.Ordinal);
         var timeoutAt = queueTimeout is { } timeout
             ? $"now() + make_interval(secs => {(int)timeout.TotalSeconds})"
             : "null";
@@ -156,26 +188,39 @@ internal sealed partial class JobLeaseWorld : IAsyncDisposable
              insert into public.job
                  (id, org_id, run_id, shard_id, pool_id, capability_requirement, job_spec_hash, side_effecting,
                   run_namespace, created_at, queue_timeout_at)
-             values ('{id}', '{org}', '{run}', 'shard-{shard}', '{pool}', jsonb_build_object(), '{hash}',
+             values ('{id}', '{org}', '{run}', 'shard-{shard}', '{pool}', '{needed}'::jsonb, '{hash}',
                      {(sideEffecting ? "true" : "false")}, 'ns-{id:N}',
-                     now() - make_interval(secs => {(int)(age ?? TimeSpan.Zero).TotalSeconds}), {timeoutAt})
+                     now() - make_interval(secs => {(int)(age ?? TimeSpan.Zero).TotalSeconds}), {timeoutAt});
+             insert into public.producer_slot (id, org_id, run_id, shard_index, producer_id)
+             values (gen_random_uuid(), '{org}', '{run}', {shard}, 'shard-{shard}')
+             on conflict do nothing;
              """);
 
         return id;
     }
 
-    internal Task<Guid> SeedRunForAsync(Guid org) =>
-        org == Org
-            ? SeedRunAsync()
-            : Specs.SeedRunAsync(
+    /// <summary>One run of <paramref name="org"/>; of the sibling project when <paramref name="project"/> names it.</summary>
+    internal Task<Guid> SeedRunForAsync(Guid org, Guid? project = null)
+    {
+        if (org != Org)
+        {
+            return Specs.SeedRunAsync(
                 Specs.ForeignOrg, Specs.ForeignProject, Specs.ForeignSuiteRevision, Specs.ForeignEnvironmentRevision);
+        }
 
+        return project == Specs.SiblingProject
+            ? Specs.SeedRunAsync(Org, Specs.SiblingProject, Specs.SiblingSuiteRevision, Specs.EnvironmentRevision)
+            : SeedRunAsync();
+    }
+
+    // The document must pin the run's own revisions, so they are read back rather than assumed per organization.
     private async Task<string> WriteSpecAsync(Guid org, Guid run)
     {
-        var spec = org == Org
-            ? JobSpecSamples.Valid(run, Specs.SuiteRevision, Specs.EnvironmentRevision)
-            : JobSpecSamples.Valid(run, Specs.ForeignSuiteRevision, Specs.ForeignEnvironmentRevision);
-        var written = await Specs.WriteAsync(run, spec, org);
+        var suite = await _fixture.ScalarAsync<Guid>(
+            Database, $"select suite_revision_id from public.run where id = '{run:D}'");
+        var environment = await _fixture.ScalarAsync<Guid>(
+            Database, $"select environment_revision_id from public.run where id = '{run:D}'");
+        var written = await Specs.WriteAsync(run, JobSpecSamples.Valid(run, suite, environment), org);
         written.IsSuccess.ShouldBeTrue(written.Error?.Message);
 
         return written.Value;
@@ -262,7 +307,7 @@ internal sealed partial class JobLeaseWorld : IAsyncDisposable
         return (user, membership);
     }
 
-    private static string SignAssertion(ECDsa key, Guid identityId)
+    internal static string SignAssertion(ECDsa key, Guid identityId)
     {
         var issued = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var header = Segment(new { alg = "ES256", typ = "JWT" });

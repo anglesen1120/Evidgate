@@ -13,13 +13,23 @@ public sealed record JobClaimDto(ClaimedJobDto? Job);
 /// <param name="ExpiresAt">When the lease ends unless a heartbeat extends it.</param>
 /// <param name="HeartbeatIntervalSeconds">How often to send a heartbeat.</param>
 /// <param name="JobSpec">The <c>jobspec.v1</c> document the agent executes.</param>
+/// <param name="ProducerId">The producer id the agent's events, artifacts and finalize send under: its shard id.</param>
+/// <param name="Shard">The 1-based shard index: the <c>shard</c> a finalize body compares against.</param>
+/// <param name="ManifestHash">The <c>sha256:</c> hash of the manifest the run was created from.</param>
+/// <param name="DisabledKinds">The artifact kinds the run's capture document switched off, sorted; empty when none.</param>
+/// <param name="AttemptOffset">The highest attempt number already recorded for this shard; the next attempt adds to it.</param>
 public sealed record ClaimedJobDto(
     Guid JobId,
     Guid LeaseId,
     int Epoch,
     DateTimeOffset ExpiresAt,
     int HeartbeatIntervalSeconds,
-    [property: JsonConverter(typeof(RawJsonTextConverter))] string JobSpec);
+    [property: JsonConverter(typeof(RawJsonTextConverter))] string JobSpec,
+    string ProducerId,
+    int Shard,
+    string ManifestHash,
+    IReadOnlyList<string> DisabledKinds,
+    int AttemptOffset);
 
 /// <summary>Body of the heartbeat route, for the served document; the route reads the bytes itself.</summary>
 /// <param name="LeaseId">The lease the claim answered.</param>

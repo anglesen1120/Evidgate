@@ -8062,7 +8062,9 @@ paths:
         `capability` is a `capability.v1` document (`contracts/adapter/capability.v1.json`, at most 16384 bytes): one
         that fails the schema, or is `ingest_only`, is 422 `capability_invalid` with the failing JSON Pointer and never
         the value; an unserved protocol major is 422 `unsupported_protocol_major`. An organization holds at most 50
-        pools, disabled ones included. `concurrency_cap` is stored now; the job claim does not enforce it yet.
+        pools, disabled ones included. `concurrency_cap` is the number of the pool's jobs that may hold a lease at
+        once. The optional `execution_profile` says what runs on the pool's agents and for which projects; it is
+        judged against `capability` and by the `jobspec.v1` rules, and a pool without one accepts no run.
         Idempotency-Key required.
       x-permission: agent_pool:write
       x-version: v1
@@ -8148,9 +8150,11 @@ paths:
         Requires `agent_pool:write`. A user session only. `If-Match` is required and carries the `ETag` of the pool
         the client read: absent or unparsable is 422, a version that is no longer current is 412
         `precondition_failed` (details `If-Match`, `version`). The body names the members to change
-        (`concurrency_cap`, `capability`, `state`); `pool_key` never changes, so naming it, any other member or
-        nothing is 422. `capability` is validated as on create. There is no delete: `state: disabled` retires a pool
-        and `active` brings it back. Idempotency-Key required.
+        (`concurrency_cap`, `capability`, `execution_profile`, `state`); `pool_key` never changes, so naming it, any
+        other member or nothing is 422. `capability` is validated as on create. `execution_profile` replaces the
+        whole profile, is judged against the capability the change brings (or the stored one) and `null` removes
+        it; queued jobs a later profile no longer covers become `unschedulable` when a claim reaches them. There is
+        no delete: `state: disabled` retires a pool and `active` brings it back. Idempotency-Key required.
       x-permission: agent_pool:write
       x-version: v1
       parameters:
@@ -8203,13 +8207,17 @@ paths:
       tags: [jobs]
       summary: Lease the oldest queued job of the agent's pool (V2)
       description: >-
-        No request body: the pool comes from the agent token. `job` is null when the pool has nothing to do or is
-        disabled, and a job whose run is closed or canceled is never handed out. A claim first frees up to 10
-        expired leases of its pool: a job with `side_effecting` true, or one that has used its 5 leases, becomes
-        `lost` and is never handed out again; every other job is queued again. A queued job whose stored document
-        cannot be read becomes `unschedulable` and the claim goes on to the next one. `Idempotency-Key` is
-        required and is scoped to the calling identity: a replay answers the same lease, so use a new key for every
-        poll. Nothing creates jobs yet; shard planning does that later.
+        No request body: the pool comes from the agent token. A job is created by creating or rerunning a run that
+        names the pool. `job` is null when the pool has nothing to do, is disabled, or already holds
+        `concurrency_cap` leased or running jobs; a job whose run is closed or canceled, or whose queue deadline
+        passed, is never handed out. A claim first frees up to 10 expired leases of its pool: a job with
+        `side_effecting` true, or one that has used its 5 leases, becomes `lost` and is never handed out again;
+        every other job is queued again. A queued job that the pool can no longer run (engine, platform,
+        protocol or cancel support, execution profile or project removed) or whose stored document or producer
+        slot cannot be read becomes `unschedulable` and the claim goes on to the next one. A pool whose
+        capability names a protocol major the server does not support answers 422
+        `unsupported_protocol_major`. `Idempotency-Key` is required and is scoped to the calling identity: a
+        replay answers the same lease, so use a new key for every poll.
       x-permission: job:claim
       x-version: v2
       security:
@@ -8234,6 +8242,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
@@ -16926,6 +16936,12 @@ components:
           enum: [full, failed_subset, null]
           description: >-
             The scope the rerun selected (`run.rerun_scope`, 05.5.1); null for an ordinary create.
+        agent_pool:
+          oneOf:
+            - $ref: '#/components/schemas/RunAgentPool'
+            - type: 'null'
+          description: >-
+            Present when the run has a job on the organization's own agents, null otherwise.
         run_id:
           type: string
           format: uuid
@@ -17880,6 +17896,33 @@ components:
             `script_revision_hash_mismatch`) and no run is created. The pins are fixed for the life of the run and a
             rerun copies them.
           items: { $ref: '#/components/schemas/ScriptRevisionPin' }
+        agent:
+          $ref: '#/components/schemas/CreateRunAgentRequest'
+    CreateRunAgentRequest:
+      type: object
+      additionalProperties: false
+      required: [pool_key]
+      description: >-
+        Run on the organization's own agents. The server builds the job from the pool's execution profile and
+        this run's `ref.head_sha`, its one sha256 component digest, suite revision and environment revision, and
+        queues it in the same transaction; `origin` is stored `ci`. 422 codes, each with no run written:
+        `agent_pool_unknown` (no such pool, or its profile does not list this project),
+        `agent_pool_no_profile`, `agent_pool_unmatched` (the detail reason names the first unmet capability
+        clause), `unsupported_protocol_major`, `agent_run_fork`, `agent_run_commit_required`,
+        `agent_run_build_required`, `agent_run_build_ambiguous`, `agent_run_timeout_too_long`,
+        `agent_run_shards_unsupported`, `job_spec_invalid`. A full rerun queues a job on the same pool under the
+        same rules; `rerun_scope: failed_subset` of such a run is 422 `agent_run_rerun_scope`.
+      properties:
+        pool_key: { type: string, pattern: '^[a-z0-9-]{1,64}$' }
+    RunAgentPool:
+      type: object
+      additionalProperties: false
+      required: [pool_key]
+      description: The pool a run's job is queued on.
+      properties:
+        pool_key:
+          type: [string, 'null']
+          description: The pool's key; null for a caller without `agent_pool:read`.
     ScriptRevisionPin:
       type: object
       additionalProperties: false
@@ -20104,7 +20147,20 @@ components:
             - type: 'null'
     ClaimedJobDto:
       type: object
-      required: [job_id, lease_id, epoch, expires_at, heartbeat_interval_seconds, job_spec]
+      required:
+        [
+          job_id,
+          lease_id,
+          epoch,
+          expires_at,
+          heartbeat_interval_seconds,
+          job_spec,
+          producer_id,
+          shard,
+          manifest_hash,
+          disabled_kinds,
+          attempt_offset,
+        ]
       properties:
         job_id: { type: string, format: uuid }
         lease_id: { type: string, format: uuid }
@@ -20114,6 +20170,23 @@ components:
         heartbeat_interval_seconds: { type: integer, minimum: 1 }
         job_spec:
           $ref: './schemas/jobspec.v1.json'
+        producer_id:
+          type: string
+          description: The shard id the agent sends its events, artifacts and finalize under.
+        shard:
+          type: integer
+          minimum: 1
+          maximum: 256
+          description: The shard index a finalize body compares against.
+        manifest_hash: { type: string, pattern: '^sha256:[0-9a-f]{64}$' }
+        disabled_kinds:
+          type: array
+          items: { type: string }
+          description: The artifact kinds the run's capture document switched off, sorted; empty when none.
+        attempt_offset:
+          type: integer
+          minimum: 0
+          description: The highest attempt number already recorded for this shard.
     JobHeartbeatRequest:
       type: object
       additionalProperties: false
@@ -21133,12 +21206,56 @@ components:
           type: integer
           minimum: 1
           maximum: 100
-          description: Jobs the pool may run at once; the job claim does not enforce it yet.
+          description: Jobs of the pool that may hold a lease at once.
         capability: { type: object }
         state: { type: string, enum: [active, disabled] }
         version: { type: integer, minimum: 1 }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+        execution_profile:
+          description: What runs on the pool's agents, or null when the pool accepts no run.
+          anyOf:
+            - $ref: '#/components/schemas/AgentPoolExecutionProfile'
+            - type: 'null'
+    AgentPoolExecutionProfile:
+      type: object
+      description: >-
+        The administrator's job template of a pool. Every member is required; the values obey the `jobspec.v1` rules
+        for the members of the same name, `engine` and `platform` are the pool capability's, and no value may be
+        secret-shaped. The commit, build digest and revisions of a job come from the run.
+      additionalProperties: false
+      required:
+        [
+          project_ids,
+          repo,
+          engine,
+          platform,
+          side_effecting,
+          queue_timeout_s,
+          execution_timeout_s,
+          limits,
+          secret_refs,
+          artifact_policy,
+          prepare,
+        ]
+      properties:
+        project_ids:
+          type: array
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+          items: { type: string, format: uuid }
+          description: The projects of the organization whose runs the pool takes.
+        repo: { $ref: './schemas/jobspec.v1.json#/properties/repo' }
+        engine: { $ref: './schemas/jobspec.v1.json#/properties/engine' }
+        platform: { type: string, minLength: 1, maxLength: 32 }
+        side_effecting: { type: boolean }
+        queue_timeout_s: { $ref: './schemas/jobspec.v1.json#/properties/queue_timeout_s' }
+        execution_timeout_s: { $ref: './schemas/jobspec.v1.json#/properties/execution_timeout_s' }
+        limits: { $ref: './schemas/jobspec.v1.json#/properties/limits' }
+        secret_refs: { $ref: './schemas/jobspec.v1.json#/properties/secret_refs' }
+        artifact_policy: { $ref: './schemas/jobspec.v1.json#/properties/artifact_policy' }
+        prepare: { $ref: './schemas/jobspec.v1.json#/properties/prepare' }
     AgentPoolCreateRequest:
       type: object
       description: Body of `POST /v1/orgs/{o}/agent-pools`.
@@ -21150,8 +21267,12 @@ components:
           type: integer
           minimum: 1
           maximum: 100
-          description: Stored now; the job claim does not enforce it yet.
+          description: Jobs of the pool that may hold a lease at once.
         capability: { type: object }
+        execution_profile:
+          anyOf:
+            - $ref: '#/components/schemas/AgentPoolExecutionProfile'
+            - type: 'null'
     AgentPoolPatchRequest:
       type: object
       description: >-
@@ -21161,6 +21282,10 @@ components:
       properties:
         concurrency_cap: { type: integer, minimum: 1, maximum: 100 }
         capability: { type: object }
+        execution_profile:
+          anyOf:
+            - $ref: '#/components/schemas/AgentPoolExecutionProfile'
+            - type: 'null'
         state: { type: string, enum: [active, disabled] }
     AgentPoolPage:
       type: object

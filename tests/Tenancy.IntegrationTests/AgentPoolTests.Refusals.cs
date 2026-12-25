@@ -97,7 +97,7 @@ public sealed partial class AgentPoolTests
         var tooLong = await CreateAsync(world, CreateBody(new string('a', 65)));
         RoleProfileCalls.ShouldRefuse(tooLong, "/pool_key", "invalid_value");
         (await CreateAsync(world, "{not json")).Status.ShouldBe(HttpStatusCode.BadRequest);
-        var oversized = CreateBody("big", capability: Capability(document => document["supports"]![new string('z', 40_000)] = true));
+        var oversized = CreateBody("big", capability: Capability(document => document["supports"]![new string('z', 70_000)] = true));
         (await CreateAsync(world, oversized)).Status.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
         (await PoolCountAsync(world)).ShouldBe(2);
     }

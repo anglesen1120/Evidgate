@@ -31,7 +31,13 @@ internal static class RerunRunSql
                r.trigger_event,
                r.is_fork,
                r.unverified_ref,
-               r.origin
+               r.origin,
+               (select j.pool_id
+                  from public.job j
+                 where j.org_id = r.org_id
+                   and j.run_id = r.id
+                 order by j.created_at, j.id
+                 limit 1) as agent_pool_id
           from public.run r
          where r.id = @run_id
            and r.org_id = @org_id
@@ -140,4 +146,7 @@ internal sealed class ParentRunRow
     public bool UnverifiedRef { get; set; }
 
     public string Origin { get; set; } = "unknown";
+
+    /// <summary>The source job's pool when the parent run has a job, so a rerun is an agent run too.</summary>
+    public Guid? AgentPoolId { get; set; }
 }

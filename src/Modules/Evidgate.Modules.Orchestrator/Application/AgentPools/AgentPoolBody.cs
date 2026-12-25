@@ -13,7 +13,11 @@ namespace Evidgate.Modules.Orchestrator.Application.AgentPools;
 /// <param name="ConcurrencyCap">The cap, in bounds.</param>
 /// <param name="Capability">The capability text to store, already accepted.</param>
 /// <param name="State">The state, on change only.</param>
-internal sealed record AgentPoolFields(string? PoolKey, int? ConcurrencyCap, string? Capability, string? State);
+/// <param name="ExecutionProfile">
+/// Read against the pool's capability by the handler; a JSON null clears the stored profile.
+/// </param>
+internal sealed record AgentPoolFields(
+    string? PoolKey, int? ConcurrencyCap, string? Capability, string? State, JsonElement? ExecutionProfile);
 
 /// <summary>
 /// The closed bodies of the agent pool routes, parsed once. Bytes that are not JSON are 400; a member the route does
@@ -23,12 +27,13 @@ internal sealed record AgentPoolFields(string? PoolKey, int? ConcurrencyCap, str
 internal static class AgentPoolBody
 {
     private const string CapabilityPath = "/capability";
+    private const string ProfileMember = "execution_profile";
 
-    private static readonly string[] CreateMembers = ["pool_key", "concurrency_cap", "capability"];
+    private static readonly string[] CreateMembers = ["pool_key", "concurrency_cap", "capability", ProfileMember];
 
-    private static readonly string[] ChangeMembers = ["concurrency_cap", "capability", "state"];
+    private static readonly string[] ChangeMembers = ["concurrency_cap", "capability", "state", ProfileMember];
 
-    /// <summary>The create body: every member is required.</summary>
+    /// <summary>The create body: every member is required except <c>execution_profile</c>.</summary>
     internal static (AgentPoolFields? Fields, Error? Error) ReadCreate(ReadOnlyMemory<byte> content, ICapabilityReader reader) =>
         Read(content, reader, CreateMembers, allRequired: true);
 
@@ -124,9 +129,11 @@ internal static class AgentPoolBody
             return (null, Invalid("/capability", "required"));
         }
 
-        return poolKey is null && cap is null && capability is null && state is null
+        JsonElement? profile = root.TryGetProperty(ProfileMember, out var profileElement) ? profileElement.Clone() : null;
+
+        return poolKey is null && cap is null && capability is null && state is null && profile is null
             ? (null, Invalid("$", "nothing_to_change"))
-            : (new AgentPoolFields(poolKey, cap, capability, state), null);
+            : (new AgentPoolFields(poolKey, cap, capability, state, profile), null);
     }
 
     /// <summary>The reader's verdict, plus the one rule a pool adds: its adapter has to execute jobs.</summary>
