@@ -9,6 +9,7 @@
     { "path": "packages/variant" },
     { "path": "packages/healing-validator" },
     { "path": "packages/cli" },
+    { "path": "packages/evidgate-agent" },
     { "path": "packages/adapter-playwright" },
     { "path": "packages/test-fixtures" },
     { "path": "packages/adapter-junit" },

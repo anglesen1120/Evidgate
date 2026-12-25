@@ -19,6 +19,9 @@ import {
   trimmedEnv,
 } from './configEnv.js';
 import { resolveSpoolSettings } from './configSpool.js';
+import { checkApiUrl } from './apiUrl.js';
+
+export { isLoopbackApiUrl } from './apiUrl.js';
 
 import type {
   ResolveConfigInput,
@@ -27,17 +30,6 @@ import type {
   TokenSource,
   TokenSourceFields,
 } from './configTypes.js';
-
-const loopbackHosts: Record<string, true> = {
-  localhost: true,
-  '127.0.0.1': true,
-  '[::1]': true,
-};
-
-/** True when `apiUrl` targets one of the loopback hosts `http:` is allowed on. */
-export function isLoopbackApiUrl(apiUrl: string): boolean {
-  return loopbackHosts[new URL(apiUrl).hostname] === true;
-}
 
 /** `EVIDGATE_ENV` after trim + lower-case: a short, log-safe label. */
 const envPattern = /^[a-z0-9][a-z0-9._-]{0,31}$/;
@@ -233,35 +225,13 @@ function requireAbsolutePath(value: string, name: string, paths: typeof posix): 
   return value;
 }
 
-/**
- * Absolute URL, `https:` (or `http:` on loopback only), without userinfo, query or
- * fragment; a trailing `/` is normalised away. The raw value is never echoed because it
- * may carry credentials.
- */
+/** Refuses an API root the shared rule refuses, naming where the value came from. */
 function validateApiUrl(value: string): string {
-  if (value.includes('?') || value.includes('#')) {
-    throw invalidConfig(apiUrlNames, 'must not contain a query or fragment');
+  const checked = checkApiUrl(value);
+  if ('problem' in checked) {
+    throw invalidConfig(apiUrlNames, checked.problem);
   }
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw invalidConfig(apiUrlNames, 'is not an absolute URL');
-  }
-  if (url.username !== '' || url.password !== '') {
-    throw invalidConfig(apiUrlNames, 'must not contain userinfo');
-  }
-  if (url.protocol === 'http:') {
-    if (loopbackHosts[url.hostname] !== true) {
-      throw invalidConfig(
-        apiUrlNames,
-        'http: is only allowed for loopback hosts (localhost, 127.0.0.1, [::1])',
-      );
-    }
-  } else if (url.protocol !== 'https:') {
-    throw invalidConfig(apiUrlNames, `unsupported scheme '${url.protocol}' (expected https:)`);
-  }
-  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+  return checked.url;
 }
 
 function validateProject(value: string): string {

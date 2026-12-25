@@ -22,10 +22,12 @@ import { assertRequestBodyWithinCap, wireBody } from './requestCaps.js';
 const API_VERSION_PREFIX = '/v1';
 
 export function createApiClient(
-  config: ResolvedConfig,
+  config: Pick<ResolvedConfig, 'apiUrl'>,
   token?: string,
   fetchImpl: typeof fetch = fetch,
   responseCap: number = maxResponseBytes,
+  // A program with its own routes names their caps; the CLI's table covers the CLI's sends.
+  bodyCaps?: Readonly<Record<string, number>>,
 ): Client {
   const headers: Record<string, string> = {};
   if (token !== undefined) {
@@ -54,7 +56,7 @@ export function createApiClient(
   // Every body is measured before the request is sent; a CliError thrown here is rethrown
   // by the error interceptor below, so nothing reaches the network and no retry is attempted.
   client.interceptors.request.use((request, options) => {
-    assertRequestBodyWithinCap(options.method, options.url, wireBody(options));
+    assertRequestBodyWithinCap(options.method, options.url, wireBody(options), bodyCaps);
     return request;
   });
   // The generated client turns a body-read failure into a returned error next to the response

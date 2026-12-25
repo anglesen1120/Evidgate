@@ -29,7 +29,7 @@ let secretPatterns: readonly RegExp[] = [];
  * that never held a secret, so a shorter form is registered only when its punctuation makes
  * it unmistakably encoded.
  */
-const minDerivedFormLength = 8;
+export const minDerivedFormLength = 8;
 
 /**
  * The `Authorization:` header shape, name included, and the `Authorization=` assignment that
