@@ -26,8 +26,8 @@ internal sealed partial class MissingUsageSweepParticipant(
     internal const string Action = "usage.missing_recorded";
     internal const string ObjectType = "usage_ledger";
 
-    private const int PageSize = 1000;
-    private const int MaxPages = 20;
+    internal const int PageSize = 1000;
+    internal const int MaxPages = 20;
     // Each repair holds its run row share-locked and opens a savepoint until the pass commits, so one pass stays
     // small: run transitions wait on those locks, and PostgreSQL caches 64 subtransactions per backend.
     internal const int MaxRepairs = 50;

@@ -262,6 +262,46 @@ public sealed class MissingUsageSweepTests
         (await LedgerCountAsync(world, world.Org)).ShouldBe(Lost);
     }
 
+    [Fact]
+    public async Task MissingUsageSweep_LostBatchPastThePageLimit_IsBilledByTheNextPass()
+    {
+        const int Billed = MissingUsageSweepParticipant.PageSize * MissingUsageSweepParticipant.MaxPages;
+        await using var database = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await StartAsync(database.Name);
+        var lost = await PostBatchAsync(world, events: 1);
+        await AgeBatchesAsync(world);
+        // Billed batches that sort before the lost one, filling every page one pass may read.
+        await _fixture.ExecuteAsync(
+            world.Database,
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"""
+                set session_replication_role = replica;
+                with clones as (
+                  insert into public.event_batch
+                    (id, org_id, run_id, producer_id, event_count, bytes_in, bytes_expanded, accepted, duplicate,
+                     request_id, created_at)
+                  select uuidv7(), b.org_id, b.run_id, b.producer_id, 1, 1, 1, 1, 0, 'billed-' || g,
+                         b.created_at - g * interval '1 millisecond'
+                    from public.event_batch b cross join generate_series(1, {Billed}) g
+                   where b.id = '{lost:D}'
+                  returning id, org_id)
+                insert into public.usage_ledger_entry
+                  (id, org_id, metric, quantity, unit, period, billing_key, occurred_at)
+                select uuidv7(), org_id, 'results', 1, 'batch', to_char(now() at time zone 'UTC', 'YYYY-MM'),
+                       'batch:' || id::text || ':event', now()
+                  from clones
+                """));
+
+        await SweepAsync(world);
+
+        (await LedgerCountAsync(world, world.Org)).ShouldBe(Billed);
+
+        await SweepAsync(world);
+
+        (await LedgerCountAsync(world, world.Org)).ShouldBe(Billed + 1);
+    }
+
     private Task<IngestTestWorld> StartAsync(string database, Action<IServiceCollection>? services = null) =>
         IngestTestWorld.StartAsync(
             _fixture,
