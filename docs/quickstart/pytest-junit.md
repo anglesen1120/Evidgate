@@ -90,7 +90,7 @@ MANIFEST_ID=$(jq -r .manifest_id upload.json)
 MANIFEST_HASH=$(jq -r .manifest_hash upload.json)
 
 evidgate runs create --manifest-id "$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" \
-  --commit "$COMMIT" --component app="$APP_DIGEST" --json > run.json
+  --commit "$COMMIT" --component app="$APP_DIGEST" --origin ci --json > run.json
 RUN_ID=$(jq -r .run_id run.json)
 
 rm -f test-results/*.xml # every report in this directory is uploaded
@@ -139,3 +139,6 @@ The uploaded file must be under `./test-results` (or `./playwright-report`, or a
   anything when the shard has more report files than planned tests. For more reports, write each
   pytest invocation to its own `test-results/<name>.xml`.
 - Use one target environment (the default `default`): with more than one, no testcase name maps.
+- Running the script again for the same commit and build gets the first run back, because
+  `runs create` derives its Idempotency-Key from them. For a new run of the same build, pass
+  `--idempotency-key <your CI job id>` to `runs create`.

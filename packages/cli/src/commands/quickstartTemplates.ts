@@ -175,13 +175,18 @@ function githubRunAndSuiteSteps(version: string): string {
       # this job runs on, but for a pull_request event it is the merge commit, so pass
       # the commit you checked out there. --component app=<digest> is the build step's
       # output; a release binds the run only when its components carry the same digests.
+      # --origin ci records that CI made the run: without it the origin is unknown and the run
+      # never counts for script stability. A job that runs approved generated scripts
+      # (\`evidgate scripts pull\`) also passes --scripts <dir>. The Idempotency-Key is derived
+      # from these values, so a second job on the same manifest, commit and build gets the first
+      # run back: pass --idempotency-key <job id> when it must be a run of its own.
       - id: run
         env:
           MANIFEST_ID: \${{ steps.manifest.outputs.manifest_id }}
           MANIFEST_HASH: \${{ steps.manifest.outputs.manifest_hash }}
           APP_DIGEST: \${{ steps.build.outputs.app_digest }}
         run: |
-          out=$(${npx(version, 'runs create --manifest-id "$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" --ci-ref "$GITHUB_REF" --commit "$GITHUB_SHA" --component app="$APP_DIGEST" --json')})
+          out=$(${npx(version, 'runs create --manifest-id "$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" --ci-ref "$GITHUB_REF" --commit "$GITHUB_SHA" --component app="$APP_DIGEST" --origin ci --json')})
           run_id=$(printf '%s' "$out" | jq -r .run_id)
           echo "::add-mask::$run_id"
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
@@ -304,9 +309,13 @@ function genericRun(version: string): string {
 # Create the run for that manifest and keep its id for the steps below. --commit is the
 # commit whose files the build was made from: the checked-out HEAD here; pass the commit
 # your CI built from if it differs. Add --ci-ref refs/heads/<branch> (or refs/tags/<tag>)
-# to record where the run came from.
+# to record where the run came from. --origin ci records that CI made the run: without it
+# the run never counts for script stability. A job that runs approved generated scripts
+# (\`evidgate scripts pull\`) also passes --scripts <dir>. The Idempotency-Key is derived from
+# these values, so a second job on the same manifest, commit and build gets the first run back:
+# pass --idempotency-key <job id> when it must be a run of its own.
 commit=$(git rev-parse HEAD)
-out=$(${npx(version, 'runs create --manifest-id "$manifest_id" --manifest-hash "$manifest_hash" --commit "$commit" --component app="$APP_DIGEST" --json')})
+out=$(${npx(version, 'runs create --manifest-id "$manifest_id" --manifest-hash "$manifest_hash" --commit "$commit" --component app="$APP_DIGEST" --origin ci --json')})
 run_id=$(node -p 'JSON.parse(process.argv[1]).run_id' "$out")
 
 # The reporter writes one envelope per result into this directory, and the commands below

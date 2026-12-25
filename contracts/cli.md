@@ -789,9 +789,11 @@ Build identity (`--commit`, `--component`):
   key. The names are those of the release
   component set: a release binds the run only when every release component has
   the same digest here (extra run components are ignored).
-- Script stability (§18) needs both: a pinned `ci` run without a commit or
-  without components is excluded as `build_incomplete`, and runs count as one
-  build only when commit, environment revision and components are equal.
+- Script stability (§18) needs both, on a run created with `--origin ci` (a run
+  without it has origin `unknown` and is excluded as `origin_not_ci`): a pinned
+  `ci` run without a commit or without components is excluded as
+  `build_incomplete`, and runs count as one build only when commit, environment
+  revision and components are equal.
 - The CLI computes no digest; the job states what its own build step produced.
 
 Derived key (AC4): when `--idempotency-key` is omitted the CLI derives the key
@@ -906,7 +908,7 @@ GitHub template (`--format github`, YAML):
   (its `manifest_id`/`manifest_hash` are captured into `$MANIFEST_ID` and
   `$MANIFEST_HASH`) and `npx … -- evidgate runs create --manifest-id
 "$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" --ci-ref "$GITHUB_REF"
---commit "$GITHUB_SHA" --component app="$APP_DIGEST" --json`
+--commit "$GITHUB_SHA" --component app="$APP_DIGEST" --origin ci --json`
   (04.2.2-T2, §9, "Build identity"; the step id is `run` and it writes the masked
   `run_id` to `$GITHUB_OUTPUT` for the spool steps), then the suite step (id
   `suite`, `npm test` as the command to replace) with `EVIDGATE_RUN_ID`,
@@ -944,7 +946,8 @@ named only:
 project-scoped, revocable, rotatable ingest token created with an
 expiry (02.4.2), never committed and never echoed. It then runs the same pinned
 `npx` lines for `auth login`, `manifests upload` and `runs create` — with
-`--commit` (the checked-out `HEAD`) and `--component app="$APP_DIGEST"`, without
+`--commit` (the checked-out `HEAD`), `--component app="$APP_DIGEST"` and
+`--origin ci`, without
 `--ci-ref`, which needs the GitHub ref; a comment shows the form for a CI that
 has one — then exports
 `EVIDGATE_SPOOL_DIR="${EVIDGATE_SPOOL_DIR:-$PWD/.evidgate-spool}"` so the

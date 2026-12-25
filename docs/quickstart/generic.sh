@@ -45,9 +45,13 @@ manifest_hash=$(node -p 'JSON.parse(process.argv[1]).manifest_hash' "$out")
 # Create the run for that manifest and keep its id for the steps below. --commit is the
 # commit whose files the build was made from: the checked-out HEAD here; pass the commit
 # your CI built from if it differs. Add --ci-ref refs/heads/<branch> (or refs/tags/<tag>)
-# to record where the run came from.
+# to record where the run came from. --origin ci records that CI made the run: without it
+# the run never counts for script stability. A job that runs approved generated scripts
+# (`evidgate scripts pull`) also passes --scripts <dir>. The Idempotency-Key is derived from
+# these values, so a second job on the same manifest, commit and build gets the first run back:
+# pass --idempotency-key <job id> when it must be a run of its own.
 commit=$(git rev-parse HEAD)
-out=$(npx --yes --package @evidgate/cli@0.0.0 -- evidgate runs create --manifest-id "$manifest_id" --manifest-hash "$manifest_hash" --commit "$commit" --component app="$APP_DIGEST" --json)
+out=$(npx --yes --package @evidgate/cli@0.0.0 -- evidgate runs create --manifest-id "$manifest_id" --manifest-hash "$manifest_hash" --commit "$commit" --component app="$APP_DIGEST" --origin ci --json)
 run_id=$(node -p 'JSON.parse(process.argv[1]).run_id' "$out")
 
 # The reporter writes one envelope per result into this directory, and the commands below
