@@ -29,7 +29,7 @@ public sealed partial class ReleaseListApiTests : IClassFixture<TenancyHostPool>
     public async Task ListReleases_ReturnsNewestFirst_WithEverySummaryMember()
     {
         await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
-        var older = await InsertReleaseAsync(world, "older-draft", At("2026-02-01T10:00:00Z"), components: 1);
+        var older = await InsertReleaseAsync(world, "older-draft", At("2026-02-01T10:00:00Z"), activate: false);
         var newer = await InsertReleaseAsync(world, "newer-active", At("2026-02-01T11:00:00Z"), components: 2);
 
         var answer = await ListAsync(world, "limit=50");
@@ -204,13 +204,17 @@ public sealed partial class ReleaseListApiTests : IClassFixture<TenancyHostPool>
     /// <summary>One fixed instant parsed from an ISO-8601 UTC text.</summary>
     private static DateTimeOffset At(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
-    /// <summary>Seeds one release row with the given creation time and optional components, as the owner.</summary>
+    /// <summary>
+    /// Seeds one release row with the given creation time and optional components, as the owner. Components are only
+    /// accepted while the release is a draft, and only a release with components can be activated.
+    /// </summary>
     private async Task<Guid> InsertReleaseAsync(
         RunCreationTests.World world,
         string name,
         DateTimeOffset createdAt,
         int components = 1,
-        Guid? project = null)
+        Guid? project = null,
+        bool activate = true)
     {
         var id = Guid.CreateVersion7();
         var stamp = createdAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture);
@@ -219,12 +223,16 @@ public sealed partial class ReleaseListApiTests : IClassFixture<TenancyHostPool>
         var componentSql = parts.Length == 0
             ? string.Empty
             : $"insert into public.release_component (id, org_id, release_id, component_key, digest, environment_revision_id) values {string.Join(", ", parts)};";
+        var activateSql = activate && parts.Length > 0
+            ? $"update public.release set state = 'active' where id = '{id:D}';"
+            : string.Empty;
         await _fixture.ExecuteAsync(
             world.Database,
             $"""
             insert into public.release (id, org_id, project_id, name, state, created_by, created_at)
-            values ('{id:D}', '{world.Org:D}', '{project ?? world.Project:D}', '{name}', 'active', 'seed', '{stamp}');
+            values ('{id:D}', '{world.Org:D}', '{project ?? world.Project:D}', '{name}', 'draft', 'seed', '{stamp}');
             {componentSql}
+            {activateSql}
             """);
 
         return id;
