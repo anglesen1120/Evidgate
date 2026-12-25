@@ -35,9 +35,9 @@ public sealed partial class EvidenceRawReportEnqueueTests
         }
     }
 
-    private async Task<World> StartAsync(bool outOfProcess)
+    private async Task<World> StartAsync(bool outOfProcess, string? dedicatedDatabase = null)
     {
-        var database = await _fixture.SharedDatabaseAsync();
+        var database = dedicatedDatabase ?? await _fixture.SharedDatabaseAsync();
         var api = _hosts.RealResolver(database);
         Guid org;
         Guid project;
