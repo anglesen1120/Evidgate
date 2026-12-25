@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -78,6 +79,36 @@ process.exitCode = await runAgentProcess({
     if (!job.signal.aborted) {
       await new Promise((resolve) => job.signal.addEventListener('abort', () => resolve(), { once: true }));
     }
+  },
+});
+`;
+
+const drainScript = `
+import { existsSync, watch, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { createLog, loadConfig, runAgentProcess } from ${JSON.stringify(indexUrl)};
+
+const [configPath, markerPath, releasePath] = process.argv.slice(2);
+const config = await loadConfig(configPath);
+process.exitCode = await runAgentProcess({
+  config,
+  env: process.env,
+  log: createLog((line) => process.stderr.write(line)),
+  runner: async (job) => {
+    writeFileSync(markerPath, job.jobId + ' ' + job.epoch + '\\n');
+    await new Promise((resolve) => {
+      if (existsSync(releasePath)) {
+        resolve(undefined);
+        return;
+      }
+      const watcher = watch(dirname(releasePath), () => {
+        if (existsSync(releasePath)) {
+          watcher.close();
+          resolve(undefined);
+        }
+      });
+    });
+    return { reason: 'completed' };
   },
 });
 `;
@@ -171,7 +202,57 @@ describe('the agent command and process', () => {
   });
 
   it(
-    'stops a running job on SIGTERM with exit code 0 and no finished heartbeat',
+    'drains a running job on one SIGTERM, claims no new job and reports it finished',
+    { timeout: 30_000 },
+    async () => {
+      await withDouble(async (other) => {
+        const configPath = await world.scratch.write(
+          'drain.yaml',
+          configYaml({ apiUrl: other.url, keyFile: await world.keyFile() }),
+        );
+        const markerPath = join(world.scratch.path(), 'drain-marker.txt');
+        const releasePath = join(world.scratch.path(), 'drain-release.txt');
+        const scriptPath = await world.scratch.write('drain-process.mjs', drainScript);
+        other.enqueue(validJobSpec());
+        other.enqueue(validJobSpec());
+        const node = startNode([scriptPath, configPath, markerPath, releasePath]);
+        try {
+          await eventually(() => existsSync(markerPath), 'the runner marker', 10_000);
+          await eventually(
+            () => other.heartbeats().some((beat) => bodyOf(beat)['status'] === 'running'),
+            'an accepted running heartbeat',
+            10_000,
+          );
+          const marker = readFileSync(markerPath, 'utf8').trim().split(' ');
+          expect(marker[1]).toBe('1');
+          node.child.kill('SIGTERM');
+          // Real signal delivery: wait for the child's event loop to handle the first signal.
+          await delay(100);
+          expect(node.child.exitCode).toBeNull();
+          expect(other.claims()).toHaveLength(1);
+          expect(other.heartbeats().some((beat) => bodyOf(beat)['status'] === 'finished')).toBe(
+            false,
+          );
+          await world.scratch.write('drain-release.txt', 'go');
+          const finished = await node.finished;
+          expect(finished.code).toBe(0);
+          expect(finished.signal).toBeNull();
+          expect(other.claims()).toHaveLength(1);
+          const done = other.heartbeats().filter((beat) => bodyOf(beat)['status'] === 'finished');
+          expect(done).toHaveLength(1);
+          expect(bodyOf(done[0])['reason']).toBe('completed');
+          expect(other.lease(marker[0] ?? '')?.finished).toBe(true);
+        } finally {
+          if (node.child.exitCode === null && node.child.signalCode === null) {
+            node.child.kill('SIGKILL');
+          }
+        }
+      });
+    },
+  );
+
+  it(
+    'aborts a running job on two SIGTERMs with exit code 0 and no finished heartbeat',
     { timeout: 30_000 },
     async () => {
       await withDouble(async (other) => {
@@ -194,6 +275,9 @@ describe('the agent command and process', () => {
           expect(marker[1]).toBe('1');
           expect(other.lease(marker[0] ?? '')?.epoch).toBe(1);
           const sentAt = performance.now();
+          node.child.kill('SIGTERM');
+          // Real signals are not queued; let the first be handled before sending the second.
+          await delay(100);
           node.child.kill('SIGTERM');
           const finished = await node.finished;
           const elapsed = Math.round(performance.now() - sentAt);

@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { checkApiUrl, CliError, readFileBounded } from '@evidgate/cli/shared';
 import { parseDocument } from 'yaml';
 
-import { parseSandbox } from './sandbox/config.js';
+import { boundedInteger, parseSandbox } from './sandbox/config.js';
 import type { SandboxConfig } from './sandbox/types.js';
 
 /** Where the agent finds one secret: an environment variable or a file of its own host. */
@@ -19,7 +19,16 @@ export interface AgentConfig {
   readonly secrets: ReadonlyMap<string, SecretSource>;
   /** Present when the file configures how jobs run in containers. */
   readonly sandbox?: SandboxConfig;
+  /** How long a running job may take to end after the first stop signal. */
+  readonly stopTimeoutS: number;
+  /** How long the files, events and finalize of one job may take once its containers are gone. */
+  readonly deliveryTimeoutS: number;
 }
+
+export const timeoutBounds = Object.freeze({
+  stopTimeoutS: { min: 1, max: 86_400, fallback: 600 },
+  deliveryTimeoutS: { min: 1, max: 86_400, fallback: 600 },
+});
 
 const maxConfigBytes = 64 * 1024;
 const identityPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -47,6 +56,8 @@ export function parseConfig(text: string, baseDirectory: string): AgentConfig {
     'repositories',
     'registry',
     'egress',
+    'stop_timeout_s',
+    'delivery_timeout_s',
   ]);
   const api = checkApiUrl(required(root, 'api_url'));
   if ('problem' in api) {
@@ -64,6 +75,16 @@ export function parseConfig(text: string, baseDirectory: string): AgentConfig {
     keyFile: resolve(baseDirectory, required(root, 'key_file')),
     secrets,
     ...(sandbox === undefined ? {} : { sandbox }),
+    stopTimeoutS: boundedInteger(
+      root.get('stop_timeout_s'),
+      'stop_timeout_s',
+      timeoutBounds.stopTimeoutS,
+    ),
+    deliveryTimeoutS: boundedInteger(
+      root.get('delivery_timeout_s'),
+      'delivery_timeout_s',
+      timeoutBounds.deliveryTimeoutS,
+    ),
   });
 }
 

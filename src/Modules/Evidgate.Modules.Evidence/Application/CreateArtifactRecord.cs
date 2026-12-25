@@ -44,7 +44,8 @@ internal sealed record CreateArtifactRecord(
 /// <param name="ArtifactId">The minted artifact's UUIDv7 id.</param>
 /// <param name="ObjectKey">The server-chosen object key (FR-06-1).</param>
 /// <param name="State">The stored state, <c>pending_upload</c> (00 §8.4).</param>
-internal sealed record ArtifactRecord(Guid ArtifactId, string ObjectKey, string State);
+/// <param name="Sensitivity">The stored <c>sensitivity</c> of the minted row, <c>normal</c> or <c>sensitive</c>.</param>
+internal sealed record ArtifactRecord(Guid ArtifactId, string ObjectKey, string State, string Sensitivity);
 
 /// <summary>
 /// Shape validation of <see cref="CreateArtifactRecord"/> (C2 stage 2, before the tenant transaction): the
@@ -254,7 +255,7 @@ internal sealed class ArtifactMinter(
         // unique violation is left to surface as an infrastructure fault rather than masked as a 409.
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload));
+        return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload, resolved));
     }
 
     /// <summary>
@@ -314,7 +315,7 @@ internal sealed class ArtifactMinter(
         // unique violation is left to surface as an infrastructure fault rather than masked as a 409.
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload));
+        return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload, sensitivity));
     }
 
     /// <summary>
@@ -376,7 +377,7 @@ internal sealed class ArtifactMinter(
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload));
+        return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload, sensitivity));
     }
 
     /// <summary>

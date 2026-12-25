@@ -132,6 +132,7 @@ internal sealed class MemberUploadPreflight(
             stagingKey,
             presigned.Url,
             presigned.RequiredHeaders,
-            presigned.ExpiresAt));
+            presigned.ExpiresAt,
+            record.Sensitivity));
     }
 }

@@ -10,6 +10,14 @@ function runtimeWith(env: NodeJS.ProcessEnv = {}) {
   return commandLineRuntime('docker', env, node);
 }
 
+describe('commandLineRuntime process group', () => {
+  it('commandLineRuntime_Command_LeadsItsOwnProcessGroup', async () => {
+    // Signalling `-pid` works only for a group leader.
+    const script = 'try { process.kill(-process.pid, 0); process.stdout.write("leader") } catch {}';
+    expect((await runtimeWith().run(['-e', script])).stdout).toBe('leader');
+  });
+});
+
 describe('runtimeEnvironment', () => {
   it('runtimeEnvironment_AgentEnvironment_PassesOnlyTheDockerVariables', () => {
     expect(

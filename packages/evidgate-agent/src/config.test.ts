@@ -43,6 +43,21 @@ describe('parseConfig', () => {
     expect(Object.isFrozen(config)).toBe(true);
   });
 
+  it('accepts timeout defaults and bounds', () => {
+    const defaults = parseConfig(base, '/srv/agent');
+    expect(defaults.stopTimeoutS).toBe(600);
+    expect(defaults.deliveryTimeoutS).toBe(600);
+    const bounded = parseConfig(
+      `${base}\nstop_timeout_s: 5\ndelivery_timeout_s: 86400\n`,
+      '/srv/agent',
+    );
+    expect(bounded.stopTimeoutS).toBe(5);
+    expect(bounded.deliveryTimeoutS).toBe(86_400);
+    expect(() => parseConfig(`${base}\nstop_timeout_s: 0\n`, '/srv/agent')).toThrow(
+      /stop_timeout_s/,
+    );
+  });
+
   it('accepts loopback http and https roots, stripping trailing slashes', () => {
     for (const url of [
       'http://localhost:8080/',

@@ -14,9 +14,10 @@
 // artifact bytes are buffered here.
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { getToken } from './auth/getToken.js';
-import { deleteCachedToken } from './auth/tokenCache.js';
+import { createSpoolRequestUploader } from './attachmentRequests.js';
+import { ciBearer, type Bearer } from './bearer.js';
 import { resolveConfig, type ResolvedConfig } from './config.js';
+import { resolveSpoolDir } from './configSpool.js';
 import { CliError } from './errors.js';
 import { ProducerSpool } from './spool.js';
 import { UploadFailedError, hashUploadFile, uploadFile, type UploadDeps } from './upload.js';
@@ -26,12 +27,14 @@ import {
   closeUploadFile,
   openUploadFile,
   type ArtifactKind,
+  type UploadFile,
 } from './uploadPaths.js';
 import {
   createDelegatedUploader,
   delegationEnvName,
   delegationEnvValue,
   processChannel,
+  spoolDelegationValue,
 } from './uploadDelegation.js';
 import { resolveUploadDeadlineMs } from './uploadRetry.js';
 
@@ -52,6 +55,8 @@ export interface AttachmentUploadInput {
   readonly mediaType: string;
   /** The attachment path exactly as the reporter reported it (resolved by the guard). */
   readonly file: string;
+  /** Raises the stored sensitivity; the upload fails unless the server confirms it. */
+  readonly sensitivity?: 'sensitive';
 }
 
 /** What one accepted attachment produced: the id the event references and the stored size. */
@@ -105,6 +110,10 @@ export interface AttachmentUploaderOptions {
   readonly random?: () => number;
   /** The default deadline of ONE upload; `EVIDGATE_UPLOAD_DEADLINE` when absent. */
   readonly deadlineMs?: number;
+  /** A program that signs its own requests: no `EVIDGATE_*` API settings, delegate or journal. */
+  readonly server?: Pick<ResolvedConfig, 'apiUrl'> & { readonly bearer: Bearer };
+  /** The caller's own file guard, in place of the allowed-directory one. */
+  readonly open?: (input: AttachmentUploadInput) => Promise<UploadFile>;
 }
 
 /**
@@ -114,7 +123,11 @@ export interface AttachmentUploaderOptions {
  * malformed `EVIDGATE_UPLOAD_DEADLINE`, resolved once rather than per attachment).
  */
 export function createAttachmentUploader(options: AttachmentUploaderOptions): AttachmentUploader {
-  if (options.env[delegationEnvName] === delegationEnvValue) {
+  const delegate = options.server === undefined ? options.env[delegationEnvName] : undefined;
+  if (delegate === spoolDelegationValue) {
+    return createSpoolRequestUploader(resolveSpoolDir(options.env));
+  }
+  if (delegate === delegationEnvValue) {
     // No credential in this process by design, so no channel means no upload, never a fallback.
     const channel = processChannel();
     if (channel === undefined) {
@@ -123,7 +136,6 @@ export function createAttachmentUploader(options: AttachmentUploaderOptions): At
     const deadline = options.deadlineMs ?? resolveUploadDeadlineMs(options.env);
     return createDelegatedUploader(channel, deadline);
   }
-  const config: ResolvedConfig = resolveConfig({ env: options.env, requireToken: true });
   const cwd = options.cwd ?? process.cwd();
   const deps: UploadDeps = {
     fetch: options.fetch ?? fetch,
@@ -131,25 +143,17 @@ export function createAttachmentUploader(options: AttachmentUploaderOptions): At
     now: options.now ?? Date.now,
     random: options.random ?? Math.random,
   };
-  const defaultDeadlineMs = options.deadlineMs ?? resolveUploadDeadlineMs(options.env);
-
-  // The bearer is fetched once and shared by every attachment of this run (a shard uploads
-  // a trace, a video and screenshots per failing test; re-running the exchange per file
-  // would multiply the token endpoint). A rejected fetch is NOT memoised: the next upload
-  // tries again instead of failing forever on a cached failure.
-  let tokenPromise: Promise<string> | undefined;
-
-  async function token(): Promise<string> {
-    const pending = (tokenPromise ??= getToken(config, deps).then((result) => result.token));
-    try {
-      return await pending;
-    } catch (error) {
-      if (tokenPromise === pending) {
-        tokenPromise = undefined;
-      }
-      throw error;
-    }
+  // Only the configured path has settings, and so a resume journal.
+  let config: ResolvedConfig | undefined;
+  let server = options.server;
+  if (server === undefined) {
+    config = resolveConfig({ env: options.env, requireToken: true });
+    // One bearer for every attachment of this run: a shard uploads several files per failing
+    // test, and re-running the exchange per file would multiply the token endpoint.
+    server = { apiUrl: config.apiUrl, bearer: ciBearer(config, deps) };
   }
+  const target = server;
+  const defaultDeadlineMs = options.deadlineMs ?? resolveUploadDeadlineMs(options.env);
 
   /**
    * `upload_aborted`: the caller's drain deadline fired, and this module stopped at its next
@@ -178,12 +182,8 @@ export function createAttachmentUploader(options: AttachmentUploaderOptions): At
     }
     // The guard runs before anything else: a file outside `dirs`, a symlink, a non-regular
     // file or one over its kind's cap is refused here, with no HTTP call made.
-    const opened = await openUploadFile({
-      file: input.file,
-      kind: input.kind,
-      dirs: options.dirs,
-      cwd,
-    });
+    const opened = await (options.open?.(input) ??
+      openUploadFile({ file: input.file, kind: input.kind, dirs: options.dirs, cwd }));
     try {
       // Pass 1 of the two-pass upload. Still no request: the digest is what the `upload-url`
       // body and the signed checksum header are built from.
@@ -196,24 +196,29 @@ export function createAttachmentUploader(options: AttachmentUploaderOptions): At
       }
 
       try {
-        const bearer = await token();
+        const bearer = await target.bearer.token();
         // Checkpoint 3: a token fetch may itself have outlived the deadline.
         if (aborted()) {
           throw uploadAborted();
         }
         // The journal lock waits no longer than the upload's own budget.
-        const journal = await openJournal(config, input.runId, input.producerId, {
-          deadlineAt,
-          now: deps.now,
-          sleep: (milliseconds) => deps.sleep(milliseconds),
-        });
+        // A resumed row would skip the sensitivity answer, so such an upload keeps no journal.
+        const journal =
+          config === undefined || input.sensitivity !== undefined
+            ? undefined
+            : await openJournal(config, input.runId, input.producerId, {
+                deadlineAt,
+                now: deps.now,
+                sleep: (milliseconds) => deps.sleep(milliseconds),
+              });
         // Checkpoint 4: the last one this module controls. What remains of the budget is
         // what the engine gets, so the open, the digest and the journal wait are inside it.
         if (aborted()) {
           throw uploadAborted();
         }
         const outcome = await uploadFile({
-          config,
+          config: target,
+          ...(input.sensitivity === undefined ? {} : { sensitivity: input.sensitivity }),
           token: bearer,
           runId: input.runId,
           producerId: input.producerId,
@@ -232,8 +237,7 @@ export function createAttachmentUploader(options: AttachmentUploaderOptions): At
         if (error instanceof UploadFailedError && error.status === 401) {
           // Best effort: the caller's error is the one that must surface, but a bearer the
           // server just refused must not be reused by the next attachment.
-          await deleteCachedToken(config).catch(() => undefined);
-          tokenPromise = undefined;
+          await target.bearer.refused();
         }
         throw error;
       }

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { writeStoppedBy } from '../spoolStopMarker.js';
 
-import { deriveFinalizeIdempotencyKey } from './runsFinalize.js';
+import { deriveFinalizeIdempotencyKey } from '../slotFinalize.js';
 import {
   accepted,
   apiCalls,

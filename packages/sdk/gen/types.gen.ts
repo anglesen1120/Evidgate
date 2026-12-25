@@ -3319,7 +3319,7 @@ export type DeployTargetPage = {
 };
 
 /**
- * 200 body of `POST /v1/artifacts/upload-url` (06.1.2 §5, AC1). `object_key` is the `pending/<org_id>/<artifact_id>` staging key the client `PUT`s to; `required_headers` are the signed headers the client must send verbatim (`Content-Length` = the declared `bytes`, `x-amz-checksum-sha256` = the base64 of the declared digest); `expires_at` is at most 15 minutes out.
+ * 200 body of `POST /v1/artifacts/upload-url` (06.1.2 §5, AC1). `object_key` is the `pending/<org_id>/<artifact_id>` staging key the client `PUT`s to; `required_headers` are the signed headers the client must send verbatim (`Content-Length` = the declared `bytes`, `x-amz-checksum-sha256` = the base64 of the declared digest); `expires_at` is at most 15 minutes out. `sensitivity` is the stored classification of the minted row (the kind policy's default, raised to `sensitive` when the request asked for it); it is part of the stored 200 body, so an idempotent replay returns it again.
  */
 export type UploadUrlResponse = {
     artifact_id: string;
@@ -3329,6 +3329,7 @@ export type UploadUrlResponse = {
         [key: string]: string;
     };
     expires_at: string;
+    sensitivity: 'normal' | 'sensitive';
 };
 
 export type AuthoringInputUploadPolicy = {
@@ -9373,6 +9374,10 @@ export type CreateArtifactUploadUrlData = {
         media_type: string;
         bytes: number;
         sha256: string;
+        /**
+         * Raise-only: `sensitive` stores the artifact as sensitive whatever the kind policy says; absent keeps the policy's default. Any other value is 422 `request_invalid`.
+         */
+        sensitivity?: 'sensitive';
     };
     headers: {
         /**
