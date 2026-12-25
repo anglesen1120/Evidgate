@@ -1,6 +1,6 @@
 import { rowsDuringFetch } from '../../../shared/ui/data-table/rows-during-fetch';
 import { FieldHintComponent } from '../../../shared/ui/forms/field-hint.component';
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, formatNumber, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   afterRenderEffect,
@@ -11,6 +11,7 @@ import {
   inject,
   Injector,
   linkedSignal,
+  LOCALE_ID,
   resource,
   signal,
   viewChild,
@@ -29,6 +30,7 @@ import { HlmLabel } from '@evidgate/ui/label';
 import { SessionStore } from '../../../core/session/session.store';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
+import { LastAppliedVersionComponent } from './last-applied-version.component';
 import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-header.component';
 import { RevisionChipComponent } from '../../../shared/ui/chips/revision-chip.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
@@ -43,7 +45,7 @@ import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-muta
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { PendingChangesStore } from './pending-changes.store';
-import { PENDING_COPY, operationLabel } from './pending-changes.copy';
+import { MAX_APPLY_SELECTION, PENDING_COPY, operationLabel } from './pending-changes.copy';
 import { PENDING_UI } from './pending-changes.ui-copy';
 import { reasonProblem, reasonRefusal } from '../authoring-reason';
 import { PendingChangeTableComponent } from './pending-change-table.component';
@@ -75,6 +77,7 @@ interface Consent {
     HlmLabel,
     PageHeaderComponent,
     SectionHeaderComponent,
+    LastAppliedVersionComponent,
     PendingChangeTableComponent,
     DataTablePagerComponent,
     HlmDropdownMenuImports,
@@ -101,6 +104,7 @@ export class PendingChangesPage {
   private readonly session = inject(SessionStore);
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
+  private readonly locale = inject(LOCALE_ID);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   protected readonly copy = PENDING_COPY;
@@ -130,11 +134,12 @@ export class PendingChangesPage {
   protected readonly blockedCount = computed(
     () => this.store.rowsWithBlocks().filter((entry) => entry.blockedReason !== null).length,
   );
-  protected readonly description = computed(() =>
-    this.status() === 'ready' && this.store.canRead() && !this.store.forbidden()
-      ? `${this.ui.loaded}: ${this.store.rows().length} · ${this.copy.selectionSummary}: ${this.store.selectedCount()}`
-      : this.copy.description,
-  );
+  protected readonly description = computed(() => {
+    const project = this.session.currentProject()?.name;
+    return project
+      ? $localize`:@@authoring.pending-changes.page-subtitle:${project}:project: · Atomic authoring batch`
+      : this.copy.description;
+  });
   protected readonly deniedWrite = computed(() =>
     [this.store.applyError(), this.store.discardError()].some(
       (error) => error?.kind === 'forbidden',
@@ -144,6 +149,10 @@ export class PendingChangesPage {
     () => this.store.applying() || this.store.discardingId() !== null,
   );
   protected readonly readBusy = computed(() => this.store.queueLoading());
+  /** The selection only feeds Apply, a desktop write, so it is fixed where Apply is not offered. */
+  protected readonly selectionLocked = computed(
+    () => this.busy() || this.readBusy() || !this.policy.canMutate(),
+  );
   protected readonly blocked = computed(
     () =>
       this.store.applyBlockedReason() !== null ||
@@ -153,6 +162,37 @@ export class PendingChangesPage {
       this.store.queueStale() ||
       this.deniedWrite(),
   );
+  private readonly unread = computed(() => this.status() !== 'ready');
+  private readonly emptyQueue = computed(() => this.store.empty() && this.store.page() === 1);
+  protected readonly applyDisabled = computed(
+    () => this.unread() || this.emptyQueue() || this.blocked(),
+  );
+  /** Why Apply is unavailable, shown beside it; a stale queue or refused write has its own banner. */
+  protected readonly applyReason = computed<string | null>(() => {
+    if (!this.store.canRead() || this.store.forbidden() || this.store.notFound()) return null;
+    if (this.unread()) return this.ui.applyUnread;
+    if (this.emptyQueue()) return this.ui.applyEmpty;
+    return this.store.applyBlockedReason();
+  });
+  protected readonly applyDescribedBy = computed(() => {
+    if (this.applyReason() !== null) return 'pending-apply-explanation';
+    if (!this.store.canWrite() || this.deniedWrite()) return 'pending-write-explanation';
+    return this.store.queueStale() ? 'pending-stale-explanation' : null;
+  });
+  private readonly selectable = computed(() =>
+    Math.min(this.store.rows().length, MAX_APPLY_SELECTION),
+  );
+  protected readonly allSelected = computed(
+    () => this.selectable() > 0 && this.store.selectedCount() >= this.selectable(),
+  );
+  protected readonly someSelected = computed(
+    () => this.store.selectedCount() > 0 && !this.allSelected(),
+  );
+  protected readonly selectionText = computed(() => {
+    const selected = formatNumber(this.store.selectedCount(), this.locale);
+    const loaded = formatNumber(this.store.rows().length, this.locale);
+    return $localize`:@@authoring.pending-changes.selection-of:${selected}:selected: of ${loaded}:loaded: selected`;
+  });
   protected readonly consent = signal<Consent | null>(null);
   protected readonly dismissedConflict = linkedSignal({
     source: () => this.store.conflict(),
@@ -193,6 +233,9 @@ export class PendingChangesPage {
   });
   private readonly inspection = viewChild<ElementRef<HTMLElement>>('inspection');
   private readonly reasonField = viewChild<ElementRef<HTMLTextAreaElement>>('reasonField');
+  private readonly batch = viewChild<string, ElementRef<HTMLElement>>('batch', {
+    read: ElementRef,
+  });
   private focused: HTMLElement | null = null;
   /** A mutation removed or disabled the control that opened its confirmation. */
   private restoreFocus = false;
@@ -201,7 +244,7 @@ export class PendingChangesPage {
 
   constructor() {
     afterRenderEffect(() => {
-      this.store.queueLoading();
+      const emptied = this.emptyQueue() && !this.store.queueLoading();
       const empty = this.store.rows().length === 0;
       const restore = this.restoreFocus;
       this.restoreFocus = false;
@@ -218,9 +261,21 @@ export class PendingChangesPage {
           this.focusRemaining();
         return;
       }
-      if (!remembered.isConnected && this.document.activeElement === this.document.body)
-        this.focusRemaining();
+      // Apply stays on screen, disabled, once the queue is empty; it cannot keep the focus.
+      const lost = !remembered.isConnected || (emptied && remembered.matches(':disabled'));
+      const active = this.document.activeElement;
+      if (lost && (active === this.document.body || active === remembered)) this.focusRemaining();
     });
+  }
+  protected toggleAll(): void {
+    if (this.allSelected()) this.store.clearSelection();
+    else this.store.selectAll();
+  }
+  protected reviewSelection(): void {
+    this.batch()?.nativeElement.focus();
+  }
+  protected reviewConflict(): void {
+    this.dismissedConflict.set(false);
   }
   private focusRemaining(): void {
     (

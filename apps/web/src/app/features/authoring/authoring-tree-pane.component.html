@@ -76,7 +76,7 @@
             >
               <bdi>{{ node.title }}</bdi>
               @if (selectedNodeId() === node.node_id) {
-                <span class="current-label">{{ copy.current }}</span>
+                &ngsp;<span class="current-label">{{ copy.current }}</span>
               }
             </button>
             <app-authoring-node-details [node]="node" />

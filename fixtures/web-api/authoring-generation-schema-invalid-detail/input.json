@@ -27,7 +27,7 @@
       "id": null,
       "version_no": 0,
       "content_hash": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-      "source": "default",
+      "source": "default_template",
       "code": "general-en",
       "template_version": 1
     },

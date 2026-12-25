@@ -1,31 +1,43 @@
-<app-page-header [title]="title" [description]="description">
-  <div appPageHeaderActions class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
-    <a
-      hlmBtn
-      [variant]="'outline'"
-      class="min-h-(--eg-control-touch)"
-      [routerLink]="settingsRoute()"
-      data-generation-settings
-    >
-      <hlm-icon [name]="'navSliders'" />
-      <span i18n="@@authoring.generation.ai-settings">AI settings</span>
-    </a>
-    <a
-      hlmBtn
-      [variant]="'outline'"
-      class="min-h-(--eg-control-touch)"
-      [routerLink]="manualRoute()"
-      data-generation-manual-header
-    >
-      <hlm-icon [name]="'lucidePencil'" />
-      <span i18n="@@authoring.generation.manual-authoring">Manual authoring</span>
-    </a>
-  </div>
-</app-page-header>
+<div class="flex min-w-0 items-start gap-(--eg-space-4)">
+  <span
+    aria-hidden="true"
+    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
+    data-generation-title-icon
+  >
+    <app-shell-icon [name]="'sparkle'" class="size-(--eg-space-6)" />
+  </span>
+  <app-page-header class="min-w-0 flex-1" [title]="title" [description]="description">
+    <div appPageHeaderActions class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+      <a
+        hlmBtn
+        [variant]="'outline'"
+        class="min-h-(--eg-control-touch)"
+        [routerLink]="settingsRoute()"
+        data-generation-settings
+      >
+        <hlm-icon [name]="'navSliders'" />
+        <span i18n="@@authoring.generation.ai-settings">AI settings</span>
+      </a>
+      <a
+        hlmBtn
+        [variant]="'outline'"
+        class="min-h-(--eg-control-touch)"
+        [routerLink]="manualRoute()"
+        data-generation-manual-header
+      >
+        <hlm-icon [name]="'lucidePencil'" />
+        <span i18n="@@authoring.generation.manual-authoring">Manual authoring</span>
+      </a>
+    </div>
+  </app-page-header>
+</div>
 <p
   class="m-0 flex min-w-0 flex-wrap items-center gap-x-(--eg-space-3) text-sm text-muted-foreground"
 >
   <bdi class="wrap-anywhere">{{ projectName() }}</bdi>
+  @if (projectKey(); as key) {
+    <bdi class="wrap-anywhere" data-generation-project-key>{{ key }}</bdi>
+  }
   <a
     class="inline-flex min-h-(--eg-control-touch) items-center underline"
     [routerLink]="settingsRoute()"
@@ -48,12 +60,18 @@
   <p hlmAlertTitle class="m-0" i18n="@@authoring.generation.unreviewed-title">
     AI output stays unreviewed until a human acts
   </p>
-  <p hlmAlertDescription class="m-0" i18n="@@authoring.generation.unreviewed-description">
+  <p
+    hlmAlertDescription
+    class="m-0 max-md:sr-only"
+    i18n="@@authoring.generation.unreviewed-description"
+  >
     Every AI action shows the estimate, balance, organization opt-in and authoring:generate before
     it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts
     until a person accepts them.
   </p>
 </div>
+
+<app-generation-summary [orgId]="orgId()" [settingsVersion]="settingsVersion()" />
 
 @if (leave.asking()) {
   <app-generation-leave-dialog (answered)="leave.answer($event)" />
@@ -62,11 +80,7 @@
 <ng-template #panel>
   @switch (stage()) {
     @case ('input') {
-      <app-generation-input-stage
-        [projectName]="projectName()"
-        [settingsVersion]="settingsVersion()"
-        (estimateRequested)="estimate()"
-      />
+      <app-generation-input-stage (estimateRequested)="estimate()" />
     }
     @case ('estimate') {
       <app-generation-estimate-stage

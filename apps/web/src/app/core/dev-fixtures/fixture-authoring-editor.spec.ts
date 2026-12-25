@@ -60,7 +60,7 @@ function open(
 
 describe('authoring editor fixtures', () => {
   it('validates every editor document against OpenAPI and routes its operation', () => {
-    expect(FIXTURE_CATALOG_AUTHORING_EDITOR_ROWS.length).toBe(15);
+    expect(FIXTURE_CATALOG_AUTHORING_EDITOR_ROWS.length).toBe(20);
     for (const { name, document } of FIXTURE_CATALOG_AUTHORING_EDITOR_ROWS) {
       expect(
         VALIDATOR.validateResponse(document.operation_id, document.status, document.body).errors,
@@ -181,16 +181,18 @@ describe('authoring editor fixtures', () => {
   it("refuses a stale tag and leaves the other editor's head readable", () => {
     const subject = scenario();
     const path = '/projects/p/authoring/manual-cases/' + EDITOR_STALE_CASE;
-    const refused = open(subject, 'PATCH', path, { title: 'Mine' }, { 'If-Match': '"2"' });
+    const opened = open(subject, 'GET', path);
+    expect(opened?.document.headers['ETag']).toBe('"3"');
+    const refused = open(subject, 'PATCH', path, { title: 'Mine' }, { 'If-Match': '"3"' });
     expect(refused?.document.status).toBe(412);
     expect(
       VALIDATOR.validateResponse('updateManualCase', 412, refused?.document.body).errors,
     ).toEqual([]);
     const read = open(subject, 'GET', path);
     const head = read?.document.body as ManualCaseDetailDto;
-    expect(head.version).toBe(3);
+    expect(head.version).toBe(4);
     expect(head.title).toBe('Sign in with a password and MFA');
-    expect(read?.document.headers['ETag']).toBe('"3"');
+    expect(read?.document.headers['ETag']).toBe('"4"');
   });
 
   it('refuses the invalid body with one pointer per refused field', () => {

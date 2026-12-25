@@ -241,6 +241,11 @@ export const AiSettingsStore = signalStore(
     firstPage(): void {
       store.target.set({ page: 1, cursor: undefined, cursors: [] });
     },
+    openConflict(): void {
+      if (store.failure()?.kind === 'precondition_failed') {
+        patchState(store, { conflictOpen: true });
+      }
+    },
     closeConflict(): void {
       patchState(store, { conflictOpen: false });
     },

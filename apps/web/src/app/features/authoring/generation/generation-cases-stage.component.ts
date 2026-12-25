@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
+import { HlmCard } from '@evidgate/ui/card';
 
 import { SessionStore } from '../../../core/session/session.store';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
@@ -21,6 +22,7 @@ import { GenerationRunStore } from './generation-run.store';
 @Component({
   selector: 'app-generation-cases-stage',
   imports: [
+    HlmCard,
     EmptyPatternComponent,
     GenerationAcceptBarComponent,
     GenerationChecklistPickerComponent,

@@ -43,7 +43,10 @@
       }
       <ng-template #time let-row><app-absolute-time [value]="row.created_at" /></ng-template>
       <ng-template #author let-row
-        ><app-copyable-identifier [value]="row.author_membership_id" [label]="authorLabel"
+        ><app-copyable-identifier
+          [compact]="true"
+          [value]="row.author_membership_id"
+          [label]="authorLabel"
       /></ng-template>
       <ng-template #actions let-row>
         <button

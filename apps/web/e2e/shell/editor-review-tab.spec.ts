@@ -84,7 +84,7 @@ test('the editor review tab mounts lazily through the keyboard at all widths in 
     expect(await pendingTargets(page)).toEqual([ITEM]);
     // The existing pending fixtures target other checklist items, not this case's loaded parent.
     await expect(editor.locator('[data-review-change]')).toHaveCount(0);
-    const queueLink = editor.locator('a[href$="/pending-changes"]');
+    const queueLink = editor.locator('app-checklist-review-tab a[href$="/pending-changes"]');
     await expect(queueLink).toBeVisible();
     await expect(queueLink).not.toHaveAttribute('href', /\/authoring\/pending-changes$/);
 

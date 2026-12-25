@@ -1,0 +1,19 @@
+{
+  "operation_id": "updateManualCase",
+  "variant": "rate-limited",
+  "status": 429,
+  "headers": {
+    "X-Request-Id": "a4430000-0000-4000-8000-00000000072",
+    "Retry-After": "5"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "rate_limited",
+      "message": "The review fixture request was refused.",
+      "request_id": "a4430000-0000-4000-8000-000000000912",
+      "retryable": true,
+      "details": []
+    }
+  }
+}

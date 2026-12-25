@@ -15,6 +15,11 @@ import d9 from '../../../../../../fixtures/web-api/authoring-editor-version-not-
 import d10 from '../../../../../../fixtures/web-api/authoring-editor-restore/input.json';
 import d11 from '../../../../../../fixtures/web-api/authoring-editor-restore-not-found/input.json';
 import d15 from '../../../../../../fixtures/web-api/authoring-editor-case-from-table/input.json';
+import d16 from '../../../../../../fixtures/web-api/authoring-editor-case-update-forbidden/input.json';
+import d17 from '../../../../../../fixtures/web-api/authoring-editor-case-update-retired/input.json';
+import d18 from '../../../../../../fixtures/web-api/authoring-editor-case-update-rate-limited/input.json';
+import d19 from '../../../../../../fixtures/web-api/authoring-editor-restore-forbidden/input.json';
+import d20 from '../../../../../../fixtures/web-api/authoring-editor-versions-unavailable/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
 /** The editor's wire answers; the transitions a static document cannot carry live in the scenario. */
@@ -34,4 +39,9 @@ export const FIXTURE_CATALOG_AUTHORING_EDITOR_ROWS: readonly FixtureCatalogRow[]
   { name: 'authoring-editor-restore', document: d10 },
   { name: 'authoring-editor-restore-not-found', document: d11 },
   { name: 'authoring-editor-case-from-table', document: d15 },
+  { name: 'authoring-editor-case-update-forbidden', document: d16 },
+  { name: 'authoring-editor-case-update-retired', document: d17 },
+  { name: 'authoring-editor-case-update-rate-limited', document: d18 },
+  { name: 'authoring-editor-restore-forbidden', document: d19 },
+  { name: 'authoring-editor-versions-unavailable', document: d20 },
 ];

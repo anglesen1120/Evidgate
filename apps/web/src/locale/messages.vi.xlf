@@ -4867,6 +4867,7 @@
       <trans-unit id="authoring.tree.description" datatype="html"><source>Browse manual cases by checklist and inspect their automation coverage.</source><target>Duyệt ca kiểm thử thủ công theo checklist và xem độ bao phủ tự động hoá.</target></trans-unit>
       <trans-unit id="authoring.tree.no-roots" datatype="html"><source>No hierarchy nodes in this project</source><target>Dự án chưa có nút phân cấp</target></trans-unit>
       <trans-unit id="authoring.tree.import-export" datatype="html"><source>Import and export</source><target>Nhập và xuất dữ liệu</target></trans-unit>
+      <trans-unit id="authoring.tree.cases-withheld" datatype="html"><source>Manual cases are not shown because the project hierarchy could not be read.</source><target>Không hiển thị ca kiểm thử thủ công vì không đọc được phân cấp dự án.</target></trans-unit>
       <trans-unit id="authoring.tree.category-cases" datatype="html"><source>Category cases</source><target>Ca kiểm thử trong danh mục</target></trans-unit>
       <trans-unit id="authoring.tree.loaded-scope" datatype="html"><source>Loaded in this scope</source><target>Đã tải trong phạm vi này</target></trans-unit>
       <trans-unit id="authoring.tree.direct-items" datatype="html"><source>Direct checklist items</source><target>Mục checklist trực tiếp</target></trans-unit>
@@ -4935,9 +4936,19 @@
       <trans-unit id="authoring.ai-settings.over-announcement" datatype="html"><source>Character limit exceeded. Shorten the field before saving.</source><target>Đã vượt giới hạn ký tự. Rút ngắn trường trước khi lưu.</target></trans-unit>
       <trans-unit id="authoring.ai-settings.at-announcement" datatype="html"><source>Character limit reached.</source><target>Đã đạt giới hạn ký tự.</target></trans-unit>
       <trans-unit id="authoring.ai-settings.within-announcement" datatype="html"><source>Within the character limit.</source><target>Trong giới hạn ký tự.</target></trans-unit>
-      <trans-unit id="authoring.ai-settings.consent" datatype="html"><source>AI consent unavailable</source><target>Chưa có thông tin chấp thuận AI</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.consent" datatype="html"><source>AI consent unavailable</source><target>Chưa rõ chấp thuận AI</target></trans-unit>
       <trans-unit id="authoring.ai-settings.consent-reason" datatype="html"><source>These settings do not report tenant consent. Saving guidance does not opt in to AI; manual authoring remains available.</source><target>Cài đặt này không cung cấp trạng thái chấp thuận của tổ chức. Lưu hướng dẫn không bật AI; vẫn có thể soạn thủ công.</target></trans-unit>
-      <trans-unit id="authoring.ai-settings.version" datatype="html"><source>Current version: <x id="INTERPOLATION" equiv-text="{{ base.view.version_no }}"/></source><target>Phiên bản hiện tại: <x id="INTERPOLATION" equiv-text="{{ base.view.version_no }}"/></target></trans-unit>
+      <trans-unit id="authoring.ai-settings.current-version" datatype="html"><source>Current version</source><target>Phiên bản hiện tại</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.provenance-note" datatype="html"><source>Generation runs record the settings version they read. Saving a new version does not change earlier cases.</source><target>Mỗi lần tạo ca ghi lại phiên bản cài đặt đã đọc. Lưu phiên bản mới không thay đổi các ca đã tạo trước đó.</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.empty-title" datatype="html"><source>No AI settings yet</source><target>Chưa có cài đặt AI</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.empty-help" datatype="html"><source>No version has been saved. Start from the default guidance or preview a template.</source><target>Chưa lưu phiên bản nào. Bắt đầu từ hướng dẫn mặc định hoặc xem trước một mẫu.</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.languages-note" datatype="html"><source>Independent of interface language.</source><target>Tách khỏi ngôn ngữ giao diện.</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.priority-help" datatype="html"><source>Describe what qualifies at each severity.</source><target>Mô tả tiêu chí ở từng mức độ nghiêm trọng.</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.review-conflict" datatype="html"><source>Review conflict</source><target>Xem lại xung đột</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.templates-help" datatype="html"><source>Preview the changes before replacing the draft.</source><target>Xem trước thay đổi trước khi thay bản nháp.</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.template-dirty" datatype="html"><source>Your unsaved edits will be replaced.</source><target>Các chỉnh sửa chưa lưu sẽ bị thay thế.</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.template-desktop-only" datatype="html"><source>Replacing the draft needs a wider screen.</source><target>Cần màn hình rộng hơn để thay bản nháp.</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.template-read-only" datatype="html"><source>Replacing the draft requires project:write.</source><target>Thay bản nháp cần quyền project:write.</target></trans-unit>
       <trans-unit id="authoring.ai-settings.default" datatype="html"><source>Using default guidance; no saved version exists yet.</source><target>Đang dùng hướng dẫn mặc định; chưa có phiên bản được lưu.</target></trans-unit>
       <trans-unit id="authoring.ai-settings.settings-tab" datatype="html"><source>Settings</source><target>Cài đặt</target></trans-unit>
       <trans-unit id="authoring.ai-settings.templates" datatype="html"><source>Built-in templates</source><target>Mẫu có sẵn</target></trans-unit>
@@ -5306,6 +5317,10 @@
         <source>Remove step</source>
         <target state="translated">Xóa bước</target>
       </trans-unit>
+      <trans-unit id="authoring.editor.refusal-dismiss" datatype="html">
+        <source> Dismiss message </source>
+        <target state="translated"> Đóng thông báo </target>
+      </trans-unit>
       <trans-unit id="authoring.editor.required-error" datatype="html">
         <source>Enter a value for this required field.</source>
         <target state="translated">Nhập giá trị cho trường bắt buộc này.</target>
@@ -5507,6 +5522,7 @@
       <trans-unit id="authoring.import-export.bytes" datatype="html"><source>bytes</source><target>byte</target></trans-unit>
       <trans-unit id="authoring.import-export.data-rows" datatype="html"><source>data rows</source><target>dòng dữ liệu</target></trans-unit>
       <trans-unit id="authoring.import-export.history" datatype="html"><source>Authoring versions</source><target>Các phiên bản biên soạn</target></trans-unit>
+      <trans-unit id="authoring.import-export.history-caption" datatype="html"><source>Read-only version history</source><target>Lịch sử phiên bản chỉ đọc</target></trans-unit>
 <trans-unit id="authoring.import-export.history-hint" datatype="html"><source>Import versions, newest first (server order). Version numbers belong to each entity. Only this authorized history read confirms a version.</source><target>Các phiên bản nhập, mới nhất trước (thứ tự máy chủ). Số phiên bản thuộc về từng thực thể. Chỉ lịch sử được đọc với quyền phù hợp này mới xác nhận một phiên bản.</target></trans-unit>
       <trans-unit id="authoring.import-export.history-failed" datatype="html"><source>Version history could not be loaded. The file and preview remain available.</source><target>Không tải được lịch sử phiên bản. Tệp và nội dung xem trước vẫn được giữ lại.</target></trans-unit>
       <trans-unit id="authoring.import-export.history-stale" datatype="html"><source>Version history is stale because its refresh failed. The file and preview remain available.</source><target>Lịch sử phiên bản đã cũ vì không thể làm mới. Tệp và nội dung xem trước vẫn được giữ lại.</target></trans-unit>
@@ -5553,8 +5569,25 @@
       <trans-unit id="authoring.pending-changes.back" datatype="html"><source>Back to feature tree</source><target>Quay lại cây tính năng</target></trans-unit>
       <trans-unit id="authoring.pending-changes.queue-title" datatype="html"><source>Queued changes</source><target>Thay đổi trong hàng chờ</target></trans-unit>
       <trans-unit id="authoring.pending-changes.queue-scope" datatype="html"><source>Loaded pending changes</source><target>Các thay đổi đang chờ đã tải</target></trans-unit>
-      <trans-unit id="authoring.pending-changes.select-all" datatype="html"><source>Select every loaded change</source><target>Chọn tất cả thay đổi đã tải</target></trans-unit>
-      <trans-unit id="authoring.pending-changes.clear-selection" datatype="html"><source>Clear the selection</source><target>Bỏ chọn tất cả</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.select-all-short" datatype="html"><source>Select all</source><target>Chọn tất cả</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.selection-of" datatype="html"><source><x id="selected" equiv-text="selected"/> of <x id="loaded" equiv-text="loaded"/> selected</source><target>Đã chọn <x id="selected" equiv-text="selected"/> / <x id="loaded" equiv-text="loaded"/></target></trans-unit>
+      <trans-unit id="authoring.pending-changes.review-selection" datatype="html"><source>Review selection</source><target>Xem phần đã chọn</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.review-conflict" datatype="html"><source>Review conflict</source><target>Xem xung đột</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.receipt-tree" datatype="html"><source>Open feature tree</source><target>Mở cây tính năng</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.not-applied" datatype="html"><source>Not applied</source><target>Chưa áp dụng</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.apply-unread" datatype="html"><source>Apply is unavailable until the queue has loaded.</source><target>Chưa thể áp dụng khi hàng đợi chưa được tải.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.apply-empty" datatype="html"><source>Nothing is queued, so there is no version to apply. No empty version is created.</source><target>Không có gì trong hàng đợi nên không có phiên bản để áp dụng. Không tạo phiên bản rỗng.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.apply-scope-note" datatype="html"><source>Only authoring content changes. Applying does not publish or approve drafts.</source><target>Chỉ nội dung biên soạn thay đổi. Áp dụng không xuất bản hay phê duyệt bản nháp.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.latest-version" datatype="html"><source>Latest authoring version</source><target>Phiên bản biên soạn mới nhất</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.previous-version" datatype="html"><source>Previous</source><target>Trước đó</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.previous-version-unlisted" datatype="html"><source>The previous version is not listed here.</source><target>Phiên bản trước đó không được liệt kê ở đây.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.narrow-selection" datatype="html"><source>Use a screen at least 768 pixels wide to change the selection.</source><target>Dùng màn hình rộng ít nhất 768 pixel để thay đổi lựa chọn.</target></trans-unit>
+      <trans-unit id="authoring.review-context.cases-loading" datatype="html"><source>Loading related cases…</source><target>Đang tải ca kiểm thử liên quan…</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.latest-version-failed" datatype="html"><source>The latest authoring version could not be loaded.</source><target>Không tải được phiên bản biên soạn mới nhất.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.page-subtitle" datatype="html"><source><x id="project" equiv-text="project"/> · Atomic authoring batch</source><target><x id="project" equiv-text="project"/> · Lô biên soạn nguyên tử</target></trans-unit>
+      <trans-unit id="authoring.review-context.no-live-cases" datatype="html"><source>No live cases</source><target>Không có ca kiểm thử đang dùng</target></trans-unit>
+      <trans-unit id="authoring.review-context.cases-failed" datatype="html"><source>Related cases could not be loaded.</source><target>Không tải được ca kiểm thử liên quan.</target></trans-unit>
+      <trans-unit id="authoring.review-context.cases-more" datatype="html"><source>This item has more cases than are listed here.</source><target>Mục này còn nhiều ca kiểm thử hơn số được liệt kê.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.selection-summary" datatype="html"><source>Selected changes</source><target>Thay đổi đã chọn</target></trans-unit>
       <trans-unit id="authoring.pending-changes.reason-label" datatype="html"><source>Batch reason</source><target>Lý do của lô</target></trans-unit>
       <trans-unit id="authoring.pending-changes.reason-sent-hint" datatype="html">
@@ -28080,6 +28113,16 @@
         <source>Provenance</source>
         <target>Nguồn gốc</target>
       </trans-unit>
+      <trans-unit id="authoring.editor.provenance-loading" datatype="html"><source>Loading provenance…</source><target>Đang tải nguồn gốc…</target></trans-unit>
+      <trans-unit id="authoring.editor.current-revision-role" datatype="html"><source>Current</source><target>Hiện tại</target></trans-unit>
+      <trans-unit id="authoring.editor.feature-tree" datatype="html"><source>Feature tree</source><target>Cây chức năng</target></trans-unit>
+      <trans-unit id="authoring.editor.pending-changes" datatype="html"><source>Pending changes</source><target>Thay đổi chờ áp dụng</target></trans-unit>
+      <trans-unit id="authoring.editor.outdated-title" datatype="html"><source>Not saved: a newer version exists</source><target>Chưa lưu: đã có phiên bản mới hơn</target></trans-unit>
+      <trans-unit id="authoring.editor.outdated-text" datatype="html"><source>Someone saved this case after you opened it. Your changes are still here.</source><target>Đã có người lưu ca kiểm thử này sau khi bạn mở. Thay đổi của bạn vẫn còn ở đây.</target></trans-unit>
+      <trans-unit id="authoring.editor.compare-saved" datatype="html"><source>Compare with the saved version</source><target>So với phiên bản đã lưu</target></trans-unit>
+      <trans-unit id="authoring.editor.scope-lost-title" datatype="html"><source>The project of this case could not be opened again</source><target>Không mở lại được dự án của ca kiểm thử này</target></trans-unit>
+      <trans-unit id="authoring.editor.scope-lost-text" datatype="html"><source>Nothing can be saved until it opens. Your draft is kept.</source><target>Chưa thể lưu cho đến khi mở lại được. Bản nháp của bạn được giữ nguyên.</target></trans-unit>
+      <trans-unit id="authoring.editor.scope-retry" datatype="html"><source>Try again</source><target>Thử lại</target></trans-unit>
       <trans-unit id="authoring.import-export.download-summary" datatype="html">
         <source>Download summary</source>
         <target>Tóm tắt nội dung tải xuống</target>
@@ -28566,6 +28609,8 @@
       <trans-unit id="authoring.pending-changes.apply-checks" datatype="html"><source>Apply checks</source><target>Kiểm tra trước khi áp dụng</target></trans-unit>
       <trans-unit id="authoring.pending-changes.select-column" datatype="html"><source>Select</source><target>Chọn</target></trans-unit>
       <trans-unit id="authoring.import-export.choose-file" datatype="html"><source>Choose file</source><target>Chọn tệp</target></trans-unit>
+      <trans-unit id="authoring.import-export.local-file" datatype="html"><source>Local file</source><target>Tệp trên máy</target></trans-unit>
+      <trans-unit id="authoring.import-export.project-and-prefix" datatype="html"><source>Project and prefix</source><target>Dự án và tiền tố</target></trans-unit>
       <trans-unit id="authoring.import-export.no-file-hint" datatype="html"><source>No rows have been validated or imported.</source><target>Chưa có dòng nào được kiểm tra hoặc nhập.</target></trans-unit>
       <trans-unit id="authoring.case-table.count-unverified" datatype="html"><source>Count unavailable with the current filter</source><target>Không xác định được số lượng với bộ lọc hiện tại</target></trans-unit>
       <trans-unit id="authoring.case-table.list-help" datatype="html">
@@ -29761,12 +29806,68 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.queue-changes" datatype="html">
-        <source> Queue changes </source>
-        <target> Xếp thay đổi vào hàng chờ </target>
+        <source> Comment, merge, split or delete </source>
+        <target> Bình luận, gộp, tách hoặc xóa </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-draft-list.component.html</context>
           <context context-type="linenumber">152,156</context>
         </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-empty" datatype="html">
+        <source> No attachment </source>
+        <target> Chưa đính kèm tệp </target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.attachment-checks-note" datatype="html">
+        <source> Scanning and sensitivity are checked separately from size and count. </source>
+        <target> Quét tệp và mức độ nhạy cảm được kiểm tra riêng với dung lượng và số lượng. </target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-label" datatype="html">
+        <source>Generation summary</source>
+        <target>Tóm tắt tạo kiểm thử</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-checklist" datatype="html">
+        <source>Checklist estimate</source>
+        <target>Ước tính danh sách kiểm tra</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-cases" datatype="html">
+        <source>Test-case estimate</source>
+        <target>Ước tính ca kiểm thử</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-settings-detail" datatype="html">
+        <source>Project AI settings</source>
+        <target>Cài đặt AI của dự án</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-from-check" datatype="html">
+        <source>From the last credit check</source>
+        <target>Theo lần kiểm tra tín dụng gần nhất</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-loading" datatype="html">
+        <source>Loading</source>
+        <target>Đang tải</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-ceiling" datatype="html">
+        <source>Monthly ceiling <x id="cap" equiv-text="cap"/>&#160;· <x id="month" equiv-text="month"/></source>
+        <target>Trần hằng tháng <x id="cap" equiv-text="cap"/>&#160;· <x id="month" equiv-text="month"/></target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-not-estimated" datatype="html">
+        <source>Not estimated</source>
+        <target>Chưa ước tính</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-for-input" datatype="html">
+        <source>AI credits for the current input</source>
+        <target>Tín dụng AI cho đầu vào hiện tại</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.summary-after-check" datatype="html">
+        <source>Shown after the credit check</source>
+        <target>Hiện sau khi kiểm tra tín dụng</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.settings-source-saved" datatype="html">
+        <source>Saved project settings</source>
+        <target>Cài đặt đã lưu của dự án</target>
+      </trans-unit>
+      <trans-unit id="authoring.generation.settings-source-default" datatype="html">
+        <source>Platform default template</source>
+        <target>Mẫu mặc định của nền tảng</target>
       </trans-unit>
       <trans-unit id="authoring.generation.open-case" datatype="html">
         <source>Open in the case editor</source>
@@ -30028,14 +30129,6 @@
           <context context-type="linenumber">154,159</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.generation.confirm-required" datatype="html">
-        <source> Explicit confirmation is required. Manual authoring stays available. </source>
-        <target> Cần xác nhận rõ ràng. Soạn thủ công vẫn khả dụng. </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/generation/generation-estimate-stage.component.html</context>
-          <context context-type="linenumber">178,185</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="authoring.generation.estimating-label" datatype="html">
         <source>Estimating the AI credit cost</source>
         <target>Đang ước tính chi phí tín dụng AI</target>
@@ -30050,14 +30143,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
           <context context-type="linenumber">18,21</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.generation.balance-label" datatype="html">
-        <source>AI credit balance:</source>
-        <target>Số dư tín dụng AI:</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
-          <context context-type="linenumber">22,27</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.cache-reuse" datatype="html">
@@ -30708,36 +30793,12 @@
           <context context-type="linenumber">57,64</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.generation.scope-title" datatype="html">
-        <source> Scope </source>
-        <target> Phạm vi </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/generation/generation-scope.component.ts</context>
-          <context context-type="linenumber">24,27</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.generation.scope-project" datatype="html">
-        <source>Project</source>
-        <target>Dự án</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/generation/generation-scope.component.ts</context>
-          <context context-type="linenumber">29,33</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="authoring.generation.scope-settings" datatype="html">
         <source> Settings version </source>
         <target> Phiên bản cài đặt </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-scope.component.ts</context>
           <context context-type="linenumber">36,38</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.generation.scope-estimate" datatype="html">
-        <source> Estimated AI credits </source>
-        <target> Tín dụng AI ước tính </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/generation/generation-scope.component.ts</context>
-          <context context-type="linenumber">42,46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.scope-balance" datatype="html">

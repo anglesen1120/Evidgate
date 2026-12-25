@@ -71,6 +71,7 @@ export const IMPEX_COPY = {
   bytes: $localize`:@@authoring.import-export.bytes:bytes`,
   dataRows: $localize`:@@authoring.import-export.data-rows:data rows`,
   history: $localize`:@@authoring.import-export.history:Authoring versions`,
+  historyCaption: $localize`:@@authoring.import-export.history-caption:Read-only version history`,
   historyHint: $localize`:@@authoring.import-export.history-hint:Import versions, newest first (server order). Version numbers belong to each entity. Only this authorized history read confirms a version.`,
   historyFailed: $localize`:@@authoring.import-export.history-failed:Version history could not be loaded. The file and preview remain available.`,
   historyStale: $localize`:@@authoring.import-export.history-stale:Version history is stale because its refresh failed. The file and preview remain available.`,

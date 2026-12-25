@@ -1,4 +1,3 @@
-import { rowsDuringFetch } from '../../../shared/ui/data-table/rows-during-fetch';
 import { FieldHintComponent } from '../../../shared/ui/forms/field-hint.component';
 import {
   afterRenderEffect,
@@ -23,8 +22,8 @@ import { createFormFeedback } from '../../../shared/forms/form-feedback';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
-import { ImportHistoryTableComponent } from './import-history-table.component';
-import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
+import { HlmBadge } from '@evidgate/ui/badge';
+import { ImportHistoryCardComponent } from './import-history-card.component';
 import { SessionStore } from '../../../core/session/session.store';
 import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-header.component';
 import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
@@ -50,8 +49,8 @@ import { ImportStore } from './import.store';
     HlmCard,
     HlmCardContent,
     HlmCardHeader,
-    ImportHistoryTableComponent,
-    DataTablePagerComponent,
+    HlmBadge,
+    ImportHistoryCardComponent,
     HlmInput,
     HlmLabel,
     HlmSelectImports,
@@ -109,21 +108,6 @@ export class ImportPanelComponent {
   );
   protected readonly headerRefused = computed(
     () => this.store.work().error?.details.some((detail) => detail.path === '/header') ?? false,
-  );
-  protected readonly history = computed(() => this.store.historyDisplay());
-  private readonly historyScope = computed(
-    () => {
-      const work = this.store.work();
-      return this.store.canReadHistory() && work.file && work.project
-        ? { file: work.file, project: work.project, batch: work.committed?.batch_id }
-        : null;
-    },
-    { equal: (a, b) => a?.file === b?.file && a?.project === b?.project && a?.batch === b?.batch },
-  );
-  protected readonly historyRows = rowsDuringFetch(
-    this.historyScope,
-    this.store.history.isLoading,
-    () => this.history()?.page?.items ?? [],
   );
   protected readonly report = computed(
     () => this.store.work().committed ?? this.store.work().report,

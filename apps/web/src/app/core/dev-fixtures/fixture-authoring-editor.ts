@@ -45,24 +45,32 @@ const GENERATION_CASE_VARIANTS: Readonly<Record<string, true>> = {
 export const EDITOR_SAVED_CASE = 'a4430000-0000-4000-8000-000000000001';
 /** The case whose every save is refused as stale, with a differing server head to diff. */
 export const EDITOR_STALE_CASE = 'a4430000-0000-4000-8000-000000000002';
+/** The version the stale case is opened at; its write finds one newer. */
+const STALE_OPENED = 3;
 /** The case whose every save is refused as invalid. */
 export const EDITOR_INVALID_CASE = 'a4430000-0000-4000-8000-000000000003';
 
 /** How many stored versions one timeline page holds when the request names no limit. */
 const DEFAULT_PAGE = 50;
 
+/** What each authoring review session holds on top of reading the project. */
+const AUTHORING_SESSION_GRANTS: Readonly<Record<string, readonly string[]>> = {
+  'authoring-editor-read': [],
+  'authoring-editor-write': ['authoring:write'],
+  // Generation reads the organization's credit balance only with usage:read; no corpus page pairs it.
+  'authoring-usage-read': ['authoring:generate', 'authoring:write', 'usage:read'],
+};
+
 /**
- * The editor's two review sessions, differing by exactly the save grant. Both are copied verbatim
- * from the permission catalogue; a variant that names neither session is not this supplement's.
+ * The authoring review sessions, copied verbatim from the permission catalogue; a variant that names
+ * none of them is not this supplement's.
  */
 export function authoringEditorPermissions(variant: string): FixtureEntry | undefined {
-  if (variant !== 'authoring-editor-write' && variant !== 'authoring-editor-read') return undefined;
-  const codes = [
-    'authoring:read',
-    'organization:read',
-    'project:read',
-    ...(variant === 'authoring-editor-write' ? ['authoring:write'] : []),
-  ];
+  const extra = Object.hasOwn(AUTHORING_SESSION_GRANTS, variant)
+    ? AUTHORING_SESSION_GRANTS[variant]
+    : undefined;
+  if (extra === undefined) return undefined;
+  const codes = ['authoring:read', 'organization:read', 'project:read', ...extra];
   return {
     name: variant,
     document: {
@@ -251,8 +259,8 @@ export class AuthoringEditorFixtureScenario {
     const state = this.state(project, caseId);
     if (state === undefined) return findFixtureEntry('updateManualCase', 'not-found');
     if (caseId === EDITOR_STALE_CASE) {
-      // The stale answer leaves the head as the other editor left it, so the panel can diff.
-      state.head = currentDocument.body as ManualCaseDetailDto;
+      // Someone else saved meanwhile: the head the panel reads back is newer than the opened one.
+      state.head = { ...(currentDocument.body as ManualCaseDetailDto), version: STALE_OPENED + 1 };
       return findFixtureEntry('updateManualCase', 'conflict');
     }
     if (caseId === EDITOR_INVALID_CASE) return findFixtureEntry('updateManualCase', 'validation');
@@ -395,7 +403,11 @@ export class AuthoringEditorFixtureScenario {
       versions: timeline,
     });
     seeded.set(EDITOR_STALE_CASE, {
-      head: currentDocument.body as ManualCaseDetailDto,
+      head: {
+        ...(currentDocument.body as ManualCaseDetailDto),
+        title: (caseDocument.body as ManualCaseDetailDto).title,
+        version: STALE_OPENED,
+      },
       versions: [],
     });
     seeded.set(EDITOR_INVALID_CASE, {

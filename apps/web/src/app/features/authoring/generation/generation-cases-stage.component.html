@@ -1,3 +1,11 @@
+@if (canGenerate()) {
+  <app-generation-checklist-picker
+    [stageHeading]="!caseRun()"
+    (estimateRequested)="estimateRequested.emit()"
+  />
+} @else if (!caseRun()) {
+  <app-generation-run-wait [phase]="phase() === 'ready' ? 'none' : phase()" />
+}
 @if (caseRun()) {
   <app-section-header
     class="block"
@@ -34,22 +42,19 @@
       description="This generation produced no test cases to review."
     />
   } @else {
-    <app-generation-draft-list
-      [drafts]="drafts()"
-      [selectedKeys]="review.selectedKeys()"
-      [selectable]="canAct()"
-      [busy]="review.accepting()"
-      [caseRoute]="caseRoute()"
-      (toggled)="review.toggle($event)"
-      (reloadRequested)="review.reload()"
-    />
+    <div hlmCard class="min-w-0 px-(--eg-space-4) py-(--eg-space-1)">
+      <app-generation-draft-list
+        [drafts]="drafts()"
+        [selectedKeys]="review.selectedKeys()"
+        [selectable]="canAct()"
+        [busy]="review.accepting()"
+        [caseRoute]="caseRoute()"
+        (toggled)="review.toggle($event)"
+        (reloadRequested)="review.reload()"
+      />
+    </div>
   }
   @if (canAct() && drafts().length > 0) {
     <app-generation-accept-bar />
   }
-}
-@if (canGenerate()) {
-  <app-generation-checklist-picker (estimateRequested)="estimateRequested.emit()" />
-} @else if (!caseRun()) {
-  <app-generation-run-wait [phase]="phase() === 'ready' ? 'none' : phase()" />
 }

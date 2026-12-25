@@ -52,6 +52,10 @@ export class GenerationDraftListComponent {
   readonly reloadRequested = output<void>();
 
   protected readonly selected = computed(() => new Set(this.selectedKeys()));
+  /** Test cases read as dense rows; checklist suggestions stay cards. */
+  protected readonly dense = computed(() =>
+    this.drafts().every((draft) => draft.entityKind === 'manual_test_case'),
+  );
   protected readonly anyUnreadable = computed(() =>
     this.drafts().some((draft) => draft.readiness === 'read_failed'),
   );

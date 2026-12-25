@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { AiCreditDataService } from '../../../core/data/ai-credit-data.service';
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
 import { AuthoringAttachmentDataService } from '../../../core/data/authoring-attachment-data.service';
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
@@ -46,6 +47,7 @@ describe('GenerationPage notices', () => {
           provide: AuthoringDataService,
           useValue: { listTree: () => Promise.resolve({ items: [], next_cursor: null }) },
         },
+        { provide: AiCreditDataService, useValue: { read: vi.fn() } },
         {
           provide: AiSettingsDataService,
           useValue: { read: () => Promise.resolve({ view: { version_no: 4 }, etag: '"4"' }) },

@@ -113,6 +113,14 @@ describe('ExportPanelComponent', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it('names the chosen scope on its trigger, never the raw value', async () => {
+    const { panel, fixture } = await render();
+    expect(await (await panel.scopeTrigger()).text()).toBe('Whole project');
+    TestBed.inject(ExportStore).edit({ scope: 'node' });
+    await fixture.whenStable();
+    expect(await (await panel.scopeTrigger()).text()).toBe('Selected node subtree');
+  });
+
   it('shows the current format and kinds beside the download action without requesting a file', async () => {
     const { panel, fixture } = await render();
     TestBed.inject(ExportStore).edit({ format: 'json', kinds: ['cases'] });
