@@ -37,30 +37,34 @@ import { preflightSandbox, startSandbox, type Sandbox } from './start.js';
 import type { EngineResult } from './types.js';
 import { openWorkspaces } from './workspace.js';
 
-// The repository's rule: only this variable skips what needs Docker, and never in CI.
-const skipRequested = process.env['EVIDGATE_VERIFY_SKIP_DOCKER'] === '1';
-const runs = process.platform === 'linux' && !skipRequested;
+// Never skipped here: the `vitest-containers` stage of verify.sh decides whether this file runs,
+// and a host without Linux, or without a recent Docker, fails it.
 const slow = { timeout: 300_000 };
 
-it('containerProofs_InCi_AreNeverSkipped', () => {
-  expect(process.env['CI'] === 'true' && skipRequested).toBe(false);
-});
-
-describe.runIf(runs)('sandbox in real containers', () => {
+describe('sandbox in real containers', () => {
   let directory: string;
   let world: ProofWorld;
   let sandbox: Sandbox;
+  // Only what setup got to create, so a failed setup leaves no helper container behind.
+  const cleanups: (() => unknown)[] = [];
 
   beforeAll(async () => {
+    // Before anything reaches Docker: on another system the helpers would still pull images.
+    if (process.platform !== 'linux') throw new Error('the container proofs need a Linux host');
     directory = mkdtempSync(join(tmpdir(), 's806-proof-'));
+    cleanups.push(() => {
+      rmSync(directory, { recursive: true, force: true });
+    });
     world = await createWorld(directory);
+    cleanups.push(() => {
+      world.close();
+    });
     sandbox = await startSandbox(options(world));
+    cleanups.push(() => sandbox.close());
   }, 900_000);
 
   afterAll(async () => {
-    await sandbox.close();
-    world.close();
-    rmSync(directory, { recursive: true, force: true });
+    for (const cleanup of cleanups.reverse()) await cleanup();
   });
 
   /** Runs one job and checks that nothing of it remains. */

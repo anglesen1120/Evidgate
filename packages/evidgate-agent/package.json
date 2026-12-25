@@ -22,7 +22,8 @@
   },
   "scripts": {
     "build": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:containers": "vitest run --mode containers containerProof"
   },
   "dependencies": {
     "@evidgate/cli": "*",

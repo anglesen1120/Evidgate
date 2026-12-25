@@ -29,6 +29,58 @@ FLAG = U8_FLAG.pattern.replace("\\b", "")
 # The real `test` stage invocation, which a fixture puts the flag back onto.
 INVOCATION = '        dotnet test --no-build -c Release --project "$test_project"'
 
+# $1 the script to source, $2 the tree to stand in, $3 the report the fake run writes.
+PROOF_DRIVER = textwrap.dedent("""\
+    source "$1"
+    ROOT="$2"
+    # Not `report`: the function under test has a local of that name, and bash scoping
+    # is dynamic, so the fake would print the path instead.
+    fake_report="$3"
+    npm() {
+      printf 'NPM %s\\n' "$*"
+      local arg
+      for arg in "$@"; do
+        case "$arg" in --outputFile.json=*) printf '%s' "$fake_report" >"${arg#*=}" ;; esac
+      done
+    }
+    run_container_proofs
+    """)
+
+
+class ContainerProofs(unittest.TestCase):
+    """The real-container proofs: nothing run or something skipped is a failure."""
+
+    def run_proofs(self, passed, skipped=0, **env):
+        tree = Path(tempfile.mkdtemp(prefix="evgt-verify-proofs-"))
+        self.addCleanup(shutil.rmtree, tree, True)
+        report = f'{{"numPassedTests":{passed},"numPendingTests":{skipped},"numTodoTests":0}}'
+        environment = dict(os.environ, CI="", EVIDGATE_VERIFY_SKIP_DOCKER="")
+        environment.update(env)
+        return bash("-c", PROOF_DRIVER, "driver", str(VERIFY), str(tree), report, env=environment)
+
+    def test_passed_proofs_succeed(self):
+        done = self.run_proofs(passed=3)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("NPM run test:containers -w packages/evidgate-agent", done.stdout)
+
+    def assert_proves_nothing(self, done, counts):
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn(f"container proofs: {counts}", done.stderr)
+
+    def test_a_run_without_a_passed_proof_fails(self):
+        self.assert_proves_nothing(self.run_proofs(passed=0), "0 passed, 0 skipped")
+
+    def test_a_skipped_proof_fails(self):
+        self.assert_proves_nothing(self.run_proofs(passed=3, skipped=1), "3 passed, 1 skipped")
+
+    def test_the_skip_variable_skips_outside_ci_only(self):
+        local = self.run_proofs(passed=0, EVIDGATE_VERIFY_SKIP_DOCKER="1")
+        self.assertEqual(local.returncode, 0, local.stdout + local.stderr)
+        self.assertNotIn("NPM", local.stdout)
+        in_ci = self.run_proofs(passed=3, EVIDGATE_VERIFY_SKIP_DOCKER="1", CI="true")
+        self.assertIn("NPM", in_ci.stdout)
+
+
 # $1 the script to source, $2 the tree to stand in, $3 the trait to run.
 TRAIT_DRIVER = textwrap.dedent("""\
     source "$1"

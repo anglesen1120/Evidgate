@@ -58,6 +58,7 @@ CANONICAL_STAGES = (
     "tsc-build",
     "tsc-spec",
     "vitest",
+    "vitest-containers",
     "e2e-a11y",
     "eslint",
     "prettier",
@@ -93,6 +94,8 @@ DOTNET_STAGES = frozenset(
     {"restore", "build", "format", "test", "isolation", "fixtures-hostile", "fixtures-fuzz"}
 )
 # `parser-no-egress` needs a Docker daemon and the Release output of the build.
+# `vitest-containers` needs a daemon too, but a `packages/` change can fail it, so
+# the `no-dotnet` tier keeps it.
 DOCKER_STAGES = frozenset({"images", "parser-no-egress"})
 SKIPPED_WHEN_NARROWED = DOTNET_STAGES | DOCKER_STAGES
 

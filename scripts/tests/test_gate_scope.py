@@ -206,7 +206,7 @@ class StageSelection(unittest.TestCase):
         dropped = [name for name in gate_scope.CANONICAL_STAGES if name not in stages]
         self.assertEqual(sorted(dropped), sorted(gate_scope.SKIPPED_WHEN_NARROWED))
         # The web half and the Dockerfile pin check stay: they build nothing.
-        for name in ("tsc-build", "tsc-spec", "vitest", "eslint", "image-pins"):
+        for name in ("tsc-build", "tsc-spec", "vitest", "vitest-containers", "eslint", "image-pins"):
             self.assertIn(name, stages)
 
     def test_the_browser_a11y_stage_runs_in_no_dotnet_and_full_only(self):
@@ -237,7 +237,7 @@ class StageSelection(unittest.TestCase):
         stages = gate_scope.stages_for("review-infra")
         for name in gate_scope.stages_for("docs") + ["check-review-infra", "eslint", "image-pins"]:
             self.assertIn(name, stages)
-        for name in ("restore", "build", "format", "test", "isolation", "images", "tsc-build", "tsc-spec", "vitest"):
+        for name in ("restore", "build", "format", "test", "isolation", "images", "tsc-build", "tsc-spec", "vitest", "vitest-containers"):
             self.assertNotIn(name, stages)
         self.assertEqual(stages, [n for n in gate_scope.CANONICAL_STAGES if n in stages])
 
