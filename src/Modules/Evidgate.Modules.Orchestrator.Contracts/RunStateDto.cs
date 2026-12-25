@@ -89,6 +89,7 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 /// The agent pool the run's job is queued on, or null for a run with no job. An agent run's <c>pool_key</c> is
 /// null when the caller holds no <c>agent_pool:read</c> permission.
 /// </param>
+/// <param name="HostedRequest">The hosted request the run was created by, or null for every other run.</param>
 public sealed record RunStateDto(
     Guid RunId,
     string State,
@@ -113,7 +114,8 @@ public sealed record RunStateDto(
     bool CaptureConfigStored,
     Guid? ParentRunId,
     string? RerunScope,
-    RunAgentPool? AgentPool = null)
+    RunAgentPool? AgentPool = null,
+    HostedRunView? HostedRequest = null)
 {
     /// <summary>
     /// The run's advisory label, derived from <see cref="RunRef.IsFork"/> and never stored separately: a fork run is

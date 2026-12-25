@@ -2,7 +2,6 @@ using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using System.Text;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Canonicalization;
-using Evidgate.BuildingBlocks.Contracts.Validation;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
@@ -13,17 +12,13 @@ using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
-using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Jobs;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
-using Evidgate.Modules.Policy.Contracts;
 using Mediator;
-using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Evidgate.Modules.Orchestrator.Application.Runs;
 /// <summary>
@@ -62,14 +57,9 @@ internal sealed partial class CreateRunCommandHandler(
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
-    ICatalogContracts catalog,
-    IPolicyContracts policies,
+    RunPreparation preparation,
     RunWriter writer,
-    ICaptureOptionsReader captureOptionsReader,
     IOutboxWriter outbox,
-    Lazy<ContractSchemaSet> schemas,
-    IOptions<RunsOptions> options,
-    IOptions<IngestionLimits> ingestionLimits,
     IAuditTrail audit,
     IRunScriptPins runPins,
     AgentRunJobs agentJobs)
@@ -86,9 +76,6 @@ internal sealed partial class CreateRunCommandHandler(
 
     /// <summary>A run that replays a stored run's inputs (05.2.1-T5); refused until the grant store lands with 08.4.3.</summary>
     internal const string ReplayPurpose = "replay";
-
-    /// <summary>The planned_execution unique constraint a 23505 on the execution key names (migration 0031).</summary>
-    internal const string ExecutionKeyConstraint = "planned_execution_run_execution_key";
 
     /// <inheritdoc />
     public async ValueTask<Result<RunCreateOutcome>> Handle(CreateRunCommand command, CancellationToken cancellationToken)
@@ -250,64 +237,19 @@ internal sealed partial class CreateRunCommandHandler(
 
         var orgId = scopes.Require().OrgId;
 
-        // (2) the manifest, by id and project; RLS makes another tenant's invisible, so unknown and foreign are one 404.
-        var manifest = await db.QuerySingleOrDefaultAsync<ManifestRow>(
-            OrchestratorSql.RunManifest,
-            new { org_id = orgId, project_id = command.ProjectId, manifest_id = manifestId },
-            cancellationToken).ConfigureAwait(false);
-        if (manifest is null)
+        // (2)..(5) the manifest, its suite and environment revisions, the planned executions and the policy revision
+        // the run pins, all read before any write.
+        var prepared = await preparation
+            .FromManifestAsync(orgId, command.ProjectId, manifestId, cancellationToken)
+            .ConfigureAwait(false);
+        if (!prepared.IsSuccess)
         {
-            return Result.Failure<RunCreateOutcome>(OrchestratorErrors.ManifestNotFound);
+            return Result.Failure<RunCreateOutcome>(prepared.Error!);
         }
 
-        if (manifest.EnvironmentRevisionId is not { } environmentRevisionId)
-        {
-            // run.environment_revision_id is NOT NULL, so a manifest with no environment cannot create a run.
-            return ManifestInvalid([new ErrorDetail("/environment_revision_id", UnknownEnvironmentRevision)]);
-        }
-
-        // (3) the suite and environment revisions must resolve in this project before any write (AC5).
-        var revisions = await db.QuerySingleOrDefaultAsync<RevisionRow>(
-            OrchestratorSql.RunRevisionTargets,
-            new
-            {
-                org_id = orgId,
-                project_id = command.ProjectId,
-                suite_revision_id = manifest.SuiteRevisionId,
-                environment_revision_id = environmentRevisionId,
-            },
-            cancellationToken).ConfigureAwait(false);
-        if (revisions is null || !revisions.SuiteKnown)
-        {
-            return ManifestInvalid([new ErrorDetail("/suite_revision_id", UnknownSuiteRevision)]);
-        }
-
-        if (!revisions.EnvironmentKnown)
-        {
-            return ManifestInvalid([new ErrorDetail("/environment_revision_id", UnknownEnvironmentRevision)]);
-        }
-
-        // (4) derive the planned executions (server-side execution_key, shard assignment) before any write.
-        var (planned, refusal) = await RunPlanDeriver.DeriveAsync(
-            catalog, command.ProjectId, manifest.Document, ingestionLimits.Value, cancellationToken).ConfigureAwait(false);
-        if (refusal is not null)
-        {
-            return Result.Failure<RunCreateOutcome>(refusal);
-        }
-
-        var set = planned!;
-
-        // (5) the policy revision the run pins (07.1.1-T4.2, FR-07-2). The active revision's id is stored on
-        // run.policy_revision_id, and the two values its body sets replace the EVIDGATE:Runs defaults; a project with no
-        // active revision keeps the defaults and a null pin. The read is one lock-free statement inside this same tenant
-        // transaction (finding F4): it takes no project row lock, so this run create never holds the row a concurrent
-        // activation locks FOR NO KEY UPDATE, and a pin of the revision active at this transaction's commit is the
-        // expected READ COMMITTED ordering.
-        var activePolicy = await policies.GetActivePolicyAsync(command.ProjectId, cancellationToken).ConfigureAwait(false);
-        var collectionTimeout = activePolicy?.CollectionTimeoutMinutes is { } policyTimeout
-            ? TimeSpan.FromMinutes(policyTimeout)
-            : options.Value.DefaultCollectionTimeout;
-        var lateWindowMinutes = activePolicy?.LateWindowMinutes ?? options.Value.DefaultLateWindowMinutes;
+        var pinned = prepared.Value;
+        var set = pinned.Planned;
+        var collectionTimeout = pinned.CollectionTimeout;
 
         // (5b) the identity this run records (05.2.2-T1.3, AC4). Every ref member a producer supplies is only
         // declared, never verified: the credential carries no ref claim, so the body is the sole source and
@@ -376,12 +318,10 @@ internal sealed partial class CreateRunCommandHandler(
         // (6) the writes, all inside the one C2 tenant transaction.
         var runId = Guid.CreateVersion7();
 
-        // The run pins the capture options the project has now: the document is built after the run id exists and
-        // validated before the first write, so invalid options refuse the create with no row. A changed option set
-        // reaches only later runs; the stored document stays the one this create answered with (and a replay's).
-        var captureOptions = await captureOptionsReader.GetAsync(orgId, command.ProjectId, cancellationToken)
+        // The stored document stays the one this create answered with (and a replay's).
+        var builtCaptureConfig = await preparation
+            .CaptureConfigAsync(orgId, command.ProjectId, runId, cancellationToken)
             .ConfigureAwait(false);
-        var builtCaptureConfig = RunCaptureConfig.Build(runId, command.ProjectId, captureOptions, schemas.Value);
         if (!builtCaptureConfig.IsSuccess)
         {
             return Result.Failure<RunCreateOutcome>(builtCaptureConfig.Error!);
@@ -394,37 +334,15 @@ internal sealed partial class CreateRunCommandHandler(
             orgId,
             command.ProjectId,
             manifestId,
-            activePolicy?.PolicyRevisionId,
-            manifest.SuiteRevisionId,
-            environmentRevisionId,
+            pinned.PolicyRevisionId,
+            pinned.SuiteRevisionId,
+            pinned.EnvironmentRevisionId,
             components?.GetRawText() ?? "{}",
             collectionTimeout,
-            lateWindowMinutes,
+            pinned.LateWindowMinutes,
             identity,
             captureConfig,
             Origin: agentPlan is not null ? "ci" : origin);
-
-        async ValueTask<Result<IReadOnlyList<int>>> WriteExecutionsAsync(CancellationToken token)
-        {
-            try
-            {
-                await db.ExecuteAsync(
-                    OrchestratorSql.InsertPlannedExecutions,
-                    new { org_id = orgId, run_id = runId, rows = set.RowsJson },
-                    token).ConfigureAwait(false);
-            }
-            catch (PostgresException exception) when (
-                exception.SqlState == PostgresErrorCodes.UniqueViolation
-                && exception.ConstraintName == ExecutionKeyConstraint)
-            {
-                // The in-memory check above is the cheap path. With a fresh run id per create this cannot fire
-                // today; it stays as defence in depth should run ids ever be reused, and a test pins the 422 mapping.
-                return Result.Failure<IReadOnlyList<int>>(OrchestratorErrors.ExecutionKeyConflict(
-                    [new ErrorDetail("/planned_executions", ApiErrorCode.ExecutionKeyConflict)]));
-            }
-
-            return Result.Success<IReadOnlyList<int>>(Enumerable.Range(1, set.ShardCount).ToArray());
-        }
 
         // The binding writes its own audit row and outbox event, in this transaction: a run create that pinned a
         // release changed the same rows an explicit bind would, so the chain must say so either way. A replayed
@@ -454,12 +372,16 @@ internal sealed partial class CreateRunCommandHandler(
             return agentPlan is null
                 ? Result.Success()
                 : await agentJobs
-                    .EnqueueAsync(orgId, runId, manifest.SuiteRevisionId, environmentRevisionId, agentPlan, token)
+                    .EnqueueAsync(orgId, runId, pinned.SuiteRevisionId, pinned.EnvironmentRevisionId, agentPlan, token)
                     .ConfigureAwait(false);
         }
 
         var written = await writer
-            .WriteAsync(run, WriteExecutionsAsync, AfterSlotsAsync, cancellationToken)
+            .WriteAsync(
+                run,
+                token => preparation.WritePlannedExecutionsAsync(orgId, runId, set, token),
+                AfterSlotsAsync,
+                cancellationToken)
             .ConfigureAwait(false);
         if (!written.IsSuccess)
         {
@@ -477,7 +399,4 @@ internal sealed partial class CreateRunCommandHandler(
         return Result.Success(new RunCreateOutcome(runId, "queued", identity.UnverifiedRef, captureConfig), 201);
     }
 
-    private static Result<RunCreateOutcome> ManifestInvalid(IReadOnlyList<ErrorDetail> details) =>
-        Result.Failure<RunCreateOutcome>(
-            OrchestratorErrors.ManifestInvalid("the manifest cannot be used to create a run", details));
 }

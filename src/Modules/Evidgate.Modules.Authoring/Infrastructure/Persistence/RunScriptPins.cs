@@ -16,6 +16,21 @@ internal sealed class RunScriptPins(ITenantDb db, ITenantScopeAccessor scopes) :
     private static readonly JsonSerializerOptions Wire = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
     /// <inheritdoc />
+    public async Task<PinnedScriptRevision?> LockRevisionAsync(
+        Guid projectId,
+        Guid revisionId,
+        CancellationToken cancellationToken)
+    {
+        var row = await db.QuerySingleOrDefaultAsync<RevisionFactsRow>(
+                RunScriptPinsSql.LockRevision,
+                new { org_id = scopes.Require().OrgId, project_id = projectId, revision_id = revisionId },
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return row is null ? null : new PinnedScriptRevision(row.ScriptId, row.ContentHash, row.TestCaseId, row.Retired);
+    }
+
+    /// <inheritdoc />
     public async Task<ScriptPinFault?> FindFaultAsync(
         Guid projectId,
         IReadOnlyList<ScriptRevisionPin> pins,

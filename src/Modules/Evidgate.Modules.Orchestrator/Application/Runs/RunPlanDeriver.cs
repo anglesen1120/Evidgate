@@ -72,6 +72,7 @@ internal static class RunPlanDeriver
 
         var rows = new List<PlannedRow>(count);
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var plannedCases = new HashSet<Guid>();
 
         for (var i = 0; i < count; i++)
         {
@@ -94,10 +95,11 @@ internal static class RunPlanDeriver
                     [new ErrorDetail($"/planned_executions/{i}", ApiErrorCode.ExecutionKeyConflict, i)]));
             }
 
+            plannedCases.Add(caseId);
             rows.Add(new PlannedRow(Guid.CreateVersion7(), key, caseRevisionIds[i], variantHash, targetEnvs[i], shardIds[i]));
         }
 
-        return (new PlannedSet(JsonSerializer.Serialize(rows), ranges.Count), null);
+        return (new PlannedSet(JsonSerializer.Serialize(rows), ranges.Count, plannedCases), null);
     }
 
     /// <summary>The shard id of the planned execution at <paramref name="index"/>: <c>shard-&lt;1-based ordinal&gt;</c> (T54).</summary>
@@ -139,5 +141,8 @@ internal static class RunPlanDeriver
         [property: JsonPropertyName("shard_id")] string ShardId);
 }
 
-/// <summary>The one <c>jsonb</c> batch parameter of the planned-execution insert, plus the shard count for the slot registration.</summary>
-internal sealed record PlannedSet(string RowsJson, int ShardCount);
+/// <summary>
+/// The one <c>jsonb</c> batch parameter of the planned-execution insert, the shard count for the slot registration and
+/// the distinct catalogue cases planned.
+/// </summary>
+internal sealed record PlannedSet(string RowsJson, int ShardCount, IReadOnlyCollection<Guid> CaseIds);

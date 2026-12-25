@@ -157,7 +157,7 @@ internal static class ScriptStabilityClassifier
             return Reason.ScriptRetired;
         }
 
-        if (!string.Equals(facts.Origin, OriginCi, StringComparison.Ordinal))
+        if (facts.Origin is not (OriginCi or OriginHosted))
         {
             return Reason.OriginNotCi;
         }

@@ -190,8 +190,8 @@ internal sealed class AgentRunJobs(ITenantDb db, ICapabilityReader capabilities,
         return read.IsSuccess ? read.Value : null;
     }
 
-    /// <summary>The one distinct sha256 digest among the components, or the refusal that names none of them.</summary>
-    private static (string? Digest, Error? Error) ResolveDigest(string components)
+    /// <summary>The distinct sha256 digests among a run's components; a job document pins the build only when there is one.</summary>
+    internal static HashSet<string> BuildDigests(string components)
     {
         var distinct = new HashSet<string>(StringComparer.Ordinal);
         foreach (var value in ReleaseMatch.ParseRunComponents(components).Values)
@@ -201,6 +201,14 @@ internal sealed class AgentRunJobs(ITenantDb db, ICapabilityReader capabilities,
                 distinct.Add(value);
             }
         }
+
+        return distinct;
+    }
+
+    /// <summary>The one distinct sha256 digest among the components, or the refusal that names none of them.</summary>
+    private static (string? Digest, Error? Error) ResolveDigest(string components)
+    {
+        var distinct = BuildDigests(components);
 
         return distinct.Count switch
         {
