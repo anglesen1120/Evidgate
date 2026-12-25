@@ -5316,6 +5316,10 @@
         <source>Remove step</source>
         <target state="translated">Xóa bước</target>
       </trans-unit>
+      <trans-unit id="authoring.editor.refusal-dismiss" datatype="html">
+        <source> Dismiss message </source>
+        <target state="translated"> Đóng thông báo </target>
+      </trans-unit>
       <trans-unit id="authoring.editor.required-error" datatype="html">
         <source>Enter a value for this required field.</source>
         <target state="translated">Nhập giá trị cho trường bắt buộc này.</target>
@@ -5517,6 +5521,7 @@
       <trans-unit id="authoring.import-export.bytes" datatype="html"><source>bytes</source><target>byte</target></trans-unit>
       <trans-unit id="authoring.import-export.data-rows" datatype="html"><source>data rows</source><target>dòng dữ liệu</target></trans-unit>
       <trans-unit id="authoring.import-export.history" datatype="html"><source>Authoring versions</source><target>Các phiên bản biên soạn</target></trans-unit>
+      <trans-unit id="authoring.import-export.history-caption" datatype="html"><source>Read-only version history</source><target>Lịch sử phiên bản chỉ đọc</target></trans-unit>
 <trans-unit id="authoring.import-export.history-hint" datatype="html"><source>Import versions, newest first (server order). Version numbers belong to each entity. Only this authorized history read confirms a version.</source><target>Các phiên bản nhập, mới nhất trước (thứ tự máy chủ). Số phiên bản thuộc về từng thực thể. Chỉ lịch sử được đọc với quyền phù hợp này mới xác nhận một phiên bản.</target></trans-unit>
       <trans-unit id="authoring.import-export.history-failed" datatype="html"><source>Version history could not be loaded. The file and preview remain available.</source><target>Không tải được lịch sử phiên bản. Tệp và nội dung xem trước vẫn được giữ lại.</target></trans-unit>
       <trans-unit id="authoring.import-export.history-stale" datatype="html"><source>Version history is stale because its refresh failed. The file and preview remain available.</source><target>Lịch sử phiên bản đã cũ vì không thể làm mới. Tệp và nội dung xem trước vẫn được giữ lại.</target></trans-unit>
@@ -5574,6 +5579,9 @@
       <trans-unit id="authoring.pending-changes.apply-scope-note" datatype="html"><source>Only authoring content changes. Applying does not publish or approve drafts.</source><target>Chỉ nội dung biên soạn thay đổi. Áp dụng không xuất bản hay phê duyệt bản nháp.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.latest-version" datatype="html"><source>Latest authoring version</source><target>Phiên bản biên soạn mới nhất</target></trans-unit>
       <trans-unit id="authoring.pending-changes.previous-version" datatype="html"><source>Previous</source><target>Trước đó</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.previous-version-unlisted" datatype="html"><source>The previous version is not listed here.</source><target>Phiên bản trước đó không được liệt kê ở đây.</target></trans-unit>
+      <trans-unit id="authoring.pending-changes.narrow-selection" datatype="html"><source>Use a screen at least 768 pixels wide to change the selection.</source><target>Dùng màn hình rộng ít nhất 768 pixel để thay đổi lựa chọn.</target></trans-unit>
+      <trans-unit id="authoring.review-context.cases-loading" datatype="html"><source>Loading related cases…</source><target>Đang tải ca kiểm thử liên quan…</target></trans-unit>
       <trans-unit id="authoring.pending-changes.latest-version-failed" datatype="html"><source>The latest authoring version could not be loaded.</source><target>Không tải được phiên bản biên soạn mới nhất.</target></trans-unit>
       <trans-unit id="authoring.pending-changes.page-subtitle" datatype="html"><source><x id="project" equiv-text="project"/> · Atomic authoring batch</source><target><x id="project" equiv-text="project"/> · Lô biên soạn nguyên tử</target></trans-unit>
       <trans-unit id="authoring.review-context.no-live-cases" datatype="html"><source>No live cases</source><target>Không có ca kiểm thử đang dùng</target></trans-unit>
