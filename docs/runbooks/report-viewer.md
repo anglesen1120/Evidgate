@@ -60,6 +60,10 @@ A sandboxed report can still navigate **its own tab or frame** to another addres
 directive prevents it). It can carry only what that page already holds: its own report and its own 60-second address.
 It reaches no cookie, storage, application page or other organization.
 
+In Playwright WebKit such a download link also **saves the file** the other address answers, although the policy omits
+`allow-downloads`; Chrome and Firefox send the request and save nothing. So a hostile report may be able to put a file of
+its choosing into a Safari user's downloads (Safari itself is not tested).
+
 No CSP directive that the three engines enforce covers **WebRTC** either, so a hostile report can send the same content
 out through a connection attempt to a STUN server. The bound is the same: its own report and its own address.
 
