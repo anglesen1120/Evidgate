@@ -2,10 +2,11 @@
 
 Golden reports and expected normalised output per producer (00 §5.2). Populated by the ingestion adapter stories in plan 04 and used by contract/normalisation tests.
 
-Five directories hold vectors asserted by more than one runtime, which is why they live here rather than inside a single test project:
+Seven directories hold vectors asserted by more than one runtime, which is why they live here rather than inside a single test project:
 
 - `canonical/` — the Evidgate golden documents (manifest, policy, candidate, evidence) with their canonical text and `sha256:<hex>` digest inline (01.3.2-T4.2, AC5);
 - `rfc8785/` — the RFC 8785 reference input/output pairs published with cyberphone/json-canonicalization (Apache-2.0, see its README) (01.3.2-T4.1, AC5). Both `tests/Canonicalization.UnitTests` and `packages/cli/src/canonical.test.ts` read them; `.prettierignore` keeps the pairs byte-exact.
+- `a11y-snapshot/` — `v1/error-context.md` (a synthetic Playwright failure with planted secrets) and `v1/a11y-snapshot.json`, the exact bytes the reporter uploads for it: `packages/adapter-playwright/src/attachOutline.test.ts` pins that the adapter produces them and the server tests read the JSON. `.prettierignore` keeps both byte-exact. Not a `<domain>/<name>/` corpus (no `meta.json`, no `input.*`).
 - `catalog-push/` — `request.json`, the body `evidgate catalog push` sends for one small tree: `packages/cli/src/commands/catalogPush.contract.test.ts` pins that the CLI produces it and `tests/Tenancy.IntegrationTests/CaseRegistrationTests` posts it to the real route.
 - `script-pins/` — `run-create.json`, the body `evidgate runs create --origin ci --scripts <dir>` sends for one listed script: `packages/cli/src/commands/runsCreate.contract.test.ts` pins that the CLI produces it and the server's run-create integration test posts it to the real route.
 - `variant-hash/` — the variant identity corpus (04.3.2-T1.3, AC3): one `vectors.json` of parameter sets with their expected `sha256:<hex>` digest or refusal, read by `packages/adapter-playwright/src/variant.test.ts` (the reporter) and `tests/Tenancy.IntegrationTests/VariantGoldenVectorTests.cs` (the server). Format and provenance: `fixtures/variant-hash/README.md`.

@@ -29,6 +29,9 @@ internal sealed class RecordingObjectStorage : IObjectStorage
 
     internal int Presigns => Volatile.Read(ref _presigns);
 
+    /// <summary>What every read throws, as an unreachable store would; null reads normally.</summary>
+    internal Exception? GetFailure { get; set; }
+
     /// <summary>Stores the bytes under <paramref name="key"/> as the client's PUT would have.</summary>
     internal void Put(string key, byte[] bytes)
     {
@@ -90,6 +93,11 @@ internal sealed class RecordingObjectStorage : IObjectStorage
 
     public Task<byte[]?> GetAsync(string objectKey, long maxBytes, CancellationToken cancellationToken)
     {
+        if (GetFailure is { } failure)
+        {
+            return Task.FromException<byte[]?>(failure);
+        }
+
         lock (_gate)
         {
             return Task.FromResult(_objects.TryGetValue(objectKey, out var bytes) ? bytes.ToArray() : null);

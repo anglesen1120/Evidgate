@@ -85,6 +85,9 @@ internal static class HealingModule
         services.TryAddScoped<IIncidentRecorder, IncidentRecorder>();
         services.TryAddScoped<RecordIncidentsForEvidenceRevisionHandler>();
         services.TryAddScoped<CaptureIncidentContextHandler>();
+        // The page outline: one loader for the capture's masking report and for later readers of the incident.
+        services.TryAddSingleton<IncidentSnapshotLoader>();
+        services.TryAddSingleton<IIncidentSnapshotReader, IncidentSnapshotReader>();
         services.TryAddScoped<IIncidentContextStore, IncidentContextStore>();
         services.TryAddScoped<EvaluateIncidentRulesHandler>();
         services.TryAddScoped<IIncidentLabelStore, IncidentLabelStore>();
@@ -108,7 +111,7 @@ internal static class HealingModule
         services.AddTaskHandler<EvidenceRevisionFrozenPayload, IncidentFreezeTaskHandler>();
         services.AddTaskHandler<RecordIncidentsPayload, RecordIncidentsTaskHandler>();
         // Each new incident's context capture follows its outbox event on a task of its own, so the recorder stays idempotent.
-        services.AddTaskHandler<IncidentCreatedPayload, IncidentCreatedTaskHandler>();
+        services.AddTransactionlessTaskHandler<IncidentCreatedPayload, IncidentCreatedTaskHandler>();
         // A capture that stored a context enqueues the incident's first rule label on a task of its own.
         services.AddTaskHandler<EvaluateIncidentRulesPayload, EvaluateIncidentRulesTaskHandler>();
     }

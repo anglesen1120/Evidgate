@@ -27,7 +27,8 @@ internal static class IncidentContextBuilder
         IncidentAttemptFacts facts,
         IReadOnlyList<AttemptArtifact> artifacts,
         IRedactionPipeline redaction,
-        IncidentFingerprintRegistry fingerprints)
+        IncidentFingerprintRegistry fingerprints,
+        IncidentSnapshotMasking? snapshot = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(facts);
@@ -45,6 +46,11 @@ internal static class IncidentContextBuilder
 
         var selection = SelectFiles(artifacts, target.AttemptId, facts.AttemptNo);
         codes.AddRange(selection.Missing);
+        // Findings of a file that is no longer the selected one describe nothing this row links.
+        if (snapshot is not null && selection.A11y?.Id == snapshot.ArtifactId)
+        {
+            report.Add("a11y_snapshot", snapshot.Findings);
+        }
         var missing = codes.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
 
         var linked = new[] { selection.A11y, selection.Dom, selection.Trace }

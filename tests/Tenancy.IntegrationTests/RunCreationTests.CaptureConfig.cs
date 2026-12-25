@@ -77,6 +77,8 @@ public sealed partial class RunCreationTests
         video.GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
         kinds.GetProperty("dom_snapshot").GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
         kinds.GetProperty("dom_snapshot").TryGetProperty("max_bytes", out _).ShouldBeFalse("a fail-closed kind resolves no cap");
+        kinds.GetProperty("a11y_snapshot").GetProperty("capture_enabled").GetBoolean().ShouldBeTrue();
+        kinds.GetProperty("patch").GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
 
         (await StoredConfigAsync(world, runId)).ShouldBe(configRaw);
 
@@ -84,6 +86,20 @@ public sealed partial class RunCreationTests
         var verdict = schemas.Validate(
             Evidgate.BuildingBlocks.Contracts.Validation.ContractSchemaKeys.AdapterConfig, Encoding.UTF8.GetBytes(configRaw));
         verdict.IsValid.ShouldBeTrue(string.Join("; ", verdict.Errors.Select(error => error.Path + ":" + error.Reason)));
+    }
+
+    [Fact]
+    public async Task CreateRun_CaptureConfig_WithTracesOff_SwitchesTheOutlineOff()
+    {
+        await using var world = await StartAsync(_fixture, hosts: _hosts);
+        (await PutPolicyAsync(world, "trace", enabled: false)).Status.ShouldBe(HttpStatusCode.OK);
+
+        var answer = await CreateRunAsync(world, RunBody(world.ManifestId));
+
+        answer.Status.ShouldBe(HttpStatusCode.Created, answer.ErrorMessage);
+        using var config = JsonDocument.Parse(ConfigRaw(answer));
+        config.RootElement.GetProperty("kinds").GetProperty("a11y_snapshot")
+            .GetProperty("capture_enabled").GetBoolean().ShouldBeFalse();
     }
 
     [Fact]

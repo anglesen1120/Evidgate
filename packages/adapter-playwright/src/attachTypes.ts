@@ -18,6 +18,9 @@ import type { DrainTimers } from './drain.js';
  */
 export type CliModule = typeof import('@evidgate/cli');
 
+/** The CLI's shared helpers, loaded only when a page outline has to be written. */
+export type CliSharedModule = typeof import('@evidgate/cli/shared');
+
 /** The most attachments of one test this pipeline considers (the overflow is skipped). */
 export const MAX_ATTACHMENTS_PER_TEST = 50;
 
@@ -76,6 +79,8 @@ export interface AttachmentProcessInput {
   readonly attachments: readonly PlaywrightAttachment[];
   /** The suite or case opted in through the `evidgate.sensitive` annotation. */
   readonly sensitiveAnnotated: boolean;
+  /** Present only for a failed or timed-out attempt that was not expected to fail. */
+  readonly failure?: { readonly errorTexts: readonly string[] } | undefined;
   readonly runId: string;
   readonly producerId: string;
   readonly executionKey: string;
@@ -114,6 +119,8 @@ export interface AttachmentPipelineOptions {
    * once; a spec injects a fake module here.
    */
   readonly importCli?: () => Promise<CliModule>;
+  /** The runtime load of `@evidgate/cli/shared`; a spec injects a failing one here. */
+  readonly importShared?: () => Promise<CliSharedModule>;
   /** Requested upload parallelism; `UploadDrain` clamps it to at most 2 per shard. */
   readonly concurrency?: number;
   /** Timer/clock seams for the drain (a spec advances a virtual clock). */

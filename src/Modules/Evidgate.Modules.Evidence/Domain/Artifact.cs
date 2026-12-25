@@ -22,6 +22,16 @@ internal static class ArtifactSensitivity
             : throw new ArgumentOutOfRangeException(nameof(value), value, "sensitivity is outside the 00 §7 closed list (06.1.1 §4)");
 
     /// <summary>
+    /// The sensitivity a minted artifact of <paramref name="kind"/> may have: an <c>a11y_snapshot</c> is always
+    /// <see cref="Sensitive"/> whatever the producer or the project row says, every other kind keeps
+    /// <paramref name="sensitivity"/>. Every insert and the kind-policy resolution go through this one rule.
+    /// </summary>
+    /// <param name="kind">The artifact's kind.</param>
+    /// <param name="sensitivity">The sensitivity the producer or the project row asked for.</param>
+    public static string Floor(string kind, string sensitivity) =>
+        string.Equals(kind, ArtifactKind.A11ySnapshot, StringComparison.Ordinal) ? Sensitive : sensitivity;
+
+    /// <summary>
     /// The static per-kind fallback a minted artifact inherits when the project has no <c>artifact_kind_policy</c>
     /// row for its kind. <c>trace</c>, <c>dom_snapshot</c>, <c>a11y_snapshot</c> and <c>patch</c> carry request
     /// bodies, cookies or page text, and both requirement kinds carry customer documents that may hold personal

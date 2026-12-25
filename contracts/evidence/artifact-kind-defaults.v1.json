@@ -15,6 +15,8 @@
         "application/zip"
       ]
     },
+    "a11y_snapshot": { "max_bytes": 262144, "media_types": ["application/json"] },
+    "patch": { "max_bytes": 65536, "media_types": ["text/x-diff"] },
     "requirement_document": {
       "max_bytes": 26214400,
       "media_types": [
@@ -27,7 +29,7 @@
       "media_types": ["image/png", "image/jpeg", "image/webp"]
     }
   },
-  "no_default": ["dom_snapshot", "a11y_snapshot", "patch", "ui_hierarchy"],
+  "no_default": ["dom_snapshot", "ui_hierarchy"],
   "unmapped": {
     "log": {
       "max_bytes": 20971520,
@@ -39,7 +41,9 @@
     "A project row always supplies media_types and capture_enabled and wins for both; a kind default applies only while no row exists.",
     "effective_max_bytes = min(row.max_bytes, kind.max_bytes) for a kind that has a default; a kind without a default uses the row value as is.",
     "No project row and no kind default: 422 kind_disabled (fail closed).",
-    "Sensitivity of a defaulted kind is ArtifactSensitivity.ForKind(kind); a project row may set default_sensitivity instead.",
+    "Sensitivity of a defaulted kind is ArtifactSensitivity.ForKind(kind); a project row may set default_sensitivity instead, except for a11y_snapshot.",
+    "a11y_snapshot is always sensitive and application/json only, whatever the project row says; its document is contracts/evidence/a11y-snapshot.v1.json.",
+    "patch is written by the server only: every upload-url call for it is 422 kind_disabled, whatever the project row says.",
     "request_body_max_bytes caps the POST /v1/artifacts/upload-url request body before deserialisation; over the cap is 413 payload_too_large."
   ]
 }
