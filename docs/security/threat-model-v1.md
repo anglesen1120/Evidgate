@@ -149,11 +149,13 @@ Owns the artifact record, upload-url and complete, presigned URLs, checksums, th
 |---|---|---|---|---|---|
 | TH-evidence-1 | I | A presigned URL leaks and is used as a bearer credential to read an artifact | Attacker with a leaked URL | Artifact disclosure | control: short-lived per-view presigned URL over a server-chosen key — 06.1.2-T1, 06.2.1-T2 [planned] |
 | TH-evidence-2 | T | A client supplies its own object key, or a mismatched checksum or size, replacing another artifact | Attacker | Artifact substitution | control: server-chosen keys with a key-shape CHECK — 06.1.1-T2 [implemented: migrations/0028_evidence_artifact.sql] |
-| TH-evidence-3 | I | A sensitive artifact is served without the `artifact:read_sensitive` gate, or on the application origin | Attacker with a valid session | Sensitive data disclosure | control: kind-to-sensitivity map plus the isolated viewer origin T71/T74/T99 — 06.2.1-T1, 06.3.3-T1 [planned] |
+| TH-evidence-3 | I | A sensitive artifact is served without the `artifact:read_sensitive` gate, or on the application origin | Attacker with a valid session | Sensitive data disclosure | control: kind-to-sensitivity map, the permission check before any download or view address, and a content origin that serves only HTML reports (T71, T74) — 06.2.1-T1, 06.3.3-T1 [implemented: src/Modules/Evidgate.Modules.Evidence/Application/Artifacts/IssueArtifactDownloadUrl.cs] |
 | TH-evidence-4 | I | A deleted artifact stays readable through a cached URL or a backup outside the stated retention | Insider or defect | Retention and PDPL breach | control: verified deletion plus the retention task — 06.4.2-T1, 11.9.1-T1 [planned] |
 | TH-evidence-5 | I | A secret inside an uploaded artifact is served before the async scan completes | Attacker | Secret disclosure | control: async secret scan, with pending artifacts served as sensitive — 06.2.3-T1 [planned] |
 | TH-evidence-6 | T | An artifact is treated as evidence without reaching `ready` (size and checksum verified) | Defect | Evidence integrity loss | control: the artifact state CHECK list (a row can only hold an allowed state) — 06.1.3-T1 [implemented: migrations/0028_evidence_artifact.sql]; the transition guards and `ready`/`rejected` immutability are 06.1.3-T1, planned |
-| TH-evidence-7 | S | A viewer token is forged or replayed to read another artifact | Attacker | Cross-artifact disclosure | control: HMAC viewer token bound to the artifact, re-read under RLS T74 — 06.3.3-T1 [planned] |
+| TH-evidence-7 | S | A viewer token is forged or replayed to read another artifact | Attacker | Cross-artifact disclosure | control: versioned-key HMAC over organization, project, artifact, kind and expiry, 60 s and not single use, then the row re-read under RLS on every request (T74) — 06.3.3-T1 [implemented: src/Modules/Evidgate.Modules.Evidence/Application/Viewer/ViewerTokens.cs] |
+| TH-evidence-8 | I | A viewer address, which carries its token, is kept by a log, a trace, a cache or a `Referer` header | Anyone who reads them | Report disclosure for up to 60 s | control: the token kept out of logs and traces, `no-store`, `no-referrer`, a 60 s lifetime; the proxy's access log is a deployment step (docs/runbooks/report-viewer.md §2) — 06.3.3-T1 [implemented: src/Evidgate.Api/Viewer/ViewerTraceRedaction.cs] |
+| TH-evidence-9 | D | Slow or many report views exhaust the API process or one organization starves the others | Holder of a valid address | API unavailable | control: streaming without holding the file, per-process and per-organization stream limits, a stream time limit and the anonymous per-address budget — 06.3.4-T1 [implemented: src/Evidgate.Api/Viewer/ViewerStreamLimiter.cs] |
 
 ### M-policy — Policy
 
@@ -234,15 +236,15 @@ The eleven trust boundaries below are the cross-system edges of the catalogue (�
 
 ### B-web — Browser → API
 
-The Evidgate app origin and the two viewer origins cross into the API over `/v1/auth/*` and the cookie-authenticated `/v1` surface (00 §9.1); on the other side are the ASP.NET Core API, the C2 pipeline and the pre-tenant resolvers (T1). The browser holds no bearer token: the only app credential is the `__Host-` session cookie, and the viewer surface holds only an in-memory HMAC viewer token (T38, T71, T99).
+The Evidgate app origin and the two viewer origins cross into the API over `/v1/auth/*` and the cookie-authenticated `/v1` surface (00 §9.1); on the other side are the ASP.NET Core API, the C2 pipeline and the pre-tenant resolvers (T1). The browser holds no bearer token: the only app credential is the `__Host-` session cookie, and the content origin holds only the 60 s HMAC token in the report's address (T38, T71, T74).
 
 | ID | STRIDE | Threat | Attacker | Impact | Disposition |
 |---|---|---|---|---|---|
 | TH-web-1 | S | Session hijack through a stolen or forged session cookie | Network attacker or XSS | Account takeover | control: federated or e-mailed one-time-link sign-in only (no password path, D1) with an opaque `__Host-` HttpOnly Secure SameSite=Lax session cookie (T38) — 02.3.1-T1, 02.3.2-T1 [planned] |
 | TH-web-2 | T | Cross-site request forgery on a cookie-authenticated mutation | Malicious site | Unauthorised state change | control: ASP.NET Core antiforgery issuing `XSRF-TOKEN` with Angular `withXsrfConfiguration` sending `X-XSRF-TOKEN`, else 403 `csrf_failed` (T38, 00 §9.1) — 02.3.2-T1, 09.1.1-T5 [planned] |
-| TH-web-3 | I | Bearer token theft from browser storage | XSS or malicious extension | Credential theft | control: no token in `localStorage`; the session lives only in the `__Host-` cookie and the viewer token only in Service-Worker memory (T38, T99) — 02.3.2-T1, 09.1.1-T5 [planned] |
+| TH-web-3 | I | Bearer token theft from browser storage | XSS or malicious extension | Credential theft | control: no token in `localStorage`; the session lives only in the `__Host-` cookie, and a viewer address carries only a 60 s token for one report (T38, T74) — 02.3.2-T1, 09.1.1-T5 [planned] |
 | TH-web-4 | T | Script injection into the app origin (XSS) | Hostile content or reflected input | Session theft, data tampering | control: app-origin strict CSP plus Trusted Types with a `bypassSecurityTrust*` lint rule (00 §5.6 W6, 00 §5.7 S7) — 09.1.1-T10, 11.1.1-T1 [planned] |
-| TH-web-5 | T, I | Hostile artifact HTML or JS pivots into app credentials | Hostile artifact content | Account takeover | control: viewer-app and viewer-content split origins with `Content-Security-Policy: sandbox; default-src 'none'`, `nosniff` and no shared credential or storage (T71, T74, T99) — 06.3.3-T1, 09.4.1-T5 [planned] |
+| TH-web-5 | T, I | Hostile artifact HTML or JS pivots into app credentials | Hostile artifact content | Account takeover | control: a separate content origin with no cookie, and a CSP sandbox without `allow-same-origin` and without any network source, so the script runs in an opaque origin; it can still navigate its own tab or frame (a download link included, and WebKit also saves the answered file), or open a WebRTC connection (no CSP directive the engines enforce covers either), carrying only its own report (T71) — 06.3.3-T1, 06.3.4-T1 [implemented: src/Evidgate.Api/Viewer/ReportDocument.cs] |
 | TH-web-6 | E | Client-side permission bypass — the UI hides a control but the API trusts the client | Authenticated member | Privilege escalation | control: authorization enforced in the C2 pipeline, not in endpoints (00 §5.5 C2, 00 §5.7 S2) — 02.2.1-T2 [implemented: src/BuildingBlocks/Pipeline/Behaviours/AuthorizationBehaviour.cs] |
 | TH-web-7 | I | Cross-tenant read through a guessed or foreign id in a browser request | Member of another org | Data disclosure | control: a project scope mismatch answers 403 (00 §9.2, NFR-11-1) — 02.9.1-T1 [implemented: src/Modules/Evidgate.Modules.Identity/Authorization/PermissionEvaluator.cs] |
 | TH-web-8 | S | Phishing through a stored tracker link rendered in the UI (attacker-chosen host) | Malicious tracker URL | Credential phishing, drive-by | control: hardened link rendering — https-only, length-capped, audited, never fetched by the server, `rel="noopener noreferrer"`, host shown (see RR-4) — 08.2.3-T1 [planned] |
@@ -252,17 +254,19 @@ The Evidgate app origin and the two viewer origins cross into the API over `/v1/
 
 | Header | Origin | Value | Source |
 |---|---|---|---|
-| `Content-Security-Policy` | viewer-app | the org-wide baseline CSP shape (strict, Trusted Types); the concrete directive values are owned by 09.1.1-T10 | 00 §5.7 S7, 06.3.3 AC2, 09.1.1-T10 |
-| `Content-Security-Policy` | viewer-content | `sandbox; default-src 'none'` | 06.3.3 AC2, T71 |
-| `X-Content-Type-Options` | viewer-app, viewer-content | `nosniff` | 06.3.3 AC2, T71 |
-| `Referrer-Policy` | viewer-content | `no-referrer` | 06.3.3 AC2, T74 |
-| `Content-Disposition` | viewer-content | `attachment` for every kind except the allow-listed inline kinds (`raw_report`, `trace` resources) | 06.3.3 AC2 |
-| `Content-Type` | viewer-content | server-chosen from an allow-list, never client-supplied | 06.3.3 AC2 |
-| `Set-Cookie` | viewer-app, viewer-content | none — neither viewer origin is issued the app session credential or any XSRF token, and viewer-content reads no browser credential transport | 06.3.3 AC3, T71, T99 |
+| `Content-Security-Policy` | viewer-app (trace viewer, not built) | the org-wide baseline CSP shape (strict, Trusted Types); the concrete directive values are owned by 09.1.1-T10 | 00 §5.7 S7, 09.1.1-T10 |
+| `Content-Security-Policy` | viewer-content, HTML report | `sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors <app origin>` | 06.3.3, T71 |
+| `Content-Security-Policy` | viewer-content, every other answer except a management path, which keeps the application's 404 | `sandbox; default-src 'none'; frame-ancestors 'none'` | 06.3.3, T71 |
+| `X-Content-Type-Options` | viewer-content | `nosniff` | 06.3.3, T71 |
+| `Referrer-Policy` | viewer-content | `no-referrer` | 06.3.3, T74 |
+| `Cache-Control` | viewer-content | `no-store` | 06.3.3, T74 |
+| `Cross-Origin-Resource-Policy` | viewer-content, HTML report | `same-origin`; no `Cross-Origin-Opener-Policy`, which the HTML standard turns into a network error on a sandboxed answer | 06.3.4 |
+| `Content-Type` | viewer-content | `text/html; charset=utf-8`, chosen by the server | 06.3.4, T71 |
+| `Set-Cookie` | viewer-content | none; no cookie or `Authorization` header is read, and there is no CORS answer | 06.3.3, T71 |
 | `frame-ancestors` | app origin | set by the single security-header middleware; the concrete value is owned by 09.1.1-T10 | 00 §5.7 S7, 09.1.1-T10 |
 | `Strict-Transport-Security` | app origin | set by the single security-header middleware; the concrete value is owned by 09.1.1-T10 | 00 §5.7 S7, 09.1.1-T10 |
 
-Every header row above is planned at the review date (the header middleware, the app-origin CSP and the viewer origins are not built yet). The header values are taken from the plans; what each value blocks in a browser is ⚠️ unverified against a specification link in this draft.
+The `viewer-content` rows are shipped, and what the report policy blocks is shown in Chrome, Firefox and WebKit by `apps/web/e2e/viewer/`. The `viewer-app` and app-origin rows are taken from the plans.
 
 ### B-cli-adapters — CLI and adapters → API
 
@@ -375,7 +379,7 @@ Untrusted artifact bytes (JUnit XML, HTML reports, Playwright traces, archives) 
 | TH-artifact-parsers-2 | T | Zip-slip — an archive entry escapes the extraction root | Hostile artifact | Arbitrary file write | control: archive limits (entries, ratio, nesting) and path-traversal rejection — 06.3.1-T2, 06.3.4-T2 [planned] |
 | TH-artifact-parsers-3 | D | A decompression bomb or memory bomb exhausts the worker | Hostile artifact | Worker starvation | control: the parse runner as a child process with memory, CPU and wall-time limits and no network, plus a per-tenant parse concurrency cap — 06.3.6-T1, 06.3.6-T2 [planned] |
 | TH-artifact-parsers-4 | T | A MIME mismatch makes a hostile file render as a trusted type | Hostile artifact | Script execution | control: a MIME allowlist and a sniff-versus-declared check, with a server-chosen `Content-Type` from an allow-list — 06.1.2-T3, 06.3.1-T2 [planned] |
-| TH-artifact-parsers-5 | T | Hostile HTML or JS in a report executes in the app origin | Hostile artifact | Session theft | control: the isolated viewer origin with `Content-Security-Policy: sandbox; default-src 'none'` and `nosniff` (T71) — 06.3.3-T1, 06.3.4-T1 [planned] |
+| TH-artifact-parsers-5 | T | Hostile HTML or JS in a report executes in the app origin | Hostile artifact | Session theft | control: the report is served only from the content origin under `Content-Security-Policy: sandbox allow-scripts; default-src 'none'` with inline script and style and `nosniff` (T71) — 06.3.3-T1, 06.3.4-T1 [implemented: src/Evidgate.Api/Viewer/ReportDocument.cs] |
 | TH-artifact-parsers-6 | T | A parser regression silently accepts a hostile input | Code defect | Guard bypass | control: a hostile-input fixture suite and a fuzz harness that fails the build on a guard regression — 06.3.2-T1, 06.3.2-T2 [planned] |
 
 ### B-webhook-out — API → webhook receivers
@@ -476,8 +480,8 @@ Steps at each milestone exit:
 
 | State | Count |
 |---|---|
-| control (implemented) | 68 |
-| control (planned) | 108 |
+| control (implemented) | 74 |
+| control (planned) | 104 |
 | accepted | 3 |
 | open | 0 |
 

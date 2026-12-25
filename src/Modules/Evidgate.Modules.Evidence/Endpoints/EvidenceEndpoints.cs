@@ -419,7 +419,12 @@ public sealed record ArtifactMetadataView(
 /// <param name="ArtifactId">The artifact the URL serves.</param>
 /// <param name="DownloadUrl">The presigned <c>GET</c> URL.</param>
 /// <param name="ExpiresAt">When the URL stops being valid.</param>
+/// <param name="ViewUrl">
+/// Where an HTML report opens in the browser, on the viewer origin, for about a minute; null when the artifact is
+/// not such a report or no viewer origin is configured. A bearer value like the download URL.
+/// </param>
 public sealed record DownloadUrlResponse(
     [property: JsonPropertyName("artifact_id")] Guid ArtifactId,
     [property: JsonPropertyName("download_url")] Uri DownloadUrl,
-    [property: JsonPropertyName("expires_at")] DateTimeOffset ExpiresAt);
+    [property: JsonPropertyName("expires_at")] DateTimeOffset ExpiresAt,
+    [property: JsonPropertyName("view_url")] Uri? ViewUrl);
