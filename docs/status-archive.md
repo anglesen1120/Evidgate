@@ -2570,6 +2570,19 @@ Narrowed, the rows stay in `docs/status-carried.md`: the export confirmation par
 
 Proof: the major rejection by `JobClaimTests.Claim_PoolCapabilityWithADroppedProtocolMajor_Answers422_AndLeavesTheJobQueued`; the platform comes from the pool execution profile, `AgentRunCreateTests.AgentRun_CreatesOneQueuedJob_WithTheProfileJoinedToTheRunPins`; the cap by `JobClaimTests.Claim_TwentyParallelForTwentyJobs_NeverHoldsMoreLiveLeasesThanTheCap`.
 
+## Carried rows closed by S812 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| `jobspec.v1` cannot describe a hosted run (05.9.2, S807) | It requires `repo` and `commit`; a hosted run has only an approved script revision (FR-13-13). ADR-0015 recommends `jobspec.v2` with a `source` of kind `repository` or `script_revision` plus hash, and `allowed_origins`; whether `suite_revision_id` and `app_digest` stay required is open. | receiver: 13.11.1-T2 (writes), T3 (hands out), T5 (executes) |
+
+Narrowed by S812, the rows stay in `docs/status-carried.md`; their earlier text:
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Hosted minutes are not a plan metric (13.12.4-T1.3, S770) | Plans limit `results` and `ai_credit` only: hosted admission and settlement do not exist, so `runner_minutes` is refused as an unknown metric and no hosted job is checked against a plan. | receiver: 13.11.1-T11 |
+| Who may declare a hosted target origin (05.9.2, S807) | Threat TH-hosted-5 and SB-26: nothing decides who may add an origin to a hosted project or what proof of control it needs, so a tenant could aim hosted jobs at a site it does not own. Decide before admission; at most 10 origins per project. | receiver: owner and 13.11.1-T2; before the first real customer job |
+
 Narrowed by S804, the rows stay in `docs/status-carried.md`; their earlier text:
 
 | Item | Blocker | Owner |
