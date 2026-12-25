@@ -94,6 +94,29 @@ describe('the claim loop against the HTTP double', () => {
     expect(beats.at(-1)?.body).toMatchObject({ status: 'finished', epoch: 1 });
   });
 
+  it('does not run a job whose replayed lease has already ended', async () => {
+    const stop = new AbortController();
+    let runs = 0;
+    world.api.enqueue(validJobSpec());
+    // The answer with the lease is lost, and the server asks for longer than the lease lasts.
+    world.api.scriptClaim({ kind: 'lostAfterProcessing' });
+    world.api.scriptClaim({ kind: 'error', status: 503, code: 'unavailable', retryAfter: '30' });
+    const agent = start(() => {
+      runs += 1;
+      return Promise.resolve();
+    }, stop.signal);
+    await eventually(
+      () => world.log.events().some((event) => event['code'] === 'lease_expired'),
+      'the ended lease to be noticed',
+    );
+    stop.abort();
+    await agent;
+    expect(runs).toBe(0);
+    const claims = world.api.claims();
+    expect(claims[2]?.idempotencyKey).toBe(claims[0]?.idempotencyKey);
+    expect(world.api.heartbeats()).toHaveLength(0);
+  });
+
   it('waits as long as a 503 asks before it claims again', async () => {
     const stop = new AbortController();
     world.clock.setFallbackRandom(0);
