@@ -130,11 +130,11 @@ internal sealed partial class TenantRowFactory
 
             return;
         }
-        // A script pin is unique per run and script (0191): every pin takes a run of its own, and every valid pending
-        // marker a pin of its own, or a second row answers 23505 before any key under test.
-        if (string.Equals(table, "public.script_run_pin", StringComparison.Ordinal))
+        // A script pin is unique per run and script (0191) and a hosted request per run: each takes a run of its own,
+        // and every valid pending marker a pin of its own, or a second row answers 23505 before any key under test.
+        if (table is "public.script_run_pin" or "public.hosted_run_request")
         {
-            if (!string.Equals(corruptedForeignKey, "script_run_pin_run_fk", StringComparison.Ordinal))
+            if (corruptedForeignKey is not ("script_run_pin_run_fk" or "hosted_run_request_run_fk"))
             {
                 var pinRun = await CreateBesideCacheAsync("public.run", org, cancellationToken);
                 values["run_id"] = pinRun.Values[TenantFkScan.TenantKeyColumn];
