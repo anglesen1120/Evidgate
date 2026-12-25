@@ -23,16 +23,16 @@ internal sealed partial class JobLeaseWorld
     internal Task<string> ShardOfAsync(Guid jobId) =>
         _fixture.ScalarAsync<string>(Database, $"select shard_id from public.job where id = '{jobId:D}'");
 
-    /// <summary>One unbound producer slot of the run, for a <c>shard-N</c> id.</summary>
+    /// <summary>One unbound producer slot of the run, for a <c>shard-N</c> id; a job seed may have created it already.</summary>
     internal async Task SeedSlotAsync(Guid runId, string producerId)
     {
         var shardIndex = int.Parse(producerId["shard-".Length..], System.Globalization.CultureInfo.InvariantCulture);
         await using var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(Database), Org);
-        (await scope.ExecuteAsync(
+        await scope.ExecuteAsync(
             "insert into public.producer_slot (id, org_id, run_id, shard_index, producer_id) "
-            + "values (@id, @org_id, @run_id, @shard_index, @producer_id)",
+            + "values (@id, @org_id, @run_id, @shard_index, @producer_id) on conflict do nothing",
             ("id", Guid.CreateVersion7()), ("org_id", Org), ("run_id", runId), ("shard_index", shardIndex),
-            ("producer_id", producerId))).ShouldBe(1);
+            ("producer_id", producerId));
         await scope.CommitAsync();
     }
 
