@@ -51,9 +51,10 @@ function reviewDestinations(
         entry.settingsGroup)
       : undefined;
     const base = { id: entry.id, label: entry.label, ...(groupLabel ? { groupLabel } : {}) };
-    if (entry.scope === 'org') return [{ ...base, link: ['/orgs', org.id, entry.segment] }];
+    const path = entry.segment.split('/');
+    if (entry.scope === 'org') return [{ ...base, link: ['/orgs', org.id, ...path] }];
     if (project === null) return [];
-    return [{ ...base, link: ['/orgs', org.id, 'projects', project.id, entry.segment] }];
+    return [{ ...base, link: ['/orgs', org.id, 'projects', project.id, ...path] }];
   });
 }
 

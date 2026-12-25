@@ -2544,6 +2544,12 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | Runs list evidence badge clips at vi 1280 px (S673, PR #1372) | At the vi 1280 px native-table width the evidence badge `Chưa có thông tin` is 124 px against 136 px needed and shows `Chưa có thôn…`; 1440 px and the 390 px stacked records are fine. Fit floors of 18ch and 22ch (and `max-content`) make the table stack at 1280 or 1024 and fail the run-list tablet matrix, so the fix needs another run-list column budget cut (ref `preferred: auto`, scope or id minimum) alongside the evidence floor in `run-list-table.component.ts`, plus a Playwright assertion that the badge label is not clipped (QA probe: `/tmp/s673-runscells-qa.spec.ts`). Not rerun on the final head: a11y-keyboard-runs, a11y-contrast-target, page-header-reflow (91 pass on the first revision) | owner: S673 follow-up lane |
 | Run detail keyboard walk fails on develop (seen S789) | `apps/web/e2e/shell/a11y-keyboard-runs.spec.ts:57` (list to detail): Tab from the Run context tab panel leaves focus on the panel instead of its first control; 3 of 4 runs failed with `--retries=0 --repeat-each=4` on develop `e523486bd`, it passes on retry. | receiver: next UI lane touching `features/runs/**` |
 
+## Carried rows closed by S798 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| The `mapping` navigation entry still opens a placeholder (09.2.1-T8, S772) | `shell/nav/nav-registry.ts` has a G2 entry `mapping` (screen 26) at `projects/:projectId/mapping`; the screen built by S772 is `catalog/mappings`, reached from the test catalog. Two addresses name one screen. | receiver: the next navigation task |
+
 ## Carried rows closed by S800 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |

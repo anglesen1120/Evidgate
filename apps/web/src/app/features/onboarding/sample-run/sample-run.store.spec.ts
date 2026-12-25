@@ -294,6 +294,41 @@ describe('SampleRunStore', () => {
     expect(store.pollError()).toBeNull();
   });
 
+  it.each([
+    ['rate_limited', 429],
+    ['unavailable', 503],
+  ] as const)('holds a check after the attempts are refused as %s', async (kind, status) => {
+    get.mockResolvedValue(runIn('complete'));
+    listAttempts.mockRejectedValueOnce(failure(kind, status, 30));
+    store.start('p-1');
+    await tick();
+    expect(store.waiting()).toBe(true);
+    expect(store.retryAfterSeconds()).toBe(30);
+    store.checkNow();
+    await tick(29_999);
+    expect(get).toHaveBeenCalledTimes(1);
+
+    await tick(1);
+    expect(store.waiting()).toBe(false);
+  });
+
+  it('never reads a finished run on a timer after a failed check', async () => {
+    get.mockResolvedValue(runIn('complete'));
+    store.start('p-1');
+    await tick();
+    get.mockRejectedValueOnce(failure('unavailable', 503, 30));
+
+    store.checkNow();
+    await tick();
+    expect(store.stopped()).toBe(true);
+    expect(store.pollError()?.kind).toBe('unavailable');
+
+    await tick(POLL_STOP_AFTER_MS);
+    await setHidden(true);
+    await setHidden(false);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it('withdraws everything it showed when access is refused', async () => {
     store.start('p-1');
     await tick();

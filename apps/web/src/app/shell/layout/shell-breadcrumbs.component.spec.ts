@@ -4,6 +4,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { SessionStore } from '../../core/session/session.store';
+import { NAV_ENTRIES } from '../nav/nav-registry';
+import { NavViewService, navEntryLink } from '../nav/nav-view';
 import { NotFoundPage } from '../pages/not-found.page';
 import { RunBreadcrumbItem } from './shell-breadcrumbs.run-item';
 import { ShellBreadcrumbsComponent } from './shell-breadcrumbs.component';
@@ -85,5 +87,70 @@ describe('Shell breadcrumbs', () => {
     expect(await labels()).toEqual(['Acme', 'Storefront', 'Settings', 'Project AI settings']);
     granted.set(new Set(['authoring:read']));
     expect(await labels()).toEqual(['Acme', 'Storefront', 'Project AI settings']);
+  });
+
+  it('names every registry entry once under its parent, preferring the nested mapping entry', async () => {
+    const entries = NAV_ENTRIES;
+    const items = entries.map((entry) => ({
+      id: entry.id,
+      label: entry.label,
+      icon: entry.icon,
+      parentId: entry.parentId,
+      link: navEntryLink(entry, 'o', 'p') ?? [],
+    }));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', component: NotFoundPage }]),
+        {
+          provide: SessionStore,
+          useValue: {
+            currentOrg: signal({ id: 'o', name: 'Acme' }),
+            currentProject: signal({ id: 'p', name: 'Storefront' }),
+            has: () => true,
+          },
+        },
+        {
+          provide: NavViewService,
+          useValue: {
+            groups: signal([{ id: 'workspace', label: 'Workspace', items }]),
+          },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(ShellBreadcrumbsComponent);
+    const router = TestBed.inject(Router);
+    const crumbs = await TestbedHarnessEnvironment.harnessForFixture(fixture, Breadcrumbs);
+    const names = () =>
+      crumbs.names().then((parts) => Promise.all(parts.map((part) => part.text())));
+    for (const entry of entries) {
+      const link = navEntryLink(entry, 'o', 'p');
+      if (link === null) throw new Error(`no ${entry.id} link`);
+      await router.navigateByUrl(link.join('/'));
+      const parent = entries.find((candidate) => candidate.id === entry.parentId);
+      const expected = [
+        'Acme',
+        'Storefront',
+        ...(parent === undefined ? [] : [parent.label]),
+        entry.label,
+      ];
+      expect(await names(), entry.id).toEqual(expected);
+      expect(
+        (await names()).filter((name) => name === entry.label),
+        entry.id,
+      ).toHaveLength(1);
+    }
+    const catalog = entries.find((entry) => entry.id === 'catalog')!;
+    const mapping = entries.find((entry) => entry.id === 'mapping')!;
+    const mappingLink = navEntryLink(mapping, 'o', 'p');
+    if (mappingLink === null) throw new Error('no mapping link');
+    await router.navigateByUrl(mappingLink.join('/'));
+    const mappingNames = await names();
+    const mappingParent = entries.find((entry) => entry.id === mapping.parentId)?.label;
+    expect(mappingNames).toEqual(
+      ['Acme', 'Storefront', mappingParent, mapping.label].filter(
+        (name): name is string => name !== undefined,
+      ),
+    );
+    expect(mappingNames).not.toContain(catalog.label);
   });
 });

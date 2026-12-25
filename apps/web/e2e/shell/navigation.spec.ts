@@ -45,7 +45,7 @@ const LIMITED_SESSION_SEGMENTS = ['authoring', 'members', 'overview', 'trackers'
 const LATER_PHASE_SEGMENTS = [
   'scripts',
   'catalog',
-  'mapping',
+  'mappings',
   'runs',
   'failures',
   'repairs',

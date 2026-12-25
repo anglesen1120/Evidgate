@@ -8,12 +8,13 @@ import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angul
 import type { MembershipView } from '@evidgate/sdk';
 import { BehaviorSubject } from 'rxjs';
 import { CaseListDataService } from '../../core/data/case-list-data.service';
+import { ApiRequestError } from '../../core/http/api-error';
 import { SessionStore } from '../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
 import { CatalogMembersReader } from './catalog-members.reader';
 import { CatalogPageHarness } from './case-list-page.testing';
-import { CASE_LIST_FIXTURE } from './case-list-store.fixtures';
+import { CASE_LIST_FIXTURE, CATALOG_FAILURE } from './case-list-store.fixtures';
 import { CaseListPage } from './case-list.page';
 import { provideNoLinkedBugs } from '../../shared/testing/tracker-bugs.testing';
 
@@ -41,12 +42,21 @@ class RecordHarness extends CatalogPageHarness {
   );
   readonly buttons = this.documentRootLocatorFactory().locatorForAll('[role="dialog"] button');
   readonly owner = this.documentRootLocatorFactory().locatorFor('#catalog-record-owner');
+  readonly recordEdit = this.documentRootLocatorFactory().locatorForOptional(
+    '[data-catalog-record-edit]',
+  );
+  readonly editReason = this.documentRootLocatorFactory().locatorForOptional(
+    '#catalog-record-edit-reason',
+  );
+  readonly refusalReason = this.documentRootLocatorFactory().locatorFor('#catalog-record-reason');
+  readonly saved = this.locatorFor('[data-testid="catalog-owner-saved"]');
 }
 
 describe('Catalog record dismissal and read-only boundaries', () => {
   provideLayoutTestStubs();
   const width = signal(1440);
   const permission = signal(true);
+  const canWrite = signal(true);
   const list = vi.fn<CaseListDataService['list']>();
   const update = vi.fn<CaseListDataService['update']>();
   const memberInit = vi.fn();
@@ -55,6 +65,7 @@ describe('Catalog record dismissal and read-only boundaries', () => {
   beforeEach(() => {
     width.set(1440);
     permission.set(true);
+    canWrite.set(true);
     list.mockReset().mockResolvedValue(CASE_LIST_FIXTURE);
     update.mockReset();
     memberInit.mockReset();
@@ -72,7 +83,12 @@ describe('Catalog record dismissal and read-only boundaries', () => {
         provideRouter([{ path: '**', children: [] }]),
         { provide: CaseListDataService, useValue: { list, update } },
         provideNoLinkedBugs(),
-        { provide: SessionStore, useValue: { has: () => permission() } },
+        {
+          provide: SessionStore,
+          useValue: {
+            has: (name: string) => permission() && (name !== 'case:write' || canWrite()),
+          },
+        },
         {
           provide: NarrowMutationPolicy,
           useValue: {
@@ -195,6 +211,77 @@ describe('Catalog record dismissal and read-only boundaries', () => {
       const edits = labels.filter((label) => label.trim() === 'Edit owner');
       expect(edits).toHaveLength(pixels < 768 ? 0 : 1);
       expect(update).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([1440, 768, 767])(
+    'keeps Edit owner disabled beside its reason for a viewer without case:write at %ipx',
+    async (pixels) => {
+      width.set(pixels);
+      canWrite.set(false);
+      const { ui } = await mount();
+      await (await ui.view(first.id)).click();
+      const edit = await ui.recordEdit();
+      if (pixels < 768) {
+        expect(edit).toBeNull();
+        expect(await ui.editReason()).toBeNull();
+        return;
+      }
+      expect(await edit?.getProperty('disabled')).toBe(true);
+      expect(await edit?.getAttribute('aria-describedby')).toBe('catalog-record-edit-reason');
+      expect(await (await ui.editReason())?.text()).toBe(
+        'case:write is required to assign an owner.',
+      );
+      expect(update).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [403, 'forbidden', 'permission was refused'],
+    [409, 'conflict', 'The case changed'],
+    [412, 'precondition_failed', 'The case changed'],
+  ] as const)(
+    'describes Save owner, disabled by a %i refusal, with the visible reason',
+    async (status, kind, reason) => {
+      update.mockRejectedValueOnce(
+        new ApiRequestError({ ...CATALOG_FAILURE, kind, status, retryable: false }),
+      );
+      const { ui } = await mount();
+      await ui.chooseOwner(first.id, next.invited_email);
+      const save = await ui.save();
+      expect(await save.getProperty('disabled')).toBe(true);
+      expect(await save.getAttribute('aria-describedby')).toBe('catalog-record-reason');
+      expect(await (await ui.refusalReason()).text()).toContain(reason);
+    },
+  );
+
+  it.each([
+    ['an unnamed case', '', first.id],
+    ['a name hiding a format character', 'Pay\u202Eout', 'Pay⟨U+202E⟩out'],
+  ])(
+    'names %s and the member readably in the saved notice, even if the member list changes mid-write',
+    async (_case, name, shown) => {
+      const disguised = { ...next, invited_email: 'ne\u200Bxt@example.test' };
+      members.set(
+        new Map([
+          [owner.id, owner],
+          [disguised.id, disguised],
+        ]),
+      );
+      update.mockImplementation(() => {
+        members.set(new Map([[owner.id, owner]]));
+        return Promise.resolve({
+          ...first,
+          name,
+          owner_membership_id: disguised.id,
+          version: first.version + 1,
+        });
+      });
+      const { ui } = await mount();
+      await ui.chooseOwner(first.id, 'xt@example.test');
+      expect(await (await ui.saved()).text()).toContain(
+        `${shown} is now assigned to ne⟨U+200B⟩xt@example.test.`,
+      );
     },
   );
 

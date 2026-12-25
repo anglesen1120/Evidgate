@@ -199,10 +199,17 @@ export class OnboardingDataService {
    * it says nothing about whether an activation exists, and folding it into `null` would let a
    * refused read look like an unactivated project.
    */
-  async readPolicyActivation(projectId: string): Promise<PolicyActivationStateDto | null> {
+  async readPolicyActivation(
+    projectId: string,
+    signal?: AbortSignal,
+  ): Promise<PolicyActivationStateDto | null> {
     try {
       return await this.gateway.call((client) =>
-        getPolicyActivation({ client, path: { p: projectId } }),
+        getPolicyActivation({
+          client,
+          path: { p: projectId },
+          ...(signal === undefined ? {} : { signal }),
+        }),
       );
     } catch (cause) {
       if (isApiRequestError(cause) && cause.error.status === 404) {

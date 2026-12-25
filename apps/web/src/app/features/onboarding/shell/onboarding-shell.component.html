@@ -30,12 +30,20 @@
           <app-not-found-pattern />
         }
         @default {
-          <app-error-pattern />
+          <app-error-pattern [error]="loadFailure.shown()" />
+          @if (loadFailure.waitText(); as waitText) {
+            <p id="onboarding-retry-wait" class="m-0 text-sm text-muted-foreground">
+              {{ waitText }}
+            </p>
+          }
           <button
             hlmBtn
             [variant]="outlineVariant"
             type="button"
+            class="justify-self-start"
             data-testid="onboarding-retry"
+            [disabled]="loadFailure.waiting()"
+            [attr.aria-describedby]="loadFailure.waiting() ? 'onboarding-retry-wait' : null"
             (click)="reload()"
           >
             {{ retryLabel }}
@@ -268,10 +276,7 @@
           }
           @if (store.viewStep() === 1) {
             @if (store.project(); as project) {
-              <p class="mt-(--eg-space-3) text-sm text-muted-foreground">
-                {{ projectCreatedLabel }}
-              </p>
-              <p class="mt-(--eg-space-3) [overflow-wrap:anywhere]">{{ project.name }}</p>
+              <app-onboarding-project-facts [project]="project" />
             } @else {
               <app-onboarding-create-project [orgId]="orgId()" />
             }
@@ -305,7 +310,7 @@
         <footer
           class="grid min-w-0 gap-(--eg-space-3) border-t border-border p-(--eg-space-5) md:p-(--eg-space-6) sm:flex sm:flex-wrap sm:items-center sm:justify-end"
         >
-          @if (!store.canGoNext() && completionLink() === null) {
+          @if (!store.canGoNext() && links.completion() === null) {
             <p
               id="onboarding-next-reason"
               class="m-0 max-w-[65ch] text-sm text-muted-foreground sm:me-auto"
@@ -343,14 +348,25 @@
                 {{ skipLabel }}
               </button>
             }
-            @if (completionLink(); as link) {
+            @if (links.completion(); as link) {
+              @for (extra of links.extras(); track extra.entry) {
+                <a
+                  hlmBtn
+                  [variant]="outlineVariant"
+                  class="h-auto max-w-full whitespace-normal"
+                  [attr.data-testid]="'onboarding-open-' + extra.entry"
+                  [routerLink]="extra.link"
+                >
+                  {{ extra.label }}
+                </a>
+              }
               <a
                 hlmBtn
                 class="h-auto max-w-full whitespace-normal"
                 data-testid="onboarding-complete"
                 [routerLink]="link"
               >
-                {{ openProjectLabel }}
+                {{ links.openProjectLabel }}
               </a>
             } @else {
               <button
@@ -375,7 +391,19 @@
         tabindex="-1"
         [progress]="store.progress()"
         (viewRecord)="recordDialog.open($event)"
-      />
+      >
+        @if (links.wayOut(); as link) {
+          <a
+            hlmBtn
+            [variant]="outlineVariant"
+            class="h-auto max-w-full justify-self-start whitespace-normal"
+            data-testid="onboarding-project-overview"
+            [routerLink]="link"
+          >
+            {{ links.overviewLabel }}
+          </a>
+        }
+      </app-onboarding-evidence-panel>
       <app-onboarding-record-dialog
         #recordDialog
         [scope]="orgId() + ':' + (store.project()?.id ?? '')"

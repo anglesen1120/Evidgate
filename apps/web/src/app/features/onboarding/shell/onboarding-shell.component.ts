@@ -1,5 +1,4 @@
-import { FocusKeyManager, type FocusableOption } from '@angular/cdk/a11y';
-import { DOCUMENT, LocationStrategy } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,7 +7,6 @@ import {
   afterNextRender,
   afterRenderEffect,
   computed,
-  effect,
   inject,
   signal,
   viewChild,
@@ -38,7 +36,12 @@ import {
   LoadingPatternComponent,
   NotFoundPatternComponent,
 } from '../../../shared/ui/states';
-import { REQUIRED_STEPS, canSelectStep, type StepNumber } from '../data/step-derivation';
+import {
+  REQUIRED_STEPS,
+  canSelectStep,
+  viewStepFor,
+  type StepNumber,
+} from '../data/step-derivation';
 import { OnboardingStore } from '../onboarding.store';
 import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
 import { OnboardingRecordDialogComponent } from '../onboarding-record-view.component';
@@ -46,8 +49,13 @@ import { CreateProjectPage } from '../steps/create-project.page';
 import { ConnectCiPage } from '../steps/connect-ci.page';
 import { EnableCollectionPage } from '../steps/enable-collection.page';
 import { TrackerStepComponent } from '../steps/tracker-step.component';
+import { CreatedProjectFactsComponent } from './created-project-facts.component';
 import { EvidencePanelComponent } from './evidence-panel.component';
 import { handOffCompactNavigatorFocus } from './compact-navigator-focus';
+import { watchLoadFailure } from './load-failure';
+import { setupLinks } from './setup-links';
+import { keepStepInAddress, readStep } from './step-address';
+import { stepKeyManager } from './step-keys';
 import {
   ONBOARDING_STEP_ICONS,
   ONBOARDING_STEPS,
@@ -72,6 +80,7 @@ import { revealViewedStep } from './viewed-step-scroll';
     ConnectCiPage,
     TrackerStepComponent,
     EnableCollectionPage,
+    CreatedProjectFactsComponent,
     EvidencePanelComponent,
     OnboardingRecordDialogComponent,
     OnboardingReportCompareComponent,
@@ -96,10 +105,13 @@ export class OnboardingShellComponent {
 
   protected readonly viewport = inject(NarrowMutationPolicy);
 
-  private readonly location = inject(LocationStrategy);
+  private readonly document = inject(DOCUMENT);
 
   /** The wizard's own address, kept current so the ledger link keeps its route and query. */
   private readonly currentUrl = signal('');
+  /** A reload asks for its step once; a later scope change in this instance starts fresh. */
+  private initialStep = readStep(this.document.location.href);
+  protected readonly loadFailure = watchLoadFailure(this.store.error);
 
   protected readonly outlineVariant = 'outline';
   protected readonly sectionHeadingSize = 'section' as const;
@@ -128,12 +140,11 @@ export class OnboardingShellComponent {
   protected readonly hideStepsLabel = $localize`:@@onboarding.shell.hide-steps:Hide steps`;
   protected readonly confirmedProjectLabel = $localize`:@@onboarding.shell.confirmed-project:Confirmed project:`;
   protected readonly resourcesLabel = $localize`:@@onboarding.evidence.title:Created resources`;
-  protected readonly resourcesHref = computed(() => {
-    // `router.url` is the in-app address; the location strategy puts the locale base in front of
-    // it, which is what makes the link resolve to this wizard rather than to the base route.
-    const [path = ''] = this.currentUrl().split('#');
-    return `${this.location.prepareExternalUrl(path)}#onboarding-resources`;
-  });
+  protected readonly resourcesHref = keepStepInAddress(() => {
+    if (this.store.status() !== 'ready') return undefined;
+    const viewed = this.store.viewStep();
+    return viewed === viewStepFor(this.store.currentStep()) ? null : viewed;
+  }, this.currentUrl);
   protected readonly confirmedProjectName = computed(() =>
     escapeFormatChars(this.store.project()?.name ?? ''),
   );
@@ -143,7 +154,7 @@ export class OnboardingShellComponent {
   protected readonly nextSummary = computed(() =>
     nextSummary(this.steps, this.store.currentStep(), this.completedCount()),
   );
-  private stepNavigation: FocusKeyManager<FocusableOption> | undefined;
+  private readonly stepNavigation = stepKeyManager(this.stepButtons);
   protected readonly hasLockedSteps = computed(() =>
     this.steps.some((step) => !this.canSelect(step.number)),
   );
@@ -206,17 +217,14 @@ export class OnboardingShellComponent {
   protected readonly nextLabel = $localize`:@@onboarding.shell.next:Next`;
   protected readonly skipLabel = $localize`:@@onboarding.shell.skip:Skip for now`;
   protected readonly skippableReason = $localize`:@@onboarding.shell.next-skippable:Complete this step to use Next, or skip it for now.`;
-  protected readonly openProjectLabel = $localize`:@@onboarding.shell.open-project:Open project`;
-  protected readonly completionLink = computed(() => {
-    const project = this.store.project();
-    return this.store.viewStep() === 5 && this.store.currentStep() === 'enabled' && project
-      ? ['/orgs', this.orgId(), 'projects', project.id, 'overview']
-      : null;
+  protected readonly links = setupLinks({
+    orgId: this.orgId,
+    projectId: computed(() => this.store.project()?.id ?? null),
+    finished: computed(() => this.store.viewStep() === 5 && this.store.currentStep() === 'enabled'),
   });
   protected readonly retryLabel = $localize`:@@onboarding.shell.retry:Retry loading setup`;
   protected readonly gatedReason = $localize`:@@onboarding.shell.next-disabled:Complete this step before continuing.`;
   protected readonly finalReason = $localize`:@@onboarding.shell.final-step:There is no next setup step.`;
-  protected readonly projectCreatedLabel = $localize`:@@onboarding.shell.project-created:Project created`;
   protected readonly steps = ONBOARDING_STEPS;
 
   constructor() {
@@ -224,7 +232,7 @@ export class OnboardingShellComponent {
     this.wireCreatedStepNavigation();
     this.wireRouteScope();
     handOffCompactNavigatorFocus({
-      document: inject(DOCUMENT),
+      document: this.document,
       narrow: this.viewport.narrow,
       stepsExpanded: this.stepsExpanded,
       toggle: () => this.stepToggle()?.nativeElement,
@@ -234,19 +242,6 @@ export class OnboardingShellComponent {
     revealViewedStep(() => this.viewedStepButton());
     afterRenderEffect(() => this.focusMovedStep());
     afterRenderEffect(() => this.focusReloadFailure());
-    effect((onCleanup) => {
-      const manager = new FocusKeyManager<FocusableOption>(
-        this.stepButtons().map(({ nativeElement }) => ({
-          focus: () => nativeElement.focus(),
-        })),
-      )
-        .withHorizontalOrientation('ltr')
-        .withVerticalOrientation()
-        .withHomeAndEnd()
-        .withWrap();
-      this.stepNavigation = manager;
-      onCleanup(() => manager.destroy());
-    });
   }
 
   /**
@@ -323,8 +318,16 @@ export class OnboardingShellComponent {
         // A revisit inherits the token of a step moved in an earlier activation; adopting it as
         // the baseline keeps the first ready render of that revisit from stealing focus.
         this.focusedToken = this.store.focusToken();
-        void this.store.load(orgId, projectId);
+        const requested = this.initialStep;
+        this.initialStep = null;
+        void this.load(orgId, projectId, requested);
       });
+  }
+
+  private load(orgId: string, projectId: string | null, requested: StepNumber | null) {
+    return requested === null
+      ? this.store.load(orgId, projectId)
+      : this.store.load(orgId, projectId, requested);
   }
 
   /**
@@ -461,8 +464,8 @@ export class OnboardingShellComponent {
       ({ nativeElement }) => nativeElement === event.target,
     );
     if (index < 0) return;
-    this.stepNavigation?.updateActiveItem(index);
-    this.stepNavigation?.onKeydown(event);
+    this.stepNavigation()?.updateActiveItem(index);
+    this.stepNavigation()?.onKeydown(event);
   }
 
   protected canSelect(step: StepNumber): boolean {
@@ -485,7 +488,7 @@ export class OnboardingShellComponent {
    * handed to the render pass that returns focus to the page heading.
    */
   private async retryLoad(): Promise<void> {
-    await this.store.load(this.orgId(), this.projectId());
+    await this.load(this.orgId(), this.projectId(), readStep(this.document.location.href));
     if (this.store.status() !== 'error') {
       return;
     }

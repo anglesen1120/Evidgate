@@ -3,6 +3,7 @@ import {
   getCase,
   listCases,
   updateCase,
+  type CaseDetailDto,
   type CaseDto,
   type CaseListResponse,
   type ListCasesData,
@@ -43,6 +44,11 @@ export class CaseListDataService {
       throw new Error('getCase answered without the ETag the next If-Match needs');
     }
     return { row: data.case, etag };
+  }
+
+  /** The case with its identity trail: where its id came from and every detected move. */
+  detail(caseId: string, signal: AbortSignal): Promise<CaseDetailDto> {
+    return this.gateway.call((client) => getCase({ client, path: { c: caseId }, signal }));
   }
 
   /**

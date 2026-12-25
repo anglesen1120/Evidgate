@@ -240,7 +240,7 @@ describe('OnboardingShellComponent', () => {
       'org-1 project-1',
     );
     orgParams.next(convertToParamMap({ orgId: 'org-2' }));
-    store.project.set({ id: 'project-2', name: 'Other project' });
+    store.project.set({ id: 'project-2', name: 'Other project', slug: 'other' });
     await fixture.whenStable();
     expect(root.querySelector('[data-testid="connect-ci-page"]')?.textContent).toContain(
       'org-2 project-2',
@@ -375,7 +375,10 @@ describe('OnboardingShellComponent over the real store', () => {
         OnboardingStore,
         NO_TRACKER_CONNECTIONS,
         { provide: OnboardingProgressService, useValue: { load: progressLoad } },
-        { provide: SessionStore, useValue: { adoptCreatedProject: vi.fn() } },
+        {
+          provide: SessionStore,
+          useValue: { adoptCreatedProject: vi.fn(), currentOrg: () => null },
+        },
         { provide: Router, useValue: finishedRouter() },
         {
           provide: ActivatedRoute,

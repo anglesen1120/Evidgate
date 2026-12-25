@@ -74,7 +74,7 @@ const LIMITED_CODES = [
 const LATER_PHASE = [
   { segment: 'scripts', scope: 'project' },
   { segment: 'catalog', scope: 'project' },
-  { segment: 'mapping', scope: 'project' },
+  { segment: 'catalog/mappings', scope: 'project' },
   { segment: 'runs', scope: 'project' },
   { segment: 'failures', scope: 'project' },
   { segment: 'repairs', scope: 'project' },
@@ -243,6 +243,35 @@ test.describe('AC4 — a later-phase entry typed by URL, every segment, both sco
     expect(errors).toEqual([]);
   });
 
+  test('refuses the old mapping address exactly like its catalog/mappings target', async ({
+    page,
+  }) => {
+    const errors = watchPageErrors(page);
+    const target = localePath(
+      'en',
+      `/orgs/${ORG_ACME}/projects/${PROJECT_STOREFRONT}/catalog/mappings?state=unmapped`,
+    );
+    const legacy = localePath(
+      'en',
+      `/orgs/${ORG_ACME}/projects/${PROJECT_STOREFRONT}/mapping?state=unmapped`,
+    );
+    await page.goto(target);
+    const targetOutcome = await outcome(page);
+    await page.goto(legacy);
+    const legacyOutcome = await outcome(page);
+
+    expect(targetOutcome.notFound).toBe(1);
+    expect(legacyOutcome.notFound).toBe(1);
+    expect(legacyOutcome.forbidden).toBe(0);
+    expect(legacyOutcome.pathname).toBe(
+      `/en/orgs/${ORG_ACME}/projects/${PROJECT_STOREFRONT}/mapping`,
+    );
+    expect(legacyOutcome.search).toBe('?state=unmapped');
+    expect(legacyOutcome.heading).toBe(targetOutcome.heading);
+    expect(legacyOutcome.text).toBe(targetOutcome.text);
+    expect(errors).toEqual([]);
+  });
+
   test('the sidebar never lists a later-phase segment, in either locale or grant set', async ({
     page,
   }) => {
@@ -252,7 +281,9 @@ test.describe('AC4 — a later-phase entry typed by URL, every segment, both sco
         await page.goto(variant === '' ? path : withVariant(path, variant));
         await expect(page.locator('app-shell-nav nav a').first()).toBeVisible();
         const visible = await navSegments(page);
-        expect(visible.filter((s) => LATER_PHASE.some((e) => e.segment === s))).toEqual([]);
+        expect(
+          visible.filter((s) => LATER_PHASE.some((e) => e.segment.split('/').at(-1) === s)),
+        ).toEqual([]);
       }
     }
   });

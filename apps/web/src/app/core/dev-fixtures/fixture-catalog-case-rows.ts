@@ -4,6 +4,8 @@ import archived from '../../../../../../fixtures/web-api/catalog-cases-archived/
 import empty from '../../../../../../fixtures/web-api/catalog-cases-empty/input.json';
 import forbidden from '../../../../../../fixtures/web-api/catalog-cases-forbidden/input.json';
 import unavailable from '../../../../../../fixtures/web-api/catalog-cases-unavailable/input.json';
+import notFound from '../../../../../../fixtures/web-api/catalog-cases-not-found/input.json';
+import rateLimited from '../../../../../../fixtures/web-api/catalog-cases-rate-limited/input.json';
 import owner from '../../../../../../fixtures/web-api/catalog-case-owner/input.json';
 import ownerForbidden from '../../../../../../fixtures/web-api/catalog-case-owner-forbidden/input.json';
 import ownerConflict from '../../../../../../fixtures/web-api/catalog-case-owner-conflict/input.json';
@@ -22,6 +24,8 @@ export const FIXTURE_CATALOG_CASE_ROWS: readonly FixtureCatalogRow[] = [
   { name: 'catalog-cases-empty', document: empty },
   { name: 'catalog-cases-forbidden', document: forbidden },
   { name: 'catalog-cases-unavailable', document: unavailable },
+  { name: 'catalog-cases-not-found', document: notFound },
+  { name: 'catalog-cases-rate-limited', document: rateLimited },
   { name: 'catalog-case-owner', document: owner },
   { name: 'catalog-case-owner-forbidden', document: ownerForbidden },
   { name: 'catalog-case-owner-conflict', document: ownerConflict },
