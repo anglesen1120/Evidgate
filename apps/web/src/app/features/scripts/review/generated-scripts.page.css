@@ -1,9 +1,0 @@
-th[hlmTh] {
-  overflow-wrap: normal;
-  word-break: normal;
-}
-
-.script-actions {
-  min-inline-size: calc(var(--eg-control-touch) + var(--eg-space-4) * 2);
-  white-space: nowrap;
-}

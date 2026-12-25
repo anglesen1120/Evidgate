@@ -140,7 +140,7 @@ const READY: Readonly<Record<string, string>> = {
   WebhooksReviewPage: 'app-webhooks-review',
   SupportAccessPage: 'app-support-access-page li:first-child [data-support-grant]',
   DeployTargetsReviewPage: 'app-deploy-targets-review',
-  GeneratedScriptsPage: 'app-generated-scripts-review',
+  ScriptListPage: 'app-script-list-page[data-list-status="ready"] app-data-table',
   UiChangeProposalPage: 'app-ui-change-proposal-review',
   HealingSwitchPage: 'app-healing-switch-page [data-healing-editor="project"]',
 };

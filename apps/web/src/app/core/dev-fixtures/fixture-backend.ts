@@ -107,6 +107,7 @@ import { TrackerFixtureScenario } from './fixture-tracker';
 import { SupportGrantsFixtureScenario } from './fixture-support';
 import { ReportSharesFixtureScenario } from './fixture-report-shares';
 import { ReleasesFixtureScenario } from './fixture-releases';
+import { GeneratedScriptsFixtureScenario } from './fixture-generated-scripts';
 
 import {
   FIXTURE_CORPUS_HINT,
@@ -142,6 +143,7 @@ export const FIXTURE_BACKEND = new InjectionToken<FixtureHttpBackend>(
 @Injectable()
 export class FixtureHttpBackend implements HttpBackend {
   private readonly toggles: FixtureToggles = inject(FixtureToggles);
+  private readonly variant = (operation: string): string => this.toggles.variantFor(operation);
   private readonly retentionPolicies = new Map<string, RetentionPolicy>();
   private readonly healingSwitches = seededHealingSwitches();
   private readonly runCancellation = new RunCancelFixtureScenario();
@@ -167,6 +169,7 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly caseMappings = new CaseMappingsFixtureScenario();
   private readonly manualRuns = new ManualRunsFixtureScenario();
   private readonly releases = new ReleasesFixtureScenario();
+  private readonly generatedScripts = new GeneratedScriptsFixtureScenario();
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     const relativePath = apiRelativePath(request.url);
@@ -240,70 +243,44 @@ export class FixtureHttpBackend implements HttpBackend {
       request.urlWithParams,
     );
     if (dashboard !== undefined) return dashboard;
-    const releases = this.releases.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const releases = this.releases.entry(request, relativePath, this.variant);
     if (releases !== undefined) return releases;
-    const manualRun = this.manualRuns.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const generatedScripts = this.generatedScripts.entry(request, relativePath, this.variant);
+    if (generatedScripts !== undefined) return generatedScripts;
+    const manualRun = this.manualRuns.entry(request, relativePath, this.variant);
     if (manualRun !== undefined) return manualRun;
     const capped = findBrowseCapFixture(
       request.method,
       relativePath,
       request.urlWithParams,
-      (operation) => this.toggles.variantFor(operation),
+      this.variant,
     );
     if (capped !== undefined) return capped;
-    const mapping = this.caseMappings.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const mapping = this.caseMappings.entry(request, relativePath, this.variant);
     if (mapping !== undefined) return mapping;
-    const pending = this.authoringPending.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const pending = this.authoringPending.entry(request, relativePath, this.variant);
     if (pending !== undefined) return pending;
     const authoring = this.authoringEntry(request, relativePath);
     if (authoring !== undefined) return authoring;
-    const settings = this.aiSettings.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const settings = this.aiSettings.entry(request, relativePath, this.variant);
     if (settings !== undefined) return settings;
-    const roleProfile = this.roleProfiles.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const roleProfile = this.roleProfiles.entry(request, relativePath, this.variant);
     if (roleProfile !== undefined) return roleProfile;
-    const editor = this.authoringEditor.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const editor = this.authoringEditor.entry(request, relativePath, this.variant);
     if (editor !== undefined) return editor;
-    const requirement = this.requirements.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const requirement = this.requirements.entry(request, relativePath, this.variant);
     if (requirement !== undefined) return requirement;
-    const requirementLinks = this.requirementCoverage.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const requirementLinks = this.requirementCoverage.entry(request, relativePath, this.variant);
     if (requirementLinks !== undefined) return requirementLinks;
-    const report = this.reports.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const report = this.reports.entry(request, relativePath, this.variant);
     if (report !== undefined) return report;
-    const tracker = this.tracker.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const tracker = this.tracker.entry(request, relativePath, this.variant);
     if (tracker !== undefined) return tracker;
-    const support = this.supportGrants.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const support = this.supportGrants.entry(request, relativePath, this.variant);
     if (support !== undefined) return support;
-    const share = this.reportShares.entry(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const share = this.reportShares.entry(request, relativePath, this.variant);
     if (share !== undefined) return share;
-    const compared = findOnboardingReportFixture(request, relativePath, (operation) =>
-      this.toggles.variantFor(operation),
-    );
+    const compared = findOnboardingReportFixture(request, relativePath, this.variant);
     if (compared !== undefined) return compared;
     const sampled = this.sampleRun.entry(
       request,
