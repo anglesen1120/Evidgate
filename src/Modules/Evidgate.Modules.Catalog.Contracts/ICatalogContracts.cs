@@ -31,14 +31,23 @@ public interface ICatalogContracts
     ValueTask<IReadOnlySet<Guid>> FindCaseRevisionsAsync(Guid projectId, IReadOnlyCollection<Guid> caseRevisionIds, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The case each of <paramref name="caseRevisionIds"/> belongs to (05.2.1-T1.3): <c>case_revision_id → case_id</c> for the
-    /// revisions of cases of <paramref name="projectId"/> visible to the tenant. One bounded statement however many ids; ids
-    /// that are unknown, or belong to another project or tenant, are simply absent from the answer.
+    /// Both ids of the case each of <paramref name="caseRevisionIds"/> belongs to, for the revisions of cases of
+    /// <paramref name="projectId"/> visible to the tenant. One bounded statement however many ids; ids that are unknown,
+    /// or belong to another project or tenant, are simply absent from the answer.
     /// </summary>
     /// <param name="projectId">The project.</param>
     /// <param name="caseRevisionIds">The ids to look up.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    ValueTask<IReadOnlyDictionary<Guid, Guid>> GetCaseIdsAsync(Guid projectId, IReadOnlyCollection<Guid> caseRevisionIds, CancellationToken cancellationToken);
+    ValueTask<IReadOnlyDictionary<Guid, PlannedCaseIds>> GetCaseIdsAsync(Guid projectId, IReadOnlyCollection<Guid> caseRevisionIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <c>case_id → annotation_id</c> for the cases of <paramref name="projectId"/> among <paramref name="caseIds"/>;
+    /// ids of another project or tenant are absent. One statement however many ids.
+    /// </summary>
+    /// <param name="projectId">The project.</param>
+    /// <param name="caseIds">The catalogue case ids.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    ValueTask<IReadOnlyDictionary<Guid, Guid>> GetAnnotationIdsAsync(Guid projectId, IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken);
 
     /// <summary>
     /// The <c>variant_hash</c> of each planned execution's parameters (05.2.1-T1.3), index-aligned with
@@ -138,3 +147,8 @@ public interface ICatalogContracts
         IReadOnlyCollection<Guid> caseIds,
         CancellationToken cancellationToken);
 }
+
+/// <summary>The two ids of one catalogue case.</summary>
+/// <param name="CaseId">The server's id of the case: every join and every <c>case_id</c> the API takes.</param>
+/// <param name="AnnotationId">The UUID the test file carries as <c>evidgate.id</c>: the identity in an <c>execution_key</c>.</param>
+public sealed record PlannedCaseIds(Guid CaseId, Guid AnnotationId);

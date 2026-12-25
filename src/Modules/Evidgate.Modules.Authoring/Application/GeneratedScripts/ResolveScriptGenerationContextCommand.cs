@@ -111,13 +111,19 @@ internal sealed class ResolveScriptGenerationContextCommandHandler(
         var testCaseId = await ScriptGenerationLookups
             .SingleLiveLinkAsync(db, catalog, orgId, projectId, caseId, cancellationToken)
             .ConfigureAwait(false);
+        Guid? annotationId = null;
+        if (testCaseId is { } linked)
+        {
+            var annotations = await catalog.GetAnnotationIdsAsync(projectId, [linked], cancellationToken).ConfigureAwait(false);
+            annotationId = annotations[linked];
+        }
 
         DescribeAudit(caseRow, resolution, steps.Count, projectId);
 
         var limits = caps.Current;
         return Result.Success(new ScriptGenerationContextResponse(
             orgId,
-            new ScriptGenerationCaseDto(caseRow.CaseId, caseRow.Code, caseRow.Title, caseRow.Version, testCaseId, steps),
+            new ScriptGenerationCaseDto(caseRow.CaseId, caseRow.Code, caseRow.Title, caseRow.Version, testCaseId, annotationId, steps),
             new ScriptGenerationEnvironmentDto(
                 resolution.Key,
                 resolution.BaseUrl,

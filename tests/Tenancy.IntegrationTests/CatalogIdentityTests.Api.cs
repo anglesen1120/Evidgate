@@ -69,6 +69,12 @@ public sealed partial class CatalogIdentityTests
         page2.Body.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()).ShouldBe([third]);
         page2.Body.GetProperty("next_cursor").ValueKind.ShouldBe(System.Text.Json.JsonValueKind.Null);
 
+        // Each row answers both ids: the server's own and the one in the test file.
+        page1.Body.GetProperty("items").EnumerateArray().Concat(page2.Body.GetProperty("items").EnumerateArray())
+            .Select(item => item.GetProperty("annotation_id").GetString())
+            .ShouldBe([IdA, IdB, IdC]);
+        new[] { first, second, third }.ShouldNotContain(Guid.Parse(IdA));
+
         await _fixture.ExecuteAsync(world.Database, $"update public.test_case set status = 'archived' where org_id = '{world.Org}' and id = '{second}'");
         var live = await world.Client.SendAsync(HttpMethod.Get, $"/v1/projects/{world.Project}/cases", world.Admin);
         live.Body.GetProperty("items").GetArrayLength().ShouldBe(2);

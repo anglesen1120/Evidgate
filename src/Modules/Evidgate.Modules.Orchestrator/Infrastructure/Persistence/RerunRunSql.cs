@@ -44,13 +44,40 @@ internal static class RerunRunSql
          for no key update
         """;
 
-    /// <summary>The verified manifest document of the parent's manifest, read unlocked after the parent lock.</summary>
-    internal const string ManifestDocument = """
-        select m.document::text as document
+    /// <summary>The shard count the manifest declares: a full rerun opens the same slots, empty shards included.</summary>
+    internal const string ManifestShardCount = """
+        select jsonb_array_length(m.document -> 'shard_plan' -> 'shards')
           from public.manifest m
          where m.org_id = @org_id
            and m.project_id = @project_id
            and m.id = @manifest_id
+        """;
+
+    /// <summary>
+    /// The plan of a full rerun is copied, never derived again, so it keeps the execution keys its source was planned
+    /// with. The source is the parent, or the nearest ancestor that is not itself a failed subset: a subset holds only
+    /// part of the manifest. <c>order by pe.id</c> keeps the manifest order under the new ids.
+    /// </summary>
+    internal const string InsertCopiedPlan = """
+        with recursive chain as (
+            select r.id, r.parent_run_id, r.rerun_scope
+              from public.run r
+             where r.org_id = @org_id
+               and r.id = @parent_run_id
+            union all
+            select p.id, p.parent_run_id, p.rerun_scope
+              from chain c
+              join public.run p on p.org_id = @org_id and p.id = c.parent_run_id
+             where c.rerun_scope = 'failed_subset'
+        )
+        insert into public.planned_execution
+               (id, org_id, run_id, execution_key, case_revision_id, variant_hash, target_env, shard_id, required)
+        select uuidv7(), @org_id, @new_run_id, pe.execution_key, pe.case_revision_id, pe.variant_hash, pe.target_env,
+               pe.shard_id, pe.required
+          from public.planned_execution pe
+         where pe.org_id = @org_id
+           and pe.run_id = (select c.id from chain c where c.rerun_scope is distinct from 'failed_subset')
+         order by pe.id
         """;
 
     /// <summary>
