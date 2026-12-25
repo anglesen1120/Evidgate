@@ -39,7 +39,7 @@ proposed
 - Hosted workers need KVM: bare metal, or a provider with nested virtualisation (AWS offers it on listed Intel families ✅ [EC2 nested virtualisation](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/amazon-ec2-nested-virtualization.html); Hetzner Cloud does not ✅ [FAQ](https://docs.hetzner.com/cloud/servers/faq)). This narrows O3.
 - The worker host kernel is pinned to a line Firecracker validates (6.18) ✅ [kernel policy](https://github.com/firecracker-microvm/firecracker/blob/main/docs/kernel-policy.md).
 - Evidgate now maintains a guest image, a guest kernel and a VMM version: pins, scans and an update deadline (13.11.1-T8).
-- The filter is own security code (a CONNECT proxy). The product either reuses the agent's proxy with these differences closed or keeps a second one with a reason: it must match exact host and port, check every resolved address at connect time and refuse the platform's own public addresses.
+- The filter is own security code (a CONNECT proxy). The agent's proxy (squid, addresses pinned once per step, IPv4 only, private ranges allowed per entry, plain HTTP accepted) does not meet the hosted rules as it is. The product either reuses it with those differences closed or keeps a second one with a reason: it must match exact host and port, check every resolved address at connect time and refuse the platform's own public addresses.
 - A refused connection is recorded by the worker; turning it into the case attempt's `egress_refused` (13.11.1-AC3) is work for 13.11.1-T6.
 - The customer's script sees the staging application's certificate through a tunnel; the filter does not terminate TLS and does not check the server name sent inside it.
 
