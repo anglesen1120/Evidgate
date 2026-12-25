@@ -172,7 +172,8 @@ function defaultResponse(
   return errorResponse(404, 'not_found');
 }
 
-function createFakeServer(): FakeServer {
+/** The upload-url, presigned PUT and complete routes of one server, recorded. */
+export function createFakeServer(): FakeServer {
   const calls: ServerCall[] = [];
   const artifacts = new Map<string, { readonly bytes: number; readonly sensitivity: string }>();
   let handler: ServerOverride | undefined;
