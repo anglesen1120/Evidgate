@@ -46,7 +46,7 @@ Participant `missing_usage` (`MissingUsageSweepParticipant`, `MissingUsageSweepS
 | How far back | from the first day of the **previous UTC month** (`00:00 UTC`) or the stored position, whichever is later. A batch received before that day is never examined (§6 lists them) |
 | Position | `public.usage_sweep_cursor`: one row per organization, `(through_created_at, through_batch_id)`, forward only (a trigger refuses a backward move or a change of tenant). It moves past every batch the pass examined and is saved in the pass's own transaction |
 | Bounds per pass | pages of 1000 batches, at most **20 pages**, at most **50 repairs**. A larger backlog is finished by later hourly passes; the position keeps what was done |
-| One pass at a time | a transaction advisory lock per organization (`pg_advisory_xact_lock` namespace 7423) |
+| One pass at a time | a transaction advisory lock per organization (`pg_advisory_xact_lock` namespace 7424) |
 | Is it billed | a ledger row with billing key `batch:<batch id>:event` (`UsageBatchAcceptedContract.BillingKey`) in `public.usage_ledger_entry`. One that exists means billed |
 | What a repair writes | one ledger entry: metric `results`, quantity = the batch's `accepted`, unit `batch`, the run's project, `occurred_at` = the batch's receipt time, period = the UTC month of receipt, billing key as above |
 | Issued month | when `public.billing_statement` holds any row for the organization and that period, the batch is **not billed**: log `2493`, metric `reason=period_closed`, and the position passes it, so it is reported once. No `gap_flag` is set: the daily roll-up recompute clears it |

@@ -10,7 +10,7 @@ namespace Evidgate.Modules.Usage.Infrastructure.Persistence;
 /// </summary>
 internal sealed class MissingUsageSweepStore(ITenantDb db)
 {
-    private const int LockNamespace = 7423;
+    private const int LockNamespace = 7424;
 
     private const string LockSql = "select pg_advisory_xact_lock(@namespace, hashtext(@org_id::text))";
 
