@@ -207,7 +207,7 @@ public sealed partial class AgentRunCreateTests
         await ShouldRefuseAsync(world, fork, "agent_run_fork");
 
         var noCommit = AgentRunBody(manifestId, "nightly");
-        noCommit.Remove("ref");
+        noCommit["ref"]!.AsObject().Remove("head_sha");
         await ShouldRefuseAsync(world, noCommit, "agent_run_commit_required", "/ref/head_sha", "required");
 
         var noBuild = AgentRunBody(manifestId, "nightly");

@@ -35,7 +35,8 @@ public sealed record ClaimedJobDto(
 /// <param name="LeaseId">The lease the claim answered.</param>
 /// <param name="Epoch">The epoch the claim answered.</param>
 /// <param name="Status"><c>running</c> or <c>finished</c>; absent only extends the lease.</param>
-public sealed record JobHeartbeatRequest(Guid LeaseId, int Epoch, string? Status);
+/// <param name="Reason">Why the job ended, one of a closed list; allowed only with <c>finished</c>.</param>
+public sealed record JobHeartbeatRequest(Guid LeaseId, int Epoch, string? Status, string? Reason);
 
 /// <summary>The answer of an accepted heartbeat.</summary>
 /// <param name="JobId">The job.</param>
@@ -43,4 +44,11 @@ public sealed record JobHeartbeatRequest(Guid LeaseId, int Epoch, string? Status
 /// <param name="Epoch">The epoch of the lease.</param>
 /// <param name="State">The job's state: <c>leased</c>, <c>running</c> or <c>finished</c>.</param>
 /// <param name="ExpiresAt">When the lease ends unless a later heartbeat extends it.</param>
-public sealed record JobHeartbeatDto(Guid JobId, Guid LeaseId, int Epoch, string State, DateTimeOffset ExpiresAt);
+/// <param name="Reason">The stored reason of a finished job; omitted when none was given.</param>
+public sealed record JobHeartbeatDto(
+    Guid JobId,
+    Guid LeaseId,
+    int Epoch,
+    string State,
+    DateTimeOffset ExpiresAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Reason);

@@ -84,8 +84,9 @@ public interface IProducerRegistry
     /// <param name="declaredCount">How many events the shard declares it sent; <c>&gt;= 0</c>.</param>
     /// <param name="cancellationToken">The request's cancellation token.</param>
     /// <param name="stoppedBy">
-    /// Why the shard stopped before its tests ended, or null when it ran to its end. The only value is
-    /// <see cref="ProducerSlotLimits.ShardTimeoutStopReason"/>; the first close stores it, a repeat never changes it.
+    /// Why the shard stopped before its tests ended, or null when it ran to its end. The values are
+    /// <see cref="ProducerSlotLimits.ShardTimeoutStopReason"/> and <see cref="ProducerSlotLimits.SetupErrorStopReason"/>
+    /// (see <see cref="ProducerSlotLimits.IsStopReason"/>); the first close stores it, a repeat never changes it.
     /// </param>
     /// <returns>
     /// The slot's closure (the stored declared values, the stored stop reason and <c>closed_at</c>, with
@@ -144,10 +145,24 @@ public static class ProducerSlotLimits
     public const int MaxOwnerIdLength = 256;
 
     /// <summary>
-    /// The one value <c>producer_slot.stopped_by</c> accepts (migration 0197): the CLI stopped the shard at its
-    /// own time limit before its tests ended. A slot closed without it says nothing about why the shard stopped.
+    /// A <c>producer_slot.stopped_by</c> value (migration 0197): the CLI stopped the shard at its own time limit
+    /// before its tests ended. A slot closed without a stop reason says nothing about why the shard stopped.
     /// </summary>
     public const string ShardTimeoutStopReason = "shard_timeout";
+
+    /// <summary>
+    /// A <c>producer_slot.stopped_by</c> value (migration 0202): the shard's tests could not start or finish for a
+    /// reason that is not a test result. The slot reconciles as a missing <c>setup_error</c>, never as a pass.
+    /// </summary>
+    public const string SetupErrorStopReason = "setup_error";
+
+    /// <summary>
+    /// True when <paramref name="value"/> is one of the two values <c>producer_slot.stopped_by</c> accepts. The body
+    /// parser and <see cref="IProducerRegistry.CloseSlotAsync"/> both use it, so neither can drift from the column check.
+    /// </summary>
+    public static bool IsStopReason(string? value) =>
+        string.Equals(value, ShardTimeoutStopReason, StringComparison.Ordinal)
+        || string.Equals(value, SetupErrorStopReason, StringComparison.Ordinal);
 }
 
 /// <summary>One registered slot, as <see cref="IProducerRegistry.RegisterSlotsAsync"/> returns it.</summary>
@@ -170,7 +185,7 @@ public sealed record ProducerSlotBinding(Guid Id, int ShardIndex, string Produce
 /// <param name="ClosedAt">When the slot was closed; the value already stored on an idempotent repeat.</param>
 /// <param name="DeclaredLastSequence">The stored declared high-water mark (T68); the first close's value on a repeat.</param>
 /// <param name="DeclaredCount">The stored declared count (T68); the first close's value on a repeat.</param>
-/// <param name="StoppedBy">The stored stop reason (<see cref="ProducerSlotLimits.ShardTimeoutStopReason"/>); the first close's value on a repeat.</param>
+/// <param name="StoppedBy">The stored stop reason (<see cref="ProducerSlotLimits.ShardTimeoutStopReason"/> or <see cref="ProducerSlotLimits.SetupErrorStopReason"/>), or null; the first close's value on a repeat.</param>
 /// <param name="Closed">True when this call wrote the close; false when the slot was already closed (the idempotent no-op).</param>
 public sealed record ProducerSlotClosure(
     Guid Id,
@@ -192,8 +207,8 @@ public sealed record ProducerSlotClosure(
 /// <param name="DeclaredLastSequence">The declared high-water mark <c>CloseSlotAsync</c> stored (T68); null while open.</param>
 /// <param name="DeclaredCount">The declared count <c>CloseSlotAsync</c> stored (T68); null while open.</param>
 /// <param name="StoppedBy">
-/// The stop reason <c>CloseSlotAsync</c> stored with the close (migration 0197); null while open or when the shard
-/// ran to its end.
+/// The stop reason <c>CloseSlotAsync</c> stored with the close (migrations 0197, 0202); null while open or when the
+/// shard ran to its end.
 /// </param>
 public sealed record ProducerSlotView(
     Guid Id,

@@ -13,8 +13,12 @@ internal static class JobAudit
     internal const string Finish = "job.finish";
     internal const string Cancel = "job.cancel";
 
-    /// <summary>The object of an entry about one job; <paramref name="state"/> is the state the job is left in.</summary>
-    internal static AuditObject Subject(Guid jobId, Guid runId, Guid projectId, string state, int? epoch = null)
+    /// <summary>
+    /// The object of an entry about one job; <paramref name="state"/> is the state the job is left in and
+    /// <paramref name="reason"/> the closed finish code, when one was given.
+    /// </summary>
+    internal static AuditObject Subject(
+        Guid jobId, Guid runId, Guid projectId, string state, int? epoch = null, string? reason = null)
     {
         var metadata = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -24,6 +28,11 @@ internal static class JobAudit
         if (epoch is { } held)
         {
             metadata["epoch"] = held.ToString(CultureInfo.InvariantCulture);
+        }
+
+        if (reason is not null)
+        {
+            metadata["reason"] = reason;
         }
 
         return new AuditObject("job", jobId.ToString("D"), Metadata: metadata, ProjectId: projectId);

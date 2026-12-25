@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 
@@ -11,8 +12,9 @@ internal sealed record LeaseExpiryScope(
 
 /// <summary>
 /// The one rule that frees a lease past its end, shared by the claim's lazy path and the expired-lease sweep: the
-/// lease becomes expired and the job lost when it is side-effecting or has spent its lease budget, queued otherwise.
-/// The epoch only rises at a claim. The job row is locked before its lease; the lock holder's commit is re-read.
+/// lease becomes expired; the job is finished when its producer slot is already closed, lost when it is
+/// side-effecting or has spent its lease budget, queued otherwise. The epoch only rises at a claim. The job row is
+/// locked before its lease in one statement; the state is decided in a second, so a slot closed during the wait is seen.
 /// </summary>
 internal static class JobLeaseExpiry
 {
@@ -25,28 +27,41 @@ internal static class JobLeaseExpiry
         int maxLeases,
         CancellationToken cancellationToken)
     {
-        var freed = await db.QueryAsync<FreedLease>(
-            scope.JobId is null ? JobLeaseSql.ExpireLeases : JobLeaseSql.ExpireNamedLease,
+        var locked = (await db.QueryAsync<LockedLease>(
+            scope.JobId is null ? JobLeaseSql.LockExpiredLeases : JobLeaseSql.LockNamedExpiredLease,
             new
             {
                 org_id = scope.OrgId,
                 pool_id = scope.PoolId,
                 job_id = scope.JobId,
                 batch = scope.Batch,
+            },
+            cancellationToken).ConfigureAwait(false)).ToList();
+        if (locked.Count == 0)
+        {
+            return 0;
+        }
+
+        var freed = await db.QueryAsync<FreedLease>(
+            JobLeaseSql.FreeExpiredLeases,
+            new
+            {
+                org_id = scope.OrgId,
+                job_ids = new TextArrayParameter(locked.Select(row => row.JobId.ToString("D")).ToArray()),
+                lease_ids = new TextArrayParameter(locked.Select(row => row.LeaseId.ToString("D")).ToArray()),
                 max_leases = maxLeases,
             },
             cancellationToken).ConfigureAwait(false);
 
         foreach (var job in freed)
         {
-            var lost = job.State == JobRules.Lost;
             JobAudit.Record(
                 audit,
-                lost ? JobAudit.Lose : JobAudit.LeaseExpire,
+                job.State == JobRules.Lost ? JobAudit.Lose : JobAudit.LeaseExpire,
                 actor,
                 JobAudit.Expired(
                     job.JobId, job.RunId, job.ProjectId, job.State, job.Epoch, job.HolderId, scope.Source));
-            EvidgateTelemetry.RecordJobLeaseExpired(lost, scope.Source);
+            EvidgateTelemetry.RecordJobLeaseExpired(job.State, scope.Source);
         }
 
         return freed.Count;
@@ -54,4 +69,6 @@ internal static class JobLeaseExpiry
 
     internal sealed record FreedLease(
         Guid JobId, Guid RunId, Guid ProjectId, string State, int Epoch, Guid HolderId);
+
+    private sealed record LockedLease(Guid JobId, Guid LeaseId);
 }

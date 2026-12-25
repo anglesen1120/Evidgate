@@ -9,8 +9,8 @@ public static partial class EvidgateTelemetry
     public const string JobClaimsMetricName = "evidgate_job_claims_total";
 
     /// <summary>
-    /// Counter of expired job leases, labelled with the <c>state</c> the job moved to (<c>queued</c> or <c>lost</c>) and
-    /// the <c>source</c> that noticed the expiry (<c>claim</c> or <c>sweep</c>).
+    /// Counter of expired job leases, labelled with the <c>state</c> the job moved to (<c>queued</c>, <c>lost</c> or
+    /// <c>finished</c>) and the <c>source</c> that noticed the expiry (<c>claim</c> or <c>sweep</c>).
     /// </summary>
     public const string JobLeasesExpiredMetricName = "evidgate_job_leases_expired_total";
 
@@ -48,11 +48,11 @@ public static partial class EvidgateTelemetry
     }
 
     /// <summary>Records one lease that expired and was freed.</summary>
-    /// <param name="lost">True when the job was given up instead of queued again.</param>
+    /// <param name="state">The job state the expiry left, one of the three above.</param>
     /// <param name="source"><see cref="JobLeaseSourceClaim"/> or <see cref="JobLeaseSourceSweep"/>.</param>
-    public static void RecordJobLeaseExpired(bool lost, string source) =>
+    public static void RecordJobLeaseExpired(string state, string source) =>
         JobLeasesExpired.Add(
             1,
-            new KeyValuePair<string, object?>("state", lost ? "lost" : "queued"),
+            new KeyValuePair<string, object?>("state", state),
             new KeyValuePair<string, object?>("source", source));
 }

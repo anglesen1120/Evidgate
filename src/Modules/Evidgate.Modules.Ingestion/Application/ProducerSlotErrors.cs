@@ -43,8 +43,8 @@ internal static class ProducerSlotErrors
         ApiErrorCode.RequestInvalid,
         "declaredLastSequence and declaredCount must be non-negative");
 
-    /// <summary>422: the stop reason <c>CloseSlotAsync</c> was given is not the one value the column check accepts (0197).</summary>
+    /// <summary>422: the stop reason <c>CloseSlotAsync</c> was given is not one the column check accepts (0197, 0202).</summary>
     internal static Error StopReasonInvalid => Error.Unprocessable(
         ApiErrorCode.RequestInvalid,
-        $"stoppedBy is either absent or {ProducerSlotLimits.ShardTimeoutStopReason}");
+        $"stoppedBy is either absent, {ProducerSlotLimits.ShardTimeoutStopReason} or {ProducerSlotLimits.SetupErrorStopReason}");
 }

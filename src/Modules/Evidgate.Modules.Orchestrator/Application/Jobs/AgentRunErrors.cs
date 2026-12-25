@@ -49,10 +49,14 @@ internal static class AgentRunErrors
         "the agent pool's protocol major is not supported",
         [new ErrorDetail(PoolKeyPath, "protocol_major")]);
 
-    /// <summary>422 <c>agent_run_fork</c>: fork code never runs on customer agents.</summary>
+    /// <summary>
+    /// 422 <c>agent_run_fork</c>: fork code never runs on customer agents, so the run must rule a fork out by stating
+    /// <c>ref.is_fork: false</c>; an omitted member and <c>true</c> are refused alike.
+    /// </summary>
     internal static Error Fork => Error.Unprocessable(
         ForkCode,
-        "a fork run does not run on customer agents");
+        "an agent run must state ref.is_fork: false; a fork run does not run on customer agents",
+        [new ErrorDetail("/ref/is_fork", "required")]);
 
     /// <summary>422 <c>agent_run_commit_required</c>: the run must declare the commit to check out.</summary>
     internal static Error CommitRequired => Error.Unprocessable(
