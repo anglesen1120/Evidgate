@@ -43,6 +43,10 @@ packages/sdk/gen
 # rfc8785/output above), so prettier must never reflow it.
 **/fixtures/**/expected.json
 
+# The page outline vectors: a Playwright markdown file as written and the reporter's exact
+# upload bytes for it, compared as bytes.
+fixtures/a11y-snapshot/v1
+
 # 01.3.2-T2.3: parity-corpus vectors that must stay byte-exact — the cap
 # vectors are compact single-line JSON near the 1 MiB limit, and
 # rej-01-invalid-json.json is intentionally not parseable (a prettier --check

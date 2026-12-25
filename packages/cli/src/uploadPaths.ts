@@ -32,8 +32,8 @@ export const artifactKindMaxBytes: Readonly<Record<ArtifactKind, number | undefi
   screenshot: 10_485_760,
   raw_report: 268_435_456,
   dom_snapshot: undefined,
-  a11y_snapshot: undefined,
-  patch: undefined,
+  a11y_snapshot: 262_144,
+  patch: 65_536,
   ui_hierarchy: undefined,
 };
 
