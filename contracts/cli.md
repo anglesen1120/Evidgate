@@ -332,6 +332,7 @@ position (`#n`) rather than by value, is the server contract (05.1.1, openapi
 | `invalid_ack`                           | 3    | a cursor advance that is not a contiguous prefix already durable in the spool (internal guard)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `unsent_events`                         | 3    | `runs finalize` refused: the spool still holds unacked events; the message names the run and the unsent range                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `upload_path_refused`                   | 3    | `artifacts upload --file` is empty, has a control character, is missing/unreadable, is not a regular file (symlink, FIFO, device, directory), changed between the allow-list check and the open, or its real path is outside the allowed roots; refused before any request (§12)                                                                                                                                                                                                                                                                                                                  |
+| `sensitivity_unconfirmed`               | 3    | raised only by the uploader used as a library: it asked for a `sensitive` artifact and the `upload-url` answer does not say `sensitive`; nothing is uploaded (§12) |
 | `upload_too_large`                      | 3    | the file is larger than the kind's static cap (`artifact-kind-defaults.v1.json`); refused before any request. A project policy cap is the server's 413 `payload_too_large`, surfaced verbatim (§12)                                                                                                                                                                                                                                                                                                                                                                                               |
 | `upload_checksum_mismatch`              | 3    | the file changed between the hash pass and the streaming PUT (size or digest), so the upload was aborted: no `complete`, never retried; the message names the mismatch, never the bytes (§12)                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `upload_put_failed`                     | 3    | the object store refused the PUT (its XML/text body is never echoed), or the presigned URL expired and no renewal was left; retried only for 408/429/5xx/transport (§12)                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -1341,13 +1342,15 @@ evidgate artifacts upload --run <run_id> --file <path> --kind <kind>
   attach the artifact to the wrong execution server-side.
 - `--attempt` is the execution attempt (`1` when absent), `--media-type` overrides
   the kind's static default, `--dir` adds an allowed root (repeatable).
-- There is no `--sensitivity` flag: `createArtifactUploadUrl` has no such body
-  member (its required list is `run_id`, `producer_id`, `execution_key`,
-  `attempt_no`, `kind`, `media_type`, `bytes`, `sha256`). Sensitivity is the
-  project's policy row, and a policy that refuses the kind is the server's
-  verbatim error — the CLI does not invent a field the route would reject.
+- There is no `--sensitivity` flag. Sensitivity is the project's policy row, and a
+  policy that refuses the kind is the server's verbatim error.
   [DECISION] (D-S56-Q7) Decided A by the coordinator (owner rule 2026-10-23,
   recommended option); recorded for owner phase review as D-S56-Q7, non-blocking.
+  The body's optional `sensitivity` (raise-only, the single value `sensitive`) is
+  sent only by a program that uses the uploader as a library (`evidgate-agent`). The
+  `201` answers the stored value; such a caller sends the bytes only when the answer
+  says `sensitive` (a server that does not know the member ignores it), otherwise
+  `sensitivity_unconfirmed` and no `PUT`.
 - `--json` prints one line:
   `{ "file", "artifact_id", "state", "bytes", "scan_state" }`. Without it the
   line is `artifact_id=<uuid> state=<state> bytes=<n> file=<name>`; `file` is the
@@ -1957,6 +1960,10 @@ covered, and `origin` and the hashes remain the caller's statement.
   request by the installed reporter in a process with that same environment. Arguments are passed
   as an array, never through a shell. The tests run under the developer's account, so this is not
   a sandbox: a test can still read that account's files and processes.
+  `evidgate-agent` sets `EVIDGATE_ATTACHMENT_DELEGATE=spool` instead: its test container holds no
+  credential and no channel, so the reporter writes one request per attachment (protocol
+  `evidgate.attachment-request.v1`, at most 16 KiB) under `<spool>/attachment-requests/` with a
+  placeholder artifact id, and the agent uploads the file after the tests and replaces the id.
 - The reporter spools events; attachments are requested from the parent over the Node IPC channel
   (`EVIDGATE_ATTACHMENT_DELEGATE`, set only by this command). The parent treats every message as
   untrusted: closed schema, bounded size and count, the allowed directories of §12.4, and no token

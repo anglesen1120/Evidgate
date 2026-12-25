@@ -1,8 +1,27 @@
 # @evidgate/agent
 
-The customer-side agent. It signs in with a service identity's enrolment key, claims one job at a time from its pool, keeps the job's lease alive and refuses a JobSpec it cannot check.
+The customer-side agent. It signs in with a service identity's enrolment key, claims one job at a time from its pool, runs the job's Playwright tests in containers and delivers the results to Evidgate.
 
-It does not run jobs yet. The library takes a `JobRunner` from its caller, and there is no `run` command; the only command is `check`. The library does hold the sandbox a job will run in (`startSandbox`, see [Sandbox](#sandbox)), which is not connected to claiming.
+## Run jobs
+
+```sh
+evidgate-agent run --config /etc/evidgate/evidgate-agent.yaml
+```
+
+`run` needs a `sandbox` section (see [Sandbox](#sandbox)). It checks the host, removes what an earlier crash left, signs in and then takes one job at a time until a signal stops it. Exit codes are those of `check`: 0 after a requested stop, 3 when the agent cannot go on.
+
+- The first SIGTERM or SIGINT takes no new job and lets the running one finish within `stop_timeout_s`; a second signal, or that time, aborts it. An aborted job sends nothing, so another agent takes it after the lease ends.
+- For each job it runs the tests, uploads the files the tests attached, sends the events, closes the shard and only then tells the server the agent is finished. Collection and delivery together get `delivery_timeout_s` per job.
+- After a `stale_lease` answer, or when the lease is lost, nothing more is sent for that job.
+- A shard that did not run to its end is closed with `stopped_by`, so the run shows what is missing: `shard_timeout` for a time limit, `setup_error` for a refused job, a missing secret, a failed setup step, a memory, process or workspace limit, a spool that cannot be trusted, or a failed exit without a failed test. No test event is invented.
+- What could not be delivered is kept, redacted, under `unsent/` in the workspace root (the newest 20). It is never resent; delete it when you no longer need it.
+- Exit code and test results are separate: `run` exits 0 whatever the tests did.
+
+### Files the tests attach
+
+The test container holds no Evidgate credential. The reporter writes a request for each attachment into the job's spool, and the agent reads the file after the containers are gone. A file is uploaded only if the job's artifact policy allows it: under an allowed path inside the checkout, no link anywhere in its path, a regular file, within the policy and kind size caps, and of a kind the policy and project allow. A refused file is skipped with one log line (code and base name) and the run's results stay.
+
+A job that has secrets, or whose policy says `sensitive`, uploads every file as `sensitive`: only people with permission to read sensitive artifacts can download them. If the server does not confirm the sensitivity, the file is not sent. **Files are not masked**: a screenshot or trace of a page that shows a secret holds that secret. Event text is redacted; file contents are not.
 
 ## Check a host
 
@@ -27,6 +46,7 @@ secrets:
 
 - `api_url` is https, or http to this host. It is the API root without the version: the agent appends `/v1`.
 - `identity_id` and `key_file` come from the enrolment of the service identity. The key is an unencrypted ECDSA P-256 private key in PEM.
+- `stop_timeout_s` and `delivery_timeout_s` default to 600.
 - A job refers to a secret as `secret:<name>`. The value comes only from here; no other environment variable is read, apart from Node's own proxy settings.
 - Unknown keys are refused. Relative paths are relative to the configuration file.
 
@@ -51,10 +71,10 @@ process.exit(
 );
 ```
 
-- The runner gets a frozen plan of typed operations, the resolved secrets and an `AbortSignal`. The signal aborts when the lease is lost or the process receives SIGINT or SIGTERM.
+- The runner gets a frozen plan of typed operations, the resolved secrets and an `AbortSignal`. The signal aborts when the lease is lost, or on a second SIGINT or SIGTERM (or `stop_timeout_s` after the first). It may return the reason reported with `finished`, or `{ silent: true }` to report nothing.
 - A runner that does not end within the grace time stops the agent, so two jobs never run side by side.
 - `finished` tells the server only that the agent stopped, not that the tests passed.
-- The log is one JSON line per event on stderr: job id, epoch and a code. It holds no token, key, secret value or repository address.
+- The log is one JSON line per event on stderr: job id, epoch, a code and at most a file's base name or a count. It holds no token, key, secret value or repository address.
 
 ## Sandbox
 

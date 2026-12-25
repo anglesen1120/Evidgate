@@ -286,8 +286,10 @@ The V2 `evidgate-agent` executor crosses into the API over `POST /v1/agents/jobs
 | TH-agent-2 | T | Double-lease of one job by two agents | Concurrent claim or replay | Duplicate execution, mixed evidence | control: short `FOR UPDATE SKIP LOCKED` claim, 90 s lease and epoch bump (00 §8.2) — 05.7.2-T1 [planned] |
 | TH-agent-3 | T | A stale-epoch agent keeps writing after its lease expired | Delayed agent | Stale evidence accepted as current | control: heartbeat extends only the current epoch; foreign-epoch events are stored as stale evidence and never complete a job — 05.7.2-T2, 04.1.2-T2 [planned] |
 | TH-agent-4 | E | An agent claims a job its pool cannot run (capability mismatch) | Misconfigured pool | Wrong-engine execution | control: capability matching on protocol major, platform, engine family and version and `supports.cancel`; an unmatchable job is `unschedulable` — 05.7.3-T1 [planned] |
-| TH-agent-5 | I | An agent collects artifacts outside the allow-list | Hostile agent | Data exfiltration | control: artifact policy enforcement (allow-listed paths, size caps, sensitivity) at the `collect` boundary — 05.7.4-T3, 06.2.2-T1 [planned] |
+| TH-agent-5 | I | An agent collects artifacts outside the allow-list | Hostile agent | Data exfiltration | control: artifact policy enforcement (allow-listed paths, no link in any path part, size and kind caps, sensitivity) at the agent's `collect` boundary; file contents are not redacted or masked — 05.7.4-T3 [implemented: packages/evidgate-agent/src/collect/collect.ts, packages/evidgate-agent/src/collect/checkoutPath.ts, packages/evidgate-agent/src/collect/policy.ts] |
 | TH-agent-6 | D | A lost agent holds a lease and starves the pool | Agent crash | Queue starvation | control: an expired-lease sweeper re-queues the job as a new lease with an epoch bump — 05.10.1-T2 [planned] |
+| TH-agent-7 | T | Test code writes a spool that forges another run's or producer's events, links to host files or carries a secret | Hostile test code | Forged or leaked evidence | control: the agent reads only the job's own producer directory without following links, within size limits, validates and redacts every event and sends only its own rewritten copy; a broken spool ends the shard with `setup_error` — 05.7.4-T2 [implemented: packages/evidgate-agent/src/delivery/spoolReader.ts, packages/evidgate-agent/src/delivery/rewrite.ts] |
+| TH-agent-8 | I | Test code gets the credential that uploads evidence | Hostile test code | Forged evidence, data access | control: the test container holds no Evidgate credential; the reporter leaves attachment requests in the spool and the agent uploads after the containers are gone — 05.7.4-T3 [implemented: packages/evidgate-agent/src/sandbox/steps.ts, packages/evidgate-agent/src/collect/collect.ts] |
 
 ### B-healing-sandbox — Healing sandbox → host
 
@@ -474,8 +476,8 @@ Steps at each milestone exit:
 
 | State | Count |
 |---|---|
-| control (implemented) | 65 |
-| control (planned) | 109 |
+| control (implemented) | 68 |
+| control (planned) | 108 |
 | accepted | 3 |
 | open | 0 |
 
