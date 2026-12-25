@@ -99,8 +99,8 @@ public sealed class HostedRunCreateTests(PostgresTenancyFixture fixture, Tenancy
             $"select count(*) from public.producer_slot where org_id = '{hosted.Org:D}'")).ShouldBe(1);
         (await hosted.Fixture.ScalarAsync<string>(
             hosted.Database,
-            $"select producer_id from public.producer_slot where org_id = '{hosted.Org:D}'"))
-            .ShouldBe($"hosted:{jobId:D}");
+            $"select producer_id || '|' || bound_token_jti from public.producer_slot where org_id = '{hosted.Org:D}'"))
+            .ShouldBe($"shard-1|hosted:{jobId:D}");
         (await hosted.Fixture.ScalarAsync<long>(
             hosted.Database,
             $"select count(*) from public.script_run_pin where org_id = '{hosted.Org:D}'")).ShouldBe(1);
@@ -183,14 +183,12 @@ public sealed class HostedRunCreateTests(PostgresTenancyFixture fixture, Tenancy
 
         foreach (var answer in answers)
         {
-            answer.Status.ShouldBeOneOf(HttpStatusCode.Created, HttpStatusCode.Conflict);
+            answer.Status.ShouldBe(HttpStatusCode.Created, answer.ErrorMessage);
         }
 
-        var created = answers.Where(answer => answer.Status == HttpStatusCode.Created).ToList();
-        created.Count.ShouldBeGreaterThan(0);
-        created.Select(answer => answer.Id("run_id")).Distinct().ShouldHaveSingleItem();
-        created.Select(answer => answer.Id("request_id")).Distinct().ShouldHaveSingleItem();
-        foreach (var (name, sql) in HostedRunWorld.RowQueries())
+        answers.Select(answer => answer.Id("run_id")).Distinct().ShouldHaveSingleItem();
+        answers.Select(answer => answer.Id("request_id")).Distinct().ShouldHaveSingleItem();
+        foreach (var (name, sql) in hosted.RowQueries())
         {
             var expected = name is "run" or "job" or "job_spec" or "hosted_run_request" ? 1 : 0;
             if (name is "planned_execution" or "producer_slot" or "script_run_pin" or "script_run_pending" or "outbox" or "audit")

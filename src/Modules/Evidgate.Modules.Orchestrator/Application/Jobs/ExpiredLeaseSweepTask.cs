@@ -134,9 +134,10 @@ internal sealed partial class ExpiredLeaseSweepScanTaskHandler(
 }
 
 /// <summary>
-/// One organization's pass of the expired-lease sweep: cancels the open jobs of runs already closed, then frees
-/// leases past their end. It opens its own scopes, one short transaction per job or run, so a failing row never
-/// stops the organization's other rows and a failing organization never stops the other organizations' tasks.
+/// One organization's pass of the expired-lease sweep: cancels the open jobs of runs already closed, ends overdue
+/// hosted jobs in one bounded batch, then frees leases past their end. It opens its own scopes, one short
+/// transaction per job or run, so a failing row or batch never stops the organization's other rows and a failing
+/// organization never stops the other organizations' tasks.
 /// Claim, heartbeat and this sweep lock the job row before its lease, and a lease is ended only once: the lock
 /// holder re-reads its state and a moved lease is skipped.
 /// </summary>
@@ -168,7 +169,20 @@ internal sealed partial class ExpiredLeaseSweepOrgTaskHandler(
     {
         var failures = new List<Exception>();
         var canceled = await CancelClosedRunsAsync(organization, failures, cancellationToken).ConfigureAwait(false);
-        var unclaimed = await EndOverdueHostedAsync(organization, cancellationToken).ConfigureAwait(false);
+        var unclaimed = 0;
+        try
+        {
+            unclaimed = await EndOverdueHostedAsync(organization, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            // A failing hosted batch never keeps a dead agent's leases from being freed.
+            failures.Add(exception);
+        }
         var expired = await ExpireLeasesAsync(organization, failures, cancellationToken).ConfigureAwait(false);
 
         if (failures.Count > 0)

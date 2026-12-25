@@ -129,6 +129,6 @@ public sealed class HostedRunSchemaTests(PostgresTenancyFixture fixture, Tenancy
              where rp.permission_code = 'hosted_run:create' and r.org_id is null
             """);
 
-        holders.ShouldBe("qa_engineer,test_maintainer,tenant_admin");
+        holders.ShouldBe("qa_engineer,tenant_admin,test_maintainer");
     }
 }

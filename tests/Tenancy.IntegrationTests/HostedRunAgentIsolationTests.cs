@@ -37,7 +37,7 @@ public sealed class HostedRunAgentIsolationTests(PostgresTenancyFixture fixture,
         await AssertAgentRoutesRefuseAsync(hosted, ci, agent, hostedJob, runId);
         await AssertHostedJobUnchangedAsync(hosted, hostedJob);
 
-        var agentJob = await SeedAgentJobAsync(hosted, pool, hostedJob);
+        var agentJob = await CreateAgentRunJobAsync(hosted, pool);
         var secondClaim = await ClaimAsync(ci, agent);
         secondClaim.Status.ShouldBe(HttpStatusCode.OK, secondClaim.Body.GetRawText());
         secondClaim.Body.GetProperty("job").GetProperty("job_id").GetGuid().ShouldBe(agentJob);
@@ -172,16 +172,26 @@ public sealed class HostedRunAgentIsolationTests(PostgresTenancyFixture fixture,
         return new LeaseAgent(id, pool, key, answer.Body.GetProperty("token").GetString()!);
     }
 
-    private static async Task<Guid> SeedAgentJobAsync(HostedRunWorld hosted, Guid pool, Guid hostedJob)
+    // The positive control is an ordinary agent run of the same pool: its own run, slot, version 1 document and job.
+    private static async Task<Guid> CreateAgentRunJobAsync(HostedRunWorld hosted, Guid pool)
     {
-        var agentJob = Guid.CreateVersion7();
-        await hosted.Fixture.ExecuteAsync(
-            hosted.Database,
-            $"insert into public.job (id, org_id, run_id, shard_id, executor, pool_id, capability_requirement, "
-            + "job_spec_hash, side_effecting, run_namespace, queue_timeout_at, state, epoch) "
-            + $"select '{agentJob:D}', org_id, run_id, 'shard-2', 'agent', '{pool:D}', capability_requirement, "
-            + "job_spec_hash, side_effecting, run_namespace, now() + interval '5 minutes', 'queued', 0 "
-            + $"from public.job where id = '{hostedJob:D}'");
-        return agentJob;
+        var poolKey = await hosted.Fixture.ScalarAsync<string>(
+            hosted.Database, $"select pool_key from public.agent_pool where id = '{pool:D}'");
+        var run = await hosted.Client.SendAsync(
+            HttpMethod.Post,
+            $"/v1/projects/{hosted.Project:D}/runs",
+            hosted.Admin,
+            new
+            {
+                manifest_id = hosted.ManifestId,
+                @ref = new { kind = "branch", name = "main", head_sha = JobSpecSamples.Commit },
+                components = new { api = JobSpecSamples.AppDigest },
+                agent = new { pool_key = poolKey },
+            },
+            NewKey());
+        run.Status.ShouldBe(HttpStatusCode.Created, run.ErrorMessage);
+
+        return await hosted.Fixture.ScalarAsync<Guid>(
+            hosted.Database, $"select id from public.job where org_id = '{hosted.Org:D}' and run_id = '{run.Id("run_id"):D}'");
     }
 }

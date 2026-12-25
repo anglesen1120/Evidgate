@@ -76,7 +76,7 @@ public sealed class HostedJobClaimFilterTests(PostgresTenancyFixture fixture, Te
             hosted.Database,
             $"insert into public.job (id, org_id, run_id, shard_id, executor, pool_id, capability_requirement, "
             + "job_spec_hash, side_effecting, run_namespace, queue_timeout_at, state, epoch) "
-            + $"select '{agentJob:D}', org_id, run_id, 'shard-3', 'agent', pool_id, capability_requirement, "
+            + $"select '{agentJob:D}', org_id, run_id, 'shard-3', 'agent', '{poolId:D}', capability_requirement, "
             + "job_spec_hash, side_effecting, run_namespace, now() + interval '5 minutes', 'queued', 0 "
             + $"from public.job where id = '{hostedJob:D}'");
         await using (var withAgent = await fixture.OpenSuperuserAsync(hosted.Database))

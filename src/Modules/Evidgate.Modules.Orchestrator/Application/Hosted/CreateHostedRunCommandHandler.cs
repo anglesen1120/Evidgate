@@ -132,7 +132,9 @@ internal sealed class CreateHostedRunCommandHandler(
         }
 
         var pinned = prepared.Value;
-        if (pinned.Planned.ShardCount != 1
+        // One job runs the script once, so a second variant or target of the same case could never report.
+        if (pinned.Planned.ExecutionCount != 1
+            || pinned.Planned.ShardCount != 1
             || pinned.Planned.CaseIds.Count != 1
             || !pinned.Planned.CaseIds.Contains(testCaseId))
         {

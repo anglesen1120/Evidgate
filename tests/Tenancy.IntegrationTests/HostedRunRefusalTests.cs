@@ -181,18 +181,23 @@ public sealed class HostedRunRefusalTests(PostgresTenancyFixture fixture, Tenanc
     }
 
     [Fact]
-    public async Task HostedRun_ManifestPlanningAnotherCaseOrTwoShards_Is422PlanMismatch_AndWritesNothing()
+    public async Task HostedRun_ManifestPlanningAnotherCaseTwoVariantsOrTwoShards_Is422PlanMismatch_AndWritesNothing()
     {
         await using var hosted = await HostedRunWorld.StartAsync(fixture, hosts, cases: 2);
-        var extraCase = RunCreationTests.Manifest(hosted.World.SuiteRevision, hosted.World.Cases, variants: 1, shards: 1);
-        extraCase["environment_revision_id"] = hosted.World.EnvironmentRevision.ToString();
-        var extraId = await RunCreationTests.UploadAsync(hosted.Client, hosted.Admin, hosted.Project, extraCase);
-        var twoShards = RunCreationTests.Manifest(hosted.World.SuiteRevision, [hosted.World.Cases[1]], variants: 1, shards: 2);
-        twoShards["environment_revision_id"] = hosted.World.EnvironmentRevision.ToString();
-        var otherCaseId = await RunCreationTests.UploadAsync(hosted.Client, hosted.Admin, hosted.Project, twoShards);
-
-        foreach (var manifestId in new[] { extraId, otherCaseId })
+        var own = hosted.World.Cases[0];
+        var plans = new (Guid[] Cases, int Variants, int Shards)[]
         {
+            (hosted.World.Cases, 1, 1),
+            ([hosted.World.Cases[1]], 1, 1),
+            ([own], 2, 1),
+            ([own], 2, 2),
+        };
+
+        foreach (var (cases, variants, shards) in plans)
+        {
+            var manifest = RunCreationTests.Manifest(hosted.World.SuiteRevision, cases, variants, shards);
+            manifest["environment_revision_id"] = hosted.World.EnvironmentRevision.ToString();
+            var manifestId = await RunCreationTests.UploadAsync(hosted.Client, hosted.Admin, hosted.Project, manifest);
             var body = hosted.Body();
             body["manifest_id"] = manifestId.ToString();
             var answer = await HostedRunWorld.PostAsync(hosted, body);

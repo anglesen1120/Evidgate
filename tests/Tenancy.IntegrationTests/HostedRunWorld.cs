@@ -167,18 +167,20 @@ internal sealed class HostedRunWorld
         return counts;
     }
 
-    internal static IEnumerable<(string Name, string Sql)> RowQueries()
+    // The database is shared between classes, so every count is held to this world's organization.
+    internal IEnumerable<(string Name, string Sql)> RowQueries()
     {
-        yield return ("run", "select count(*) from public.run");
-        yield return ("planned_execution", "select count(*) from public.planned_execution");
-        yield return ("producer_slot", "select count(*) from public.producer_slot");
-        yield return ("job", "select count(*) from public.job");
-        yield return ("job_spec", "select count(*) from public.job_spec");
-        yield return ("hosted_run_request", "select count(*) from public.hosted_run_request");
-        yield return ("script_run_pin", "select count(*) from public.script_run_pin");
-        yield return ("script_run_pending", "select count(*) from public.script_run_pending");
-        yield return ("outbox", "select count(*) from public.outbox where task_type <> 'release.activated'");
-        yield return ("audit", "select count(*) from public.audit_log where action = 'hosted_run.create'");
+        var own = $"where org_id = '{Org:D}'";
+        yield return ("run", $"select count(*) from public.run {own}");
+        yield return ("planned_execution", $"select count(*) from public.planned_execution {own}");
+        yield return ("producer_slot", $"select count(*) from public.producer_slot {own}");
+        yield return ("job", $"select count(*) from public.job {own}");
+        yield return ("job_spec", $"select count(*) from public.job_spec {own}");
+        yield return ("hosted_run_request", $"select count(*) from public.hosted_run_request {own}");
+        yield return ("script_run_pin", $"select count(*) from public.script_run_pin {own}");
+        yield return ("script_run_pending", $"select count(*) from public.script_run_pending {own}");
+        yield return ("outbox", $"select count(*) from public.outbox {own} and task_type <> 'release.activated'");
+        yield return ("audit", $"select count(*) from public.audit_log {own} and action = 'hosted_run.create'");
     }
 
     /// <summary>Asserts the request wrote no run, job, spec, pin, request, outbox or audit row.</summary>
