@@ -76,7 +76,7 @@ public sealed class HostedRunRefusalTests(PostgresTenancyFixture fixture, Tenanc
         var otherOrgProject = await hosted.Tests.InsertProjectAsync(hosted.World, otherOrg);
         var otherOrgScript = await hosted.Tests.SeedScriptAsync(
             hosted.World, approved: true, project: otherOrgProject, org: otherOrg);
-        var otherOrgRevision = await RevisionIdAsync(hosted, otherOrgScript);
+        var otherOrgRevision = await RevisionIdAsync(hosted, otherOrgScript, otherOrg);
 
         var cases = new (Guid Revision, string Hash, Guid Origin)[]
         {
@@ -159,16 +159,10 @@ public sealed class HostedRunRefusalTests(PostgresTenancyFixture fixture, Tenanc
     {
         await using var hosted = await HostedRunWorld.StartAsync(fixture, hosts);
         var otherProject = await hosted.Tests.SeedOtherProjectAsync(hosted.World);
-        var foreignManifest = Guid.CreateVersion7();
-        await hosted.Tests.ExecuteAsync(
-            hosted.World,
-            "insert into public.manifest (id, org_id, project_id, manifest_hash, schema_version, suite_revision_id, "
-            + "environment_revision_id, shard_plan, matrix, env_needs, planned_count, document, verified_by) "
-            + "values (@id, @org, @project, @hash, 1, @suite_revision, @environment_revision, '{}'::jsonb, "
-            + "'{}'::jsonb, '{}'::jsonb, 0, '{}'::jsonb, 'test')",
-            ("id", foreignManifest), ("org", hosted.Org), ("project", otherProject),
-            ("hash", "sha256:" + new string('d', 64)), ("suite_revision", hosted.World.SuiteRevision),
-            ("environment_revision", hosted.World.EnvironmentRevision));
+        var foreignManifest = await hosted.Fixture.ScalarAsync<Guid>(
+            hosted.Database,
+            $"select id from public.manifest where org_id = '{hosted.Org:D}' and project_id = '{otherProject:D}'");
+        foreignManifest.ShouldNotBe(Guid.Empty);
         var body = hosted.Body();
         body["manifest_id"] = foreignManifest.ToString();
 
@@ -372,10 +366,11 @@ public sealed class HostedRunRefusalTests(PostgresTenancyFixture fixture, Tenanc
         await PositiveControlAsync(hosted);
     }
 
-    private static async Task<Guid> RevisionIdAsync(HostedRunWorld hosted, RunCreationTests.SeededScript script) =>
+    private static async Task<Guid> RevisionIdAsync(
+        HostedRunWorld hosted, RunCreationTests.SeededScript script, Guid? org = null) =>
         await hosted.Fixture.ScalarAsync<Guid>(
             hosted.Database,
-            $"select id from public.script_revision where org_id = '{hosted.Org:D}' "
+            $"select id from public.script_revision where org_id = '{org ?? hosted.Org:D}' "
             + $"and script_id = '{script.Script:D}'");
 
     private static async Task PositiveControlAsync(HostedRunWorld hosted)
