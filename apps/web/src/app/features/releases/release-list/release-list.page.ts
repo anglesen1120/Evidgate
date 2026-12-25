@@ -36,7 +36,7 @@ import {
   ReleaseCompletenessComponent,
 } from '../release-view/release-aggregate.component';
 import { RELEASE_COPY } from '../release-view/release-view-copy';
-import { retryReady } from '../release-view/retry-ready';
+import { retryReady } from '../../../shared/time/retry-ready';
 import { RELEASE_LIST_COPY } from './release-list-copy';
 
 type Cell = TemplateRef<DataTableCellContext<ReleaseRow>>;
