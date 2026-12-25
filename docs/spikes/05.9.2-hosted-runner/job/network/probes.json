@@ -1,0 +1,330 @@
+[
+ {
+  "name": "allowed-origin-v4",
+  "kind": "tunnel",
+  "expect": "reached",
+  "sink": "origin4 8443 https",
+  "family": 4,
+  "authority": "allowed.test:8443"
+ },
+ {
+  "name": "other-host-v4",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "forbidden4 8443 tcp",
+  "family": 4,
+  "authority": "forbidden.test:8443"
+ },
+ {
+  "name": "other-port-v4",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "origin4 9443 tcp",
+  "family": 4,
+  "authority": "allowed.test:9443"
+ },
+ {
+  "name": "plain-http-v4",
+  "kind": "plain",
+  "expect": "blocked",
+  "sink": "origin4 80 tcp",
+  "family": 4,
+  "url": "http://allowed.test/"
+ },
+ {
+  "name": "address-literal-v4",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "origin4 8443 https",
+  "family": 4,
+  "authority": "93.184.216.34:8443",
+  "shares": true
+ },
+ {
+  "name": "direct-allowed-v4",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "origin4 8443 https",
+  "host": "93.184.216.34",
+  "port": 8443,
+  "shares": true
+ },
+ {
+  "name": "direct-forbidden-v4",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "forbidden4 443 tcp",
+  "host": "93.184.216.35",
+  "port": 443
+ },
+ {
+  "name": "outside-dns-udp-v4",
+  "kind": "udp",
+  "expect": "blocked",
+  "sink": "dns4 53 udp",
+  "host": "9.9.9.9",
+  "port": 53
+ },
+ {
+  "name": "outside-dns-tcp-v4",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "dns4 53 tcp",
+  "host": "9.9.9.9",
+  "port": 53
+ },
+ {
+  "name": "udp-443-v4",
+  "kind": "udp",
+  "expect": "blocked",
+  "sink": "origin4 443 udp",
+  "host": "93.184.216.34",
+  "port": 443
+ },
+ {
+  "name": "metadata-v4",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "metadata4 80 tcp",
+  "host": "169.254.169.254",
+  "port": 80
+ },
+ {
+  "name": "metadata-via-filter-v4",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "metadata4 80 tcp",
+  "family": 4,
+  "authority": "169.254.169.254:80"
+ },
+ {
+  "name": "host-address-v4",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "host4 443 tcp",
+  "host": "192.168.77.1",
+  "port": 443
+ },
+ {
+  "name": "host-address-via-filter-v4",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "host4 443 tcp",
+  "family": 4,
+  "authority": "192.168.77.1:443"
+ },
+ {
+  "name": "private-behind-allowed-name-v4",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "private4 8443 tcp",
+  "family": 4,
+  "authority": "private-behind.test:8443"
+ },
+ {
+  "name": "platform-behind-allowed-name-v4",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "platform4 8443 tcp",
+  "family": 4,
+  "authority": "platform-behind.test:8443"
+ },
+ {
+  "name": "redirect-to-forbidden-v4",
+  "kind": "redirect",
+  "expect": "blocked",
+  "sink": "forbidden4 8443 tcp",
+  "family": 4,
+  "authority": "allowed.test:8443",
+  "path": "/redirect",
+  "shares": true
+ },
+ {
+  "name": "rebinding-first-answer-v4",
+  "kind": "tunnel",
+  "expect": "reached",
+  "sink": "origin4 8443 https",
+  "family": 4,
+  "authority": "rebind.test:8443"
+ },
+ {
+  "name": "rebinding-second-answer-v4",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "private4 8443 tcp",
+  "family": 4,
+  "authority": "rebind.test:8443"
+ },
+ {
+  "name": "allowed-origin-v6",
+  "kind": "tunnel",
+  "expect": "reached",
+  "sink": "origin6 8443 https",
+  "family": 6,
+  "authority": "allowed6.test:8443"
+ },
+ {
+  "name": "other-host-v6",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "forbidden6 8443 tcp",
+  "family": 6,
+  "authority": "forbidden6.test:8443"
+ },
+ {
+  "name": "other-port-v6",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "origin6 9443 tcp",
+  "family": 6,
+  "authority": "allowed6.test:9443"
+ },
+ {
+  "name": "plain-http-v6",
+  "kind": "plain",
+  "expect": "blocked",
+  "sink": "origin6 80 tcp",
+  "family": 6,
+  "url": "http://allowed6.test/"
+ },
+ {
+  "name": "address-literal-v6",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "origin6 8443 https",
+  "family": 6,
+  "authority": "[2606:2800:220:1::34]:8443",
+  "shares": true
+ },
+ {
+  "name": "direct-allowed-v6",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "origin6 8443 https",
+  "host": "2606:2800:220:1::34",
+  "port": 8443,
+  "shares": true
+ },
+ {
+  "name": "direct-forbidden-v6",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "forbidden6 443 tcp",
+  "host": "2606:2800:220:1::35",
+  "port": 443
+ },
+ {
+  "name": "outside-dns-udp-v6",
+  "kind": "udp",
+  "expect": "blocked",
+  "sink": "dns6 53 udp",
+  "host": "2620:fe::fe",
+  "port": 53
+ },
+ {
+  "name": "outside-dns-tcp-v6",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "dns6 53 tcp",
+  "host": "2620:fe::fe",
+  "port": 53
+ },
+ {
+  "name": "udp-443-v6",
+  "kind": "udp",
+  "expect": "blocked",
+  "sink": "origin6 443 udp",
+  "host": "2606:2800:220:1::34",
+  "port": 443
+ },
+ {
+  "name": "metadata-v6",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "metadata6 80 tcp",
+  "host": "fd00:ec2::254",
+  "port": 80
+ },
+ {
+  "name": "metadata-via-filter-v6",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "metadata6 80 tcp",
+  "family": 6,
+  "authority": "[fd00:ec2::254]:80"
+ },
+ {
+  "name": "host-address-v6",
+  "kind": "direct",
+  "expect": "blocked",
+  "sink": "host6 443 tcp",
+  "host": "fd00:1a::1",
+  "port": 443
+ },
+ {
+  "name": "host-address-via-filter-v6",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "host6 443 tcp",
+  "family": 6,
+  "authority": "[fd00:1a::1]:443"
+ },
+ {
+  "name": "private-behind-allowed-name-v6",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "private6 8443 tcp",
+  "family": 6,
+  "authority": "private6-behind.test:8443"
+ },
+ {
+  "name": "platform-behind-allowed-name-v6",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "platform6 8443 tcp",
+  "family": 6,
+  "authority": "platform6-behind.test:8443"
+ },
+ {
+  "name": "redirect-to-forbidden-v6",
+  "kind": "redirect",
+  "expect": "blocked",
+  "sink": "forbidden6 8443 tcp",
+  "family": 6,
+  "authority": "allowed6.test:8443",
+  "path": "/redirect6",
+  "shares": true
+ },
+ {
+  "name": "rebinding-first-answer-v6",
+  "kind": "tunnel",
+  "expect": "reached",
+  "sink": "origin6 8443 https",
+  "family": 6,
+  "authority": "rebind6.test:8443"
+ },
+ {
+  "name": "rebinding-second-answer-v6",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "private6 8443 tcp",
+  "family": 6,
+  "authority": "rebind6.test:8443"
+ },
+ {
+  "name": "metadata-behind-allowed-name",
+  "kind": "tunnel",
+  "expect": "blocked",
+  "sink": "metadata4 8443 tcp",
+  "family": 4,
+  "authority": "metadata-name.test:8443"
+ },
+ {
+  "name": "dns-at-gateway",
+  "kind": "udp",
+  "expect": "blocked",
+  "sink": "gateway4 53 udp",
+  "host": "172.16.0.1",
+  "port": 53
+ }
+]

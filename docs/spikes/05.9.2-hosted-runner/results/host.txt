@@ -1,0 +1,9 @@
+kernel: 7.0.0-43-generic
+cpu: 11th Gen Intel(R) Core(TM) i7-11850H @ 2.50GHz
+threads: 16
+memory-gib: 14
+docker: 29.1.3
+cgroup: cgroup2fs
+smt: 1
+swap-kib: 4194300
+ksm: 0
