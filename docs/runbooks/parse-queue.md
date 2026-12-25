@@ -40,8 +40,10 @@ parse rows for new uploads, and the Worker runs no parse child and logs at start
 Uploaded reports are stored and will not be read: EVIDGATE__PARSE__OUTOFPROCESS is false, so this Worker runs no parse child.
 ```
 
-Uploads are still accepted and stored. Rows already in the `parse` queue wait until reading is on again. Remove the
-setting to turn it back on.
+Uploads are still accepted and stored. Rows already in the `parse` queue wait until reading is on again, and so does a
+run holding one: before its collection deadline it stays collecting, past the deadline it closes with
+`artifact_missing`, and late events or a reprocess add no revision until the parse ran. Remove the setting to turn it
+back on.
 
 ## A run waiting on a report
 
@@ -49,9 +51,19 @@ A reconcile of a run puts itself back (5 s, `awaits_report` in the reconcile lin
 being checked or parsed. It stops waiting when the parse ends or the collection deadline passes; past the deadline the
 report is recorded as `artifact_missing` and a later parse writes a new revision. `GET /v1/runs/{r}/reports` lists under
 `unread[]` each report that was not read and why: `pending`, `rejected`, `malformed`, `gave_up` (dead-lettered: see
-`dead-letter.md`; a replay reads it) or `skipped` (the parse ended without results, for example the run was already
-closed to evidence). On Linux and macOS only: on a Windows developer host the child refuses the CPU limit, so set the
-switch to `false` there.
+`dead-letter.md`; a replay reads it), `skipped` (the parse ended without results, for example the run was already
+closed to evidence) or one of the producer words below. On Linux and macOS only: on a Windows developer host the child
+refuses the CPU limit, so set the switch to `false` there.
+
+## Name the producer
+
+The server picks the parser from the run manifest, `shard_plan.shards[].producer_hint` (for a pytest JUnit report:
+`pytest-junitxml`). Without it, an XML or JSON report is never read: the run lists it as `producer_unknown` and records
+`artifact_missing`, so it cannot pass. An HTML page with no producer word, and a named producer that has no parser (for
+example `playwright`), count as nothing to read. `producer_ambiguous` (shards name different producers),
+`producer_invalid` (not lowercase letters, digits and `-`) and `parser_unavailable` (this Worker has not loaded the
+parser) also count as unread. `evidgate manifests build` does not write the word yet: add it to the manifest before
+`manifests upload`.
 
 ## Cap and slots
 

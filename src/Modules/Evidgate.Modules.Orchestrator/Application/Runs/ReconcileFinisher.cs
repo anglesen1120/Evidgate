@@ -26,7 +26,8 @@ internal sealed record LatestRevision(
     int RevisionNo,
     string Completeness,
     long EventWatermark,
-    string? ArtifactSetHash);
+    string? ArtifactSetHash,
+    bool NamesMissingArtifact);
 
 /// <summary>Reads the project and manifest together so the revision and its event describe the same run.</summary>
 internal sealed record RevisionSource(Guid ProjectId, string? ManifestHash);
@@ -248,7 +249,13 @@ internal sealed class ReconcileFinisher(
         // only difference between late evidence and reprocessed evidence, and the append itself is the same write.
         if (AppendsEvidence(settlement))
         {
-            var recorded = await LatestRevisionCoversAsync(orgId, runId, comparison, frozen, cancellationToken)
+            var recorded = await LatestRevisionCoversAsync(
+                    orgId,
+                    runId,
+                    comparison,
+                    frozen,
+                    seen.Contains(ReconcileMissingCodes.ArtifactMissing),
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             if (recorded is not null)
@@ -376,17 +383,20 @@ internal sealed class ReconcileFinisher(
     /// The latest revision of the run when it already counts exactly this evidence, or null when the attempt must append.
     /// Both halves must match: the watermark counts the run's stored events, and the artifact-set hash catches a
     /// re-freeze that resolved an artifact with no event moving — accepting either one alone would drop real evidence.
+    /// A report read after a forced close may move neither, so a recorded artifact gap that no longer holds also appends.
     /// </summary>
     /// <param name="orgId">The tenant of this attempt, from the scope it runs in.</param>
     /// <param name="runId">The run whose latest revision is read.</param>
     /// <param name="comparison">The comparison this attempt would persist.</param>
     /// <param name="frozen">The freeze result this attempt would persist.</param>
+    /// <param name="missingArtifact">Whether this attempt would record an artifact gap.</param>
     /// <param name="cancellationToken">Cancelled on shutdown or lease loss.</param>
     private async ValueTask<ReconcileFinalization?> LatestRevisionCoversAsync(
         Guid orgId,
         Guid runId,
         ReconcileComparison comparison,
         FreezeResult frozen,
+        bool missingArtifact,
         CancellationToken cancellationToken)
     {
         var latest = await db
@@ -398,7 +408,8 @@ internal sealed class ReconcileFinisher(
 
         if (latest is null
             || latest.EventWatermark != comparison.EventWatermark
-            || !string.Equals(latest.ArtifactSetHash, frozen.ArtifactSetHash, StringComparison.Ordinal))
+            || !string.Equals(latest.ArtifactSetHash, frozen.ArtifactSetHash, StringComparison.Ordinal)
+            || (latest.NamesMissingArtifact && !missingArtifact))
         {
             return null;
         }

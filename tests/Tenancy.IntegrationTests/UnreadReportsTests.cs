@@ -30,12 +30,28 @@ public sealed class UnreadReportsTests
     }
 
     [Fact]
-    public void ReadOrUnsupportedReport_IsNotUnread()
+    public void ReadOrNamedUnsupportedReport_IsNotUnread()
     {
-        var unsupported = Row(Key);
-        unsupported.Unsupported = true;
+        var named = Row(Key);
+        named.NamedUnsupported = true;
+        named.UnsupportedReason = "unknown_producer_kind";
 
-        UnreadReports.Of([Good(Key), unsupported]).ShouldBeEmpty();
+        UnreadReports.Of([Good(Key), named]).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("producer_unknown", true, null)]
+    [InlineData("producer_unknown", false, "producer_unknown")]
+    [InlineData("producer_ambiguous", true, "producer_ambiguous")]
+    [InlineData("producer_invalid", true, "producer_invalid")]
+    [InlineData("parser_unavailable", true, "parser_unavailable")]
+    public void UnsupportedVerdict_CountsAsReadOnlyForAnUnnamedHtmlPage(string reason, bool html, string? unread)
+    {
+        var row = Row(Key);
+        row.UnsupportedReason = reason;
+        row.Html = html;
+
+        UnreadReports.Of([row]).Select(report => report.Reason).SingleOrDefault().ShouldBe(unread);
     }
 
     [Fact]

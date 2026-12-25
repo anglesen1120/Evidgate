@@ -94,9 +94,9 @@ internal sealed partial class ParseRawReportHandler
     }
 
     /// <summary>
-    /// The report that mapped nothing (every testcase unmapped, or a document with no testcase): no slot, no event, no
-    /// trigger and nothing to meter. The report still leaves its own row, so a document that mapped nothing is
-    /// distinguishable from one that was never parsed, and the commit carries the audit buffer like any other.
+    /// The report that mapped nothing (every testcase unmapped, or a document with no testcase): no slot, no event and
+    /// nothing to meter. The report still leaves its own row, so a document that mapped nothing is distinguishable from
+    /// one that was never parsed, and the trigger lets a run closed without it record that it was read.
     /// </summary>
     /// <param name="scope">The write scope this attempt opened.</param>
     /// <param name="orgId">The tenant the claimed task row names.</param>
@@ -118,6 +118,7 @@ internal sealed partial class ParseRawReportHandler
         }
 
         LogMapped(logger, payload.ArtifactId, 0, 0);
+        await EnqueueVerdictTriggerAsync(payload, payload.ArtifactId, cancellationToken).ConfigureAwait(false);
         await CommitAttemptAsync(scope, orgId, cancellationToken).ConfigureAwait(false);
         return new ParseRawReportOutcome(ParseRawReportOutcome.Parsed, Events: 0);
     }

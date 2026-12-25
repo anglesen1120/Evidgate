@@ -924,9 +924,9 @@ export type UnreadRunReport = {
      */
     attempt_no: number;
     /**
-     * `pending`: the parse has not ended. `rejected`: the file was refused as unsafe or over a limit. `malformed`: the parser could not read it. `gave_up`: every parse attempt failed. `skipped`: the parse ended without writing results.
+     * `pending`: the parse has not ended. `rejected`: the file was refused as unsafe or over a limit. `malformed`: the parser could not read it. `gave_up`: every parse attempt failed. `skipped`: the parse ended without writing results. `producer_unknown`: the manifest names no producer and the file is not HTML; name it in the manifest's `shard_plan.shards[].producer_hint`. `producer_ambiguous`: the shards name different producers. `producer_invalid`: the producer word is not lowercase letters, digits and `-`. `parser_unavailable`: the parser is registered but this worker has not loaded it.
      */
-    reason: 'pending' | 'rejected' | 'malformed' | 'gave_up' | 'skipped';
+    reason: 'pending' | 'rejected' | 'malformed' | 'gave_up' | 'skipped' | 'producer_unknown' | 'producer_ambiguous' | 'producer_invalid' | 'parser_unavailable';
     /**
      * The later report of the same execution and attempt that was read in its place, or `null` while this one still counts as missing.
      */

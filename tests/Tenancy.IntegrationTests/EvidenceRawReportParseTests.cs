@@ -317,7 +317,7 @@ public sealed partial class EvidenceRawReportParseTests(PostgresTenancyFixture f
         // The report that mapped nothing moved the run on, so its transition row is the commit's only outbox row: no
         // reconcile trigger and nothing metered.
         (await OutboxRowsAsync(world, RunStateTransitionContract.OutboxTaskType)).ShouldBe(1);
-        (await OutboxRowsAsync(world, RunReconcileContract.OutboxTaskType)).ShouldBe(0);
+        (await OutboxRowsAsync(world, RunReconcileContract.OutboxTaskType)).ShouldBe(1);
         (await CountAsync(world, "event_batch")).ShouldBe(0);
     }
 

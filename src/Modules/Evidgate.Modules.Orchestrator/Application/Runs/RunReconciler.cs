@@ -114,6 +114,17 @@ internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes, I
                 slot.StoppedBy);
         }
 
+        var open = !late && !reprocess && HasOpenShard(planned) && !locked.DeadlinePassed;
+
+        // A report still being parsed is waited for on every path, a late or reprocess append included: a revision
+        // taken now would name it missing although it is about to be read. Only a passed deadline forces the decision.
+        // Asked before the events are aggregated, because a waiting attempt comes back every few seconds.
+        var forced = !late && !reprocess && locked.DeadlinePassed;
+        if (!open && !forced && await freeze.AwaitsReportAsync(runId, cancellationToken).ConfigureAwait(false))
+        {
+            return new ReconcileOutcome(ReconcileDisposition.AwaitsReport, Comparison: null);
+        }
+
         var observed = await db
             .QueryAsync<ObservedEventRow>(ReconcileSql.ObservedEvents, parameters, cancellationToken)
             .ConfigureAwait(false);
@@ -145,20 +156,10 @@ internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes, I
         // reason: no finalize will ever close what it left open. A reprocess on a live run compares too, and appends
         // beside the run: the marker is the evidence of a deliberate re-reading, and the comparison itself names whatever
         // shard is still open, so the revision it appends can never read complete.
-        if (!late && !reprocess && HasOpenShard(planned) && !locked.DeadlinePassed)
+        if (open)
         {
             return new ReconcileOutcome(
                 ReconcileDisposition.Pending,
-                ReconcileComparer.CompareEvents(planned, seen));
-        }
-
-        // A report still being parsed is waited for on every path, a late or reprocess append included: a revision
-        // taken now would name it missing although it is about to be read. Only a passed deadline forces the decision.
-        var forced = !late && !reprocess && locked.DeadlinePassed;
-        if (!forced && await freeze.AwaitsReportAsync(runId, cancellationToken).ConfigureAwait(false))
-        {
-            return new ReconcileOutcome(
-                ReconcileDisposition.AwaitsReport,
                 ReconcileComparer.CompareEvents(planned, seen));
         }
 

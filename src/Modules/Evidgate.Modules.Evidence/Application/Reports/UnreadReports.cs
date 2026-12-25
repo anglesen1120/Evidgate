@@ -21,6 +21,18 @@ internal static class UnreadReportReasons
 
     /// <summary>The parse ended without writing results (for example the run no longer accepted evidence).</summary>
     internal const string Skipped = "skipped";
+
+    /// <summary>No shard of the manifest names a producer, and the file is not an HTML page.</summary>
+    internal const string ProducerUnknown = ParseRawReportPayload.ProducerUnknown;
+
+    /// <summary>The manifest's shards name different producers.</summary>
+    internal const string ProducerAmbiguous = ParseRawReportPayload.ProducerAmbiguous;
+
+    /// <summary>The manifest's producer word is not one a parser can be looked up by.</summary>
+    internal const string ProducerInvalid = ParseRawReportPayload.ProducerInvalid;
+
+    /// <summary>The producer's parser is registered but this Worker has not loaded it.</summary>
+    internal const string ParserUnavailable = "parser_unavailable";
 }
 
 /// <summary>One report of a run whose results were not read.</summary>
@@ -55,7 +67,13 @@ internal sealed class ScheduledReportRow
 
     public bool MappedCases { get; set; }
 
-    public bool Unsupported { get; set; }
+    /// <summary>The manifest named a producer on purpose and no parser is registered for it.</summary>
+    public bool NamedUnsupported { get; set; }
+
+    /// <summary>The reason word of an <c>unsupported</c> row, or null.</summary>
+    public string? UnsupportedReason { get; set; }
+
+    public bool Html { get; set; }
 
     public bool Malformed { get; set; }
 }
@@ -129,12 +147,15 @@ internal static class UnreadReports
         return unread ?? (IReadOnlyList<UnreadReport>)[];
     }
 
-    // An `unsupported` verdict is a read: that producer has no parser and its report never carried results.
+    // A producer named on purpose that has no parser, and an HTML page nobody named, never carried results. Every other
+    // `unsupported` verdict may hide failures: an unnamed or unclear XML or JSON report is unread.
     private static string? ReasonOf(ScheduledReportRow row) => row switch
     {
         { Pending: true } => UnreadReportReasons.Pending,
         { Rejected: true } => UnreadReportReasons.Rejected,
-        { Read: true } or { Unsupported: true } => null,
+        { Read: true } or { NamedUnsupported: true } => null,
+        { UnsupportedReason: UnreadReportReasons.ProducerUnknown, Html: true } => null,
+        { UnsupportedReason: { } reason } => reason,
         { Malformed: true } => UnreadReportReasons.Malformed,
         { GaveUp: true } => UnreadReportReasons.GaveUp,
         _ => UnreadReportReasons.Skipped,

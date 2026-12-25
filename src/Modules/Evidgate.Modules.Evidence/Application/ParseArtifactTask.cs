@@ -197,6 +197,7 @@ internal sealed partial class ParseArtifactTaskHandler(
             // A report media type with no arm (text/html above all: the server never parses HTML).
             // The in-process path has no parse for these bytes either, so a completion is the whole work.
             LogNothingToParse(logger, artifact.Id, artifact.Kind, artifact.MediaType);
+            await EnqueueNewRevisionAsync(artifact, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -259,8 +260,10 @@ internal sealed partial class ParseArtifactTaskHandler(
 
                 LogChildRejected(logger, artifact.Id, reported, succeeded.ChildExitCode);
                 await RejectAsync(context, artifact, reported, scope, cancellationToken).ConfigureAwait(false);
+                return;
             }
 
+            await EnqueueNewRevisionAsync(artifact, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -346,8 +349,8 @@ internal sealed partial class ParseArtifactTaskHandler(
         scope.AfterCommit(() => EvidgateTelemetry.RecordArtifactFailure("parse", reason));
     }
 
-    // A run may already hold a revision that lists this artifact. The late trigger appends one without it and leaves
-    // the old one as it was; a run that has no verdict yet ignores the late mark.
+    // A run may already hold a revision that lists this report, or that names it unread because the deadline came first.
+    // The late trigger appends a new one and leaves the old one as it was; a run without a verdict ignores the mark.
     private async Task EnqueueNewRevisionAsync(Artifact artifact, CancellationToken cancellationToken)
     {
         if (artifact.RunId is not { } runId)

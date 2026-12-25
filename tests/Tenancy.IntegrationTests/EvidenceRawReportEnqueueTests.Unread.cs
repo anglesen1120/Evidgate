@@ -160,20 +160,101 @@ public sealed partial class EvidenceRawReportEnqueueTests
         (await UnreadAsync(world, runId)).ShouldHaveSingleItem().Reason.ShouldBe(reason);
     }
 
-    [Fact]
-    public async Task UnreadReport_UnsupportedProducerReportBesideGreenEvents_StaysComplete()
+    [Theory]
+    [InlineData(null, "application/xml", "1|incomplete|artifact_missing")]
+    [InlineData(null, "text/html", "1|complete|")]
+    [InlineData("playwright", "application/xml", "1|complete|")]
+    [InlineData("playwright", "text/html", "1|complete|")]
+    public async Task UnreadReport_BesideGreenEvents_PassesOnlyWhenThereWasNothingToRead(
+        string? hint, string mediaType, string revision)
     {
         await using var world = await StartAsync(outOfProcess: true);
-        var runId = await SeedRunAsync(world, "playwright");
-        var html = PadToCap("<!DOCTYPE html><html><body>report</body></html>");
-        var artifactId = await UploadReportAsync(world, runId, html);
+        var runId = await SeedRunAsync(world, hint);
+        var body = mediaType == XmlType ? MappableUploadBody : PadToCap("<!DOCTYPE html><html><body>r</body></html>");
+        var artifactId = await MintAndUploadAsync(world, runId, "raw_report", mediaType, body);
+        await CompleteSucceedsAsync(world, artifactId);
         await ParseAsync(world, artifactId);
         await StorePassedAttemptAsync(world, runId);
         await CloseCollectionAsync(world, runId);
         (await ReconcileAsync(world, runId)).ShouldBeTrue();
 
-        (await RevisionsAsync(world, runId)).ShouldHaveSingleItem().ShouldBe("1|complete|");
+        (await RevisionsAsync(world, runId)).ShouldHaveSingleItem().ShouldBe(revision);
+        (await UnreadAsync(world, runId)).Select(report => report.Reason).ShouldBe(
+            revision.EndsWith("artifact_missing", StringComparison.Ordinal) ? ["producer_unknown"] : []);
+    }
+
+    [Theory]
+    [InlineData("pytest-junitxml", false)]
+    [InlineData("pytest-junitxml", true)]
+    [InlineData("playwright", false)]
+    public async Task UnreadReport_ReadAfterTheDeadlineClosedTheRun_WritesARevisionWithoutTheGap(
+        string hint, bool nothingMapped)
+    {
+        await using var world = await StartAsync(outOfProcess: true);
+        var runId = await SeedRunAsync(world, hint);
+        var artifactId = await UploadReportAsync(world, runId, nothingMapped ? NothingMappedBody : MappableUploadBody);
+        await PassDeadlineAsync(world, runId);
+        (await ReconcileAsync(world, runId)).ShouldBeTrue();
+        (await RevisionsAsync(world, runId)).ShouldHaveSingleItem().ShouldContain("artifact_missing");
+
+        await ParseAsync(world, artifactId);
+        (await ReconcileAsync(world, runId)).ShouldBeTrue();
+
+        var revisions = await RevisionsAsync(world, runId);
+        revisions.Length.ShouldBe(2);
+        revisions[^1].ShouldNotContain("artifact_missing");
         (await UnreadAsync(world, runId)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task UnreadReport_CheckStillOpenAtTheDeadline_ItsEndWritesARevisionWithoutTheGap()
+    {
+        await using var world = await StartAsync(outOfProcess: true);
+        var runId = await SeedRunAsync(world, ProducerKind);
+        var artifactId = await UploadReportAsync(world, runId, MappableUploadBody);
+        (await ConsumeEnqueuedReportAsync(world, artifactId)).Events.ShouldBe(1);
+        await FinishTaskAsync(world, ParseTaskKeys.Report(artifactId));
+        await CloseCollectionAsync(world, runId);
+        await PassDeadlineAsync(world, runId);
+        (await ReconcileAsync(world, runId)).ShouldBeTrue();
+        (await RevisionsAsync(world, runId)).ShouldHaveSingleItem().ShouldContain("artifact_missing");
+
+        await RunCheckAsync(world, artifactId, new ParseRunSucceeded([], 0, 0, 0));
+        await FinishTaskAsync(world, ParseTaskKeys.Check(artifactId));
+        (await ReconcileAsync(world, runId)).ShouldBeTrue();
+
+        (await RevisionsAsync(world, runId))[^1].ShouldBe("2|complete|");
+    }
+
+    [Theory]
+    [InlineData("media_type_mismatch", "incomplete|artifact_missing")]
+    [InlineData("upload_expired", "complete|")]
+    public async Task UnreadReport_RefusedAtCompletion_LeavesTheGapUnlessItNeverArrived(string code, string revision)
+    {
+        await using var world = await StartAsync(outOfProcess: true);
+        var runId = await SeedRunAsync(world, ProducerKind);
+        var refused = await MintAndUploadAsync(world, runId, "raw_report", XmlType, MappableUploadBody);
+        await _fixture.ExecuteAsync(world.Database,
+            $"update public.artifact set state = 'rejected', failure_code = '{code}' where id = '{refused:D}'");
+        await StorePassedAttemptAsync(world, runId);
+        await CloseCollectionAsync(world, runId);
+        (await ReconcileAsync(world, runId)).ShouldBeTrue();
+
+        (await RevisionsAsync(world, runId)).ShouldHaveSingleItem().ShouldBe("1|" + revision);
+    }
+
+    [Fact]
+    public async Task UnreadReport_RemovedBeforeItWasRead_IsStillUnread()
+    {
+        await using var world = await StartAsync(outOfProcess: true);
+        var runId = await SeedRunAsync(world, ProducerKind);
+        var artifactId = await UploadReportAsync(world, runId, MappableUploadBody);
+        await _fixture.ExecuteAsync(world.Database,
+            $"update public.artifact set state = 'pending_delete' where id = '{artifactId:D}'");
+        await FinishTaskAsync(world, ParseTaskKeys.Report(artifactId));
+        await FinishTaskAsync(world, ParseTaskKeys.Check(artifactId));
+
+        (await UnreadAsync(world, runId)).ShouldHaveSingleItem().Reason.ShouldBe("skipped");
     }
 
     [Fact]
@@ -279,14 +360,21 @@ public sealed partial class EvidenceRawReportEnqueueTests
         await scope.CommitAsync();
     }
 
-    private static async Task RejectArtifactAsync(World world, Guid artifactId)
+    private Task PassDeadlineAsync(World world, Guid runId) =>
+        _fixture.ExecuteAsync(world.Database,
+            $"update public.run set collection_deadline_at = now() - interval '1 minute' where id = '{runId:D}'");
+
+    private static Task RejectArtifactAsync(World world, Guid artifactId) =>
+        RunCheckAsync(world, artifactId, new ParseRunFailed(ParseRunFailureKind.WallClockExceeded, null, 0, 0));
+
+    private static async Task RunCheckAsync(World world, Guid artifactId, ParseRunResult result)
     {
         var token = TestContext.Current.CancellationToken;
         var services = world.Host.Services;
         var handler = new ParseArtifactTaskHandler(
             services.GetRequiredService<ITenantDbContextFactory<EvidenceDbContext>>(),
             services.GetRequiredService<IObjectStorage>(),
-            new OverrunningRunner(),
+            new StubRunner(result),
             services.GetRequiredService<IOutboxWriter>(),
             services.GetRequiredService<IOptions<IngestionLimits>>(),
             NullLogger<ParseArtifactTaskHandler>.Instance);
@@ -358,9 +446,9 @@ public sealed partial class EvidenceRawReportEnqueueTests
             services.ServiceProvider.GetRequiredService<ITenantDb>(), world.Org, null, runId, token);
     }
 
-    private sealed class OverrunningRunner : IParseRunner
+    private sealed class StubRunner(ParseRunResult result) : IParseRunner
     {
         public Task<ParseRunResult> RunAsync(ParseRunRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult<ParseRunResult>(new ParseRunFailed(ParseRunFailureKind.WallClockExceeded, null, 0, 0));
+            Task.FromResult(result);
     }
 }
