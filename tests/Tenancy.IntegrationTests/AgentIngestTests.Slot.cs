@@ -144,7 +144,9 @@ public sealed partial class AgentIngestTests
         var activeAgent = holder1;
         var active = await world.ClaimLeaseAsync(holder1);
 
-        for (var round = 0; round < 5; round++)
+        // Four takeovers: the job's fifth lease is its last.
+        const int Rounds = 4;
+        for (var round = 0; round < Rounds; round++)
         {
             await world.SetLeaseEndAsync(active.LeaseId, TimeSpan.FromSeconds(-5));
             var otherAgent = ReferenceEquals(activeAgent, holder1) ? holder2 : holder1;
@@ -174,7 +176,7 @@ public sealed partial class AgentIngestTests
         }
 
         (await world.ScalarAsync<long>(
-            $"select count(*) from public.event where org_id = '{world.Org:D}' and job_id = '{job:D}'")).ShouldBe(5);
+            $"select count(*) from public.event where org_id = '{world.Org:D}' and job_id = '{job:D}'")).ShouldBe(Rounds);
         (await world.ScalarAsync<long>(
             $"select count(*) from public.event where job_id = '{job:D}' and stale "
             + $"and epoch = (select epoch from public.job where id = '{job:D}')")).ShouldBe(0);

@@ -150,14 +150,19 @@ internal static class OrchestratorModule
         services.AddTaskHandler<StuckRunSweepPayload, StuckRunSweepTaskHandler>();
         services.AddTaskSchedule(StuckRunSweeps.Sweep);
 
-        // The expired-lease sweep, and the schedule that fires it every minute: a lease no agent came back to is
-        // freed on a clock whether or not a claim ever visits the pool, and open jobs of closed runs are canceled.
-        // The platform scan enqueues one tenant task per organization with work; that task opens its own short
-        // scopes, one transaction per job or run, so a failing row or organization never stops the others.
+        services.AddExpiredLeaseSweep();
+
+        return services;
+    }
+
+    // The expired-lease sweep, and the schedule that fires it every minute: a lease no agent came back to is freed on a
+    // clock whether or not a claim ever visits the pool, and open jobs of closed runs are canceled. The platform scan
+    // enqueues one tenant task per organization with work; that task opens one short transaction per job or run, so a
+    // failing row or organization never stops the others.
+    private static void AddExpiredLeaseSweep(this IServiceCollection services)
+    {
         services.AddTaskHandler<ExpiredLeaseSweepPayload, ExpiredLeaseSweepScanTaskHandler>();
         services.AddTransactionlessTaskHandler<ExpiredLeaseOrgPayload, ExpiredLeaseSweepOrgTaskHandler>();
         services.AddTaskSchedule(ExpiredLeaseSweeps.Schedule);
-
-        return services;
     }
 }

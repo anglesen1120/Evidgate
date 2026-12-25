@@ -202,18 +202,17 @@ public sealed class AgentWriteTests(PostgresTenancyFixture fixture, TenancyHostP
         var artifactsBefore = await world.ArtifactCountAsync(run);
         var outboxBefore = await world.OutboxCountAsync();
 
-        var staleFinalize = await FinalizeAsAsync(
-            world, agentA, run, job.ProducerId, job.ShardIndex, manifestHash);
-        staleFinalize.Status.ShouldBe(HttpStatusCode.Conflict, staleFinalize.ErrorMessage);
-        staleFinalize.ErrorCode.ShouldBe("stale_lease");
-
-        var staleUpload = await UploadUrlAsAsync(world, agentA, UploadBody(run, job.ProducerId, keyB, 1, body));
-        staleUpload.Status.ShouldBe(HttpStatusCode.Conflict, staleUpload.ErrorMessage);
-        staleUpload.ErrorCode.ShouldBe("stale_lease");
-
-        var staleComplete = await CompleteAsAsync(world, agentA, artifactA);
-        staleComplete.Status.ShouldBe(HttpStatusCode.Conflict, staleComplete.ErrorMessage);
-        staleComplete.ErrorCode.ShouldBe("stale_lease");
+        ApiAnswer[] stale =
+        [
+            await FinalizeAsAsync(world, agentA, run, job.ProducerId, job.ShardIndex, manifestHash),
+            await UploadUrlAsAsync(world, agentA, UploadBody(run, job.ProducerId, keyB, 1, body)),
+            await CompleteAsAsync(world, agentA, artifactA),
+        ];
+        foreach (var refused in stale)
+        {
+            refused.Status.ShouldBe(HttpStatusCode.Conflict, refused.ErrorMessage);
+            refused.ErrorCode.ShouldBe("stale_lease");
+        }
 
         (await world.SlotClosedAsync(run, job.ProducerId)).ShouldBeFalse();
         (await world.ArtifactCountAsync(run)).ShouldBe(artifactsBefore);
@@ -250,13 +249,8 @@ public sealed class AgentWriteTests(PostgresTenancyFixture fixture, TenancyHostP
         var foreignPool = await world.SeedPoolAsync(world.ForeignOrg);
         var foreignAgent = await world.SeedAgentAsync(foreignPool);
 
-        var run = await world.SeedRunAsync();
         var executionKey = ExecutionKey('e');
-        var job = await world.SeedAgentJobAsync(pool, run);
-        await world.PlanKeyAsync(run, executionKey, job.ProducerId);
-        await world.SeedSlotAsync(run, job.ProducerId, job.ShardIndex);
-        await world.ClaimHeldAsync(holder, run, job.JobId);
-
+        var (run, job) = await SeedHeldRunAsync(world, pool, holder, executionKey);
         var body = TraceBody();
         var minted = await UploadUrlAsAsync(
             world, holder, UploadBody(run, job.ProducerId, executionKey, 1, body));
@@ -265,13 +259,8 @@ public sealed class AgentWriteTests(PostgresTenancyFixture fixture, TenancyHostP
         storage.Put(minted.Body.GetProperty("object_key").GetString()!, body);
 
         // A second run with its own job, planned key and holder keeps "a job of another run" real.
-        var otherRun = await world.SeedRunAsync();
-        var otherKey = ExecutionKey('f');
-        var otherJob = await world.SeedAgentJobAsync(pool, otherRun);
-        await world.PlanKeyAsync(otherRun, otherKey, otherJob.ProducerId);
-        await world.SeedSlotAsync(otherRun, otherJob.ProducerId, otherJob.ShardIndex);
         var otherAgent = await world.SeedAgentAsync(pool);
-        await world.ClaimHeldAsync(otherAgent, otherRun, otherJob.JobId);
+        var (otherRun, _) = await SeedHeldRunAsync(world, pool, otherAgent, ExecutionKey('f'));
 
         var manifestHash = await world.ManifestHashAsync(run);
         var artifactsBefore = await world.ArtifactCountAsync(run);
@@ -289,35 +278,40 @@ public sealed class AgentWriteTests(PostgresTenancyFixture fixture, TenancyHostP
         };
         foreach (var (agent, targetRun) in cases)
         {
-            var finalize = await FinalizeAsAsync(
-                world, agent, targetRun, job.ProducerId, 1, manifestHash);
-            finalize.Status.ShouldBe(HttpStatusCode.NotFound, finalize.ErrorMessage);
-            refusals.Add(finalize);
-
-            var upload = await UploadUrlAsAsync(
-                world, agent, UploadBody(targetRun, job.ProducerId, executionKey, 1, body));
-            upload.Status.ShouldBe(HttpStatusCode.NotFound, upload.ErrorMessage);
-            refusals.Add(upload);
+            refusals.Add(await FinalizeAsAsync(world, agent, targetRun, job.ProducerId, 1, manifestHash));
+            refusals.Add(await UploadUrlAsAsync(
+                world, agent, UploadBody(targetRun, job.ProducerId, executionKey, 1, body)));
         }
 
         foreach (var agent in new[] { idle, otherPoolAgent, foreignAgent, otherAgent })
         {
-            var complete = await CompleteAsAsync(world, agent, artifactId);
-            complete.Status.ShouldBe(HttpStatusCode.NotFound, complete.ErrorMessage);
-            refusals.Add(complete);
+            refusals.Add(await CompleteAsAsync(world, agent, artifactId));
         }
 
-        var unknownArtifact = await CompleteAsAsync(world, holder, Guid.CreateVersion7());
-        unknownArtifact.Status.ShouldBe(HttpStatusCode.NotFound, unknownArtifact.ErrorMessage);
-        refusals.Add(unknownArtifact);
+        refusals.Add(await CompleteAsAsync(world, holder, Guid.CreateVersion7()));
 
         var expected = JobLeaseWorld.RefusalOf(refusals[0]);
-        refusals.ForEach(answer => JobLeaseWorld.RefusalOf(answer).ShouldBe(expected));
+        refusals.ForEach(answer =>
+        {
+            answer.Status.ShouldBe(HttpStatusCode.NotFound, answer.ErrorMessage);
+            JobLeaseWorld.RefusalOf(answer).ShouldBe(expected);
+        });
         refusals[0].ErrorCode.ShouldBe("not_found");
         (await world.ArtifactStateAsync(artifactId)).ShouldBe("pending_upload");
         (await world.ArtifactCountAsync(run)).ShouldBe(artifactsBefore);
         storage.Presigns.ShouldBe(presignsBefore);
         storage.Copies.ShouldBe(0);
+    }
+
+    private static async Task<(Guid Run, AgentJobSeed Job)> SeedHeldRunAsync(
+        JobLeaseWorld world, Guid pool, LeaseAgent holder, string executionKey)
+    {
+        var run = await world.SeedRunAsync();
+        var job = await world.SeedAgentJobAsync(pool, run);
+        await world.PlanKeyAsync(run, executionKey, job.ProducerId);
+        await world.SeedSlotAsync(run, job.ProducerId, job.ShardIndex);
+        await world.ClaimHeldAsync(holder, run, job.JobId);
+        return (run, job);
     }
 
     [Fact]
