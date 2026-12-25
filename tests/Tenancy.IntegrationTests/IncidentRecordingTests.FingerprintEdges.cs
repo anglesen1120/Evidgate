@@ -173,7 +173,7 @@ public sealed partial class IncidentRecordingTests
         var updated = await owner.ExecuteAsync(
             """
             update public.incident i
-               set context_state = 'partial', error_class = 'timeout',
+               set error_class = 'timeout',
                    error_text = 'TimeoutError: locator.click: Timeout 5000ms exceeded.',
                    error_text_truncated = false, locator_strategy = 'css',
                    old_locator = '#row-42 > button', locator_action = 'click',

@@ -23,6 +23,7 @@ import type { OrganizationSummaryDto, PermissionView, ProjectDto } from '@evidga
 
 import { routes } from './app.routes';
 import { IdentityDataService } from './core/data/identity-data.service';
+import { AiCreditDataService } from './core/data/ai-credit-data.service';
 import { ProjectDashboardDataService } from './core/data/project-dashboard-data.service';
 import { ApiRequestError, type ApiError } from './core/http/api-error';
 import { EffectivePermissionsSource } from './core/session/effective-permissions.source';
@@ -372,6 +373,12 @@ export async function setUp(
           changes: () => Promise.resolve({ items: [] }),
           usage: () => Promise.resolve({ metrics: [] }),
           audit: () => Promise.resolve({ items: [] }),
+        },
+      },
+      {
+        provide: AiCreditDataService,
+        useValue: {
+          read: () => Promise.resolve({ unavailable_reason: 'no_ai_credit_account' }),
         },
       },
       { provide: PermittedCodes, useValue: permitted },

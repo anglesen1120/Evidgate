@@ -25871,11 +25871,81 @@
           <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="project.dashboard.credit-unavailable" datatype="html">
-        <source>AI credit balance is not available from this API.</source>
+      <trans-unit id="project.dashboard.credits" datatype="html">
+        <source>AI credits</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
-          <context context-type="linenumber">32</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.credit-no-account" datatype="html">
+        <source>No AI credit account</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.browse-cases" datatype="html">
+        <source>Browse cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.drafts" datatype="html">
+        <source>Draft manual cases</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.function-tree" datatype="html">
+        <source>Function tree</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.function-tree-empty" datatype="html">
+        <source>No functions yet.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.shortcuts" datatype="html">
+        <source>Authoring shortcuts</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.completeness" datatype="html">
+        <source>Completeness</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/dashboard/dashboard-runs.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.inspect-run" datatype="html">
+        <source>Inspect run evidence</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/dashboard/dashboard-runs.component.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.credit-no-cap" datatype="html">
+        <source><x id="available" equiv-text="available"/> credits available · <x id="used" equiv-text="used"/> used this month · No monthly ceiling</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.dashboard.credit-used" datatype="html">
+        <source><x id="available" equiv-text="available"/> credits available · <x id="used" equiv-text="used"/> of <x id="cap" equiv-text="cap"/> used this month</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
+          <context context-type="linenumber">1</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.results" datatype="html">
@@ -30806,6 +30876,13 @@
           <context context-type="linenumber">106</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="runs.evidence.sections" datatype="html">
+        <source>Evidence sections</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/detail/evidence/evidence-panel.component.ts</context>
+          <context context-type="linenumber">108</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="runs.evidence.missing-title" datatype="html">
         <source>Missing evidence reasons</source>
         <context-group purpose="location">
@@ -31705,6 +31782,41 @@
           <context context-type="linenumber">124</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="runs.list.completeness-filter" datatype="html">
+        <source>Evidence completeness</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">124</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="runs.list.rerun-scope-filter" datatype="html">
+        <source>Rerun scope</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">125</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="runs.list.full-rerun" datatype="html">
+        <source>Full rerun</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">126</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="runs.list.failed-subset" datatype="html">
+        <source>Failed subset</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="runs.list.parent-run" datatype="html">
+        <source>Parent run</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/runs/list/run-list-table.component.ts</context>
+          <context context-type="linenumber">127</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="runs.list.any" datatype="html">
         <source>All</source>
         <context-group purpose="location">
@@ -31751,15 +31863,15 @@
           <context context-type="linenumber">116</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="runs.list.labeled-reruns" datatype="html">
-        <source>Labeled reruns</source>
+      <trans-unit id="runs.list.subset-reruns" datatype="html">
+        <source>Subset reruns</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
           <context context-type="linenumber">117</context>
         </context-group>
       </trans-unit>
       <trans-unit id="runs.list.page-filter-hint" datatype="html">
-        <source>Run scope filters this page only. State, decision and ref name filter all project runs.</source>
+        <source>Run scope filters this page only. The other filters search all project runs.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/runs/list/run-list.page.ts</context>
           <context context-type="linenumber">119</context>
@@ -47171,6 +47283,20 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
           <context context-type="linenumber">156</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.attempt-id" datatype="html">
+        <source>Attempt ID</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempt-inspector.dialog.ts</context>
+          <context context-type="linenumber">113</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.run.attempts.id-label" datatype="html">
+        <source>ID of attempt <x id="number" equiv-text="attempt.attemptNo"/> of <x id="execution" equiv-text="this.display(attempt.executionKey)"/></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/run/attempts/attempts-table.component.ts</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run.attempts.title" datatype="html">

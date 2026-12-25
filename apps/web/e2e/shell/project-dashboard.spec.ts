@@ -134,7 +134,9 @@ test('one failed source leaves other dashboard facts visible and retries only lo
   await page.locator('[data-dashboard-attention] app-error-pattern button').click();
   await expect(page.locator('[data-dashboard-attention] app-error-pattern')).toBeVisible();
   await expect(page.locator('[data-dashboard-run-view]')).toHaveCount(5);
-  await expect(page.locator('[data-dashboard-usage] meter')).toHaveCount(1);
+  // The results quota and the AI credit ceiling; AI tokens are not metered in this fixture.
+  await expect(page.locator('[data-dashboard-usage] meter')).toHaveCount(2);
+  await expect(page.locator('[data-dashboard-credit] meter')).toHaveCount(1);
 });
 
 test('successful empty runs remain empty rather than a green decision', async ({ page }) => {

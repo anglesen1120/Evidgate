@@ -12,7 +12,7 @@ import {
 
 const COPY = {
   en: {
-    hint: 'Run scope filters this page only. State, decision and ref name filter all project runs.',
+    hint: 'Run scope filters this page only. The other filters search all project runs.',
     scope: 'Run scope (this page only)',
     state: 'State',
     decision: 'Decision',
@@ -20,7 +20,7 @@ const COPY = {
     order: 'Run (oldest first)',
   },
   vi: {
-    hint: 'Phạm vi lượt chạy chỉ lọc trang này. Trạng thái, quyết định và tên tham chiếu lọc tất cả lượt chạy của dự án.',
+    hint: 'Phạm vi lượt chạy chỉ lọc trang này. Các bộ lọc khác tìm trên tất cả lượt chạy của dự án.',
     scope: 'Phạm vi lượt chạy (chỉ trang này)',
     state: 'Trạng thái',
     decision: 'Quyết định',
@@ -105,9 +105,9 @@ for (const locale of LOCALES) {
         ]),
       );
       const label = page.locator('td [data-run-rerun] app-data-table-value');
-      await expect(label).toHaveAttribute('title', 'failed_subset');
+      await expect(label).toHaveAttribute('title', 'subset:smoke');
       const text = label.locator('.value');
-      await expect(text).toHaveText('failed_subset');
+      await expect(text).toHaveText('subset:smoke');
       await expect(text).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const overflow = await text.evaluate((element) => element.scrollWidth - element.clientWidth);

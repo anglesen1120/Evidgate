@@ -104,6 +104,19 @@
       <span class="attempt-number block text-xs text-muted-foreground tabular-nums"
         >{{ copy.attempt }} {{ attempt.attemptNo }}</span
       >
+      @if (attempt.attemptId; as attemptId) {
+        <div class="flex min-w-0 max-w-full items-center gap-(--eg-space-2)" data-attempt-id>
+          <bdi class="min-w-0 font-mono text-xs text-muted-foreground">{{
+            shortId(attemptId)
+          }}</bdi>
+          <app-copy-value-button
+            class="shrink-0"
+            [value]="attemptId"
+            [label]="idLabel(attempt)"
+            [iconOnly]="true"
+          />
+        </div>
+      }
     </div>
   </div>
 </ng-template>

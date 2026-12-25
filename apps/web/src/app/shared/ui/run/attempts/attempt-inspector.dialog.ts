@@ -110,6 +110,7 @@ class AttemptInspectorDialog {
     title: TITLE,
     execution: $localize`:@@shared.run.attempts.execution:Execution`,
     attempt: $localize`:@@shared.run.attempts.attempt:Attempt`,
+    attemptId: $localize`:@@shared.run.attempts.attempt-id:Attempt ID`,
     raw: $localize`:@@shared.run.attempts.raw:Raw status`,
     normalised: $localize`:@@shared.run.attempts.normalised:Normalised status`,
     chain: $localize`:@@shared.run.attempts.retry-chain:Retry chain on this page`,

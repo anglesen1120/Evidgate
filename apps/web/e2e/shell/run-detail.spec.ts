@@ -151,7 +151,7 @@ for (const locale of LOCALES) {
     await ready(page);
     const trigger = page.locator('[data-run-cancel-trigger]');
     await expect(trigger).toBeVisible();
-    await expect(trigger).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(trigger).toBeEnabled();
     await expect(page.locator('#run-cancel-disabled-reason')).toHaveCount(0);
   });
   test(`attempts server pages replace rows, go back and reset selected size (${locale})`, async ({

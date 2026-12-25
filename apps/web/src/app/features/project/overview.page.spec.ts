@@ -1,110 +1,14 @@
-import { ComponentHarness } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import type { RunSummary } from '@evidgate/sdk';
-import { SessionStore } from '../../core/session/session.store';
-import { NavViewService } from '../../shell/nav/nav-view';
-import { ProjectDashboardStore } from './dashboard/project-dashboard.store';
-import { ProjectOverviewPage } from './overview.page';
-
-class OverviewHarness extends ComponentHarness {
-  static hostSelector = 'app-project-overview';
-  readonly widgets = this.locatorForAll(
-    '[data-dashboard-kpis], [data-dashboard-trend], [data-dashboard-recent], [data-dashboard-attention], [data-dashboard-authoring], [data-dashboard-usage], [data-dashboard-activity]',
-  );
-  readonly text = async () => (await this.host()).text();
-  readonly runViews = this.locatorForAll('[data-dashboard-run-view]');
-  readonly subjects = this.locatorForAll('app-dashboard-runs bdi');
-  readonly registerCopy = this.locatorForAll('app-dashboard-runs app-copyable-identifier');
-  readonly subjectTime = this.locatorFor('app-dashboard-runs time:not([title])');
-  readonly strips = this.locatorForAll('[data-dashboard-kpis] dl');
-  readonly readings = this.locatorForAll('[data-dashboard-kpis] dd');
-  readonly totals = this.locatorForAll('[role="toolbar"] button .trend-total');
-  readonly failureLabel = this.locatorFor('[data-dashboard-failures] dt');
-  readonly failureValue = this.locatorFor('[data-dashboard-failures] app-number-value');
-  readonly failureDescription = this.locatorFor('[data-dashboard-failures] p');
-  readonly attentionMetrics = this.locatorForAll('[data-dashboard-attention] app-dashboard-metric');
-  readonly emptyIcons = this.locatorForAll('app-empty-pattern hlm-icon path');
-  readonly incidents = this.locatorFor('[data-dashboard-incidents]');
-  readonly incidentControls = this.locatorForAll('[data-dashboard-incidents] button');
-  readonly incidentErrors = this.locatorForAll(
-    '[data-dashboard-incidents] app-error-pattern, [data-dashboard-incidents] [role="alert"]',
-  );
-  readonly title = this.locatorFor('h1');
-  readonly subtitle = this.locatorFor('app-page-header .header-description');
-}
-
-function read<T>(value: T) {
-  return {
-    value: signal<T | undefined>(value),
-    visible: signal(true),
-    loading: signal(false),
-    error: signal(null),
-    reload: vi.fn(),
-  };
-}
-const RUN: RunSummary = {
-  run_id: 'run-1',
-  state: 'collecting',
-  created_at: '2026-11-23T09:00:00Z',
-  completeness: null,
-  parent_run_id: null,
-  rerun_scope: null,
-  unverified_ref: false,
-  decision: null,
-  ref: {
-    name: 'main',
-    kind: 'branch',
-    pr_number: null,
-    head_sha: null,
-    base_sha: null,
-    trigger_event: 'push',
-    is_fork: false,
-  },
-};
-
-function mount(rows: readonly RunSummary[] = [RUN], complete = true, allowed = true) {
-  const page = { items: [], next_cursor: null };
-  const currentProject = signal<{ id: string; name: string; slug: string } | null>({
-    id: 'p1',
-    name: 'Project A',
-    slug: 'a',
-  });
-  const store = {
-    runs: read({ items: rows, complete }),
-    waivers: read(page),
-    quarantine: read(page),
-    cases: read(page),
-    tree: read(page),
-    changes: read(page),
-    usage: read({ metrics: [], period: '2026-11', project: null, next_cursor: null }),
-    audit: read(page),
-    decisionsVisible: signal(true),
-  };
-  if (!allowed)
-    for (const value of Object.values(store)) if ('visible' in value) value.visible.set(false);
-  TestBed.configureTestingModule({
-    providers: [
-      provideRouter([]),
-      {
-        provide: SessionStore,
-        useValue: {
-          currentProject,
-          currentOrg: signal({ id: 'o1', name: 'Organization A' }),
-          has: (permission: string) => allowed && permission === 'healing:triage',
-        },
-      },
-      { provide: NavViewService, useValue: { groups: signal([]) } },
-    ],
-  });
-  TestBed.overrideComponent(ProjectOverviewPage, {
-    set: { providers: [{ provide: ProjectDashboardStore, useValue: store }] },
-  });
-  const fixture = TestBed.createComponent(ProjectOverviewPage);
-  return { fixture, store, currentProject };
-}
+import { HlmIcon } from '@evidgate/ui/icon';
+import {
+  InspectLinkHarness,
+  manualCase,
+  mount,
+  OverviewHarness,
+  RUN,
+} from './overview.page.test-support';
 
 describe('ProjectOverviewPage dashboard', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -273,6 +177,120 @@ describe('ProjectOverviewPage dashboard', () => {
     expect(await icons[0]?.getAttribute('d')).toBe(
       'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
     );
+  });
+
+  it('never shows missing evidence as PASS and labels completeness and decision apart', async () => {
+    // The client type names neither literal; the wire may still send one.
+    const { fixture } = mount([
+      RUN,
+      { ...RUN, run_id: 'run-2', completeness: 'incomplete' },
+      Object.assign({ ...RUN, run_id: 'run-3' }, { completeness: 'unparsed' }),
+      Object.assign({ ...RUN, run_id: 'run-4' }, { completeness: 'expired' }),
+    ]);
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    const headers = await Promise.all((await harness.headers()).map((cell) => cell.text()));
+    expect(headers).toEqual(expect.arrayContaining(['Decision', 'State', 'Completeness']));
+    const completeness = await Promise.all(
+      (await harness.completeness()).map((badge) => badge.text()),
+    );
+    const states = fixture.debugElement.queryAll(By.css('app-dashboard-runs app-run-state-pill'));
+    expect(states).toHaveLength(4);
+    for (const state of states)
+      expect(state.queryAll(By.css('app-evidence-badge, app-decision-chip'))).toEqual([]);
+    expect(completeness).toHaveLength(4);
+    expect(completeness.filter((text) => text.includes('Unavailable'))).toHaveLength(3);
+    expect(completeness.filter((text) => text.includes('Incomplete'))).toHaveLength(1);
+    for (const text of [
+      ...completeness,
+      ...(await Promise.all((await harness.decisions()).map((chip) => chip.text()))),
+      await (await harness.register()).text(),
+    ])
+      expect(text).not.toMatch(/\bPASS\b/);
+    // Neither the tone nor the icon of a status may say success while evidence is missing.
+    const statuses = fixture.debugElement.queryAll(
+      By.css('app-dashboard-runs :is(app-evidence-badge, app-decision-chip)'),
+    );
+    expect(statuses.length).toBeGreaterThan(0);
+    for (const status of statuses) {
+      const element = status.nativeElement as HTMLElement;
+      expect(element.querySelector('[data-tone]')).not.toBeNull();
+      expect(element.querySelector('[data-tone="success"], [class*="success"]')).toBeNull();
+      const icons = status
+        .queryAll(By.directive(HlmIcon))
+        .map((icon) => (icon.componentInstance as HlmIcon).name());
+      expect(icons.length).toBeGreaterThan(0);
+      expect(icons.filter((name) => /check|success|pass/i.test(name))).toEqual([]);
+    }
+  });
+
+  it.each([
+    { runsOpen: true, href: '/orgs/o1/projects/p1/runs/run-1' },
+    { runsOpen: false, href: null },
+  ])('links a run to its detail only while run screens are open: $runsOpen', async (given) => {
+    const { fixture } = mount([{ ...RUN, run_id: 'run-1' }], true, true, {
+      runsOpen: given.runsOpen,
+    });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    const [view] = await harness.runViews();
+    await view?.click();
+    const inspect =
+      await TestbedHarnessEnvironment.documentRootLoader(fixture).getAllHarnesses(
+        InspectLinkHarness,
+      );
+    expect(
+      await Promise.all(inspect.map(async (link) => (await link.host()).getAttribute('href'))),
+    ).toEqual(given.href === null ? [] : [given.href]);
+  });
+
+  it('offers the case list beside the primary action only when authoring is not it', async () => {
+    const { fixture } = mount([RUN], true, true, { navIds: ['onboarding', 'authoring'] });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await (await harness.browse())?.text()).toBe('Browse cases');
+    expect(await (await harness.browse())?.getAttribute('href')).toBe(
+      '/orgs/o1/projects/p1/authoring',
+    );
+  });
+
+  it('does not repeat the authoring link when it is already the primary action', async () => {
+    const { fixture } = mount([RUN], true, true, { navIds: ['authoring'] });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await harness.browse()).toBeNull();
+  });
+
+  it('links only the authoring screens the caller can open', async () => {
+    const { fixture } = mount([RUN], true, true, {
+      navIds: ['integrations', 'pending-changes', 'authoring'],
+    });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(
+      await Promise.all((await harness.shortcuts()).map((link) => link.getAttribute('href'))),
+    ).toEqual(['/orgs/o1/projects/p1/authoring', '/orgs/o1/projects/p1/pending-changes']);
+  });
+
+  it('counts draft cases and lists the loaded root functions with their item counts', async () => {
+    const { fixture, store } = mount();
+    store.cases.value.set({
+      items: [manualCase('draft'), manualCase('approved'), manualCase('draft')],
+      next_cursor: null,
+    });
+    store.tree.value.set({
+      items: [
+        {
+          node_id: 'n1',
+          parent_id: null,
+          kind: 'module',
+          title: 'Checkout\u202E',
+          position: 0,
+          version: 1,
+          child_count: 0,
+          item_count: 4,
+        },
+      ],
+      next_cursor: null,
+    });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await (await harness.drafts()).text()).toContain('2');
+    expect(await (await harness.tree()).text()).toContain('Checkout⟨U+202E⟩4');
   });
 
   it('shows no restricted facts when every widget is denied', async () => {

@@ -21,6 +21,10 @@ export interface RunListQuery {
   readonly refName?: string;
   /** Newest live verdict, or runs without a live evaluation. */
   readonly decision?: 'pending' | 'PASS' | 'FAIL' | 'INCONCLUSIVE';
+  /** Current evidence completeness; absent when every completeness is selected. */
+  readonly completeness?: NonNullable<ListRunsData['query']>['completeness'];
+  /** Recorded rerun scope; absent when runs of any origin are selected. */
+  readonly rerunScope?: NonNullable<ListRunsData['query']>['rerun_scope'];
 }
 
 const DECISION_QUERY_VALUES = {
@@ -113,6 +117,8 @@ function wireQuery(request: RunListQuery) {
     ref_name?: string;
     state?: NonNullable<RunListQuery['state']>;
     decision?: Lowercase<NonNullable<RunListQuery['decision']>>;
+    completeness?: NonNullable<RunListQuery['completeness']>;
+    rerun_scope?: NonNullable<RunListQuery['rerunScope']>;
   } = {};
   if (request.cursor !== undefined && request.cursor !== '') {
     query.cursor = request.cursor;
@@ -128,6 +134,12 @@ function wireQuery(request: RunListQuery) {
   }
   if (request.decision !== undefined) {
     query.decision = DECISION_QUERY_VALUES[request.decision];
+  }
+  if (request.completeness !== undefined) {
+    query.completeness = request.completeness;
+  }
+  if (request.rerunScope !== undefined) {
+    query.rerun_scope = request.rerunScope;
   }
   return query;
 }

@@ -1,6 +1,8 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import type { RunStateDto } from '@evidgate/sdk';
+import { HlmIcon } from '@evidgate/ui/icon';
 import { run } from './run-detail-store.fixtures';
 import { RunContextComponent } from './run-context.component';
 import { RunHeaderComponent } from './run-header.component';
@@ -80,6 +82,51 @@ describe('RunHeaderComponent', () => {
     await fixture.whenStable();
     expect(root.querySelector('dl')?.textContent).not.toContain('Missing evidence reasons');
     expect(root.querySelector('[data-run-latest-freeze] time')).not.toBeNull();
+  });
+
+  it.each([
+    { name: 'no frozen evidence', missing: null, decision: { kind: 'pending' } },
+    { name: 'an expired artifact', missing: ['artifact_missing'], decision: { kind: 'pending' } },
+    {
+      name: 'unparsed results',
+      missing: ['unknown_status', 'setup_error'],
+      decision: { kind: 'unavailable', cause: 'contract' },
+    },
+  ] as const)('never reads $name as a pass', async ({ missing, decision }) => {
+    const { fixture, root } = await render();
+    if (missing !== null) {
+      fixture.componentRef.setInput('selectedEvidence', { completeness: 'incomplete', missing });
+      fixture.componentRef.setInput('runCompleteness', 'incomplete');
+    }
+    fixture.componentRef.setInput('decision', decision);
+    await fixture.whenStable();
+    expect(root.textContent).not.toMatch(/\bPASS\b|\bpassed\b/i);
+    expect(root.querySelector('section')?.getAttribute('data-verdict')).toBeNull();
+    expect(root.querySelector('dl [data-tone="success"]')).toBeNull();
+    expect(root.querySelector('dl .text-\\(--eg-success-fg\\)')).toBeNull();
+    const icons = fixture.debugElement
+      .queryAll(By.css('section dl'))
+      .flatMap((list) => list.queryAll(By.directive(HlmIcon)))
+      .map((icon) => (icon.componentInstance as HlmIcon).name());
+    expect(icons.length).toBeGreaterThan(0);
+    expect(icons.filter((name) => /check|success|pass/i.test(name))).toEqual([]);
+    const facts = [...root.querySelectorAll('section dl > div')].map((fact) => [
+      fact.querySelector('dt')?.textContent?.trim(),
+      fact.querySelector('dd')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ]);
+    expect(facts.slice(0, 3)).toEqual([
+      [
+        'Evidence completeness',
+        missing === null
+          ? 'Completeness: Unavailable'
+          : expect.stringContaining('Completeness: Incomplete'),
+      ],
+      ['Test outcome', 'Unavailable'],
+      [
+        'Stored run decision',
+        decision.kind === 'pending' ? expect.stringContaining('Pending') : 'Unavailable',
+      ],
+    ]);
   });
 
   it('keeps incomplete collection explanation and a keyboard-focusable evidence action', async () => {

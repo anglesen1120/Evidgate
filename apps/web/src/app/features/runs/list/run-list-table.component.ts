@@ -122,6 +122,9 @@ export class RunListTableComponent {
     rerun: $localize`:@@runs.list.rerun:Rerun`,
     reprocess: $localize`:@@runs.list.reprocess:Reprocessed`,
     child: $localize`:@@runs.list.child:Derived run`,
+    fullRerun: $localize`:@@runs.list.full-rerun:Full rerun`,
+    failedSubset: $localize`:@@runs.list.failed-subset:Failed subset`,
+    parent: $localize`:@@runs.list.parent-run:Parent run`,
   };
   // Rich evidence and scope cells grow with text size inside the current server page.
   protected readonly columns = computed<readonly DataTableColumn<RunSummary>[]>(() => [

@@ -310,7 +310,7 @@ public sealed partial class IncidentRecordingTests
             world.Database,
             """
             update public.incident i
-               set context_state = 'partial', error_class = 'timeout', context_missing = '[]'::jsonb,
+               set error_class = 'timeout', context_missing = '[]'::jsonb,
                    redaction_report_hash = 'sha256:' || repeat('a', 64), content_hash = 'sha256:' || repeat('b', 64),
                    suite_revision_id = r.suite_revision_id, environment_revision_id = r.environment_revision_id
               from public.run r
@@ -328,7 +328,7 @@ public sealed partial class IncidentRecordingTests
             world,
             "select id from public.incident where org_id = @org_id and project_id = @project_id and fingerprint = @value",
             ("project_id", world.Project), ("value", "sha256:" + new string('0', 64)));
-        PlanJson.UsesIndex(PlanJson.Nodes(lookup), "incident_project_fingerprint").ShouldBeTrue(lookup);
+        PlanJson.UsesIndex(PlanJson.Nodes(lookup), "incident_project_fingerprint_recent").ShouldBeTrue(lookup);
     }
 
     private static string CssLocator(string selector) =>

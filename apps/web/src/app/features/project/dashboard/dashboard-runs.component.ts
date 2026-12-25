@@ -7,7 +7,9 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import type { RunSummary } from '@evidgate/sdk';
+import { HlmButton } from '@evidgate/ui/button';
 import { RowActionComponent } from '../../../shared/ui/data-table/row-action.component';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
 import { AbsoluteTimeComponent } from '../../../shared/time/absolute-time.component';
@@ -17,6 +19,7 @@ import {
   type DataTableColumn,
 } from '../../../shared/ui/data-table';
 import { DecisionChipComponent } from '../../../shared/ui/verdict/decision-chip.component';
+import { EvidenceBadgeComponent } from '../../../shared/ui/verdict/evidence-badge.component';
 import { RunStatePillComponent } from '../../../shared/ui/chips/run-state-pill.component';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
@@ -28,7 +31,10 @@ import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
     AbsoluteTimeComponent,
     RowActionComponent,
     HlmDialogImports,
+    HlmButton,
+    RouterLink,
     DecisionChipComponent,
+    EvidenceBadgeComponent,
     RunStatePillComponent,
     CopyableIdentifierComponent,
   ],
@@ -62,6 +68,9 @@ import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
     /></ng-template>
     <ng-template #state let-row
       ><app-run-state-pill [state]="row.state" [compact]="true"
+    /></ng-template>
+    <ng-template #completeness let-row
+      ><app-evidence-badge [completeness]="row.completeness" [compact]="true"
     /></ng-template>
     <ng-template #view let-row>
       <button
@@ -106,6 +115,12 @@ import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
               <dt>{{ copy.state }}</dt>
               <dd class="m-0"><app-run-state-pill [state]="selection.row.state" /></dd>
             </div>
+            <div data-dashboard-run-completeness>
+              <dt>{{ copy.completeness }}</dt>
+              <dd class="m-0">
+                <app-evidence-badge [completeness]="selection.row.completeness" />
+              </dd>
+            </div>
             @if (decisionsVisible()) {
               <div>
                 <dt>{{ copy.decision }}</dt>
@@ -121,6 +136,17 @@ import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
               </dd>
             </div>
           </dl>
+          @if (runLink(); as link) {
+            <footer hlmDialogFooter>
+              <a
+                hlmBtn
+                [variant]="'outline'"
+                [routerLink]="link.concat(selection.row.run_id)"
+                data-dashboard-run-inspect
+                >{{ copy.inspect }}</a
+              >
+            </footer>
+          }
         </hlm-dialog-content>
       </hlm-dialog>
     }
@@ -130,6 +156,8 @@ export class DashboardRunsComponent {
   readonly fetching = input(false);
   readonly rows = input.required<readonly RunSummary[]>();
   readonly decisionsVisible = input(false);
+  /** The route prefix of a run; `null` hides the link, as it does while run screens are closed. */
+  readonly runLink = input<readonly string[] | null>(null);
   protected readonly displayRef = escapeFormatChars;
   protected readonly rowId = (row: RunSummary) => row.run_id;
   protected readonly inspected = linkedSignal<
@@ -145,6 +173,8 @@ export class DashboardRunsComponent {
   private readonly state =
     viewChild.required<TemplateRef<DataTableCellContext<RunSummary>>>('state');
   private readonly view = viewChild.required<TemplateRef<DataTableCellContext<RunSummary>>>('view');
+  private readonly completeness =
+    viewChild.required<TemplateRef<DataTableCellContext<RunSummary>>>('completeness');
   protected readonly copy = {
     caption: $localize`:@@project.dashboard.runs-caption:Runs in this sample`,
     run: $localize`:@@project.dashboard.run:Run`,
@@ -155,6 +185,8 @@ export class DashboardRunsComponent {
     details: $localize`:@@project.dashboard.run-details:Run details`,
     snapshot: $localize`:@@project.dashboard.run-snapshot:Read-only facts from the loaded run sample.`,
     ref: $localize`:@@project.dashboard.ref:Reference`,
+    completeness: $localize`:@@project.dashboard.completeness:Completeness`,
+    inspect: $localize`:@@project.dashboard.inspect-run:Inspect run evidence`,
     unavailable: $localize`:@@project.dashboard.unavailable:Unavailable`,
   };
   protected readonly columns = computed<readonly DataTableColumn<RunSummary>[]>(() => [
@@ -184,10 +216,18 @@ export class DashboardRunsComponent {
       cellTemplate: this.state(),
     },
     {
+      id: 'completeness',
+      header: this.copy.completeness,
+      cell: (row) => row.completeness ?? '',
+      role: 'status',
+      cellTemplate: this.completeness(),
+    },
+    {
       id: 'created',
       header: this.copy.created,
       cell: (row) => row.created_at,
       role: 'date',
+      priority: 'primary',
       width: { min: 'calc(24ch + var(--eg-space-4) * 2)' },
       cellTemplate: this.created(),
     },

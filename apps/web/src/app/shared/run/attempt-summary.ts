@@ -2,6 +2,8 @@ import type { RunAttemptSummary } from '@evidgate/sdk';
 
 /** Presentation input for one attempt; every member is read verbatim from `RunAttemptSummary`. */
 export interface AttemptRow {
+  /** Absent for a caller whose source carries no row id; nothing is shown then. */
+  attemptId?: string;
   executionKey: string;
   attemptNo: number;
   rawStatus: string;
@@ -14,6 +16,7 @@ export interface AttemptRow {
 /** Wire row to presentation row. Nothing is derived: statuses and counts are copied as served. */
 export function toAttemptRow(wire: RunAttemptSummary): AttemptRow {
   return {
+    attemptId: wire.attempt_id,
     executionKey: wire.execution_key,
     attemptNo: wire.attempt_no,
     rawStatus: wire.raw_status,

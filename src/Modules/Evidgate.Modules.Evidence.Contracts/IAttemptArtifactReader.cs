@@ -17,6 +17,11 @@ public sealed record AttemptArtifact(
     string? Checksum,
     DateTimeOffset CreatedAt);
 
+/// <summary>One execution and the attempt number asked about.</summary>
+/// <param name="ExecutionKey">The execution's immutable key.</param>
+/// <param name="AttemptNo">The attempt whose rows sort first.</param>
+public readonly record struct ExecutionAttempt(string ExecutionKey, int AttemptNo);
+
 /// <summary>
 /// The one cross-module read the incident context capture makes of the evidence store: the metadata of an execution's
 /// context artifacts inside the caller's tenant scope. It reads metadata only, never the stored bytes.
@@ -38,5 +43,19 @@ public interface IAttemptArtifactReader
         Guid runId,
         string executionKey,
         int attemptNo,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <see cref="ListAsync"/> for several executions of one run in one read, with the same order and bound for each;
+    /// an execution without context artifacts is absent.
+    /// </summary>
+    /// <param name="projectId">The project the artifacts must belong to.</param>
+    /// <param name="runId">The run of the executions.</param>
+    /// <param name="executions">The executions and the attempt whose rows sort first for each.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<IReadOnlyDictionary<ExecutionAttempt, IReadOnlyList<AttemptArtifact>>> ListManyAsync(
+        Guid projectId,
+        Guid runId,
+        IReadOnlyCollection<ExecutionAttempt> executions,
         CancellationToken cancellationToken);
 }
