@@ -1052,7 +1052,7 @@ export type CreateRunRequest = {
 };
 
 /**
- * Run on the organization's own agents. The server builds the job from the pool's execution profile and this run's `ref.head_sha`, its one sha256 component digest, suite revision and environment revision, and queues it in the same transaction; `origin` is stored `ci`. 422 codes, each with no run written: `agent_pool_unknown` (no such pool, or its profile does not list this project), `agent_pool_no_profile`, `agent_pool_unmatched` (the detail reason names the first unmet capability clause), `unsupported_protocol_major`, `agent_run_fork`, `agent_run_commit_required`, `agent_run_build_required`, `agent_run_build_ambiguous`, `agent_run_timeout_too_long`, `agent_run_shards_unsupported`, `job_spec_invalid`. A full rerun queues a job on the same pool under the same rules; `rerun_scope: failed_subset` of such a run is 422 `agent_run_rerun_scope`.
+ * Run on the organization's own agents. The server builds the job from the pool's execution profile and this run's `ref.head_sha`, its one sha256 component digest, suite revision and environment revision, and queues it in the same transaction; `origin` is stored `ci`. The body must state `ref.is_fork: false`: a create that omits it or states `true` is 422 `agent_run_fork`. 422 codes, each with no run written: `agent_pool_unknown` (no such pool, or its profile does not list this project), `agent_pool_no_profile`, `agent_pool_unmatched` (the detail reason names the first unmet capability clause), `unsupported_protocol_major`, `agent_run_fork`, `agent_run_commit_required`, `agent_run_build_required`, `agent_run_build_ambiguous`, `agent_run_timeout_too_long`, `agent_run_shards_unsupported`, `job_spec_invalid`. A full rerun queues a job on the same pool under the same rules; `rerun_scope: failed_subset` of such a run is 422 `agent_run_rerun_scope`.
  */
 export type CreateRunAgentRequest = {
     pool_key: string;
@@ -1122,7 +1122,7 @@ export type RunRefRequest = {
     base_sha?: string;
     trigger_event?: 'push' | 'pull_request' | 'schedule' | 'manual' | 'dispatch';
     /**
-     * A declared fork is advisory-only even when uploaded by a trusted job.
+     * A declared fork is advisory-only even when uploaded by a trusted job. A create with `agent` must state `false`; omitting it there is not the same as `false`.
      */
     is_fork?: boolean;
 };
@@ -2432,7 +2432,13 @@ export type JobHeartbeatRequest = {
      * Absent only extends the lease.
      */
     status?: 'running' | 'finished';
+    /**
+     * Why the job ended; accepted only with `status` `finished`.
+     */
+    reason?: JobFinishReason;
 };
+
+export type JobFinishReason = 'completed' | 'tests_failed' | 'jobspec_invalid' | 'secret_unavailable' | 'setup_failed' | 'limit_reached' | 'artifact_policy' | 'runner_error';
 
 export type JobHeartbeatDto = {
     job_id: string;
@@ -2440,6 +2446,10 @@ export type JobHeartbeatDto = {
     epoch: number;
     state: 'leased' | 'running' | 'finished';
     expires_at: string;
+    /**
+     * The stored reason of a finished job; absent when none was given.
+     */
+    reason?: JobFinishReason;
 };
 
 /**
@@ -8873,9 +8883,9 @@ export type FinalizeRunData = {
          */
         manifest_hash: string;
         /**
-         * Optional. The producer's statement that the shard was stopped before its tests ended. Omit it for a shard that ran to its end; `null` or any other value is 422. It is kept from the first close and a repeat never changes it.
+         * Optional. The producer's statement that the shard did not run to its end: `shard_timeout` for a shard stopped at its time limit, `setup_error` for tests that could not start or finish for a reason that is not a test result. Omit it for a shard that ran to its end; `null` or any other value is 422. It is kept from the first close and a repeat never changes it.
          */
-        stopped_by?: 'shard_timeout';
+        stopped_by?: 'shard_timeout' | 'setup_error';
     };
     headers: {
         /**
