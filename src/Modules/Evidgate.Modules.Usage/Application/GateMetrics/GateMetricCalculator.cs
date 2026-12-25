@@ -1,13 +1,57 @@
+using Evidgate.Modules.Authoring.Contracts;
+
 namespace Evidgate.Modules.Usage.Application.GateMetrics;
 
 /// <summary>
-/// Pure G1 arithmetic over counts read for each org: ISO calendar weeks in UTC, each org is a team, an active
-/// day is a day with a new authoring version, a generation or an import. Every absence is <c>null</c> plus a
-/// closed reason, never <c>0</c>.
+/// Pure gate arithmetic over counts read for each org. G1: ISO calendar weeks in UTC, each org is a team, an
+/// active day is a day with a new authoring version, a generation or an import. G2: the percent of script
+/// lineages first approved in the window that were stable. Every absence is <c>null</c> plus a closed reason,
+/// never <c>0</c>.
 /// </summary>
 internal static class GateMetricCalculator
 {
+    /// <summary>Fewer first-approved lineages than this publish their counts but no G2 share.</summary>
+    public const int G2SampleFloor = 10;
+
     private const string NotConfigured = "not_configured";
+
+    /// <summary>Computes the G2 row: stable lineages over first-approved lineages, in percent.</summary>
+    public static GateMetricSnapshotWriteRow ComputeG2(
+        GateMetricWindow window,
+        IReadOnlyList<AuthoringScriptStabilityFacts> orgs,
+        Func<Guid>? newId = null)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(orgs);
+
+        long approved = 0, stable = 0;
+        foreach (var org in orgs)
+        {
+            approved += org.ApprovedLineages;
+            stable += org.StableLineages;
+        }
+
+        var reason = approved == 0
+            ? "no_shipped_scripts"
+            : approved < G2SampleFloor ? "insufficient_sample" : null;
+
+        return new GateMetricSnapshotWriteRow(
+            (newId ?? Guid.CreateVersion7)(),
+            "g2",
+            GateMetricVocabulary.G2ThreeOfThreeShare,
+            window.Start,
+            window.End,
+            approved == 0 ? null : stable,
+            approved == 0 ? null : approved,
+            reason is null ? 100m * stable / approved : null,
+            reason,
+            Samples(
+                ("approved", approved),
+                ("stable", stable),
+                ("sample_floor", G2SampleFloor),
+                ("weeks", window.Weeks)),
+            GateMetricVocabulary.MetricVersion);
+    }
 
     /// <summary>Computes the six G1 rows from one window's per-org counts.</summary>
     public static IReadOnlyList<GateMetricSnapshotWriteRow> ComputeG1(

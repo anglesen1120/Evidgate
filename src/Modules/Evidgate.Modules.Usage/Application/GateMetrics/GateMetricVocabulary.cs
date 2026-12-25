@@ -10,6 +10,9 @@ internal static class GateMetricVocabulary
     /// <summary>Current metric definition version written on every snapshot row.</summary>
     public const int MetricVersion = 1;
 
+    /// <summary>The one G2 metric the daily job writes.</summary>
+    public const string G2ThreeOfThreeShare = "g2_three_of_three_share";
+
     /// <summary>The closed gate list.</summary>
     public static readonly string[] Gates = ["g1", "g2", "g3"];
 
@@ -22,7 +25,7 @@ internal static class GateMetricVocabulary
         "g1_usage_share",
         "g1_exports",
         "g1_cost_per_ai_action",
-        "g2_three_of_three_share",
+        G2ThreeOfThreeShare,
         "g3_drift_class_precision",
         "g3_proposal_acceptance_rate",
         "g3_false_repair_rate",

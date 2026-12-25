@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Tenancy.IntegrationTests;
 
-/// <summary>The G1 snapshot job: per-org reads in tenant scopes, counts only, one write after the last org.</summary>
+/// <summary>The snapshot job: per-org reads in tenant scopes, counts only, one write per gate after its last org.</summary>
 public sealed class GateMetricJobTests
 {
     private static readonly DateTimeOffset Now = new(2025, 1, 15, 12, 0, 0, TimeSpan.Zero);
@@ -88,7 +88,8 @@ public sealed class GateMetricJobTests
 
         await handler.HandleAsync(new GateMetricSnapshotPayload(100), null, CancellationToken.None);
 
-        writer.Calls.Count.ShouldBe(1);
+        writer.Calls.Count.ShouldBe(2);
+        writer.Calls[1].ShouldHaveSingleItem().Gate.ShouldBe("g2");
         var rows = writer.Calls[0];
         rows.Count.ShouldBe(6);
         rows.Select(row => row.Metric).ShouldBe(GateMetricVocabulary.G1Metrics);
@@ -123,7 +124,7 @@ public sealed class GateMetricJobTests
         cost.Calls.Count.ShouldBe(1);
         cost.Calls[0].Org.ShouldBe(org);
         cost.Calls[0].RunCallIds.ShouldBe([authoringRun1, authoringRun2]);
-        var rows = writer.Calls.Single();
+        var rows = writer.Calls[0];
         var costRow = rows.Single(row => row.Metric == "g1_cost_per_ai_action");
         costRow.Numerator.ShouldBe(777m);
         costRow.Denominator.ShouldBe(2m);
@@ -144,7 +145,7 @@ public sealed class GateMetricJobTests
 
         await handler.HandleAsync(new GateMetricSnapshotPayload(100), null, CancellationToken.None);
 
-        var rows = writer.Calls.Single();
+        var rows = writer.Calls[0];
         rows.Single(row => row.Metric == "g1_active_teams").Value.ShouldBe(1m);
         rows.Single(row => row.Metric == "g1_teams_three_weeks").Numerator.ShouldBe(1m);
         rows[0].PeriodStart.ShouldBe(new DateOnly(2024, 12, 23));
@@ -162,19 +163,73 @@ public sealed class GateMetricJobTests
 
         await handler.HandleAsync(new GateMetricSnapshotPayload(100), null, CancellationToken.None);
 
-        var rows = writer.Calls.Single();
+        writer.Calls[1].ShouldHaveSingleItem().UnavailableReason.ShouldBe("no_shipped_scripts");
+        var rows = writer.Calls[0];
         rows.Count.ShouldBe(6);
         rows.Single(row => row.Metric == "g1_active_teams").UnavailableReason.ShouldBe("insufficient_sample");
         rows.Single(row => row.Metric == "g1_exports").UnavailableReason.ShouldBe("export_not_recorded");
         rows.Single(row => row.Metric == "g1_cost_per_ai_action").UnavailableReason.ShouldBe("insufficient_sample");
     }
 
+    [Fact]
+    public async Task HandleAsync_ScriptOrgsAreListedApart_AndSummedIntoOneG2Row()
+    {
+        var first = Guid.CreateVersion7();
+        var second = Guid.CreateVersion7();
+        var stability = new FakeStabilityReader(org =>
+            org == first ? new AuthoringScriptStabilityFacts(8, 6) : new AuthoringScriptStabilityFacts(4, 3));
+        var writer = new RecordingWriter();
+        using var provider = BuildProvider(UnreadFacts(), UnreadCost(), UnreadAudit(), stability);
+        var handler = Handler(provider, new PagedOrgSource([], [first, second]), writer, new PassThroughScopeFactory());
+
+        await handler.HandleAsync(new GateMetricSnapshotPayload(1), null, CancellationToken.None);
+
+        stability.Calls.ShouldBe([first, second]);
+        var row = writer.Calls[1].ShouldHaveSingleItem();
+        row.Numerator.ShouldBe(9m);
+        row.Denominator.ShouldBe(12m);
+        row.Value.ShouldBe(75m);
+    }
+
+    [Fact]
+    public async Task HandleAsync_G2ReadFailsForOneOrg_KeepsTheG1RowsAndWritesNoG2Row()
+    {
+        var first = Guid.CreateVersion7();
+        var second = Guid.CreateVersion7();
+        var stability = new FakeStabilityReader(org => org == first
+            ? throw new InvalidOperationException("script read failed")
+            : new AuthoringScriptStabilityFacts(20, 20));
+        var writer = new RecordingWriter();
+        using var provider = BuildProvider(UnreadFacts(), UnreadCost(), UnreadAudit(), stability);
+        var handler = Handler(provider, new PagedOrgSource([], [first, second]), writer, new PassThroughScopeFactory());
+
+        await Should.ThrowAsync<AggregateException>(async () =>
+            await handler.HandleAsync(new GateMetricSnapshotPayload(100), null, CancellationToken.None));
+
+        stability.Calls.ShouldBe([first, second]);
+        writer.Calls.ShouldHaveSingleItem().Select(row => row.Metric).ShouldBe(GateMetricVocabulary.G1Metrics);
+    }
+
+    private static RecordingFactsReader UnreadFacts() =>
+        new(_ => throw new InvalidOperationException("no activity org"));
+
+    private static RecordingCostReader UnreadCost() =>
+        new((_, _) => throw new InvalidOperationException("no activity org"));
+
+    private static RecordingAuditReader UnreadAudit() =>
+        new(_ => throw new InvalidOperationException("no activity org"));
+
     private static ServiceProvider BuildProvider(
         IAuthoringGateFactsReader facts,
         IAuthoringCallCostReader cost,
-        IAuditActionReader audit)
+        IAuditActionReader audit,
+        IAuthoringScriptStabilityReader? stability = null)
     {
         var services = new ServiceCollection();
+        if (stability is not null)
+        {
+            services.AddSingleton(stability);
+        }
         services.AddSingleton(facts);
         services.AddSingleton(cost);
         services.AddSingleton(audit);
@@ -228,21 +283,44 @@ public sealed class GateMetricJobTests
             Task.FromResult(read(orgId));
     }
 
-    private sealed class PagedOrgSource(IReadOnlyList<Guid> orgs) : IGateMetricOrgSource
+    private sealed class FakeStabilityReader(
+        Func<Guid, AuthoringScriptStabilityFacts> read) : IAuthoringScriptStabilityReader
+    {
+        public List<Guid> Calls { get; } = [];
+
+        public ValueTask<AuthoringScriptStabilityFacts> ReadAsync(
+            Guid orgId,
+            DateTimeOffset from,
+            DateTimeOffset to,
+            CancellationToken cancellationToken)
+        {
+            Calls.Add(orgId);
+            return ValueTask.FromResult(read(orgId));
+        }
+    }
+
+    private sealed class PagedOrgSource(
+        IReadOnlyList<Guid> orgs, IReadOnlyList<Guid>? scriptOrgs = null) : IGateMetricOrgSource
     {
         public Task<IReadOnlyList<Guid>> ListAsync(
             DateOnly from,
             DateOnly to,
             Guid? after,
             int limit,
-            CancellationToken cancellationToken)
-        {
-            var page = orgs
-                .Where(org => after is null || org.CompareTo(after.Value) > 0)
-                .Take(limit)
-                .ToList();
-            return Task.FromResult<IReadOnlyList<Guid>>(page);
-        }
+            CancellationToken cancellationToken) =>
+            Page(orgs, after, limit);
+
+        public Task<IReadOnlyList<Guid>> ListScriptOrgsAsync(
+            DateOnly from,
+            DateOnly to,
+            Guid? after,
+            int limit,
+            CancellationToken cancellationToken) =>
+            Page(scriptOrgs ?? [], after, limit);
+
+        private static Task<IReadOnlyList<Guid>> Page(IReadOnlyList<Guid> source, Guid? after, int limit) =>
+            Task.FromResult<IReadOnlyList<Guid>>(
+                [.. source.Where(org => after is null || org.CompareTo(after.Value) > 0).Take(limit)]);
     }
 
     private sealed class RecordingWriter : IGateMetricSnapshotWriter
