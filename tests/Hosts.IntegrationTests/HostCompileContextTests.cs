@@ -5,19 +5,20 @@ using Xunit;
 namespace Hosts.IntegrationTests;
 
 /// <summary>
-/// The contract schema set compiles its validators with Roslyn the first time a host validates a body, and that compile
+/// The schema engine compiles its validators with Roslyn the first time a host validates a document, and that compile
 /// resolves the reference assemblies listed in the host's <c>deps.json</c>. A build without the compile context carries
-/// none of them, so the first schema-validated request answers 500; this test reads the built Api's own file and fails
-/// before that reaches a running host.
+/// none of them, so the Api answers 500 on its first schema-validated request and a Worker task that reads a document
+/// against a schema never completes. A test host supplies its own context, so only the host's built file shows it.
 /// </summary>
-public sealed class ApiCompileContextTests
+public sealed class HostCompileContextTests
 {
-    [Fact]
-    public void Api_DepsJson_CarriesTheCompileContextTheContractCompileNeeds()
+    [Theory]
+    [InlineData("Evidgate.Api")]
+    [InlineData("Evidgate.Worker")]
+    public void Host_DepsJson_CarriesTheCompileContextTheSchemaCompileNeeds(string host)
     {
-        var assembly = typeof(Evidgate.Api.ApiHost).Assembly;
-        var deps = Path.ChangeExtension(assembly.Location, ".deps.json");
-        File.Exists(deps).ShouldBeTrue($"the Api deps file is not next to the built assembly: {deps}");
+        var deps = HostLocator.AppHost(host) + ".deps.json";
+        File.Exists(deps).ShouldBeTrue($"the {host} deps file is not next to the built host: {deps}");
 
         using var document = JsonDocument.Parse(File.ReadAllText(deps));
         var target = document.RootElement.GetProperty("targets").EnumerateObject().Single().Value;
@@ -29,9 +30,9 @@ public sealed class ApiCompileContextTests
             .Select(library => library.Value)
             .FirstOrDefault(value => value.TryGetProperty("compile", out _));
 
-        runtime.ValueKind.ShouldBe(JsonValueKind.Object, "the Api deps file lists no compile assets; set PreserveCompilationContext on src/Evidgate.Api");
+        runtime.ValueKind.ShouldBe(JsonValueKind.Object, $"the {host} deps file lists no compile assets; set PreserveCompilationContext on src/{host}");
         runtime.TryGetProperty("compile", out var compile).ShouldBeTrue();
         compile.TryGetProperty("System.Runtime.dll", out _).ShouldBeTrue(
-            "the runtime reference assemblies are missing from the Api deps file, so a runtime validator compile cannot resolve System.*");
+            $"the runtime reference assemblies are missing from the {host} deps file, so a runtime validator compile cannot resolve System.*");
     }
 }
