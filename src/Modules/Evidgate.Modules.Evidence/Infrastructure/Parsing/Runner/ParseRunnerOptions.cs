@@ -8,10 +8,9 @@ namespace Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 /// clock or memory limit is read as the documented default instead, and the two output caps fall back to a
 /// derivation from the run's own input cap.
 /// <para>
-/// <b>Out of process.</b> <c>OUTOFPROCESS</c> gates registration of <see cref="IParseRunner"/>: with the flag off
-/// nothing is registered and the in-process <c>IParsing</c> path is untouched, which is the rollback 06.3.6 §11
-/// names. The default is still off; the <c>artifact_parse</c> handler (06.3.6-T1.4) is the runner's one call
-/// site when a host opts in, and a host that has not opted in must not start a process it never uses.
+/// <b>Out of process.</b> <c>OUTOFPROCESS</c> gates registration of <see cref="IParseRunner"/> and of the parse
+/// handlers. It is on by default, so an uploaded report is read in every environment; <c>false</c> is the rollback,
+/// with which reports are stored and not read and the Worker says so when it starts.
 /// </para>
 /// <para>
 /// <b>Output caps.</b> The child's amplification is not bounded by its input: 06.3.6-T1.1+T1.2 measured up to
@@ -90,8 +89,11 @@ internal sealed class ParseRunnerOptions
     /// </summary>
     internal const long RecordLineFactor = 6;
 
-    /// <summary>Whether the out-of-process runner is registered; off means the in-process path is the only one.</summary>
-    public bool OutOfProcess { get; set; }
+    /// <summary>The configuration key of the switch, for the two places that read it before options are bound.</summary>
+    internal const string OutOfProcessKey = $"{SectionName}:{nameof(OutOfProcess)}";
+
+    /// <summary>Whether uploaded reports are read by the parse child; on by default, <c>false</c> is the rollback.</summary>
+    public bool OutOfProcess { get; set; } = true;
 
     /// <summary>
     /// Most parse rows one org may hold a live lease on at once, across every worker. The fair claim refuses an org

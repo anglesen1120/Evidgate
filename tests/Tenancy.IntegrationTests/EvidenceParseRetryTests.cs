@@ -105,6 +105,10 @@ public sealed class EvidenceParseRetryTests(PostgresTenancyFixture fixture, Seaw
                 // cancelled mid-run without spawning a child.
                 services.AddParseRunner(configuration);
                 services.AddSingleton<IParseRunner>(runner);
+
+                // The start check probes whatever runner is registered. This one is not a child and its first run
+                // only ends when cancelled, so the check is left out of this composition.
+                services.Remove(services.Single(descriptor => descriptor.ImplementationType == typeof(ParseChildStartCheck)));
             });
 
         var runId = await RunRowSeeder.SeedRunAsync(_fixture, database, org);
