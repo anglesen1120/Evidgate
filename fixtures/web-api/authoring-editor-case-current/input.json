@@ -9,8 +9,8 @@
   "body": {
     "case_id": "a4430000-0000-4000-8000-000000000002",
     "code": "AUTH-002",
-    "checklist_item_id": "a4430000-0000-4000-8000-000000000011",
-    "node_id": "a4430000-0000-4000-8000-000000000012",
+    "checklist_item_id": "a7130000-0000-4000-c000-000000000001",
+    "node_id": "018f0000-0000-7000-8000-000000000102",
     "title": "Sign in with a password and MFA",
     "description": "Covers the password sign-in path of the fixture project.",
     "precondition": "An active membership is seeded.",

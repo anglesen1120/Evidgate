@@ -45,6 +45,8 @@ const GENERATION_CASE_VARIANTS: Readonly<Record<string, true>> = {
 export const EDITOR_SAVED_CASE = 'a4430000-0000-4000-8000-000000000001';
 /** The case whose every save is refused as stale, with a differing server head to diff. */
 export const EDITOR_STALE_CASE = 'a4430000-0000-4000-8000-000000000002';
+/** The version the stale case is opened at; its write finds one newer. */
+const STALE_OPENED = 3;
 /** The case whose every save is refused as invalid. */
 export const EDITOR_INVALID_CASE = 'a4430000-0000-4000-8000-000000000003';
 
@@ -251,8 +253,8 @@ export class AuthoringEditorFixtureScenario {
     const state = this.state(project, caseId);
     if (state === undefined) return findFixtureEntry('updateManualCase', 'not-found');
     if (caseId === EDITOR_STALE_CASE) {
-      // The stale answer leaves the head as the other editor left it, so the panel can diff.
-      state.head = currentDocument.body as ManualCaseDetailDto;
+      // Someone else saved meanwhile: the head the panel reads back is newer than the opened one.
+      state.head = { ...(currentDocument.body as ManualCaseDetailDto), version: STALE_OPENED + 1 };
       return findFixtureEntry('updateManualCase', 'conflict');
     }
     if (caseId === EDITOR_INVALID_CASE) return findFixtureEntry('updateManualCase', 'validation');
@@ -395,7 +397,11 @@ export class AuthoringEditorFixtureScenario {
       versions: timeline,
     });
     seeded.set(EDITOR_STALE_CASE, {
-      head: currentDocument.body as ManualCaseDetailDto,
+      head: {
+        ...(currentDocument.body as ManualCaseDetailDto),
+        title: (caseDocument.body as ManualCaseDetailDto).title,
+        version: STALE_OPENED,
+      },
       versions: [],
     });
     seeded.set(EDITOR_INVALID_CASE, {

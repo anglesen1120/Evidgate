@@ -65,6 +65,48 @@ export const PRIORITIES: readonly { value: CasePriority; label: string }[] = [
   { value: 'low', label: $localize`:@@authoring.editor.low:Low` },
 ];
 export const WRITE_REASON = $localize`:@@authoring.editor.write-reason:Read-only: authoring:write permission is required to save or restore a case.`;
+export const priorityLabel = (value: string): string =>
+  PRIORITIES.find((priority) => priority.value === value)?.label ?? value;
+export function sourceLabel(source: string): string {
+  switch (source) {
+    case 'manual':
+      return $localize`:@@authoring.editor.source-manual:Manual`;
+    case 'ai':
+      return $localize`:@@authoring.editor.source-ai:AI`;
+    case 'import':
+      return $localize`:@@authoring.editor.source-import:Import`;
+    default:
+      return source;
+  }
+}
+export function changeKindLabel(kind: string): string {
+  switch (kind) {
+    case 'create':
+      return $localize`:@@authoring.editor.change-create:Created`;
+    case 'update':
+      return $localize`:@@authoring.editor.change-update:Updated`;
+    case 'delete':
+      return $localize`:@@authoring.editor.change-delete:Deleted`;
+    case 'restore':
+      return $localize`:@@authoring.editor.change-restore:Restored`;
+    case 'import':
+      return $localize`:@@authoring.editor.source-import:Import`;
+    default:
+      return kind;
+  }
+}
+/** Steps as a person reads them; an omitted optional datum equals an explicit null. */
+export function stepsText(steps: readonly ManualCaseStepDto[]): string {
+  return steps
+    .map((step) =>
+      [
+        `${step.no}. ${STEP_FIELDS[0]?.label}: ${step.action}`,
+        `${STEP_FIELDS[1]?.label}: ${step.expected}`,
+        ...(step.data ? [`${STEP_FIELDS[2]?.label}: ${step.data}`] : []),
+      ].join('\n'),
+    )
+    .join('\n\n');
+}
 // Stops one code point past `limit` so a pasted megabyte costs the limit, not the paste.
 export function codePoints(value: string, limit = Number.POSITIVE_INFINITY): number {
   let count = 0;

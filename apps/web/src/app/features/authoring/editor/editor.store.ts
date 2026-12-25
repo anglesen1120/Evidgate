@@ -52,6 +52,7 @@ export const EditorStore = signalStore(
     conflictRequested: false,
     conflictSnapshot: null as AuthoringCaseHead | null,
     saved: null as null | 'saved' | 'unchanged',
+    scopeLost: false,
   }),
   withProps(() => ({
     data: inject(AuthoringEditorDataService),
@@ -191,10 +192,9 @@ export const EditorStore = signalStore(
       );
     }
     function settle(): void {
-      patchState(store, {
-        saved: null,
-        saveError: store.retryWait.ready() ? null : store.saveError(),
-      });
+      // A stale head stays true while the person keeps typing, so its refusal stays on screen.
+      const held = !store.retryWait.ready() || store.saveError()?.kind === 'precondition_failed';
+      patchState(store, { saved: null, saveError: held ? store.saveError() : null });
     }
     function edit(next: CaseDraft): void {
       if (!editable()) return;
@@ -254,6 +254,18 @@ export const EditorStore = signalStore(
       closeConflict(): void {
         patchState(store, { conflictRequested: false });
       },
+      reviewConflict(): void {
+        if (store.failure()?.kind === 'precondition_failed')
+          patchState(store, { conflictRequested: true });
+      },
+      /** The destination's guards have already moved the session; staying has to move it back. */
+      async restoreScope(): Promise<void> {
+        const opened = store.scope();
+        if (!opened || store.scopeAvailable()) return patchState(store, { scopeLost: false });
+        const answer = await store.session.resolveScope(opened.org, opened.project);
+        // A newer navigation owns the scope then, and asks about the draft itself.
+        if (answer !== 'superseded') patchState(store, { scopeLost: !store.scopeAvailable() });
+      },
       reloadConflict(): void {
         const current = store.currentConflict();
         if (store.saving()) return;
@@ -287,6 +299,7 @@ export const EditorStore = signalStore(
       },
       refreshAfterRestore(): void {
         if (store.dirty() || store.saving()) return;
+        patchState(store, { saveError: null, conflictSnapshot: null });
         store.head.reload();
       },
       async save(): Promise<boolean> {

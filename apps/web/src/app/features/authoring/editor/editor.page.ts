@@ -1,4 +1,6 @@
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { type BrnDialogRef } from '@spartan-ng/brain/dialog';
+import { firstValueFrom } from 'rxjs';
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -12,10 +14,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
-import { HlmDialogImports } from '@evidgate/ui/dialog';
+import { HlmDialogService } from '@evidgate/ui/dialog';
 import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
@@ -33,11 +35,15 @@ import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.
 import type { BugTarget } from '../../../core/data/tracker-bugs-data.service';
 import { CaseOpenBugsComponent } from '../../../shared/tracker-bugs/case-open-bugs.component';
 import { DesktopRequiredNoticeComponent, NarrowMutationPolicy } from '../../../shared/ui/narrow';
+import { InlineFeedbackComponent } from '../../../shared/ui/states';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { ChecklistReviewTabComponent } from '../pending-changes/checklist-review-tab.component';
+import { RequirementLeaveDialogComponent } from '../requirements/requirement-editor-leave';
 import { reasonProblem, reasonRefusal } from '../authoring-reason';
+import { EditorContext } from './editor-context';
 import { EditorReadonlyValuesComponent } from './editor-readonly-values.component';
 import { EditorRecordSummaryComponent } from './editor-record-summary.component';
+import { EditorSaveBarComponent } from './editor-save-bar.component';
 import { EditorStore } from './editor.store';
 import { TimelineComponent } from './timeline.component';
 import { VersionReasonFieldComponent } from './version-reason-field.component';
@@ -49,25 +55,16 @@ import {
   SERVER_FIELD_ERROR,
   codePoints,
   errorOf,
+  priorityLabel,
+  stepsText,
   textError,
   type CaseTextField,
   type StepTextField,
 } from './editor.model';
 
-/** Conflict comparison must show stored values, so an omitted optional field equals an explicit null. */
-function stepsSnapshot(
-  steps: readonly {
-    readonly no: number;
-    readonly action: string;
-    readonly expected: string;
-    readonly data?: string | null;
-  }[],
-): string {
-  return JSON.stringify(
-    steps.map(({ no, action, expected, data }) => ({ no, action, expected, data: data ?? null })),
-    null,
-    2,
-  );
+interface StepFocus {
+  readonly step: number;
+  readonly control: 'action' | 'up' | 'down';
 }
 
 @Component({
@@ -76,10 +73,10 @@ function stepsSnapshot(
   imports: [
     FormsModule,
     NgTemplateOutlet,
+    RouterLink,
     HlmButton,
     HlmCard,
     HlmCardTitle,
-    HlmDialogImports,
     HlmInput,
     HlmLabel,
     HlmSelectImports,
@@ -92,15 +89,17 @@ function stepsSnapshot(
     PageHeaderComponent,
     DesktopRequiredNoticeComponent,
     RequestStateComponent,
+    InlineFeedbackComponent,
     EditorReadonlyValuesComponent,
     EditorRecordSummaryComponent,
+    EditorSaveBarComponent,
     ShellIconComponent,
     TimelineComponent,
     VersionReasonFieldComponent,
     ChecklistReviewTabComponent,
     CaseOpenBugsComponent,
   ],
-  providers: [EditorStore],
+  providers: [EditorStore, EditorContext],
   templateUrl: './editor.page.html',
   styleUrl: './editor.page.css',
   host: {
@@ -111,7 +110,9 @@ function stepsSnapshot(
 })
 export class EditorPage {
   protected readonly store = inject(EditorStore);
+  protected readonly context = inject(EditorContext);
   protected readonly viewport = inject(NarrowMutationPolicy);
+  private readonly dialogs = inject(HlmDialogService);
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
   private readonly destroy = inject(DestroyRef);
@@ -131,13 +132,15 @@ export class EditorPage {
     source: this.store.scope,
     computation: () => false,
   });
-  protected readonly leaving = signal(false);
   protected readonly stepAnnouncement = signal('');
+  protected readonly scopeLostTitle = $localize`:@@authoring.editor.scope-lost-title:The project of this case could not be opened again`;
+  protected readonly scopeLostText = $localize`:@@authoring.editor.scope-lost-text:Nothing can be saved until it opens. Your draft is kept.`;
+  protected readonly scopeRetryLabel = $localize`:@@authoring.editor.scope-retry:Try again`;
   protected readonly bugTarget = computed((): BugTarget | null => {
     const scope = this.store.scope();
     return scope ? { projectId: scope.project, kind: 'manual', caseId: scope.caseId } : null;
   });
-  private readonly focusStep = signal<number | null>(null);
+  private readonly focusStep = signal<StepFocus | null>(null);
   protected readonly title = computed(() =>
     this.status() === 'ready'
       ? (this.store.base()?.view.title ?? $localize`:@@authoring.editor.page-title:Case editor`)
@@ -175,7 +178,8 @@ export class EditorPage {
   private readonly timeline = viewChild(TimelineComponent);
   private readonly tabStrip = viewChild<ElementRef<HTMLElement>>('tabStrip');
   private lastFocused: Element | null = null;
-  private leaveDecision: ((answer: boolean) => void) | undefined;
+  private leaving: Promise<boolean> | null = null;
+  private leaveRef: BrnDialogRef<boolean> | undefined;
   private readonly stepIds = computed(
     () =>
       this.store
@@ -228,19 +232,21 @@ export class EditorPage {
       {
         id: 'priority',
         label: $localize`:@@authoring.editor.priority:Priority`,
-        local: draft?.priority ?? null,
-        server: server?.priority ?? null,
+        local: draft ? priorityLabel(draft.priority) : null,
+        server: server ? priorityLabel(server.priority) : null,
       },
       {
         id: 'steps',
         label: $localize`:@@authoring.editor.steps:Steps`,
-        local: draft ? stepsSnapshot(draft.steps) : null,
-        server: server ? stepsSnapshot(server.steps) : null,
+        local: draft
+          ? stepsText(draft.steps.map((step, index) => ({ ...step, no: index + 1 })))
+          : null,
+        server: server ? stepsText(server.steps) : null,
       },
     ];
   });
   constructor() {
-    this.destroy.onDestroy(() => this.leaveDecision?.(false));
+    this.destroy.onDestroy(() => this.leaveRef?.close(false));
     afterRenderEffect((onCleanup) => {
       const strip = this.tabStrip()?.nativeElement;
       if (!strip) return;
@@ -256,15 +262,26 @@ export class EditorPage {
       const narrow = this.viewport.narrow();
       if (narrow && this.lastFocused && !this.document.contains(this.lastFocused))
         this.readonlyHeading()?.nativeElement.focus();
-      const step = this.focusStep();
-      if (!narrow && step !== null) {
-        this.document.getElementById('case-step-' + step + '-action')?.focus();
+      const target = this.focusStep();
+      if (!narrow && target) {
+        this.focusStepControl(target);
         this.focusStep.set(null);
       }
       this.lastFocused = this.host.nativeElement.contains(this.document.activeElement)
         ? this.document.activeElement
         : null;
     });
+  }
+  /** A step that reaches either end disables its own move button, which would drop focus. */
+  private focusStepControl({ step, control }: StepFocus): void {
+    if (control === 'action') {
+      this.document.getElementById('case-step-' + step + '-action')?.focus();
+      return;
+    }
+    const button = (name: string) =>
+      this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-step-${name}="${step}"]`);
+    const same = button(control);
+    (same && !same.disabled ? same : button(control === 'up' ? 'down' : 'up'))?.focus();
   }
   private revealActiveTab(): void {
     const strip = this.tabStrip()?.nativeElement;
@@ -309,9 +326,7 @@ export class EditorPage {
   protected stepFeedback(index: number, field: number) {
     return this.feedback().fields[CASE_FIELDS.length + 1 + index * STEP_FIELDS.length + field];
   }
-  protected priorityLabel(value: string): string {
-    return PRIORITIES.find((priority) => priority.value === value)?.label ?? value;
-  }
+  protected readonly priorityLabel = priorityLabel;
   protected readonly prioritySelectLabel = $localize`:@@authoring.editor.priority:Priority`;
   protected changePriority(value: unknown): void {
     const priority = PRIORITIES.find((entry) => entry.value === value);
@@ -327,16 +342,18 @@ export class EditorPage {
     if (this.blocked() || !this.viewport.allowsMutation()) return;
     this.store.moveStep(id, offset);
     const index = this.store.draft()?.steps.findIndex((step) => step.id === id) ?? -1;
-    if (index >= 0)
-      this.stepAnnouncement.set(
-        $localize`:@@authoring.editor.step-moved:Step moved to position ${index + 1}:position:.`,
-      );
+    if (index < 0) return;
+    this.focusStep.set({ step: index, control: offset < 0 ? 'up' : 'down' });
+    this.stepAnnouncement.set(
+      $localize`:@@authoring.editor.step-moved:Step moved to position ${index + 1}:position:.`,
+    );
   }
   protected addStep(): void {
     if (this.blocked() || !this.viewport.allowsMutation()) return;
     const before = this.store.draft()?.steps.length ?? 0;
     this.store.addStep();
-    if ((this.store.draft()?.steps.length ?? 0) > before) this.focusStep.set(before);
+    if ((this.store.draft()?.steps.length ?? 0) > before)
+      this.focusStep.set({ step: before, control: 'action' });
   }
   protected removeStep(id: string): void {
     if (this.blocked() || !this.viewport.allowsMutation()) return;
@@ -344,7 +361,7 @@ export class EditorPage {
     const index = this.store.draft()?.steps.findIndex((step) => step.id === id) ?? -1;
     this.store.removeStep(id);
     if (before === (this.store.draft()?.steps.length ?? 0)) return;
-    this.focusStep.set(Math.min(index, before - 2));
+    this.focusStep.set({ step: Math.min(index, before - 2), control: 'action' });
     this.stepAnnouncement.set(
       $localize`:@@authoring.editor.step-removed:Step removed. The remaining steps have been renumbered.`,
     );
@@ -361,19 +378,26 @@ export class EditorPage {
       event.returnValue = '';
     }
   }
+  /** The route's deactivation question: unsaved text is never dropped without asking. */
   confirmLeave(): Promise<boolean> {
     if (!this.store.dirty()) return Promise.resolve(true);
+    // An open conflict or restore question already holds the draft; only the scope moves back.
     if (this.store.conflictOpen() || this.timeline()?.hasOpenConfirmation())
-      return Promise.resolve(false);
-    if (this.leaveDecision) return Promise.resolve(false);
-    this.leaving.set(true);
-    return new Promise<boolean>((resolve) => {
-      this.leaveDecision = resolve;
-    });
+      return this.store.restoreScope().then(() => false);
+    // A second navigation while the question is open takes the same answer.
+    return (this.leaving ??= this.askToLeave());
   }
-  protected resolveLeave(answer: boolean): void {
-    this.leaving.set(false);
-    this.leaveDecision?.(answer);
-    this.leaveDecision = undefined;
+  private async askToLeave(): Promise<boolean> {
+    this.leaveRef = this.dialogs.open<boolean>(RequirementLeaveDialogComponent, {
+      role: 'alertdialog',
+      autoFocus: '[data-leave-cancel]',
+      showCloseButton: false,
+      size: 'md',
+    });
+    const answer = await firstValueFrom(this.leaveRef.closed$, { defaultValue: false });
+    this.leaveRef = undefined;
+    this.leaving = null;
+    if (answer !== true) await this.store.restoreScope();
+    return answer === true;
   }
 }

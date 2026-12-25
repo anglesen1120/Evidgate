@@ -18,6 +18,7 @@ import {
   ConflictHarness,
   EditorHarness,
   LeaveHarness,
+  provideNoCaseContext,
   RestorePageHarness,
 } from './editor.page.testing';
 
@@ -57,6 +58,7 @@ describe('EditorPage', () => {
   const readable = signal(true);
   const writable = signal(true);
   const narrow = signal(false);
+  const resolveScope = vi.fn().mockResolvedValue('resolved');
   let data: {
     readCase: Mock;
     updateCase: Mock;
@@ -70,6 +72,7 @@ describe('EditorPage', () => {
     readable.set(true);
     writable.set(true);
     narrow.set(false);
+    resolveScope.mockClear();
     data = {
       readCase: vi.fn().mockResolvedValue({ view: CASE, etag: '"2"' }),
       updateCase: vi
@@ -86,6 +89,7 @@ describe('EditorPage', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: AuthoringEditorDataService, useValue: data },
+        provideNoCaseContext(),
         provideNoLinkedBugs(),
         {
           provide: ActivatedRoute,
@@ -99,6 +103,7 @@ describe('EditorPage', () => {
           useValue: {
             currentOrg: org,
             currentProject: project,
+            resolveScope,
             has: (code: string) => readable() && (code === EDITOR_WRITE ? writable() : true),
           },
         },
@@ -142,12 +147,13 @@ describe('EditorPage', () => {
     ]);
     expect(await harness.text()).toContain('Critical');
   }
-  it('identifies the checklist parent and case without fetching history or checklist data', async () => {
+  it('identifies the checklist parent and case and reads one history row for provenance', async () => {
     const { harness } = await mount();
     expect(await harness.record()).toContain(`Checklist parent: ${CASE.checklist_item_id}`);
     expect(await harness.text()).toContain(`Case ID: ${CASE.case_id}`);
     expect(data.readCase).toHaveBeenCalledTimes(1);
-    expect(data.versions).not.toHaveBeenCalled();
+    expect(data.versions).toHaveBeenCalledTimes(1);
+    expect(data.versions.mock.calls[0]?.[2]).toEqual({ limit: 1 });
   });
   for (const [state, label] of [
     ['draft', 'Draft'],
@@ -300,6 +306,8 @@ describe('EditorPage', () => {
       await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(LeaveHarness);
     await dialog.cancel();
     expect(await decision).toBe(false);
+    // Staying asks the session to move back to the project the draft belongs to.
+    expect(resolveScope).toHaveBeenCalledWith('o1', 'p1');
     expect(store.dirty()).toBe(true);
     expect(await store.save()).toBe(false);
     org.set({ id: 'o1' });

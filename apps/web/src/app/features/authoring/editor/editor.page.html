@@ -9,7 +9,7 @@
         class="min-w-0 flex-1 wrap-anywhere"
         [title]="title()"
         [description]="intro()"
-        ><ng-container ngProjectAs="[appPageHeaderActions]" [ngTemplateOutlet]="saveAction"
+        ><ng-container ngProjectAs="[appPageHeaderActions]" [ngTemplateOutlet]="headerLinks"
       /></app-page-header>
     </div>
   } @else {
@@ -18,33 +18,31 @@
         <h2 hlmCardTitle [size]="'section'">{{ title() }}</h2>
         <p class="m-0 text-sm text-muted-foreground">{{ intro() }}</p>
       </div>
-      <ng-container [ngTemplateOutlet]="saveAction" />
+      <ng-container [ngTemplateOutlet]="headerLinks" />
     </div>
   }
-  <ng-template #saveAction>
-    @if (tab() === 'editor' && viewport.canMutate() && status() === 'ready' && store.draft()) {
-      @if (store.base(); as base) {
-        <button
+  <ng-template #headerLinks>
+    @if (context.treeLink(); as tree) {
+      <div class="flex flex-wrap gap-(--eg-space-3)">
+        <a
           hlmBtn
-          type="submit"
-          [attr.form]="'manual-case-edit-form'"
-          class="min-h-(--eg-control-touch) whitespace-normal"
-          data-editor-save
-          [disabled]="blocked() && !store.saving() && !store.conflictOpen()"
-          [attr.aria-disabled]="blocked()"
-          [attr.data-disabled]="blocked() ? '' : null"
-          [attr.aria-describedby]="
-            !store.canWrite()
-              ? 'case-write-reason'
-              : base.view.state === 'retired'
-                ? 'case-retired-reason'
-                : null
-          "
-          i18n="@@authoring.editor.save"
+          [variant]="'outline'"
+          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+          data-editor-tree-link
+          [routerLink]="tree"
+          i18n="@@authoring.editor.feature-tree"
+          >Feature tree</a
         >
-          Save new version
-        </button>
-      }
+        <a
+          hlmBtn
+          [variant]="'outline'"
+          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+          data-editor-pending-link
+          [routerLink]="context.pendingLink()"
+          i18n="@@authoring.editor.pending-changes"
+          >Pending changes</a
+        >
+      </div>
     }
   </ng-template>
   @if (viewport.narrow()) {
@@ -59,6 +57,16 @@
   >
     @if (store.base(); as base) {
       <app-editor-record-summary [view]="base.view" />
+      @if (store.scopeLost() && !store.scopeAvailable()) {
+        <app-inline-feedback
+          data-editor-scope-lost
+          [tone]="'destructive'"
+          [title]="scopeLostTitle"
+          [description]="scopeLostText"
+          [actionLabel]="scopeRetryLabel"
+          (action)="store.restoreScope()"
+        />
+      }
       @if (store.head.error()) {
         <p i18n="@@authoring.editor.refresh-failed">
           Refresh failed. The last loaded case and your unsaved draft are retained.
@@ -90,7 +98,8 @@
         <div
           hlmTabsList
           #tabStrip
-          class="flex max-w-full min-w-0 flex-nowrap overflow-x-auto bg-transparent p-(--eg-space-2) [scrollbar-color:var(--eg-border-control)_transparent] [&>button]:max-w-none [&>button]:flex-none [&>button]:whitespace-nowrap"
+          [variant]="'line'"
+          class="flex h-auto w-full max-w-full min-w-0 flex-nowrap justify-start overflow-x-auto border-b border-border p-(--eg-space-2) [scrollbar-color:var(--eg-border-control)_transparent] [&>button]:max-w-none [&>button]:flex-none [&>button]:whitespace-nowrap"
           (focusin)="revealTab(tabStrip, $event.target)"
           aria-label="Case sections"
           i18n-aria-label="@@authoring.editor.panels"
@@ -119,9 +128,7 @@
             @if (store.draft(); as draft) {
               <section hlmCard class="min-w-0 gap-0 py-0" aria-labelledby="case-content-heading">
                 @if (viewport.canMutate()) {
-                  <header
-                    class="grid gap-(--eg-space-1) border-b border-border px-(--eg-space-5) py-(--eg-space-3)"
-                  >
+                  <header class="grid gap-(--eg-space-1) border-b border-border p-(--eg-space-5)">
                     <h2 hlmCardTitle id="case-content-heading" [size]="'subsection'">
                       {{ contentTitle }}
                     </h2>
@@ -134,7 +141,7 @@
                   </header>
                   <form
                     id="manual-case-edit-form"
-                    class="grid min-w-0 gap-(--eg-space-3) p-(--eg-space-4) @container/case"
+                    class="grid min-w-0 gap-(--eg-space-3) p-(--eg-space-5) @container/case"
                     (ngSubmit)="save()"
                     [attr.aria-busy]="store.locked()"
                   >
@@ -201,9 +208,7 @@
                         </div>
                       }
                     </div>
-                    <div
-                      class="grid min-w-0 items-center gap-(--eg-space-2) @min-[32rem]/case:grid-cols-[auto_minmax(0,1fr)]"
-                    >
+                    <div class="grid min-w-0 gap-(--eg-space-1)">
                       <label hlmLabel for="case-priority" i18n="@@authoring.editor.priority"
                         >Priority</label
                       >
@@ -233,7 +238,7 @@
                         </hlm-select-content>
                       </hlm-select>
                       @if (feedback().fields[fields.length]; as entry) {
-                        <app-field-feedback class="col-span-full" [field]="entry" />
+                        <app-field-feedback [field]="entry" />
                       }
                     </div>
                     <section
@@ -241,8 +246,7 @@
                       aria-labelledby="case-steps-title"
                     >
                       <h3
-                        hlmCardTitle
-                        [size]="'subsection'"
+                        class="m-0 text-sm font-semibold"
                         id="case-steps-title"
                         i18n="@@authoring.editor.steps-heading"
                       >
@@ -325,6 +329,7 @@
                               [variant]="'outline'"
                               type="button"
                               class="min-h-(--eg-control-touch) whitespace-normal"
+                              [attr.data-step-down]="index"
                               [disabled]="blocked() || index === draft.steps.length - 1"
                               (click)="moveStep(step.id, 1)"
                               i18n="@@authoring.editor.move-down"
@@ -350,7 +355,7 @@
                         hlmBtn
                         [variant]="'outline'"
                         type="button"
-                        class="min-h-(--eg-control-touch) justify-self-start whitespace-normal"
+                        class="min-h-(--eg-control-touch) whitespace-normal"
                         data-step-add
                         [disabled]="blocked() || draft.steps.length >= 100"
                         (click)="addStep()"
@@ -376,19 +381,11 @@
                         (valueChange)="store.editReason($event)"
                       />
                     }
-                    @if (store.failure(); as failure) {
-                      @if (failure.kind !== 'precondition_failed') {
-                        <p i18n="@@authoring.editor.save-failed">
-                          The save was not confirmed. Every draft field is retained.
-                        </p>
-                        <app-request-state
-                          [status]="'error'"
-                          [error]="failure"
-                          [retryEligible]="!blocked()"
-                          (retry)="save()"
-                        />
-                      }
-                    }
+                    <app-editor-save-bar
+                      [blocked]="blocked()"
+                      [retired]="base.view.state === 'retired'"
+                      (retry)="save()"
+                    />
                   </form>
                 } @else {
                   <div class="grid min-w-0 gap-(--eg-space-4) p-(--eg-space-5)">
@@ -428,7 +425,9 @@
               <app-editor-timeline />
             }
           </div>
-          <app-editor-record-summary [view]="base.view" [panel]="'record'" />
+          @if (tab() === 'editor') {
+            <app-editor-record-summary [view]="base.view" [panel]="'record'" />
+          }
         </div>
       </hlm-tabs>
       <app-case-open-bugs [target]="bugTarget()" [headingLevel]="2" />
@@ -460,38 +459,3 @@
   (reload)="store.reloadConflict()"
   (keepEditing)="store.closeConflict()"
 />
-<hlm-dialog
-  [state]="leaving() ? 'open' : 'closed'"
-  [autoFocus]="'[data-leave-cancel]'"
-  (stateChanged)="$event === 'closed' && resolveLeave(false)"
->
-  <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false" [size]="'md'">
-    <header hlmDialogHeader>
-      <h2 hlmDialogTitle i18n="@@authoring.editor.leave-title">Discard unsaved changes?</h2>
-      <p hlmDialogDescription hlmDialogSubject i18n="@@authoring.editor.leave-description">
-        Your draft is only in this tab. Leaving discards it without saving a version.
-      </p>
-    </header>
-    <footer hlmDialogFooter>
-      <button
-        hlmBtn
-        [variant]="'outline'"
-        type="button"
-        data-leave-cancel
-        (click)="resolveLeave(false)"
-        i18n="@@authoring.editor.keep-editing"
-      >
-        Keep editing
-      </button>
-      <button
-        hlmBtn
-        [variant]="'destructive'"
-        type="button"
-        (click)="resolveLeave(true)"
-        i18n="@@authoring.editor.discard"
-      >
-        Discard and leave
-      </button>
-    </footer>
-  </hlm-dialog-content>
-</hlm-dialog>
