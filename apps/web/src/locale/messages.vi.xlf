@@ -2420,6 +2420,11 @@
         <source>There is no next setup step.</source>
         <target>Không còn bước thiết lập tiếp theo.</target>
       </trans-unit>
+<trans-unit id="onboarding.shell.organisation" datatype="html"><source>Organisation</source><target>Tổ chức</target></trans-unit>
+<trans-unit id="onboarding.shell.open-runs" datatype="html"><source>Open runs</source><target>Mở danh sách lượt chạy</target></trans-unit>
+<trans-unit id="onboarding.shell.open-catalog" datatype="html"><source>Open test catalog</source><target>Mở danh mục kiểm thử</target></trans-unit>
+<trans-unit id="onboarding.shell.project-overview" datatype="html"><source>Project overview</source><target>Tổng quan dự án</target></trans-unit>
+<trans-unit id="onboarding.shell.retry-wait" datatype="html"><source>The server asked you to wait before loading setup again: <x id="remaining" equiv-text="remaining"/> s left.</source><target>Máy chủ yêu cầu chờ trước khi tải lại phần thiết lập: còn <x id="remaining" equiv-text="remaining"/> giây.</target></trans-unit>
 <trans-unit id="onboarding.shell.project-created" datatype="html">
         <source>Project created</source>
         <target>Đã tạo dự án</target>
@@ -4534,8 +4539,21 @@
       <trans-unit id="settings.security.support-description" datatype="html"><source>Flagged platform staff access. Recorded grant metadata is listed below; expiry is not supplied by this endpoint.</source><target>Truy cập của nhân viên nền tảng được đánh dấu. Siêu dữ liệu cấp quyền đã ghi nhận được liệt kê bên dưới; điểm cuối này không cung cấp thời hạn.</target></trans-unit>
       <trans-unit id="catalog.title" datatype="html"><source>Test catalog</source><target>Danh mục kiểm thử</target></trans-unit>
       <trans-unit id="catalog.description" datatype="html"><source>Browse stable automated test identities in this project. A missing identity is not a failed test.</source><target>Duyệt định danh kiểm thử tự động ổn định trong dự án. Định danh bị thiếu không có nghĩa là kiểm thử thất bại.</target></trans-unit>
-      <trans-unit id="catalog.filters" datatype="html"><source>Filter test identities</source><target>Lọc định danh kiểm thử</target></trans-unit>
       <trans-unit id="catalog.status" datatype="html"><source>Status</source><target>Trạng thái</target></trans-unit>
+      <trans-unit id="catalog.rename.title" datatype="html"><source>Rename history</source><target>Lịch sử đổi đường dẫn</target></trans-unit>
+      <trans-unit id="catalog.rename.loading" datatype="html"><source>Loading rename history…</source><target>Đang tải lịch sử đổi đường dẫn…</target></trans-unit>
+      <trans-unit id="catalog.rename.failed" datatype="html"><source>Rename history could not be loaded</source><target>Không tải được lịch sử đổi đường dẫn</target></trans-unit>
+      <trans-unit id="catalog.rename.retry" datatype="html"><source>Retry rename history</source><target>Tải lại lịch sử đổi đường dẫn</target></trans-unit>
+      <trans-unit id="catalog.rename.empty" datatype="html"><source>No moved test file is recorded for this case.</source><target>Chưa ghi nhận lần chuyển tệp kiểm thử nào của ca này.</target></trans-unit>
+      <trans-unit id="catalog.rename.note" datatype="html"><source>A move changes the file path, not the stable identity.</source><target>Chuyển tệp chỉ đổi đường dẫn, không đổi định danh ổn định.</target></trans-unit>
+      <trans-unit id="catalog.rename.from" datatype="html"><source>Previous file path</source><target>Đường dẫn cũ</target></trans-unit>
+      <trans-unit id="catalog.rename.to" datatype="html"><source>New file path</source><target>Đường dẫn mới</target></trans-unit>
+      <trans-unit id="catalog.rename.commit" datatype="html"><source>Commit</source><target>Commit</target></trans-unit>
+      <trans-unit id="catalog.rename.detected" datatype="html"><source>Detected (UTC)</source><target>Phát hiện lúc (UTC)</target></trans-unit>
+      <trans-unit id="catalog.case-view.inspect-mappings" datatype="html"><source>Inspect mappings</source><target>Xem ánh xạ</target></trans-unit>
+      <trans-unit id="catalog.owner-not-changed" datatype="html"><source>The owner was not changed</source><target>Chưa đổi người phụ trách</target></trans-unit>
+      <trans-unit id="catalog.owner-not-confirmed" datatype="html"><source>The owner change is not confirmed</source><target>Chưa xác nhận được việc đổi người phụ trách</target></trans-unit>
+      <trans-unit id="catalog.owner-members-permission-reason" datatype="html"><source>membership:read is required to choose an owner.</source><target>Cần quyền membership:read để chọn người phụ trách.</target></trans-unit>
       <trans-unit id="catalog.framework" datatype="html"><source>Framework</source><target>Framework</target></trans-unit>
       <trans-unit id="catalog.framework-hint" datatype="html"><source>Exact framework name, for example playwright. Leave blank for all frameworks.</source><target>Tên framework chính xác, ví dụ playwright. Để trống để xem mọi framework.</target></trans-unit>
       <trans-unit id="catalog.all" datatype="html"><source>Active and missing</source><target>Đang hoạt động và bị thiếu</target></trans-unit>
@@ -4552,11 +4570,10 @@
       <trans-unit id="catalog.case-id" datatype="html"><source>Case ID</source><target>Mã ca kiểm thử</target></trans-unit>
       <trans-unit id="catalog.unassigned" datatype="html"><source>Unassigned</source><target>Chưa gán</target></trans-unit>
       <trans-unit id="catalog.unresolved" datatype="html"><source>The catalog request did not complete. Try again.</source><target>Yêu cầu danh mục chưa hoàn tất. Hãy thử lại.</target></trans-unit>
-      <trans-unit id="catalog.page-filter-hint" datatype="html"><source>Status and framework filter the server list. Search matches name or ID on the current page only.</source><target>Trạng thái và framework lọc danh sách trên máy chủ. Tìm kiếm chỉ đối chiếu tên hoặc mã trên trang hiện tại.</target></trans-unit>
       <trans-unit id="catalog.page-search" datatype="html"><source>Search name or ID on this page</source><target>Tìm tên hoặc mã trên trang này</target></trans-unit>
       <trans-unit id="catalog.loaded-no-match-title" datatype="html"><source>No matching identities in loaded results</source><target>Không có định danh khớp trong kết quả đã tải</target></trans-unit>
       <trans-unit id="catalog.page-no-match-description" datatype="html"><source>Clear the filters or browse another page. Local search only checks the current page.</source><target>Xóa bộ lọc hoặc chuyển sang trang khác. Tìm kiếm cục bộ chỉ kiểm tra trang hiện tại.</target></trans-unit>
-      <trans-unit id="catalog.available-fields-note" datatype="html"><source>This list does not supply revision, platform, level, purpose or rename history; these columns are not displayed.</source><target>Danh sách không cung cấp phiên bản, nền tảng, cấp, mục đích hoặc lịch sử đổi tên nên không hiển thị các cột này.</target></trans-unit>
+      <trans-unit id="catalog.available-fields-note" datatype="html"><source>This list does not supply revision, platform, level or purpose; these columns are not displayed.</source><target>Danh sách không cung cấp phiên bản, nền tảng, cấp hoặc mục đích nên không hiển thị các cột này.</target></trans-unit>
       <trans-unit id="catalog.page-load-failed" datatype="html"><source>The requested page could not be loaded. The displayed page is unchanged.</source><target>Không thể tải trang được yêu cầu. Trang đang hiển thị không thay đổi.</target></trans-unit>
       <trans-unit id="catalog.retry-page" datatype="html"><source>Retry page</source><target>Thử tải lại trang</target></trans-unit>
       <trans-unit id="catalog.owners-loading" datatype="html"><source>Loading owner choices…</source><target>Đang tải danh sách người phụ trách…</target></trans-unit>
@@ -4575,6 +4592,8 @@
       <trans-unit id="catalog.owner-denied" datatype="html"><source>Owner permission was refused. The previous owner is restored. Check permission, then reload to retry.</source><target>Quyền gán người phụ trách bị từ chối. Đã khôi phục người phụ trách trước đó. Kiểm tra quyền rồi tải lại để thử lại.</target></trans-unit>
       <trans-unit id="catalog.owner-conflict" datatype="html"><source>The case changed. The previous owner is restored. Reload the list, then choose the owner again.</source><target>Ca kiểm thử đã thay đổi. Đã khôi phục người phụ trách trước đó. Tải lại danh sách rồi chọn lại người phụ trách.</target></trans-unit>
       <trans-unit id="catalog.owner-failed" datatype="html"><source>The owner could not be saved. The previous owner is restored. Reload to retry.</source><target>Không thể lưu người phụ trách. Đã khôi phục người phụ trách trước đó. Tải lại để thử lại.</target></trans-unit>
+      <trans-unit id="catalog.owner-saved-title" datatype="html"><source>Owner assignment saved</source><target>Đã lưu người phụ trách</target></trans-unit>
+      <trans-unit id="catalog.owner-saved-detail" datatype="html"><source><x id="case" equiv-text="updated.name"/> is now assigned to <x id="owner" equiv-text="owner"/>.</source><target><x id="case" equiv-text="updated.name"/> hiện do <x id="owner" equiv-text="owner"/> phụ trách.</target></trans-unit>
       <trans-unit id="catalog.owner-unknown" datatype="html"><source>Member details unavailable</source><target>Chưa có thông tin thành viên</target></trans-unit>
       <trans-unit id="catalog.owners-empty" datatype="html"><source>No active members are available to assign. Existing ownership is unchanged.</source><target>Không có thành viên đang hoạt động để gán. Người phụ trách hiện tại được giữ nguyên.</target></trans-unit>
       <trans-unit id="catalog.members-unresolved" datatype="html"><source>The member names did not load. The owner is shown by id.</source><target>Không tải được tên thành viên. Người phụ trách được hiển thị theo mã.</target></trans-unit>
@@ -27749,13 +27768,11 @@
           <context context-type="linenumber">8</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="catalog.case-view.name" datatype="html"><source>Case name</source><target>Tên ca kiểm thử</target></trans-unit>
       <trans-unit id="catalog.case-view.labels" datatype="html"><source>Labels</source><target>Nhãn</target></trans-unit>
       <trans-unit id="catalog.case-view.actions" datatype="html"><source>Actions</source><target>Thao tác</target></trans-unit>
       <trans-unit id="catalog.case-view.view" datatype="html"><source>View</source><target>Xem</target></trans-unit>
       <trans-unit id="catalog.case-view.edit" datatype="html"><source>Edit owner</source><target>Sửa người phụ trách</target></trans-unit>
       <trans-unit id="catalog.case-view.save" datatype="html"><source>Save owner</source><target>Lưu người phụ trách</target></trans-unit>
-      <trans-unit id="catalog.case-view.title" datatype="html"><source>Case details</source><target>Chi tiết ca kiểm thử</target></trans-unit>
       <trans-unit id="catalog.case-view.cancel" datatype="html"><source>Cancel</source><target>Hủy</target></trans-unit>
       <trans-unit id="catalog.case-view.not-supplied" datatype="html"><source>Not supplied</source><target>Chưa cung cấp</target></trans-unit>
       <trans-unit id="catalog.case-view.organization" datatype="html"><source>Organization ID</source><target>ID tổ chức</target></trans-unit>
@@ -27785,7 +27802,6 @@
       <trans-unit id="authoring.case-table.view-name" datatype="html"><source>View <x id="name"/></source><target>Xem <x id="name"/></target></trans-unit>
       <trans-unit id="catalog.case-view.loaded-count" datatype="html"><source>Loaded identities: <x id="count"/></source><target>Số định danh đã tải: <x id="count"/></target></trans-unit>
       <trans-unit id="catalog.case-view.loaded-status" datatype="html"><source>Status in loaded identities</source><target>Trạng thái của các định danh đã tải</target></trans-unit>
-      <trans-unit id="catalog.case-view.summary" datatype="html"><source>Summary</source><target>Tóm tắt</target></trans-unit>
       <trans-unit id="catalog.case-view.history" datatype="html"><source>Recorded history</source><target>Lịch sử đã ghi nhận</target></trans-unit>
       <trans-unit id="authoring.case-table.live-links" datatype="html"><source>Live links</source><target>Liên kết còn hiệu lực</target></trans-unit>
       <trans-unit id="authoring.case-table.loaded-states" datatype="html"><source>Lifecycle of loaded cases</source><target>Vòng đời của các ca kiểm thử đã tải</target></trans-unit>
@@ -27968,6 +27984,22 @@
       <trans-unit id="project.dashboard.not-metered" datatype="html"><source>Not metered</source><target>Chưa được đo</target></trans-unit>
       <trans-unit id="project.dashboard.credits" datatype="html"><source>AI credits</source><target>Tín dụng AI</target></trans-unit>
       <trans-unit id="project.dashboard.credit-no-account" datatype="html"><source>No AI credit account</source><target>Chưa có tài khoản tín dụng AI</target></trans-unit>
+      <trans-unit id="project.dashboard.credits-shared" datatype="html"><source>Shared across projects. Manual authoring stays available at zero credits.</source><target>Dùng chung cho mọi dự án. Vẫn biên soạn thủ công được khi hết tín dụng.</target></trans-unit>
+      <trans-unit id="project.dashboard.setup" datatype="html"><source>Project setup</source><target>Thiết lập dự án</target></trans-unit>
+      <trans-unit id="project.dashboard.setup-hint" datatype="html"><source>Step 2 of project setup shows connection health and the CLI quickstart under “Send results from your CI”.</source><target>Bước 2 khi thiết lập dự án hiển thị tình trạng kết nối và phần bắt đầu nhanh với CLI trong mục “Gửi kết quả từ CI của bạn”.</target></trans-unit>
+      <trans-unit id="project.dashboard.setup-open" datatype="html"><source>Open project setup</source><target>Mở phần thiết lập dự án</target></trans-unit>
+      <trans-unit id="project.dashboard.policy" datatype="html"><source>Current policy</source><target>Chính sách hiện hành</target></trans-unit>
+      <trans-unit id="project.dashboard.policy-none" datatype="html"><source>No policy activated</source><target>Chưa kích hoạt chính sách nào</target></trans-unit>
+      <trans-unit id="project.dashboard.credentials" datatype="html"><source>Credential metadata</source><target>Siêu dữ liệu xác thực</target></trans-unit>
+      <trans-unit id="project.dashboard.credentials-hint" datatype="html"><source>Ingest tokens of this project. No secret is shown here.</source><target>Mã nhận dữ liệu của dự án này. Không hiển thị bí mật tại đây.</target></trans-unit>
+      <trans-unit id="project.dashboard.tokens-empty" datatype="html"><source>No ingest token issued yet</source><target>Chưa cấp mã nhận dữ liệu nào</target></trans-unit>
+      <trans-unit id="project.dashboard.token-prefix" datatype="html"><source>Prefix only</source><target>Chỉ tiền tố</target></trans-unit>
+      <trans-unit id="project.dashboard.token-created" datatype="html"><source>Created</source><target>Thời điểm tạo</target></trans-unit>
+      <trans-unit id="project.dashboard.token-expires" datatype="html"><source>Expires</source><target>Hết hạn</target></trans-unit>
+      <trans-unit id="project.dashboard.token-no-expiry" datatype="html"><source>No expiry</source><target>Không hết hạn</target></trans-unit>
+      <trans-unit id="project.dashboard.tokens-truncated" datatype="html"><source>Only the first <x id="total" equiv-text="total"/> tokens (oldest first) were considered, so newer tokens may be missing.</source><target>Chỉ xét <x id="total"/> mã đầu tiên (cũ nhất trước), nên có thể thiếu các mã mới hơn.</target></trans-unit>
+      <trans-unit id="project.dashboard.tokens-newest" datatype="html"><source>Showing the <x id="shown" equiv-text="shown"/> newest of <x id="total" equiv-text="total"/> tokens.</source><target>Đang hiển thị <x id="shown"/> mã mới nhất trong số <x id="total"/> mã.</target></trans-unit>
+      <trans-unit id="project.dashboard.token-list-open" datatype="html"><source>Open all tokens in Settings</source><target>Mở tất cả mã trong Cài đặt</target></trans-unit>
       <trans-unit id="project.dashboard.browse-cases" datatype="html"><source>Browse cases</source><target>Duyệt ca kiểm thử</target></trans-unit>
       <trans-unit id="project.dashboard.drafts" datatype="html"><source>Draft manual cases</source><target>Ca kiểm thử thủ công bản nháp</target></trans-unit>
       <trans-unit id="project.dashboard.function-tree" datatype="html"><source>Function tree</source><target>Cây chức năng</target></trans-unit>
@@ -30655,6 +30687,7 @@
 <trans-unit id="onboarding.sample.no-decision" datatype="html"><source>There is no decision yet and this page no longer checks by itself.</source><target>Chưa có quyết định và trang này không còn tự kiểm tra.</target></trans-unit>
 <trans-unit id="onboarding.sample.check-now" datatype="html"><source>Check now</source><target>Kiểm tra ngay</target></trans-unit>
 <trans-unit id="onboarding.sample.poll-failed" datatype="html"><source>The run could not be checked. The last answer is still shown.</source><target>Không kiểm tra được lượt chạy. Câu trả lời gần nhất vẫn đang hiển thị.</target></trans-unit>
+<trans-unit id="onboarding.sample.retry-wait" datatype="html"><source>The server asked you to wait before checking again: <x id="seconds" equiv-text="seconds"/> s.</source><target>Máy chủ yêu cầu chờ trước khi kiểm tra lại: <x id="seconds" equiv-text="seconds"/> giây.</target></trans-unit>
 <trans-unit id="onboarding.sample.request-id" datatype="html"><source>Request ID</source><target>Mã yêu cầu</target></trans-unit>
 <trans-unit id="onboarding.sample.more-attempts" datatype="html"><source>Only the first attempts are shown here. Open the run to see all of them.</source><target>Ở đây chỉ hiển thị những lần thử đầu tiên. Mở lượt chạy để xem tất cả.</target></trans-unit>
 <trans-unit id="onboarding.sample.more-attempts-only" datatype="html"><source>Only the first attempts are shown here.</source><target>Ở đây chỉ hiển thị những lần thử đầu tiên.</target></trans-unit>

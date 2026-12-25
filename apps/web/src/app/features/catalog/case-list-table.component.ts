@@ -27,6 +27,7 @@ import { CopyableIdentifierComponent } from '../../shared/ui/values/copyable-ide
 import { escapeFormatChars } from '../../shared/ui/values/ref-name-display';
 import {
   CaseRecordDialogComponent,
+  type CatalogOwnerRefusal,
   type CatalogRecordMode,
   type CatalogSelection,
   type SaveCatalogOwner,
@@ -78,10 +79,19 @@ export class CaseListTableComponent {
     const id = this.selection()?.id;
     return id ? this.rows().find((row) => row.id === id) : undefined;
   });
-  protected readonly failureText = computed(() => {
+  protected readonly refusal = computed((): CatalogOwnerRefusal | null => {
     const row = this.selectedRow();
     const failure = row && this.ownerFailure()(row.id);
-    return failure ? this.ownerFailureText(failure) : null;
+    if (!failure) return null;
+    const message = this.ownerFailureText(failure);
+    return {
+      title:
+        message === this.copy.reloadRequired
+          ? this.recordCopy.ownerNotConfirmed
+          : this.recordCopy.ownerNotChanged,
+      message,
+      requestId: failure.requestId ?? null,
+    };
   });
   readonly reloadOwner = input<(id: string) => Promise<void>>();
   private readonly table = viewChild(DataTableComponent<CaseDto>);
@@ -184,7 +194,8 @@ export class CaseListTableComponent {
       header: this.recordCopy.actions,
       cell: () => this.recordCopy.view,
       role: 'actions',
-      priority: 'primary',
+      // Records list primary facts first; this keeps the action at the end of each card.
+      priority: 'secondary',
       virtualWidth: 'calc(20ch + var(--eg-space-4) * 2)',
       cellTemplate: this.actions(),
     },

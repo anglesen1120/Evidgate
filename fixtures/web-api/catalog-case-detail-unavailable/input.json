@@ -1,0 +1,19 @@
+{
+  "operation_id": "getCase",
+  "variant": "unavailable",
+  "status": 503,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000ca23",
+    "Retry-After": "0"
+  },
+  "latency_ms": 0,
+  "body": {
+    "error": {
+      "code": "unavailable",
+      "message": "The case record is unavailable.",
+      "request_id": "018f0000-0000-7000-8000-00000000ca23",
+      "retryable": true,
+      "details": []
+    }
+  }
+}

@@ -23,7 +23,7 @@ import type { CaseDto } from '@evidgate/sdk';
 import type { CatalogSelection } from './case-record-dialog.component';
 import { CATALOG_RECORD } from './case-record.copy';
 import { HlmButton } from '@evidgate/ui/button';
-import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
+import { HlmCard } from '@evidgate/ui/card';
 import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
@@ -33,6 +33,8 @@ import { RequestStateComponent } from '../../shared/ui/states/request-state.comp
 import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.component';
 import { DataTablePagerComponent } from '../../shared/ui/data-table/data-table-pager.component';
 import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
+import { patternForError } from '../../shared/ui/states/state-pattern';
+import { escapeFormatChars } from '../../shared/ui/values/ref-name-display';
 import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
 import { ShellIconComponent } from '../../shell/layout/shell-icon.component';
 import { CatalogMembersReader } from './catalog-members.reader';
@@ -53,7 +55,6 @@ import {
     FormsModule,
     HlmButton,
     HlmCard,
-    HlmCardTitle,
     HlmInput,
     HlmLabel,
     HlmSelectImports,
@@ -149,13 +150,17 @@ export class CaseListPage {
     ),
   );
   protected readonly draft = linkedSignal(() => caseFiltersFromQuery(this.routeState() ?? {}));
+  /** The last owner change the server confirmed; a new query or a new attempt drops it. */
+  protected readonly ownerSaved = linkedSignal<unknown, string | null>({
+    source: () => this.store.filters(),
+    computation: () => null,
+  });
   protected readonly copy = {
+    ownerSaved: $localize`:@@catalog.owner-saved-title:Owner assignment saved`,
     title: $localize`:@@catalog.title:Test catalog`,
     mappings: $localize`:@@catalog.mappings.title:Mapping resolution`,
     description: $localize`:@@catalog.description:Browse stable automated test identities in this project. A missing identity is not a failed test.`,
     results: $localize`:@@catalog.results-oldest-first:Catalog results (oldest first)`,
-    filters: $localize`:@@catalog.filters:Filter test identities`,
-    filterHint: $localize`:@@catalog.page-filter-hint:Status and framework filter the server list. Search matches name or ID on the current page only.`,
     status: $localize`:@@catalog.status:Status`,
     framework: $localize`:@@catalog.framework:Framework`,
     frameworkHint: $localize`:@@catalog.framework-hint:Exact framework name, for example playwright. Leave blank for all frameworks.`,
@@ -171,7 +176,7 @@ export class CaseListPage {
     emptyDescription: $localize`:@@catalog.empty-description:Test identities appear here after catalog ingestion. No test outcome is inferred from an empty catalog.`,
     noMatchTitle: $localize`:@@catalog.loaded-no-match-title:No matching identities in loaded results`,
     noMatchDescription: $localize`:@@catalog.page-no-match-description:Clear the filters or browse another page. Local search only checks the current page.`,
-    contractNote: $localize`:@@catalog.available-fields-note:This list does not supply revision, platform, level, purpose or rename history; these columns are not displayed.`,
+    contractNote: $localize`:@@catalog.available-fields-note:This list does not supply revision, platform, level or purpose; these columns are not displayed.`,
     browseCapped: $localize`:@@catalog.browse-capped:Case list is at its load limit`,
     browseCappedHelp: $localize`:@@catalog.browse-capped-help:Narrow the status or framework filters to reach cases beyond the ${formatNumber(this.cap, this.locale)}:cap: loaded here. Search only checks loaded results.`,
     loadMoreFailed: $localize`:@@catalog.page-load-failed:The requested page could not be loaded. The displayed page is unchanged.`,
@@ -180,6 +185,7 @@ export class CaseListPage {
     ownersFailed: $localize`:@@catalog.owners-failed:Owner choices could not be loaded. Existing ownership is unchanged.`,
     retryOwners: $localize`:@@catalog.retry-owners:Retry owner choices`,
     ownersEmpty: $localize`:@@catalog.owners-empty:No active members are available to assign. Existing ownership is unchanged.`,
+    membersPermissionReason: $localize`:@@catalog.owner-members-permission-reason:membership:read is required to choose an owner.`,
     permissionReason: $localize`:@@catalog.owner-permission-reason:case:write is required to assign an owner.`,
     narrowReason: $localize`:@@catalog.owner-narrow-reason:Assign owners on a screen at least 768 pixels wide. Owner details remain readable here.`,
     ownersHint: $localize`:@@catalog.owner-choices-hint:Choose an active member by email. Clearing an owner is not supported.`,
@@ -235,8 +241,8 @@ export class CaseListPage {
     () => this.store.canAssign() && this.canReadMembers() && this.viewport.canMutate(),
   );
   protected readonly ownerUnavailable = computed(() => {
-    if (!this.canReadMembers()) return this.copy.ownersEmpty;
     if (!this.store.canAssign()) return this.copy.permissionReason;
+    if (!this.canReadMembers()) return this.copy.membersPermissionReason;
     if (!this.viewport.canMutate()) return this.copy.narrowReason;
     if (this.members.status() === 'loading') return this.copy.ownersLoading;
     if (this.members.status() === 'error') return this.copy.ownersFailed;
@@ -245,6 +251,20 @@ export class CaseListPage {
     }
     return this.copy.ownersEmpty;
   });
+
+  /** A narrow screen is read-only: the reason leads the page, above the results. */
+  protected readonly narrowOwnerNotice = computed(
+    () => this.ownerUnavailable() === this.copy.narrowReason,
+  );
+  /** A refused list has nothing to filter, so the controls leave with the rows. */
+  protected readonly denied = computed(
+    () =>
+      this.store.status() === 'error' && patternForError(this.store.loadError()) === 'forbidden',
+  );
+  /** A failed or empty result is a panel of its own and needs the card's inset. */
+  protected readonly insetState = computed(
+    () => this.store.status() === 'error' || this.store.isEmpty(),
+  );
 
   constructor() {
     this.router.events
@@ -330,11 +350,13 @@ export class CaseListPage {
   }
 
   protected readonly assignOwner = async (row: CaseDto, membershipId: string): Promise<boolean> => {
+    // Read before the write: the member list can change while it is in flight.
+    const member = this.members.members().get(membershipId);
     if (
       !this.canReadMembers() ||
       !this.viewport.allowsMutation() ||
       !this.store.canAssign() ||
-      this.members.members().get(membershipId)?.status !== 'active'
+      member?.status !== 'active'
     )
       return false;
     const current = this.store.visibleRows().find((r) => r.id === row.id);
@@ -346,9 +368,17 @@ export class CaseListPage {
       this.store.ownerPending(row.id)
     )
       return false;
+    this.ownerSaved.set(null);
     await this.store.assignOwner(row.id, membershipId);
     const updated = this.store.visibleRows().find((r) => r.id === row.id);
-    return !this.store.ownerFailure(row.id) && updated?.owner_membership_id === membershipId;
+    if (this.store.ownerFailure(row.id) || updated?.owner_membership_id !== membershipId)
+      return false;
+    const name = escapeFormatChars(updated.name || updated.id);
+    const owner = escapeFormatChars(member.invited_email);
+    this.ownerSaved.set(
+      $localize`:@@catalog.owner-saved-detail:${name}:case: is now assigned to ${owner}:owner:.`,
+    );
+    return true;
   };
   protected readonly reloadOwner = (id: string) => this.store.reloadOwner(id);
 

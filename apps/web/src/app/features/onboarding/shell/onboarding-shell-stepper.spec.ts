@@ -416,7 +416,8 @@ describe('the onboarding step navigator', () => {
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, NavigatorHarness);
     expect(await (await harness.context())?.text()).toContain('Storefront web');
     // The compact statements are separate blocks: the next-required sentence closes before the
-    // project context starts, and the ledger link carries this wizard's own address.
+    // project context starts, and the ledger link carries this wizard's own address, with the
+    // viewed step because it differs here from the one setup derives.
     const next = await harness.next();
     expect((await next.text()).trim().endsWith('.')).toBe(true);
     const nextBlock = root.querySelector('[data-testid="onboarding-next-summary"]');
@@ -427,7 +428,9 @@ describe('the onboarding step navigator', () => {
     const link = root.querySelector<HTMLAnchorElement>(
       '[data-testid="onboarding-project-context"] a',
     );
-    expect(link?.getAttribute('href')).toBe('/vi/orgs/org-1/onboarding#onboarding-resources');
+    expect(link?.getAttribute('href')).toBe(
+      '/vi/orgs/org-1/onboarding?step=1#onboarding-resources',
+    );
     expect(root.querySelectorAll('#onboarding-resources')).toHaveLength(1);
     // A modified click stays the browser's: nothing is prevented and focus does not move.
     if (!link) throw new Error('Missing ledger link');
@@ -441,7 +444,7 @@ describe('the onboarding step navigator', () => {
     expect(document.activeElement).not.toBe(root.querySelector('#onboarding-resources'));
     await (await harness.resources()).click();
     expect(await (await harness.ledger()).isFocused()).toBe(true);
-    store.project.set({ id: 'p1', name: 'Project\u202Ename' });
+    store.project.set({ id: 'p1', name: 'Project\u202Ename', slug: 'p1' });
     await fixture.whenStable();
     expect(await (await harness.context())?.text()).toContain('Project⟨U+202E⟩name');
     store.project.set(null);

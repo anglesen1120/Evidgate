@@ -48,6 +48,15 @@ describe('OnboardingDataService (09.2.1-T1.1/T1.2)', () => {
     await expect(read).resolves.toEqual(ACTIVATION_STATE);
   });
 
+  it('readPolicyActivation() cancels the read when the caller aborts it', async () => {
+    const controller = new AbortController();
+    const read = rejectionOf(service.readPolicyActivation('p-1', controller.signal));
+    const request = await takeRequest(httpMock, `${API_BASE_URL}/projects/p-1/policy-activation`);
+    controller.abort();
+    await read;
+    expect(request.cancelled).toBe(true);
+  });
+
   it('readPolicyActivation() answers null for the contract 404 and only for it', async () => {
     const read = service.readPolicyActivation('p-1');
     (await takeRequest(httpMock, `${API_BASE_URL}/projects/p-1/policy-activation`)).flush(

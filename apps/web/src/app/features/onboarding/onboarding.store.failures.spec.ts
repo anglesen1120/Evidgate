@@ -46,6 +46,18 @@ describe('OnboardingStore (09.2.1-T1.1/T2)', () => {
     expect(store.failure()).toBe('unavailable');
   });
 
+  it('keeps the refused answer for its message and request id, and drops it on the next load', async () => {
+    data.projectFailure = apiError('rate_limited', 429);
+    await store.load('o-1', 'p-1');
+    expect(store.error()?.status).toBe(429);
+
+    data.projectFailure = null;
+    data.projects = [PROJECT];
+    await store.load('o-1', 'p-1');
+
+    expect(store.error()).toBeNull();
+  });
+
   it('maps a non-typed rejection to unavailable', async () => {
     data.projectFailure = new Error('the progress read broke');
 
@@ -53,6 +65,7 @@ describe('OnboardingStore (09.2.1-T1.1/T2)', () => {
 
     expect(store.status()).toBe('error');
     expect(store.failure()).toBe('unavailable');
+    expect(store.error()).toBeNull();
   });
 
   it('ignores a load that a newer load superseded', async () => {

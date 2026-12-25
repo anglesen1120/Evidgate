@@ -282,6 +282,8 @@ function spreadSurfaces(
   if (name === 'ORG_SCOPE_ENTRY_ROUTES') return entrySurfaces('org', prefix, inherited);
   if (name === 'PROJECT_SCOPE_ENTRY_ROUTES') return entrySurfaces('project', prefix, inherited);
   if (name === 'TAB_ROUTES') return tabSurfaces(prefix, inherited);
+  // Old addresses only redirect, so they mount no surface of their own.
+  if (name === 'LEGACY_PROJECT_ENTRY_ROUTES' || name === 'LEGACY_ORG_ENTRY_ROUTES') return [];
   throw new Error(`Unsupported route spread ${name} in ${file}: extend the route walk`);
 }
 

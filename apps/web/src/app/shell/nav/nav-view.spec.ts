@@ -14,7 +14,8 @@ import { EffectivePermissionsSource } from '../../core/session/effective-permiss
 import { SessionStore } from '../../core/session/session.store';
 import type { NavGroupView } from './nav.models';
 import { NAV_ENTRIES } from './nav-registry';
-import { NavViewService } from './nav-view';
+import { isEntryActive } from './product-phase';
+import { NavViewService, navEntryLink } from './nav-view';
 
 const ORG: OrganizationSummaryDto = {
   id: 'o-1',
@@ -266,6 +267,36 @@ describe('NavViewService (09.1.1-T4.1)', () => {
     expect(linkOf(view, 'authoring')).toEqual(['/orgs', 'o-1', 'projects', 'p-1', 'authoring']);
     expect(linkOf(view, 'settings')).toEqual(['/orgs', 'o-1', 'settings']);
     expect(linkOf(view, 'ai-settings')).toEqual(['/orgs', 'o-1', 'projects', 'p-1', 'ai-settings']);
+  });
+
+  it('links the moved mapping entry to the built catalog/mappings screen', () => {
+    const mapping = NAV_ENTRIES.find((entry) => entry.id === 'mapping');
+    expect(mapping?.segment).toBe('catalog/mappings');
+    expect(navEntryLink(mapping!, ORG.id, PROJECT.id)).toEqual([
+      '/orgs',
+      ORG.id,
+      'projects',
+      PROJECT.id,
+      'catalog',
+      'mappings',
+    ]);
+    expect(navEntryLink(mapping!, ORG.id, null)).toBeNull();
+  });
+
+  it('builds every entry link from its scope and registry segment, all entries and both scopes', async () => {
+    await authenticatedWithProject();
+
+    for (const entry of NAV_ENTRIES) {
+      const path = entry.segment.split('/');
+      const expected =
+        entry.scope === 'org'
+          ? ['/orgs', ORG.id, ...path]
+          : ['/orgs', ORG.id, 'projects', PROJECT.id, ...path];
+      expect(navEntryLink(entry, ORG.id, PROJECT.id), entry.id).toEqual(expected);
+      expect(linkOf(view, entry.id) ?? null, entry.id).toEqual(
+        isEntryActive(entry) ? expected : null,
+      );
+    }
   });
 
   it('offers the organization usage shortcut to a usage reader without Settings access', async () => {

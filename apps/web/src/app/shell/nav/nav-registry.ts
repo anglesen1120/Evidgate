@@ -89,9 +89,10 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     order: 4,
     icon: 'map',
     scope: 'project',
-    segment: 'mapping',
+    segment: 'catalog/mappings',
+    legacySegment: 'mapping',
     permission: 'case:read',
-    area: 'mapping',
+    area: 'catalog',
     label: $localize`:@@shell.screen.mapping:Mapping resolution`,
   },
   {

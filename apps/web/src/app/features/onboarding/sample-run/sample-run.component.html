@@ -108,6 +108,12 @@
           data-testid="onboarding-sample-poll-error"
         >
           <p>{{ copy.pollFailed }}</p>
+          @if (rateLimitWait(); as wait) {
+            <div id="onboarding-sample-rate-limit">
+              <p class="font-semibold">{{ copy.rateLimited }}</p>
+              <p>{{ wait }}</p>
+            </div>
+          }
           @if (error.requestId) {
             <p class="text-xs">
               {{ copy.requestId }}: <bdi class="font-mono wrap-anywhere">{{ error.requestId }}</bdi>
@@ -132,11 +138,27 @@
             class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
             [attr.aria-disabled]="store.waiting() || checking()"
             [attr.aria-busy]="checking()"
+            [attr.aria-describedby]="
+              !store.waiting()
+                ? null
+                : waitNote()
+                  ? 'onboarding-sample-wait'
+                  : 'onboarding-sample-rate-limit'
+            "
             (click)="store.checkNow()"
             data-testid="onboarding-sample-check"
           >
             {{ checking() ? copy.checkingNow : copy.checkNow }}
           </button>
+          @if (waitNote(); as note) {
+            <p
+              id="onboarding-sample-wait"
+              class="basis-full text-muted-foreground"
+              data-testid="onboarding-sample-wait"
+            >
+              {{ note }}
+            </p>
+          }
         </div>
       }
     </section>
