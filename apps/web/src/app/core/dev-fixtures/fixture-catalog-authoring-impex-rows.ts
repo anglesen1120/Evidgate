@@ -25,6 +25,7 @@ import fixture23 from '../../../../../../fixtures/web-api/authoring-import-xlsx-
 import fixture24 from '../../../../../../fixtures/web-api/authoring-export-xlsx/input.json';
 import fixture25 from '../../../../../../fixtures/web-api/authoring-export-xlsx-too-large/input.json';
 import fixture26 from '../../../../../../fixtures/web-api/authoring-export-xlsx-invalid/input.json';
+import fixture27 from '../../../../../../fixtures/web-api/authoring-import-history-empty/input.json';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG_AUTHORING_IMPEX_ROWS: readonly FixtureCatalogRow[] = [
@@ -48,6 +49,7 @@ export const FIXTURE_CATALOG_AUTHORING_IMPEX_ROWS: readonly FixtureCatalogRow[] 
   { name: 'authoring-export-unavailable', document: fixture17 },
   { name: 'authoring-export-rate-limited', document: fixture18 },
   { name: 'authoring-import-history', document: fixture19 },
+  { name: 'authoring-import-history-empty', document: fixture27 },
   { name: 'authoring-import-xlsx', document: fixture20 },
   { name: 'authoring-import-xlsx-confirmed', document: fixture21 },
   { name: 'authoring-import-xlsx-too-large', document: fixture22 },

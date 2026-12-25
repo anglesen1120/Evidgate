@@ -34,7 +34,7 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { createFormFeedback } from '../../../shared/forms/form-feedback';
 import { focusRefusalHeading, requestRefusalFocus } from '../../../shared/a11y/step-focus';
 import { reasonProblem, reasonRefusal } from '../authoring-reason';
-import { errorOf, WRITE_REASON } from './editor.model';
+import { changeKindLabel, errorOf, sourceLabel, WRITE_REASON } from './editor.model';
 import { EditorStore } from './editor.store';
 import { TimelineStore } from './timeline.store';
 import { VersionDiffComponent } from './version-diff.component';
@@ -249,34 +249,9 @@ export class TimelineComponent {
     this.filter.set(value);
     if (this.store.target().page > 1) this.store.refresh();
   }
-  protected source(source: string): string {
-    switch (source) {
-      case 'manual':
-        return $localize`:@@authoring.editor.source-manual:Manual`;
-      case 'ai':
-        return $localize`:@@authoring.editor.source-ai:AI`;
-      case 'import':
-        return $localize`:@@authoring.editor.source-import:Import`;
-      default:
-        return source;
-    }
-  }
-  protected changeKind(kind: string): string {
-    switch (kind) {
-      case 'create':
-        return $localize`:@@authoring.editor.change-create:Created`;
-      case 'update':
-        return $localize`:@@authoring.editor.change-update:Updated`;
-      case 'delete':
-        return $localize`:@@authoring.editor.change-delete:Deleted`;
-      case 'restore':
-        return $localize`:@@authoring.editor.change-restore:Restored`;
-      case 'import':
-        return $localize`:@@authoring.editor.source-import:Import`;
-      default:
-        return kind;
-    }
-  }
+  protected readonly source = sourceLabel;
+  protected readonly changeKind = changeKindLabel;
+  protected readonly currentLabel = $localize`:@@authoring.editor.current-revision-role:Current`;
   protected snapshot(value: unknown): string {
     return JSON.stringify(value, null, 2);
   }

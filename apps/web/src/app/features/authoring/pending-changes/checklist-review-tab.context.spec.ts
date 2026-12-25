@@ -84,6 +84,7 @@ describe.each(['en', 'vi'] as const)('Checklist review context in %s', (locale) 
   const readable = signal(true);
   const listPending = vi.fn<AuthoringPendingDataService['listPending']>();
   const queue = vi.fn<AuthoringPendingDataService['queue']>();
+  const itemCases = vi.fn();
   let previousTheme: string | null;
   let previousLang: string | null;
 
@@ -97,6 +98,13 @@ describe.each(['en', 'vi'] as const)('Checklist review context in %s', (locale) 
     readable.set(true);
     listPending.mockReset().mockResolvedValue({ items: [ROW], next_cursor: null });
     queue.mockReset();
+    itemCases.mockReset().mockResolvedValue({
+      items: [
+        { case_id: 'case-live', code: 'TC-1', title: 'Live case', state: 'draft' },
+        { case_id: 'case-retired', code: 'TC-2', title: 'Retired case', state: 'retired' },
+      ],
+      next_cursor: null,
+    });
     TestBed.configureTestingModule({
       imports: [ChecklistReviewTabComponent],
       providers: [
@@ -118,7 +126,7 @@ describe.each(['en', 'vi'] as const)('Checklist review context in %s', (locale) 
             allowsMutation: () => desktop(),
           },
         },
-        { provide: AuthoringPendingDataService, useValue: { listPending, queue } },
+        { provide: AuthoringPendingDataService, useValue: { listPending, queue, itemCases } },
       ],
     });
   });
@@ -178,11 +186,44 @@ describe.each(['en', 'vi'] as const)('Checklist review context in %s', (locale) 
     );
   });
 
-  it('marks related cases as Not provided instead of inventing an empty list or count', async () => {
+  it('links the live cases of this item and leaves retired ones out', async () => {
+    const { ui } = await mount();
+    expect(itemCases).toHaveBeenCalledWith(PROJECT, ITEM, expect.any(AbortSignal));
+    expect(await ui.count('[data-review-context="related-cases"] a')).toBe(1);
+    const linked = await ui.textAt('[data-review-context="related-cases"] a');
+    expect(linked).toBe('TC-1 · Live case');
+  });
+
+  it('says the related cases could not be read instead of showing none', async () => {
+    itemCases.mockRejectedValue(new Error('unavailable'));
+    const { ui } = await mount();
+    expect(await ui.value('context', 'related-cases')).toBe('Related cases could not be loaded.');
+  });
+
+  it('does not claim there are no live cases while later pages are unread', async () => {
+    itemCases.mockResolvedValue({
+      items: [{ case_id: 'case-retired', code: 'TC-2', title: 'Retired case', state: 'retired' }],
+      next_cursor: 'later',
+    });
     const { ui } = await mount();
     expect(await ui.value('context', 'related-cases')).toBe(
-      locale === 'vi' ? VI['authoring.review-context.not-provided'] : 'Not provided',
+      'This item has more cases than are listed here.',
     );
+  });
+
+  it('says the related cases are loading while the read is open', async () => {
+    itemCases.mockReturnValue(new Promise(() => undefined));
+    const fixture = TestBed.createComponent(ChecklistReviewTabComponent);
+    fixture.componentRef.setInput('projectId', PROJECT);
+    fixture.componentRef.setInput('itemId', ITEM);
+    // The open read keeps the fixture unstable, so the DOM is read after each pass.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      const value = (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-review-context="related-cases"] dd',
+      );
+      expect(value?.textContent?.trim()).toBe('Loading related cases…');
+    });
   });
 
   it('renders the supplied operation in the localized change description', async () => {

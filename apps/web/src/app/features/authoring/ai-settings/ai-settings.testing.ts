@@ -10,6 +10,7 @@ export class SettingsHarness extends ComponentHarness {
   readonly dialogSubject = this.documentRootLocatorFactory().locatorFor('[hlmDialogSubject]');
   readonly dialogStatusIcon = this.documentRootLocatorFactory().locatorFor('[hlmDialogStatusIcon]');
   readonly view = this.locatorFor('[data-ai-version-view]');
+  readonly consent = this.locatorFor('#ai-consent-status');
   readonly settingsTab = this.locatorFor('[role="tab"]:first-child');
   readonly historyTab = this.locatorFor('[data-ai-history-tab]');
   readonly emptyTitle = this.locatorFor('app-ai-settings-history app-empty-pattern h2');

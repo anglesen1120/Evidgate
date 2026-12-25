@@ -1,7 +1,4 @@
-@let showScope =
-  store.work().file &&
-  !markdownMismatch() &&
-  (store.work().report || store.work().committed || store.work().error);
+@let showScope = store.work().file && !markdownMismatch();
 @let showHistory = store.work().file && store.canReadHistory();
 <app-desktop-required-notice #desktopNotice [attr.tabindex]="-1" class="empty:hidden" />
 <div
@@ -9,7 +6,10 @@
 >
   <div class="grid min-w-0 gap-(--eg-space-5)">
     <section hlmCard aria-labelledby="import-intake-title">
-      <header hlmCardHeader class="border-b border-border">
+      <header
+        hlmCardHeader
+        class="flex min-w-0 flex-wrap items-center justify-between gap-(--eg-space-3) border-b border-border"
+      >
         <app-field-hint
           [descriptionId]="'import-file-hint'"
           [label]="copy.file"
@@ -21,50 +21,44 @@
             [size]="'subsection'"
           />
         </app-field-hint>
-      </header>
-      <div
-        hlmCardContent
-        class="grid min-w-0 items-start gap-(--eg-space-4) sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-      >
-        @if (store.work().file; as file) {
-          <section
-            #snapshot
-            tabindex="-1"
-            [attr.aria-label]="copy.snapshot"
-            class="grid min-w-0 gap-(--eg-space-3) rounded-(--eg-radius-md) bg-muted p-(--eg-space-4) text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            data-import-snapshot
+        @if (session.currentProject(); as project) {
+          <span
+            hlmBadge
+            [variant]="'secondary'"
+            class="h-auto max-w-full whitespace-normal wrap-anywhere"
+            data-import-source-project
           >
-            <app-section-header [title]="copy.snapshot" [headingLevel]="3" [size]="'subsection'" />
-            <dl
-              class="m-0 grid min-w-0 gap-(--eg-space-3) sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-            >
-              <div class="min-w-0">
-                <dt class="text-sm text-muted-foreground">{{ copy.file }}</dt>
-                <dd class="m-0 font-mono text-sm wrap-anywhere" data-import-filename>
-                  <bdi>{{ file.name }}</bdi>
-                </dd>
-              </div>
-              <div>
-                <dt class="text-sm text-muted-foreground">{{ copy.format }}</dt>
-                <dd class="m-0">{{ formatLabel(store.work().format) }}</dd>
-              </div>
-            </dl>
-          </section>
-        } @else {
-          <app-inline-feedback
-            [title]="copy.noFile"
-            [description]="copy.noFileHint"
-            [announcement]="'off'"
-          />
+            <bdi>{{ project.name }}</bdi> · <bdi class="font-mono">{{ project.case_prefix }}</bdi>
+          </span>
         }
+      </header>
+      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
         @if (store.canWrite()) {
           <form
             *appDesktopMutation
-            class="w-full max-w-3xl"
+            id="authoring-import-form"
+            class="grid min-w-0 items-start gap-(--eg-space-4) sm:grid-cols-2"
             (submit)="submit($event)"
             data-import-mutation
           >
-            <div class="grid min-w-0 items-start gap-(--eg-space-3)">
+            <div class="grid min-w-0 gap-(--eg-space-2)">
+              <span class="text-sm font-medium" i18n="@@authoring.import-export.local-file"
+                >Local file</span
+              >
+              <button
+                hlmBtn
+                type="button"
+                [variant]="'outline'"
+                class="min-h-(--eg-control-touch) w-full whitespace-normal"
+                data-choose-import-file
+                [attr.aria-controls]="'authoring-import-file'"
+                [attr.aria-describedby]="'import-file-hint'"
+                [disabled]="store.work().pending"
+                (click)="chooseFile()"
+                i18n="@@authoring.import-export.choose-file"
+              >
+                Choose file
+              </button>
               <div class="sr-only">
                 <label hlmLabel for="authoring-import-file">{{ copy.file }}</label>
                 <input
@@ -84,80 +78,117 @@
                   data-import-file
                 />
               </div>
-              <div class="grid min-w-0 gap-(--eg-space-2)">
-                <app-field-hint
-                  [descriptionId]="'import-requirement-help'"
-                  [label]="copy.requirementHelpTopic"
-                  [text]="copy.requirementHelp"
+            </div>
+            <div class="grid min-w-0 gap-(--eg-space-2)">
+              <app-field-hint
+                [descriptionId]="'import-requirement-help'"
+                [label]="copy.requirementHelpTopic"
+                [text]="copy.requirementHelp"
+              >
+                <label hlmLabel for="authoring-import-format">{{ copy.format }}</label>
+              </app-field-hint>
+              <hlm-select
+                name="importFormat"
+                [ngModel]="store.work().format"
+                [itemToString]="formatLabel"
+                (ngModelChange)="store.setFormat($event)"
+                [disabled]="store.work().pending || store.formatLocked()"
+              >
+                <hlm-select-trigger
+                  [buttonId]="'authoring-import-format'"
+                  [aria-describedby]="store.formatLocked() ? 'import-format-lock-reason' : null"
+                  class="min-h-(--eg-control-touch) w-full"
                 >
-                  <label hlmLabel for="authoring-import-format">{{ copy.format }}</label>
-                </app-field-hint>
-                <hlm-select
-                  name="importFormat"
-                  [ngModel]="store.work().format"
-                  [itemToString]="formatLabel"
-                  (ngModelChange)="store.setFormat($event)"
-                  [disabled]="store.work().pending || store.formatLocked()"
-                >
-                  <hlm-select-trigger
-                    [buttonId]="'authoring-import-format'"
-                    [aria-describedby]="store.formatLocked() ? 'import-format-lock-reason' : null"
-                    class="min-h-(--eg-control-touch) w-full"
-                  >
-                    <hlm-select-value />
-                  </hlm-select-trigger>
-                  <hlm-select-content *hlmSelectPortal [aria-label]="copy.format">
-                    @for (format of formats; track format) {
-                      <hlm-select-item [value]="format">{{ formatLabel(format) }}</hlm-select-item>
-                    }
-                  </hlm-select-content>
-                </hlm-select>
-                @if (store.formatLocked()) {
-                  <app-inline-feedback
-                    id="import-format-lock-reason"
-                    [title]="
-                      store.work().format === 'markdown'
-                        ? copy.markdownFormatLocked
-                        : copy.xlsxFormatLocked
-                    "
-                    [announcement]="'off'"
-                  />
-                }
-              </div>
-              @if (store.work().file) {
-                <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
-                  <button
-                    hlmBtn
-                    [variant]="store.canConfirm() ? 'outline' : 'default'"
-                    type="submit"
-                    class="min-h-(--eg-control-touch) whitespace-normal"
-                    data-import-preview
-                    [disabled]="
-                      !store.work().file ||
-                      store.work().pending ||
-                      !store.retryReady() ||
-                      store.work().stage === 'confirm'
-                    "
-                  >
-                    {{ copy.preview }}
-                  </button>
-                  @if (store.work().pending && store.work().stage === 'preview') {
-                    <button
-                      hlmBtn
-                      [variant]="'ghost'"
-                      type="button"
-                      class="min-h-(--eg-control-touch) whitespace-normal"
-                      (click)="store.cancel()"
-                    >
-                      {{ copy.cancelPreview }}
-                    </button>
+                  <hlm-select-value />
+                </hlm-select-trigger>
+                <hlm-select-content *hlmSelectPortal [aria-label]="copy.format">
+                  @for (format of formats; track format) {
+                    <hlm-select-item [value]="format">{{ formatLabel(format) }}</hlm-select-item>
                   }
-                </div>
+                </hlm-select-content>
+              </hlm-select>
+              @if (store.formatLocked()) {
+                <app-inline-feedback
+                  id="import-format-lock-reason"
+                  [title]="
+                    store.work().format === 'markdown'
+                      ? copy.markdownFormatLocked
+                      : copy.xlsxFormatLocked
+                  "
+                  [announcement]="'off'"
+                />
               }
             </div>
           </form>
         } @else {
           <app-inline-feedback [title]="copy.denied" [tone]="'warning'" />
+        }
+        @if (store.work().file; as file) {
+          <section
+            #snapshot
+            tabindex="-1"
+            [attr.aria-label]="copy.snapshot"
+            class="min-w-0 rounded-(--eg-radius-md) bg-muted px-(--eg-space-4) py-(--eg-space-3) text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            data-import-snapshot
+          >
+            <dl class="m-0 flex min-w-0 flex-wrap items-baseline gap-x-(--eg-space-3)">
+              <div class="min-w-0">
+                <dt class="sr-only">{{ copy.file }}</dt>
+                <dd class="m-0 font-mono text-sm wrap-anywhere" data-import-filename>
+                  <bdi>{{ file.name }}</bdi>
+                </dd>
+              </div>
+              <div>
+                <dt class="sr-only">{{ copy.format }}</dt>
+                <dd class="m-0 text-sm text-muted-foreground">
+                  {{ formatLabel(store.work().format) }}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        } @else {
+          <app-inline-feedback
+            [title]="copy.noFile"
+            [description]="copy.noFileHint"
+            [announcement]="'off'"
+          />
+        }
+        @if (store.canWrite()) {
+          @if (store.work().file) {
+            <div
+              *appDesktopMutation
+              class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)"
+              data-import-mutation
+            >
+              <button
+                hlmBtn
+                [variant]="store.canConfirm() ? 'outline' : 'default'"
+                type="submit"
+                [attr.form]="'authoring-import-form'"
+                class="min-h-(--eg-control-touch) whitespace-normal"
+                data-import-preview
+                [disabled]="
+                  !store.work().file ||
+                  store.work().pending ||
+                  !store.retryReady() ||
+                  store.work().stage === 'confirm'
+                "
+              >
+                {{ copy.preview }}
+              </button>
+              @if (store.work().pending && store.work().stage === 'preview') {
+                <button
+                  hlmBtn
+                  [variant]="'ghost'"
+                  type="button"
+                  class="min-h-(--eg-control-touch) whitespace-normal"
+                  (click)="store.cancel()"
+                >
+                  {{ copy.cancelPreview }}
+                </button>
+              }
+            </div>
+          }
         }
       </div>
     </section>
@@ -314,174 +345,107 @@
       {{ unfocusedSuccess() ? successTitle() : '' }}
     </p>
   </div>
-  @if (showScope) {
+  @if (showScope || showHistory) {
     <aside class="grid min-w-0 gap-(--eg-space-5)">
-      <section hlmCard aria-labelledby="import-scope-title" data-import-confirm-region>
-        <app-section-header
-          hlmCardHeader
-          class="border-b border-border"
-          [titleId]="'import-scope-title'"
-          [size]="'subsection'"
-          [title]="store.work().error ? copy.errors : copy.confirmTitle"
-          [description]="requirementsImport() ? copy.requirementConfirmHint : copy.confirmHint"
-        />
-        <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
-          <dl
-            class="m-0 grid min-w-0 divide-y divide-border [&>div]:grid sm:[&>div]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [&>div]:items-baseline [&>div]:gap-x-(--eg-space-3) [&>div]:py-(--eg-space-3) [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:font-medium"
-          >
-            <div class="min-w-0">
-              <dt>{{ copy.file }}</dt>
-              <dd class="m-0 wrap-anywhere">
-                <bdi>{{ store.work().file?.name }}</bdi>
-              </dd>
-            </div>
-            <div>
-              <dt>{{ copy.format }}</dt>
-              <dd class="m-0">{{ formatLabel(store.work().format) }}</dd>
-            </div>
-            <div class="min-w-0">
-              <dt>{{ copy.project }}</dt>
-              <dd class="m-0 wrap-anywhere">
-                <bdi>{{ session.currentProject()?.name }}</bdi>
-              </dd>
-            </div>
-            <div class="min-w-0">
-              <dt>{{ copy.prefix }}</dt>
-              <dd class="m-0 wrap-anywhere">
-                <bdi>{{ session.currentProject()?.case_prefix }}</bdi>
-              </dd>
-            </div>
+      @if (showScope) {
+        <section hlmCard aria-labelledby="import-scope-title" data-import-confirm-region>
+          <app-section-header
+            hlmCardHeader
+            class="border-b border-border"
+            [titleId]="'import-scope-title'"
+            [size]="'subsection'"
+            [title]="store.work().error ? copy.errors : copy.confirmTitle"
+            [description]="requirementsImport() ? copy.requirementConfirmHint : copy.confirmHint"
+          />
+          <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
+            <dl
+              class="m-0 grid min-w-0 divide-y divide-border [&>div]:grid sm:[&>div]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [&>div]:items-baseline [&>div]:gap-x-(--eg-space-3) [&>div]:py-(--eg-space-3) [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:font-medium"
+            >
+              <div class="min-w-0">
+                <dt>{{ copy.file }}</dt>
+                <dd class="m-0 wrap-anywhere">
+                  <bdi>{{ store.work().file?.name }}</bdi>
+                </dd>
+              </div>
+              <div>
+                <dt>{{ copy.format }}</dt>
+                <dd class="m-0">{{ formatLabel(store.work().format) }}</dd>
+              </div>
+              <div class="min-w-0">
+                <dt>{{ copy.project }}</dt>
+                <dd class="m-0 wrap-anywhere">
+                  <bdi>{{ session.currentProject()?.name }}</bdi>
+                </dd>
+              </div>
+              <div class="min-w-0">
+                <dt>{{ copy.prefix }}</dt>
+                <dd class="m-0 wrap-anywhere">
+                  <bdi>{{ session.currentProject()?.case_prefix }}</bdi>
+                </dd>
+              </div>
+              @if (report(); as summary) {
+                @if (!store.work().error) {
+                  <div>
+                    <dt>{{ copy.inspected }}</dt>
+                    <dd class="m-0" data-import-inspected>
+                      <app-number-value [value]="summary.rows.length" />
+                    </dd>
+                  </div>
+                }
+              }
+            </dl>
             @if (report(); as summary) {
               @if (!store.work().error) {
-                <div>
-                  <dt>{{ copy.inspected }}</dt>
-                  <dd class="m-0" data-import-inspected>
-                    <app-number-value [value]="summary.rows.length" />
-                  </dd>
-                </div>
+                <dl
+                  class="m-0 grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-(--eg-radius-md) border border-border bg-border [&>div]:bg-card [&>div]:p-(--eg-space-3) [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:text-end [&_dd]:text-2xl [&_dd]:font-semibold [&_dd]:tabular-nums"
+                  data-import-outcome-totals
+                >
+                  <div>
+                    <dt>{{ store.work().committed ? copy.created : copy.wouldCreate }}</dt>
+                    <dd class="m-0"><app-number-value [value]="summary.counts.created" /></dd>
+                  </div>
+                  <div>
+                    <dt>{{ store.work().committed ? copy.updated : copy.wouldUpdate }}</dt>
+                    <dd class="m-0"><app-number-value [value]="summary.counts.updated" /></dd>
+                  </div>
+                  <div>
+                    <dt>{{ store.work().committed ? copy.restored : copy.wouldRestore }}</dt>
+                    <dd class="m-0"><app-number-value [value]="summary.counts.restored" /></dd>
+                  </div>
+                  <div>
+                    <dt>{{ store.work().committed ? copy.unchanged : copy.wouldUnchanged }}</dt>
+                    <dd class="m-0"><app-number-value [value]="summary.counts.unchanged" /></dd>
+                  </div>
+                </dl>
               }
             }
-          </dl>
-          @if (report(); as summary) {
-            @if (!store.work().error) {
-              <dl
-                class="m-0 grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-(--eg-radius-md) border border-border bg-border [&>div]:bg-card [&>div]:p-(--eg-space-3) [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:text-end [&_dd]:text-2xl [&_dd]:font-semibold [&_dd]:tabular-nums"
-                data-import-outcome-totals
-              >
-                <div>
-                  <dt>{{ store.work().committed ? copy.created : copy.wouldCreate }}</dt>
-                  <dd class="m-0"><app-number-value [value]="summary.counts.created" /></dd>
-                </div>
-                <div>
-                  <dt>{{ store.work().committed ? copy.updated : copy.wouldUpdate }}</dt>
-                  <dd class="m-0"><app-number-value [value]="summary.counts.updated" /></dd>
-                </div>
-                <div>
-                  <dt>{{ store.work().committed ? copy.restored : copy.wouldRestore }}</dt>
-                  <dd class="m-0"><app-number-value [value]="summary.counts.restored" /></dd>
-                </div>
-                <div>
-                  <dt>{{ store.work().committed ? copy.unchanged : copy.wouldUnchanged }}</dt>
-                  <dd class="m-0"><app-number-value [value]="summary.counts.unchanged" /></dd>
-                </div>
-              </dl>
+            @if (store.canWrite() && !store.work().committed) {
+              <div *appDesktopMutation class="grid min-w-0 gap-(--eg-space-3)" data-import-mutation>
+                @if (!store.canConfirm()) {
+                  <p id="import-confirm-hint" class="m-0 text-sm text-muted-foreground">
+                    {{ copy.blocked }}
+                  </p>
+                }
+                <button
+                  hlmBtn
+                  [variant]="store.canConfirm() ? 'default' : 'outline'"
+                  type="button"
+                  class="min-h-(--eg-control-touch) w-full whitespace-normal"
+                  data-import-confirm
+                  [disabled]="!store.canConfirm()"
+                  [attr.aria-describedby]="!store.canConfirm() ? 'import-confirm-hint' : null"
+                  (click)="submit(undefined, true)"
+                >
+                  {{ copy.confirm }}
+                </button>
+              </div>
             }
-          }
-          @if (store.canWrite() && !store.work().committed) {
-            <div *appDesktopMutation class="grid min-w-0 gap-(--eg-space-3)" data-import-mutation>
-              @if (!store.canConfirm()) {
-                <p id="import-confirm-hint" class="m-0 text-sm text-muted-foreground">
-                  {{ copy.blocked }}
-                </p>
-              }
-              <button
-                hlmBtn
-                [variant]="store.canConfirm() ? 'default' : 'outline'"
-                type="button"
-                class="min-h-(--eg-control-touch) w-full whitespace-normal"
-                data-import-confirm
-                [disabled]="!store.canConfirm()"
-                [attr.aria-describedby]="!store.canConfirm() ? 'import-confirm-hint' : null"
-                (click)="submit(undefined, true)"
-              >
-                {{ copy.confirm }}
-              </button>
-            </div>
-          }
-        </div>
-      </section>
+          </div>
+        </section>
+      }
+      @if (showHistory) {
+        <app-import-history-card />
+      }
     </aside>
-  }
-  @if (showHistory) {
-    <section
-      hlmCard
-      class="col-span-full min-w-0"
-      aria-labelledby="import-history-title"
-      data-import-history
-    >
-      <app-section-header
-        hlmCardHeader
-        class="border-b border-border"
-        [size]="'subsection'"
-        [titleId]="'import-history-title'"
-        [title]="copy.history"
-        [description]="copy.historyHint"
-      />
-      <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
-        <app-import-history-table [fetching]="store.history.isLoading()" [rows]="historyRows()" />
-        @if (history()?.error; as error) {
-          <app-request-state [status]="'error'" [error]="error" />
-          @if (error.retryable) {
-            <button
-              hlmBtn
-              [variant]="'outline'"
-              type="button"
-              [disabled]="store.history.isLoading() || !store.historyRetryReady()"
-              (click)="store.retryHistory()"
-            >
-              {{ copy.retry }}
-            </button>
-          }
-        } @else if (store.history.error()) {
-          <app-inline-feedback [title]="copy.historyFailed" [tone]="'warning'" />
-        }
-        <footer
-          class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3) border-t border-border pt-(--eg-space-3)"
-        >
-          @if (history()?.page; as page) {
-            @if (!page.items.length) {
-              <app-request-state
-                [status]="'ready'"
-                [emptyIcon]="'lucideClock'"
-                [empty]="true"
-                [emptyTitle]="copy.historyEmpty"
-              />
-            }
-          }
-          <app-data-table-pager
-            [page]="store.historyPage()"
-            [pageSize]="store.historyPageSize()"
-            [count]="history()?.page?.items?.length ?? 0"
-            [hasNext]="!!history()?.page?.next_cursor"
-            [busy]="store.history.isLoading() || !store.historyRetryReady()"
-            [fetching]="store.history.isLoading()"
-            (previous)="store.previousHistory()"
-            (next)="store.nextHistory()"
-            (pageSizeChange)="store.setHistoryPageSize($event)"
-          />
-          <button
-            hlmBtn
-            [variant]="'outline'"
-            type="button"
-            class="min-h-(--eg-control-touch) w-fit whitespace-normal"
-            data-history-refresh
-            [disabled]="store.history.isLoading() || !store.historyRetryReady()"
-            (click)="store.refreshHistory()"
-          >
-            {{ copy.historyRefresh }}
-          </button>
-        </footer>
-      </div>
-    </section>
   }
 </div>

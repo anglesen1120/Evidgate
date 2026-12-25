@@ -4,18 +4,19 @@ import {
   computed,
   effect,
   inject,
+  input,
   linkedSignal,
   output,
   resource,
 } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
+import { HlmCardImports } from '@evidgate/ui/card';
 import { HlmCheckbox } from '@evidgate/ui/checkbox';
 
 import { AuthoringGenerationDataService } from '../../../core/data/authoring-generation-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 import { createRetryAfterWait } from '../../../core/http/retry';
 import { DataTablePagerComponent } from '../../../shared/ui/data-table/data-table-pager.component';
-import { SectionHeaderComponent } from '../../../shared/ui/page-header/section-header.component';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { GenerationFlowStore } from './generation-flow.store';
 import { MAX_TEST_CASE_ITEMS, MIN_TEST_CASE_ITEMS } from './generation-models';
@@ -25,20 +26,16 @@ const PAGE_SIZE = 20;
 /** Chooses 1-10 applied checklist items for a test-case estimate; the page confirms it. */
 @Component({
   selector: 'app-generation-checklist-picker',
-  imports: [
-    DataTablePagerComponent,
-    HlmButton,
-    HlmCheckbox,
-    RequestStateComponent,
-    SectionHeaderComponent,
-  ],
+  imports: [DataTablePagerComponent, HlmButton, HlmCardImports, HlmCheckbox, RequestStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'grid min-w-0 gap-(--eg-space-3)' },
+  host: { class: 'block min-w-0' },
   templateUrl: './generation-checklist-picker.component.html',
 })
 export class GenerationChecklistPickerComponent {
   private readonly data = inject(AuthoringGenerationDataService);
   protected readonly flow = inject(GenerationFlowStore);
+  /** Without a run of its own, the card heads the step and takes the focus. */
+  readonly stageHeading = input(true);
   readonly estimateRequested = output<void>();
 
   protected readonly max = MAX_TEST_CASE_ITEMS;

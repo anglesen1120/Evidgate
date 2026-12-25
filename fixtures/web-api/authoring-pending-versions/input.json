@@ -1,0 +1,56 @@
+{
+  "operation_id": "listAuthoringVersions",
+  "variant": "recent",
+  "status": 200,
+  "headers": {
+    "X-Request-Id": "018f0000-0000-7000-8000-00000000af21"
+  },
+  "latency_ms": 0,
+  "body": {
+    "items": [
+      {
+        "version_id": "018f0000-0000-7000-8000-00000000be03",
+        "entity_kind": "checklist_item",
+        "entity_id": "018f0000-0000-7000-8000-00000000ab01",
+        "version_no": 4,
+        "batch_id": "018f0000-0000-7000-8000-00000000ba02",
+        "change_kind": "update",
+        "source": "manual",
+        "content_hash": "sha256:0303030303030303030303030303030303030303030303030303030303030303",
+        "author": "018f0000-0000-7000-8000-00000000aa01",
+        "reason": "Tighten the reset-link wording before the release review of the sign-in journey",
+        "ai_run_id": null,
+        "created_at": "2026-11-18T16:20:00Z"
+      },
+      {
+        "version_id": "018f0000-0000-7000-8000-00000000be02",
+        "entity_kind": "checklist_item",
+        "entity_id": "018f0000-0000-7000-8000-00000000ab02",
+        "version_no": 2,
+        "batch_id": "018f0000-0000-7000-8000-00000000ba02",
+        "change_kind": "update",
+        "source": "manual",
+        "content_hash": "sha256:0202020202020202020202020202020202020202020202020202020202020202",
+        "author": "018f0000-0000-7000-8000-00000000aa01",
+        "reason": "Tighten the reset-link wording before the release review of the sign-in journey",
+        "ai_run_id": null,
+        "created_at": "2026-11-18T16:20:00Z"
+      },
+      {
+        "version_id": "018f0000-0000-7000-8000-00000000be01",
+        "entity_kind": "feature_node",
+        "entity_id": "018f0000-0000-7000-8000-00000000ab03",
+        "version_no": 7,
+        "batch_id": "018f0000-0000-7000-8000-00000000ba01",
+        "change_kind": "update",
+        "source": "ai",
+        "content_hash": "sha256:0101010101010101010101010101010101010101010101010101010101010101",
+        "author": "018f0000-0000-7000-8000-00000000aa01",
+        "reason": null,
+        "ai_run_id": null,
+        "created_at": "2026-11-17T09:05:00Z"
+      }
+    ],
+    "next_cursor": null
+  }
+}

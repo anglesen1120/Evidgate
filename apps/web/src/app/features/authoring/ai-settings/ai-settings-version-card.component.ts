@@ -21,20 +21,18 @@ import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-
         Version in use
       </h2>
     </header>
-    <div hlmCardContent class="grid min-w-0 gap-(--eg-space-2)">
-      <p class="m-0 font-semibold tabular-nums" i18n="@@authoring.ai-settings.version">
-        Current version: {{ view.version_no }}
-      </p>
-      @if (view.version_no === 0) {
-        <p class="m-0 text-muted-foreground" i18n="@@authoring.ai-settings.default">
-          Using default guidance; no saved version exists yet.
-        </p>
-      }
-      @if (view.version_no > 0 || view.author || view.created_at) {
-        <dl class="m-0 grid min-w-0 divide-y divide-border">
-          <div class="grid min-w-0 gap-(--eg-space-1) border-t border-border py-(--eg-space-2)">
-            <dt class="eg-type-caption text-muted-foreground">{{ authorLabel }}</dt>
-            <dd class="m-0 min-w-0">
+    <div hlmCardContent class="grid min-w-0 gap-(--eg-space-3)">
+      <dl
+        class="m-0 grid min-w-0 divide-y divide-border [&>div]:flex [&>div]:min-w-0 [&>div]:flex-wrap [&>div]:items-center [&>div]:justify-between [&>div]:gap-x-(--eg-space-4) [&>div]:py-(--eg-space-2) [&_dd]:m-0 [&_dd]:min-w-0 [&_dt]:eg-type-caption [&_dt]:text-muted-foreground"
+      >
+        <div>
+          <dt i18n="@@authoring.ai-settings.current-version">Current version</dt>
+          <dd class="font-semibold tabular-nums" data-ai-current-version>{{ view.version_no }}</dd>
+        </div>
+        @if (view.version_no > 0 || view.author || view.created_at) {
+          <div>
+            <dt>{{ authorLabel }}</dt>
+            <dd>
               @if (view.author; as author) {
                 <app-copyable-identifier [compact]="true" [value]="author" [label]="authorLabel" />
               } @else {
@@ -42,16 +40,26 @@ import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-
               }
             </dd>
           </div>
-          @if (view.created_at; as instant) {
-            <div class="grid min-w-0 gap-(--eg-space-1) pt-(--eg-space-2)">
-              <dt class="eg-type-caption text-muted-foreground" i18n="@@authoring.ai-settings.time">
-                Saved at (UTC)
-              </dt>
-              <dd class="m-0"><app-absolute-time [value]="instant" /></dd>
-            </div>
-          }
-        </dl>
+        }
+        @if (view.created_at; as instant) {
+          <div>
+            <dt i18n="@@authoring.ai-settings.time">Saved at (UTC)</dt>
+            <dd><app-absolute-time [value]="instant" /></dd>
+          </div>
+        }
+      </dl>
+      @if (view.version_no === 0) {
+        <p class="m-0 text-muted-foreground" i18n="@@authoring.ai-settings.default">
+          Using default guidance; no saved version exists yet.
+        </p>
       }
+      <p
+        class="m-0 rounded-(--eg-radius-md) bg-muted p-(--eg-space-3) eg-type-caption text-foreground"
+        i18n="@@authoring.ai-settings.provenance-note"
+      >
+        Generation runs record the settings version they read. Saving a new version does not change
+        earlier cases.
+      </p>
     </div>
   `,
 })

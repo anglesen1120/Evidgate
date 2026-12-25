@@ -25,6 +25,7 @@ import { optionalReason } from '../authoring-reason';
 import {
   bodyOf,
   draftOf,
+  keptRefusal,
   EDITOR_READ,
   EDITOR_WRITE,
   type CaseDraft,
@@ -52,6 +53,7 @@ export const EditorStore = signalStore(
     conflictRequested: false,
     conflictSnapshot: null as AuthoringCaseHead | null,
     saved: null as null | 'saved' | 'unchanged',
+    scopeLost: false,
   }),
   withProps(() => ({
     data: inject(AuthoringEditorDataService),
@@ -191,10 +193,11 @@ export const EditorStore = signalStore(
       );
     }
     function settle(): void {
-      patchState(store, {
-        saved: null,
-        saveError: store.retryWait.ready() ? null : store.saveError(),
-      });
+      // A stale head or a refused write stays true while the person keeps typing, so it stays shown.
+      const error = store.saveError();
+      const held =
+        !store.retryWait.ready() || error?.kind === 'precondition_failed' || keptRefusal(error);
+      patchState(store, { saved: null, saveError: held ? error : null });
     }
     function edit(next: CaseDraft): void {
       if (!editable()) return;
@@ -251,8 +254,23 @@ export const EditorStore = signalStore(
         next.splice(target, 0, step);
         steps(next);
       },
+      dismissRefusal(): void {
+        if (keptRefusal(store.failure())) patchState(store, { saveError: null });
+      },
       closeConflict(): void {
         patchState(store, { conflictRequested: false });
+      },
+      reviewConflict(): void {
+        if (store.failure()?.kind === 'precondition_failed')
+          patchState(store, { conflictRequested: true });
+      },
+      /** The destination's guards have already moved the session; staying has to move it back. */
+      async restoreScope(): Promise<void> {
+        const opened = store.scope();
+        if (!opened || store.scopeAvailable()) return patchState(store, { scopeLost: false });
+        const answer = await store.session.resolveScope(opened.org, opened.project);
+        // A newer navigation owns the scope then, and asks about the draft itself.
+        if (answer !== 'superseded') patchState(store, { scopeLost: !store.scopeAvailable() });
       },
       reloadConflict(): void {
         const current = store.currentConflict();
@@ -287,6 +305,7 @@ export const EditorStore = signalStore(
       },
       refreshAfterRestore(): void {
         if (store.dirty() || store.saving()) return;
+        patchState(store, { saveError: null, conflictSnapshot: null });
         store.head.reload();
       },
       async save(): Promise<boolean> {

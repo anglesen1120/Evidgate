@@ -5,22 +5,24 @@ import { RouterLink } from '@angular/router';
 import type { GenerationDetailDto } from '@evidgate/sdk';
 import { HlmAlert, HlmAlertDescription } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
+import { HlmIcon, type HlmIconName } from '@evidgate/ui/icon';
 
 import { GenerationFlowStore } from './generation-flow.store';
 import { outcomeText, runErrorText, UNAVAILABLE_TEXT } from './generation-messages';
 
 @Component({
   selector: 'app-generation-outcome',
-  imports: [RouterLink, HlmAlert, HlmAlertDescription, HlmButton],
+  imports: [RouterLink, HlmAlert, HlmAlertDescription, HlmButton, HlmIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-w-0 gap-(--eg-space-4)' },
   template: `
     <div
       hlmAlert
-      class="grid min-w-0 gap-(--eg-space-2) wrap-anywhere"
+      class="min-w-0 wrap-anywhere"
       data-generation-outcome
       [attr.data-state]="detail().state"
     >
+      <hlm-icon [name]="icon()" />
       <p hlmAlertDescription class="m-0" data-outcome-sentence>{{ sentence() }}</p>
     </div>
     <dl class="m-0 grid min-w-0 gap-(--eg-space-3) text-sm sm:grid-cols-2 wrap-anywhere">
@@ -82,6 +84,16 @@ export class GenerationOutcomeComponent {
   readonly retry = output<void>();
 
   protected readonly unavailable = computed(() => UNAVAILABLE_TEXT[this.flow.locale()]);
+  protected readonly icon = computed<HlmIconName>(() => {
+    switch (this.detail().state) {
+      case 'failed':
+        return 'lucideOctagonX';
+      case 'blocked':
+        return 'lucideTriangleAlert';
+      default:
+        return 'lucideInfo';
+    }
+  });
   protected readonly sentence = computed(() =>
     outcomeText(this.detail().outcome_code, this.flow.locale()),
   );

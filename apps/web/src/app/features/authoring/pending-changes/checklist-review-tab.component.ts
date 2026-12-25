@@ -117,13 +117,24 @@ export class ChecklistReviewTabComponent {
     this.store.queueLoading,
     this.rows,
   );
-  protected readonly queueLink = computed(() => [
+  protected readonly queueLink = computed(() => [...this.projectLink(), 'pending-changes']);
+  protected readonly casesLink = computed(() => [...this.projectLink(), 'authoring', 'cases']);
+  private readonly projectLink = computed(() => [
     '/orgs',
     this.session.currentProject()?.org_id ?? '',
     'projects',
     this.projectId(),
-    'pending-changes',
   ]);
+  protected readonly cases = resource({
+    params: () => (this.store.canRead() && this.itemId() ? this.scope() : undefined),
+    loader: ({ params, abortSignal }) =>
+      this.store.itemCases(params.project, params.item, abortSignal),
+  });
+  protected readonly liveCases = computed(() =>
+    this.cases.hasValue()
+      ? this.cases.value().items.filter((entry) => entry.state !== 'retired')
+      : [],
+  );
   // An empty item id never reads the queue (an empty scope would list every item).
   protected readonly status = computed<'loading' | 'ready' | 'error'>(() =>
     !this.itemId() || this.store.queueStatus() === 'ready'

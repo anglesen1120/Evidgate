@@ -4,7 +4,7 @@ import type {
   UpdateManualCaseRequest,
 } from '@evidgate/sdk';
 import { newUuid } from '../../../core/http/random-id';
-import { isApiRequestError } from '../../../core/http/api-error';
+import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 
 // Only the two codes this route needs are shipped: importing `contracts/permissions.json` to look
 // them up put every role name and description in the lazy chunk, which the fixture-leak gate
@@ -49,6 +49,10 @@ export const CASE_FIELDS: readonly {
     required: false,
   },
 ];
+// The mockup draws title and preconditions above the steps. The description, which it does not
+// draw, follows them, so the first paired step stays on screen.
+export const LEAD_FIELDS = CASE_FIELDS.filter((field) => field.key !== 'description');
+export const TRAILING_FIELDS = CASE_FIELDS.filter((field) => field.key === 'description');
 export const STEP_FIELDS: readonly { key: StepTextField; label: string; required: boolean }[] = [
   { key: 'action', label: $localize`:@@authoring.editor.action:Action`, required: true },
   {
@@ -65,6 +69,48 @@ export const PRIORITIES: readonly { value: CasePriority; label: string }[] = [
   { value: 'low', label: $localize`:@@authoring.editor.low:Low` },
 ];
 export const WRITE_REASON = $localize`:@@authoring.editor.write-reason:Read-only: authoring:write permission is required to save or restore a case.`;
+export const priorityLabel = (value: string): string =>
+  PRIORITIES.find((priority) => priority.value === value)?.label ?? value;
+export function sourceLabel(source: string): string {
+  switch (source) {
+    case 'manual':
+      return $localize`:@@authoring.editor.source-manual:Manual`;
+    case 'ai':
+      return $localize`:@@authoring.editor.source-ai:AI`;
+    case 'import':
+      return $localize`:@@authoring.editor.source-import:Import`;
+    default:
+      return source;
+  }
+}
+export function changeKindLabel(kind: string): string {
+  switch (kind) {
+    case 'create':
+      return $localize`:@@authoring.editor.change-create:Created`;
+    case 'update':
+      return $localize`:@@authoring.editor.change-update:Updated`;
+    case 'delete':
+      return $localize`:@@authoring.editor.change-delete:Deleted`;
+    case 'restore':
+      return $localize`:@@authoring.editor.change-restore:Restored`;
+    case 'import':
+      return $localize`:@@authoring.editor.source-import:Import`;
+    default:
+      return kind;
+  }
+}
+/** Steps as a person reads them; an omitted optional datum equals an explicit null. */
+export function stepsText(steps: readonly ManualCaseStepDto[]): string {
+  return steps
+    .map((step) =>
+      [
+        `${step.no}. ${STEP_FIELDS[0]?.label}: ${step.action}`,
+        `${STEP_FIELDS[1]?.label}: ${step.expected}`,
+        ...(step.data ? [`${STEP_FIELDS[2]?.label}: ${step.data}`] : []),
+      ].join('\n'),
+    )
+    .join('\n\n');
+}
 // Stops one code point past `limit` so a pasted megabyte costs the limit, not the paste.
 export function codePoints(value: string, limit = Number.POSITIVE_INFINITY): number {
   let count = 0;
@@ -74,6 +120,9 @@ export function codePoints(value: string, limit = Number.POSITIVE_INFINITY): num
   return count;
 }
 export const errorOf = (error: unknown) => (isApiRequestError(error) ? error.error : null);
+/** A 403 or 409 answer to a write: typing does not change it, so it waits to be dismissed. */
+export const keptRefusal = (error: ApiError | null) =>
+  error?.status === 403 || error?.status === 409;
 export function draftOf(view: ManualCaseDetailDto): CaseDraft {
   return {
     title: view.title,

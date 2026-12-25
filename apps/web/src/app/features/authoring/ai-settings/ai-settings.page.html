@@ -16,7 +16,7 @@
     }
     @if (store.session.currentProject(); as project) {
       <div
-        class="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-(--eg-space-2) text-sm text-muted-foreground wrap-anywhere md:max-w-1/3"
+        class="flex min-w-0 max-w-full basis-full flex-wrap items-baseline gap-x-(--eg-space-2) text-sm text-muted-foreground wrap-anywhere md:max-w-1/3 md:basis-auto"
       >
         @if (project.name) {
           <bdi>{{ project.name }}</bdi>
@@ -49,6 +49,16 @@
       (retry)="store.head.reload()"
     >
       @if (store.base(); as base) {
+        @if (base.view.version_no === 0) {
+          <app-inline-feedback
+            data-ai-empty
+            [announcement]="'off'"
+            title="No AI settings yet"
+            i18n-title="@@authoring.ai-settings.empty-title"
+            description="No version has been saved. Start from the default guidance or preview a template."
+            i18n-description="@@authoring.ai-settings.empty-help"
+          />
+        }
         @if (store.head.error() && status() === 'ready') {
           <p i18n="@@authoring.ai-settings.stale">
             Refresh failed. Previously loaded settings and your unsaved draft are retained.
@@ -151,25 +161,38 @@
                               @let entry = feedback.fields[field.index];
                               <div class="grid min-w-0 gap-(--eg-space-1)">
                                 <label hlmLabel [for]="'ai-' + field.key">{{ field.label }}</label>
-                                <textarea
-                                  hlmInput
-                                  [rows]="
-                                    field.key === 'environment_url' || field.key === 'reason'
-                                      ? 1
-                                      : 3
-                                  "
-                                  class="h-auto w-full min-w-0 resize-y"
-                                  [id]="'ai-' + field.key"
-                                  [name]="field.key"
-                                  [ngModel]="value(field.key)"
-                                  (ngModelChange)="edit(field.key, $event)"
-                                  [readOnly]="!store.canWrite() || store.saving()"
-                                  [aria-describedby]="entry?.describedBy() ?? null"
-                                  [attr.aria-invalid]="entry?.ariaInvalid()"
-                                  (blur)="entry?.blur()"
-                                  (compositionstart)="compose(field.key, true)"
-                                  (compositionend)="compose(field.key, false)"
-                                ></textarea>
+                                @if (field.singleLine) {
+                                  <input
+                                    hlmInput
+                                    class="w-full min-w-0"
+                                    [id]="'ai-' + field.key"
+                                    [name]="field.key"
+                                    [ngModel]="value(field.key)"
+                                    (ngModelChange)="edit(field.key, $event)"
+                                    [readOnly]="!store.canWrite() || store.saving()"
+                                    [aria-describedby]="entry?.describedBy() ?? null"
+                                    [attr.aria-invalid]="entry?.ariaInvalid()"
+                                    (blur)="entry?.blur()"
+                                    (compositionstart)="compose(field.key, true)"
+                                    (compositionend)="compose(field.key, false)"
+                                  />
+                                } @else {
+                                  <textarea
+                                    hlmInput
+                                    rows="3"
+                                    class="h-auto w-full min-w-0 resize-y"
+                                    [id]="'ai-' + field.key"
+                                    [name]="field.key"
+                                    [ngModel]="value(field.key)"
+                                    (ngModelChange)="edit(field.key, $event)"
+                                    [readOnly]="!store.canWrite() || store.saving()"
+                                    [aria-describedby]="entry?.describedBy() ?? null"
+                                    [attr.aria-invalid]="entry?.ariaInvalid()"
+                                    (blur)="entry?.blur()"
+                                    (compositionstart)="compose(field.key, true)"
+                                    (compositionend)="compose(field.key, false)"
+                                  ></textarea>
+                                }
                                 <p
                                   class="m-0 eg-type-caption text-muted-foreground tabular-nums"
                                   [id]="'ai-' + field.key + '-counter'"
@@ -190,7 +213,8 @@
                               class="m-0 min-w-0 border-0 p-0"
                               [attr.aria-invalid]="feedback.fields[fields.length]?.ariaInvalid()"
                               [attr.aria-describedby]="
-                                feedback.fields[fields.length]?.describedBy() ?? null
+                                'ai-languages-note ' +
+                                (feedback.fields[fields.length]?.describedBy() ?? '')
                               "
                             >
                               <legend
@@ -215,17 +239,18 @@
                                       (checkedChange)="language(locale, $event === true)"
                                     />
                                     <span [id]="'ai-language-label-' + locale">
-                                      @if (locale === 'en') {
-                                        <span i18n="@@authoring.ai-settings.english">English</span>
-                                      } @else {
-                                        <span i18n="@@authoring.ai-settings.vietnamese"
-                                          >Vietnamese</span
-                                        >
-                                      }
+                                      {{ languageNames[locale] }}
                                     </span>
                                   </label>
                                 }
                               </div>
+                              <p
+                                id="ai-languages-note"
+                                class="m-0 eg-type-caption text-muted-foreground"
+                                i18n="@@authoring.ai-settings.languages-note"
+                              >
+                                Independent of interface language.
+                              </p>
                               @if (feedback.fields[fields.length]; as entry) {
                                 <app-field-feedback [field]="entry" />
                               }
@@ -254,14 +279,26 @@
                               </button>
                             }
                             @if (store.dirty()) {
-                              <p i18n="@@authoring.ai-settings.dirty">
-                                Settings have unsaved changes.
-                              </p>
+                              <app-inline-feedback
+                                data-ai-dirty
+                                [tone]="'warning'"
+                                [announcement]="'off'"
+                                title="Settings have unsaved changes."
+                                i18n-title="@@authoring.ai-settings.dirty"
+                              />
                             }
                             @if (store.failure(); as failure) {
-                              <p data-ai-save-error i18n="@@authoring.ai-settings.failed">
-                                Could not save; your settings draft is retained.
-                              </p>
+                              <app-inline-feedback
+                                data-ai-save-error
+                                [tone]="'destructive'"
+                                [announcement]="'off'"
+                                title="Could not save; your settings draft is retained."
+                                i18n-title="@@authoring.ai-settings.failed"
+                                [actionLabel]="
+                                  failure.kind === 'precondition_failed' ? reviewLabel : undefined
+                                "
+                                (action)="store.openConflict()"
+                              />
                               @if (
                                 failure.kind !== 'validation' &&
                                 failure.kind !== 'precondition_failed'
@@ -275,7 +312,7 @@
                               }
                             }
                             <div
-                              class="flex flex-wrap gap-(--eg-space-3) border-t border-border pt-(--eg-space-4)"
+                              class="flex flex-wrap justify-end gap-(--eg-space-3) border-t border-border pt-(--eg-space-4)"
                             >
                               <button
                                 hlmBtn
@@ -297,34 +334,45 @@
                     }
                   </form>
                 } @else {
-                  <section hlmCard>
-                    <header hlmCardHeader class="border-b border-border">
-                      <h2
-                        #readOnlyHeading
-                        tabindex="-1"
-                        hlmCardTitle
-                        [size]="'section'"
-                        i18n="@@authoring.ai-settings.read-only-draft"
-                      >
-                        Read-only settings draft
-                      </h2>
-                      <p hlmCardDescription i18n="@@authoring.ai-settings.draft-notice">
-                        Unsaved desktop edits are retained, not saved. Widen the screen to edit.
-                      </p>
-                    </header>
-                    <dl hlmCardContent class="m-0 grid min-w-0 gap-(--eg-space-4) wrap-anywhere">
-                      @for (field of fields; track field.key) {
-                        <div>
-                          <dt class="font-semibold">{{ field.label }}</dt>
-                          <dd class="m-0 whitespace-pre-wrap">{{ value(field.key) }}</dd>
-                        </div>
-                      }
-                      <div>
-                        <dt i18n="@@authoring.ai-settings.languages">Output languages</dt>
-                        <dd class="m-0">{{ store.draft()?.languages?.join(', ') }}</dd>
-                      </div>
-                    </dl>
-                  </section>
+                  <div class="grid min-w-0 gap-(--eg-space-1)">
+                    <h2
+                      #readOnlyHeading
+                      tabindex="-1"
+                      hlmCardTitle
+                      [size]="'section'"
+                      i18n="@@authoring.ai-settings.read-only-draft"
+                    >
+                      Read-only settings draft
+                    </h2>
+                    <p hlmCardDescription i18n="@@authoring.ai-settings.draft-notice">
+                      Unsaved desktop edits are retained, not saved. Widen the screen to edit.
+                    </p>
+                  </div>
+                  @for (group of readSections; track group.key) {
+                    <section hlmCard [attr.aria-labelledby]="'ai-read-group-' + group.key">
+                      <header hlmCardHeader class="border-b border-border">
+                        <h3 hlmCardTitle [size]="'subsection'" [id]="'ai-read-group-' + group.key">
+                          {{ group.title }}
+                        </h3>
+                      </header>
+                      <dl hlmCardContent class="m-0 grid min-w-0 gap-(--eg-space-4) wrap-anywhere">
+                        @for (field of group.fields; track field.key) {
+                          <div>
+                            <dt class="font-semibold">{{ field.label }}</dt>
+                            <dd class="m-0 whitespace-pre-wrap">{{ value(field.key) }}</dd>
+                          </div>
+                        }
+                        @if (group.key === 'context') {
+                          <div>
+                            <dt class="font-semibold" i18n="@@authoring.ai-settings.languages">
+                              Output languages
+                            </dt>
+                            <dd class="m-0" data-ai-read-languages>{{ readLanguages() }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    </section>
+                  }
                 }
               </div>
               <div [hlmTabsContent]="'history'" class="min-w-0">
@@ -335,8 +383,7 @@
             </div>
             <aside
               class="grid min-w-0 items-start gap-(--eg-space-5)"
-              [class.col-span-full]="tab() === 'history'"
-              [class.sm:grid-cols-2]="tab() === 'history'"
+              [class.hidden]="tab() === 'history'"
             >
               <app-ai-settings-version-card hlmCard [version]="base.view" />
               <div hlmCard>
@@ -346,20 +393,20 @@
                   </h2>
                 </header>
                 <div hlmCardContent class="grid min-w-0 gap-(--eg-space-3)">
-                  <h3
-                    id="ai-consent-status"
-                    class="m-0 text-sm font-semibold text-muted-foreground"
-                    i18n="@@authoring.ai-settings.consent"
-                  >
-                    AI consent unavailable
-                  </h3>
+                  <p id="ai-consent-status" class="m-0">
+                    <app-status-pill
+                      [tone]="'neutral'"
+                      label="AI consent unavailable"
+                      i18n-label="@@authoring.ai-settings.consent"
+                    />
+                  </p>
                   <p class="m-0" i18n="@@authoring.ai-settings.consent-reason">
                     These settings do not report tenant consent. Saving guidance does not opt in to
                     AI; manual authoring remains available.
                   </p>
                 </div>
               </div>
-              @if (viewport.canMutate() && tab() === 'settings') {
+              @if (tab() === 'settings') {
                 <app-ai-settings-template-picker
                   hlmCard
                   [templates]="store.templatePage()?.items ?? []"
@@ -371,7 +418,9 @@
                         : 'ready'
                   "
                   [error]="templateError()"
-                  [disabled]="!store.canWrite() || store.saving()"
+                  [readOnly]="!store.canWrite()"
+                  [desktopOnly]="!viewport.canMutate()"
+                  [busy]="store.saving()"
                   (retry)="store.templates.reload()"
                   (choose)="previewTemplate($event.template, $event.opener)"
                 />
@@ -385,17 +434,22 @@
   <p class="min-h-[var(--eg-leading-sm)] text-sm" role="status" [attr.aria-live]="'polite'">
     {{ announcement() }}
     @if (store.saving()) {
-      <span i18n="@@authoring.ai-settings.saving">Saving settings…</span>
+      <span class="inline-flex items-center gap-(--eg-space-2)">
+        <hlm-icon name="lucideLoader2" />
+        <span i18n="@@authoring.ai-settings.saving">Saving settings…</span>
+      </span>
     }
-    @if (store.saved() === 'saved') {
-      <span data-ai-saved i18n="@@authoring.ai-settings.saved"
-        >A new settings version was saved.</span
-      >
-    }
-    @if (store.saved() === 'unchanged') {
-      <span data-ai-saved i18n="@@authoring.ai-settings.unchanged"
-        >No changes; the existing version is unchanged.</span
-      >
+    @if (store.saved()) {
+      <span data-ai-saved class="inline-flex items-center gap-(--eg-space-2)">
+        <hlm-icon name="lucideCircleCheck" class="text-(--eg-success-fg)" />
+        @if (store.saved() === 'saved') {
+          <span i18n="@@authoring.ai-settings.saved">A new settings version was saved.</span>
+        } @else {
+          <span i18n="@@authoring.ai-settings.unchanged"
+            >No changes; the existing version is unchanged.</span
+          >
+        }
+      </span>
     }
   </p>
 </div>
@@ -406,87 +460,13 @@
   [reloadState]="store.conflict.isLoading() ? 'loading' : store.conflict.error() ? 'error' : 'idle'"
   [reloadError]="conflictError()"
   (reload)="store.reloadConflict()"
-  (keepEditing)="store.closeConflict()"
+  (keepEditing)="dismissConflict()"
 />
-<hlm-dialog
-  [state]="preview() ? 'open' : 'closed'"
-  [autoFocus]="'[data-ai-template-cancel]'"
-  [restoreFocus]="false"
+<app-ai-settings-template-dialog
+  [template]="preview()"
+  [draft]="store.draft()"
+  [dirty]="store.dirty()"
   (closed)="templateClosed()"
-  (stateChanged)="$event === 'closed' && preview.set(null)"
->
-  <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false" [size]="'lg'">
-    <header hlmDialogHeader>
-      <hlm-icon
-        hlmDialogStatusIcon
-        [name]="'lucideInfo'"
-        class="size-(--eg-space-6) text-(--eg-info-fg)"
-      />
-      <h2 hlmDialogTitle i18n="@@authoring.ai-settings.preview-title">
-        Preview template replacement
-      </h2>
-      @if (preview(); as template) {
-        <p hlmDialogSubject>{{ template.name }} · {{ template.locale }} · {{ template.version }}</p>
-      }
-      <p hlmDialogDescription i18n="@@authoring.ai-settings.preview-description">
-        Replace every guidance field in the draft only. Nothing is saved until Save new version.
-      </p>
-    </header>
-    <div class="min-h-0 p-(--eg-space-2)">
-      @if (preview(); as template) {
-        <dl class="hlm-field-grid">
-          @for (field of fields; track field.key) {
-            @if (field.key !== 'reason') {
-              <div class="hlm-field-wide">
-                <dt class="font-semibold">{{ field.label }}</dt>
-                <dd class="m-0 grid min-w-0 gap-3 md:grid-cols-2 whitespace-pre-wrap">
-                  <div>
-                    <span i18n="@@authoring.ai-settings.before">Before</span>
-                    <p>{{ value(field.key) }}</p>
-                  </div>
-                  <div>
-                    <span i18n="@@authoring.ai-settings.after">After</span>
-                    <p>{{ textOf(template.settings, field.key) }}</p>
-                  </div>
-                </dd>
-              </div>
-            }
-          }
-          <div class="hlm-field-wide">
-            <dt i18n="@@authoring.ai-settings.languages">Output languages</dt>
-            <dd class="m-0 grid min-w-0 gap-3 md:grid-cols-2">
-              <div data-ai-languages-before>
-                <span i18n="@@authoring.ai-settings.before">Before</span>
-                <p>{{ store.draft()?.languages?.join(', ') }}</p>
-              </div>
-              <div data-ai-languages-after>
-                <span i18n="@@authoring.ai-settings.after">After</span>
-                <p>{{ template.settings.languages.join(', ') }}</p>
-              </div>
-            </dd>
-          </div>
-        </dl>
-      }
-    </div>
-    <footer hlmDialogFooter>
-      <button
-        hlmBtn
-        [variant]="'outline'"
-        type="button"
-        hlmDialogClose
-        data-ai-template-cancel
-        i18n="@@authoring.ai-settings.cancel"
-      >
-        Cancel
-      </button>
-      <button
-        hlmBtn
-        type="button"
-        (click)="replaceTemplate()"
-        i18n="@@authoring.ai-settings.replace"
-      >
-        Replace draft
-      </button>
-    </footer>
-  </hlm-dialog-content>
-</hlm-dialog>
+  (dismissed)="preview.set(null)"
+  (replace)="replaceTemplate()"
+/>

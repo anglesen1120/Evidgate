@@ -17,6 +17,7 @@ import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
 import { HlmTableImports } from '@evidgate/ui/table';
+import { SessionStore } from '../../../core/session/session.store';
 import { downloadBlobFile } from '../../../shared/browser/download-file';
 import { DesktopMutationDirective } from '../../../shared/ui/narrow/desktop-mutation.directive';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
@@ -59,6 +60,7 @@ export class ExportPanelComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly policy = inject(NarrowMutationPolicy);
   protected readonly store = inject(ExportStore);
+  protected readonly session = inject(SessionStore);
   protected readonly copy = IMPEX_COPY;
   protected readonly exportCopy = EXPORT_COPY;
   private readonly downloadLifetime = new AbortController();
@@ -94,6 +96,8 @@ export class ExportPanelComponent {
   }
 
   protected readonly formatLabel = (format: string): string => format.toUpperCase();
+  protected readonly scopeName = (scope: string): string =>
+    scope === 'node' ? this.copy.nodeScope : this.copy.projectScope;
 
   private focusWasLost(): boolean {
     const active = this.document.activeElement;
