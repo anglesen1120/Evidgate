@@ -59,6 +59,7 @@ ALL_STAGES=(
   tsc-build
   tsc-spec
   vitest
+  vitest-containers
   e2e-a11y
   eslint
   prettier
@@ -107,8 +108,8 @@ Runs the full local gate (FR-01-1). With no --stage the stages run in the order
 below, narrowed to the ones the change set can fail: a documentation-only change
 runs the formatter and the check stages, a change confined to the review
 deployment (infra/review, scripts/review) adds that stack's own checks, a
-web/script-only change also skips the .NET and Docker stages, and anything else
-still runs everything (the tier is
+web/script-only change skips the .NET and image stages but keeps vitest-containers
+(Linux with Docker 28+), and anything else still runs everything (the tier is
 computed by scripts/gate_scope.py, fail closed; EVIDGATE_GATE_SCOPE may widen it,
 never narrow it). An explicit --stage list is never narrowed.
 CI (01.7.1) passes --stage explicitly so both run one command list.
@@ -243,14 +244,14 @@ run_stage() {
     done
     ;;
   vitest)
-    stage "vitest"
+    stage "vitest (real-container proofs run in stage vitest-containers)"
     npm run test
     ;;
+  vitest-containers) run_container_proofs ;;
   e2e-a11y)
-    # The browser axe suite (WCAG 2.2 AA over every built flow, en and vi) on the
-    # fixtures build. The Vitest axe specs (`*.a11y.spec.ts`) need no stage of their
-    # own: the `vitest` stage's `ng test` already runs them. No retries and no
-    # ignore flag; chrome must be installed (`npx playwright install chrome`).
+    # The browser axe suite (WCAG 2.2 AA, every built flow, en and vi) on the fixtures build;
+    # the `vitest` stage's `ng test` already runs the Vitest axe specs (`*.a11y.spec.ts`).
+    # No retries, no ignore flag; chrome must be installed (`npx playwright install chrome`).
     stage "e2e-a11y (browser axe suite, fixtures build)"
     npm run test:e2e:a11y -w apps/web
     ;;
@@ -287,10 +288,9 @@ run_stage() {
     scripts/check-contract-conventions.sh
     ;;
   check-env-matrix)
-    # AC1 (10.1.1-T1.1): every consumed EVIDGATE_* key has a matrix row and a
-    # per-environment origin; the self-test proves the lint still rejects.
-    # AC3 (10.1.1-T2.1): no literal secret in source, Dockerfiles or infra/;
-    # the self-test proves the scan still rejects an injected dummy.
+    # AC1 (10.1.1-T1.1): every consumed EVIDGATE_* key has a matrix row and a per-environment
+    # origin. AC3 (10.1.1-T2.1): no literal secret in source, Dockerfiles or infra/.
+    # The self-tests prove that the lint and the scan still reject.
     stage "check-env-matrix"
     node scripts/check-env-matrix.mjs --self-test
     node scripts/check-env-matrix.mjs

@@ -22,10 +22,12 @@
   },
   "scripts": {
     "build": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:containers": "vitest run --mode containers Proof.test"
   },
   "dependencies": {
     "@evidgate/cli": "*",
+    "@evidgate/playwright-reporter": "*",
     "@evidgate/sdk": "*",
     "yaml": "2.9.1"
   }
