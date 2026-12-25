@@ -13,7 +13,7 @@ namespace Migrator.IntegrationTests;
 [Trait("Category", "Docker")]
 public sealed class AgentKeyRotationMigrationTests
 {
-    private const string KeyFile = "0202_identity_agent_key_rotation.sql";
+    private const string KeyFile = "0203_identity_agent_key_rotation.sql";
 
     private readonly PostgresMigratorFixture _fixture;
 
