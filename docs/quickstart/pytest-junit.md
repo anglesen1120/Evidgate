@@ -102,6 +102,11 @@ export EVIDGATE_SPOOL_DIR="$PWD/.evidgate-spool"
 
 # One execution key holds one report file: file number i of the shard gets key number i.
 set -- test-results/*.xml
+if [ ! -e "$1" ]; then
+  echo "error: pytest wrote no report file: nothing was uploaded" >&2
+  [ "$pytest_status" -eq 0 ] || exit "$pytest_status"
+  exit 3
+fi
 planned=$(jq '.report_keys[] | select(.shard_id == "shard-1") | .execution_keys | length' build.json)
 if [ "$#" -gt "$planned" ]; then
   echo "error: $# report files, but shard-1 plans only $planned tests: nothing was uploaded" >&2
