@@ -28,7 +28,9 @@ internal sealed partial class MissingUsageSweepParticipant(
 
     private const int PageSize = 1000;
     private const int MaxPages = 20;
-    private const int MaxRepairs = 500;
+    // Each repair holds its run row share-locked and opens a savepoint until the pass commits, so one pass stays
+    // small: run transitions wait on those locks, and PostgreSQL caches 64 subtransactions per backend.
+    internal const int MaxRepairs = 50;
 
     // How far back a batch is still looked for: the month before the current one is the oldest that is normally open.
     private const int OpenMonthsBack = 1;

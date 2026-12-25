@@ -28,8 +28,8 @@ internal static class ConsistencySweeps
     /// <summary>The per-organization task type the scan enqueues.</summary>
     public const string OrgTaskType = "consistency_sweep_org";
 
-    /// <summary>Hourly, at a minute no other hourly sweep fires on.</summary>
-    public const string Cron = "17 * * * *";
+    /// <summary>Hourly, at a minute no other hourly schedule uses.</summary>
+    public const string Cron = "47 * * * *";
 
     /// <summary>Organizations one scan page reads.</summary>
     public const int OrgBatch = 200;
@@ -135,7 +135,7 @@ internal sealed partial class ConsistencySweepScanTaskHandler(
 
 /// <summary>
 /// One organization's pass: every registered participant runs in its own DI scope and its own write tenant transaction,
-/// committed here, so one that throws rolls back only its own writes and the others still run. The task then fails,
+/// committed here, so one whose pass throws rolls back only its own writes and the others still run. The task then fails,
 /// so the queue retries it; participants are idempotent by contract of repairing only what is missing.
 /// </summary>
 internal sealed partial class ConsistencySweepOrgTaskHandler(

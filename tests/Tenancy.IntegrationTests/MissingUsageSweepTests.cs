@@ -230,6 +230,38 @@ public sealed class MissingUsageSweepTests
         refused.MessageText.ShouldContain("usage_sweep_cursor_backward");
     }
 
+    [Fact]
+    public async Task MissingUsageSweep_MoreLostBatchesThanOnePassRepairs_FinishesOnTheNextPass()
+    {
+        const int Lost = MissingUsageSweepParticipant.MaxRepairs + 1;
+        await using var database = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await StartAsync(database.Name);
+        var batch = await PostBatchAsync(world, events: 1);
+        await AgeBatchesAsync(world);
+        await _fixture.ExecuteAsync(
+            world.Database,
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"""
+                set session_replication_role = replica;
+                insert into public.event_batch
+                  (id, org_id, run_id, producer_id, event_count, bytes_in, bytes_expanded, accepted, duplicate,
+                   request_id, created_at)
+                select uuidv7(), b.org_id, b.run_id, b.producer_id, 1, 1, 1, 1, 0, 'clone-' || g,
+                       b.created_at + g * interval '1 second'
+                  from public.event_batch b cross join generate_series(1, {Lost - 1}) g
+                 where b.id = '{batch:D}'
+                """));
+
+        await SweepAsync(world);
+
+        (await LedgerCountAsync(world, world.Org)).ShouldBe(MissingUsageSweepParticipant.MaxRepairs);
+
+        await SweepAsync(world);
+
+        (await LedgerCountAsync(world, world.Org)).ShouldBe(Lost);
+    }
+
     private Task<IngestTestWorld> StartAsync(string database, Action<IServiceCollection>? services = null) =>
         IngestTestWorld.StartAsync(
             _fixture,

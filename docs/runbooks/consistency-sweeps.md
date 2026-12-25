@@ -22,7 +22,7 @@ Legend as in [`../../AGENTS.md`](../../AGENTS.md): ✅ verified with a link · �
 
 | Part | Value | Where |
 | --- | --- | --- |
-| Schedule name | `consistency_sweep`, cron `17 * * * *` (minute 17 of every hour), queue `maintenance` | `ConsistencySweeps` (Orchestrator `Application/Sweeps/ConsistencySweepTask.cs`), registered by `OrchestratorModule` |
+| Schedule name | `consistency_sweep`, cron `47 * * * *` (minute 47 of every hour), queue `maintenance` | `ConsistencySweeps` (Orchestrator `Application/Sweeps/ConsistencySweepTask.cs`), registered by `OrchestratorModule` |
 | Platform scan task | task type `consistency_sweep`, no tenant. Pages organizations 200 at a time from `evidgate.audit_org_ids(after, limit)` (organizations that have at least one audit row, `0015_identity_audit_log.sql`) and enqueues one task each | `ConsistencySweepScanTaskHandler` |
 | Per-organization task | task type `consistency_sweep_org`, idempotency key `consistency_sweep_org:<org>:<cycle>` where the cycle is the fire's UTC minute (`yyyy-MM-ddTHH:mm`), so a repeated fire, a second worker or a retry inserts nothing new | `ConsistencySweeps.TenantTask` |
 | What one task does | runs every registered participant in registration order; each one in its own DI scope and its own **write** tenant transaction, committed by the dispatcher | `ConsistencySweepOrgTaskHandler` |
@@ -45,12 +45,13 @@ Participant `missing_usage` (`MissingUsageSweepParticipant`, `MissingUsageSweepS
 | Which batches | `public.event_batch` rows with `accepted > 0` of the organization, received at least **1 hour** ago (a younger batch may still have its message on the way) |
 | How far back | from the first day of the **previous UTC month** (`00:00 UTC`) or the stored position, whichever is later. A batch received before that day is never examined (§6 lists them) |
 | Position | `public.usage_sweep_cursor`: one row per organization, `(through_created_at, through_batch_id)`, forward only (a trigger refuses a backward move or a change of tenant). It moves past every batch the pass examined and is saved in the pass's own transaction |
-| Bounds per pass | pages of 1000 batches, at most **20 pages**, at most **500 repairs**. A larger backlog is finished by later hourly passes; the position keeps what was done |
+| Bounds per pass | pages of 1000 batches, at most **20 pages**, at most **50 repairs**. A larger backlog is finished by later hourly passes; the position keeps what was done |
 | One pass at a time | a transaction advisory lock per organization (`pg_advisory_xact_lock` namespace 7423) |
 | Is it billed | a ledger row with billing key `batch:<batch id>:event` (`UsageBatchAcceptedContract.BillingKey`) in `public.usage_ledger_entry`. One that exists means billed |
 | What a repair writes | one ledger entry: metric `results`, quantity = the batch's `accepted`, unit `batch`, the run's project, `occurred_at` = the batch's receipt time, period = the UTC month of receipt, billing key as above |
 | Issued month | when `public.billing_statement` holds any row for the organization and that period, the batch is **not billed**: log `2493`, metric `reason=period_closed`, and the position passes it, so it is reported once. No `gap_flag` is set: the daily roll-up recompute clears it |
-| Key already holds another payload | `Conflict` outcome: log `2494`, metric `reason=conflict`, not billed, position passes it |
+| A ledger row already exists under the key | taken as billed; its quantity, project and period are **not** compared |
+| The key is taken by another payload between that check and the insert | `Conflict` outcome: log `2494`, metric `reason=conflict`, not billed, position passes it |
 | Audit | one `usage.missing_recorded` row (object type `usage_ledger`, object id = the organization, metadata `count`, actor `system`), only when the pass repaired something |
 
 `[DECISION]` (coordinator, on owner delegation; the owner may override): one hourly `consistency_sweep`, the orphan artifact sweep keeps its own schedule; missing usage looks back to the previous month only; a batch of an issued month is logged and counted, never billed by the sweep.
