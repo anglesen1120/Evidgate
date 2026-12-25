@@ -271,6 +271,33 @@ run_trait_stage() {
   done
 }
 
+# --- real-container proofs ----------------------------------------------------
+# run_container_proofs
+# The agent's sandbox proofs need a real engine, so they have their own stage, and
+# a missing or old Docker fails it. Only EVIDGATE_VERIFY_SKIP_DOCKER=1 outside CI
+# skips it, as for the other Docker stages. A run with no passed test, or with a
+# skipped one, proved nothing and fails.
+run_container_proofs() {
+  local report="$ROOT/artifacts/test-results/vitest-containers.json"
+  if [[ "${EVIDGATE_VERIFY_SKIP_DOCKER:-}" == "1" && "${CI:-}" != "true" ]]; then
+    stage "vitest-containers (skipped: EVIDGATE_VERIFY_SKIP_DOCKER=1)"
+    return 0
+  fi
+  stage "vitest-containers (agent sandbox proofs in real containers)"
+  mkdir -p "${report%/*}"
+  rm -f "$report"
+  npm run test:containers -w packages/evidgate-agent -- \
+    --reporter=default --reporter=json --outputFile.json="$report"
+  node -e '
+    const report = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+    const passed = report.numPassedTests;
+    const skipped = report.numPendingTests + report.numTodoTests;
+    if (!(passed > 0) || skipped !== 0) {
+      console.error(`verify: container proofs: ${passed} passed, ${skipped} skipped`);
+      process.exit(1);
+    }' "$report"
+}
+
 # --- parallel test stage ------------------------------------------------------
 # run_parallel_tests and its helpers live in their own file.
 # shellcheck source=scripts/verify-parallel-tests.sh

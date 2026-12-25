@@ -208,7 +208,7 @@ jobs:
     name: 'verify (web)'
     if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -237,6 +237,7 @@ jobs:
           --stage tsc-build
           --stage tsc-spec
           --stage vitest
+          --stage vitest-containers
           --stage eslint
           --stage prettier
       # Contract drift gate (AC1/§9, 01.3.2-T1.3): regenerates packages/sdk and
