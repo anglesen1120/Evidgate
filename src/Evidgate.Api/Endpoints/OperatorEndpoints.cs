@@ -69,6 +69,9 @@ public static class OperatorEndpoints
         // The plan catalogue, and an organization's plan assignment under a billing grant.
         app.MapPlanOperatorEndpoints();
 
+        // Cutting off every agent identity of one organization.
+        app.MapServiceIdentityOperatorEndpoints();
+
         // Grant requests, and the tenant reads a tenant-approved grant opens.
         app.MapSupportOperatorEndpoints();
 

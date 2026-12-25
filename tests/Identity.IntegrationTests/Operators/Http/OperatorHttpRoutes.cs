@@ -77,6 +77,11 @@ internal static class OperatorHttpRoutes
                 new("GET", "/internal/operator/ai", OperatorAccess.Session, false),
                 new("PUT", "/internal/operator/ai-spend/global-cap", OperatorAccess.PlatformCommand, false),
                 new("POST", "/internal/operator/healing/switch", OperatorAccess.PlatformCommand, false),
+                new(
+                    "POST",
+                    "/internal/operator/orgs/{o:guid}/service-identities/revoke-all",
+                    OperatorAccess.PlatformCommand,
+                    false),
                 new("GET", "/internal/operator/settings/{group}", OperatorAccess.Session, false),
                 new("GET", "/internal/operator/settings/{group}/history", OperatorAccess.Session, false),
                 new("PUT", "/internal/operator/settings/{group}", OperatorAccess.PlatformCommand, false),
