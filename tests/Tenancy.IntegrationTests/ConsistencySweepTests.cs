@@ -23,7 +23,7 @@ public sealed class ConsistencySweepTests
 {
     private const string MaintenanceQueue = "maintenance";
 
-    private static readonly DateTimeOffset FireAt = new(2026, 3, 1, 0, 17, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset FireAt = new(2026, 3, 1, 0, 47, 0, TimeSpan.Zero);
 
     private readonly PostgresTenancyFixture _fixture;
 

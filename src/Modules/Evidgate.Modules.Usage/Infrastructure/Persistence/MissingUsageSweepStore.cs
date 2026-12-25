@@ -27,9 +27,15 @@ internal sealed class MissingUsageSweepStore(ITenantDb db)
           set through_created_at = excluded.through_created_at, through_batch_id = excluded.through_batch_id
         """;
 
+    // One lookup per key: without statistics, a plain "any(keys)" reads every ledger row of the organization.
     internal const string BilledKeysSql = """
-        select billing_key from public.usage_ledger_entry
-        where org_id = @org_id and billing_key = any(@billing_keys)
+        select wanted.billing_key
+        from unnest(@billing_keys::text[]) as wanted(billing_key)
+        cross join lateral (
+          select 1 from public.usage_ledger_entry
+          where org_id = @org_id and billing_key = wanted.billing_key
+          limit 1
+        ) as billed
         """;
 
     // The very lock the ledger's insert guard takes for the month, so a statement cannot be issued between this
