@@ -72,9 +72,8 @@ public sealed partial class EvidenceParseTaskTests(PostgresTenancyFixture fixtur
     /// <b>The two limit signals.</b> The child sets <c>RLIMIT_CPU</c> with soft equal to its seconds and hard equal to
     /// seconds + 1, so the kernel's <c>SIGXCPU</c> reaches it first and the run ends at <c>128 + 24 = 152</c> —
     /// <see cref="ParseRunRejection.Timeout"/>. Exit 137 (<c>128 + SIGKILL</c>) is therefore never the CPU limit: it is
-    /// the kernel OOM killer or an outside <c>SIGKILL</c>, and a parent cannot read the child's CPU time after it was
-    /// reaped, so it stays <see cref="ParseRunRejection.Crashed"/> rather than being guessed as a limit that was
-    /// applied. A wall-clock expiry is attributed before the exit code is consulted, so the runner's own kill is
+    /// the kernel OOM killer or an outside <c>SIGKILL</c>, which is no verdict at all (the retry is
+    /// <c>EvidenceParseRetryTests</c>). A wall-clock expiry is attributed before the exit code is consulted, so the runner's own kill is
     /// <see cref="ParseRunRejection.Timeout"/> whatever the code.
     /// </para>
     /// </summary>
@@ -82,7 +81,6 @@ public sealed partial class EvidenceParseTaskTests(PostgresTenancyFixture fixtur
     {
         { nameof(ParseRunFailureKind.ExitedAbnormally), 4, ParseRunRejection.Oom },
         { nameof(ParseRunFailureKind.ExitedAbnormally), 152, ParseRunRejection.Timeout },
-        { nameof(ParseRunFailureKind.ExitedAbnormally), 137, ParseRunRejection.Crashed },
         { nameof(ParseRunFailureKind.ExitedAbnormally), 3, ParseRunRejection.Crashed },
         { nameof(ParseRunFailureKind.WallClockExceeded), 137, ParseRunRejection.Timeout },
         { nameof(ParseRunFailureKind.OutputBytesExceeded), 0, ParseRunRejection.Crashed },

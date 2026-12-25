@@ -131,6 +131,11 @@ Worker; they finish or their lease expires and they are reclaimed normally.
   and the artifact is rejected as `parse_timeout`; a child that reports out-of-memory is `parse_oom`; any other death
   or a broken output stream is `parse_crashed`. `artifact_parse` counts them on
   `evidgate_artifact_failure_total` with `stage="parse"`.
+- A child killed from outside (`SIGKILL` or `SIGTERM` the Worker did not send: the kernel's out-of-memory killer, an
+  operator, a dying container) is not a verdict. The task retries with back-off, at most 3 attempts, then
+  dead-letters as `TaskRetryException: parse_child_killed`; the artifact stays `ready` and the run lists the report
+  as `gave_up`. Find why the child was killed (container memory limit first), then replay the task. A file that is
+  too big for the child's own memory limit does not end this way: it is `parse_oom`.
 - A Worker that dies holding a lease leaves the row `active`. After `locked_until` passes, the reclaim moves it back
   to `queued` (or to `dead_letter` at the attempt cap), and it runs again on a free slot.
 - To inspect stuck work:
@@ -160,5 +165,5 @@ Two alert rules in `infra/metrics/alerts.yaml` (data only; nothing pages yet):
   five-minute windows. Check `evidgate_parse_slots_in_use` against `SLOTS` times Workers, and whether one org's
   backlog is holding its cap.
 - `parse-crash-rate-high`: sum of `evidgate_artifact_failure_total` selected by `stage="parse",reason="parse_crashed"`
-  strictly above 10 for two consecutive hourly windows. Check Worker and parser logs for child kill or protocol
+  strictly above 10 for two consecutive hourly windows. Check Worker and parser logs for a crash or protocol
   failure; `parse_oom` is counted separately and does not fire this rule.

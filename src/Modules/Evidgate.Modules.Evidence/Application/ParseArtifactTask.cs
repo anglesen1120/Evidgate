@@ -266,9 +266,8 @@ internal sealed partial class ParseArtifactTaskHandler(
 
         if (!ParseRunRejection.TryMap(failed, out var reason))
         {
-            // SpawnFailed: no child existed, so the artifact was never judged. The queue retries with backoff.
-            throw new InvalidOperationException(
-                "the parse child could not be started, so the artifact was not judged; the task is retried");
+            // No child, or a kill from outside: the artifact was never judged.
+            throw ParseRunRejection.Retry(failed);
         }
 
         LogRejected(logger, artifact.Id, reason, failed.ChildExitCode, failed.StderrExcerpt);

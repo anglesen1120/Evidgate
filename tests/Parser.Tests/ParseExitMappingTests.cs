@@ -7,8 +7,8 @@ namespace Parser.Tests;
 
 /// <summary>
 /// 06.3.6 AC3, the exit-mapping half of 06.3.6-T1.4: every failed child run becomes exactly one
-/// <c>rejected</c> reason, or (a spawn failure) no reason at all, and every non-verdict death is
-/// <c>parse_crashed</c> rather than a limit that was never applied.
+/// <c>rejected</c> reason, or (a spawn failure, a kill from outside) no reason at all, and every other unexplained
+/// death is <c>parse_crashed</c> rather than a limit that was never applied.
 /// <para>
 /// The mapping is a pure function of the failed run, so most of it is a table here; the four real-process shapes
 /// below prove the codes the child and the OS actually produce (4, 152, 137, and the EPIPE/internal 3) reach that
@@ -17,8 +17,7 @@ namespace Parser.Tests;
 /// <c>mcr.microsoft.com/dotnet/sdk:10.0.100</c>). The child's <c>RLIMIT_CPU</c> soft value sits one second below
 /// its hard value, so the CPU limit arrives as <c>152</c> (<c>parse_timeout</c>; measured against the real child
 /// in the same container, and asserted in <c>ChildLimitsTests</c> through <c>/proc/&lt;pid&gt;/limits</c>); <c>137</c>
-/// stays for a kernel OOM kill, the escalation one second later, and any other <c>SIGKILL</c>, all of which read as
-/// <c>parse_crashed</c>.
+/// stays for a kernel OOM kill and any other <c>SIGKILL</c>, which judge nothing.
 /// </para>
 /// </summary>
 public sealed class ParseExitMappingTests
@@ -52,10 +51,13 @@ public sealed class ParseExitMappingTests
         // and /proc/<pid>/limits reads back "7 8 seconds" for the --cpu-seconds 7 pair.
         { nameof(ParseRunFailureKind.ExitedAbnormally), 152, true, ParseRunRejection.Timeout },
 
-        // Everything else the child or the OS can produce: internal error and EPIPE (3), SIGKILL (137, ambiguous),
-        // an uncaught runtime abort (134), an ordinary non-zero exit, and no code at all.
+        // A kill from outside (SIGKILL, SIGTERM) judges nothing: the queue retries.
+        { nameof(ParseRunFailureKind.ExitedAbnormally), 137, false, string.Empty },
+        { nameof(ParseRunFailureKind.ExitedAbnormally), 143, false, string.Empty },
+
+        // Everything else the child or the OS can produce: internal error and EPIPE (3), an uncaught runtime abort
+        // (134), an ordinary non-zero exit, and no code at all.
         { nameof(ParseRunFailureKind.ExitedAbnormally), 3, true, ParseRunRejection.Crashed },
-        { nameof(ParseRunFailureKind.ExitedAbnormally), 137, true, ParseRunRejection.Crashed },
         { nameof(ParseRunFailureKind.ExitedAbnormally), 134, true, ParseRunRejection.Crashed },
         { nameof(ParseRunFailureKind.ExitedAbnormally), 1, true, ParseRunRejection.Crashed },
         { nameof(ParseRunFailureKind.ExitedAbnormally), null, true, ParseRunRejection.Crashed },
@@ -110,12 +112,12 @@ public sealed class ParseExitMappingTests
         internalError.ChildExitCode.ShouldBe(3);
         ReasonOf(internalError).ShouldBe(ParseRunRejection.Crashed);
 
-        // SIGKILL, 137: ambiguous between the CPU limit and a kernel OOM kill, so it is a crash (see the type
-        // remarks). The wall clock never shows this code, because that death is attributed before the exit decides.
+        // SIGKILL the runner did not issue, 137: no verdict. The wall clock never shows this code, because that
+        // death is attributed before the exit decides.
         var killed = await FailAsync(harness, "printf '{\"a\":1}\\n'; /bin/kill -9 $$");
         killed.Failure.ShouldBe(ParseRunFailureKind.ExitedAbnormally);
         killed.ChildExitCode.ShouldBe(137);
-        ReasonOf(killed).ShouldBe(ParseRunRejection.Crashed);
+        ParseRunRejection.TryMap(killed, out _).ShouldBeFalse();
 
         // A stdout stream that is not the protocol.
         var garbage = await FailAsync(harness, "printf 'not-json\\n'");
@@ -184,6 +186,35 @@ public sealed class ParseExitMappingTests
 
         var failure = result.ShouldBeOfType<ParseRunFailed>();
         failure.Failure.ShouldBe(ParseRunFailureKind.ExitedAbnormally);
+        failure.ChildExitCode.ShouldBe(4);
+        ReasonOf(failure).ShouldBe(ParseRunRejection.Oom);
+    }
+
+    /// <summary>
+    /// The report path's own shape, one element heavier than the child's heap: the exit must be the child's heap
+    /// limit, which stays a verdict, and never a kill, which would be retried.
+    /// </summary>
+    [Fact]
+    public async Task Over_Limit_Xml_Report_Ends_As_The_Heap_Limit_Verdict()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            Assert.Skip("The heap-limit exit is measured on Linux only. Skipped, not passed.");
+        }
+
+        using var harness = new ParseRunnerHarness();
+        using var runner = harness.RealChild(options => options.MemoryLimitBytes = 64L * 1024 * 1024);
+        var attributes = string.Join(' ', Enumerable.Range(0, 600_000).Select(index => $"a{index}=\"\""));
+        var report = Encoding.UTF8.GetBytes($"<testsuite><testcase name=\"t\" {attributes}/></testsuite>");
+
+        var result = await ParseRunnerHarness.RunAsync(
+            runner,
+            ParseRunnerProfile.Xml,
+            report.Length,
+            report,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        var failure = result.ShouldBeOfType<ParseRunFailed>();
         failure.ChildExitCode.ShouldBe(4);
         ReasonOf(failure).ShouldBe(ParseRunRejection.Oom);
     }
