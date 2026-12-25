@@ -90,7 +90,11 @@ for (const locale of LOCALES) {
     await page.keyboard.press('Enter');
     const listbox = page.getByRole('listbox');
     await expect(listbox).toBeVisible();
+    // The list sets its highlight after it opens; a key sent before that is lost.
+    const options = listbox.getByRole('option');
+    await expect(options.first()).toHaveAttribute('data-highlighted', '');
     await page.keyboard.press('ArrowDown');
+    await expect(options.nth(1)).toHaveAttribute('data-highlighted', '');
     await page.keyboard.press('Enter');
     await expect(listbox).toHaveCount(0);
     await expect(priority).toBeFocused();

@@ -378,6 +378,26 @@ test('the export confirmation stays a compact dialog below 600px and returns foc
   await expect(opener).toBeFocused();
 });
 
+for (const width of [1440, 390]) {
+  test(`a history entry shows its whole version number at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(localePath('vi', base));
+    await pick(page);
+    await page.locator('[data-import-version-view]').first().waitFor();
+    await page.setViewportSize({ width, height: 900 });
+    const value = page.locator('[data-import-history] .identity-chip__value').first();
+    await expect(value).toHaveText(/^r\d+$/);
+    const clipped = await value.evaluate((element) => {
+      const chip = element.parentElement!.getBoundingClientRect();
+      return (
+        element.scrollWidth > element.clientWidth ||
+        element.getBoundingClientRect().right > chip.right
+      );
+    });
+    expect(clipped).toBe(false);
+  });
+}
+
 test('row errors and the import result are stated with an icon and words, not colour', async ({
   page,
 }) => {

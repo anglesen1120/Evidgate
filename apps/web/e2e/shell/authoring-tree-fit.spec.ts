@@ -103,8 +103,37 @@ for (const locale of LOCALES) {
     }
     await expect(page.locator(`${ROWS} [data-case-version]`)).toHaveText(['r5', 'r2']);
     const current = page.locator(`[data-node-id="${ROOT}"] [data-scope]`);
-    await expect(current).toContainText(locale === 'vi' ? 'Phạm vi hiện tại' : 'Current scope');
+    const mark = locale === 'vi' ? 'Phạm vi hiện tại' : 'Current scope';
+    await expect(current).toContainText(mark);
+    await expect(current).toHaveAccessibleName(new RegExp(`Thanh toán ${mark}$`));
   });
+
+  for (const width of [1440, 900, 390]) {
+    test(`no case status word or lifecycle count is cut off (${locale}, ${width})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      // The deepest node holds only a retired case: the longest word under the column's header.
+      await page.goto(withVariants(authoringTreePath(locale), [`?node_id=${LEAF}`]));
+      const words = page.locator(`${ROWS} app-status-pill, ${ROWS} app-status-pill *`);
+      await expect(words.first()).toBeVisible();
+      const cut = await words.evaluateAll((elements) =>
+        elements
+          .filter((element) => element.clientWidth > 0)
+          .filter((element) => element.scrollWidth > element.clientWidth + 1)
+          .map((element) => element.textContent?.trim() ?? ''),
+      );
+      expect(cut).toEqual([]);
+      const strip = page.locator('.lifecycle-strip');
+      const box = await strip.boundingBox();
+      if (!box) throw new Error('Missing lifecycle strip.');
+      for (const option of await strip.locator('.lifecycle-option').all()) {
+        const bounds = await option.boundingBox();
+        if (!bounds) throw new Error('Missing lifecycle option.');
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(box.x + box.width + 1);
+      }
+    });
+  }
 
   test(`a denied hierarchy says why the case list is withheld (${locale})`, async ({ page }) => {
     await page.goto(

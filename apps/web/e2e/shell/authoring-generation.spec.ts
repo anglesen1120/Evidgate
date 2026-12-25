@@ -264,6 +264,47 @@ const FILLED: readonly (readonly [string, readonly string[]])[] = [
   ['cases', [`?run=${CASES}`, ...CASE_FLOW, '?fixture.variant.listChecklistItems=cases-ready']],
 ];
 
+for (const width of [1280, 768]) {
+  test(`dense case rows at ${width}px cut no mark`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, 'vi', [`?run=${CASES}`, ...CASE_FLOW]);
+    const rows = page.locator('[data-draft]');
+    await expect(rows.first()).toBeVisible();
+    const cut = await rows
+      .locator('.status-pill__label')
+      .evaluateAll((labels) =>
+        labels.filter((label) => label.scrollWidth > label.clientWidth).map((l) => l.textContent),
+      );
+    expect(cut).toEqual([]);
+    const row = rows.first();
+    const identity = (await row.locator('[data-draft-identity]').boundingBox())!;
+    const precondition = (await row.locator('[data-draft-identity] + div').boundingBox())!;
+    if (width === 1280) expect(precondition.x).toBeGreaterThanOrEqual(identity.x + identity.width);
+    else expect(precondition.y).toBeGreaterThanOrEqual(identity.y + identity.height);
+  });
+}
+
+test('the summary card draws one edge above and below its figures', async ({ page }) => {
+  await open(page, 'vi');
+  const card = page.locator('[data-generation-summary]');
+  await expect(card).toBeVisible();
+  // Each rule of the strip must lie outside the area the card shows, leaving only the card edge.
+  const shown = await card.evaluate((element) => {
+    const strip = element.querySelector('dl')!;
+    const outer = element.getBoundingClientRect();
+    const inner = strip.getBoundingClientRect();
+    const rules = getComputedStyle(strip);
+    return [
+      inner.top + parseFloat(rules.borderTopWidth) - (outer.top + element.clientTop),
+      outer.top +
+        element.clientTop +
+        element.clientHeight -
+        (inner.bottom - parseFloat(rules.borderBottomWidth)),
+    ];
+  });
+  for (const gap of shown) expect(gap).toBeLessThanOrEqual(0.5);
+});
+
 for (const width of [1440, 900, 768, 390]) {
   test(`no sideways scroll at ${width}px in the longer language`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

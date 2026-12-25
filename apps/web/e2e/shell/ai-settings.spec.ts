@@ -218,6 +218,14 @@ for (const locale of LOCALES) {
         ),
       ).toBe(1);
     });
+    test('the header description owns the row at 390', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path(locale));
+      const description = page.locator('main app-page-header p.header-description');
+      await expect(description).toBeVisible();
+      expect((await description.boundingBox())!.width).toBeGreaterThan(260);
+    });
+
     test('no sideways document scroll with long values at every width', async ({ page }) => {
       await page.goto(path(locale));
       const long = 'https://staging.storefront.fixture.test/' + 'checkout-validation-'.repeat(12);
