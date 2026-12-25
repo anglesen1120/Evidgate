@@ -17,6 +17,7 @@ import {
 import { ITEM, PROJECT, pendingRow } from '../pending-changes/pending-changes.testing';
 import { EditorPage } from './editor.page';
 import { provideNoLinkedBugs } from '../../../shared/testing/tracker-bugs.testing';
+import { provideNoCaseContext } from './editor.page.testing';
 
 provideLayoutTestStubs();
 
@@ -90,6 +91,7 @@ describe('Editor checklist review notice ownership', () => {
           },
         },
         { provide: AuthoringEditorDataService, useValue: { readCase, versions } },
+        provideNoCaseContext(),
         provideNoLinkedBugs(),
         { provide: AuthoringPendingDataService, useValue: { listPending, queue } },
         {

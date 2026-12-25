@@ -24,6 +24,12 @@ const REF_LABELS: Readonly<Record<string, string>> = {
 /** The role pin names its source in words, and its version is the one the run was pinned to. */
 const PINNED_VERSION = $localize`:@@authoring.generation.ref-pinned-version:Pinned version`;
 
+/** The two sources of an AI settings pin; any other text is shown as recorded. */
+const SETTINGS_SOURCES: Readonly<Record<string, string>> = {
+  saved: $localize`:@@authoring.generation.settings-source-saved:Saved project settings`,
+  default_template: $localize`:@@authoring.generation.settings-source-default:Platform default template`,
+};
+
 /** One field per returned key, so nothing the run row recorded is hidden; hashes are chips. */
 function refFields(ref: Readonly<Record<string, unknown>>, unavailable: string, rolePin = false) {
   return Object.entries(ref).map(([key, value]) => {
@@ -35,8 +41,10 @@ function refFields(ref: Readonly<Record<string, unknown>>, unavailable: string, 
       value:
         value === null
           ? unavailable
-          : rolePin && key === 'source'
-            ? profileSourceLabel(text)
+          : key === 'source'
+            ? rolePin
+              ? profileSourceLabel(text)
+              : (SETTINGS_SOURCES[text] ?? text)
             : text,
     };
   });

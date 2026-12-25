@@ -101,6 +101,7 @@ interface PreviewRow {
       [fixedHeightCells]="true"
     />
     <app-data-table-pager
+      class="px-(--eg-space-4) py-(--eg-space-2)"
       [page]="page()"
       [pageSize]="pageSize()"
       [total]="rows().length"

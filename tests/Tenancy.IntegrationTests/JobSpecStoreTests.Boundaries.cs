@@ -141,7 +141,23 @@ public sealed partial class JobSpecStoreTests
     public async Task ReadQuery_MatchesItsHashIndex()
     {
         await using var world = await StartAsync();
+        var runId = await world.SeedRunAsync(world.SuiteRevision, world.EnvironmentRevision);
         await using var connection = await _fixture.OpenSuperuserAsync(world.Database);
+        // On a nearly empty table any index is as good as another: rows of one run make the hash key the real choice.
+        await using (var seed = connection.CreateCommand())
+        {
+            seed.CommandText = """
+                insert into public.job_spec (id, org_id, run_id, job_spec_hash, spec)
+                select gen_random_uuid(), @org_id, @run_id,
+                       'sha256:' || encode(sha256(convert_to(n::text, 'UTF8')), 'hex'), '{}'::jsonb
+                  from generate_series(1, 2000) as n;
+                analyze public.job_spec;
+                """;
+            seed.Parameters.AddWithValue("org_id", world.Org);
+            seed.Parameters.AddWithValue("run_id", runId);
+            await seed.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        }
+
         await using (var setting = connection.CreateCommand())
         {
             setting.CommandText = "set enable_seqscan = off";

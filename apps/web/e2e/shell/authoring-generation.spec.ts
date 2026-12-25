@@ -16,6 +16,7 @@ import {
 const BASE = `/orgs/${ORG_ACME}/projects/${PROJECT_STOREFRONT}/generation`;
 const RUN_PREFIX = '018f0000-0000-7000-8000-0000b742';
 const RUNNING = `${RUN_PREFIX}1002`;
+const FAILED = `${RUN_PREFIX}100d`;
 const REVIEW = `${RUN_PREFIX}1007`;
 const CASES = `${RUN_PREFIX}1009`;
 const HOSTILE = `${RUN_PREFIX}100a`;
@@ -219,3 +220,124 @@ test('a double click on confirm creates one run', async ({ page }) => {
   await expect(page.locator('[data-draft]')).toHaveCount(3);
   expect(await createCalls(page)).toBe(1);
 });
+
+test('a run state is an icon and words, never colour alone', async ({ page }) => {
+  await open(page, 'vi', [`?run=${RUNNING}`]);
+  const steps = page.locator('[data-step]');
+  await expect(steps).toHaveCount(4);
+  for (const step of await steps.all()) {
+    await expect(step.locator('hlm-icon')).toHaveCount(1);
+    await expect(step).toContainText(/\p{L}+/u);
+  }
+  await open(page, 'vi', [`?run=${FAILED}`]);
+  const outcome = page.locator('[data-generation-outcome]');
+  await expect(outcome.locator('hlm-icon')).toHaveCount(1);
+  await expect(outcome.locator('[data-outcome-sentence]')).toContainText(/\p{L}+/u);
+});
+
+test('closing the cancel question returns focus to its button', async ({ page }) => {
+  await open(page, 'vi', [`?run=${RUNNING}`]);
+  const cancel = page.locator('[data-generation-cancel]');
+  await cancel.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-cancel-keep]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-cancel-dialog]')).toHaveCount(0);
+  await expect(cancel).toBeFocused();
+});
+
+test('a withheld generation keeps its action, disabled and explained', async ({ page }) => {
+  await open(page, 'vi', ['?fixture.variant.estimateAuthoringGeneration=opt-in-off']);
+  await fillRequirement(page);
+  await page.locator('[data-generation-analyse]').click();
+  const action = page.locator('[data-generation-unavailable-action]');
+  await expect(action).toBeDisabled();
+  await expect(action).toHaveAccessibleDescription(/\p{L}+/u);
+  await expect(page.locator('[data-generation-blocked] hlm-icon')).toHaveCount(1);
+  await expectNoA11yViolations(page, 'vi generation blocked');
+});
+
+const FILLED: readonly (readonly [string, readonly string[]])[] = [
+  ['input', []],
+  ['run', [`?run=${RUNNING}`]],
+  ['review', [`?run=${REVIEW}`, CHECKLIST_FLOW[1]!]],
+  ['cases', [`?run=${CASES}`, ...CASE_FLOW, '?fixture.variant.listChecklistItems=cases-ready']],
+];
+
+for (const width of [1280, 768]) {
+  test(`dense case rows at ${width}px cut no mark`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, 'vi', [`?run=${CASES}`, ...CASE_FLOW]);
+    const rows = page.locator('[data-draft]');
+    await expect(rows.first()).toBeVisible();
+    const cut = await rows
+      .locator('.status-pill__label')
+      .evaluateAll((labels) =>
+        labels.filter((label) => label.scrollWidth > label.clientWidth).map((l) => l.textContent),
+      );
+    expect(cut).toEqual([]);
+    const row = rows.first();
+    const identity = (await row.locator('[data-draft-identity]').boundingBox())!;
+    const precondition = (await row.locator('[data-draft-identity] + div').boundingBox())!;
+    if (width === 1280) expect(precondition.x).toBeGreaterThanOrEqual(identity.x + identity.width);
+    else expect(precondition.y).toBeGreaterThanOrEqual(identity.y + identity.height);
+  });
+}
+
+test('the summary card draws one edge above and below its figures', async ({ page }) => {
+  await open(page, 'vi');
+  const card = page.locator('[data-generation-summary]');
+  await expect(card).toBeVisible();
+  // Each rule of the strip must lie outside the area the card shows, leaving only the card edge.
+  const shown = await card.evaluate((element) => {
+    const strip = element.querySelector('dl')!;
+    const outer = element.getBoundingClientRect();
+    const inner = strip.getBoundingClientRect();
+    const rules = getComputedStyle(strip);
+    return [
+      inner.top + parseFloat(rules.borderTopWidth) - (outer.top + element.clientTop),
+      outer.top +
+        element.clientTop +
+        element.clientHeight -
+        (inner.bottom - parseFloat(rules.borderBottomWidth)),
+    ];
+  });
+  for (const gap of shown) expect(gap).toBeLessThanOrEqual(0.5);
+});
+
+test('the title tile, the figure icons and the input card rules are drawn', async ({ page }) => {
+  await open(page, 'en');
+  await expect(page.locator('[data-generation-title-icon] svg')).toBeVisible();
+  await expect(page.locator('[data-summary-figure] app-shell-icon svg')).toHaveCount(4);
+  for (const icon of await page.locator('[data-summary-figure] app-shell-icon svg').all()) {
+    await expect(icon).toBeVisible();
+  }
+  for (const title of ['#generation-input-title', '#generation-attachment-title']) {
+    await expect(page.locator(title).locator('..')).toHaveCSS('border-bottom-width', '1px');
+  }
+});
+
+test('a usage reader sees the balance with its monthly ceiling', async ({ page }) => {
+  await open(page, 'en', ['?fixture.variant.listPermissions=authoring-usage-read']);
+  await expect(page.locator('[data-generation-summary]')).toContainText(
+    /1240\s*Monthly ceiling 2000\s· 2026-12/,
+  );
+});
+
+for (const width of [1440, 900, 768, 390]) {
+  test(`no sideways scroll at ${width}px in the longer language`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [name, variants] of FILLED) {
+      await open(page, 'vi', variants);
+      await expect(page.locator('[data-generation-summary]')).toBeVisible();
+      await expect(
+        page.locator('[data-run-state], [data-draft], textarea[name=requirement]').first(),
+      ).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), {
+          message: name,
+        })
+        .toBeLessThanOrEqual(0);
+    }
+  });
+}

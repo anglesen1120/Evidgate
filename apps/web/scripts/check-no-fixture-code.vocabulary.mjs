@@ -73,6 +73,9 @@ export const ENUM_MEMBERS = new Map([
   // The decision body's closed vocabularies: the run decision view names them (outcome labels and
   // the nine missing-evidence codes), so production code carries the same words.
   ['outcome', new Set(['all_passed', 'has_failures', 'no_results'])],
+  // `enum: [saved, default_template]` of the AI settings source (openapi.yaml); the generation run
+  // record names each in words.
+  ['source', new Set(['default_template'])],
   // `outcome_code` enum of the generation read (openapi.yaml); the generation screen maps each to a sentence.
   [
     'outcome_code',
@@ -142,6 +145,8 @@ export const ERROR_DETAIL_REASONS = new Set([
   'input_state_invalid',
   'profile_retired',
   'routing_unconfigured',
+  // applyAuthoringChanges prose; the pending changes screen maps it to a sentence.
+  'target_retired',
   // Role profile reads and writes and the estimate that names a profile; both screens map each.
   'output_kind_not_allowed',
   'profile_not_found',

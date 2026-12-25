@@ -55,16 +55,26 @@
     }
     <ng-template #versionCell let-row>
       @if (virtualRows()) {
-        {{ row.version_no }}
+        <span class="whitespace-nowrap">{{ row.version_no }}</span>
       } @else {
-        <h3
-          class="m-0 text-sm font-semibold tabular-nums"
-          tabindex="-1"
-          [attr.data-version-heading]="row.version_no"
-          i18n="@@authoring.editor.version-number"
-        >
-          Version {{ row.version_no }}
-        </h3>
+        <div class="grid justify-items-start gap-(--eg-space-2) whitespace-nowrap">
+          <h3
+            class="m-0 text-sm font-semibold tabular-nums"
+            tabindex="-1"
+            [attr.data-version-heading]="row.version_no"
+            i18n="@@authoring.editor.version-number"
+          >
+            Version {{ row.version_no }}
+          </h3>
+          @if (row.version_no === editor.base()?.view?.version) {
+            <!-- The column already says "revision", so the role alone fits where a pill would not. -->
+            <span
+              data-current-revision
+              class="rounded-(--eg-radius-sm) border border-border bg-muted px-(--eg-space-2) text-xs font-semibold text-foreground"
+              >{{ currentLabel }}</span
+            >
+          }
+        </div>
       }
     </ng-template>
     <ng-template #metadata let-row let-stacked="stacked">
@@ -86,9 +96,15 @@
             {{ source(row.source) }} · {{ changeKind(row.change_kind) }}
           </p>
           <app-absolute-time [value]="row.created_at" />
-          <app-copyable-identifier [value]="row.version_id" [label]="versionLabel" />
+          <div class="min-w-0">
+            <p class="m-0 text-muted-foreground">{{ versionLabel }}</p>
+            <app-copyable-identifier [value]="row.version_id" [label]="versionLabel" />
+          </div>
           @if (row.author) {
-            <app-copyable-identifier [value]="row.author" [label]="authorLabel" />
+            <div class="min-w-0">
+              <p class="m-0 text-muted-foreground">{{ authorLabel }}</p>
+              <app-copyable-identifier [value]="row.author" [label]="authorLabel" />
+            </div>
           } @else {
             <p class="m-0 text-muted-foreground">{{ noAuthor }}</p>
           }

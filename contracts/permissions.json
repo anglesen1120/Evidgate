@@ -194,7 +194,7 @@
       "code": "agent",
       "name": "Agent",
       "kind": "service",
-      "description": "Service identity per (tenant, pool) (V2, 02.5): claimed jobs and uploads in its pool only — no approvals, policy or other projects (00 §2).",
+      "description": "Service identity per (tenant, pool) (V2, 02.5): claimed jobs and uploads in its pool only — no approvals, policy or other projects (00 §2). Events, finalize and artifact uploads for a run only through a job of that run whose lease its identity holds or held (S802).",
       "permissions": ["artifact:write", "event:write", "job:claim", "job:execute"]
     },
     {

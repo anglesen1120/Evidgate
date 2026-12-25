@@ -130,7 +130,8 @@ public sealed partial class UsageQuotaSchemaTests
             "select count(*) from pg_catalog.pg_trigger where tgrelid = 'public.quota_counter'::regclass "
             + "and tgname = 'quota_counter_set_updated_at_and_version'"))
             .ShouldBe(1);
-        (await _fixture.PoliciesAsync(database, Table)).Count.ShouldBe(2, "the two policies are replaced, never stacked");
+        (await _fixture.PoliciesAsync(database, Table)).Count.ShouldBe(
+            3, "the two policies are replaced and the operator read policy stays, never stacked");
     }
 
     [Fact]
@@ -142,11 +143,12 @@ public sealed partial class UsageQuotaSchemaTests
         rls.Enabled.ShouldBeTrue("DECISIONS F5 requires ENABLE row level security");
         rls.Forced.ShouldBeTrue("DECISIONS F5 requires FORCE row level security");
 
-        // A policy with no `to` clause applies to PUBLIC, so both halves are named: the tenant policy for the
-        // app role and the permissive owner policy FORCE requires, with no operator policy at all.
+        // A policy with no `to` clause applies to PUBLIC, so every policy is named: the tenant policy for the
+        // app role, the operator's grant-bound read of the organization-wide rows and the owner policy FORCE requires.
         (await _fixture.PoliciesAsync(database, Table)).ShouldBe(
         [
             "quota_counter_app_tenant:evidgate_app:*:(org_id = evidgate.current_org_id()):(org_id = evidgate.current_org_id())",
+            "quota_counter_operator_usage_read:evidgate_operator:r:((org_id = ( SELECT evidgate.operator_grant_usage_org() AS operator_grant_usage_org)) AND (project_id IS NULL)):-",
             "quota_counter_owner_backfill:evidgate_owner:*:true:true",
         ]);
     }
@@ -272,10 +274,19 @@ public sealed partial class UsageQuotaSchemaTests
             (await unset.ScalarAsync<long>("select count(*) from public.quota_counter")).ShouldBe(0);
         }
 
-        // The operator holds nothing on the counter, so even its SELECT is refused rather than answered.
+        // The operator may read the granted columns, but without a support grant the policy matches no row, and it
+        // holds no write at all. A refused statement aborts its transaction, so each write has its own.
         await using (var op = await TenantScope.BeginAsync(_fixture.OperatorConnectionString(database), org))
         {
-            var error = await op.CaptureErrorAsync("select count(*) from public.quota_counter");
+            (await op.ScalarAsync<long>("select count(*) from public.quota_counter")).ShouldBe(0);
+
+            var insert = QuotaInsert(Guid.CreateVersion7(), org, project);
+            (await op.CaptureErrorAsync(insert.Sql, insert.Parameters)).SqlState.ShouldBe("42501");
+        }
+
+        await using (var op = await TenantScope.BeginAsync(_fixture.OperatorConnectionString(database), org))
+        {
+            var error = await op.CaptureErrorAsync("update public.quota_counter set used = used");
             error.SqlState.ShouldBe("42501");
         }
 

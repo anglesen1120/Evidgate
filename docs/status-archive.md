@@ -2521,6 +2521,12 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | Runbooks: job-lease inspection not possible yet (S603) | `stuck-run.md` §4 inspects task leases only: no runner `job`/`job_lease` table or run lease/epoch/heartbeat column exists in migrations, so a killed worker's lease cannot be inspected for AC3. Marked `Not possible yet:` in the runbook. | 05.7.2-T1.1 to T1.3 (runner job leases) |
 | Agent claim routes must check pool and lease (02.5.1-T2.1, S793) | No claim, heartbeat or artifact route takes an agent: a live agent token is refused 403 on every tenant route. Whoever opens one must compare the token's pool with the job's and check the lease for artifact writes; only the permission set exists today. | receiver: 05.7.2-T1 |
 
+## Carried rows closed by S802 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Agent events and artifacts take no job lease yet (05.7.2-T1, S797) | Only the claim and heartbeat routes are open to an agent. Whoever opens event or artifact upload to agents must check the job lease (pool, holder, epoch, not expired) and add `IJobEpochResolver` with the `stale_epoch` ingest hook, so an agent whose lease ended cannot report into the run. | receiver: the lane that opens agent event and artifact routes (05.7.4) |
+
 ## Carried rows closed by S801 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |
@@ -2537,3 +2543,13 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | axe/contrast, +40% copy, 200% reflow (S662) | Formal axe/contrast, +40% copy and 200% text reflow were not run for the re-skinned runs and evidence screens (#1326); the e2e-a11y stage was green on `7b73f17b`, and 900 px no-overflow captures were checked by hand. | receiver: WAVE-GATE panel runs these on the runs and evidence screens |
 | Runs list evidence badge clips at vi 1280 px (S673, PR #1372) | At the vi 1280 px native-table width the evidence badge `Chưa có thông tin` is 124 px against 136 px needed and shows `Chưa có thôn…`; 1440 px and the 390 px stacked records are fine. Fit floors of 18ch and 22ch (and `max-content`) make the table stack at 1280 or 1024 and fail the run-list tablet matrix, so the fix needs another run-list column budget cut (ref `preferred: auto`, scope or id minimum) alongside the evidence floor in `run-list-table.component.ts`, plus a Playwright assertion that the badge label is not clipped (QA probe: `/tmp/s673-runscells-qa.spec.ts`). Not rerun on the final head: a11y-keyboard-runs, a11y-contrast-target, page-header-reflow (91 pass on the first revision) | owner: S673 follow-up lane |
 | Run detail keyboard walk fails on develop (seen S789) | `apps/web/e2e/shell/a11y-keyboard-runs.spec.ts:57` (list to detail): Tab from the Run context tab panel leaves focus on the panel instead of its first control; 3 of 4 runs failed with `--retries=0 --repeat-each=4` on develop `e523486bd`, it passes on retry. | receiver: next UI lane touching `features/runs/**` |
+
+## Carried rows closed by S800 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+|Import and export header unreadable at 390 px (S723)|`import-export.page.ts` header actions squeeze the title and description to one or two letters per line at 390 px; older than S723.|receiver: next import/export screen change|
+
+Proof: the S723 header by `e2e/shell/authoring-import-export.spec.ts` "the header stays readable at 390". The S742 row "Generation screen differs from the reference page" is narrowed, not closed: its visible points are fixed or match the mockup and the row in `docs/status-carried.md` names what is left.
+
+Narrowed, the rows stay in `docs/status-carried.md`: the export confirmation part of "Other confirm-like dialogs stay full-screen below 600px (S689)"; the authoring part of "S664 browser a11y/geometry not run by QA" (`e2e/shell/authoring-fit.spec.ts`); the authoring part of "Mockup elements without behaviour, onboarding, catalog and authoring (S664)" (shipped since #1337: working filters, generation and import shortcuts, editable save reasons, the generation screen).

@@ -16,12 +16,7 @@ import { IMPEX_COPY } from './import-export.copy';
       (stateChanged)="opened.set($event === 'open')"
       (closed)="finish()"
     >
-      <hlm-dialog-content
-        *hlmDialogPortal
-        [showCloseButton]="false"
-        [size]="'md'"
-        class="wrap-anywhere"
-      >
+      <hlm-dialog-content *hlmDialogPortal [showCloseButton]="false" class="wrap-anywhere">
         <header hlmDialogHeader>
           <h2 hlmDialogTitle>{{ copy.confirmDownload }}</h2>
           <p hlmDialogDescription hlmDialogSubject class="font-medium">
@@ -35,6 +30,12 @@ import { IMPEX_COPY } from './import-export.copy';
             <div>
               <dt>{{ copy.format }}</dt>
               <dd class="m-0 font-mono">{{ format() }}</dd>
+            </div>
+            <div>
+              <dt>{{ copy.prefix }}</dt>
+              <dd class="m-0 font-mono">
+                <bdi>{{ prefix() }}</bdi>
+              </dd>
             </div>
             <div>
               <dt>{{ copy.include }}</dt>
@@ -71,6 +72,7 @@ import { IMPEX_COPY } from './import-export.copy';
 export class ExportConfirmDialogComponent {
   readonly scope = input.required<string>();
   readonly format = input.required<string>();
+  readonly prefix = input.required<string>();
   readonly included = input.required<string>();
   readonly confirmed = output<void>();
   readonly dismissed = output<void>();

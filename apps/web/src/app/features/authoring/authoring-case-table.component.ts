@@ -219,6 +219,14 @@ export class AuthoringCaseTableComponent {
       })),
     },
     {
+      key: 'source',
+      label: this.copy.source,
+      options: ['', 'manual', 'ai', 'import'].map((value) => ({
+        value,
+        label: value ? this.copy[value as 'manual' | 'ai' | 'import'] : this.copy.all,
+      })),
+    },
+    {
       key: 'covered',
       label: this.copy.coverage,
       options: [
@@ -226,14 +234,6 @@ export class AuthoringCaseTableComponent {
         { value: 'true', label: this.copy.covered },
         { value: 'false', label: this.copy.uncovered },
       ],
-    },
-    {
-      key: 'source',
-      label: this.copy.source,
-      options: ['', 'manual', 'ai', 'import'].map((value) => ({
-        value,
-        label: value ? this.copy[value as 'manual' | 'ai' | 'import'] : this.copy.all,
-      })),
     },
   ] as const;
   protected readonly filterFields = computed(() => [

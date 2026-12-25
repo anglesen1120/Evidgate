@@ -179,7 +179,7 @@ public sealed partial class EventSchemaTests
         var eventConstraints = await _fixture.ConstraintNamesAsync(database, "event");
         foreach (var name in new[]
                  {
-                     "event_pkey", "event_org_id_key", "event_run_producer_sequence_key", "event_run_event_id_key",
+                     "event_pkey", "event_org_id_key", "event_run_event_id_key",
                      // No `event_run_fk`: the direct run key is deliberately absent (0034's header
                      // [DECISION]); `event_slot_fk` plus producer_slot's validated run key already
                      // make a dangling or cross-org run impossible.
@@ -207,6 +207,12 @@ public sealed partial class EventSchemaTests
 
         (await _fixture.IndexesAsync(database, "event_batch"))
             .Any(index => index.StartsWith("event_batch_run:", StringComparison.Ordinal)).ShouldBeTrue();
+
+        // An expression index, not a constraint: each lease epoch opens its own sequence space.
+        (await _fixture.IndexesAsync(database, "event"))
+            .Any(index => index.StartsWith("event_run_producer_sequence_key:CREATE UNIQUE INDEX", StringComparison.Ordinal)
+                && index.Contains("COALESCE", StringComparison.Ordinal))
+            .ShouldBeTrue("event_run_producer_sequence_key");
     }
 
     [Fact]

@@ -28,8 +28,8 @@ const DELETE = '018f0000-0000-7000-8000-00000000cd02';
 const MERGE = '018f0000-0000-7000-8000-00000000cd03';
 const SPLIT = '018f0000-0000-7000-8000-00000000cd04';
 const ITEM = caseFixture.body.checklist_item_id;
-/** `Pay by card`, the first item of the checklist-item fixtures. */
-const CARD_ITEM = 'a7130000-0000-4000-c000-000000000001';
+/** A second item of the checklist-item fixtures; the fixture case sits on the first. */
+const OTHER_ITEM = 'a7130000-0000-4000-c000-000000000002';
 const ajv = new Ajv2020({ strict: false });
 addFormats(ajv);
 const matchesChangeSchema = ajv.compile(changeSchema);
@@ -118,7 +118,8 @@ async function previewQueued(page: Page, tab: Locator, lineage: readonly string[
 /** Applies exactly `changeId` from the queue page and returns the receipt. */
 async function applyOnly(page: Page, tab: Locator, changeId: string): Promise<Locator> {
   await press(page, tab.locator('a[href$="/pending-changes"]'));
-  await press(page, page.locator('[data-pending-clear-selection]'));
+  await press(page, page.locator('[data-pending-select-all] button'), 'Space');
+  await expect(page.locator('[data-pending-selected-count]')).toHaveText('0');
   await press(page, page.getByRole('checkbox', { name: new RegExp(changeId) }), 'Space');
   await press(page, page.locator('[data-pending-apply]'));
   await expect(page.locator('[data-pending-cancel]')).toBeFocused();
@@ -322,6 +323,37 @@ for (const locale of LOCALES) {
     });
   }
 
+  test(`a refused change is shown as never applied (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(
+      withVariant(localePath(locale, base), 'fixture.variant.applyAuthoringChanges=refused'),
+    );
+    await expect(page.locator('[data-pending-preview]')).toHaveCount(4);
+    await page.locator('[data-pending-apply]').click();
+    await page.locator('[data-pending-confirm]').click();
+    const pill = page.locator(`tr[data-row-id="${COMMENT}"] app-status-pill`);
+    await expect(pill).toContainText(locale === 'vi' ? 'Bị từ chối' : 'Refused');
+    await expect(pill.locator('hlm-icon svg')).toBeVisible();
+    await expect(page.locator('[data-pending-receipt]')).toHaveCount(0);
+    expect(await queuedIds(page)).toEqual([COMMENT, DELETE, MERGE, SPLIT]);
+    expect(await calls(page)).toHaveLength(1);
+    await expectNoA11yViolations(page, `pending refused ${locale}`);
+  });
+
+  test(`an empty queue keeps Apply disabled with its reason beside it (${locale})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(
+      withVariant(localePath(locale, base), 'fixture.variant.listAuthoringChanges=empty'),
+    );
+    const apply = page.locator('[data-pending-apply]');
+    await expect(apply).toBeDisabled();
+    await expect(apply).toHaveAttribute('aria-describedby', 'pending-apply-explanation');
+    await expect(page.locator('#pending-apply-explanation')).toBeVisible();
+    await expectNoA11yViolations(page, `pending empty ${locale}`);
+  });
+
   test(`merge and split are queued from the review tab, previewed and applied by keyboard (${locale})`, async ({
     page,
   }) => {
@@ -334,7 +366,11 @@ for (const locale of LOCALES) {
     const mergeOpener = tab.locator('[data-review-merge]');
     await press(page, mergeOpener);
     await expectFocusWithin(dialog);
-    await press(page, dialog.getByRole('checkbox', { name: /Pay by card/ }), 'Space');
+    await press(
+      page,
+      dialog.getByRole('checkbox', { name: /Declined payment keeps the cart/ }),
+      'Space',
+    );
     await keyboardTo(page, dialog.locator('#queue-reason'));
     await page.keyboard.type('Same payment path');
     await press(page, dialog.locator('[data-queue-submit]'));
@@ -344,14 +380,14 @@ for (const locale of LOCALES) {
       target_kind: 'checklist_item',
       target_id: ITEM,
       change_type: 'merge',
-      payload: { source_item_ids: [ITEM, CARD_ITEM], survivor_item_id: ITEM },
+      payload: { source_item_ids: [ITEM, OTHER_ITEM], survivor_item_id: ITEM },
       reason: 'Same payment path',
     };
     expect(await queueBodies(page)).toEqual([merge]);
-    const mergeId = await previewQueued(page, tab, [CARD_ITEM]);
+    const mergeId = await previewQueued(page, tab, [OTHER_ITEM]);
     let receipt = await applyOnly(page, tab, mergeId);
     await expect(receipt.locator('dl.facts dd > span')).toHaveText([mergeLabel]);
-    await expect(receipt).toContainText(CARD_ITEM);
+    await expect(receipt).toContainText(OTHER_ITEM);
     await expect(receipt).toContainText(ITEM);
 
     // The server refuses a second structural change on an item, so the split follows the apply.

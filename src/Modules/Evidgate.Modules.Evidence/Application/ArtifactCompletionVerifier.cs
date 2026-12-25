@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
@@ -37,6 +38,7 @@ namespace Evidgate.Modules.Evidence.Application;
 /// </param>
 /// <param name="OwnerCredentialId">The ingest-token id that minted the row, or null for a row minted before ownership was recorded.</param>
 /// <param name="RunId">The run the artifact belongs to, or null for a requirement-input artifact.</param>
+/// <param name="ShardId">The planned execution's shard for the row's execution key, or null when none is planned.</param>
 internal sealed record ArtifactFacts(
     string? State,
     long? Bytes,
@@ -54,7 +56,8 @@ internal sealed record ArtifactFacts(
     string? OwnerCredentialId = null,
     Guid? RunId = null,
     Guid? ManualRunId = null,
-    Guid? ManualRunCaseId = null);
+    Guid? ManualRunCaseId = null,
+    string? ShardId = null);
 
 /// <summary>
 /// The endpoint-side verification of one completion (06.1.2 §5, T86 steps 1-4), run BEFORE the writer command
@@ -79,7 +82,8 @@ internal sealed partial class ArtifactCompletionVerifier(
     ITenantDb db,
     IRequestTenantContextAccessor tenant,
     IPermissionEvaluator permissions,
-    IObjectStorage storage)
+    IObjectStorage storage,
+    IAgentJobAccess jobs)
 {
     /// <summary>The <c>project.status</c> that refuses a completion (migration 0005, 06.4.4 AC2).</summary>
     private const string ProjectDeleted = "deleted";
@@ -138,13 +142,18 @@ internal sealed partial class ArtifactCompletionVerifier(
                a.owner_credential_id,
                a.run_id,
                a.manual_run_id,
-               a.manual_run_case_id
+               a.manual_run_case_id,
+               pe.shard_id as shard_id
           from public.artifact a
           join public.project p on p.id = a.project_id
           left join public.artifact_kind_policy kp
             on kp.org_id = a.org_id
            and kp.project_id = a.project_id
            and kp.kind = a.kind
+          left join public.planned_execution pe
+            on pe.org_id = a.org_id
+           and pe.run_id = a.run_id
+           and pe.execution_key = a.execution_key
          where a.id = @artifact_id
         """;
 
@@ -167,6 +176,12 @@ internal sealed partial class ArtifactCompletionVerifier(
         ArgumentNullException.ThrowIfNull(principal);
 
         var context = tenant.Require();
+
+        // An agent carries no project and no lease of its own; its job decides both, so the agent gate runs first.
+        if (AgentCaller.IdentityId(principal) is { } identityId)
+        {
+            return await VerifyAgentAsync(artifactId, identityId, principal, cancellationToken).ConfigureAwait(false);
+        }
 
         // The producer route names no project, so the project comes from the credential (T1 decision 10): an
         // org-scoped principal is refused before any read or storage call, so it can never probe another project's
@@ -321,113 +336,7 @@ internal sealed partial class ArtifactCompletionVerifier(
             return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ArtifactNotFound);
         }
 
-        // A stored outcome is returned as it stands (AC5): no storage call, and the verdict mirrors the row so a
-        // replay of the same key derives the identical command. It is returned before the project-deleting guard
-        // (C-F4): a replay of an already committed artifact answers the stored 200 whatever the project's status
-        // since, and the guard below therefore only ever refuses a row that could still be completed.
-        if (string.Equals(facts.State, ArtifactState.Ready, StringComparison.Ordinal))
-        {
-            return Result.Success(ArtifactCompletionVerdict.Accept(facts.Bytes));
-        }
-
-        if (string.Equals(facts.State, ArtifactState.Rejected, StringComparison.Ordinal))
-        {
-            return Result.Success(ArtifactCompletionVerdict.Reject(facts.FailureCode));
-        }
-
-        if (string.Equals(facts.ProjectStatus, ProjectDeleted, StringComparison.Ordinal))
-        {
-            return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ProjectDeleting);
-        }
-
-        // Only the 06.1.2 §6 transitions are completable; pending_delete/deleted are the 409 the contract names.
-        if (!IsCompletable(facts.State))
-        {
-            return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.ArtifactStateConflict);
-        }
-
-        // The effective policy is the project's row resolved against the static per-kind defaults (06.1.2-T3.1),
-        // by the same rule the mint applied. Only a kind with neither a row nor a default fails closed here. A
-        // run-bound artifact was minted under its run's stored capture document and an issued upload URL stays
-        // valid when the switch later goes off; requirement-input rows have no run document, so the switch is
-        // still re-checked for them.
-        var policy = ArtifactKindDefaults.Resolve(
-            facts.Kind,
-            facts.MaxBytes is { } rowMaxBytes
-                ? new KindPolicyRow(rowMaxBytes, facts.MediaTypes ?? [], facts.CaptureEnabled == true, facts.DefaultSensitivity ?? ArtifactSensitivity.ForKind(facts.Kind))
-                : null);
-        if (policy is null || (shape != ArtifactCompletionRow.RunBound && !policy.CaptureEnabled))
-        {
-            return Result.Failure<ArtifactCompletionVerdict>(EvidenceErrors.KindDisabled);
-        }
-
-        if (!MediaTypeAllowed(policy.MediaTypes, facts.MediaType))
-        {
-            return Result.Success(ArtifactCompletionVerdict.Reject(ArtifactFailureCode.MediaTypeMismatch));
-        }
-
-        // The effective cap the stored object is checked against: the resolved policy's, never the raw row's, so a
-        // row above a kind's default cannot widen the cap at completion either (D-A9).
-        var maxBytes = policy.MaxBytes;
-
-        // T86 step 2/3: the staging key is derived, never read from the row (T1 decision 7).
-        var stagingKey = ArtifactKeyMinter.StagingKey(context.OrgId, artifactId);
-        var staging = await storage.HeadAsync(stagingKey, cancellationToken).ConfigureAwait(false);
-
-        if (staging is not null)
-        {
-            if (Mismatch(staging, facts, maxBytes) is { } staged)
-            {
-                return Result.Success(ArtifactCompletionVerdict.Reject(staged));
-            }
-
-            // 06.3.1 AC5 / plan §7: the pending object is sniffed BEFORE the promotion, so a mismatching
-            // artifact is never copied to the final key. Every declared type is sniffed now (06.3.1-T2.2: a
-            // type outside the table is a mismatch, fail closed), and the read is pinned to the ETag the HEAD
-            // above reported, so the bytes are the object that HEAD verified. Only a failure refuses here; a
-            // prefix read that finds the staging object gone (the 24 h lifecycle race) falls through to the
-            // copy, which reports the missing source the retry path below handles.
-            if (await StagingSniffFailureAsync(stagingKey, facts, staging.ETag, cancellationToken).ConfigureAwait(false)
-                is { } stagingFailure)
-            {
-                return Result.Success(ArtifactCompletionVerdict.Reject(stagingFailure));
-            }
-
-            // T86 step 4: promote the verified bytes. A store that reports the source gone between the HEAD and
-            // the copy (the 24 h lifecycle) falls through to the retry path instead of failing the request.
-            if (await TryPromoteAsync(stagingKey, facts.ObjectKey, cancellationToken).ConfigureAwait(false))
-            {
-                // S-F2: the copy is not a verification. The source could have been replaced between the HEAD above
-                // and the COPY, so the object the commit would mark ready is re-verified at the FINAL key with the
-                // same size/cap/checksum rule the staging check applied — a mismatch is rejected with the same
-                // reason codes, never committed ready. The final key is then sniffed again (the bytes could also
-                // have been swapped between the staging read and the copy); this is the happy path's one extra
-                // HEAD, while the retry path below already HEADs the final key.
-                var promoted = await storage.HeadAsync(facts.ObjectKey, cancellationToken).ConfigureAwait(false);
-
-                if (promoted is null)
-                {
-                    return Result.Success(ArtifactCompletionVerdict.Reject(ArtifactFailureCode.ObjectMissing));
-                }
-
-                return Mismatch(promoted, facts, maxBytes) is { } afterCopy
-                    ? Result.Success(ArtifactCompletionVerdict.Reject(afterCopy))
-                    : Result.Success(await SniffAsync(facts, promoted.ContentLength, promoted.ETag, cancellationToken).ConfigureAwait(false));
-            }
-        }
-
-        // The retry path (T86, AC5): a previous attempt may have copied the bytes before its commit failed, and
-        // the lifecycle may have collected the staging object since, so the final key is the only candidate left.
-        var final = await storage.HeadAsync(facts.ObjectKey, cancellationToken).ConfigureAwait(false);
-
-        if (final is null)
-        {
-            return Result.Success(ArtifactCompletionVerdict.Reject(ArtifactFailureCode.ObjectMissing));
-        }
-
-        return Mismatch(final, facts, maxBytes) is { } mismatched
-            ? Result.Success(ArtifactCompletionVerdict.Reject(mismatched))
-            : Result.Success(await SniffAsync(facts, final.ContentLength, final.ETag, cancellationToken).ConfigureAwait(false));
+        return await VerifyFactsAsync(artifactId, context.OrgId, facts, shape, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

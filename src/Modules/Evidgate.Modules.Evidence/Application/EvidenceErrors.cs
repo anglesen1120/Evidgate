@@ -97,6 +97,9 @@ internal static class EvidenceErrors
     internal static Error NoTokenIdentity => Error.Forbidden(
         "the caller has no token identity, so no producer slot can be bound");
 
+    /// <summary>403: an agent does not upload a raw report, whose parse reaches beyond the shard it leases.</summary>
+    internal static Error ReportNotForAgents => Error.Forbidden("an agent does not upload raw reports");
+
     /// <summary>
     /// 422: the named <c>execution_key</c> is not a planned execution of the run (06.1.2 AC2, TL T10/T17).
     /// <c>planned_execution</c> has no <c>attempt_no</c> column, so only the key's membership is checked here;

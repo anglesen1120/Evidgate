@@ -22,6 +22,8 @@ class ImportHistoryActionHarness extends ComponentHarness {
   static hostSelector = '[data-import-history] button[appRowAction]';
 }
 
+const SOURCE_CHOOSE = '[aria-labelledby="import-intake-title"] [data-choose-import-file]';
+
 provideLayoutTestStubs();
 const parsed = IMPORT_COLUMNS.join(',') + '\nnode,n1,,,module,Safe title,,,,,,,0\n';
 function file(text = parsed): File {
@@ -149,13 +151,11 @@ describe('ImportExportPage presentation and route heading contract', () => {
     expect(await harness.has('[data-import-confirm-region]')).toBe(false);
     expect(await harness.has('[data-import-confirm]')).toBe(false);
     expect(await harness.text()).toContain('No file has been selected');
-    expect(await harness.attr('header [data-choose-import-file]', 'aria-controls')).toBe(
-      'authoring-import-file',
-    );
+    expect(await harness.attr(SOURCE_CHOOSE, 'aria-controls')).toBe('authoring-import-file');
     expect(await harness.has('[data-import-preview]')).toBe(false);
     const openingPicker = vi.spyOn(HTMLInputElement.prototype, 'click');
     try {
-      await harness.click('header [data-choose-import-file]');
+      await harness.click(SOURCE_CHOOSE);
       expect(openingPicker).toHaveBeenCalledOnce();
       expect(upload).not.toHaveBeenCalled();
     } finally {
@@ -181,10 +181,24 @@ describe('ImportExportPage presentation and route heading contract', () => {
     expect(await harness.attr(last, 'tabindex')).toBe('-1');
   });
 
+  it('shows the scope and a disabled import with its reason once a file is picked, history beside it', async () => {
+    const { harness } = await setup(file());
+    expect(await harness.has('aside [data-import-confirm-region]')).toBe(true);
+    expect(await harness.attr('[data-import-confirm]', 'disabled')).not.toBeNull();
+    expect(await harness.attr('[data-import-confirm]', 'aria-describedby')).toBe(
+      'import-confirm-hint',
+    );
+    expect(await harness.textAt('#import-confirm-hint')).toContain(IMPEX_COPY.blocked);
+    expect(await harness.has('aside [data-import-history]')).toBe(true);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
   it('views a loaded version in one labelled dialog and returns focus without a request', async () => {
     const { fixture, harness } = await setup(file());
     const opener = `button[aria-label="View version 3 of ${history.items[0]?.entity_id}"]`;
-    expect(await harness.textAt('[data-import-history] .caption')).toBe(IMPEX_COPY.history);
+    // The caption names the table; repeating the card title would say nothing.
+    expect(await harness.textAt('[data-import-history] .caption')).toBe(IMPEX_COPY.historyCaption);
+    expect(IMPEX_COPY.historyCaption).not.toBe(IMPEX_COPY.history);
     expect(await harness.textAt('[data-import-history]')).toContain('newest first (server order)');
     expect(await harness.textAt('[data-import-history] app-data-table-pager .page-range')).toBe(
       `Showing 1–${history.items.length}`,
@@ -299,7 +313,7 @@ describe('ImportExportPage presentation and route heading contract', () => {
     const { harness } = await setup(file());
     expect(await harness.textAt('[data-import-history]')).toContain('Authoring versions');
     expect(await harness.textAt('[data-import-history]')).toContain('Not supplied');
-    expect(await harness.textAt('[data-import-history]')).toContain('import');
+    expect(await harness.textAt('[data-import-history]')).toContain('feature_node');
     await harness.click('[data-import-preview]');
     upload.mockResolvedValueOnce({ ...serverReport, batch_id: history.items[0]?.batch_id ?? null });
     versions.mockRejectedValueOnce(refusal([], 'unavailable'));
@@ -381,7 +395,7 @@ describe('ImportExportPage presentation and route heading contract', () => {
 
   it('hands removed mutation focus to the desktop-required notice when no file is selected', async () => {
     const { fixture, harness } = await setup();
-    await harness.focus('header [data-choose-import-file]');
+    await harness.focus(SOURCE_CHOOSE);
     desktop.set(false);
     await settle(fixture);
     expect(await harness.has('[data-import-file]')).toBe(false);

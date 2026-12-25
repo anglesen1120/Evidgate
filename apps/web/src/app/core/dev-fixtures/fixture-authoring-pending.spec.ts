@@ -1,5 +1,5 @@
 import { HttpHeaders, HttpRequest } from '@angular/common/http';
-import type { AuthoringChangePageResponse } from '@evidgate/sdk';
+import type { AuthoringChangePageResponse, AuthoringVersionListResponse } from '@evidgate/sdk';
 import { AuthoringPendingFixtureScenario } from './fixture-authoring-pending';
 import { FIXTURE_CATALOG_AUTHORING_PENDING_ROWS } from './fixture-catalog-authoring-pending-rows';
 import { declaredResponseHeaderNames, VALIDATOR } from './fixture-contract.support';
@@ -160,6 +160,20 @@ describe('AuthoringPendingFixtureScenario', () => {
       .body as { items: readonly { change_id: string }[] };
     expect(remaining.items.map((row) => row.change_id)).not.toEqual(expect.arrayContaining(ids));
   });
+  it('answers the applied history only for the project that has one', () => {
+    const scenario = new AuthoringPendingFixtureScenario();
+    const history = (projectId: string) => {
+      const target = `/projects/${projectId}/authoring/versions`;
+      const read = new HttpRequest('GET', 'https://fixture.invalid/v1' + target + '?limit=50');
+      // The entry's body is the version list the scenario itself wrote.
+      const page = scenario.entry(read, target, variant)?.document
+        .body as AuthoringVersionListResponse;
+      return page.items.length;
+    };
+    expect(history('018f0000-0000-7000-8000-000000000011')).toBe(3);
+    expect(history('018f0000-0000-7000-8000-000000000012')).toBe(0);
+  });
+
   it('narrows the queue to the exact target id and the pending state', () => {
     const scenario = new AuthoringPendingFixtureScenario();
     const items = (query: string) => {

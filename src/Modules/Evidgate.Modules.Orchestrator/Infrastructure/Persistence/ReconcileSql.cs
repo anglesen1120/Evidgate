@@ -82,8 +82,17 @@ internal static class ReconcileSql
     /// sequence bounds are aggregated straight from <c>public.event</c> joined to the run's slots (both branches served
     /// by <c>event_run_producer_sequence_key</c>, whose leading columns are <c>org_id, run_id</c>), and the unfinished
     /// attempts are aggregated from the run's <c>test.started</c> rows alone. Every stored event counts as
-    /// acknowledged, whatever its <c>late</c>/<c>after_cancel</c>/<c>stale</c> flag; no payload column is read and no
-    /// <c>org_id</c> predicate is left implicit.
+    /// acknowledged, whatever its <c>late</c>/<c>after_cancel</c>/<c>stale</c> flag, except the two agent cases below; no
+    /// payload column is read and no <c>org_id</c> predicate is left implicit.
+    /// <para>
+    /// Agent events carry a <c>job_id</c> whose job row names its current lease epoch. An event stored stale (sent after
+    /// its lease ended) is evidence only and counts nowhere: not in the counts, the bounds, the unknown and blocked
+    /// counts, <c>stale_count</c>, nor on either side of the unfinished lookup, so a stale finish cannot clear a live
+    /// start. An event stored live whose epoch the job has since moved past still counts as evidence of its attempts
+    /// (it can only weaken the result), but it leaves the sequence bookkeeping — counts against the declaration and
+    /// the min/max bounds — because the next holder numbers its own sequences. A row whose job has no row keeps the
+    /// CI behaviour.
+    /// </para>
     /// <para>
     /// The aggregate starts from the run's slots, so every slot answers exactly one row (a producer that stored no event
     /// answers zeros and NULL min/max, which the comparer reads like an absent row). <c>count_up_to_declared</c> is 0
@@ -106,19 +115,24 @@ internal static class ReconcileSql
     internal const string ObservedEvents = """
         with grouped as (
             select s.producer_id as producer_id,
-                   count(e.sequence) filter (where e.sequence <= s.declared_last_sequence) as count_up_to_declared,
-                   count(e.sequence) filter (where s.declared_last_sequence is null or e.sequence > s.declared_last_sequence)
+                   count(e.sequence) filter (where e.sequence <= s.declared_last_sequence and not (ej.id is not null and (e.stale or ej.epoch <> e.epoch)))
+                       as count_up_to_declared,
+                   count(e.sequence) filter (where (s.declared_last_sequence is null or e.sequence > s.declared_last_sequence)
+                                                   and not (ej.id is not null and (e.stale or ej.epoch <> e.epoch)))
                        as count_beyond_declared,
-                   min(e.sequence) as min_sequence,
-                   max(e.sequence) as max_sequence,
-                   count(e.sequence) filter (where e.type = 'test.finished' and e.normalized_status is null)
+                   min(e.sequence) filter (where not (ej.id is not null and (e.stale or ej.epoch <> e.epoch))) as min_sequence,
+                   max(e.sequence) filter (where not (ej.id is not null and (e.stale or ej.epoch <> e.epoch))) as max_sequence,
+                   count(e.sequence) filter (where e.type = 'test.finished' and e.normalized_status is null
+                                                   and not (ej.id is not null and e.stale))
                        as unknown_status_count,
-                   count(e.sequence) filter (where e.type = 'test.finished' and e.normalized_status = 'blocked')
+                   count(e.sequence) filter (where e.type = 'test.finished' and e.normalized_status = 'blocked'
+                                                   and not (ej.id is not null and e.stale))
                        as blocked_count,
-                   count(e.sequence) filter (where e.stale) as stale_count
+                   count(e.sequence) filter (where e.stale and ej.id is null) as stale_count
               from public.producer_slot s
               left join public.event e
                      on e.org_id = @org_id and e.run_id = @run_id and e.producer_id = s.producer_id
+              left join public.job ej on ej.org_id = e.org_id and ej.id = e.job_id
              where s.org_id = @org_id and s.run_id = @run_id
              group by s.producer_id, s.declared_last_sequence
         ),
@@ -126,14 +140,18 @@ internal static class ReconcileSql
             select st.producer_id as producer_id,
                    count(distinct (st.execution_key, st.attempt_no)) as unfinished_started_count
               from public.event st
+              left join public.job sj on sj.org_id = st.org_id and sj.id = st.job_id
              where st.org_id = @org_id and st.run_id = @run_id and st.type = 'test.started'
+               and not (sj.id is not null and st.stale)
                and not exists (
                    select 1
                      from public.event f
+                     left join public.job fj on fj.org_id = f.org_id and fj.id = f.job_id
                     where f.org_id = @org_id and f.run_id = @run_id
                       and f.type = 'test.finished'
                       and f.execution_key = st.execution_key
-                      and f.attempt_no = st.attempt_no)
+                      and f.attempt_no = st.attempt_no
+                      and not (fj.id is not null and f.stale))
              group by st.producer_id
         )
         select g.producer_id as producer_id,

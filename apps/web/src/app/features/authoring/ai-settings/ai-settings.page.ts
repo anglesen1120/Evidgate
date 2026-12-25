@@ -1,7 +1,9 @@
 import { FieldHintComponent } from '../../../shared/ui/forms/field-hint.component';
 import { DOCUMENT } from '@angular/common';
 import {
+  afterNextRender,
   afterRenderEffect,
+  Injector,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -26,7 +28,6 @@ import { HlmInput } from '@evidgate/ui/input';
 import { HlmLabel } from '@evidgate/ui/label';
 import { HlmCheckbox } from '@evidgate/ui/checkbox';
 import { HlmTabsImports } from '@evidgate/ui/tabs';
-import { HlmDialogImports } from '@evidgate/ui/dialog';
 import { HlmIcon } from '@evidgate/ui/icon';
 import { createFormFeedback } from '../../../shared/forms/form-feedback';
 import { FieldFeedbackComponent } from '../../../shared/forms/field-feedback.component';
@@ -36,6 +37,9 @@ import { DesktopRequiredNoticeComponent, NarrowMutationPolicy } from '../../../s
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { ForbiddenPatternComponent } from '../../../shared/ui/states/forbidden-pattern.component';
 import { ConflictDialogComponent } from '../../../shared/ui/conflict/conflict-dialog.component';
+import { StatusPillComponent } from '../../../shared/ui/chips/status-pill.component';
+import { InlineFeedbackComponent } from '../../../shared/ui/states/inline-feedback.component';
+import { AiSettingsTemplateDialogComponent } from './ai-settings-template-dialog.component';
 import { isApiRequestError } from '../../../core/http/api-error';
 import { AiSettingsHistoryComponent } from './ai-settings-history.component';
 import { AiSettingsVersionCardComponent } from './ai-settings-version-card.component';
@@ -58,7 +62,11 @@ const fieldSection = {
   reason: 'save',
 } as const satisfies Record<TextField, string>;
 
-const indexedFields = FIELDS.map((field, index) => ({ ...field, index }));
+const indexedFields = FIELDS.map((field, index) => ({
+  ...field,
+  index,
+  singleLine: field.key === 'environment_url' || field.key === 'reason',
+}));
 const sections = [
   {
     key: 'context',
@@ -73,12 +81,15 @@ const sections = [
   {
     key: 'priority',
     title: $localize`:@@authoring.ai-settings.priority-criteria:Priority criteria`,
+    hint: $localize`:@@authoring.ai-settings.priority-help:Describe what qualifies at each severity.`,
   },
   { key: 'save', title: $localize`:@@authoring.ai-settings.save-section:Save a version` },
 ].map((section) => ({
   ...section,
   fields: indexedFields.filter((field) => fieldSection[field.key] === section.key),
 }));
+// Saving is desktop only, so the read-only view has no version reason to show.
+const readSections = sections.filter((section) => section.key !== 'save');
 
 function headingLevel(data: Record<string, unknown>): number {
   const level = data['pageHeadingLevel'];
@@ -103,8 +114,10 @@ function headingLevel(data: Record<string, unknown>): number {
     HlmLabel,
     HlmCheckbox,
     HlmTabsImports,
-    HlmDialogImports,
     HlmIcon,
+    StatusPillComponent,
+    InlineFeedbackComponent,
+    AiSettingsTemplateDialogComponent,
     FieldFeedbackComponent,
     FormErrorSummaryComponent,
     PageHeaderComponent,
@@ -126,13 +139,25 @@ export class AiSettingsPage {
   private readonly document = inject(DOCUMENT);
   private readonly route = inject(ActivatedRoute);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly pageHeadingLevel = headingLevel(this.route.snapshot.data);
   protected readonly fields = FIELDS;
   protected readonly tab = signal('settings');
   protected readonly sections = sections;
+  protected readonly readSections = readSections;
   protected readonly languages: readonly ('en' | 'vi')[] = ['en', 'vi'];
+  protected readonly languageNames = {
+    en: $localize`:@@authoring.ai-settings.english:English`,
+    vi: $localize`:@@authoring.ai-settings.vietnamese:Vietnamese`,
+  };
+  protected readonly readLanguages = computed(() =>
+    this.store
+      .draft()
+      ?.languages.map((locale) => this.languageNames[locale])
+      .join(', '),
+  );
   protected readonly count = count;
-  protected readonly textOf = textOf;
+  protected readonly reviewLabel = $localize`:@@authoring.ai-settings.review-conflict:Review conflict`;
   protected readonly composition = signal<ReadonlySet<TextField>>(new Set());
   protected readonly announcement = signal('');
   protected readonly preview = signal<AiSettingsTemplateView | null>(null);
@@ -198,9 +223,7 @@ export class AiSettingsPage {
       label: field.label,
       describedBy:
         `ai-${field.key}-counter` +
-        (fieldSection[field.key] === 'context' || fieldSection[field.key] === 'guidance'
-          ? ` ai-${fieldSection[field.key]}-hint`
-          : ''),
+        (fieldSection[field.key] === 'save' ? '' : ` ai-${fieldSection[field.key]}-hint`),
       error: () => this.fieldError(field.key),
     })),
     {
@@ -327,6 +350,17 @@ export class AiSettingsPage {
     if (!this.viewport.allowsMutation() || !this.store.canWrite()) return;
     this.templateOpener = opener;
     this.preview.set(template);
+  }
+  // Saving disables Save, so the dialog has no opener to return to; Review is what reopens it.
+  protected dismissConflict(): void {
+    this.store.closeConflict();
+    afterNextRender(
+      () =>
+        this.host.nativeElement
+          .querySelector<HTMLButtonElement>('[data-ai-save-error] button')
+          ?.focus(),
+      { injector: this.injector },
+    );
   }
   protected templateClosed(): void {
     if (this.viewport.narrow()) this.readOnlyHeading()?.nativeElement.focus();

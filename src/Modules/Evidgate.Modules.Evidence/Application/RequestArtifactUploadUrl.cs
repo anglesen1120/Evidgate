@@ -2,6 +2,9 @@ using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
+using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
@@ -120,14 +123,16 @@ internal sealed class RequestArtifactUploadUrlValidator : AbstractValidator<Requ
 /// </remarks>
 [AuditedAction("artifact.mint")]
 [Permission(Permissions.Artifact.Write)]
-internal sealed class RequestArtifactUploadUrlHandler(
+internal sealed partial class RequestArtifactUploadUrlHandler(
     IRunPlanReader runs,
     IProducerRegistry producers,
     ArtifactMinter minter,
     IObjectStorage storage,
     ITenantDbContextFactory<EvidenceDbContext> contexts,
     ITenantScopeAccessor scopes,
-    IAuditTrail audit)
+    IAuditTrail audit,
+    IAgentJobAccess jobs,
+    IRequestPrincipalAccessor principals)
     : ICommandHandler<RequestArtifactUploadUrl, Result<UploadUrlResponse>>
 {
     /// <inheritdoc />
@@ -135,87 +140,33 @@ internal sealed class RequestArtifactUploadUrlHandler(
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Evidence, nameof(RequestArtifactUploadUrl));
 
-        // The pure in-memory refusals run before any statement is built (F1): the kind, the checksum and the size,
-        // in the same relative order as CreateArtifactRecord (06.1.1 §5). A
-        // malformed body therefore costs no database work, kind_unknown is reachable, and the answer no longer
-        // depends on the run's or the slot's state.
-        if (!ArtifactKind.IsKnown(command.Kind))
+        if (ShapeRefusal(command) is { } shapeRefusal)
         {
-            return Result.Failure<UploadUrlResponse>(EvidenceErrors.KindUnknown);
-        }
-
-        // The two requirement kinds are project inputs, owned by the member who uploads them and belonging to no
-        // run; the producer path captures run evidence only.
-        if (ArtifactKind.IsRequirement(command.Kind))
-        {
-            return Result.Failure<UploadUrlResponse>(EvidenceErrors.InputKindNotProducible);
-        }
-
-        if (!ArtifactShape.IsChecksum(command.Checksum))
-        {
-            return Result.Failure<UploadUrlResponse>(EvidenceErrors.ChecksumInvalid);
-        }
-
-        if (command.DeclaredBytes <= 0)
-        {
-            return Result.Failure<UploadUrlResponse>(EvidenceErrors.SizeOutOfRange);
+            return Result.Failure<UploadUrlResponse>(shapeRefusal);
         }
 
         var scope = scopes.Require();
-        if (scope.ProjectId is not { } projectId)
+        var identityId = AgentCaller.IdentityId(principals.Current);
+
+        // An agent uploads only through a job of the run whose lease it holds or held; an unknown, foreign or
+        // never-held job is the one 404 before the run is read, so the answer says nothing about the run.
+        var held = await ResolveJobAsync(command, identityId, cancellationToken).ConfigureAwait(false);
+        if (!held.IsSuccess)
+        {
+            return Result.Failure<UploadUrlResponse>(held.Error!);
+        }
+
+        // An agent's project is its job's; a non-agent's is the credential's (an org-scoped token names none).
+        if ((held.Value?.ProjectId ?? scope.ProjectId) is not { } projectId)
         {
             return Result.Failure<UploadUrlResponse>(EvidenceErrors.ProjectRequired);
         }
 
-        // (1) Run scope: the run must be visible to the caller's project — RLS makes another tenant's run
-        // invisible, so an unknown id and a foreign id are the same null — and the project must not be deleting.
-        var run = await runs.FindAsync(command.RunId, command.ExecutionKey, cancellationToken).ConfigureAwait(false);
-        if (run is null || run.ProjectId != projectId)
+        // (1-3) The run scope, the effective kind policy and the planned (execution_key, attempt_no) pair.
+        var plan = await ReadPlanAsync(command, scope.OrgId, projectId, cancellationToken).ConfigureAwait(false);
+        if (!plan.IsSuccess)
         {
-            return Result.Failure<UploadUrlResponse>(EvidenceErrors.RunNotFound);
-        }
-
-        if (ArtifactMinter.DeletingRefusal(run) is { } deleting)
-        {
-            return Result.Failure<UploadUrlResponse>(deleting);
-        }
-
-        // (2) Kind policy, one statement plus the resolution. The row is no longer the only authority: the static
-        // per-kind defaults (06.1.2-T3.1, DECISIONS §8.1 D-A9) apply when the project has no row for the kind, so
-        // a kind that has a default is captured with it. A kind with neither a row nor a default, and a row whose
-        // capture switch is off, are the same fail-closed 422 kind_disabled (the refusal evidence exists for it).
-        var policy = await ArtifactKindPolicyReader
-            .ReadEffectiveAsync(contexts, scope.OrgId, projectId, command.Kind, cancellationToken)
-            .ConfigureAwait(false);
-        if (policy is null || !policy.CaptureEnabled)
-        {
-            return Result.Failure<UploadUrlResponse>(EvidenceErrors.KindDisabled);
-        }
-
-        // The run's stored capture document pins what it was created with: a kind it switched off stays refused
-        // for this run even after the project re-enables it. A URL issued before the switch changed stays valid;
-        // only a new upload-url is decided here.
-        if (run.KindsDisabledAtCreate.Contains(command.Kind, StringComparer.Ordinal))
-        {
-            return Result.Failure<UploadUrlResponse>(EvidenceErrors.KindDisabled);
-        }
-
-        if (command.DeclaredBytes > policy.MaxBytes)
-        {
-            return Result.Failure<UploadUrlResponse>(EvidenceErrors.PayloadTooLarge);
-        }
-
-        if (!MediaTypeAllowed(policy.MediaTypes, command.MediaType))
-        {
-            return Result.Failure<UploadUrlResponse>(EvidenceErrors.MediaTypeNotAllowed);
-        }
-
-        // (3) The (execution_key, attempt_no) pair must be planned. planned_execution has no attempt_no column, so
-        // only the key's membership is checked here; the attempt number is validated for shape (>= 1) by the
-        // command validator (T10/T17).
-        if (ArtifactMinter.PlanRefusal(run) is { } unplanned)
-        {
-            return Result.Failure<UploadUrlResponse>(unplanned);
+            return Result.Failure<UploadUrlResponse>(plan.Error!);
         }
 
         // A caller with no token identity can never bind a slot: refuse it before the registry is called. It sits
@@ -225,25 +176,117 @@ internal sealed class RequestArtifactUploadUrlHandler(
             return Result.Failure<UploadUrlResponse>(EvidenceErrors.NoTokenIdentity);
         }
 
-        // (4) Bind the producer slot to the caller's credential id on the first accepted write (T9/T85). The
-        // registry's own error is returned verbatim (unknown_producer 422, producer_slot_taken 403), and a
-        // failure rolls the tenant transaction back.
+        // The agent's slot lock (job row, then lease) and the job's own shard gate: a stale lease answers 409 and an
+        // execution key planned in another shard answers 422, both before the binding, the mint or the presign.
+        var lease = await LockLeaseAsync(command, identityId, held.Value, cancellationToken).ConfigureAwait(false);
+        if (!lease.IsSuccess)
+        {
+            return Result.Failure<UploadUrlResponse>(lease.Error!);
+        }
+
+        // (4) Bind the producer slot to its owner on the first accepted write (T9/T85): the job for an agent, the
+        // credential otherwise. The registry's own error is returned verbatim (unknown_producer 422,
+        // producer_slot_taken 403), and a failure rolls the tenant transaction back.
         var binding = await producers.BindOrCheckAsync(
             command.RunId,
             command.ProducerId,
-            command.CredentialId,
+            lease.Value?.ProducerOwnerId ?? command.CredentialId,
             cancellationToken).ConfigureAwait(false);
         if (!binding.IsSuccess)
         {
             return Result.Failure<UploadUrlResponse>(binding.Error!);
         }
 
-        // (5) The mint. The upload-url body carries no client object key, so object_key_not_allowed is
-        // structurally unreachable on this path. The resolved policy above already carries the sensitivity — the
-        // project's row when there is one, the kind's static default otherwise — so the minter is spared a second
-        // read of it (F2).
+        return await MintAsync(command, scope.OrgId, projectId, plan.Value, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The pure in-memory shape refusals, in the same relative order as CreateArtifactRecord.</summary>
+    private static Error? ShapeRefusal(RequestArtifactUploadUrl command)
+    {
+        // The pure in-memory refusals run before any statement is built (F1): the kind, the checksum and the size,
+        // in the same relative order as CreateArtifactRecord (06.1.1 §5). A malformed body therefore costs no
+        // database work, kind_unknown is reachable, and the answer no longer depends on the run's or slot's state.
+        if (!ArtifactKind.IsKnown(command.Kind))
+        {
+            return EvidenceErrors.KindUnknown;
+        }
+
+        // The two requirement kinds are project inputs, owned by the member who uploads them and belonging to no
+        // run; the producer path captures run evidence only.
+        if (ArtifactKind.IsRequirement(command.Kind))
+        {
+            return EvidenceErrors.InputKindNotProducible;
+        }
+
+        if (!ArtifactShape.IsChecksum(command.Checksum))
+        {
+            return EvidenceErrors.ChecksumInvalid;
+        }
+
+        return command.DeclaredBytes <= 0 ? EvidenceErrors.SizeOutOfRange : null;
+    }
+
+    /// <summary>The run scope, the effective kind policy and the planned key, on the job's project for an agent.</summary>
+    private async ValueTask<Result<UploadPlan>> ReadPlanAsync(
+        RequestArtifactUploadUrl command, Guid orgId, Guid projectId, CancellationToken cancellationToken)
+    {
+        // (1) Run scope: RLS makes another tenant's run invisible, so an unknown id and a foreign id are the
+        // same null, and the project must not be deleting.
+        var run = await runs.FindAsync(command.RunId, command.ExecutionKey, cancellationToken).ConfigureAwait(false);
+        if (run is null || run.ProjectId != projectId)
+        {
+            return Result.Failure<UploadPlan>(EvidenceErrors.RunNotFound);
+        }
+
+        if (ArtifactMinter.DeletingRefusal(run) is { } deleting)
+        {
+            return Result.Failure<UploadPlan>(deleting);
+        }
+
+        // (2) Kind policy, one statement plus the resolution. The row is no longer the only authority: the static
+        // per-kind defaults apply when the project has no row for the kind, so a kind that has a default is
+        // captured with it. A kind with neither a row nor a default, and a row whose capture switch is off, are the
+        // same fail-closed 422 kind_disabled.
+        var policy = await ArtifactKindPolicyReader
+            .ReadEffectiveAsync(contexts, orgId, projectId, command.Kind, cancellationToken)
+            .ConfigureAwait(false);
+        if (policy is null || !policy.CaptureEnabled)
+        {
+            return Result.Failure<UploadPlan>(EvidenceErrors.KindDisabled);
+        }
+
+        // The run's stored capture document pins what it was created with: a kind it switched off stays refused
+        // for this run even after the project re-enables it.
+        if (run.KindsDisabledAtCreate.Contains(command.Kind, StringComparer.Ordinal))
+        {
+            return Result.Failure<UploadPlan>(EvidenceErrors.KindDisabled);
+        }
+
+        if (command.DeclaredBytes > policy.MaxBytes)
+        {
+            return Result.Failure<UploadPlan>(EvidenceErrors.PayloadTooLarge);
+        }
+
+        if (!MediaTypeAllowed(policy.MediaTypes, command.MediaType))
+        {
+            return Result.Failure<UploadPlan>(EvidenceErrors.MediaTypeNotAllowed);
+        }
+
+        // (3) The (execution_key, attempt_no) pair must be planned. planned_execution has no attempt_no column, so
+        // only the key's membership is checked here; the attempt number is validated for shape (>= 1).
+        return ArtifactMinter.PlanRefusal(run) is { } unplanned
+            ? Result.Failure<UploadPlan>(unplanned)
+            : Result.Success(new UploadPlan(run, policy.DefaultSensitivity));
+    }
+
+    /// <summary>The mint, the presign of the staging key and the one audit description.</summary>
+    private async ValueTask<Result<UploadUrlResponse>> MintAsync(
+        RequestArtifactUploadUrl command, Guid orgId, Guid projectId, UploadPlan plan, CancellationToken cancellationToken)
+    {
+        // (5) The mint. The upload-url body carries no client object key, so object_key_not_allowed is structurally
+        // unreachable on this path. The resolved policy already carries the sensitivity.
         var minted = await minter.MintAsync(
-            scope.OrgId,
+            orgId,
             projectId,
             command.RunId,
             command.ExecutionKey,
@@ -254,8 +297,8 @@ internal sealed class RequestArtifactUploadUrlHandler(
             command.Checksum,
             command.CredentialId,
             cancellationToken,
-            policy.DefaultSensitivity,
-            run).ConfigureAwait(false);
+            plan.DefaultSensitivity,
+            plan.Run).ConfigureAwait(false);
         if (!minted.IsSuccess)
         {
             return Result.Failure<UploadUrlResponse>(minted.Error!);
@@ -264,9 +307,7 @@ internal sealed class RequestArtifactUploadUrlHandler(
         var record = minted.Value!;
 
         // (6) Presign the staging key. The URL is a bearer credential: it is never logged, thrown or audited (S3).
-        // The idempotency store keeps this response body — including the URL — for the key's lifetime, which is why
-        // the URL's expiry is at most 15 minutes (T18).
-        var stagingKey = ArtifactKeyMinter.StagingKey(scope.OrgId, record.ArtifactId);
+        var stagingKey = ArtifactKeyMinter.StagingKey(orgId, record.ArtifactId);
         var presigned = storage.PresignPut(
             new PresignPutRequest(stagingKey, command.DeclaredBytes, ChecksumHex(command.Checksum)));
 

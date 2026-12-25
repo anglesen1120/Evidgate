@@ -6,6 +6,8 @@ using System.Net;
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Agents;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Evidence.Application;
 using Evidgate.Modules.Evidence.Domain;
@@ -14,6 +16,7 @@ using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using NSubstitute;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -178,8 +181,9 @@ public sealed partial class EvidenceCompleteTests
             services.GetRequiredService<ITenantDb>(),
             services.GetRequiredService<IOptions<ParseRunnerOptions>>(),
             services.GetRequiredService<IRawReportProducerKindReader>(),
-            scopes);
-        var handler = new CompleteArtifactUploadHandler(writer, audit);
+            scopes,
+            Substitute.For<IAgentJobAccess>());
+        var handler = new CompleteArtifactUploadHandler(writer, audit, Substitute.For<IRequestPrincipalAccessor>());
 
         var factory = services.GetRequiredService<ITenantScopeFactory>();
         var token = TestContext.Current.CancellationToken;

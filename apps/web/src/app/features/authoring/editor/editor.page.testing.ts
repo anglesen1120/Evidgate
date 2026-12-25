@@ -1,4 +1,16 @@
 import { ComponentHarness } from '@angular/cdk/testing';
+import { AuthoringReadsService } from '../../../core/data/authoring-reads.service';
+
+/** The reads behind the authoring record, answering with nothing to add to the case itself. */
+export function provideNoCaseContext() {
+  return {
+    provide: AuthoringReadsService,
+    useValue: {
+      listChecklistItems: () => Promise.resolve({ items: [], next_cursor: null }),
+      listTree: () => Promise.resolve({ items: [], next_cursor: null }),
+    },
+  };
+}
 
 export class EditorHarness extends ComponentHarness {
   static hostSelector = 'app-authoring-editor';

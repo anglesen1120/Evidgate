@@ -71,11 +71,57 @@
           Change details
         </h2>
         <p hlmDialogDescription hlmDialogSubject>{{ operationLabel(row.change_type) }}</p>
-        <span data-pending-preview-state
-          ><ng-container [ngTemplateOutlet]="state" [ngTemplateOutletContext]="{ $implicit: row }"
-        /></span>
+        <span class="flex flex-wrap items-center gap-(--eg-space-3)" data-pending-preview-state
+          ><ng-container
+            [ngTemplateOutlet]="state"
+            [ngTemplateOutletContext]="{ $implicit: row }"
+          />
+          @if (row.state === 'pending') {
+            <span class="text-sm text-muted-foreground">{{ ui.notApplied }}</span>
+          }
+        </span>
       </header>
       <div class="view-body">
+        @if (blockedReason(row); as blocked) {
+          <section class="grid gap-(--eg-space-2)">
+            <h3 class="m-0 text-base font-semibold" i18n="@@authoring.pending-changes.apply-checks">
+              Apply checks
+            </h3>
+            <p class="warning-note">{{ blocked }}</p>
+          </section>
+        }
+        @if (store.preview(); as preview) {
+          <section class="grid gap-(--eg-space-3)">
+            <h3
+              class="m-0 text-base font-semibold"
+              i18n="@@authoring.pending-changes.payload-preview"
+            >
+              Change preview
+            </h3>
+            @for (line of preview.lines; track $index) {
+              <p
+                class="preview-note"
+                [attr.data-review-comment-body]="row.change_type === 'comment' ? '' : null"
+              >
+                {{ line }}
+              </p>
+            }
+            @if (preview.lineage.length) {
+              <p class="m-0 text-sm font-semibold">{{ copy.lineageLabel }}</p>
+              <ul
+                class="m-0 grid gap-(--eg-space-1) ps-(--eg-space-5)"
+                data-pending-preview-lineage
+              >
+                @for (line of preview.lineage; track $index) {
+                  <li class="wrap-anywhere">
+                    <bdi>{{ line }}</bdi>
+                  </li>
+                }
+              </ul>
+            }
+            <p class="m-0 text-muted-foreground">{{ copy.impactUnavailable }}</p>
+          </section>
+        }
         <h3 class="m-0 text-base font-semibold" i18n="@@authoring.pending-changes.summary-heading">
           Summary
         </h3>
@@ -87,6 +133,16 @@
           <app-copyable-identifier [value]="row.target_id" [label]="copy.targetLabel" />
         </div>
         <dl class="hlm-field-grid">
+          <div [attr.data-review-fact]="'reason'" class="hlm-field-wide">
+            <dt i18n="@@authoring.review-context.reason">Change reason</dt>
+            <dd class="full-text">
+              @if (row.reason !== null && row.reason !== undefined) {
+                {{ row.reason }}
+              } @else {
+                <span i18n="@@authoring.pending-changes.reason-unset">Not set</span>
+              }
+            </dd>
+          </div>
           <div [attr.data-review-fact]="'change-id'" class="hlm-field-wide">
             <dt i18n="@@authoring.pending-changes.change-id">Change id</dt>
             <dd>
@@ -193,57 +249,7 @@
             <dt i18n="@@authoring.pending-changes.queued-at">Queued at (UTC)</dt>
             <dd><app-absolute-time [value]="row.created_at" /></dd>
           </div>
-          <div [attr.data-review-fact]="'reason'" class="hlm-field-wide">
-            <dt i18n="@@authoring.review-context.reason">Change reason</dt>
-            <dd class="full-text">
-              @if (row.reason !== null && row.reason !== undefined) {
-                {{ row.reason }}
-              } @else {
-                <span i18n="@@authoring.pending-changes.reason-unset">Not set</span>
-              }
-            </dd>
-          </div>
         </dl>
-        @if (blockedReason(row); as blocked) {
-          <section class="grid gap-(--eg-space-2)">
-            <h3 class="m-0 text-base font-semibold" i18n="@@authoring.pending-changes.apply-checks">
-              Apply checks
-            </h3>
-            <p class="warning-note">{{ blocked }}</p>
-          </section>
-        }
-        @if (store.preview(); as preview) {
-          <section class="grid gap-(--eg-space-3)">
-            <h3
-              class="m-0 text-base font-semibold"
-              i18n="@@authoring.pending-changes.payload-preview"
-            >
-              Change preview
-            </h3>
-            @for (line of preview.lines; track $index) {
-              <p
-                class="preview-note"
-                [attr.data-review-comment-body]="row.change_type === 'comment' ? '' : null"
-              >
-                {{ line }}
-              </p>
-            }
-            @if (preview.lineage.length) {
-              <p class="m-0 text-sm font-semibold">{{ copy.lineageLabel }}</p>
-              <ul
-                class="m-0 grid gap-(--eg-space-1) ps-(--eg-space-5)"
-                data-pending-preview-lineage
-              >
-                @for (line of preview.lineage; track $index) {
-                  <li class="wrap-anywhere">
-                    <bdi>{{ line }}</bdi>
-                  </li>
-                }
-              </ul>
-            }
-            <p class="m-0 text-muted-foreground">{{ copy.impactUnavailable }}</p>
-          </section>
-        }
       </div>
       <footer hlmDialogFooter>
         <button hlmBtn hlmDialogClose [variant]="'outline'" type="button" data-pending-view-close>

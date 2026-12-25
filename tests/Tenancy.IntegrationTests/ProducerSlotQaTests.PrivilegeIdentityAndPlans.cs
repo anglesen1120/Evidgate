@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Evidgate.Modules.Ingestion.Application;
+using Evidgate.Modules.Ingestion.Contracts;
 using Shouldly;
 using Xunit;
 
@@ -111,7 +112,8 @@ public sealed partial class ProducerSlotQaTests
             ("producer_id", "shard-1"),
             ("owner_id", OwnerA),
             ("declared_last_sequence", 3L),
-            ("declared_count", 3));
+            ("declared_count", 3),
+            ("stopped_by", ProducerSlotLimits.ShardTimeoutStopReason));
         PlanValues(close, "Index Name").ShouldBe(["producer_slot_run_producer_key"]);
         close.ShouldNotContain("Seq Scan");
     }

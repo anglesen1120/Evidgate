@@ -28,6 +28,7 @@ import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.
 import { EmptyPatternComponent } from '../../shared/ui/states/empty-pattern.component';
 import { NumberValueComponent } from '../../shared/ui/values/number-value.component';
 import { ShellIconComponent } from '../../shell/layout/shell-icon.component';
+import type { NavIconName } from '../../shell/nav/nav.models';
 import { AuthoringNodeDetailsComponent } from './authoring-node-details.component';
 import { AuthoringTreePaneComponent } from './authoring-tree-pane.component';
 import { AuthoringCaseTableComponent } from './authoring-case-table.component';
@@ -173,11 +174,16 @@ export class AuthoringPage {
       this.cases()?.emptyProject() === true,
   );
   protected readonly metrics = computed(() => {
-    const metrics: { label: string; count: number; scope: string }[] = [];
+    const metrics: { label: string; count: number; scope: string; icon: NavIconName }[] = [];
     if (this.denied() || this.projectEmpty()) return metrics;
     const node = this.store.selectedNode();
     if (node && this.store.selectionStatus() === 'ready' && !this.store.stale()) {
-      metrics.push({ label: this.copy.directItems, count: node.item_count, scope: node.title });
+      metrics.push({
+        label: this.copy.directItems,
+        count: node.item_count,
+        scope: node.title,
+        icon: 'list',
+      });
     }
     const loaded = this.cases()?.loadedInventory();
     if (loaded && loaded.nodeId === (this.scope()?.nodeId ?? null)) {
@@ -191,6 +197,7 @@ export class AuthoringPage {
             : this.copy.table,
         count: loaded.count,
         scope: this.copy.loadedScope,
+        icon: category && !loaded.partial ? 'grid' : 'file',
       });
     }
     return metrics;

@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import type { ManualCaseDetailDto, UpdateManualCaseRequest } from '@evidgate/sdk';
 import type { Mock } from 'vitest';
 import { AuthoringEditorDataService } from '../../../core/data/authoring-editor-data.service';
+import { AuthoringReadsService } from '../../../core/data/authoring-reads.service';
 import { ApiRequestError, type ApiErrorKind } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
@@ -18,6 +19,7 @@ import {
   ConflictHarness,
   EditorHarness,
   LeaveHarness,
+  provideNoCaseContext,
   RestorePageHarness,
 } from './editor.page.testing';
 
@@ -57,6 +59,7 @@ describe('EditorPage', () => {
   const readable = signal(true);
   const writable = signal(true);
   const narrow = signal(false);
+  const resolveScope = vi.fn().mockResolvedValue('resolved');
   let data: {
     readCase: Mock;
     updateCase: Mock;
@@ -70,6 +73,7 @@ describe('EditorPage', () => {
     readable.set(true);
     writable.set(true);
     narrow.set(false);
+    resolveScope.mockClear();
     data = {
       readCase: vi.fn().mockResolvedValue({ view: CASE, etag: '"2"' }),
       updateCase: vi
@@ -86,6 +90,7 @@ describe('EditorPage', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: AuthoringEditorDataService, useValue: data },
+        provideNoCaseContext(),
         provideNoLinkedBugs(),
         {
           provide: ActivatedRoute,
@@ -99,6 +104,7 @@ describe('EditorPage', () => {
           useValue: {
             currentOrg: org,
             currentProject: project,
+            resolveScope,
             has: (code: string) => readable() && (code === EDITOR_WRITE ? writable() : true),
           },
         },
@@ -142,12 +148,36 @@ describe('EditorPage', () => {
     ]);
     expect(await harness.text()).toContain('Critical');
   }
-  it('identifies the checklist parent and case without fetching history or checklist data', async () => {
+  it('identifies the checklist parent and case and reads one history row for provenance', async () => {
     const { harness } = await mount();
     expect(await harness.record()).toContain(`Checklist parent: ${CASE.checklist_item_id}`);
     expect(await harness.text()).toContain(`Case ID: ${CASE.case_id}`);
     expect(data.readCase).toHaveBeenCalledTimes(1);
-    expect(data.versions).not.toHaveBeenCalled();
+    expect(data.versions).toHaveBeenCalledTimes(1);
+    expect(data.versions.mock.calls[0]?.[2]).toEqual({ limit: 1 });
+  });
+  it('re-reads only the provenance after a save, not the unmoved parent item and node', async () => {
+    const reads = {
+      listChecklistItems: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+      listTree: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+    };
+    TestBed.overrideProvider(AuthoringReadsService, { useValue: reads });
+    const { fixture, harness } = await mount();
+    await harness.fill('case-title', 'Changed title');
+    await harness.click('[data-editor-save]');
+    await fixture.whenStable();
+    expect(data.versions).toHaveBeenCalledTimes(2);
+    expect(reads.listChecklistItems).toHaveBeenCalledTimes(1);
+    expect(reads.listTree).toHaveBeenCalledTimes(1);
+  });
+  it('ties the disabled controls of a retired case to the retired sentence', async () => {
+    data.readCase.mockResolvedValue({ view: { ...CASE, state: 'retired' }, etag: '"2"' });
+    const { fixture } = await mount();
+    const host = fixture.nativeElement as HTMLElement;
+    for (const control of ['#case-priority', '[data-step-add]', '[data-editor-save]'])
+      expect(host.querySelector(control)?.getAttribute('aria-describedby')).toBe(
+        'case-retired-reason',
+      );
   });
   for (const [state, label] of [
     ['draft', 'Draft'],
@@ -300,6 +330,8 @@ describe('EditorPage', () => {
       await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(LeaveHarness);
     await dialog.cancel();
     expect(await decision).toBe(false);
+    // Staying asks the session to move back to the project the draft belongs to.
+    expect(resolveScope).toHaveBeenCalledWith('o1', 'p1');
     expect(store.dirty()).toBe(true);
     expect(await store.save()).toBe(false);
     org.set({ id: 'o1' });

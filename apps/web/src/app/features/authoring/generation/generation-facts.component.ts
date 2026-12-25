@@ -14,15 +14,24 @@ import { DEFAULT_PROFILE_LABEL, profileLabel } from './generation-profile';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-w-0 gap-(--eg-space-4) wrap-anywhere' },
   template: `
-    <div class="grid gap-(--eg-space-1) rounded-md border border-border p-(--eg-space-4)">
-      <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.generation.cost-label">
-        Estimated AI credits
-      </p>
-      <p class="m-0 text-2xl font-semibold" data-estimate-cost>{{ cost() }}</p>
-      <p class="m-0 text-sm text-muted-foreground" data-estimate-balance>
-        <span i18n="@@authoring.generation.balance-label">AI credit balance:</span>
-        {{ balance() }}
-      </p>
+    <div
+      class="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-(--eg-space-3)"
+    >
+      <div class="grid content-start gap-(--eg-space-1) rounded-md bg-muted p-(--eg-space-4)">
+        <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.generation.cost-label">
+          Estimated AI credits
+        </p>
+        <p class="m-0 text-2xl font-semibold" data-estimate-cost>{{ cost() }}</p>
+      </div>
+      <div
+        class="grid content-start gap-(--eg-space-1) rounded-md bg-muted p-(--eg-space-4)"
+        data-estimate-balance
+      >
+        <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.generation.scope-balance">
+          AI credit balance
+        </p>
+        <p class="m-0 text-2xl font-semibold">{{ balance() }}</p>
+      </div>
     </div>
     @if (flow.cacheHit()) {
       <p class="m-0 text-sm" data-estimate-reuse i18n="@@authoring.generation.cache-reuse">

@@ -1,6 +1,6 @@
 <div class="grid min-w-0 items-start gap-(--eg-space-5) lg:grid-cols-[minmax(0,1fr)_20rem]">
   <section hlmCard class="min-w-0" aria-labelledby="generation-input-title">
-    <div hlmCardHeader>
+    <div hlmCardHeader class="border-b border-border">
       <h2
         hlmCardTitle
         id="generation-input-title"
@@ -26,7 +26,7 @@
           name="requirement"
           rows="8"
           dir="auto"
-          class="min-h-(--eg-control-touch) w-full resize-y wrap-anywhere"
+          class="min-h-(--eg-control-touch) w-full resize-y wrap-anywhere read-only:cursor-default read-only:bg-muted"
           [value]="flow.requirement()"
           [readOnly]="!editable()"
           [aria-describedby]="textField.describedBy()"
@@ -44,7 +44,6 @@
         </p>
         <app-field-feedback [field]="textField" />
       </div>
-      <app-generation-attachment [field]="attachmentField" />
       <div class="grid min-w-0 gap-(--eg-space-2)">
         <label hlmLabel [for]="nodeField.id">{{ nodeField.label }}</label>
         <app-request-state
@@ -106,5 +105,5 @@
       }
     </form>
   </section>
-  <app-generation-scope [projectName]="projectName()" [settingsVersion]="settingsVersion()" />
+  <app-generation-attachment [field]="attachmentField" />
 </div>
