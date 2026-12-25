@@ -109,4 +109,76 @@ describe('ReleasesDataService', () => {
       expect(cause.error.code).toBe('not_found');
     }
   });
+
+  it('list() calls GET on the project releases URL with limit and cursor', async () => {
+    const page = {
+      items: [
+        {
+          release_id: 'rel-1',
+          name: 'Web 2026.11',
+          state: 'active',
+          created_at: '2026-11-01T00:00:00Z',
+          component_count: 2,
+          decision_status: 'aggregated',
+          decision: 'PASS',
+          completeness: 'complete',
+        },
+      ],
+      next_cursor: 'cursor-2',
+    };
+    const pending = service.list('p-1', { limit: 20, cursor: 'cursor-1' });
+    const request = await takeRequest(
+      httpMock,
+      `${API_BASE_URL}/projects/p-1/releases?cursor=cursor-1&limit=20`,
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush(JSON.stringify(page), { headers: JSON_HEADERS });
+    await expect(pending).resolves.toEqual(page);
+  });
+
+  it('decision() calls GET on the release decision URL and returns the served body', async () => {
+    const body = {
+      status: 'pending',
+      decision: null,
+      release_id: 'rel-1',
+      id: null,
+      policy_revision_id: null,
+      completeness: null,
+      reasons: null,
+      components: null,
+      manual_inputs: null,
+      inputs_hash: null,
+      created_at: null,
+    };
+    const pending = service.decision('rel-1');
+    const request = await takeRequest(httpMock, `${RELEASE_URL}/decision`);
+    expect(request.request.method).toBe('GET');
+    request.flush(JSON.stringify(body), { headers: JSON_HEADERS });
+    await expect(pending).resolves.toEqual(body);
+  });
+
+  it('decision() surfaces a 403 envelope as a typed forbidden refusal', async () => {
+    const pending = service.decision('rel-1');
+    const request = await takeRequest(httpMock, `${RELEASE_URL}/decision`);
+    request.flush(
+      JSON.stringify({
+        error: {
+          code: 'permission_denied',
+          message: 'decision:read is required.',
+          request_id: 'req-dec-403',
+          retryable: false,
+        },
+      }),
+      { status: 403, statusText: '', headers: { 'Content-Type': 'application/json' } },
+    );
+    const cause: unknown = await pending.then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    expect(isApiRequestError(cause)).toBe(true);
+    if (isApiRequestError(cause)) {
+      expect(cause.error.kind).toBe('forbidden');
+      expect(cause.error.requestId).toBe('req-dec-403');
+    }
+  });
 });

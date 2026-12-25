@@ -1,12 +1,36 @@
 import { inject, Injectable } from '@angular/core';
-import { getRelease, type ReleaseDetail } from '@evidgate/sdk';
+import {
+  getRelease,
+  getReleaseDecision,
+  listReleases,
+  type ReleaseDecision,
+  type ReleaseDetail,
+  type ReleasePage,
+} from '@evidgate/sdk';
 
 import { ApiGateway } from '../http/api-gateway';
 
-/** The release reads the run-detail surface needs; every signature is an SDK type. */
+/** Query of one release-list page: an opaque forward cursor and the page size. */
+export interface ReleaseListQuery {
+  readonly cursor?: string;
+  readonly limit?: number;
+}
+
+/** The release reads the run-detail panel and the releases area need; every signature is an SDK type. */
 @Injectable({ providedIn: 'root' })
 export class ReleasesDataService {
   private readonly gateway = inject(ApiGateway);
+
+  /** One keyset page of a project's releases (`GET /v1/projects/{p}/releases`), newest first. */
+  list(projectId: string, query: ReleaseListQuery = {}): Promise<ReleasePage> {
+    const wire: { cursor?: string; limit?: number } = {
+      ...(query.cursor === undefined ? {} : { cursor: query.cursor }),
+      ...(query.limit === undefined ? {} : { limit: query.limit }),
+    };
+    return this.gateway.call((client) =>
+      listReleases({ client, path: { p: projectId }, query: wire }),
+    );
+  }
 
   /**
    * One release with its components and bindings (`GET /v1/releases/{id}`).
@@ -17,5 +41,10 @@ export class ReleasesDataService {
    */
   get(releaseId: string): Promise<ReleaseDetail> {
     return this.gateway.call((client) => getRelease({ client, path: { id: releaseId } }));
+  }
+
+  /** The release's stored aggregate or pending marker (`GET /v1/releases/{id}/decision`). */
+  decision(releaseId: string): Promise<ReleaseDecision> {
+    return this.gateway.call((client) => getReleaseDecision({ client, path: { id: releaseId } }));
   }
 }
