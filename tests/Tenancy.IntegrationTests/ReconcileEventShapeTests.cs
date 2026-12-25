@@ -29,12 +29,13 @@ public sealed partial class ReconcileRunTests
             world.Client,
             world.RunId,
             IngestQaRequests.Batch(IngestQaRequests.Event(
-                Guid.CreateVersion7(), execution.ExecutionKey, 1, status: "failed",
+                Guid.CreateVersion7(), execution.ExecutionKey, sequence: 2, status: "failed",
                 ext: new { schema = "playwright/1", error_summary = ShapeError, failed_locator = locator.RootElement })));
         sent.Status.ShouldBe(HttpStatusCode.OK, sent.ErrorMessage);
         IngestQaRequests.Acks(sent).Count.ShouldBe(1);
 
-        await StartIncompleteRunAsync(world);
+        // Sequence 1 is the step StartIncompleteRunAsync stores; declaring 3 keeps one event missing.
+        await StartIncompleteRunAsync(world, declaredLastSequence: 3, declaredCount: 3);
         await DispatchOutboxAsync(world);
         await PollAsync(world, HealingDelivery);
         await PollAsync(world, RecordIncidents);
