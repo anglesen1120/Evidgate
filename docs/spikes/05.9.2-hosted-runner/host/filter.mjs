@@ -27,6 +27,7 @@ let logged = 0;
 
 function record(authority, entry) {
   logged += 1;
+  if (logged === LOG_LINES + 1) console.log(JSON.stringify({ unrecorded: 'log limit reached' }));
   if (logged > LOG_LINES) return;
   console.log(JSON.stringify({ authority: authority.slice(0, LOG_CHARS), ...entry }));
 }

@@ -14,6 +14,10 @@ writeFileSync(join(source, 'report'), Buffer.alloc(2 * 1024 * 1024));
 writeFileSync(join(source, 'small'), 'ok\n');
 symlinkSync('/etc/passwd', join(source, 'link'));
 execFileSync('mkfifo', [join(source, 'pipe')]);
+writeFileSync(join(source, 'second'), 'ok\n');
+const deep = `deep/${'d/'.repeat(300)}`;
+mkdirSync(join(source, deep), { recursive: true });
+writeFileSync(join(source, deep, 'f'), '');
 
 const LIMIT = 1024 * 1024;
 const CASES = [
@@ -26,6 +30,11 @@ const CASES = [
   ['named pipe', ['pipe'], 'refused'],
   ['parent directory', ['-P', '--transform=s,^,../,', 'small'], 'refused'],
   ['absolute path', ['-P', '--transform=s,^,/tmp/,', 'small'], 'refused'],
+  // One empty file whose missing parents alone pass the cap.
+  ['deep tree of directories', ['--no-recursion', `${deep}f`], 'refused'],
+  ['unprintable time', ['--mtime=@99999999999999999', 'small'], 'refused'],
+  // The second entry sits below the first, a file, so unpacking fails half way.
+  ['fails while unpacking', ['--transform=s,^second$,small/below,', 'small', 'second'], 'refused'],
 ];
 
 let failures = 0;

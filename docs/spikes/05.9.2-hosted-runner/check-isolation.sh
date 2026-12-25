@@ -10,6 +10,7 @@ mkdir -p "$OUT/isolation"
 peer=
 # A job that fails must not leave the second guest behind.
 trap '[[ -z "$peer" ]] || docker kill "$peer" >/dev/null 2>&1 || true' EXIT
+failures=0
 canary="$OUT/isolation/host-canary"
 printf 'S807-HOST-c41d9a7e02\n' >"$canary"
 echo "host canary on this machine: $(grep -c S807-HOST "$canary") line in $canary"
@@ -39,5 +40,12 @@ for vmm in "${@:-fc ch}"; do
     echo "=== $one: second guest still running after the search: $(docker inspect -f '{{.State.Running}}' "$peer")"
     docker kill "$peer" >/dev/null
     wait "$worker" || true
+    # The VMM user must be stopped where the supervisor gets through.
+    if ! { grep -q 'sink from the VMM user: refused' "$out.log" &&
+      grep -q '"supervisorReachesSink":true' "$out.log"; }; then
+      failures=$((failures + 1))
+    fi
   done
 done
+echo "isolation failures: $failures"
+((failures == 0))
