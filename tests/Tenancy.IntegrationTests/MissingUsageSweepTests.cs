@@ -25,7 +25,7 @@ namespace Tenancy.IntegrationTests;
 /// runs, and the sweep is the dispatcher's per-organization handler over a real PostgreSQL and the real ledger.
 /// </summary>
 [Trait("Category", "Docker")]
-public sealed class MissingUsageSweepTests
+public sealed partial class MissingUsageSweepTests
 {
     private const string Queue = "default";
 
