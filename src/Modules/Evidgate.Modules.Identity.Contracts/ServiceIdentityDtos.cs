@@ -25,6 +25,8 @@ public sealed record ServiceIdentityCreatedResponse(
 
 /// <summary>Body of <c>POST /v1/service-identities/{s}/rotate</c>.</summary>
 /// <param name="OverlapMinutes">How long the old key keeps working: 0 to 4320, 1440 when absent.</param>
+// Unknown members are refused: a misspelt `overlap_minutes` must not quietly keep the old key for a day.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RotateServiceIdentityRequest(int? OverlapMinutes = null);
 
 /// <summary>

@@ -155,6 +155,7 @@ public sealed partial class AgentKeyRotationTests(DatabaseFixture fixture) : Cat
         expired.Status.ShouldBe(HttpStatusCode.Conflict);
         CodeOf(expired.Body).ShouldBe(ApiErrorCode.IdentityExpired);
         (await CountIdentitiesAsync(org)).ShouldBe(rowsAfterFirst + 1);
+        (await CountAuditsAsync(org, "service_identity.rotate")).ShouldBe(auditsAfterFirst);
     }
 
     [Fact]
@@ -183,6 +184,7 @@ public sealed partial class AgentKeyRotationTests(DatabaseFixture fixture) : Cat
         }
 
         (await CountIdentitiesAsync(org)).ShouldBe(before);
+        (await CountAuditsAsync(org, "service_identity.rotate")).ShouldBe(0);
 
         var (rotated, _) = await RotateOkAsync(client, identityId, 4320, "rotate-max", cancellationToken: Token);
         rotated.RotationEndsAt.ShouldBe(AgentTestHarness.FixedNow.AddMinutes(4320));

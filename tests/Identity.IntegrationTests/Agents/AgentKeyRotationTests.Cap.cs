@@ -36,6 +36,13 @@ public sealed partial class AgentKeyRotationTests
         var active = await CountActiveAsync(org);
         active.ShouldBe(200, "the rotated predecessor stops counting and the successor replaces it");
 
+        // Free one slot: the create below succeeds only if the rotated predecessor is not counted.
+        await AgentTestHarness.ExecuteAsync(
+            Fixture,
+            "update public.service_identity set revoked_at = @now where id = @id",
+            Token, ("now", AgentTestHarness.FixedNow), ("id", rotated.Id));
+        await AgentTestHarness.CreateIdentityAsync(client, org, pool, "into the free slot", cancellationToken: Token);
+
         using var over = await AgentTestHarness.SendAsync(
             client, HttpMethod.Post, $"/v1/orgs/{org:D}/service-identities",
             new JsonObject { ["name"] = "one too many", ["pool_id"] = pool.ToString("D") },

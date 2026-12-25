@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -11,7 +13,7 @@ namespace Identity.IntegrationTests.Agents;
 
 /// <summary>
 /// A rotate is keyed by <c>Idempotency-Key</c>: the first answer carries the new private key exactly once, a retry
-/// replays the same new identity without the bundle, and no store, audit row, list or log line holds the key.
+/// replays the same new identity without the bundle, and no store, audit row, list, log line or trace holds the key.
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class AgentKeyRotationIdempotencyTests(DatabaseFixture fixture) : CatalogueTestBase(fixture)
@@ -29,6 +31,16 @@ public sealed class AgentKeyRotationIdempotencyTests(DatabaseFixture fixture) : 
         await using var host = AgentTestHarness.Host(Fixture, Keys, org, project, admin, clock, logs);
         using var client = host.CreateClient();
         const string IdempotencyKey = "rotate-idempotent-key-1";
+
+        var spans = new ConcurrentQueue<(string? Path, string Text)>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = _ => true,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity => spans.Enqueue((activity.GetTagItem("url.path") as string, SpanText(activity))),
+        };
+        ActivitySource.AddActivityListener(listener);
 
         var created = await AgentTestHarness.CreateIdentityAsync(client, org, pool, "idem agent", cancellationToken: Token);
         var first = await RotateRawAsync(client, created.Id, 30, IdempotencyKey, bearer: null, Token);
@@ -110,12 +122,34 @@ public sealed class AgentKeyRotationIdempotencyTests(DatabaseFixture fixture) : 
                 || text.Contains("BEGIN " + "PRIVATE KEY", StringComparison.Ordinal))
             .ShouldBeFalse("no log line may carry the private key");
 
+        // A server span stops after its response is flushed, so wait for the rotate spans before reading them.
+        for (var deadline = DateTime.UtcNow.AddSeconds(10);
+             spans.Count(span => span.Path?.EndsWith("/rotate", StringComparison.Ordinal) == true) < 3
+             && DateTime.UtcNow < deadline;)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), Token);
+        }
+
+        spans.ShouldContain(span => span.Path != null && span.Path.EndsWith("/rotate", StringComparison.Ordinal));
+        spans.ShouldNotContain(
+            span => span.Text.Contains(slice, StringComparison.Ordinal)
+                || span.Text.Contains("PRIVATE KEY", StringComparison.Ordinal),
+            "no trace may carry the private key");
+
         using var key = ECDsa.Create();
         key.ImportFromPem(pem);
         var minted = await AgentTestHarness.TokenAsync(
             client, AgentTestHarness.SignAssertion(key, newId, clock.GetUtcNow()), Token);
         minted.PoolId.ShouldBe(pool);
     }
+
+    private static string SpanText(Activity activity) => string.Join(
+        '\n',
+        activity.TagObjects.Select(tag => $"{tag.Key}={tag.Value}")
+            .Concat(activity.Events.SelectMany(item => item.Tags.Select(tag => $"{item.Name}:{tag.Key}={tag.Value}")))
+            .Concat(activity.Baggage.Select(item => $"{item.Key}={item.Value}"))
+            .Append(activity.DisplayName)
+            .Append(activity.StatusDescription ?? string.Empty));
 
     [Fact]
     public async Task RefusedRotate_DoesNotCompleteItsKey_SoTheSameKeyCanRetryOnceTheBodyIsValid()

@@ -249,6 +249,33 @@ public sealed class AgentIdentityRulesTests(DatabaseFixture fixture) : Catalogue
         }
     }
 
+    [Fact]
+    public async Task Trigger_RefusesChangingARotation_AndRotatingARevokedIdentity()
+    {
+        var (org, _, _, membership, pool) = await SeedOrgAsync();
+        var expires = DateTimeOffset.UtcNow.AddDays(30);
+        var ids = new List<Guid>();
+        for (var index = 0; index < 4; index++)
+        {
+            ids.Add(await AgentTestHarness.SeedIdentityAsync(
+                Fixture, org, pool, membership, DateTimeOffset.UtcNow.AddDays(-1), expires,
+                index == 3 ? DateTimeOffset.UtcNow.AddHours(-1) : null, Token));
+        }
+
+        var (rotated, successor, other, revoked) = (ids[0], ids[1], ids[2], ids[3]);
+        const string Rotate =
+            "update public.service_identity set rotated_to_id = @to, rotation_ends_at = now() + interval '1 hour' where id = @id";
+        await AgentTestHarness.ExecuteAsync(Fixture, Rotate, Token, ("to", successor), ("id", rotated));
+
+        await ShouldRefuseAsync(Rotate, [("to", other), ("id", rotated)], "service_identity_rotation_final");
+        await ShouldRefuseAsync(
+            "update public.service_identity set rotated_to_id = null, rotation_ends_at = null where id = @id",
+            [("id", rotated)], "service_identity_rotation_final");
+        await ShouldRefuseAsync(Rotate, [("to", other), ("id", revoked)], "service_identity_rotation_final");
+        await ShouldRefuseAsAppAsync(
+            org, rotated, "rotation_ends_at = now() + interval '2 days'", null, "23514", "service_identity_rotation_final");
+    }
+
     private async Task ShouldRefuseAsync(string sql, (string Name, object Value)[] values, string expectedText)
     {
         var exception = await Should.ThrowAsync<PostgresException>(() =>
