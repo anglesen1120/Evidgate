@@ -71,6 +71,21 @@ public sealed partial class IncidentRecordingTests
     }
 
     [Fact]
+    public async Task Retrieval_Leaves_Out_Incidents_Of_The_Subjects_Own_Run()
+    {
+        await using var world = await StartAsync(2);
+        var fingerprint = RetrievalFingerprint('9');
+        // The sibling shares fingerprint and error class and is older: only its run keeps it out of both statements.
+        await SeedCapturedAsync(world, 0, fingerprint);
+        var subject = await SeedCapturedAsync(world, 1, fingerprint);
+        var otherRun = await SeedCapturedInOwnRunAsync(world, world.Project, fingerprint);
+
+        var results = await RetrieveAsync(world, subject, 20);
+
+        results.Select(row => row.IncidentId).ShouldBe([otherRun]);
+    }
+
+    [Fact]
     public async Task Retrieval_Uncaptured_Or_Missing_Subject_IsEmpty_With_OneStatement()
     {
         await using var world = await StartAsync(1);
