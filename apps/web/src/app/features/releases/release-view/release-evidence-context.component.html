@@ -55,7 +55,7 @@
         <div class="grid min-w-0 gap-2" data-manual-evidence>
           <h3 class="eg-type-body m-0 font-semibold">{{ copy.manual }}</h3>
           <ul class="m-0 grid list-none gap-2 p-0 text-sm">
-            @for (manual of inputs; track $index) {
+            @for (manual of inputs; track manual.revisionId) {
               <li class="min-w-0">
                 {{ copy.manualRun }}
                 <bdi class="font-mono">…{{ shortId(manual.manualRunId) }}</bdi> —

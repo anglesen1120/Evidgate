@@ -66,6 +66,7 @@ export interface ReleaseHeaderView {
 
 export interface ManualInputView {
   readonly manualRunId: string;
+  readonly revisionId: string;
   readonly status: 'counted' | 'superseded' | 'mismatch';
   readonly reasons: readonly ReleaseReason[];
 }
@@ -185,6 +186,7 @@ function decisionViewOf(
 ): DecisionView {
   const manualInputs = (decision.manual_inputs ?? []).map((input) => ({
     manualRunId: input.manual_run_id,
+    revisionId: input.manual_evidence_revision_id,
     status: input.status,
     reasons: input.reasons,
   }));
