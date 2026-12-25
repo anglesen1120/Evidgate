@@ -1,8 +1,8 @@
 -- 0199_healing_incident_settle.sql
 -- Closing an incident's context after the run's late window, and the indexes earlier similar incidents are read by.
 -- content_hash keeps covering what the capture wrote; a file linked at settle time is not part of it.
--- Lock: the column is a catalogue change; the check scans incident once and the indexes block incident writes while
---   they build. lock_timeout 5 s stops a deploy that queues behind a writer.
+-- Lock: ACCESS EXCLUSIVE on incident from the first alter table to the commit, so readers and writers wait while the
+--   check scans the table once and the indexes build. lock_timeout 5 s bounds the wait for the lock, not the hold.
 -- Every existing row is 'pending' (nothing settled an incident before this file), so the check holds for them.
 -- Idempotent. Rollback: drop the definer, indexes, constraint and column, and restore the guard of 0192.
 set local lock_timeout = '5s';

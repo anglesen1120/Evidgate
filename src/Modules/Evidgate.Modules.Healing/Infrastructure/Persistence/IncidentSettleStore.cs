@@ -45,16 +45,20 @@ internal sealed class IncidentSettleStore(ITenantDb db, ITenantScopeAccessor sco
         """;
 
     private const string Settle = """
-        update public.incident
-           set context_state = @state::text,
+        update public.incident i
+           set context_state = s.state,
                context_settled_at = now(),
-               trace_artifact_id = coalesce(@trace_artifact_id::uuid, trace_artifact_id),
-               dom_artifact_id = coalesce(@dom_artifact_id::uuid, dom_artifact_id),
-               a11y_artifact_id = coalesce(@a11y_artifact_id::uuid, a11y_artifact_id),
-               context_missing = @context_missing::jsonb
-         where org_id = @org_id
-           and id = @incident_id
-           and context_state = 'pending'
+               trace_artifact_id = coalesce(s.trace_artifact_id, i.trace_artifact_id),
+               dom_artifact_id = coalesce(s.dom_artifact_id, i.dom_artifact_id),
+               a11y_artifact_id = coalesce(s.a11y_artifact_id, i.a11y_artifact_id),
+               context_missing = s.context_missing
+          from jsonb_to_recordset(@rows::jsonb) as s(
+                   incident_id uuid, state text, trace_artifact_id uuid, dom_artifact_id uuid,
+                   a11y_artifact_id uuid, context_missing jsonb)
+         where i.org_id = @org_id
+           and i.id = s.incident_id
+           and i.context_state = 'pending'
+        returning i.id
         """;
 
     private const string Read = $"""
@@ -80,19 +84,22 @@ internal sealed class IncidentSettleStore(ITenantDb db, ITenantScopeAccessor sco
             cancellationToken);
 
     /// <inheritdoc />
-    public Task<int> SettleAsync(
-        Guid incidentId, IncidentContextSettlement? settlement, CancellationToken cancellationToken) =>
-        db.ExecuteAsync(
+    public Task<IReadOnlyList<Guid>> SettleAsync(
+        IReadOnlyList<IncidentSettlementWrite> writes, CancellationToken cancellationToken) =>
+        db.QueryAsync<Guid>(
             Settle,
             new
             {
                 org_id = scopes.Require().OrgId,
-                incident_id = incidentId,
-                state = IncidentStateText.ToText(settlement?.State ?? IncidentContextState.Partial),
-                trace_artifact_id = settlement?.Files.Trace,
-                dom_artifact_id = settlement?.Files.Dom,
-                a11y_artifact_id = settlement?.Files.A11y,
-                context_missing = settlement is null ? null : JsonSerializer.Serialize(settlement.Missing),
+                rows = JsonSerializer.Serialize(writes.Select(write => new
+                {
+                    incident_id = write.IncidentId,
+                    state = IncidentStateText.ToText(write.Settlement?.State ?? IncidentContextState.Partial),
+                    trace_artifact_id = write.Settlement?.Files.Trace,
+                    dom_artifact_id = write.Settlement?.Files.Dom,
+                    a11y_artifact_id = write.Settlement?.Files.A11y,
+                    context_missing = write.Settlement?.Missing,
+                })),
             },
             cancellationToken);
 

@@ -7,11 +7,10 @@ namespace Evidgate.Modules.Healing.Infrastructure.Persistence;
 /// <summary><see cref="IIncidentRetrievalStore"/> over the tenant transaction: two bounded reads, org and project filtered.</summary>
 internal sealed class IncidentRetrievalStore(ITenantDb db, ITenantScopeAccessor scopes) : IIncidentRetrievalStore
 {
-    private const int FingerprintCandidates = 50;
-    private const int ErrorClassCandidates = 200;
-
-    // One statement reads the captured subject and the newest same-fingerprint incidents of its project; the partial
-    // index incident_project_fingerprint_recent serves the lateral read in created_at, id order.
+    // Earlier means created before the subject, and never of its own run: one broken run records many incidents at once
+    // and they would crowd every older one out of the candidate limits.
+    // One statement reads the captured subject and the newest earlier same-fingerprint incidents of its project; the
+    // partial index incident_project_fingerprint_recent serves the lateral read in created_at, id order.
     internal const string SubjectAndFingerprint = """
         with subject as (
             select id, run_id, case_id, fingerprint, fingerprint_version, error_class, locator_strategy,
@@ -41,7 +40,8 @@ internal sealed class IncidentRetrievalStore(ITenantDb db, ITenantScopeAccessor 
                    and c.fingerprint is not null
                    and c.fingerprint = s.fingerprint
                    and c.fingerprint_version = s.fingerprint_version
-                   and c.id <> @incident_id
+                   and c.run_id <> s.run_id
+                   and (c.created_at, c.id) < (s.created_at, s.id)
                  order by c.created_at desc, c.id desc
                  limit 50
               ) c
@@ -68,7 +68,7 @@ internal sealed class IncidentRetrievalStore(ITenantDb db, ITenantScopeAccessor 
            and l.superseded_by is null
         """;
 
-    // Newest same-error-class incidents of the project, served by incident_project_error_class in created_at, id order.
+    // Newest earlier same-error-class incidents of the project, served by incident_project_error_class in that order.
     internal const string ErrorClass = """
         select i.id as "Id",
                i.run_id as "RunId",
@@ -94,7 +94,8 @@ internal sealed class IncidentRetrievalStore(ITenantDb db, ITenantScopeAccessor 
            and i.project_id = @project_id
            and i.content_hash is not null
            and i.error_class = @error_class
-           and i.id <> @incident_id
+           and i.run_id <> @run_id
+           and (i.created_at, i.id) < (@created_at, @incident_id)
          order by i.created_at desc, i.id desc
          limit 200
         """;
@@ -116,7 +117,15 @@ internal sealed class IncidentRetrievalStore(ITenantDb db, ITenantScopeAccessor 
 
         var sameClass = await db.QueryAsync<IncidentFacts>(
             ErrorClass,
-            new { org_id = orgId, project_id = projectId, incident_id = incidentId, error_class = subject.ErrorClass },
+            new
+            {
+                org_id = orgId,
+                project_id = projectId,
+                incident_id = incidentId,
+                run_id = subject.RunId,
+                created_at = subject.CreatedAt,
+                error_class = subject.ErrorClass,
+            },
             cancellationToken);
         return new IncidentRetrievalSet(subject, [.. rows, .. sameClass]);
     }

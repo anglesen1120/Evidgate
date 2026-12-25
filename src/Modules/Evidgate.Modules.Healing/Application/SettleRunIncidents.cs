@@ -57,61 +57,74 @@ internal sealed class SettleRunIncidentsHandler(
             await freeze.FreezeAsync(new FreezeRequest(command.RunId, []), cancellationToken).ConfigureAwait(false);
         }
 
-        var org = scopes.Require().OrgId;
-        var settled = 0;
-        foreach (var row in rows)
-        {
-            var settlement = await DecideAsync(command, row, cancellationToken).ConfigureAwait(false);
-            var written = await store.SettleAsync(row.Id, settlement, cancellationToken).ConfigureAwait(false);
-            if (written == 1)
-            {
-                settled++;
-                await RecordAuditAsync(org, row.Id, cancellationToken).ConfigureAwait(false);
-            }
-        }
-
-        return settled;
+        var settlements = await DecideAsync(command, rows, cancellationToken).ConfigureAwait(false);
+        var settled = await store.SettleAsync(settlements, cancellationToken).ConfigureAwait(false);
+        await RecordAuditAsync(command.ProjectId, settled, cancellationToken).ConfigureAwait(false);
+        return settled.Count;
     }
 
     // A live run has no window yet; a canceled one never has one, so it is closed at once.
     private static bool IsClosedForEvidence(RunEventScope run) =>
         !run.LateWindowOpen && run.RunState is "complete" or "incomplete" or "canceled";
 
-    private async Task<IncidentContextSettlement?> DecideAsync(
-        SettleRunIncidents command, IncidentContextRow row, CancellationToken cancellationToken)
+    /// <summary>One settlement per row; the files of all rows that lack one are read in one statement each.</summary>
+    private async Task<List<IncidentSettlementWrite>> DecideAsync(
+        SettleRunIncidents command, IReadOnlyList<IncidentContextRow> rows, CancellationToken cancellationToken)
     {
-        if (row.ContentHash is null)
+        var lacking = rows.Where(row => row.ContentHash is not null && row.Files.LacksAny).ToList();
+        var current = new Dictionary<Guid, IncidentFileSelection>(lacking.Count);
+        if (lacking.Count > 0)
         {
-            return null;
-        }
-
-        var missing = JsonSerializer.Deserialize<List<string>>(row.ContextMissing!)!;
-        IncidentFileSelection? current = null;
-        if (row.Files.LacksAny)
-        {
-            var facts = await attemptFacts
-                .FindAsync(command.ProjectId, command.RunId, row.AttemptId, cancellationToken)
-                .ConfigureAwait(false)
-                ?? throw new InvalidOperationException(
-                    "the incident's failing attempt has no failure facts in its project");
-            var found = await artifacts
-                .ListAsync(command.ProjectId, command.RunId, row.ExecutionKey, facts.AttemptNo, cancellationToken)
+            var numbers = await attemptFacts
+                .FindAttemptNumbersAsync(
+                    command.ProjectId, command.RunId, [.. lacking.Select(row => row.AttemptId)], cancellationToken)
                 .ConfigureAwait(false);
-            current = IncidentContextBuilder.SelectFiles(found, row.AttemptId, facts.AttemptNo);
+            var wanted = lacking
+                .Select(row => numbers.TryGetValue(row.AttemptId, out var number)
+                    ? (Row: row, Key: new ExecutionAttempt(row.ExecutionKey, number))
+                    : throw new InvalidOperationException("an incident's failing attempt is not in its project"))
+                .ToList();
+            var found = await artifacts
+                .ListManyAsync(command.ProjectId, command.RunId, [.. wanted.Select(w => w.Key)], cancellationToken)
+                .ConfigureAwait(false);
+            foreach (var (row, key) in wanted)
+            {
+                current[row.Id] = IncidentContextBuilder.SelectFiles(
+                    found.GetValueOrDefault(key) ?? [], row.AttemptId, key.AttemptNo);
+            }
         }
 
-        return IncidentContextSettler.Settle(row.Files, missing, current);
+        return
+        [
+            .. rows.Select(row => new IncidentSettlementWrite(row.Id, row.ContentHash is null
+                ? null
+                : IncidentContextSettler.Settle(
+                    row.Files,
+                    JsonSerializer.Deserialize<List<string>>(row.ContextMissing!)!,
+                    current.GetValueOrDefault(row.Id)))),
+        ];
     }
 
-    private async Task RecordAuditAsync(Guid org, Guid incidentId, CancellationToken cancellationToken)
+    // One unit and one flush for the batch: the organisation's audit lock is held only for the final inserts.
+    private async Task RecordAuditAsync(
+        Guid projectId, IReadOnlyList<Guid> incidentIds, CancellationToken cancellationToken)
     {
+        if (incidentIds.Count == 0)
+        {
+            return;
+        }
+
         var ownsAudit = !audit.HasUnit;
         using var unit = audit.BeginUnit();
-        audit.Describe(new AuditObject("incident", incidentId.ToString("D")));
-        audit.Record(AuditAction, SystemActor);
+        foreach (var id in incidentIds)
+        {
+            audit.Describe(new AuditObject("incident", id.ToString("D"), ProjectId: projectId));
+            audit.Record(AuditAction, SystemActor);
+        }
+
         if (ownsAudit)
         {
-            await audit.FlushAsync(org, db, cancellationToken).ConfigureAwait(false);
+            await audit.FlushAsync(scopes.Require().OrgId, db, cancellationToken).ConfigureAwait(false);
         }
     }
 }

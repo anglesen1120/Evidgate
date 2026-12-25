@@ -10,8 +10,8 @@ public interface IRetrievalQuery
     const int MaxK = 20;
 
     /// <summary>
-    /// Up to <paramref name="k"/> captured incidents of <paramref name="projectId"/>, other than the subject itself, that
-    /// share its fingerprint or its error class, strongest class first. The organisation is the caller's ambient tenant
+    /// Up to <paramref name="k"/> captured incidents of <paramref name="projectId"/>, recorded before the subject in
+    /// another run, that share its fingerprint or its error class, strongest class first. The organisation is the caller's ambient tenant
     /// scope, never a parameter. A subject that does not exist in that scope or has no captured context gives an empty list.
     /// </summary>
     /// <param name="projectId">The project the subject and every result belong to.</param>

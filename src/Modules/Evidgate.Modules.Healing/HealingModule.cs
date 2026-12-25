@@ -47,18 +47,7 @@ internal static class HealingModule
         services.TryAddSingleton<IHealingApplyPolicy, HealingApplyPolicy>();
 
         services.AddEvidgateDbContext<HealingDbContext>(typeof(HealingDbContext).Assembly);
-        services.TryAddScoped<IIncidentRecorder, IncidentRecorder>();
-        services.TryAddScoped<RecordIncidentsForEvidenceRevisionHandler>();
-        services.TryAddScoped<CaptureIncidentContextHandler>();
-        services.TryAddScoped<IIncidentContextStore, IncidentContextStore>();
-        services.TryAddScoped<EvaluateIncidentRulesHandler>();
-        services.TryAddScoped<IIncidentLabelStore, IncidentLabelStore>();
-        AddIncidentSettleAndRetrieval(services);
-        // The capture enqueues the incident's rule task in its own transaction; the writer needs only the app-role
-        // data source, so the Api composes it without the Worker's queue.
-        services.TryAddSingleton<ITaskQueueWriter, TaskQueueWriter>();
-        services.TryAddSingleton(IncidentFingerprintRegistry.Default);
-        services.AddIncidentFingerprintBackfill();
+        AddIncidentPipeline(services);
         services.TryAddScoped<HealingSwitchStore>();
         services.TryAddScoped<IncidentReadStore>();
         services.TryAddScoped<HealingOptInStore>();
@@ -79,6 +68,39 @@ internal static class HealingModule
         services.TryAddSingleton<HealingSystemSwitchWriter>();
         services.TryAddSingleton<HealingSystemSwitchReader>();
 
+        services.AddEvidgateSecrets(configuration);
+        services.TryAddScoped<IAuthoringLlmGateway, AuthoringLlmGateway>();
+        AddHealingLlmGateway(services, configuration, environment);
+        AddAiSettings(services, configuration);
+
+        return services;
+    }
+
+    /// <summary>
+    /// An incident's life: recorded from a frozen revision, captured, labelled by rule, its context settled, and read
+    /// back as an earlier similar one. Nothing calls the retrieval until candidate generation reads it.
+    /// </summary>
+    private static void AddIncidentPipeline(IServiceCollection services)
+    {
+        services.TryAddScoped<IIncidentRecorder, IncidentRecorder>();
+        services.TryAddScoped<RecordIncidentsForEvidenceRevisionHandler>();
+        services.TryAddScoped<CaptureIncidentContextHandler>();
+        services.TryAddScoped<IIncidentContextStore, IncidentContextStore>();
+        services.TryAddScoped<EvaluateIncidentRulesHandler>();
+        services.TryAddScoped<IIncidentLabelStore, IncidentLabelStore>();
+        services.TryAddScoped<IIncidentSettleStore, IncidentSettleStore>();
+        services.TryAddScoped<SettleRunIncidentsHandler>();
+        services.TryAddScoped<IIncidentContextGate, IncidentContextGate>();
+        services.AddIncidentContextSettle();
+        services.TryAddScoped<IIncidentRetrievalStore, IncidentRetrievalStore>();
+        services.TryAddScoped<IRetrievalQuery, IncidentRetrievalQuery>();
+
+        // The capture enqueues the incident's rule task in its own transaction; the writer needs only the app-role
+        // data source, so the Api composes it without the Worker's queue.
+        services.TryAddSingleton<ITaskQueueWriter, TaskQueueWriter>();
+        services.TryAddSingleton(IncidentFingerprintRegistry.Default);
+        services.AddIncidentFingerprintBackfill();
+
         // Verified failures become incidents off the request path: the dispatcher hands this module its own delivery of
         // the frozen-evidence event, whose consumer enqueues one record_incidents task per revision.
         services.AddEvidgateIdempotency();
@@ -89,27 +111,6 @@ internal static class HealingModule
         services.AddTaskHandler<IncidentCreatedPayload, IncidentCreatedTaskHandler>();
         // A capture that stored a context enqueues the incident's first rule label on a task of its own.
         services.AddTaskHandler<EvaluateIncidentRulesPayload, EvaluateIncidentRulesTaskHandler>();
-
-        services.AddEvidgateSecrets(configuration);
-        services.TryAddScoped<IAuthoringLlmGateway, AuthoringLlmGateway>();
-        AddHealingLlmGateway(services, configuration, environment);
-        AddAiSettings(services, configuration);
-
-        return services;
-    }
-
-    /// <summary>
-    /// What follows a capture: the context settle with its evidence gate, and the retrieval of earlier incidents,
-    /// which nothing calls until candidate generation reads it.
-    /// </summary>
-    private static void AddIncidentSettleAndRetrieval(IServiceCollection services)
-    {
-        services.TryAddScoped<IIncidentSettleStore, IncidentSettleStore>();
-        services.TryAddScoped<SettleRunIncidentsHandler>();
-        services.TryAddScoped<IIncidentContextGate, IncidentContextGate>();
-        services.AddIncidentContextSettle();
-        services.TryAddScoped<IIncidentRetrievalStore, IncidentRetrievalStore>();
-        services.TryAddScoped<IRetrievalQuery, IncidentRetrievalQuery>();
     }
 
     /// <summary>

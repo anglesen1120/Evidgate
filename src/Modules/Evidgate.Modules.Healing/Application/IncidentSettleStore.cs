@@ -30,6 +30,9 @@ internal sealed record IncidentContextRow(
     public IncidentContextFiles Files => new(TraceArtifactId, DomArtifactId, A11yArtifactId);
 }
 
+/// <summary>What one incident is closed with; a null settlement closes an uncaptured one as partial.</summary>
+internal sealed record IncidentSettlementWrite(Guid IncidentId, IncidentContextSettlement? Settlement);
+
 /// <summary>The persistence seam of the context settle and the evidence gate, inside the caller's tenant scope.</summary>
 internal interface IIncidentSettleStore
 {
@@ -43,8 +46,9 @@ internal interface IIncidentSettleStore
     Task<IReadOnlyList<IncidentContextRow>> LockPendingAsync(
         Guid projectId, Guid runId, int limit, CancellationToken cancellationToken);
 
-    /// <summary>Settles one still-pending incident; a null settlement closes an uncaptured one as partial.</summary>
-    Task<int> SettleAsync(Guid incidentId, IncidentContextSettlement? settlement, CancellationToken cancellationToken);
+    /// <summary>Settles the still-pending ones in one statement and returns the ids it wrote.</summary>
+    Task<IReadOnlyList<Guid>> SettleAsync(
+        IReadOnlyList<IncidentSettlementWrite> writes, CancellationToken cancellationToken);
 
     /// <summary>The incident of the project, or null when the scope sees none.</summary>
     Task<IncidentContextRow?> ReadAsync(Guid projectId, Guid incidentId, CancellationToken cancellationToken);

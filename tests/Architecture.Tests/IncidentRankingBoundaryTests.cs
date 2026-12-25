@@ -6,16 +6,14 @@ namespace Architecture.Tests;
 
 /// <summary>
 /// Ranking signals order prior incidents for a reader and never decide anything: no production file outside the
-/// contract, the ranker and the retrieval query may name <c>Similarity</c>, <c>RankClass</c> or the rank enum, and a
-/// permission-deciding file may name neither <c>IRetrievalQuery</c> nor <c>RetrievedIncident</c>.
+/// contract, the ranker and the retrieval query may name <c>Similarity</c>, <c>RankClass</c> or the rank enum, and only
+/// those, the store and the module registration may name the retrieval surface at all.
 /// </summary>
 public sealed class IncidentRankingBoundaryTests
 {
     /// <summary>The smallest tree that still proves the scan reached the real sources.</summary>
     private const int MinimumScannedFiles = 400;
 
-    /// <summary>The permission-deciding tree is large: the Authorization folders and every gated handler or route.</summary>
-    private const int MinimumPermissionDeciders = 50;
 
     [Fact]
     public void Real_Solution_Names_Ranking_Members_Only_In_The_AllowList()
@@ -76,35 +74,33 @@ public sealed class IncidentRankingBoundaryTests
     {
         var files = SolutionLayout.ProductionSources();
 
-        IncidentRankingRules.FindRetrievalInPermissionDecisions(files)
-            .ShouldBeEmpty(string.Join(Environment.NewLine, IncidentRankingRules.FindRetrievalInPermissionDecisions(files)));
+        var violations = IncidentRankingRules.FindRetrievalReferences(files);
+        violations.ShouldBeEmpty(string.Join(Environment.NewLine, violations));
 
-        // Non-vacuity: the permission-deciding tree is discovered and the retrieval surface really carries both names.
-        var deciders = files.Count(file => IncidentRankingRules.DecidesPermission(file.Path, file.Text));
-        deciders.ShouldBeGreaterThanOrEqualTo(
-            MinimumPermissionDeciders,
-            $"only {deciders} permission-deciding files were discovered; the discovery predicate lost the tree");
+        // Non-vacuity: the retrieval surface really carries the names the rule looks for.
         var contract = files.Single(file => file.Path == IncidentRankingRules.ContractPath).Text;
         contract.ShouldContain("IRetrievalQuery");
         contract.ShouldContain("RetrievedIncident");
+        contract.ShouldContain("RetrievalExplanation");
 
-        // A permission-gated handler, the evaluator and an authorization helper that reach for retrieval are violations.
-        var seeded = IncidentRankingRules.FindRetrievalInPermissionDecisions(
+        // A permission-gated handler, the evaluator, and label paths that act on order or explanation are violations.
+        var seeded = IncidentRankingRules.FindRetrievalReferences(
         [
             ("src/Modules/Evidgate.Modules.Healing/Application/HealingOptInApprove.cs",
                 "[Permission(Permissions.HealingApprove)]\ninternal sealed class Approve { private IRetrievalQuery query; }"),
             ("src/Modules/Evidgate.Modules.Identity/Authorization/PermissionEvaluator.cs",
                 "internal sealed class PermissionEvaluator : IPermissionEvaluator { private RetrievedIncident row; }"),
-            ("src/Modules/Evidgate.Modules.Healing/Application/LabelHandler.cs",
-                "[Permission(Permissions.IncidentLabel)]\ninternal sealed class Label { private readonly RetrievedIncident row; }"),
-            ("src/Modules/Evidgate.Modules.Healing/Application/GetIncident.cs",
-                "internal sealed class Get { private readonly IRetrievalQuery query; }"),
+            ("src/Modules/Evidgate.Modules.Healing/Application/EvaluateIncidentRules.cs",
+                "var copy = top[0].Explanation.Contains(RetrievalExplanation.SameFingerprint);"),
+            ("src/Modules/Evidgate.Modules.Healing/Application/ApplyRepair.cs",
+                "var first = IncidentRanker.Rank(subject, candidates, 1)[0];"),
+            (IncidentRankingRules.QueryPath, "internal sealed class Query : IRetrievalQuery;"),
         ]);
 
-        seeded.Count.ShouldBe(3);
+        seeded.Count.ShouldBe(4);
         seeded.ShouldContain(violation => violation.Contains("HealingOptInApprove.cs", StringComparison.Ordinal));
         seeded.ShouldContain(violation => violation.Contains("PermissionEvaluator.cs", StringComparison.Ordinal));
-        seeded.ShouldContain(violation => violation.Contains("LabelHandler.cs", StringComparison.Ordinal));
-        seeded.ShouldNotContain(violation => violation.Contains("GetIncident.cs", StringComparison.Ordinal));
+        seeded.ShouldContain(violation => violation.Contains("EvaluateIncidentRules.cs", StringComparison.Ordinal));
+        seeded.ShouldContain(violation => violation.Contains("ApplyRepair.cs", StringComparison.Ordinal));
     }
 }

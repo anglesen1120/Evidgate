@@ -48,9 +48,10 @@ public sealed partial class IncidentRecordingTests
         await using var world = scenario.World;
         var limits = new IncidentContextSettleLimits(Organizations: 1, Runs: 1, Incidents: 1);
 
-        var error = await Should.ThrowAsync<AggregateException>(() => FireSettleAsync(world, limits));
+        var sink = new EventLogSink();
+        await FireSettleAsync(world, limits, logger: sink);
 
-        error.InnerExceptions.ShouldHaveSingleItem().ShouldBeOfType<InvalidOperationException>();
+        sink.Entries.Count(entry => entry.Id.Id == 8653).ShouldBe(1, "the batch that failed is logged");
         (await IncidentTextAsync(world, scenario.Complete, "context_state")).ShouldBe("complete");
         var settledAt = await IncidentTextAsync(world, scenario.Complete, "context_settled_at");
         settledAt.ShouldNotBeNull();
@@ -77,7 +78,7 @@ public sealed partial class IncidentRecordingTests
     }
 
     [Fact]
-    public async Task Handler_RefusedRun_FailsTheFire_LogsIt_AndDoesNotBlockAnotherRun()
+    public async Task Handler_RefusedRun_IsLogged_CompletesTheFire_AndDoesNotBlockAnotherRun()
     {
         await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
         var poisonRun = await StartDedicatedAsync(dedicated.Name, 2);
@@ -96,9 +97,9 @@ public sealed partial class IncidentRecordingTests
         await SetIncompleteWindowAsync(good, open: false);
 
         var sink = new EventLogSink();
-        var error = await Should.ThrowAsync<AggregateException>(() => FireSettleAsync(poisonRun, logger: sink));
+        // The fire completes: a thrown one would be retried by the queue for a run it can never close.
+        await FireSettleAsync(poisonRun, logger: sink);
 
-        error.InnerExceptions.ShouldHaveSingleItem().ShouldBeOfType<InvalidOperationException>();
         (await IncidentTextAsync(poisonRun, goodIncident, "context_state")).ShouldBe("partial");
         (await IncidentTextAsync(poisonRun, goodIncident, "context_settled_at")).ShouldNotBeNull();
         (await IncidentTextAsync(poisonRun, poisonIncident, "context_state")).ShouldBe("pending");
@@ -167,6 +168,67 @@ public sealed partial class IncidentRecordingTests
         (await IncidentTextAsync(secondWorld, second, "context_state")).ShouldBe("partial");
         (await IncidentSettleAuditsAsync(world, first)).ShouldBe(1);
         (await IncidentSettleAuditsAsync(secondWorld, second)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Settle_HeldByOneWorker_IsSkippedByAnother_WithoutWaiting()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var world = await StartDedicatedAsync(dedicated.Name, 1);
+        await using var _ = world;
+        var incident = await SeedCapturedForRunsAsync(world);
+        await SetIncompleteWindowAsync(world, open: false);
+
+        await using var first = await ContractScope.BeginAsync(world.Api, world.Org);
+        (await first.Resolve<SettleRunIncidentsHandler>()
+            .Handle(new SettleRunIncidents(world.Project, world.Plan.RunId, 100), Ct)).ShouldBe(1);
+
+        // The first worker has not committed: a second one that waited for its row lock would time out here.
+        // Its flow is cut because a second tenant scope cannot open inside the first one's.
+        Task<int> second;
+        using (ExecutionContext.SuppressFlow())
+        {
+            second = Task.Run(() => SettleRunAsync(world), Ct);
+        }
+
+        (await second.WaitAsync(TimeSpan.FromSeconds(20), Ct)).ShouldBe(0);
+
+        await first.CommitAsync();
+        (await IncidentSettleAuditsAsync(world, incident)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Settle_StatementCount_DoesNotGrowWithIncidents_AndLocksTheAuditChainOnce()
+    {
+        var one = await SettleStatementsAsync(1);
+        var four = await SettleStatementsAsync(4);
+
+        one.ShouldNotBeEmpty();
+        four.Count.ShouldBe(one.Count, string.Join(" | ", four));
+        four.Count(statement => statement.Contains("pg_advisory_xact_lock", StringComparison.Ordinal)).ShouldBe(1);
+    }
+
+    // The audit rows are inserted one by one by the audit trail itself, so they are left out of the count.
+    private async Task<List<string>> SettleStatementsAsync(int count)
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var world = await StartDedicatedAsync(dedicated.Name, count);
+        await using var _ = world;
+        var recorded = await RecordFailedRunAsync(world, count);
+        for (var i = 0; i < count; i++)
+        {
+            (await CaptureAsync(world, recorded.Incidents[i])).ShouldBe(1);
+            await SeedReadyArtifactAsync(world, i, recorded.Attempts[i], "trace");
+        }
+
+        await SetIncompleteWindowAsync(world, open: false);
+        world.Api.Statements.Clear();
+        (await SettleRunAsync(world)).ShouldBe(count);
+        return
+        [
+            .. RetrievalStatements(world.Api.Statements.Snapshot()).Where(statement =>
+                !statement.Contains("insert into public.audit_log", StringComparison.OrdinalIgnoreCase)),
+        ];
     }
 
     private async Task<Guid> SeedCapturedForRunsAsync(World world)

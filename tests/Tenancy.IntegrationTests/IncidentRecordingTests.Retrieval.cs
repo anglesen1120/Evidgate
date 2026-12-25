@@ -21,15 +21,20 @@ public sealed partial class IncidentRecordingTests
         await using var worldScope = world;
         await using var otherOrgWorld = await StartAsync(1);
         var fingerprint = RetrievalFingerprint('a');
-        var subject = await SeedCapturedAsync(world, 0, fingerprint);
+        var subject = await SeedSubjectAsync(world, fingerprint);
         var sameProject = await SeedCapturedAsync(world, 1, fingerprint);
-        var otherProjectIncident = await SeedCapturedInOtherProjectAsync(world, otherProject, fingerprint);
+        var otherProjectIncident = await SeedCapturedInOwnRunAsync(world, otherProject, fingerprint);
         await SeedCapturedAsync(otherOrgWorld, 0, fingerprint);
 
         var results = await RetrieveAsync(world, subject, 20);
 
         results.Select(row => row.IncidentId).ShouldBe([sameProject]);
         results.ShouldNotContain(row => row.IncidentId == otherProjectIncident || row.IncidentId == subject);
+        await using (var caller = await ContractScope.BeginAsync(world.Api, world.Org))
+        {
+            var query = caller.Resolve<IRetrievalQuery>();
+            (await query.FindAsync(otherProject, subject, 20, Ct)).ShouldBeEmpty("the subject belongs to another project");
+        }
 
         // The rows exist with the identical fingerprint: the explicit project and org filters are what excluded them.
         (await fixture.ScalarAsync<int>(world.Database,
@@ -50,15 +55,17 @@ public sealed partial class IncidentRecordingTests
     {
         await using var world = await StartAsync(4);
         var fingerprint = RetrievalFingerprint('b');
-        var subject = await SeedCapturedAsync(world, 0, fingerprint);
+        var subject = await SeedSubjectAsync(world, fingerprint);
         var both = await SeedCapturedAsync(world, 1, fingerprint, errorClass: "timeout");
         var sameClassOnly = await SeedCapturedAsync(world, 2, RetrievalFingerprint('c'), errorClass: "timeout");
         var unrelated = await SeedCapturedAsync(world, 3, RetrievalFingerprint('d'), errorClass: "navigation");
+        var later = await SeedCapturedInOwnRunAsync(
+            world, world.Project, fingerprint, createdAt: RetrievalBase.AddDays(2));
 
         var results = await RetrieveAsync(world, subject, 20);
 
         results.Select(row => row.IncidentId).ShouldBe([both, sameClassOnly]);
-        results.ShouldNotContain(row => row.IncidentId == unrelated || row.IncidentId == subject);
+        results.ShouldNotContain(row => row.IncidentId == unrelated || row.IncidentId == subject || row.IncidentId == later);
         results.Single(row => row.IncidentId == both).RankClass.ShouldBe(IncidentRankClass.SameLocator);
         results.Single(row => row.IncidentId == sameClassOnly).RankClass.ShouldBe(IncidentRankClass.SameErrorClass);
     }
@@ -86,7 +93,7 @@ public sealed partial class IncidentRecordingTests
     {
         await using var world = await StartAsync(4);
         var fingerprint = RetrievalFingerprint('e');
-        var subject = await SeedCapturedAsync(world, 0, fingerprint);
+        var subject = await SeedSubjectAsync(world, fingerprint);
         var labelled = await SeedCapturedAsync(world, 1, fingerprint);
         var unlabeled = await SeedCapturedAsync(world, 2, fingerprint);
         var oldLabel = Guid.CreateVersion7();
@@ -130,7 +137,7 @@ public sealed partial class IncidentRecordingTests
     {
         await using var world = await StartAsync(4);
         var fingerprint = RetrievalFingerprint('f');
-        var subject = await SeedCapturedAsync(world, 0, fingerprint);
+        var subject = await SeedSubjectAsync(world, fingerprint);
         await SeedCapturedAsync(world, 1, fingerprint);
         await SeedCapturedAsync(world, 2, RetrievalFingerprint('1'), errorClass: "timeout");
 
@@ -173,6 +180,10 @@ public sealed partial class IncidentRecordingTests
             world.Database,
             $"select id from public.incident where org_id = '{org:D}' and project_id = '{project:D}' "
             + "and error_class = 'timeout' order by created_at desc, id desc limit 1");
+        var subjectRun = await fixture.ScalarAsync<Guid>(
+            world.Database, $"select run_id from public.incident where id = '{subject:D}'");
+        var subjectCreatedAt = await fixture.ScalarAsync<DateTime>(
+            world.Database, $"select created_at from public.incident where id = '{subject:D}'");
         var sharedCount = await fixture.ScalarAsync<int>(
             world.Database, $"select count(*)::int from public.incident where org_id = '{org:D}' and fingerprint = '{shared}'");
         sharedCount.ShouldBe(41);
@@ -186,7 +197,8 @@ public sealed partial class IncidentRecordingTests
 
         var errorPlan = await ExplainRetrievalAsAppAsync(
             world, IncidentRetrievalStore.ErrorClass,
-            ("project_id", project), ("incident_id", subject), ("error_class", "timeout"));
+            ("project_id", project), ("incident_id", subject), ("error_class", "timeout"),
+            ("run_id", subjectRun), ("created_at", subjectCreatedAt));
         var errorNodes = PlanJson.Nodes(errorPlan);
         PlanJson.UsesIndex(errorNodes, "incident_project_error_class").ShouldBeTrue(errorPlan);
         PlanJson.ScansSequentially(errorNodes, "incident").ShouldBeFalse(errorPlan);
@@ -260,7 +272,12 @@ public sealed partial class IncidentRecordingTests
         await owner.CommitAsync();
     }
 
-    private async Task<Guid> SeedCapturedInOtherProjectAsync(World world, Guid projectId, string fingerprint)
+    private Task<Guid> SeedSubjectAsync(World world, string fingerprint, string errorClass = "timeout") =>
+        SeedCapturedInOwnRunAsync(world, world.Project, fingerprint, errorClass, RetrievalBase.AddDays(1));
+
+    private async Task<Guid> SeedCapturedInOwnRunAsync(
+        World world, Guid projectId, string fingerprint, string errorClass = "timeout",
+        DateTimeOffset? createdAt = null)
     {
         var run = await RunRowSeeder.SeedRunAsync(fixture, world.Database, world.Org, projectId: projectId);
         var caseId = await fixture.ScalarAsync<Guid>(
@@ -273,14 +290,15 @@ public sealed partial class IncidentRecordingTests
         var incident = Guid.CreateVersion7();
         var executionKey = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
         await using var owner = await OwnerScopeAsync(world);
-        await InsertOtherProjectIncidentAsync(
-            owner, world, projectId, run, caseId, revisionId, executionKey, attempt, incident);
+        await InsertOwnRunIncidentAsync(
+            owner, world, projectId, run, caseId, revisionId, executionKey, attempt, incident,
+            createdAt ?? RetrievalBase);
         (await owner.ExecuteAsync(
             """
             update public.incident i
                set error_text = 'Timeout waiting for the save button',
                    error_text_truncated = false,
-                   error_class = 'timeout',
+                   error_class = @error_class,
                    locator_strategy = 'css',
                    old_locator = '#save-button',
                    old_locator_name = null,
@@ -295,14 +313,14 @@ public sealed partial class IncidentRecordingTests
               from public.run r
              where r.org_id = @org_id and r.id = i.run_id and i.org_id = @org_id and i.id = @id
             """,
-            ("fingerprint", fingerprint), ("org_id", world.Org), ("id", incident))).ShouldBe(1);
+            ("error_class", errorClass), ("fingerprint", fingerprint), ("org_id", world.Org), ("id", incident))).ShouldBe(1);
         await owner.CommitAsync();
         return incident;
     }
 
-    private static async Task InsertOtherProjectIncidentAsync(
+    private static async Task InsertOwnRunIncidentAsync(
         TenantScope owner, World world, Guid projectId, Guid run, Guid caseId, Guid revisionId,
-        string executionKey, Guid attempt, Guid incident)
+        string executionKey, Guid attempt, Guid incident, DateTimeOffset createdAt)
     {
         (await owner.ExecuteAsync(
             """
@@ -329,7 +347,7 @@ public sealed partial class IncidentRecordingTests
             """,
             ("id", incident), ("org_id", world.Org), ("project_id", projectId), ("run_id", run),
             ("attempt_id", attempt), ("case_id", caseId), ("case_revision_id", revisionId),
-            ("execution_key", executionKey), ("created_at", RetrievalBase))).ShouldBe(1);
+            ("execution_key", executionKey), ("created_at", createdAt))).ShouldBe(1);
     }
 
     private async Task<Guid> InsertCapturedAsync(
