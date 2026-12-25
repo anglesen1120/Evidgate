@@ -14,6 +14,7 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { ApiError } from '../../../core/http/api-error';
 import {
   ActivatedRoute,
   convertToParamMap,
@@ -26,9 +27,11 @@ import type { PolicyActivationStateDto, RunStateDto } from '@evidgate/sdk';
 import { BehaviorSubject, Subject } from 'rxjs';
 
 import { TrackerDataService } from '../../../core/data/tracker-data.service';
+import { SessionStore } from '../../../core/session/session.store';
 import { canSelectStep, type StepNumber } from '../data/step-derivation';
 import type { OnboardingProgress } from '../data/onboarding-progress.service';
 import { OnboardingViewport } from '../onboarding-viewport.testing';
+import { ENTRY_ACTIVE } from '../../../shell/nav/entry-active';
 import { OnboardingStore } from '../onboarding.store';
 import { OnboardingReportCompareComponent } from '../report-compare/report-compare.component';
 import { OnboardingSampleRunComponent } from '../sample-run/sample-run.component';
@@ -57,11 +60,12 @@ export interface ShellStoreOptions {
 export interface ShellStore {
   readonly status: WritableSignal<'loading' | 'ready' | 'error'>;
   readonly failure: WritableSignal<'forbidden' | 'not-found' | 'unavailable' | null>;
+  readonly error: WritableSignal<ApiError | null>;
   readonly progress: WritableSignal<OnboardingProgress | null>;
   readonly viewStep: WritableSignal<StepNumber>;
   readonly currentStep: WritableSignal<StepNumber | 'enabled'>;
   readonly done: WritableSignal<Readonly<Record<StepNumber, boolean>>>;
-  readonly project: WritableSignal<{ id: string; name: string } | null>;
+  readonly project: WritableSignal<{ id: string; name: string; slug: string } | null>;
   readonly focusToken: WritableSignal<number>;
   readonly canGoNext: Signal<boolean>;
   readonly canGoBack: Signal<boolean>;
@@ -101,6 +105,7 @@ export function shellStore(options: ShellStoreOptions = {}): ShellStore {
   const currentStep = signal<StepNumber | 'enabled'>(options.currentStep ?? 2);
   const focusToken = signal(options.focusToken ?? 0);
   const done = signal<Readonly<Record<StepNumber, boolean>>>(options.done ?? NOTHING_DONE);
+  const error = signal<ApiError | null>(null);
   /** The real store bumps the token only when a user move actually changes the step. */
   const showStep = (step: StepNumber): void => {
     if (viewStep() === step) return;
@@ -116,15 +121,17 @@ export function shellStore(options: ShellStoreOptions = {}): ShellStore {
   return {
     status: signal<'loading' | 'ready' | 'error'>('ready'),
     failure: signal<'forbidden' | 'not-found' | 'unavailable' | null>(null),
+    error,
     progress: signal<OnboardingProgress | null>(null),
     recordActivation: vi.fn<(orgId: string, activation: PolicyActivationStateDto) => void>(),
     recordSampleRun: vi.fn<(orgId: string, projectId: string, run: RunStateDto | null) => void>(),
     viewStep,
     currentStep,
     done,
-    project: signal<{ id: string; name: string } | null>({
+    project: signal<{ id: string; name: string; slug: string } | null>({
       id: 'project-1',
       name: 'Storefront web',
+      slug: 'storefront',
     }),
     focusToken,
     canGoNext: computed(() => canAdvance()),
@@ -237,6 +244,8 @@ export interface MountOptions {
    * step moved in an earlier activation.
    */
   readonly focusToken?: number;
+  /** Which navigation entries this build has open; every one by default. */
+  readonly entryActive?: (id: string) => boolean;
 }
 
 export interface MountedShell {
@@ -255,6 +264,8 @@ export interface MountedShell {
  */
 export async function mountShell(options: MountOptions = {}): Promise<MountedShell> {
   TestBed.resetTestingModule();
+  // The shell writes the viewed step into the address; one mount must not hand it to the next.
+  window.history.replaceState(null, '', '/');
   const store = shellStore({
     createdScope: options.created ?? (() => null),
     focusToken: options.focusToken ?? 0,
@@ -269,7 +280,9 @@ export async function mountShell(options: MountOptions = {}): Promise<MountedShe
       provideZonelessChangeDetection(),
       (options.viewport ?? new OnboardingViewport()).provider,
       NO_TRACKER_CONNECTIONS,
+      { provide: ENTRY_ACTIVE, useValue: options.entryActive ?? (() => true) },
       { provide: OnboardingStore, useValue: store },
+      { provide: SessionStore, useValue: { currentOrg: () => null } },
       { provide: Router, useValue: finishedRouter() },
       {
         provide: LocationStrategy,
