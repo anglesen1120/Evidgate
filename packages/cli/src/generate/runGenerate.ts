@@ -29,7 +29,8 @@ export interface GenerationContext {
   readonly caseId: string;
   readonly caseTitle: string;
   readonly caseVersionNo: number;
-  readonly testCaseId?: string;
+  /** The linked catalogue case's annotation id: what the script carries as `evidgate.id`. */
+  readonly annotationId?: string;
   readonly steps: readonly CaseStep[];
   readonly environmentKey: string;
   readonly baseUrl: string;
@@ -178,6 +179,19 @@ function readCaps(value: unknown): ExplorationCaps {
 }
 
 /**
+ * The linked case's annotation id, or `undefined` for an unlinked case. The two link members are
+ * null together: a link with no annotation id would emit a script nothing can ever match.
+ */
+function linkedAnnotationId(manualCase: Record<string, unknown>): string | undefined {
+  const link = manualCase['test_case_id'] ?? null;
+  const annotationId = manualCase['annotation_id'] ?? null;
+  if (link === null && annotationId === null) return undefined;
+  // One null without the other fails here, naming the member that is missing.
+  uuidValue(link, '/manual_case/test_case_id');
+  return uuidValue(annotationId, '/manual_case/annotation_id');
+}
+
+/**
  * Validates the route-1 body before anything else runs. Each member is checked for its
  * declared shape; a refusal names the member only and never echoes its value.
  */
@@ -192,11 +206,7 @@ export function readGenerationContext(
   if (caseId !== requested.caseId.toLowerCase()) {
     throw invalid('/manual_case/id');
   }
-  const rawLink = manualCase['test_case_id'];
-  const testCaseId =
-    rawLink === undefined || rawLink === null
-      ? undefined
-      : uuidValue(rawLink, '/manual_case/test_case_id');
+  const annotationId = linkedAnnotationId(manualCase);
   const environment = record(root['environment'], '/environment');
   const environmentKey = text(environment, 'key', '/environment/key');
   if (environmentKey !== requested.environmentKey) {
@@ -216,7 +226,7 @@ export function readGenerationContext(
     caseId,
     caseTitle: text(manualCase, 'title', '/manual_case/title'),
     caseVersionNo: integer(manualCase['version_no'], '/manual_case/version_no', 2147483647),
-    ...(testCaseId === undefined ? {} : { testCaseId }),
+    ...(annotationId === undefined ? {} : { annotationId }),
     steps: readSteps(manualCase['steps']),
     environmentKey,
     baseUrl: baseUrl.href,
@@ -355,7 +365,7 @@ export async function runGenerate<Playwright>(
   const boundSteps = await explore(input, context, deps);
   const body = emitScriptBody({
     title: maskTitle(context.caseTitle),
-    ...(context.testCaseId === undefined ? {} : { testCaseId: context.testCaseId }),
+    ...(context.annotationId === undefined ? {} : { annotationId: context.annotationId }),
     baseUrl: context.baseUrl,
     steps: boundSteps,
   });

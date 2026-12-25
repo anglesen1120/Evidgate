@@ -308,7 +308,7 @@ position (`#n`) rather than by value, is the server contract (05.1.1, openapi
 | `request_too_large`                     | 3    | a request body is larger than the cap of its route (§5.2); refused: this request is not sent and is not retried; the message names the route template and the two numbers, never a body byte, path or token                                                                                                                                                                                                                                                                                                                                                                                       |
 | `manifest_test_unmapped`                | 3    | a local test has no matching execution-plan member; no manifest is written                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `manifest_test_ambiguous`               | 3    | a local test matches more than one execution-plan member; no manifest is written                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `manifest_test_duplicate`               | 3    | two local tests have the same `case_id` and `variant_hash`; refused, never deduplicated                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `manifest_test_duplicate`               | 3    | two local tests have the same `evidgate.id` and `variant_hash`; refused, never deduplicated                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `manifest_plan_invalid`                 | 3    | the execution plan is unusable: empty, a member or page is malformed, a page names another suite revision, a cursor repeats or a non-null cursor is empty, one case revision and variant is listed twice, the plan changed while it was read, a variant is not the one the plan lists, or the members are not a full case × variant matrix per target environment                                                                                                                                                                                                                                 |
 | `manifest_input_too_large`              | 3    | a manifest-build input is over its cap: more than 10,000 tests in the report, more than 20 plan pages, or more than 10,000 plan members                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `manifest_plan_member_unexercised`      | 3    | at least one execution-plan member has no local test; at most 20 member identities are named, with a count of the remainder                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -420,14 +420,14 @@ decision reader, where a cut decision body is a retryable transient that ends as
 `request_failed` when the `--wait` runs out, while an answer the shared wrapper
 already refused past its 1 MiB cap stays a fatal `response_too_large` there.
 
-| Answer                                                                            | Largest legitimate size          | Cap                                |
-| --------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------- |
-| Execution plan page (500 members × `case_id`, `variant_hash`, `case_revision_id`) | about 100 KiB                    | 1 MiB (the one default)            |
-| Token exchange, manifest accepted, finalize, upload-url, errors                   | small objects, well under 64 KiB | 1 MiB                              |
-| Run create (201; with `--capture-config-out` carries the `config.v1` document)    | up to 128 KiB                    | 1 MiB                              |
-| Run decision (`gate`)                                                             | under 256 KiB                    | 256 KiB (`gate` keeps its own cap) |
-| Case registration report (`catalog push`: up to 5000 entries, 100 suites)         | around 1 MiB                     | 8 MiB (`catalog push`)             |
-| `gate` non-2xx body                                                               | an error envelope                | 64 KiB, cut (`gate` keeps its own) |
+| Answer                                                                                             | Largest legitimate size          | Cap                                |
+| -------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------- |
+| Execution plan page (500 members × `case_id`, `annotation_id`, `variant_hash`, `case_revision_id`) | about 120 KiB                    | 1 MiB (the one default)            |
+| Token exchange, manifest accepted, finalize, upload-url, errors                                    | small objects, well under 64 KiB | 1 MiB                              |
+| Run create (201; with `--capture-config-out` carries the `config.v1` document)                     | up to 128 KiB                    | 1 MiB                              |
+| Run decision (`gate`)                                                                              | under 256 KiB                    | 256 KiB (`gate` keeps its own cap) |
+| Case registration report (`catalog push`: up to 5000 entries, 100 suites)                          | around 1 MiB                     | 8 MiB (`catalog push`)             |
+| `gate` non-2xx body                                                                                | an error envelope                | 64 KiB, cut (`gate` keeps its own) |
 
 `gate` keeps its own readers: a decision body over 256 KiB, or a non-2xx body
 over 64 KiB, is handled by `gate` under its own rules (`request_failed`; an
@@ -1738,7 +1738,7 @@ filename/title-only guess and it does not introduce a second identity source:
 `normalizeVariant` resolves each test's variant hash while the report is parsed.
 Invalid report input is `manifest_report_invalid`; unreadable input is
 `manifest_report_unreadable`; invalid variant metadata is
-`manifest_variant_invalid`. Two tests that resolve to the same `case_id` and
+`manifest_variant_invalid`. Two tests that resolve to the same `evidgate.id` and
 `variant_hash` are `manifest_test_duplicate`: the report is refused, never
 deduplicated, so one execution can never be claimed by two results. All failures
 exit 3, including flag/configuration errors and authentication, transport,
@@ -1766,7 +1766,7 @@ The command refuses the entire plan with `manifest_plan_invalid` when:
 - a page has no `members` list, lists more than 500 members, or its
   `suite_revision_id` is missing or differs from `--suite-revision`;
 - the page's `next_cursor` is neither `null` nor a string;
-- a member is not an object, its `case_id` is not canonical lowercase,
+- a member is not an object, its `case_id` or `annotation_id` is not canonical lowercase,
   `variant_hash` is not `sha256:` followed by 64 lowercase hexadecimal
   characters, or `case_revision_id` is not a lowercase UUID;
 - one `case_revision_id` and `variant_hash` pair is listed twice;
@@ -1797,16 +1797,17 @@ These failures exit 3 and do not print a stack trace, a request URL or a token.
 
 The command builds the execution plan directly from the paged plan read and
 passes it to the existing `mapTestsToMembers` mapping; there is no separate
-manifest-build matching algorithm. Both directions must be complete before
-output is created:
+manifest-build matching algorithm. A test's `evidgate.id` is matched against the
+plan member's `annotation_id`, never its `case_id` (the server's internal id).
+Both directions must be complete before output is created:
 
 - A local test with no plan member is `manifest_test_unmapped`.
 - A local test matching multiple plan members is `manifest_test_ambiguous`.
 - A plan member without a local test is
   `manifest_plan_member_unexercised`. Diagnostics name at most 20 members as
-  `case=… variant=…` and count the remainder; they never echo an unbounded
+  `annotation=… variant=…` and count the remainder; they never echo an unbounded
   member list.
-- Two local tests resolving to the same `case_id` and `variant_hash` were
+- Two local tests resolving to the same `evidgate.id` and `variant_hash` were
   already refused as `manifest_test_duplicate` in §14.1, before the plan was
   read.
 - A variant that resolves but holds parameters a manifest cannot carry is

@@ -74,7 +74,7 @@ export async function readExecutionPlan(
 }
 
 /**
- * One page, validated against `SuiteRevisionExecutionPlan`. A member's case id must be the
+ * One page, validated against `SuiteRevisionExecutionPlan`. A member's ids must be the
  * canonical lowercase form the report compares, so a case cannot be missed by case alone.
  */
 function readPage(data: unknown, suiteRevisionId: string): PlanPage {
@@ -98,17 +98,28 @@ function readPage(data: unknown, suiteRevisionId: string): PlanPage {
   return { members: rawMembers.map(readMember), next };
 }
 
-/** One member: a lowercase canonical case id, a `sha256:` variant hash and a UUID revision. */
+/**
+ * One member: lowercase canonical case and annotation ids, a `sha256:` variant hash and a UUID
+ * revision. The annotation id is what a test file names, so it is the one local tests match.
+ */
 function readMember(raw: unknown): SuiteRevisionExecutionPlanMember {
   const member = record(raw);
   if (member === undefined) {
     throw planInvalid('the execution plan page has a malformed member');
   }
   const caseId = member['case_id'];
+  const annotationId = member['annotation_id'];
   const variantHash = member['variant_hash'];
   const caseRevisionId = member['case_revision_id'];
   if (typeof caseId !== 'string' || !isCanonicalCaseId(caseId) || caseId !== caseId.toLowerCase()) {
     throw planInvalid('the execution plan page has a malformed case id');
+  }
+  if (
+    typeof annotationId !== 'string' ||
+    !isCanonicalCaseId(annotationId) ||
+    annotationId !== annotationId.toLowerCase()
+  ) {
+    throw planInvalid('the execution plan page has a malformed annotation id');
   }
   if (typeof variantHash !== 'string' || !VARIANT_HASH.test(variantHash)) {
     throw planInvalid('the execution plan page has a malformed variant hash');
@@ -116,7 +127,12 @@ function readMember(raw: unknown): SuiteRevisionExecutionPlanMember {
   if (typeof caseRevisionId !== 'string' || !UUID.test(caseRevisionId)) {
     throw planInvalid('the execution plan page has a malformed case revision id');
   }
-  return { case_id: caseId, variant_hash: variantHash, case_revision_id: caseRevisionId };
+  return {
+    case_id: caseId,
+    annotation_id: annotationId,
+    variant_hash: variantHash,
+    case_revision_id: caseRevisionId,
+  };
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {

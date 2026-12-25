@@ -35,13 +35,14 @@ const projectId = 'p';
 /** The target environment a build without `--target-env` declares. */
 export const targetEnv = 'default';
 
-/** The `n`th plan member: distinct case and revision, `{}` variant unless `params` is given. */
+/** The `n`th plan member: distinct ids and revision, `{}` variant unless `params` is given. */
 export function member(
   n = 1,
   params: Record<string, unknown> = {},
 ): SuiteRevisionExecutionPlanMember {
   return {
     case_id: `22222222-2222-4222-8222-${String(n).padStart(12, '0')}`,
+    annotation_id: `55555555-5555-4555-8555-${String(n).padStart(12, '0')}`,
     case_revision_id: `33333333-3333-4333-8333-${String(n).padStart(12, '0')}`,
     variant_hash: canonicalHash(params),
   };
@@ -52,6 +53,8 @@ export function page(
   members: readonly SuiteRevisionExecutionPlanMember[] = [member()],
   next_cursor: string | null = null,
 ): SuiteRevisionExecutionPlan {
+  // Equal ids would let a match on the catalogue's case id pass for one on the file's id.
+  for (const each of members) expect(each.annotation_id).not.toBe(each.case_id);
   return { suite_revision_id: revision, members: [...members], next_cursor };
 }
 
@@ -70,7 +73,7 @@ export function report(
           tests: [
             {
               projectId,
-              annotations: [{ type: 'evidgate.id', description: m.case_id }],
+              annotations: [{ type: 'evidgate.id', description: m.annotation_id }],
             },
           ],
         })),

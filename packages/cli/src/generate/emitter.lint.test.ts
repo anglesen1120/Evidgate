@@ -120,7 +120,7 @@ describe('lint of emitted scripts', () => {
   it('LinkedCaseAndCaseWithoutSteps_Linted_AreAccepted', () => {
     expectAccepted({
       title: 'Case',
-      testCaseId: '0198a000-0000-7000-8000-000000000003',
+      annotationId: '0198a000-0000-7000-8000-000000000003',
       baseUrl,
       steps: [],
     });
@@ -142,7 +142,7 @@ describe('lint of emitted scripts', () => {
       ];
       expectAccepted({
         title: text,
-        testCaseId: named,
+        annotationId: named,
         baseUrl,
         steps: [bound(1, operations, text)],
       });
