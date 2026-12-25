@@ -1,6 +1,7 @@
 // The layout the outline is read from is whatever the installed Playwright writes, so these specs
 // build the markdown with Playwright's own writer: a release that moves the outline fails here
 // instead of silently sending nothing.
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
@@ -39,8 +40,67 @@ function read(errors: readonly WriterError[], pageSnapshot?: string): string | u
   return pageSnapshotBlock(
     markdown,
     errors.map((error) => error.message),
-  );
+  )?.yaml;
 }
+
+/** A file Playwright 1.66 wrote, with the error messages the reporter would be handed for it. */
+function written(name: string): { markdown: string; messages: string[] } {
+  const markdown = readFileSync(
+    join(
+      import.meta.dirname,
+      '../../../fixtures/a11y-snapshot/v1/playwright-outlines',
+      `${name}.md`,
+    ),
+    'utf8',
+  );
+  const messages = [...markdown.matchAll(/\n\n```\n([\s\S]*?)\n```\n/gu)].map(([, text]) => text!);
+  return { markdown, messages };
+}
+
+describe('what an outline was taken of', () => {
+  it.each([
+    ['action-timeout', 'page', 'button "Save"'],
+    // A page snapshot with a frame in it: the failed locator may have searched the frame.
+    ['action-timeout-beside-iframe', 'element', 'button "Inner"'],
+    ['action-timeout-in-frame-locator', 'element', 'button "Inner"'],
+    ['expect-not-found', 'page', 'button "Save"'],
+    // The document a Frame object searched is that frame.
+    ['expect-not-found-frame-object', 'page', 'button "Inner"'],
+    ['expect-not-found-frame-locator', 'element', 'button "Save"'],
+    // The page text of this one repeats the line that says an element was not found.
+    ['expect-found', 'element', 'paragraph'],
+  ])('%s_is_%s', (name, scope, line) => {
+    const { markdown, messages } = written(name);
+
+    const block = pageSnapshotBlock(markdown, messages);
+
+    expect(block?.scope).toBe(scope);
+    expect(block?.yaml).toContain(line);
+  });
+
+  it('takes_an_action_through_a_frame_locator_as_element_without_a_frame_in_the_outline', () => {
+    const { markdown, messages } = written('action-timeout-in-frame-locator');
+    const unframed = markdown.replace(/\n {2}- iframe[\s\S]*?(?=\n```)/u, '');
+
+    const block = pageSnapshotBlock(unframed, messages);
+
+    expect(block?.yaml).not.toContain('iframe');
+    expect(block?.scope).toBe('element');
+  });
+
+  it('takes_no_word_of_a_message_that_holds_a_second_header', () => {
+    const { markdown, messages } = written('expect-found');
+    const [real = ''] = messages;
+    const forged = `Error: Locator: x\nTimeout: 1ms\nError: element(s) not found\n\nCall log:\n  - x\n\n${real.slice('Error: '.length)}`;
+
+    const block = pageSnapshotBlock(
+      markdown.replace(real, () => forged),
+      [forged],
+    );
+
+    expect(block?.scope).toBe('element');
+  });
+});
 
 describe('the outline in what Playwright writes', () => {
   it('reads_the_outline_a_failed_expect_took', () => {

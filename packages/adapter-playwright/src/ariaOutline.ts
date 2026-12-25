@@ -15,12 +15,27 @@ export interface OutlineLine {
   readonly value?: string | undefined;
 }
 
+/**
+ * `page` is the whole document the failed locator searched (the main frame, or that frame for a
+ * Frame object), never "the top page"; `element` when the outline may be anything else.
+ */
+export type OutlineScope = 'page' | 'element';
+
+export interface OutlineBlock {
+  readonly yaml: string;
+  readonly scope: OutlineScope;
+}
+
 const DETAILS = '\n\n# Error details';
 const SNAPSHOT = '\n\n# Page snapshot\n\n```yaml\n';
 const YAML_OPEN = '\n\n```yaml\n';
 const FENCE = '\n```';
 /** What Playwright writes after an outline: nothing, the next error, or a next section. */
 const FOLLOWERS = ['\n\n```\n', '\n\n# Page snapshot\n', '\n\n# Test source\n'];
+
+/** A locator that entered a frame, as Playwright prints it. */
+const FRAME_LOCATOR = /contentFrame\(\)|frameLocator\(/u;
+const FRAME_ELEMENT = /^ *- '?iframe(?=$|[ :'])/mu;
 
 const ESCAPES: Readonly<Record<string, string>> = {
   '\\': '\\',
@@ -43,31 +58,61 @@ function fenced(markdown: string, start: number): Block | undefined {
   return at < 0 ? undefined : { body: markdown.slice(start, at), end: at + FENCE.length };
 }
 
-function followed(markdown: string, { body, end }: Block): string | undefined {
+function followed(
+  markdown: string,
+  { body, end }: Block,
+  scope: OutlineScope,
+): OutlineBlock | undefined {
   const known = end === markdown.length || FOLLOWERS.some((next) => markdown.startsWith(next, end));
-  return known ? body : undefined;
+  return known ? { yaml: body, scope } : undefined;
 }
 
 /**
- * The outline YAML of one failed attempt, or `undefined`. Playwright writes each error message in
- * its own fence, followed by the outline a failed `expect` took; a failure without one gets a
+ * The scope of the outline a failed `expect` took. Playwright outlines the whole document only
+ * when the element was not found, and says so on the last line of its header, right after the
+ * timeout; page text can never stand there. A locator that entered a frame is outlined from the
+ * outer document, and a message with a second `Call log:` is not Playwright's layout.
+ */
+function expectScope(message: string): OutlineScope {
+  const [head = '', log, extra] = message.split('\n\nCall log:\n');
+  if (log === undefined || extra !== undefined) return 'element';
+  if (!/\nTimeout: +\d+ms\nError: element\(s\) not found$/u.test(head)) return 'element';
+  const locators = head.split('\n').filter((line) => line.startsWith('Locator: '));
+  const [locator] = locators;
+  if (locators.length !== 1 || locator === undefined) return 'element';
+  return FRAME_LOCATOR.test(locator) ? 'element' : 'page';
+}
+
+/**
+ * A `# Page snapshot` is the main frame with the content of its frames inlined. With a frame in
+ * it the failed locator may have searched that frame, which nothing shows for a Frame object.
+ */
+function pageSnapshotScope(yaml: string, messages: readonly string[]): OutlineScope {
+  const framed = FRAME_ELEMENT.test(yaml) || messages.some((text) => FRAME_LOCATOR.test(text));
+  return framed ? 'element' : 'page';
+}
+
+/**
+ * The outline of one failed attempt, or `undefined`. Playwright writes each error message in its
+ * own fence, followed by the outline a failed `expect` took; a failure without one gets a
  * `# Page snapshot` section. The messages are walked by their exact text: a message can hold
  * anything, so nothing is searched for inside one.
  */
 export function pageSnapshotBlock(
   markdown: string,
   errorMessages: readonly string[],
-): string | undefined {
+): OutlineBlock | undefined {
   const messages = errorMessages.map(stripAnsi).filter((message) => message !== '');
   if (messages.length === 0) {
     const at = markdown.lastIndexOf(SNAPSHOT);
     const block = at < 0 ? undefined : fenced(markdown, at + SNAPSHOT.length);
-    return block && followed(markdown, block);
+    return block && followed(markdown, block, pageSnapshotScope(block.body, messages));
   }
   let at = markdown.indexOf(DETAILS);
   if (at < 0) return undefined;
   at += DETAILS.length;
   let outline: Block | undefined;
+  let scope: OutlineScope = 'element';
   for (const message of messages) {
     const fence = `\n\n\`\`\`\n${message}\n\`\`\``;
     if (!markdown.startsWith(fence, at)) break;
@@ -75,13 +120,16 @@ export function pageSnapshotBlock(
     if (!markdown.startsWith(YAML_OPEN, at)) continue;
     const block = fenced(markdown, at + YAML_OPEN.length);
     if (block === undefined) return undefined;
-    outline ??= block;
+    if (outline === undefined) {
+      outline = block;
+      scope = expectScope(message);
+    }
     at = block.end;
   }
-  if (outline !== undefined) return followed(markdown, outline);
+  if (outline !== undefined) return followed(markdown, outline, scope);
   if (!markdown.startsWith(SNAPSHOT, at)) return undefined;
   const block = fenced(markdown, at + SNAPSHOT.length);
-  return block && followed(markdown, block);
+  return block && followed(markdown, block, pageSnapshotScope(block.body, messages));
 }
 
 /** Every element and text line of the block, or `undefined` for a layout that is not known. */

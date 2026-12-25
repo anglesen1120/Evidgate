@@ -65,7 +65,10 @@ internal static class IncidentSnapshotDocument
             nodes.Add(Node(element, name));
         }
 
-        var page = new IncidentSnapshotPage(root.GetProperty("truncated").GetBoolean(), nodes);
+        var scope = root.GetProperty("scope").ValueEquals("page")
+            ? IncidentSnapshotScope.Page
+            : IncidentSnapshotScope.Element;
+        var page = new IncidentSnapshotPage(scope, root.GetProperty("truncated").GetBoolean(), nodes);
         return new IncidentSnapshotRead(page, Reason: null, findings);
     }
 

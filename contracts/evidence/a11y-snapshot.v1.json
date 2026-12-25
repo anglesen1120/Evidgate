@@ -2,14 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "a11y-snapshot.v1.json",
   "title": "Accessibility outline of a failed page v1",
-  "description": "The content of an artifact of kind a11y_snapshot (application/json, RFC 8785 bytes): the accessible elements of the page a test failed on, in document order. It holds no field value, no address and no free text; `name` is the only text, masked by the producer before it leaves the customer machine and again by the server on every read. A page longer than the node or byte cap is cut at whole nodes and says so.",
+  "description": "The content of an artifact of kind a11y_snapshot (application/json, RFC 8785 bytes): the accessible elements of the page a test failed on, in document order. It holds no field value, no address and no free text; `name` is the only text, masked by the producer before it leaves the customer machine and again by the server on every read. A page longer than the node or byte cap is cut at whole nodes and says so. `scope` is `page` when the outline is the whole document the failed locator searched (the main frame, or that frame for a Frame object), never \"the top page\", and `element` when it may be anything else: one element's subtree, a page with frames or a frame locator. A consumer proves uniqueness only inside that same document, and only with `truncated: false`. Elements inside a field are left out in both.",
   "$comment": "All text is untrusted data.",
   "x-max-bytes": 262144,
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "truncated", "nodes"],
+  "required": ["schema_version", "scope", "truncated", "nodes"],
   "properties": {
     "schema_version": { "const": 1 },
+    "scope": { "enum": ["page", "element"] },
     "truncated": { "type": "boolean" },
     "nodes": { "type": "array", "maxItems": 5000, "items": { "$ref": "#/$defs/node" } }
   },

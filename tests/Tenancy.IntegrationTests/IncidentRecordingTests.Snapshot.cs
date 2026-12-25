@@ -157,6 +157,7 @@ public sealed partial class IncidentRecordingTests
         JsonSerializer.SerializeToUtf8Bytes(new
         {
             schema_version = 1,
+            scope = "page",
             truncated = false,
             nodes = names.Select(name => new { depth = 0, role = "button", name }),
         });

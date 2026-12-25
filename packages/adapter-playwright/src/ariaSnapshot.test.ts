@@ -16,6 +16,7 @@ interface Node {
 }
 interface Document {
   schema_version: number;
+  scope: string;
   truncated: boolean;
   nodes: Node[];
 }
@@ -77,7 +78,7 @@ describe('page outline reading', () => {
     const document = pageOutlineDocument(markdown('- button "x"'), [], tools);
 
     expect(document).toBe(
-      '{"nodes":[{"depth":0,"name":"x","role":"button"}],"schema_version":1,"truncated":false}',
+      '{"nodes":[{"depth":0,"name":"x","role":"button"}],"schema_version":1,"scope":"page","truncated":false}',
     );
   });
 
@@ -357,7 +358,12 @@ describe('page outline caps', () => {
   });
 
   it('fills_the_byte_cap_exactly_and_cuts_the_node_that_passes_it', () => {
-    const empty = canonicalizeJson({ nodes: [], schema_version: 1, truncated: false }).length;
+    const empty = canonicalizeJson({
+      nodes: [],
+      schema_version: 1,
+      scope: 'page',
+      truncated: false,
+    }).length;
     const frame = canonicalizeJson({ depth: 0, name: '', role: 'button' }).length;
     const each = 150;
     const whole = Math.floor((MAX_DOCUMENT_BYTES - empty - frame - 1) / (frame + each + 1));

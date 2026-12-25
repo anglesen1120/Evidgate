@@ -27,6 +27,8 @@ public sealed class IncidentSnapshotLoaderTests
         read.Reason.ShouldBeNull();
         var page = read.Page.ShouldNotBeNull();
         page.Truncated.ShouldBe(expected.RootElement.GetProperty("truncated").GetBoolean());
+        // The golden page has a frame in its snapshot.
+        page.Scope.ShouldBe(IncidentSnapshotScope.Element);
         nodes.Count.ShouldBeGreaterThan(0);
         page.Nodes.Select(node => (node.Depth, node.Role, Named: node.Name is not null)).ShouldBe(nodes.Select(node =>
             (node.GetProperty("depth").GetInt32(), node.GetProperty("role").GetString()!,
@@ -43,6 +45,7 @@ public sealed class IncidentSnapshotLoaderTests
             truncated: true));
 
         var page = read.Page.ShouldNotBeNull();
+        page.Scope.ShouldBe(IncidentSnapshotScope.Page);
         page.Truncated.ShouldBeTrue();
         page.Nodes.ShouldBe(
         [
@@ -75,12 +78,14 @@ public sealed class IncidentSnapshotLoaderTests
     {
         { "not an object", "[]" },
         { "not JSON", "{\"schema_version\":1," },
-        { "extra root member", """{"schema_version":1,"truncated":false,"nodes":[],"url":"x"}""" },
-        { "extra node member", """{"schema_version":1,"truncated":false,"nodes":[{"depth":0,"role":"main","value":"x"}]}""" },
-        { "duplicate member", """{"schema_version":1,"truncated":false,"truncated":true,"nodes":[]}""" },
-        { "other schema version", """{"schema_version":2,"truncated":false,"nodes":[]}""" },
-        { "unknown role", """{"schema_version":1,"truncated":false,"nodes":[{"depth":0,"role":"password"}]}""" },
-        { "unstorable name", """{"schema_version":1,"truncated":false,"nodes":[{"depth":0,"role":"main","name":"a\u0000"}]}""" },
+        { "extra root member", """{"schema_version":1,"scope":"page","truncated":false,"nodes":[],"url":"x"}""" },
+        { "extra node member", """{"schema_version":1,"scope":"page","truncated":false,"nodes":[{"depth":0,"role":"main","value":"x"}]}""" },
+        { "duplicate member", """{"schema_version":1,"scope":"page","truncated":false,"truncated":true,"nodes":[]}""" },
+        { "other schema version", """{"schema_version":2,"scope":"page","truncated":false,"nodes":[]}""" },
+        { "no scope", """{"schema_version":1,"truncated":false,"nodes":[]}""" },
+        { "unknown scope", """{"schema_version":1,"scope":"frame","truncated":false,"nodes":[]}""" },
+        { "unknown role", """{"schema_version":1,"scope":"page","truncated":false,"nodes":[{"depth":0,"role":"password"}]}""" },
+        { "unstorable name", """{"schema_version":1,"scope":"page","truncated":false,"nodes":[{"depth":0,"role":"main","name":"a\u0000"}]}""" },
         { "too many nodes", Nodes(5001) },
         { "nesting bomb", new string('[', 100_000) + new string(']', 100_000) },
     };
@@ -146,9 +151,9 @@ public sealed class IncidentSnapshotLoaderTests
         read.Reason.ShouldBe(IncidentSnapshotReason.FileUnavailable);
     }
 
-    private static byte[] Document(string nodes, bool truncated = false) =>
+    private static byte[] Document(string nodes, bool truncated = false, string scope = "page") =>
         Encoding.UTF8.GetBytes(
-            $$"""{"schema_version":1,"truncated":{{(truncated ? "true" : "false")}},"nodes":[{{nodes}}]}""");
+            $$"""{"schema_version":1,"scope":"{{scope}}","truncated":{{(truncated ? "true" : "false")}},"nodes":[{{nodes}}]}""");
 
     private static string Nodes(int count) =>
         Encoding.UTF8.GetString(Document(string.Join(",", Enumerable.Repeat("""{"depth":0,"role":"main"}""", count))));

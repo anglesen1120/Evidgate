@@ -3,7 +3,12 @@
 // field value, an address or free text. A field and everything below it is what a person typed or
 // chose, so the field keeps only its own label.
 import { createNameMasker, type MaskTools } from './ariaNameMask.js';
-import { parseOutline, pageSnapshotBlock, type OutlineLine } from './ariaOutline.js';
+import {
+  parseOutline,
+  pageSnapshotBlock,
+  type OutlineLine,
+  type OutlineScope,
+} from './ariaOutline.js';
 
 export interface SnapshotTools extends MaskTools {
   /** RFC 8785 canonical JSON (the CLI's implementation). */
@@ -160,9 +165,12 @@ function withinCaps(
   kept: readonly Kept[],
   maskName: (name: string) => string | undefined,
   canonicalize: (value: unknown) => string,
+  scope: OutlineScope,
 ): { nodes: SnapshotNode[]; truncated: boolean } {
   const nodes: SnapshotNode[] = [];
-  let bytes = Buffer.byteLength(canonicalize({ nodes, schema_version: 1, truncated: false }));
+  let bytes = Buffer.byteLength(
+    canonicalize({ nodes, schema_version: 1, scope, truncated: false }),
+  );
   for (const item of kept) {
     if (nodes.length === MAX_NODES || item.line.depth > MAX_DEPTH)
       return { nodes, truncated: true };
@@ -185,14 +193,15 @@ export function pageOutlineDocument(
   tools: SnapshotTools,
 ): string | undefined {
   const block = pageSnapshotBlock(markdown, errorTexts);
-  const lines = block === undefined ? undefined : parseOutline(block);
-  if (lines === undefined) return undefined;
+  const lines = block === undefined ? undefined : parseOutline(block.yaml);
+  if (block === undefined || lines === undefined) return undefined;
   const { kept, dropped } = sortOut(lines);
   const { nodes, truncated } = withinCaps(
     kept,
     createNameMasker(dropped, tools),
     tools.canonicalize,
+    block.scope,
   );
   if (nodes.length === 0) return undefined;
-  return tools.canonicalize({ schema_version: 1, truncated, nodes });
+  return tools.canonicalize({ schema_version: 1, scope: block.scope, truncated, nodes });
 }
