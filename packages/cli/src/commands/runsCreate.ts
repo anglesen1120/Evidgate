@@ -2,16 +2,17 @@
 // `POST /v1/projects/{p}/runs`, the `Idempotency-Key` header the route requires and the
 // `run_id`/`manifest_hash`/`state` output (contracts/cli.md §9). Every flag is validated
 // BEFORE `getToken()`, so a bad flag makes no request at all — not even the token exchange.
-// Each option is single-use (`multiple: true`) so a repetition is refused as `usage` instead
-// of silently taking the last value. Lengths count code points (`--release` 1..128, the
-// `--ci-ref` name 1..255), `refs/pull/<N>/merge` holds `N` to a safe integer ≥ 1, and the 201
-// `state` must match `^[a-z][a-z0-9_]{0,31}$` before anything is printed.
+// Every option but `--component` is single-use (`multiple: true`), so a repetition is refused
+// as `usage` instead of silently taking the last value. Lengths count code points
+// (`--release` 1..128, the `--ci-ref` name 1..255), `refs/pull/<N>/merge` holds `N` to a safe
+// integer ≥ 1, and the 201 `state` must match `^[a-z][a-z0-9_]{0,31}$` before anything is
+// printed.
 //
 // The request never carries a policy, suite or environment: the server pins those from the
 // manifest and the project's active policy, so a client-selected override would let a caller
 // pick the rules it is judged by. It also never reads `GITHUB_*` (or any other CI variable)
-// to build the identity block; a `--ci-ref` the operator passes is the only source, and the
-// server marks such a run `unverified_ref = true`.
+// to build the identity block; `--ci-ref`, `--commit` and `--component` are the only sources,
+// and the server marks a run with a `ref` `unverified_ref = true`.
 //
 // A 401 purges the cached CI token (contracts/cli.md §7/§9); a 403 or a 409 keeps it, because
 // neither says the token is dead. With `--capture-config-out` the 201's `config` member is
@@ -42,6 +43,13 @@ import { serverErrorFromResponse, transportError } from '../serverError.js';
 import { checkScriptsDir, toPins } from '../scripts/scriptCheck.js';
 import { writePrivateFileAtomic } from '../writePrivateFile.js';
 import { flagValue, requiredFlag } from './eventsSendArgs.js';
+import {
+  componentsBody,
+  readBuildIdentity,
+  withHeadSha,
+  type BuildIdentity,
+  type ComponentPair,
+} from './runsCreateIdentity.js';
 import type { CommandDefinition, ParsedValues } from './index.js';
 
 /**
@@ -99,6 +107,10 @@ export interface RunIdempotencyKeyInput {
   readonly origin?: RunOrigin | undefined;
   /** The pins of `--scripts`, in script id order; read only when `origin` is given. */
   readonly pins?: readonly ScriptRevisionPin[] | undefined;
+  /** The `--commit` value. */
+  readonly commit?: string | undefined;
+  /** The `--component` pairs, in name order. */
+  readonly components?: readonly ComponentPair[] | undefined;
 }
 
 /** What the caller declares a run is; never verified by the server. */
@@ -106,7 +118,9 @@ export type RunOrigin = 'ci' | 'local';
 
 /**
  * The derived `Idempotency-Key`: the lowercase hex SHA-256 of the UTF-8 JSON array
- * `['evidgate.run-key.v1', manifest_hash, manifest_id, release ?? null, ci_ref ?? null]`.
+ * `['evidgate.run-key.v1', manifest_hash, manifest_id, release ?? null, ci_ref ?? null]`,
+ * followed by the origin and the pins with `--origin`, and by `{commit, components}` with
+ * `--commit` or `--component`. Without them the key is the one older invocations derived.
  *
  * A JSON array is unambiguous (no separator can collide with a value) and the field order
  * is fixed, so two invocations with the same inputs — in the same process or across
@@ -129,6 +143,10 @@ export function deriveRunIdempotencyKey(input: RunIdempotencyKeyInput): string {
       (input.pins ?? []).map((pin) => [pin.script_id, pin.content_hash]),
     );
   }
+  const components = input.components ?? [];
+  if (input.commit !== undefined || components.length > 0) {
+    preImage.push({ commit: input.commit ?? null, components });
+  }
   return createHash('sha256').update(JSON.stringify(preImage), 'utf8').digest('hex');
 }
 
@@ -140,11 +158,13 @@ export const runsCreateCommand: CommandDefinition = {
     // `multiple: true` is what makes a repetition observable: with the default `false`
     // `parseArgs` keeps the last value and reports nothing, so `--idempotency-key a
     // --idempotency-key b` would quietly send `b`. Every value therefore arrives as an
-    // array and the readers below refuse more than one entry (contracts/cli.md §9 step 1).
+    // array and only `--component` takes more than one entry (contracts/cli.md §9 step 1).
     'manifest-id': { type: 'string', multiple: true },
     'manifest-hash': { type: 'string', multiple: true },
     release: { type: 'string', multiple: true },
     'ci-ref': { type: 'string', multiple: true },
+    commit: { type: 'string', multiple: true },
+    component: { type: 'string', multiple: true },
     'idempotency-key': { type: 'string', multiple: true },
     'capture-config-out': { type: 'string', multiple: true },
     origin: { type: 'string', multiple: true },
@@ -152,8 +172,7 @@ export const runsCreateCommand: CommandDefinition = {
   },
   run: async ({ config, io, values, deps }) => {
     // Flags first, token second: an invalid flag must not reach the network, and a
-    // repeated flag (an array of two or more entries from `parseArgs`) is refused
-    // rather than silently taking the last value.
+    // repeated single-use flag is refused rather than silently taking the last value.
     const flags = readCreateFlags(values);
     const { manifestId, manifestHash, rawKey, captureConfigOut, origin, scriptDirectory } = flags;
     const pins = scriptDirectory === undefined ? undefined : await readScriptPins(scriptDirectory);
@@ -166,13 +185,16 @@ export const runsCreateCommand: CommandDefinition = {
         ciRef: flags.ciRef,
         origin,
         pins,
+        ...flags.build,
       });
 
     const { token } = await getToken(config, deps);
+    const components = componentsBody(flags.build.components);
     const body: CreateRunRequest = {
       manifest_id: manifestId,
       ...(flags.release === undefined ? {} : { release: flags.release }),
       ...(flags.ref === undefined ? {} : { ref: flags.ref }),
+      ...(components === undefined ? {} : { components }),
       ...(origin === undefined ? {} : { origin }),
       ...(pins === undefined || pins.length === 0 ? {} : { script_revisions: pins }),
     };
@@ -201,6 +223,7 @@ interface CreateFlags {
   readonly release: string | undefined;
   readonly ciRef: string | undefined;
   readonly ref: RunRefRequest | undefined;
+  readonly build: BuildIdentity;
   readonly rawKey: string | undefined;
   readonly captureConfigOut: string | undefined;
   readonly origin: RunOrigin | undefined;
@@ -226,7 +249,9 @@ function readCreateFlags(values: ParsedValues): CreateFlags {
     throw usageError(`--release must be 1..${maxReleaseLength} characters`);
   }
   const ciRef = flagValue(values, 'ci-ref');
-  const ref = ciRef === undefined ? undefined : parseCiRef(ciRef);
+  const namedRef = ciRef === undefined ? undefined : parseCiRef(ciRef);
+  const build = readBuildIdentity(values);
+  const ref = withHeadSha(namedRef, build.commit);
   const rawKey = flagValue(values, 'idempotency-key');
   if (rawKey !== undefined && !idempotencyKeyPattern.test(rawKey)) {
     throw usageError(
@@ -251,6 +276,7 @@ function readCreateFlags(values: ParsedValues): CreateFlags {
     release,
     ciRef,
     ref,
+    build,
     rawKey,
     captureConfigOut,
     origin,
@@ -331,12 +357,12 @@ function codePointLength(value: string): number {
 }
 
 /**
- * Maps `--ci-ref` to the only `ref` member the CLI ever sends. The value must be a full ref:
+ * Maps `--ci-ref` to the `kind`, `name` and `pr_number` of `ref`. The value must be a full ref:
  * `refs/heads/<name>` (branch), `refs/tags/<name>` (tag) or `refs/pull/<N>/merge` (pull
  * request, `N` a safe integer ≥ 1, so ≤ 9007199254740991). Anything else — an unprefixed
  * branch name, an empty ref, another `refs/` namespace, a malformed PR ref, an `N` beyond the
- * safe range — is a `usage` error before any token work. No `head_sha`/`base_sha`/
- * `trigger_event` is ever sent, and no CI environment variable is read.
+ * safe range — is a `usage` error before any token work. `head_sha` comes from `--commit`
+ * alone, no `base_sha`/`trigger_event` is ever sent, and no CI environment variable is read.
  */
 function parseCiRef(ciRef: string): RunRefRequest {
   const heads = /^refs\/heads\/(.+)$/.exec(ciRef);
