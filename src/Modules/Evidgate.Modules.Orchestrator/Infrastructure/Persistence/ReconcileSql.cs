@@ -112,11 +112,15 @@ internal static class ReconcileSql
     /// holder finished the same test: the same <c>job_id</c> and <c>execution_key</c>, a live <c>test.finished</c> of a
     /// higher epoch and a higher <c>attempt_no</c>. The next holder numbers its attempts after the highest one stored
     /// (the claim's <c>attempt_offset</c>), so it can never repeat the dead holder's number and the plain
-    /// same-attempt match above would leave that start unfinished for ever. The condition is a separate top-level
-    /// <c>not exists</c> whose equalities (<c>job_id</c>, <c>execution_key</c>) stay hashable, so the planner still
-    /// joins the two sides once instead of probing per start row. A finish of a lower or equal attempt number, of
-    /// another test, a stale finish, or one from the same epoch does not settle it, and a CI start (no
+    /// same-attempt match above would leave that start unfinished for ever. A finish of a lower or equal attempt
+    /// number, of another test, a stale finish, or one from the same epoch does not settle it, and a CI start (no
     /// <c>job_id</c>) never matches, so CI events behave as before.
+    /// </para>
+    /// <para>
+    /// Both lookups are window aggregates over one read of the run's test events, never a join of events with events:
+    /// with no statistics yet (a run reconciled right after its ingest) such a join was planned as a nested loop that
+    /// did not finish inside the command timeout. The result is materialized, so the outer side cannot recompute it
+    /// per slot.
     /// </para>
     /// <para>
     /// Flag counts ride along without narrowing the acknowledged total: blocked finishes produce <c>setup_error</c>
@@ -147,33 +151,26 @@ internal static class ReconcileSql
              where s.org_id = @org_id and s.run_id = @run_id
              group by s.producer_id, s.declared_last_sequence
         ),
-        unfinished as (
-            select st.producer_id as producer_id,
-                   count(distinct (st.execution_key, st.attempt_no)) as unfinished_started_count
-              from public.event st
-              left join public.job sj on sj.org_id = st.org_id and sj.id = st.job_id
-             where st.org_id = @org_id and st.run_id = @run_id and st.type = 'test.started'
-               and not (sj.id is not null and st.stale)
-               and not exists (
-                   select 1
-                     from public.event f
-                     left join public.job fj on fj.org_id = f.org_id and fj.id = f.job_id
-                    where f.org_id = @org_id and f.run_id = @run_id
-                      and f.type = 'test.finished'
-                      and f.execution_key = st.execution_key
-                      and f.attempt_no = st.attempt_no
-                      and not (fj.id is not null and f.stale))
-               and not exists (
-                   select 1
-                     from public.event f
-                    where f.org_id = @org_id and f.run_id = @run_id
-                      and f.type = 'test.finished'
-                      and f.job_id = st.job_id
-                      and f.execution_key = st.execution_key
-                      and f.epoch > st.epoch
-                      and f.attempt_no > st.attempt_no
-                      and not f.stale)
-             group by st.producer_id
+        unfinished as materialized (
+            select a.producer_id as producer_id,
+                   count(distinct (a.execution_key, a.attempt_no)) as unfinished_started_count
+              from (
+                   select e.producer_id, e.execution_key, e.attempt_no, e.type, e.job_id,
+                          (ej.id is not null and e.stale) as discarded,
+                          bool_or(e.type = 'test.finished' and not (ej.id is not null and e.stale))
+                              over (partition by e.execution_key, e.attempt_no) as finished,
+                          max(e.attempt_no) filter (where e.type = 'test.finished' and not e.stale
+                                                      and e.epoch is not null)
+                              over (partition by e.job_id, e.execution_key order by e.epoch desc
+                                    range between unbounded preceding and 1 preceding) as later_epoch_attempt
+                     from public.event e
+                     left join public.job ej on ej.org_id = e.org_id and ej.id = e.job_id
+                    where e.org_id = @org_id and e.run_id = @run_id
+                      and e.type in ('test.started', 'test.finished')
+              ) a
+             where a.type = 'test.started' and not a.discarded and not a.finished
+               and not (a.job_id is not null and coalesce(a.later_epoch_attempt, 0) > a.attempt_no)
+             group by a.producer_id
         )
         select g.producer_id as producer_id,
                g.count_up_to_declared as count_up_to_declared,

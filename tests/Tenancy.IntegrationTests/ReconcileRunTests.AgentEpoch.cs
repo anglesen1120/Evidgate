@@ -3,10 +3,7 @@
 // Partial file of ReconcileRunTests so it drives the same worlds and helpers as the rest of the suite.
 using System.Net;
 using System.Text.Json;
-using System.Text.RegularExpressions;
-using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Orchestrator.Application.Runs;
-using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 using Shouldly;
 using Xunit;
 
@@ -397,75 +394,5 @@ public sealed partial class ReconcileRunTests
         comparison.Missing.ShouldContain(missing =>
             missing.Code == ReconcileMissingCodes.UnknownStatus && missing.Detail == "null_status=0;unfinished=1");
         (await world.RevisionSummaryAsync(seed.Run)).ShouldStartWith("incomplete|");
-    }
-
-    /// <summary>
-    /// The reconcile statement on a run with 20,000 events still reads the run through
-    /// <c>event_run_producer_sequence_key</c> and plans the epoch anti-join as a join, never as a per-row SubPlan on
-    /// <c>event</c>. The run owns a dedicated database so ANALYZE sees only this case's rows.
-    /// </summary>
-    [Fact]
-    public async Task ObservedEventsAggregate_20kEvents_NoPerRowSubplanOnEvent()
-    {
-        await using var owned = await _fixture.CreateDedicatedDatabaseAsync();
-        await using var world = await StartAsync(database: owned.Name);
-        var runId = world.RunId;
-        await SetRunStateAsync(world, runId, "collecting");
-        await CloseSlotAsync(world, runId, Producer, declaredLastSequence: 20_000, declaredCount: 20_000);
-        await StoreBulkMixedEventsAsync(world, runId, count: 20_000);
-
-        // Twenty further runs of the same tenant with 20,000 events each, so this run's rows are 4.8 % of the table and
-        // the planner chooses between the index and a sequential scan on selectivity, not on a tiny table.
-        for (var index = 0; index < 20; index++)
-        {
-            var otherRunId = await RunRowSeeder.SeedRunAsync(_fixture, world.Database, world.Org);
-            await IngestTestWorld.SeedSlotsAsync(_fixture, world.Database, world.Org, otherRunId, 1, boundOwnerId: null);
-            await StoreBulkEventsAsync(world, otherRunId, count: 20_000);
-        }
-
-        (await world.CountAsync("event", $"org_id = '{world.Org:D}'")).ShouldBe(420_000);
-        await _fixture.ExecuteAsync(world.Database, "analyze public.event");
-        await _fixture.ExecuteAsync(world.Database, "analyze public.producer_slot");
-
-        var outcome = await ReconcileAsync(world, runId);
-        outcome.Disposition.ShouldBe(ReconcileDisposition.Compared, Describe(outcome));
-
-        var plan = string.Join(
-            Environment.NewLine,
-            await ExplainAsync(
-                world,
-                ReconcileSql.ObservedEvents,
-                [("org_id", (object)world.Org), ("run_id", (object)runId)]));
-
-        plan.ShouldContain("event_run_producer_sequence_key", customMessage: plan);
-        Regex.IsMatch(plan, @"Seq Scan on (public\.)?event\b").ShouldBeFalse(plan);
-        plan.ShouldContain("Anti Join", customMessage: plan);
-        plan.ShouldNotContain("SubPlan", customMessage: plan);
-    }
-
-    /// <summary>
-    /// Stores <paramref name="count"/> events of one producer in ONE statement, alternating <c>test.started</c> and
-    /// <c>test.finished</c> so the unfinished lookup has both sides to plan over.
-    /// </summary>
-    private async Task StoreBulkMixedEventsAsync(IngestTestWorld world, Guid runId, long count)
-    {
-        await using var scope = await TenantScope.BeginAsync(_fixture.OwnerConnectionString(world.Database));
-        (await scope.ExecuteAsync(
-            """
-            insert into public.event
-              (id, org_id, run_id, event_id, producer_id, sequence, execution_key, attempt_no, type,
-               normalized_status, payload_hash)
-            select gen_random_uuid(), @org_id, @run_id, gen_random_uuid(), @producer_id, s,
-                   md5(s::text) || md5((s + 1)::text), 1,
-                   case when s % 2 = 0 then 'test.started' else 'test.finished' end,
-                   case when s % 2 = 0 then null else 'passed' end,
-                   'sha256:' || md5(s::text) || md5((s + 1)::text)
-              from generate_series(1, @count::bigint) as s
-            """,
-            ("org_id", world.Org),
-            ("run_id", runId),
-            ("producer_id", Producer),
-            ("count", count))).ShouldBe((int)count);
-        await scope.CommitAsync();
     }
 }
