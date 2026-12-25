@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { devToken } from '../commands/devExchange.testing.js';
+import { member } from '../commands/manifestsBuild.testing.js';
 
 import { revision } from './fakeServer.testing.js';
 
@@ -27,16 +28,11 @@ const modules = join(packageDirectory, '../../node_modules');
 export const cliBin = join(packageDirectory, 'dist/bin.js');
 export const environmentRevision = '44444444-4444-4444-8444-444444444444';
 
-/** The case id of `member(n)`, as a spec annotates it. */
-export function caseId(n: number): string {
-  return `22222222-2222-4222-8222-${String(n).padStart(12, '0')}`;
-}
-
-/** One test carrying the case id of `member(n)`. */
+/** One test carrying the annotation id of `member(n)`. */
 export function testBlock(n: number, title: string, body = ''): string {
   return (
     `test(${JSON.stringify(title)}, { annotation: { type: 'evidgate.id', ` +
-    `description: '${caseId(n)}' } }, async ({}, testInfo) => {\n${body}\n});\n`
+    `description: '${member(n).annotation_id}' } }, async ({}, testInfo) => {\n${body}\n});\n`
   );
 }
 

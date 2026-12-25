@@ -157,7 +157,7 @@ describe('emitted script under playwright test', () => {
       ...identityInput,
       body: emitScriptBody({
         title: 'Save settings',
-        testCaseId: '0198a000-0000-7000-8000-000000000003',
+        annotationId: '0198a000-0000-7000-8000-000000000003',
         baseUrl: app.origin,
         steps: greenSteps(),
       }),

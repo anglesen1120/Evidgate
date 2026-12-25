@@ -117,6 +117,14 @@ describe('manifests build failures', () => {
       'uppercase variant hash',
       { ...page(), members: [{ ...member(), variant_hash: `sha256:${'A'.repeat(64)}` }] },
     ],
+    ['missing annotation id', { ...page(), members: [{ ...member(), annotation_id: undefined }] }],
+    [
+      'nil annotation id',
+      {
+        ...page(),
+        members: [{ ...member(), annotation_id: '00000000-0000-0000-0000-000000000000' }],
+      },
+    ],
     [
       'bad case revision',
       { ...page(), members: [{ ...member(), case_revision_id: 'not-a-uuid' }] },

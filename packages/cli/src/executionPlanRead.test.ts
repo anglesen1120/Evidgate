@@ -8,11 +8,12 @@ import { MAX_MEMBERS } from './manifestMapping.js';
 
 const suiteRevision = '11111111-1111-4111-8111-111111111111';
 
-/** The `n`th member: unique case and revision, one variant hash for every member. */
+/** The `n`th member: unique ids and revision, one variant hash for every member. */
 function member(n: number): SuiteRevisionExecutionPlanMember {
   const tail = String(n).padStart(12, '0');
   return {
     case_id: `22222222-2222-4222-8222-${tail}`,
+    annotation_id: `55555555-5555-4555-8555-${tail}`,
     case_revision_id: `33333333-3333-4333-8333-${tail}`,
     variant_hash: `sha256:${'a'.repeat(64)}`,
   };

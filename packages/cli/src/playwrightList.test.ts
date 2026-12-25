@@ -183,7 +183,8 @@ describe('parsePlaywrightList', () => {
       'hash:{"plan":"free"}',
     ]);
     const members: PlanMember[] = tests.map((entry, index) => ({
-      case_id: caseId,
+      case_id: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      annotation_id: caseId,
       variant_hash: entry.variantHash,
       case_revision_id: `rev-${index}`,
     }));

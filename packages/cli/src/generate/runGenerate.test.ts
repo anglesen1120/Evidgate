@@ -115,6 +115,9 @@ describe('runGenerate', () => {
         contextBody({ case: { steps: [{ no: 0, action: 'a', expected: 'b' }] } }),
       ],
       ['bad link id', contextBody({ case: { test_case_id: 'not-a-uuid' } })],
+      ['link without annotation id', contextBody({ case: { annotation_id: null } })],
+      ['annotation id without link', contextBody({ case: { test_case_id: null } })],
+      ['bad annotation id', contextBody({ case: { annotation_id: 'not-a-uuid' } })],
       ['other environment key', contextBody({ env: { key: 'prod' } })],
       ['bad revision hash', contextBody({ env: { revision_hash: 'sha256:abc' } })],
       [
@@ -256,8 +259,9 @@ describe('readGenerationContext', () => {
     const body = contextBody();
     const manualCase = body['manual_case'] as Record<string, unknown>;
     delete manualCase['test_case_id'];
+    delete manualCase['annotation_id'];
     const context = readGenerationContext(body, { caseId, environmentKey: 'staging' });
-    expect(context.testCaseId).toBeUndefined();
+    expect(context.annotationId).toBeUndefined();
     expect(context.orgId).toBe(orgId);
     expect(context.steps).toEqual(contextSteps);
   });

@@ -20,7 +20,10 @@ export interface EnumeratedTest {
   /** Project-relative POSIX spec file. */
   readonly file: string;
   readonly titlePath: readonly string[];
-  /** Canonical lowercase case id from the annotation; absent when none or a conflict. */
+  /**
+   * Canonical lowercase id from the `evidgate.id` annotation, which the plan names the member's
+   * `annotation_id`; absent when none or a conflict.
+   */
   readonly caseId?: string;
   readonly variantHash: string;
   /** Set by the parser when two or more distinct valid `evidgate.id` annotations exist. */
@@ -75,7 +78,7 @@ export function mapTestsToMembers<T extends EnumeratedTest>(
 
   const byKey = new Map<string, PlanMember[]>();
   for (const member of plan.members) {
-    const key = memberKey(member.case_id, member.variant_hash);
+    const key = memberKey(member.annotation_id, member.variant_hash);
     const members = byKey.get(key);
     if (members === undefined) {
       byKey.set(key, [member]);
@@ -106,9 +109,12 @@ export function mapTestsToMembers<T extends EnumeratedTest>(
   return { suiteRevisionId: plan.suite_revision_id, entries };
 }
 
-/** The exact pair a member and a test must agree on; the NUL separator cannot occur in either. */
-export function memberKey(caseId: string, variantHash: string): string {
-  return `${caseId}\u0000${variantHash}`;
+/**
+ * The exact pair a member and a test must agree on: the file's annotation id (never the
+ * catalogue's internal case id) and the variant hash. The NUL separator cannot occur in either.
+ */
+export function memberKey(annotationId: string, variantHash: string): string {
+  return `${annotationId}\u0000${variantHash}`;
 }
 
 function lookupMember(test: EnumeratedTest, byKey: ReadonlyMap<string, PlanMember[]>): Lookup {
@@ -144,7 +150,7 @@ function refusal(
       : 'matches more than one catalog member in';
   const hint =
     kind === 'manifest_test_unmapped'
-      ? 'add an evidgate.id annotation naming the case, then add that case and variant to the suite revision'
+      ? "add an evidgate.id annotation holding the case's annotation id, then add that case and variant to the suite revision"
       : 'keep one member per case and variant, and one evidgate.id annotation per test';
   const namedTest = named[0] ?? '(unnamed)';
   const message = `test ${namedTest} ${subject} suite revision ${plan.suite_revision_id}`;
@@ -230,7 +236,7 @@ export function assertMembersExercised(
     entries.map((entry) => memberKey(entry.test.caseId ?? '', entry.test.variantHash)),
   );
   const missing = plan.members.filter(
-    (member) => !covered.has(memberKey(member.case_id, member.variant_hash)),
+    (member) => !covered.has(memberKey(member.annotation_id, member.variant_hash)),
   );
   if (missing.length === 0) {
     return;
@@ -238,7 +244,7 @@ export function assertMembersExercised(
   const details = boundedDetails(
     missing
       .slice(0, MAX_DETAILS)
-      .map((member) => `case=${member.case_id} variant=${member.variant_hash}`),
+      .map((member) => `annotation=${member.annotation_id} variant=${member.variant_hash}`),
     missing.length,
   );
   throw new CliError(

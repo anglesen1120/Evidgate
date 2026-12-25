@@ -10,7 +10,6 @@ using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.BuildingBlocks.SharedKernel.Serialization;
-using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Ingestion.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Hosted;
@@ -20,7 +19,6 @@ using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 using Mediator;
-using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Orchestrator.Application.Runs;
 
@@ -28,8 +26,9 @@ namespace Evidgate.Modules.Orchestrator.Application.Runs;
 /// Handler of <see cref="RerunRunCommand"/>: locks the parent run, reuses its pinned manifest, suite, environment and
 /// policy, and writes a new run with its planned executions, producer slots and audit entry in the same tenant
 /// transaction. The capture document is built from the current options, so a redaction rule added after the parent
-/// also covers the rerun. A full rerun derives the whole manifest; a failed-subset rerun selects on the server the
-/// parent's latest-attempt failed, timed_out, error or blocked planned executions in one set-based insert.
+/// also covers the rerun. A full rerun copies the whole plan with its stored execution keys; a failed-subset rerun
+/// selects on the server the parent's latest-attempt failed, timed_out, error or blocked planned executions. Both are
+/// one set-based insert.
 /// </summary>
 [AuditedAction("run.rerun")]
 [Permission(Permissions.Run.Create)]
@@ -38,11 +37,9 @@ internal sealed class RerunRunCommandHandler(
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
-    ICatalogContracts catalog,
     RunWriter writer,
     ICaptureOptionsReader captureOptionsReader,
     Lazy<ContractSchemaSet> schemas,
-    IOptions<IngestionLimits> ingestionLimits,
     IRunScriptPins runPins,
     AgentRunJobs agentJobs)
     : ICommandHandler<RerunRunCommand, Result<RunRerunOutcome>>
@@ -90,22 +87,26 @@ internal sealed class RerunRunCommandHandler(
             return Result.Failure<RunRerunOutcome>(OrchestratorErrors.NoSourceRevision);
         }
 
-        PlannedSet? planned = null;
+        var shardCount = 0;
         if (rerunScope == "full")
         {
-            var derived = await DeriveWholeManifestAsync(parent, cancellationToken).ConfigureAwait(false);
-            if (!derived.IsSuccess)
+            var shards = await db.QuerySingleOrDefaultAsync<int?>(
+                    RerunRunSql.ManifestShardCount,
+                    new { org_id = parent.OrgId, project_id = parent.ProjectId, manifest_id = parent.ManifestId },
+                    cancellationToken)
+                .ConfigureAwait(false);
+            if (shards is null)
             {
-                return Result.Failure<RunRerunOutcome>(derived.Error!);
+                return Result.Failure<RunRerunOutcome>(OrchestratorErrors.ManifestNotFound);
             }
 
-            planned = derived.Value;
+            shardCount = shards.Value;
         }
 
         AgentRunPlan? agentPlan = null;
         if (isAgentRun)
         {
-            var resolved = await ResolveAgentAsync(parent, planned!.ShardCount, cancellationToken).ConfigureAwait(false);
+            var resolved = await ResolveAgentAsync(parent, shardCount, cancellationToken).ConfigureAwait(false);
             if (!resolved.IsSuccess)
             {
                 return Result.Failure<RunRerunOutcome>(resolved.Error!);
@@ -132,9 +133,9 @@ internal sealed class RerunRunCommandHandler(
         var written = await writer
             .WriteAsync(
                 newRun,
-                token => planned is null
-                    ? InsertFailedSubsetAsync(parent, runId, token)
-                    : InsertPlannedAsync(parent.OrgId, runId, planned, token),
+                token => rerunScope == "full"
+                    ? CopyPlanAsync(parent, runId, shardCount, token)
+                    : InsertFailedSubsetAsync(parent, runId, token),
                 afterSlots: token => CarryOverAsync(parent, runId, agentPlan, token),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -149,26 +150,6 @@ internal sealed class RerunRunCommandHandler(
         return Result.Success(
             new RunRerunOutcome(runId, parent.Id, rerunScope, "queued", parent.UnverifiedRef, captureConfig.Value),
             201);
-    }
-
-    private async ValueTask<Result<PlannedSet>> DeriveWholeManifestAsync(
-        ParentRunRow parent,
-        CancellationToken cancellationToken)
-    {
-        var document = await db.QuerySingleOrDefaultAsync<string>(
-                RerunRunSql.ManifestDocument,
-                new { org_id = parent.OrgId, project_id = parent.ProjectId, manifest_id = parent.ManifestId },
-                cancellationToken)
-            .ConfigureAwait(false);
-        if (document is null)
-        {
-            return Result.Failure<PlannedSet>(OrchestratorErrors.ManifestNotFound);
-        }
-
-        var (derived, refusal) = await RunPlanDeriver
-            .DeriveAsync(catalog, parent.ProjectId, document, ingestionLimits.Value, cancellationToken)
-            .ConfigureAwait(false);
-        return derived is null ? Result.Failure<PlannedSet>(refusal!) : Result.Success(derived);
     }
 
     /// <summary>The parent's pool judged again: it, its profile or the run's limits may have changed since.</summary>
@@ -232,17 +213,17 @@ internal sealed class RerunRunCommandHandler(
             BuildAuditMetadata(parent.Id, rerunScope, parent.CurrentEvidenceRevisionId),
             parent.Origin);
 
-    private async ValueTask<Result<IReadOnlyList<int>>> InsertPlannedAsync(
-        Guid orgId,
+    private async ValueTask<Result<IReadOnlyList<int>>> CopyPlanAsync(
+        ParentRunRow parent,
         Guid runId,
-        PlannedSet planned,
+        int shardCount,
         CancellationToken cancellationToken)
     {
         await db.ExecuteAsync(
-            OrchestratorSql.InsertPlannedExecutions,
-            new { org_id = orgId, run_id = runId, rows = planned.RowsJson },
+            RerunRunSql.InsertCopiedPlan,
+            new { org_id = parent.OrgId, parent_run_id = parent.Id, new_run_id = runId },
             cancellationToken).ConfigureAwait(false);
-        return Result.Success<IReadOnlyList<int>>(Enumerable.Range(1, planned.ShardCount).ToArray());
+        return Result.Success<IReadOnlyList<int>>(Enumerable.Range(1, shardCount).ToArray());
     }
 
     /// <summary>The caller refused a parent with no current revision before this runs.</summary>

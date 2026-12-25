@@ -3,10 +3,11 @@ namespace Evidgate.Modules.Catalog.Contracts;
 /// <summary>
 /// One member of a suite revision's execution plan: the pinned case revision, its variant and the case it belongs to.
 /// </summary>
-/// <param name="CaseId">The test case the pinned revision belongs to — the manifest's annotation match key.</param>
+/// <param name="CaseId">The server's id of the test case the pinned revision belongs to.</param>
+/// <param name="AnnotationId">The case's <c>evidgate.id</c>: what a local test is matched on.</param>
 /// <param name="VariantHash">The variant the member pins, as the revision stored it.</param>
 /// <param name="CaseRevisionId">The case revision the member pins.</param>
-public sealed record SuiteRevisionExecutionPlanMember(Guid CaseId, string VariantHash, Guid CaseRevisionId);
+public sealed record SuiteRevisionExecutionPlanMember(Guid CaseId, Guid AnnotationId, string VariantHash, Guid CaseRevisionId);
 
 /// <summary>
 /// One cursor page of a suite revision's execution plan (<c>GET /v1/suite-revisions/{r}/execution-plan</c>), for

@@ -9,8 +9,9 @@ namespace Evidgate.Modules.Orchestrator.Domain;
 /// reporter wiring). This class is the <em>only</em> place the byte layout lives, so an owner override is a one-file
 /// change.
 /// <para>
-/// The key is the lowercase-hex SHA-256 over three length-prefixed UTF-8 fields, in this order: <c>case_id</c> (the
-/// Guid's <c>"D"</c> form, lowercase), <c>variant_hash</c> (the full <c>sha256:&lt;hex&gt;</c> string Catalog's
+/// The key is the lowercase-hex SHA-256 over three length-prefixed UTF-8 fields, in this order: <c>annotation_id</c>
+/// (the case's <c>annotation_id</c>, the <c>evidgate.id</c> its test file carries, never the server's <c>test_case.id</c>;
+/// the Guid's <c>"D"</c> form, lowercase), <c>variant_hash</c> (the full <c>sha256:&lt;hex&gt;</c> string Catalog's
 /// <c>VariantNormalizer</c> gives the suite member) and <c>target_env</c>. Each field is a 4-byte big-endian byte
 /// length followed by its UTF-8 bytes, so no separator ambiguity can make two different tuples read the same
 /// (<c>("ab","c")</c> and <c>("a","bc")</c> hash differently). The result is 64 lowercase hex characters, the shape
@@ -20,15 +21,15 @@ namespace Evidgate.Modules.Orchestrator.Domain;
 internal static class ExecutionKey
 {
     /// <summary>The <c>execution_key</c> of one planned execution.</summary>
-    /// <param name="caseId">The case the execution runs (never the revision id).</param>
+    /// <param name="annotationId">The case's <c>annotation_id</c> (its file's <c>evidgate.id</c>), not <c>test_case.id</c> or a revision id.</param>
     /// <param name="variantHash">The normalised variant hash, <c>sha256:&lt;hex&gt;</c>.</param>
     /// <param name="targetEnv">The target environment label.</param>
-    internal static string Compute(Guid caseId, string variantHash, string targetEnv)
+    internal static string Compute(Guid annotationId, string variantHash, string targetEnv)
     {
         ArgumentNullException.ThrowIfNull(variantHash);
         ArgumentNullException.ThrowIfNull(targetEnv);
 
-        var caseBytes = Encoding.UTF8.GetBytes(caseId.ToString("D"));
+        var caseBytes = Encoding.UTF8.GetBytes(annotationId.ToString("D"));
         var variantBytes = Encoding.UTF8.GetBytes(variantHash);
         var envBytes = Encoding.UTF8.GetBytes(targetEnv);
 

@@ -73,7 +73,7 @@ export const SAMPLE_COPY = {
   needsTitle: $localize`:@@onboarding.sample.needs-title:Before you run`,
   needsRuntime: $localize`:@@onboarding.sample.needs-runtime:Node.js 22 or newer and @playwright/test 1.63.0 or newer next to your Playwright config.`,
   needsInstall: $localize`:@@onboarding.sample.needs-install:The Evidgate CLI and reporter are not published to a package registry yet. Build an Evidgate checkout with npm ci && npm run build, then link the reporter with npm link <checkout>/packages/adapter-playwright.`,
-  needsCaseIds: $localize`:@@onboarding.sample.needs-case-ids:Every selected test carries its catalog case ID in an evidgate.id annotation.`,
+  needsCaseIds: $localize`:@@onboarding.sample.needs-case-ids:Every selected test carries its case's stable identity, not its case ID, in an evidgate.id annotation.`,
   needsToken: $localize`:@@onboarding.sample.needs-token:An ingest token of this project, created in step 2 under "Send results from your CI".`,
   needsRevisions: $localize`:@@onboarding.sample.needs-revisions:The suite revision ID and environment revision ID you test: ask whoever set up the suite and test environment.`,
   needsRevisionsSuite: $localize`:@@onboarding.sample.needs-revisions-suite:A suite composition page address ends with the suite revision ID.`,

@@ -16,7 +16,8 @@ afterEach(resetSecrets);
 const caseId = '12345678-1234-1234-1234-123456789abc';
 const variantHash = `sha256:${'a'.repeat(64)}`;
 const member: PlanMember = {
-  case_id: caseId,
+  case_id: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+  annotation_id: caseId,
   variant_hash: variantHash,
   case_revision_id: 'rev-1',
 };
@@ -170,7 +171,8 @@ describe('mapTestsToMembers', () => {
 
   it('members_at_the_cap_map_and_one_over_refuses_too_large', () => {
     const members = Array.from({ length: MAX_MEMBERS - 1 }, (_, index) => ({
-      case_id: uniqueId(index + 1),
+      case_id: uniqueId(MAX_MEMBERS + index + 1),
+      annotation_id: uniqueId(index + 1),
       variant_hash: variantHash,
       case_revision_id: `rev-${index}`,
     }));
