@@ -4,7 +4,7 @@
 -- Lock: ACCESS EXCLUSIVE on incident from the first alter table to the commit, so readers and writers wait while the
 --   check scans the table once and the indexes build. lock_timeout 5 s bounds the wait for the lock, not the hold.
 -- Every existing row is 'pending' (nothing settled an incident before this file), so the check holds for them.
--- Idempotent. Rollback: drop the definer, indexes, constraint and column, and restore the guard of 0192.
+-- Rollback: drop the definer, indexes, constraint and column, and restore the guard of 0192.
 set local lock_timeout = '5s';
 
 alter table public.incident add column if not exists context_settled_at timestamptz;
