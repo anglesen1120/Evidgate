@@ -31,6 +31,14 @@ public sealed partial class ReportViewerTests
             third.Headers.RetryAfter.ShouldNotBeNull();
         }
 
+        // Another organization still has its own share of the process.
+        await world.NewTenantAsync();
+        var theirs = await world.SeedReportAsync("<p>theirs</p>"u8.ToArray(), ArtifactSensitivity.Normal);
+        using (var admitted = await world.OpenAsync(await world.ViewUrlAsync(theirs.Id), client))
+        {
+            admitted.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
         // The browser goes away: the stream ends, the store object is released and the slot is free again.
         first.Dispose();
         await UntilAsync(() => world.Probe.Open == 1, "the dropped client's store stream is released");

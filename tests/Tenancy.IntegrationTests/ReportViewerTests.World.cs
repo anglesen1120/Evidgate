@@ -58,6 +58,16 @@ public sealed partial class ReportViewerTests : IClassFixture<SeaweedFsStore>
             return client;
         }
 
+        /// <summary>Moves the world to a new organization, with its project and run, on the same host.</summary>
+        internal async Task NewTenantAsync()
+        {
+            using var setup = Host.CreateClient();
+            Founder = Guid.CreateVersion7();
+            Org = await CreateOrgAsync(setup, Founder, Unique.Slug("viewer"));
+            Project = await CreateProjectAsync(setup, Founder, Org, Unique.Slug("viewer-project"));
+            RunId = await RunRowSeeder.SeedRunAsync(owner._fixture, Database, Org, projectId: Project);
+        }
+
         /// <summary>An active member of the org holding one built-in role.</summary>
         internal async Task<Guid> AddMemberAsync(string role)
         {
@@ -124,6 +134,10 @@ public sealed partial class ReportViewerTests : IClassFixture<SeaweedFsStore>
             request.Headers.Host = view.Authority;
             return await (client ?? Client()).SendAsync(request, completion, Token);
         }
+
+        internal Task PutObjectAsync(string key, byte[] body) => owner._store.PutAsync(key, body);
+
+        internal Task DeleteObjectAsync(string key) => owner._store.DeleteAsync(key);
 
         /// <summary>Changes a row past every trigger and foreign key, as a fault the serving side must survive.</summary>
         internal Task ChangeAsync(string sql) =>
@@ -206,11 +220,7 @@ public sealed partial class ReportViewerTests : IClassFixture<SeaweedFsStore>
             host.UseKestrel(0);
         }
 
-        using var setup = host.CreateClient();
-        world.Founder = Guid.CreateVersion7();
-        world.Org = await CreateOrgAsync(setup, world.Founder, Unique.Slug("viewer"));
-        world.Project = await CreateProjectAsync(setup, world.Founder, world.Org, Unique.Slug("viewer-project"));
-        world.RunId = await RunRowSeeder.SeedRunAsync(_fixture, database, world.Org, projectId: world.Project);
+        await world.NewTenantAsync();
         return world;
     }
 }

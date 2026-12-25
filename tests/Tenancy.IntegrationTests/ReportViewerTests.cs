@@ -49,8 +49,10 @@ public sealed partial class ReportViewerTests
         }
 
         page.Headers.Contains("Set-Cookie").ShouldBeFalse();
+        page.Headers.Contains("Cross-Origin-Opener-Policy").ShouldBeFalse();
         page.Content.Headers.ContentEncoding.ShouldBeEmpty();
         var token = view.Query[3..];
+        world.Logs.Entries.ShouldNotBeEmpty();
         world.Logs.Entries.SelectMany(entry => entry.Texts).ShouldAllBe(
             text => !token.Split('.', StringSplitOptions.None).Any(part => text.Contains(part, StringComparison.Ordinal)));
     }
@@ -104,14 +106,12 @@ public sealed partial class ReportViewerTests
     [Theory]
     [InlineData("delete from public.artifact where id = '{id}'")]
     [InlineData("update public.artifact set state = 'pending_upload' where id = '{id}'")]
-    [InlineData("update public.artifact set state = 'deleting' where id = '{id}'")]
+    [InlineData("update public.artifact set state = 'pending_delete' where id = '{id}'")]
+    [InlineData("update public.artifact set state = 'deleted' where id = '{id}'")]
     [InlineData("update public.artifact set scan_state = 'flagged' where id = '{id}'")]
-    [InlineData("update public.artifact set org_id = '{other}' where id = '{id}'")]
-    [InlineData("update public.artifact set project_id = '{other}' where id = '{id}'")]
     [InlineData("update public.artifact set media_type = 'application/json' where id = '{id}'")]
     [InlineData("update public.artifact set kind = 'dom_snapshot' where id = '{id}'")]
     [InlineData("update public.artifact set bytes = bytes + 1 where id = '{id}'")]
-    [InlineData("update public.artifact set object_key = object_key || '-gone' where id = '{id}'")]
     public async Task Open_AfterTheRowChangedSinceIssuing_IsABare404(string change)
     {
         await using var world = await StartAsync();
@@ -122,9 +122,43 @@ public sealed partial class ReportViewerTests
             before.StatusCode.ShouldBe(HttpStatusCode.OK);
         }
 
-        await world.ChangeAsync(change
-            .Replace("{id}", seeded.Id.ToString("D"), StringComparison.Ordinal)
-            .Replace("{other}", Guid.CreateVersion7().ToString("D"), StringComparison.Ordinal));
+        await world.ChangeAsync(change.Replace("{id}", seeded.Id.ToString("D"), StringComparison.Ordinal));
+
+        using var after = await world.OpenAsync(view);
+        after.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await after.Content.ReadAsByteArrayAsync(Token)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("org_id")]
+    [InlineData("project_id")]
+    public async Task Open_AfterTheRowMovedToAnotherScope_IsABare404(string column)
+    {
+        await using var world = await StartAsync();
+        var bytes = Encoding.UTF8.GetBytes(Report);
+        var seeded = await world.SeedReportAsync(bytes, ArtifactSensitivity.Normal);
+        var view = await world.ViewUrlAsync(seeded.Id);
+        var old = column == "org_id" ? world.Org : world.Project;
+        var other = Guid.CreateVersion7();
+        var moved = seeded.ObjectKey.Replace(old.ToString("D"), other.ToString("D"), StringComparison.Ordinal);
+
+        // The object follows its row, so only the scope of the read can refuse.
+        await world.PutObjectAsync(moved, bytes);
+        await world.ChangeAsync(
+            $"update public.artifact set {column} = '{other:D}', object_key = '{moved}' where id = '{seeded.Id:D}'");
+
+        using var after = await world.OpenAsync(view);
+        after.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Open_AfterTheObjectLeftTheStore_IsABare404()
+    {
+        await using var world = await StartAsync();
+        var seeded = await world.SeedReportAsync(Encoding.UTF8.GetBytes(Report), ArtifactSensitivity.Normal);
+        var view = await world.ViewUrlAsync(seeded.Id);
+
+        await world.DeleteObjectAsync(seeded.ObjectKey);
 
         using var after = await world.OpenAsync(view);
         after.StatusCode.ShouldBe(HttpStatusCode.NotFound);

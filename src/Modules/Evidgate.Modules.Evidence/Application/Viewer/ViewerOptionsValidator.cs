@@ -109,6 +109,8 @@ internal sealed class ViewerOptionsValidator(IConfiguration configuration, IHost
         if (Uri.TryCreate(value, UriKind.Absolute, out var origin)
             && (origin.Scheme == Uri.UriSchemeHttps || (origin.Scheme == Uri.UriSchemeHttp && environment.IsDevelopment()))
             && origin.Host.Length > 0
+            // A request's trailing dot is ignored, so a configured one would never match.
+            && !origin.Host.EndsWith('.')
             && origin.UserInfo.Length == 0
             && origin.PathAndQuery == "/"
             && origin.Fragment.Length == 0)
@@ -116,7 +118,8 @@ internal sealed class ViewerOptionsValidator(IConfiguration configuration, IHost
             return origin;
         }
 
-        failures.Add($"{key} must be an https origin (http only in Development) with no path, query or fragment");
+        failures.Add(
+            $"{key} must be an https origin (http only in Development) with no trailing dot, path, query or fragment");
 
         return null;
     }

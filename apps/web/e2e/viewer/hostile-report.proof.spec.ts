@@ -133,20 +133,61 @@ for (const [name, confined, expected] of [
   });
 }
 
-test('Hostile_TopNavigationFromTheApp_LeavesTheAppWhereItWas', async ({ page }) => {
-  const url = serve(
-    hostile(`window.top.location.href = '${hosts.collector}/top'; return 'sent';`),
-    true,
-  );
-  hosts.pages.set('/frame', `<iframe src="${url}"></iframe>`);
-  await page.goto(`${hosts.app}/frame`);
+for (const [name, confined] of [
+  ['Hostile_TopNavigationFromTheApp_LeavesTheAppWhereItWas', true],
+  ['Control_TopNavigationFromTheApp_MovesTheAppWithoutThePolicy', false],
+] as const) {
+  test(name, async ({ page }) => {
+    const url = serve(
+      hostile(`window.top.location.href = '${hosts.collector}/top'; return 'sent';`),
+      confined,
+    );
+    hosts.pages.set('/frame', `<iframe src="${url}"></iframe>`);
+    await page.goto(`${hosts.app}/frame`);
 
-  await page.frameLocator('iframe').getByRole('button', { name: 'run' }).click();
-  await page.waitForTimeout(1_500);
+    await page.frameLocator('iframe').getByRole('button', { name: 'run' }).click();
 
-  expect(page.url()).toBe(`${hosts.app}/frame`);
-  expect(hosts.hits).toEqual([]);
-});
+    if (!confined) {
+      await page.waitForURL(`${hosts.collector}/top`);
+      return;
+    }
+    await page.waitForTimeout(1_500);
+    expect(page.url()).toBe(`${hosts.app}/frame`);
+    expect(hosts.hits).toEqual([]);
+  });
+}
+
+// The app opens a report without an opener; this is what the sandbox alone does with one.
+for (const [name, confined, expected] of [
+  ['Hostile_AnOpenerOnItsOwnOrigin_IsNeitherReadNorNavigated', true, /^(read-refused|no-opener)$/],
+  ['Control_AnOpener_IsReadAndNavigatedWithoutThePolicy', false, 'opener-title'],
+] as const) {
+  test(name, async ({ page }) => {
+    const attempt = `if (!window.opener) return 'no-opener';
+      let read = 'read-refused';
+      try { read = window.opener.document.title; } catch {}
+      try { window.opener.location.href = '${hosts.collector}/opener'; } catch {}
+      return read;`;
+    const url = serve(hostile(attempt), confined);
+    const link = `<a href="${url}" target="_blank" rel="opener">open</a>`;
+    hosts.pages.set('/open', `<title>opener-title</title>${link}`);
+    await page.goto(`${hosts.content}/open`);
+    const opened = page.waitForEvent('popup');
+    await page.getByRole('link', { name: 'open' }).click();
+    const report = await opened;
+
+    await report.getByRole('button', { name: 'run' }).click();
+
+    await expect(report.locator('output')).toHaveText(expected);
+    if (!confined) {
+      await page.waitForURL(`${hosts.collector}/opener`);
+      return;
+    }
+    await page.waitForTimeout(1_500);
+    expect(page.url()).toBe(`${hosts.content}/open`);
+    expect(hosts.hits).toEqual([]);
+  });
+}
 
 test('Hostile_InTheAppsBrowser_LeavesTheAppSessionUnread', async ({ page, context }) => {
   await page.goto(`${hosts.app}/`);

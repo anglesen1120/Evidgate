@@ -55,7 +55,7 @@ internal sealed partial class ViewerContentMiddleware(
         // Anonymous, so it spends the per-address budget like every anonymous route without a limiter of its own.
         if (ingress.Refuse(IngressPolicy.Anonymous, IngressAdmission.AddressOf(ingress, context)) is { } refusal)
         {
-            await IngressAdmission.WriteRefusalAsync(context, refusal).ConfigureAwait(false);
+            RetryLater(context, refusal.Status, refusal.RetryAfterSeconds);
             return;
         }
 
@@ -70,7 +70,7 @@ internal sealed partial class ViewerContentMiddleware(
         using var lease = streams.Acquire(claims.OrgId);
         if (!lease.IsAcquired)
         {
-            Unavailable(context);
+            RetryLater(context, StatusCodes.Status503ServiceUnavailable, RetryAfterSeconds);
             return;
         }
 
@@ -93,7 +93,7 @@ internal sealed partial class ViewerContentMiddleware(
             await using (content)
             {
                 if (!await ReportDocument
-                    .WriteAsync(context.Response, content, options.Value.AppOrigin!, limit.Token)
+                    .WriteAsync(context.Response, content, options.Value.AppSource!, limit.Token)
                     .ConfigureAwait(false))
                 {
                     Refuse(context, StatusCodes.Status404NotFound);
@@ -115,7 +115,7 @@ internal sealed partial class ViewerContentMiddleware(
             }
             else
             {
-                Unavailable(context);
+                RetryLater(context, StatusCodes.Status503ServiceUnavailable, RetryAfterSeconds);
             }
         }
     }
@@ -133,10 +133,10 @@ internal sealed partial class ViewerContentMiddleware(
         context.Response.Headers.ContentSecurityPolicy = ReportDocument.StrictPolicy;
     }
 
-    private static void Unavailable(HttpContext context)
+    private static void RetryLater(HttpContext context, int status, int seconds)
     {
-        Refuse(context, StatusCodes.Status503ServiceUnavailable);
-        context.Response.Headers.RetryAfter = RetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Refuse(context, status);
+        context.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     [LoggerMessage(EventId = 1260, Level = LogLevel.Warning, Message = "A report stream failed: {Failure}")]

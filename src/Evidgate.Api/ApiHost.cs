@@ -244,9 +244,10 @@ public static partial class ApiHost
         app.UseMiddleware<EnvelopeExceptionMiddleware>();
         // Before any body is read: the route's limit, then the management/public listener split.
         app.UseMiddleware<ManagementPortMiddleware>();
-        app.UseMiddleware<RequestBodyLimitMiddleware>();
-        // The report viewer's own host name ends here, before any route or credential of the application.
+        // The report viewer's own host name ends here, before any route or credential of the application, and before
+        // the body limit: it reads no body, and its answer to an oversized one is the same bare 404.
         app.UseMiddleware<ViewerContentMiddleware>();
+        app.UseMiddleware<RequestBodyLimitMiddleware>();
         // Before any credential is looked up: the budgets of an address.
         app.UseMiddleware<AnonymousBudgetMiddleware>();
 

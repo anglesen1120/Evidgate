@@ -42,6 +42,22 @@ internal sealed class ViewerOptions
     /// <summary>The content origin, or null when the feature is off or the value is not an absolute URL.</summary>
     public Uri? ContentUri => Parse(ContentOrigin);
 
+    /// <summary>The application origin as a policy source: a header value is ASCII, so such a host is punycode.</summary>
+    public string? AppSource
+    {
+        get
+        {
+            if (Parse(AppOrigin) is not { } uri)
+            {
+                return null;
+            }
+
+            var host = uri.HostNameType == UriHostNameType.Dns ? uri.IdnHost : uri.Host;
+
+            return uri.IsDefaultPort ? $"{uri.Scheme}://{host}" : $"{uri.Scheme}://{host}:{uri.Port}";
+        }
+    }
+
     private static Uri? Parse(string? value) =>
         !string.IsNullOrWhiteSpace(value) && Uri.TryCreate(value, UriKind.Absolute, out var uri) ? uri : null;
 }

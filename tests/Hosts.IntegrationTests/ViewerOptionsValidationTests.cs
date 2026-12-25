@@ -34,6 +34,7 @@ public sealed class ViewerOptionsValidationTests
     [InlineData("Production", "https://reports.usercontent.example?x=1")]
     [InlineData("Production", "https://user@reports.usercontent.example")]
     [InlineData("Production", "reports.usercontent.example")]
+    [InlineData("Production", "https://reports.usercontent.example.")]
     [InlineData("Development", "ftp://reports.usercontent.example")]
     public void Validate_AnOriginThatIsNotSeparateAndHttps_IsRefused(string environment, string content)
     {
@@ -56,6 +57,19 @@ public sealed class ViewerOptionsValidationTests
 
         result.Failed.ShouldBeTrue();
         result.FailureMessage.ShouldContain(key);
+    }
+
+    [Theory]
+    [InlineData("https://app.evidgate.example", "https://app.evidgate.example")]
+    [InlineData("https://APP.Evidgate.Example:443/", "https://app.evidgate.example")]
+    [InlineData("http://localhost:4200", "http://localhost:4200")]
+    [InlineData("https://bücher.example:8443", "https://xn--bcher-kva.example:8443")]
+    [InlineData("http://[::1]:4200", "http://[::1]:4200")]
+    public void AppSource_OfAnOrigin_IsItsAsciiForm(string origin, string source)
+    {
+        var options = new ViewerOptions { AppOrigin = origin };
+
+        options.AppSource.ShouldBe(source);
     }
 
     [Fact]

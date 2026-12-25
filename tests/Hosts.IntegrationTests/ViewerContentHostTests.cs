@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
@@ -204,6 +206,8 @@ public sealed partial class ViewerContentHostTests
         using var client = factory.CreateClient();
         var address = Address(factory, Guid.CreateVersion7());
         var token = address[(address.IndexOf("?t=", StringComparison.Ordinal) + 3)..];
+        var tags = new ConcurrentQueue<string>();
+        using var meters = ListenToTags(tags);
 
         using var response = await SendAsync(client, HttpMethod.Get, host, address);
 
@@ -215,6 +219,14 @@ public sealed partial class ViewerContentHostTests
 
         spans.ShouldContain(
             span => span.Kind == ActivityKind.Server, "the request was traced, so an absent token is not an absent span");
+        capture.Entries.ShouldNotBeEmpty();
+        if (host == ContentHost)
+        {
+            // The line of this very request: the row read behind the valid address failed.
+            capture.Entries.ShouldContain(entry => entry.EventId.Id == 1260);
+        }
+
+        tags.ShouldNotBeEmpty("the request was measured, so an absent token is not an absent metric");
         var secrets = token.Split('.');
         var stored = capture.Entries.SelectMany(entry => entry.Texts)
             .Concat(spans.SelectMany(span => span.TagObjects
@@ -222,7 +234,8 @@ public sealed partial class ViewerContentHostTests
                 .Concat(span.Events.SelectMany(e => e.Tags).Select(tag => tag.Value?.ToString() ?? string.Empty))
                 .Append(span.DisplayName)
                 .Append(span.StatusDescription ?? string.Empty)))
-            .Append(await response.Content.ReadAsStringAsync(Token));
+            .Append(await response.Content.ReadAsStringAsync(Token))
+            .Concat(tags);
         foreach (var text in stored)
         {
             text.ShouldNotContain(secrets[0]);
@@ -230,11 +243,62 @@ public sealed partial class ViewerContentHostTests
         }
     }
 
+    [Fact]
+    public async Task ContentHost_AnOversizedBodyToAnApplicationRoute_IsTheBare404()
+    {
+        await using var factory = Viewer();
+        using var client = factory.CreateClient();
+        using var request = Request(HttpMethod.Post, ContentHost, "/v1/webhooks/email-provider");
+        request.Content = new ByteArrayContent(new byte[128 * 1024]);
+
+        using var response = await client.SendAsync(request, Token);
+
+        AssertBareRefusal(response, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task ContentHost_PastTheAddressBudget_Is429WithTheStrictPolicy()
+    {
+        await using var factory = Viewer(permits: 1);
+        using var client = factory.CreateClient();
+        var address = $"/{Guid.CreateVersion7():D}?t=x.y";
+        using var first = await SendAsync(client, HttpMethod.Get, ContentHost, address);
+
+        using var second = await SendAsync(client, HttpMethod.Get, ContentHost, address);
+
+        AssertBareRefusal(first, HttpStatusCode.NotFound);
+        AssertBareRefusal(second, HttpStatusCode.TooManyRequests);
+        second.Headers.RetryAfter.ShouldNotBeNull();
+    }
+
     [GeneratedRegex(@"\{[^}]*\}")]
     private static partial Regex Parameter();
 
+    /// <summary>Every tag of every measurement taken while the listener lives, as <c>key=value</c>.</summary>
+    private static MeterListener ListenToTags(ConcurrentQueue<string> tags)
+    {
+        var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, meters) => meters.EnableMeasurementEvents(instrument),
+        };
+        void Record(ReadOnlySpan<KeyValuePair<string, object?>> measured)
+        {
+            foreach (var tag in measured)
+            {
+                tags.Enqueue($"{tag.Key}={tag.Value}");
+            }
+        }
+
+        listener.SetMeasurementEventCallback<double>((_, _, measured, _) => Record(measured));
+        listener.SetMeasurementEventCallback<long>((_, _, measured, _) => Record(measured));
+        listener.SetMeasurementEventCallback<int>((_, _, measured, _) => Record(measured));
+        listener.Start();
+
+        return listener;
+    }
+
     private static EvidgateApiFactory Viewer(
-        CapturingLoggerProvider? capture = null, Action<IServiceCollection>? services = null) =>
+        CapturingLoggerProvider? capture = null, Action<IServiceCollection>? services = null, int permits = 1000) =>
         new(
             DeadConnectionString,
             capture,
@@ -244,6 +308,7 @@ public sealed partial class ViewerContentHostTests
                 ["EVIDGATE:Viewer:ContentOrigin"] = "https://" + ContentHost,
                 ["EVIDGATE:Viewer:AppOrigin"] = "https://" + AppHost,
                 ["EVIDGATE:VIEWER:KEY"] = Key,
+                ["EVIDGATE:Api:Ingress:AnonymousPermits"] = $"{permits}",
                 ["Logging:LogLevel:Default"] = "Trace",
             });
 

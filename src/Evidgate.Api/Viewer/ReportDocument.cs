@@ -16,7 +16,7 @@ internal static class ReportDocument
     internal const string StrictPolicy = "sandbox; default-src 'none'; frame-ancestors 'none'";
 
     // Scripts run in an opaque origin: no allow-same-origin, so no cookie, storage or parent of any origin, and no
-    // connect-src, so nothing leaves the page.
+    // connect-src, so no request from the page. A policy does not govern WebRTC or the page navigating itself.
     private const string ReportPolicy =
         "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
         + "img-src data: blob:; font-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'; "
@@ -38,7 +38,7 @@ internal static class ReportDocument
     internal static async Task<bool> WriteAsync(
         HttpResponse response,
         ObjectReadHandle content,
-        string appOrigin,
+        string appSource,
         CancellationToken cancellationToken)
     {
         var buffer = ArrayPool<byte>.Shared.Rent(BufferBytes);
@@ -52,7 +52,7 @@ internal static class ReportDocument
                 return false;
             }
 
-            SetHeaders(response, appOrigin, Prefix.Length + content.Length);
+            SetHeaders(response, appSource, Prefix.Length + content.Length);
             await response.Body.WriteAsync(Prefix, cancellationToken).ConfigureAwait(false);
             while (read > 0)
             {
@@ -68,16 +68,16 @@ internal static class ReportDocument
         }
     }
 
-    private static void SetHeaders(HttpResponse response, string appOrigin, long length)
+    private static void SetHeaders(HttpResponse response, string appSource, long length)
     {
         response.StatusCode = StatusCodes.Status200OK;
         response.ContentType = "text/html; charset=utf-8";
         response.ContentLength = length;
 
         var headers = response.Headers;
-        headers.ContentSecurityPolicy = ReportPolicy + new Uri(appOrigin).GetLeftPart(UriPartial.Authority);
+        headers.ContentSecurityPolicy = ReportPolicy + appSource;
         headers.AcceptRanges = "none";
         headers["Cross-Origin-Resource-Policy"] = "same-origin";
-        headers["Cross-Origin-Opener-Policy"] = "same-origin";
+        // No opener policy: the HTML standard makes one on a sandboxed top-level answer a network error.
     }
 }

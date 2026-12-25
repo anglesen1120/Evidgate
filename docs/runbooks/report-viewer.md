@@ -50,14 +50,18 @@ no-store` is sent).
 ## 4. Refusals
 
 Every refusal on the content host is a bare `404` (bad, expired or foreign token; unknown path; row changed or gone),
-except `503` (stream limit or store failure) and `429` (address budget). A store failure logs event 1260 with the
-exception type only.
+except `503` (stream limit or store failure) and `429` (address budget). A management path such as `/metrics` keeps
+the application's enveloped `404` there, as on every public host. A store failure logs event 1260 with the exception
+type only.
 
 ## 5. Residual risks
 
 A sandboxed report can still navigate **its own tab or frame** to another address (no CSP directive prevents it). It
 can carry only what that page already holds: its own report and its own 60-second address. It reaches no cookie,
 storage, application page or other organization.
+
+No CSP directive that the three engines enforce covers **WebRTC** either, so a hostile report can send the same content
+out through a connection attempt to a STUN server. The bound is the same: its own report and its own address.
 
 ## 6. Checks
 
