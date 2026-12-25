@@ -2599,3 +2599,10 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 |---|---|---|
 | Fixture body_ref secret-shape lint (S253) | A credential-shaped `body_ref` is stored today; only whitespace, length and path shape are checked | receiver: 03.3.1-T3.1 (`SecretShapeRules` on fixture revision, AC3) |
 | Agent key rotation and bulk revoke (02.5.1-T3, S793) | Only single revoke exists. There is no `rotate` route, no overlap of two keys and no operator route that revokes every identity of an organization; replacing a key means creating a new identity and revoking the old one. | receiver: 02.5.1-T3.1 (rotation), 02.5.1-T3.2 (bulk revoke) |
+
+## Carried rows closed by S813 (moved verbatim from docs/status-carried.md)
+
+| Item | What | Receiver |
+|---|---|---|
+| Download URL TTL and disposition (S220) | The presigned GET shares the 900 s upload TTL, is reusable inside it and sets no attachment disposition, so an html `raw_report` can render inline from the bucket origin | receiver: 06.3.3 (viewer origin) |
+| A presigned download serves the uploader's `Content-Type` (S748) | The `PUT` signature covers length and checksum only and the download sets no `response-content-type` or `Content-Disposition`; keep storage on its own origin until it does. | receiver: 06.3.3 |

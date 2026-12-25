@@ -56,9 +56,9 @@ type only.
 
 ## 5. Residual risks
 
-A sandboxed report can still navigate **its own tab or frame** to another address (no CSP directive prevents it). It
-can carry only what that page already holds: its own report and its own 60-second address. It reaches no cookie,
-storage, application page or other organization.
+A sandboxed report can still navigate **its own tab or frame** to another address, a download link included (no CSP
+directive prevents it). It can carry only what that page already holds: its own report and its own 60-second address.
+It reaches no cookie, storage, application page or other organization.
 
 No CSP directive that the three engines enforce covers **WebRTC** either, so a hostile report can send the same content
 out through a connection attempt to a STUN server. The bound is the same: its own report and its own address.

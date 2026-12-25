@@ -130,22 +130,38 @@ public sealed partial class ReportViewerTests
     }
 
     [Theory]
-    [InlineData("org_id")]
-    [InlineData("project_id")]
-    public async Task Open_AfterTheRowMovedToAnotherScope_IsABare404(string column)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Open_AfterTheRowMovedToAnotherScope_IsABare404(bool toAnotherOrganization)
     {
         await using var world = await StartAsync();
         var bytes = Encoding.UTF8.GetBytes(Report);
         var seeded = await world.SeedReportAsync(bytes, ArtifactSensitivity.Normal);
         var view = await world.ViewUrlAsync(seeded.Id);
-        var old = column == "org_id" ? world.Org : world.Project;
-        var other = Guid.CreateVersion7();
-        var moved = seeded.ObjectKey.Replace(old.ToString("D"), other.ToString("D"), StringComparison.Ordinal);
+        using (var before = await world.OpenAsync(view))
+        {
+            before.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
 
-        // The object follows its row, so only the scope of the read can refuse.
+        var (org, project) = (world.Org, world.Project);
+        if (toAnotherOrganization)
+        {
+            await world.NewTenantAsync();
+        }
+        else
+        {
+            await world.NewProjectAsync();
+        }
+
+        var moved = seeded.ObjectKey
+            .Replace(org.ToString("D"), world.Org.ToString("D"), StringComparison.Ordinal)
+            .Replace(project.ToString("D"), world.Project.ToString("D"), StringComparison.Ordinal);
+
+        // The row, its object and the scope it moved to all exist, so only the scope of the read can refuse.
         await world.PutObjectAsync(moved, bytes);
         await world.ChangeAsync(
-            $"update public.artifact set {column} = '{other:D}', object_key = '{moved}' where id = '{seeded.Id:D}'");
+            $"update public.artifact set org_id = '{world.Org:D}', project_id = '{world.Project:D}', "
+            + $"object_key = '{moved}' where id = '{seeded.Id:D}'");
 
         using var after = await world.OpenAsync(view);
         after.StatusCode.ShouldBe(HttpStatusCode.NotFound);

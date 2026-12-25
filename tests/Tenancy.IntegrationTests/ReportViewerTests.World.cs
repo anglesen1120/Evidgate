@@ -68,6 +68,13 @@ public sealed partial class ReportViewerTests : IClassFixture<SeaweedFsStore>
             RunId = await RunRowSeeder.SeedRunAsync(owner._fixture, Database, Org, projectId: Project);
         }
 
+        /// <summary>Moves the world to a second project of its organization.</summary>
+        internal async Task NewProjectAsync()
+        {
+            using var setup = Host.CreateClient();
+            Project = await CreateProjectAsync(setup, Founder, Org, Unique.Slug("viewer-project"));
+        }
+
         /// <summary>An active member of the org holding one built-in role.</summary>
         internal async Task<Guid> AddMemberAsync(string role)
         {
