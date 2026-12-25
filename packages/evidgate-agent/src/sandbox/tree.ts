@@ -43,7 +43,8 @@ function tool(
   child.stdout?.on('data', (chunk: Buffer) => {
     stdout += chunk.toString('utf8', 0, Math.max(0, maxTotalBytes - stdout.length));
   });
-  if (child.stderr !== null && onError !== undefined) {
+  // A spawn that failed for lack of descriptors has no streams at all.
+  if (child.stderr && onError !== undefined) {
     createInterface({ input: child.stderr }).on('line', onError);
   }
   return new Promise((resolve) => {
