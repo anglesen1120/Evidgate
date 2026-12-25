@@ -156,7 +156,7 @@ Folders: mockup shots `/Volumes/Project/evidgate-wt/s800-shots/prototype/41-<sta
 | Pending changes button | header | link | fixed here | `data-editor-pending-link` | P:default | A:default |
 | "As of … / Minh Trần" meta strip | all | none | deviation | specimen data of the static mockup, no contract | P:default | A:default |
 | Assigned reviewer | header | none | tracked | carried "Mockup elements without behaviour, onboarding, catalog and authoring (S664)" | P:default | A:default |
-| Four strip cards, two by two at 390 | strip | two columns from a 20rem strip, four from 60rem; no copy leaves its cell at +40% text or 200% text size. Card icon above its label under a 45rem strip, beside it in the four-column row | fixed here | editor-record-summary.component.ts; e2e "record strip is two by two" | P:default-390 | A:default-390 |
+| Four strip cards, two by two at 390 | strip | two columns from a 20rem strip, four from 45rem; no copy leaves its cell at +40% text or 200% text size. Card icon above its label under a 45rem strip, beside it in the four-column row | fixed here | editor-record-summary.component.ts; e2e "record strip is two by two" | P:default-390 | A:default-390 |
 | Manual case card: id | strip | code, copy | match | | P:default | A:default |
 | "Approved · v4" link | strip | none | tracked | same carried row (previous-approved link) | P:default | A:default |
 | Version card + "Immutable case revision" | strip | "Current revision: n" + approved-only note | match | role written out | P:default | A:default |
@@ -554,7 +554,7 @@ S742 rows (`docs/status-carried.md`).
 | Meta line omits the period | left | no read serves "as of"; the month is on the credit cell |
 | "Show full" is 32px below 768 | left | shared component |
 | Two banners push the stage down at 390 | left | both required (AI notice, desktop-only writes); A/input-empty-390.png |
-| No sparkle on Analyse | left | no such glyph in the icon set |
+| No sparkle on Analyse | match | v3 primary buttons carry none |
 | Heavy heading on the empty estimate tab | left | heading kept; A/estimate-none-1440.png |
 
 ### Replaced assertions
@@ -595,9 +595,9 @@ Shot paths are under `/Volumes/Project/evidgate-wt/s800-shots/`. `P:` = `prototy
 | "Back to project settings" link | all | breadcrumb "Settings" link | deviation | 09.10.1 AC2 (breadcrumb parent is the back path) | P:default-1440 | A:default-1440 |
 | Tabs Settings / Version history | all | same tabs | match | UI shared tabs | P:default-{w} | A:default-{w} |
 | "Read-only on a narrow screen" note | 390 | desktop-required notice | match | shared `app-desktop-required-notice` | P:default-390 | A:default-390 |
-| Same three field cards, read-only, on a phone | 390 | "Read-only settings draft" heading, then one card per group (context, guidance, priority) with a header rule; fields stay a `dl` | fixed here | writes are desktop-only, 13.4.1-T5.1; e2e "theme, keyboard, template Cancel and narrow read-only" | P:default-390 | A:default-390 |
+| Same three field cards, read-only, on a phone | 390 | "Read-only settings draft" heading, then one card per group (context, guidance, priority) with a header rule; fields stay a `dl`; output languages read as localized names, not codes | fixed here | writes are desktop-only, 13.4.1-T5.1; e2e "theme, keyboard, template Cancel and narrow read-only" | P:default-390 | A:default-390 |
 | "Save a version" card on a phone, Save disabled | 390 | no card and no empty heading | deviation | saving is desktop only (`docs/design/web/authoring-ai-settings.md` 360px, UI24); same e2e. The empty heading was fixed here | P:default-390 | A:default-390 |
-| "Draft templates" card on a phone, button disabled | 390 | not shown; the desktop-required notice states why | deviation | `docs/design/web/authoring-ai-settings.md` 360px: no template replacement; UI24. Judgement call: neither text forbids a card with a disabled button, hidden follows the Save button; owner may ask for the disabled card | P:default-390 | A:default-390 |
+| "Draft templates" card on a phone, button disabled | 390 | "Built-in templates" card, one natively disabled button per template, reason "Replacing the draft needs a wider screen." tied by `aria-describedby` | fixed here | same e2e; the design doc bans the action on a phone, not the card | P:default-390 | A:default-390 |
 | "Save new version" disabled until there is a change and a reason | default | enabled; an unchanged save answers "No changes" | deviation | same design doc: reason optional, 200 canonical no-op; UI36 validates at submit | P:default-1440 | A:default-1440 |
 | Card "Project context" + visible description | default | heading + hint button | deviation | `docs/engineering/ui-rules.md` "Use `app-field-hint` ... for optional instructions" | P:default-1440 | A:default-1440 |
 | Description textarea + counter | default | textarea + counter `n / 1000` | match | contract limit shown | P:default-{w} | A:default-{w} |
