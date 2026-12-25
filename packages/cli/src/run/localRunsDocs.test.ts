@@ -34,6 +34,7 @@ const otherCommands: Record<string, true> = {
   manifest_unreadable: true,
   manifest_variant_invalid: true,
   manifest_variant_unrepresentable: true,
+  manifest_variant_unsupported: true,
   // Raised by `runs exec` / `manifests build`, not by `evidgate run`.
   child_spawn_failed: true,
   manifest_shard_missing: true,
