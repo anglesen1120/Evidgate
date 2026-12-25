@@ -6,7 +6,7 @@ import { backoffDelay, CliError, retryAfter } from '@evidgate/cli/shared';
 import { claimJob } from '@evidgate/sdk';
 
 import { readClaim, type ClaimedJob } from './claim.js';
-import { idOf, leaseDeadline } from './lease.js';
+import { leaseDeadline, refusedAnswer } from './lease.js';
 import { runJob, type JobHost } from './runJob.js';
 import { bounded, errorCode, type Reply } from './session.js';
 
@@ -71,10 +71,7 @@ function judge(host: JobHost, reply: Reply, sentAt: number, stop: AbortSignal): 
   // Asking again helps after a conflict, a rate limit or a server failure; anything else would be
   // answered the same way for ever.
   if (status !== undefined && status !== 409 && status !== 429 && status < 500) {
-    throw new CliError(`the claim was answered ${status}${code === undefined ? '' : ` ${code}`}`, {
-      code: status === 403 ? 'forbidden' : 'contract_violation',
-      ...idOf(reply.error),
-    });
+    throw refusedAnswer('claim', status, reply.error);
   }
   const keepKey = status === undefined || lostAnswerStatuses.has(status);
   const named =

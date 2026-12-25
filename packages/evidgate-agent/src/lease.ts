@@ -246,18 +246,17 @@ function judge(
     });
     return { kind: 'retry', backoffMs: backoff, askedMs: Math.min(named ?? 0, maxRetryAfterMs) };
   }
-  throw new CliError(
-    `the heartbeat was answered ${status}${code === undefined ? '' : ` ${code}`}`,
-    {
-      code: status === 403 ? 'forbidden' : 'contract_violation',
-      ...idOf(reply.error),
-    },
-  );
+  throw refusedAnswer('heartbeat', status, reply.error);
 }
 
-export function idOf(error: unknown): { requestId?: string } {
+/** The error that stops the agent on an answer that would be the same however often it asked. */
+export function refusedAnswer(what: string, status: number, error: unknown): CliError {
+  const code = errorCode(error);
   const id = requestId(error);
-  return id === undefined ? {} : { requestId: id };
+  return new CliError(`the ${what} was answered ${status}${code === undefined ? '' : ` ${code}`}`, {
+    code: status === 403 ? 'forbidden' : 'contract_violation',
+    ...(id === undefined ? {} : { requestId: id }),
+  });
 }
 
 function acceptedExpiry(job: ClaimedJob, data: unknown): string {
