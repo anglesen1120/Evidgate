@@ -111,7 +111,7 @@ export class GenerationSummaryComponent {
       detail:
         cap === null || month === undefined
           ? ''
-          : $localize`:@@authoring.generation.summary-ceiling:Monthly ceiling ${cap}:cap: · ${month}:month:`,
+          : $localize`:@@authoring.generation.summary-ceiling:Monthly ceiling ${cap}:cap:\u00a0· ${month}:month:`,
     };
   }
 

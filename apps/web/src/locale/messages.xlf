@@ -5085,7 +5085,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.summary-ceiling" datatype="html">
-        <source>Monthly ceiling <x id="cap" equiv-text="cap"/> · <x id="month" equiv-text="month"/></source>
+        <source>Monthly ceiling <x id="cap" equiv-text="cap"/> · <x id="month" equiv-text="month"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-summary.component.ts</context>
           <context context-type="linenumber">114</context>

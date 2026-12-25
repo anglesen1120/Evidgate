@@ -29837,8 +29837,8 @@
         <target>Đang tải</target>
       </trans-unit>
       <trans-unit id="authoring.generation.summary-ceiling" datatype="html">
-        <source>Monthly ceiling <x id="cap" equiv-text="cap"/> · <x id="month" equiv-text="month"/></source>
-        <target>Trần hằng tháng <x id="cap" equiv-text="cap"/> · <x id="month" equiv-text="month"/></target>
+        <source>Monthly ceiling <x id="cap" equiv-text="cap"/>&#160;· <x id="month" equiv-text="month"/></source>
+        <target>Trần hằng tháng <x id="cap" equiv-text="cap"/>&#160;· <x id="month" equiv-text="month"/></target>
       </trans-unit>
       <trans-unit id="authoring.generation.summary-not-estimated" datatype="html">
         <source>Not estimated</source>

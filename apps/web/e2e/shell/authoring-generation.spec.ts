@@ -305,6 +305,13 @@ test('the summary card draws one edge above and below its figures', async ({ pag
   for (const gap of shown) expect(gap).toBeLessThanOrEqual(0.5);
 });
 
+test('a usage reader sees the balance with its monthly ceiling', async ({ page }) => {
+  await open(page, 'en', ['?fixture.variant.listPermissions=authoring-usage-read']);
+  await expect(page.locator('[data-generation-summary]')).toContainText(
+    /1240\s*Monthly ceiling 2000\s· 2026-12/,
+  );
+});
+
 for (const width of [1440, 900, 768, 390]) {
   test(`no sideways scroll at ${width}px in the longer language`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

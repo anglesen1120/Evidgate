@@ -53,18 +53,24 @@ export const EDITOR_INVALID_CASE = 'a4430000-0000-4000-8000-000000000003';
 /** How many stored versions one timeline page holds when the request names no limit. */
 const DEFAULT_PAGE = 50;
 
+/** What each authoring review session holds on top of reading the project. */
+const AUTHORING_SESSION_GRANTS: Readonly<Record<string, readonly string[]>> = {
+  'authoring-editor-read': [],
+  'authoring-editor-write': ['authoring:write'],
+  // Generation reads the organization's credit balance only with usage:read; no corpus page pairs it.
+  'authoring-usage-read': ['authoring:generate', 'authoring:write', 'usage:read'],
+};
+
 /**
- * The editor's two review sessions, differing by exactly the save grant. Both are copied verbatim
- * from the permission catalogue; a variant that names neither session is not this supplement's.
+ * The authoring review sessions, copied verbatim from the permission catalogue; a variant that names
+ * none of them is not this supplement's.
  */
 export function authoringEditorPermissions(variant: string): FixtureEntry | undefined {
-  if (variant !== 'authoring-editor-write' && variant !== 'authoring-editor-read') return undefined;
-  const codes = [
-    'authoring:read',
-    'organization:read',
-    'project:read',
-    ...(variant === 'authoring-editor-write' ? ['authoring:write'] : []),
-  ];
+  const extra = Object.hasOwn(AUTHORING_SESSION_GRANTS, variant)
+    ? AUTHORING_SESSION_GRANTS[variant]
+    : undefined;
+  if (extra === undefined) return undefined;
+  const codes = ['authoring:read', 'organization:read', 'project:read', ...extra];
   return {
     name: variant,
     document: {
