@@ -169,9 +169,6 @@ public sealed partial class AgentIngestTests
             JobLeaseWorld.AgentEvent(Guid.CreateVersion7(), plan[0].ExecutionKey, 1, job, held.Epoch, shard));
         await Task.WhenAll(sweep, beat, ingest);
 
-        // A fire that meets a job row another writer holds leaves it for the next one.
-        await world.OrgSweepHandler().SweepOrganizationAsync(world.Org, TestContext.Current.CancellationToken);
-
         var beatAnswer = await beat;
         var ingestAnswer = await ingest;
         beatAnswer.Status.ShouldBe(HttpStatusCode.Conflict, beatAnswer.ErrorMessage);

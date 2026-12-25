@@ -7,8 +7,9 @@ namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 internal static class JobLeaseSql
 {
     // The lease is locked with its job: one that a heartbeat extended meanwhile is checked again and left alone.
-    // A claim passes its pool and frees up to @batch expired leases in no fixed order; the sweep names one job.
-    internal const string ExpireLeases = """
+    // A claim passes its pool, frees up to @batch expired leases in no fixed order and skips a job another writer
+    // holds; the sweep names one job and waits for that writer, so a busy job is still freed on this fire.
+    private const string ExpiredRows = """
         with expired as (
             select j.id as job_id, l.id as lease_id, l.service_identity_id, l.epoch
               from public.job j
@@ -19,7 +20,11 @@ internal static class JobLeaseSql
                and j.state in ('leased', 'running')
                and l.expires_at <= now()
              limit @batch
-               for update of j, l skip locked
+               for update of j, l
+        """;
+
+    private const string FreeExpiredRows = """
+
         ),
         ended as (
             update public.job_lease l set outcome = 'expired'
@@ -39,6 +44,10 @@ internal static class JobLeaseSql
           join expired e on e.job_id = m.id
           join public.run r on r.org_id = @org_id and r.id = m.run_id
         """;
+
+    internal const string ExpireLeases = ExpiredRows + " skip locked" + FreeExpiredRows;
+
+    internal const string ExpireNamedLease = ExpiredRows + FreeExpiredRows;
 
     // The share lock on the run makes a cancel either wait for this claim or hide the run's jobs from it.
     internal const string NextQueued = """

@@ -26,7 +26,7 @@ internal static class JobLeaseExpiry
         CancellationToken cancellationToken)
     {
         var freed = await db.QueryAsync<FreedLease>(
-            JobLeaseSql.ExpireLeases,
+            scope.JobId is null ? JobLeaseSql.ExpireLeases : JobLeaseSql.ExpireNamedLease,
             new
             {
                 org_id = scope.OrgId,
