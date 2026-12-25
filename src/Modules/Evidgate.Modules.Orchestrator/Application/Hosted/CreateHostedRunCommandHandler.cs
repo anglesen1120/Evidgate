@@ -96,25 +96,10 @@ internal sealed class CreateHostedRunCommandHandler(
     {
         var orgId = scopes.Require().OrgId;
 
-        var script = await runPins.LockRevisionAsync(projectId, body.ScriptRevisionId, cancellationToken).ConfigureAwait(false);
-        if (script is null)
+        var approved = await ApprovedScriptAsync(projectId, body, cancellationToken).ConfigureAwait(false);
+        if (!approved.IsSuccess)
         {
-            return Refused(HostedRunErrors.RevisionNotApproved);
-        }
-
-        if (!string.Equals(script.ContentHash, body.ContentHash, StringComparison.Ordinal))
-        {
-            return Refused(HostedRunErrors.RevisionHashMismatch);
-        }
-
-        if (script.Retired)
-        {
-            return Refused(HostedRunErrors.RevisionRetired);
-        }
-
-        if (script.TestCaseId is not { } testCaseId)
-        {
-            return Refused(HostedRunErrors.RevisionWithoutCase);
+            return Refused(approved.Error!);
         }
 
         var origins = (await db.QueryAsync<OriginRow>(
@@ -142,24 +127,11 @@ internal sealed class CreateHostedRunCommandHandler(
         }
 
         var pinned = prepared.Value;
-        // One job runs the script once, so a second variant or target of the same case could never report.
-        if (pinned.Planned.ExecutionCount != 1
-            || pinned.Planned.ShardCount != 1
-            || pinned.Planned.CaseIds.Count != 1
-            || !pinned.Planned.CaseIds.Contains(testCaseId))
-        {
-            return Refused(HostedRunErrors.PlanMismatch);
-        }
-
+        var script = approved.Value;
         var digests = AgentRunJobs.BuildDigests(body.Components.GetRawText());
-        if (digests.Count != 1)
+        if (PinRefusal(pinned, script.TestCaseId!.Value, digests.Count) is { } refusal)
         {
-            return Refused(digests.Count == 0 ? HostedRunErrors.BuildRequired : HostedRunErrors.BuildAmbiguous(digests.Count));
-        }
-
-        if (TimeSpan.FromSeconds(HostedJobLimits.ExecutionSeconds) > pinned.CollectionTimeout)
-        {
-            return Refused(HostedRunErrors.TimeoutTooLong);
+            return Refused(refusal);
         }
 
         return Result.Success(new HostedRunPlan(
@@ -171,6 +143,55 @@ internal sealed class CreateHostedRunCommandHandler(
             digests.First()));
 
         static Result<HostedRunPlan> Refused(Error error) => Result.Failure<HostedRunPlan>(error);
+    }
+
+    /// <summary>The approved, current revision of this project that the body names by id and hash.</summary>
+    private async ValueTask<Result<PinnedScriptRevision>> ApprovedScriptAsync(
+        Guid projectId,
+        HostedRunBody body,
+        CancellationToken cancellationToken)
+    {
+        var script = await runPins.LockRevisionAsync(projectId, body.ScriptRevisionId, cancellationToken).ConfigureAwait(false);
+        if (script is null)
+        {
+            return Result.Failure<PinnedScriptRevision>(HostedRunErrors.RevisionNotApproved);
+        }
+
+        if (!string.Equals(script.ContentHash, body.ContentHash, StringComparison.Ordinal))
+        {
+            return Result.Failure<PinnedScriptRevision>(HostedRunErrors.RevisionHashMismatch);
+        }
+
+        if (script.Retired)
+        {
+            return Result.Failure<PinnedScriptRevision>(HostedRunErrors.RevisionRetired);
+        }
+
+        return script.TestCaseId is null
+            ? Result.Failure<PinnedScriptRevision>(HostedRunErrors.RevisionWithoutCase)
+            : Result.Success(script);
+    }
+
+    /// <summary>Why the manifest and build pins cannot be run by one hosted job, or nothing.</summary>
+    private static Error? PinRefusal(PreparedRun pinned, Guid testCaseId, int buildDigests)
+    {
+        // One job runs the script once, so a second variant or target of the same case could never report.
+        if (pinned.Planned.ExecutionCount != 1
+            || pinned.Planned.ShardCount != 1
+            || pinned.Planned.CaseIds.Count != 1
+            || !pinned.Planned.CaseIds.Contains(testCaseId))
+        {
+            return HostedRunErrors.PlanMismatch;
+        }
+
+        if (buildDigests != 1)
+        {
+            return buildDigests == 0 ? HostedRunErrors.BuildRequired : HostedRunErrors.BuildAmbiguous(buildDigests);
+        }
+
+        return TimeSpan.FromSeconds(HostedJobLimits.ExecutionSeconds) > pinned.CollectionTimeout
+            ? HostedRunErrors.TimeoutTooLong
+            : null;
     }
 
     private async ValueTask<Result<HostedRunCreated>> WriteAsync(
@@ -256,6 +277,22 @@ internal sealed class CreateHostedRunCommandHandler(
             return Result.Failure(document.Error!);
         }
 
+        await InsertRequestAndJobAsync(requestId, jobId, document.Value, run, body, plan, settings, cancellationToken)
+            .ConfigureAwait(false);
+
+        return Result.Success();
+    }
+
+    private async ValueTask InsertRequestAndJobAsync(
+        Guid requestId,
+        Guid jobId,
+        string jobSpecHash,
+        NewRun run,
+        HostedRunBody body,
+        HostedRunPlan plan,
+        HostedRunOptions settings,
+        CancellationToken cancellationToken)
+    {
         await db.ExecuteAsync(
             HostedRunSql.InsertRequest,
             new
@@ -278,13 +315,11 @@ internal sealed class CreateHostedRunCommandHandler(
                 id = jobId,
                 org_id = run.OrgId,
                 run_id = run.Id,
-                job_spec_hash = document.Value,
+                job_spec_hash = jobSpecHash,
                 run_namespace = JobSpec.NamespaceOf(run.Id),
                 queue_timeout_s = settings.QueueTimeoutSeconds,
             },
             cancellationToken).ConfigureAwait(false);
-
-        return Result.Success();
     }
 
     private static HostedJobSpec Document(NewRun run, HostedRunBody body, HostedRunPlan plan, HostedRunOptions settings) => new(

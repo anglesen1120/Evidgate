@@ -64,24 +64,11 @@ internal sealed class RunPreparation(
             return ManifestInvalid("/environment_revision_id", CreateRunCommandHandler.UnknownEnvironmentRevision);
         }
 
-        var revisions = await db.QuerySingleOrDefaultAsync<RevisionRow>(
-            OrchestratorSql.RunRevisionTargets,
-            new
-            {
-                org_id = orgId,
-                project_id = projectId,
-                suite_revision_id = manifest.SuiteRevisionId,
-                environment_revision_id = environmentRevisionId,
-            },
-            cancellationToken).ConfigureAwait(false);
-        if (revisions is null || !revisions.SuiteKnown)
+        var checkedRevisions = await CheckRevisionsAsync(
+            orgId, projectId, manifest.SuiteRevisionId, environmentRevisionId, cancellationToken).ConfigureAwait(false);
+        if (!checkedRevisions.IsSuccess)
         {
-            return ManifestInvalid("/suite_revision_id", CreateRunCommandHandler.UnknownSuiteRevision);
-        }
-
-        if (!revisions.EnvironmentKnown)
-        {
-            return ManifestInvalid("/environment_revision_id", CreateRunCommandHandler.UnknownEnvironmentRevision);
+            return Result.Failure<PreparedRun>(checkedRevisions.Error!);
         }
 
         var (planned, refusal) = await RunPlanDeriver.DeriveAsync(
@@ -146,6 +133,34 @@ internal sealed class RunPreparation(
         }
 
         return Result.Success<IReadOnlyList<int>>(Enumerable.Range(1, planned.ShardCount).ToArray());
+    }
+
+    /// <summary>Both revisions the manifest pins must be ones of this project.</summary>
+    private async ValueTask<Result> CheckRevisionsAsync(
+        Guid orgId,
+        Guid projectId,
+        Guid suiteRevisionId,
+        Guid environmentRevisionId,
+        CancellationToken cancellationToken)
+    {
+        var revisions = await db.QuerySingleOrDefaultAsync<RevisionRow>(
+            OrchestratorSql.RunRevisionTargets,
+            new
+            {
+                org_id = orgId,
+                project_id = projectId,
+                suite_revision_id = suiteRevisionId,
+                environment_revision_id = environmentRevisionId,
+            },
+            cancellationToken).ConfigureAwait(false);
+        if (revisions is null || !revisions.SuiteKnown)
+        {
+            return Result.Failure(ManifestInvalid("/suite_revision_id", CreateRunCommandHandler.UnknownSuiteRevision).Error!);
+        }
+
+        return revisions.EnvironmentKnown
+            ? Result.Success()
+            : Result.Failure(ManifestInvalid("/environment_revision_id", CreateRunCommandHandler.UnknownEnvironmentRevision).Error!);
     }
 
     private static Result<PreparedRun> ManifestInvalid(string path, string reason) =>
