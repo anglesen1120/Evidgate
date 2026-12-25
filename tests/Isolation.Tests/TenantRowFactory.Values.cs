@@ -383,7 +383,7 @@ internal sealed partial class TenantRowFactory
             // job_spec (0189) holds one row per (org, hash) and closes the hash to the sha256 grammar;
             // a fresh hash per generated row keeps the corrupt sibling from colliding on that key, and
             // the generic '{}' jsonb document satisfies the object check.
-            ("public.job_spec", "job_spec_hash") =>
+            ("public.job_spec" or "public.job", "job_spec_hash") =>
                 "sha256:" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
                     + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture),
             // service_identity (0195) holds a DER SubjectPublicKeyInfo of exactly 91 bytes and an expiry inside
@@ -391,6 +391,8 @@ internal sealed partial class TenantRowFactory
             ("public.service_identity", "public_key") => new byte[91],
             ("public.service_identity", "expires_at") => DateTimeOffset.UtcNow.AddDays(30),
             ("public.agent_token_issue", "expires_at") => DateTimeOffset.UtcNow.AddDays(30),
+            // job (0198) closes the shard grammar and holds one row per (org, run, shard, attempt).
+            ("public.job", "shard_id") => "shard-" + Interlocked.Increment(ref _sequence).ToString(CultureInfo.InvariantCulture),
             _ => (object?)null,
         };
 
@@ -463,19 +465,26 @@ internal sealed partial class TenantRowFactory
     }
 
     /// <summary>
-    /// The corrupt generated_script_step reuses the valid row's script and step number, so its unique key would
-    /// answer 23505 before the composite foreign key under test: a sibling script of its own org keeps that key
-    /// distinct unless the script foreign key is the corruption itself.
+    /// A corrupt row that reuses the valid row's parent would answer 23505 before the composite foreign key under
+    /// test: a generated_script_step repeats its script and step number, a job_lease its job's one active lease.
+    /// A sibling parent of its own org keeps that key distinct unless that parent's foreign key is the corruption.
     /// </summary>
-    private async Task KeepStepKeyDistinctAsync(
+    private async Task KeepUniqueKeyDistinctAsync(
         string table, Guid org, string? corruptedForeignKey, Dictionary<string, object> values, CancellationToken cancellationToken)
     {
-        if (string.Equals(table, "public.generated_script_step", StringComparison.Ordinal)
-            && corruptedForeignKey is not null
-            && !string.Equals(corruptedForeignKey, "generated_script_step_script_fk", StringComparison.Ordinal))
+        (string Parent, string Column, string ForeignKey)? shared = table switch
         {
-            var sibling = await CreateBesideCacheAsync("public.generated_script", org, cancellationToken);
-            values["script_id"] = sibling.Values[TenantFkScan.TenantKeyColumn];
+            "public.generated_script_step" =>
+                ("public.generated_script", "script_id", "generated_script_step_script_fk"),
+            "public.job_lease" => ("public.job", "job_id", "job_lease_job_fk"),
+            _ => null,
+        };
+        if (shared is { } key
+            && corruptedForeignKey is not null
+            && !string.Equals(corruptedForeignKey, key.ForeignKey, StringComparison.Ordinal))
+        {
+            var sibling = await CreateBesideCacheAsync(key.Parent, org, cancellationToken);
+            values[key.Column] = sibling.Values[TenantFkScan.TenantKeyColumn];
         }
     }
 }

@@ -6,7 +6,7 @@ namespace Evidgate.Modules.Orchestrator.Contracts;
 /// <summary>One agent pool of an organization.</summary>
 /// <param name="Id">The pool.</param>
 /// <param name="PoolKey">The key unique in the organization; it never changes.</param>
-/// <param name="ConcurrencyCap">How many jobs the pool may run at once; takes effect when jobs are claimed.</param>
+/// <param name="ConcurrencyCap">How many jobs the pool may run at once; the job claim does not enforce it yet.</param>
 /// <param name="Capability">The <c>capability.v1</c> document, as stored.</param>
 /// <param name="State"><c>active</c> or <c>disabled</c>.</param>
 /// <param name="Version">The row version, also the <c>ETag</c>.</param>

@@ -1,0 +1,7 @@
+{
+  "//": "An ES256 exchange assertion signed with Node crypto (dsaEncoding ieee-p1363) by a key that was discarded.",
+  "identity_id": "018f0000-0000-7000-8000-00000000a9e1",
+  "issued_at": 1790000000,
+  "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEuVqrZJu+YJazmy7A2l3jADNeY6Ai4A7+iBGlp/nbMcmCt2jvKyCDj2CHpJNLNx0zfr7P2JmhvwmPOZ9+rAwFlA==",
+  "assertion": "eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiIwMThmMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGE5ZTEiLCJzdWIiOiIwMThmMDAwMC0wMDAwLTcwMDAtODAwMC0wMDAwMDAwMGE5ZTEiLCJhdWQiOiJ1cm46ZXZpZGdhdGU6YWdlbnRzOnRva2VuIiwianRpIjoiMDE4ZjAwMDAtMDAwMC03MDAwLTgwMDAtMDAwMDAwMDAwMGYxIiwiaWF0IjoxNzkwMDAwMDAwLCJleHAiOjE3OTAwMDAwNjB9.sQnRULmQ3F6zKRae9NDMFQ2pqx6aBI6SplCbsEEwVkoECaAh8JsR8wcLAKbmGg54y4VwXjmEvI54ICMd4vnDcQ"
+}
