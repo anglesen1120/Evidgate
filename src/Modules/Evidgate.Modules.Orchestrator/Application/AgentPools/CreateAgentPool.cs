@@ -71,6 +71,35 @@ internal sealed class CreateAgentPoolCommandHandler(
             }
         }
 
+        var inserted = await InsertAsync(orgId, fields, profile, cancellationToken).ConfigureAwait(false);
+        if (!inserted.IsSuccess)
+        {
+            return Result.Failure<AgentPoolDto>(inserted.Error!);
+        }
+
+        var created = (await db.QuerySingleOrDefaultAsync<AgentPoolDto>(
+            AgentPoolSql.ById,
+            new { org_id = orgId, id = inserted.Value },
+            cancellationToken).ConfigureAwait(false))!;
+
+        var metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["state"] = created.State };
+        if (profile is not null)
+        {
+            metadata["fields"] = "execution_profile";
+        }
+
+        audit.Describe(new AuditObject("agent_pool", created.Id.ToString("D"), Metadata: metadata));
+
+        return Result.Success(created, status: 201);
+    }
+
+    /// <summary>The new pool's id: the row and its projects, under the organization's cap.</summary>
+    private async ValueTask<Result<Guid>> InsertAsync(
+        Guid orgId,
+        AgentPoolFields fields,
+        ExecutionProfileFields? profile,
+        CancellationToken cancellationToken)
+    {
         await db.ExecuteAsync(AgentPoolSql.LockCreates, new { org_id = orgId }, cancellationToken).ConfigureAwait(false);
 
         // A statement of its own: it starts after the lock is held, so it sees every create that committed meanwhile.
@@ -78,7 +107,7 @@ internal sealed class CreateAgentPoolCommandHandler(
             .ConfigureAwait(false);
         if (count >= AgentPoolRules.MaxPerOrg)
         {
-            return Result.Failure<AgentPoolDto>(AgentPoolErrors.TooMany);
+            return Result.Failure<Guid>(AgentPoolErrors.TooMany);
         }
 
         var id = await db.QuerySingleOrDefaultAsync<Guid?>(
@@ -95,7 +124,7 @@ internal sealed class CreateAgentPoolCommandHandler(
             cancellationToken).ConfigureAwait(false);
         if (id is null)
         {
-            return Result.Failure<AgentPoolDto>(AgentPoolErrors.Exists);
+            return Result.Failure<Guid>(AgentPoolErrors.Exists);
         }
 
         if (profile is not null)
@@ -104,19 +133,6 @@ internal sealed class CreateAgentPoolCommandHandler(
                 .ConfigureAwait(false);
         }
 
-        var created = (await db.QuerySingleOrDefaultAsync<AgentPoolDto>(
-            AgentPoolSql.ById,
-            new { org_id = orgId, id = id.Value },
-            cancellationToken).ConfigureAwait(false))!;
-
-        var metadata = new Dictionary<string, string>(StringComparer.Ordinal) { ["state"] = created.State };
-        if (profile is not null)
-        {
-            metadata["fields"] = "execution_profile";
-        }
-
-        audit.Describe(new AuditObject("agent_pool", created.Id.ToString("D"), Metadata: metadata));
-
-        return Result.Success(created, status: 201);
+        return Result.Success(id.Value);
     }
 }

@@ -9,6 +9,8 @@ namespace Tenancy.IntegrationTests;
 public sealed partial class JobClaimTests
 {
     [Theory]
+    [InlineData("ingest_only")]
+    [InlineData("engine_family")]
     [InlineData("engine_version")]
     [InlineData("platform")]
     [InlineData("cancel")]
@@ -34,9 +36,9 @@ public sealed partial class JobClaimTests
         await MakeUnsuitableAsync(world, pool, bad, cause);
 
         var claimed = await world.ClaimAsync(agent);
-        if (cause == "profile_removed")
+        if (cause is "profile_removed" or "ingest_only")
         {
-            // No job of a pool without a profile can run.
+            // No job of a pool without a profile, or whose adapter only ingests, can run.
             ShouldBeEmpty(claimed);
             (await world.JobAsync(good)).ShouldBe(new JobRow("unschedulable", 0, 2));
         }
@@ -93,6 +95,7 @@ public sealed partial class JobClaimTests
 
         return cause switch
         {
+            "engine_family" => JobSpecCodec.Write(requirement with { EngineFamily = "cypress" }),
             "engine_version" => JobSpecCodec.Write(requirement with { EngineVersion = "1.51.0" }),
             "platform" => JobSpecCodec.Write(requirement with { Platform = "darwin" }),
             "cancel" => JobSpecCodec.Write(requirement with { NeedsCancel = false }),
@@ -131,6 +134,8 @@ public sealed partial class JobClaimTests
 
         var patch = cause switch
         {
+            "ingest_only" => "jsonb_set(capability, '{mode}', '\"ingest_only\"')",
+            "engine_family" => "jsonb_set(capability, '{engine,family}', '\"cypress\"')",
             "engine_version" => "jsonb_set(capability, '{engine,version}', '\"1.51.0\"')",
             "platform" => "jsonb_set(capability, '{platforms}', '[\"darwin\"]'::jsonb)",
             "cancel" => "jsonb_set(capability, '{supports,cancel}', 'false'::jsonb)",

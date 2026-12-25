@@ -141,30 +141,10 @@ internal sealed class AgentRunJobs(ITenantDb db, ICapabilityReader capabilities,
                     : AgentRunErrors.Unmatched(JobRules.ClauseName(clause)));
         }
 
-        if (facts.IsFork)
+        var (digest, refusal) = CheckRun(facts, profile);
+        if (refusal is not null)
         {
-            return Result.Failure<AgentRunPlan>(AgentRunErrors.Fork);
-        }
-
-        if (string.IsNullOrEmpty(facts.HeadSha))
-        {
-            return Result.Failure<AgentRunPlan>(AgentRunErrors.CommitRequired);
-        }
-
-        var (digest, digestError) = ResolveDigest(facts.Components);
-        if (digestError is not null)
-        {
-            return Result.Failure<AgentRunPlan>(digestError);
-        }
-
-        if (TimeSpan.FromSeconds(profile.ExecutionTimeoutS) > facts.CollectionTimeout)
-        {
-            return Result.Failure<AgentRunPlan>(AgentRunErrors.TimeoutTooLong);
-        }
-
-        if (facts.ShardCount > 1)
-        {
-            return Result.Failure<AgentRunPlan>(AgentRunErrors.ShardsUnsupported);
+            return Result.Failure<AgentRunPlan>(refusal);
         }
 
         return Result.Success(new AgentRunPlan(
@@ -173,6 +153,33 @@ internal sealed class AgentRunJobs(ITenantDb db, ICapabilityReader capabilities,
             facts.HeadSha!,
             digest!,
             JobSpecCodec.Write(requirement)));
+    }
+
+    /// <summary>The build digest of a run the pool's profile can execute, or why the run cannot be given to agents.</summary>
+    private static (string? Digest, Error? Error) CheckRun(AgentRunRunFacts facts, ExecutionProfile profile)
+    {
+        if (facts.IsFork)
+        {
+            return (null, AgentRunErrors.Fork);
+        }
+
+        if (string.IsNullOrEmpty(facts.HeadSha))
+        {
+            return (null, AgentRunErrors.CommitRequired);
+        }
+
+        var (digest, digestError) = ResolveDigest(facts.Components);
+        if (digestError is not null)
+        {
+            return (null, digestError);
+        }
+
+        if (TimeSpan.FromSeconds(profile.ExecutionTimeoutS) > facts.CollectionTimeout)
+        {
+            return (null, AgentRunErrors.TimeoutTooLong);
+        }
+
+        return facts.ShardCount > 1 ? (null, AgentRunErrors.ShardsUnsupported) : (digest, null);
     }
 
     /// <summary>The stored capability as the ingestion reader binds it; null is any refusal, reported as a protocol refusal.</summary>

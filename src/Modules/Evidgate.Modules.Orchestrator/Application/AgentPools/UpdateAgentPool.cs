@@ -62,19 +62,7 @@ internal sealed class UpdateAgentPoolCommandHandler(
         ExecutionProfileFields? profile = null;
         if (fields.ExecutionProfile is { ValueKind: not JsonValueKind.Null } member)
         {
-            var current = await db.QuerySingleOrDefaultAsync<PoolCapabilityRow>(
-                AgentPoolSql.LockCapability,
-                new { org_id = orgId, id = command.PoolId },
-                cancellationToken).ConfigureAwait(false);
-            if (current is null || current.Version != command.Version)
-            {
-                return Result.Failure<AgentPoolDto>(
-                    current is null ? AgentPoolErrors.NotFound : AgentPoolErrors.Stale(current.Version));
-            }
-
-            (profile, invalid) = await AgentPoolProfile
-                .ReadAsync(
-                    db, orgId, member, fields.Capability ?? current.Capability, capabilities, schemas.Value, cancellationToken)
+            (profile, invalid) = await ReadProfileAsync(orgId, command, member, fields.Capability, cancellationToken)
                 .ConfigureAwait(false);
             if (profile is null)
             {
@@ -98,13 +86,7 @@ internal sealed class UpdateAgentPoolCommandHandler(
             cancellationToken).ConfigureAwait(false);
         if (written is not null && fields.ExecutionProfile is not null)
         {
-            await db.ExecuteAsync(AgentPoolSql.ClearProjects, new { org_id = orgId, id = command.PoolId }, cancellationToken)
-                .ConfigureAwait(false);
-            if (profile is not null)
-            {
-                await AgentPoolProfile.AddProjectsAsync(db, orgId, command.PoolId, profile.ProjectIds, cancellationToken)
-                    .ConfigureAwait(false);
-            }
+            await ReplaceProjectsAsync(orgId, command.PoolId, profile, cancellationToken).ConfigureAwait(false);
         }
 
         var updated = await db.QuerySingleOrDefaultAsync<AgentPoolDto>(
@@ -127,6 +109,41 @@ internal sealed class UpdateAgentPoolCommandHandler(
             }));
 
         return Result.Success(updated);
+    }
+
+    /// <summary>A sent profile judged against the capability the pool will have, under the row's lock.</summary>
+    private async ValueTask<(ExecutionProfileFields? Profile, Error? Error)> ReadProfileAsync(
+        Guid orgId,
+        UpdateAgentPoolCommand command,
+        JsonElement member,
+        string? sentCapability,
+        CancellationToken cancellationToken)
+    {
+        var current = await db.QuerySingleOrDefaultAsync<PoolCapabilityRow>(
+            AgentPoolSql.LockCapability,
+            new { org_id = orgId, id = command.PoolId },
+            cancellationToken).ConfigureAwait(false);
+        if (current is null || current.Version != command.Version)
+        {
+            return (null, current is null ? AgentPoolErrors.NotFound : AgentPoolErrors.Stale(current.Version));
+        }
+
+        return await AgentPoolProfile
+            .ReadAsync(
+                db, orgId, member, sentCapability ?? current.Capability, capabilities, schemas.Value, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async ValueTask ReplaceProjectsAsync(
+        Guid orgId, Guid poolId, ExecutionProfileFields? profile, CancellationToken cancellationToken)
+    {
+        await db.ExecuteAsync(AgentPoolSql.ClearProjects, new { org_id = orgId, id = poolId }, cancellationToken)
+            .ConfigureAwait(false);
+        if (profile is not null)
+        {
+            await AgentPoolProfile.AddProjectsAsync(db, orgId, poolId, profile.ProjectIds, cancellationToken)
+                .ConfigureAwait(false);
+        }
     }
 
     private sealed record PoolCapabilityRow(string Capability, int Version);

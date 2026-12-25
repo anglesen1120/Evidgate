@@ -97,19 +97,7 @@ internal sealed class RerunRunCommandHandler(
         AgentRunPlan? agentPlan = null;
         if (isAgentRun)
         {
-            var resolved = await agentJobs
-                .ResolveByPoolIdAsync(
-                    parent.OrgId,
-                    parent.ProjectId,
-                    parent.AgentPoolId!.Value,
-                    new AgentRunRunFacts(
-                        parent.IsFork,
-                        parent.HeadSha,
-                        parent.Components,
-                        TimeSpan.FromTicks(parent.CollectionTimeoutMicroseconds * 10),
-                        planned!.ShardCount),
-                    cancellationToken)
-                .ConfigureAwait(false);
+            var resolved = await ResolveAgentAsync(parent, planned!.ShardCount, cancellationToken).ConfigureAwait(false);
             if (!resolved.IsSuccess)
             {
                 return Result.Failure<RunRerunOutcome>(resolved.Error!);
@@ -139,21 +127,7 @@ internal sealed class RerunRunCommandHandler(
                 token => planned is null
                     ? InsertFailedSubsetAsync(parent, runId, token)
                     : InsertPlannedAsync(parent.OrgId, runId, planned, token),
-                afterSlots: async token =>
-                {
-                    await runPins.CopyAsync(parent.ProjectId, parent.Id, runId, token).ConfigureAwait(false);
-                    return agentPlan is null
-                        ? Result.Success()
-                        : await agentJobs
-                            .EnqueueAsync(
-                                parent.OrgId,
-                                runId,
-                                parent.SuiteRevisionId,
-                                parent.EnvironmentRevisionId,
-                                agentPlan,
-                                token)
-                            .ConfigureAwait(false);
-                },
+                afterSlots: token => CarryOverAsync(parent, runId, agentPlan, token),
                 cancellationToken)
             .ConfigureAwait(false);
         if (!written.IsSuccess)
@@ -187,6 +161,39 @@ internal sealed class RerunRunCommandHandler(
             .DeriveAsync(catalog, parent.ProjectId, document, ingestionLimits.Value, cancellationToken)
             .ConfigureAwait(false);
         return derived is null ? Result.Failure<PlannedSet>(refusal!) : Result.Success(derived);
+    }
+
+    /// <summary>The parent's pool judged again: it, its profile or the run's limits may have changed since.</summary>
+    private ValueTask<Result<AgentRunPlan>> ResolveAgentAsync(
+        ParentRunRow parent, int shardCount, CancellationToken cancellationToken) =>
+        agentJobs.ResolveByPoolIdAsync(
+            parent.OrgId,
+            parent.ProjectId,
+            parent.AgentPoolId!.Value,
+            new AgentRunRunFacts(
+                parent.IsFork,
+                parent.HeadSha,
+                parent.Components,
+                TimeSpan.FromTicks(parent.CollectionTimeoutMicroseconds * 10),
+                shardCount),
+            cancellationToken);
+
+    /// <summary>What the new run takes from its parent besides its cases: the script pins and, for agents, a job.</summary>
+    private async ValueTask<Result> CarryOverAsync(
+        ParentRunRow parent, Guid runId, AgentRunPlan? agentPlan, CancellationToken cancellationToken)
+    {
+        await runPins.CopyAsync(parent.ProjectId, parent.Id, runId, cancellationToken).ConfigureAwait(false);
+        return agentPlan is null
+            ? Result.Success()
+            : await agentJobs
+                .EnqueueAsync(
+                    parent.OrgId,
+                    runId,
+                    parent.SuiteRevisionId,
+                    parent.EnvironmentRevisionId,
+                    agentPlan,
+                    cancellationToken)
+                .ConfigureAwait(false);
     }
 
     private static NewRun BuildRun(ParentRunRow parent, Guid runId, string rerunScope, string captureConfig) =>
