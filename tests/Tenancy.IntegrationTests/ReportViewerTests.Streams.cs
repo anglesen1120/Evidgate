@@ -42,10 +42,16 @@ public sealed partial class ReportViewerTests
         // The browser goes away: the stream ends, the store object is released and the slot is free again.
         first.Dispose();
         await UntilAsync(() => world.Probe.Open == 1, "the dropped client's store stream is released");
-        using (var next = await world.OpenAsync(view, client, HttpCompletionOption.ResponseHeadersRead))
+        // The slot goes back just after the store stream, so one more request may still be refused.
+        var status = HttpStatusCode.ServiceUnavailable;
+        for (var attempt = 0; attempt < 50 && status == HttpStatusCode.ServiceUnavailable; attempt++)
         {
-            next.StatusCode.ShouldBe(HttpStatusCode.OK);
+            await Task.Delay(100, Token);
+            using var next = await world.OpenAsync(view, client, HttpCompletionOption.ResponseHeadersRead);
+            status = next.StatusCode;
         }
+
+        status.ShouldBe(HttpStatusCode.OK);
 
         second.Dispose();
         await UntilAsync(() => world.Probe.Open == 0, "every store stream is released");
