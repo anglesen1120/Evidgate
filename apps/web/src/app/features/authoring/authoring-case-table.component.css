@@ -55,7 +55,12 @@
   min-inline-size: 0;
 }
 .filter-fields input {
-  block-size: var(--eg-control-touch);
+  block-size: var(--eg-control-md);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .filter-fields input {
+    block-size: var(--eg-control-touch);
+  }
 }
 .filter-disclosure {
   min-inline-size: 0;

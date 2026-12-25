@@ -29,6 +29,7 @@ export const AUTHORING_TREE_COPY = {
   browseCapped: $localize`:@@authoring.tree.browse-capped:Hierarchy list is at its load limit`,
   table: $localize`:@@authoring.tree.table:Manual cases`,
   importExport: $localize`:@@authoring.tree.import-export:Import and export`,
+  casesWithheld: $localize`:@@authoring.tree.cases-withheld:Manual cases are not shown because the project hierarchy could not be read.`,
   categoryCases: $localize`:@@authoring.tree.category-cases:Category cases`,
   directItems: $localize`:@@authoring.tree.direct-items:Direct checklist items`,
   loadedCases: $localize`:@@authoring.tree.loaded-cases:Loaded cases`,

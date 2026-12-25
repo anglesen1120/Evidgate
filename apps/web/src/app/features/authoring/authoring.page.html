@@ -101,12 +101,31 @@
 </ng-template>
 
 @if (metrics().length) {
-  <dl class="metrics" data-authoring-metrics>
-    @for (metric of metrics(); track metric.label) {
-      <div hlmCard class="min-w-0 gap-(--eg-space-2) p-(--eg-space-5)">
-        <dt class="font-semibold">{{ metric.label }}</dt>
-        <dd class="m-0">
-          <strong class="block text-2xl tabular-nums"
+  <!-- One joined strip: the 1px gap over the border colour draws the dividers. -->
+  <dl
+    class="m-0 flex min-w-0 flex-wrap gap-px overflow-hidden rounded-lg border border-border bg-border"
+    data-authoring-metrics
+  >
+    @for (metric of metrics(); track metric.label; let first = $first) {
+      <div
+        class="box-border grid min-w-0 grow basis-[calc(50%-1px)] content-start gap-(--eg-space-3) bg-card p-(--eg-space-5) @4xl:basis-[calc(25%-1px)]"
+      >
+        <dt class="flex min-w-0 items-center gap-(--eg-space-3) font-semibold wrap-anywhere">
+          <span
+            aria-hidden="true"
+            class="grid size-7 shrink-0 place-items-center rounded-md"
+            [class]="
+              first
+                ? 'bg-(--eg-accent-soft) text-primary'
+                : 'bg-(--eg-neutral-bg) text-(--eg-neutral-fg)'
+            "
+          >
+            <app-shell-icon [name]="metric.icon" />
+          </span>
+          {{ metric.label }}
+        </dt>
+        <dd class="m-0 grid gap-(--eg-space-2)">
+          <strong class="font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums"
             ><app-number-value [value]="metric.count"
           /></strong>
           <span class="text-xs wrap-anywhere text-muted-foreground">{{ metric.scope }}</span>
@@ -231,7 +250,11 @@
       </div>
     }
     <div hlmCardContent class="px-0!">
-      @if (!denied()) {
+      @if (denied()) {
+        <p class="m-0 px-(--eg-space-5) text-sm text-muted-foreground" data-authoring-withheld>
+          {{ copy.casesWithheld }}
+        </p>
+      } @else {
         <app-authoring-case-table [projectEmpty]="projectEmpty()">
           <app-empty-pattern
             [icon]="'navFolder'"
