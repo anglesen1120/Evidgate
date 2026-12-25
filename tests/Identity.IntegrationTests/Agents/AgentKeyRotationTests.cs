@@ -301,7 +301,7 @@ public sealed partial class AgentKeyRotationTests(DatabaseFixture fixture) : Cat
         }
 
         var rotation = RotateRawAsync(client, identityId, 60, "rotate-vs-revoke", bearer: null, Token);
-        var waiting = await WaitForRotationToWaitAsync(Token);
+        var waiting = await WaitForRotationToWaitAsync(blocker.ProcessID, Token);
         waiting.ShouldBeTrue("the rotation should wait on the locked identity row");
 
         await using (var revoke = blocker.CreateCommand())
@@ -331,20 +331,15 @@ public sealed partial class AgentKeyRotationTests(DatabaseFixture fixture) : Cat
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    private async Task<bool> WaitForRotationToWaitAsync(CancellationToken cancellationToken)
+    // The harness owner cannot read another role's wait event, so ask who the blocker's lock holds up.
+    private async Task<bool> WaitForRotationToWaitAsync(int blockerPid, CancellationToken cancellationToken)
     {
         for (var attempt = 0; attempt < 200; attempt++)
         {
             var waiting = await AgentTestHarness.ScalarAsync<long>(
                 Fixture,
-                """
-                select count(*) from pg_stat_activity
-                 where datname = current_database()
-                   and state = 'active'
-                   and wait_event_type = 'Lock'
-                   and query ilike '%rotation_ends_at%'
-                """,
-                cancellationToken);
+                "select count(*) from pg_stat_activity where @pid = any(pg_blocking_pids(pid))",
+                cancellationToken, ("pid", blockerPid));
             if (waiting > 0)
             {
                 return true;

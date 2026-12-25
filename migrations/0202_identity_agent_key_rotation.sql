@@ -2,7 +2,8 @@
 -- Why: an agent key is replaced without stopping the agent, and staff can cut off every agent identity of one
 --   organization at once.
 -- What: public.service_identity gains rotated_to_id and rotation_ends_at; the guard makes a rotation final. The
---   platform trail gains org_id. evidgate.service_identity_revoke_all_operator revokes one organization's identities
+--   platform trail gains target_org_id (not org_id: it stays a platform table, outside the org scope).
+--   evidgate.service_identity_revoke_all_operator revokes one organization's identities
 --   for a signed-in operator and records it in the platform trail and in the tenant's audit log.
 --
 --   | Role                   | Object                                                         | Privileges            |
@@ -68,7 +69,7 @@ create or replace function evidgate.service_identity_guard() returns trigger
 grant update (rotated_to_id, rotation_ends_at) on public.service_identity to evidgate_app;
 
 alter table public.platform_operator_audit
-  add column if not exists org_id uuid,
+  add column if not exists target_org_id uuid,
   drop constraint if exists platform_operator_audit_reason_check,
   add constraint platform_operator_audit_reason_check check (
     reason is null
@@ -77,7 +78,7 @@ alter table public.platform_operator_audit
   drop constraint if exists platform_operator_audit_revoke_all_check,
   add constraint platform_operator_audit_revoke_all_check check (
     action <> 'service_identity.revoke_all'
-    or coalesce(operator_id is not null and org_id is not null and reason is not null and row_count >= 0, false));
+    or coalesce(operator_id is not null and target_org_id is not null and reason is not null and row_count >= 0, false));
 
 create or replace function evidgate.service_identity_revoke_all_operator(
   p_token_hashes bytea[],
@@ -126,7 +127,7 @@ begin
      and s.revoked_at is null;
   get diagnostics v_count = row_count;
 
-  insert into public.platform_operator_audit (actor, action, operator_id, org_id, reason, row_count, request_id)
+  insert into public.platform_operator_audit (actor, action, operator_id, target_org_id, reason, row_count, request_id)
   values (v_operator, 'service_identity.revoke_all', v_operator, p_org_id, p_reason, v_count, v_request_id);
 
   -- The tenant sees the act and the count; the staff's reason stays in the platform trail.

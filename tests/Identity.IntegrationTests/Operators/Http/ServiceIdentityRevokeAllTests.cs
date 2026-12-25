@@ -131,10 +131,10 @@ public sealed class ServiceIdentityRevokeAllTests(DatabaseFixture fixture)
         }
         var platformRows = await world.QueryAsync(
             """
-            select action, coalesce(operator_id::text, ''), coalesce(org_id::text, ''), coalesce(reason, ''),
+            select action, coalesce(operator_id::text, ''), coalesce(target_org_id::text, ''), coalesce(reason, ''),
                    coalesce(row_count::text, ''), coalesce(request_id, ''), coalesce(actor::text, '')
               from public.platform_operator_audit
-             where org_id = @org and action = @action
+             where target_org_id = @org and action = @action
             """,
             ("org", world.Org), ("action", AuditAction));
         platformRows.Count.ShouldBe(2);
@@ -156,18 +156,23 @@ public sealed class ServiceIdentityRevokeAllTests(DatabaseFixture fixture)
         await AssertOperatorStateRefusalsAsync(world);
         await AssertInvalidBodiesAsync(world);
 
-        using (var unknown = await RevokeAsync(
-            world, Guid.CreateVersion7(), ReasonBody(Reason), world.Signed))
+        var unknownOrg = Guid.CreateVersion7();
+        using (var unknown = await RevokeAsync(world, unknownOrg, ReasonBody(Reason), world.Signed))
         {
             await AssertRefusalAsync(unknown, HttpStatusCode.NotFound, "not_found");
         }
 
+        // The database is shared with the class's other tests, so count only this world's organizations.
+        var orgs = new[] { world.Org, world.OtherOrg, unknownOrg };
+
         (await world.RevokedCountAsync(world.Org)).ShouldBe(0L, "no refused call revoked an identity");
         (await world.ScalarAsync<long>(
-            "select count(*) from public.audit_log where action = @action", ("action", AuditAction)))
+            "select count(*) from public.audit_log where action = @action and org_id = any(@orgs)",
+            ("action", AuditAction), ("orgs", orgs)))
             .ShouldBe(0L, "no refused call wrote a tenant audit row");
         (await world.ScalarAsync<long>(
-            "select count(*) from public.platform_operator_audit where action = @action", ("action", AuditAction)))
+            "select count(*) from public.platform_operator_audit where action = @action and target_org_id = any(@orgs)",
+            ("action", AuditAction), ("orgs", orgs)))
             .ShouldBe(0L, "no refused call wrote a platform trail row");
 
         using var accepted = await RevokeAsync(world, world.Org, ReasonBody(Reason), world.Signed);
