@@ -146,10 +146,7 @@ public sealed class AgentEnrolmentTests(DatabaseFixture fixture) : CatalogueTest
         payload.GetProperty("pool_id").GetString().ShouldBe(pool.ToString("D"));
         payload.GetProperty("service_identity_id").GetString().ShouldBe(created.Id.ToString("D"));
         var permissions = payload.GetProperty("perm").EnumerateArray().Select(value => value.GetString()).ToArray();
-        permissions.ShouldContain("job:claim");
-        permissions.ShouldContain("job:execute");
-        permissions.ShouldNotContain("artifact:write");
-        permissions.ShouldNotContain("event:write");
+        permissions.ShouldBe(["artifact:write", "event:write", "job:claim", "job:execute"], ignoreOrder: true);
 
         // The token authenticates as an agent: a tenant route answers the agent refusal, not "no caller".
         using var tenant = await AgentTestHarness.SendAsync(

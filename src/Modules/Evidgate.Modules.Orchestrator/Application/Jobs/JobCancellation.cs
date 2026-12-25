@@ -7,7 +7,7 @@ namespace Evidgate.Modules.Orchestrator.Application.Jobs;
 /// <summary>Cancels the open jobs of a run and releases their leases, in the transaction that cancels the run.</summary>
 internal static class JobCancellation
 {
-    internal static async Task CancelOpenAsync(
+    internal static async Task<int> CancelOpenAsync(
         ITenantDb db,
         IAuditTrail audit,
         AuditActor actor,
@@ -27,5 +27,7 @@ internal static class JobCancellation
                 actor,
                 JobAudit.Subject(jobId, run.RunId, run.ProjectId, JobRules.Canceled));
         }
+
+        return canceled.Count;
     }
 }

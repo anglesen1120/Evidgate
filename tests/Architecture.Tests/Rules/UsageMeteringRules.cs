@@ -61,6 +61,7 @@ public static class UsageMeteringRules
     private static readonly string[] Emitters =
     [
         "src/Modules/Evidgate.Modules.Ingestion/Application/Commands/IngestEventBatch.cs",
+        "src/Modules/Evidgate.Modules.Ingestion/Application/Commands/IngestEventBatch.Commit.cs",
         MeteringHandlerPath,
         UsageContractPath,
         ReportMeteringPath,

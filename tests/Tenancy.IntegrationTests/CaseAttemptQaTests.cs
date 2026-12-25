@@ -7,7 +7,7 @@ namespace Tenancy.IntegrationTests;
 /// <summary>
 /// QA probes for 05.3.3-T1 (migration 0032) that the schema suite does not reach: the CHECK
 /// boundaries of <c>case_attempt</c> (raw-status length, duration, the started/finished order,
-/// the execution-key shape), the six accepted normalised values, the un-keyed <c>job_id</c>, the
+/// the execution-key shape), the six accepted normalised values, the <c>job_id</c> foreign key, the
 /// operator role's visibility, and the same-org artifact attempt FK.
 /// </summary>
 public sealed partial class CaseAttemptSchemaTests
@@ -212,7 +212,7 @@ public sealed partial class CaseAttemptSchemaTests
     }
 
     [Fact]
-    public async Task CaseAttempt_JobId_HasNoForeignKey_AnyUuidIsAccepted()
+    public async Task CaseAttempt_JobIdOfNoJob_IsRefusedByForeignKey()
     {
         await using var world = await StartAsync();
         var parents = await SeedParentsAsync(world.Database, world.Org, world.Project);
@@ -220,11 +220,15 @@ public sealed partial class CaseAttemptSchemaTests
 
         await using var scope = await TenantScope.BeginAsync(_fixture.AppConnectionString(world.Database), world.Org);
 
-        // job_id is deferred: no job table exists yet (05.7.2-T1), so a uuid that names no job must be accepted.
-        (await scope.ExecuteAsync(
-            AttemptInsertSql,
-            AttemptParams(world.Org, runId, parents.CaseId, jobId: Guid.CreateVersion7())))
+        // Positive control: a row with no job_id is accepted; the same row naming a job that does not exist is not.
+        (await scope.ExecuteAsync(AttemptInsertSql, AttemptParams(world.Org, runId, parents.CaseId)))
             .ShouldBe(1);
+        var error = await scope.CaptureErrorAsync(
+            AttemptInsertSql,
+            AttemptParams(world.Org, runId, parents.CaseId, attemptNo: 2, jobId: Guid.CreateVersion7()));
+
+        error.SqlState.ShouldBe("23503");
+        error.ConstraintName.ShouldBe("case_attempt_job_fk");
     }
 
     [Fact]

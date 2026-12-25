@@ -29,14 +29,15 @@ internal static class JobAudit
         return new AuditObject("job", jobId.ToString("D"), Metadata: metadata, ProjectId: projectId);
     }
 
-    /// <summary>An ended lease: the entry's actor is the agent whose claim noticed it, so the holder is named.</summary>
+    /// <summary>An ended lease: the holder is named, and the path that freed it (<c>claim</c> or <c>sweep</c>).</summary>
     internal static AuditObject Expired(
-        Guid jobId, Guid runId, Guid projectId, string state, int epoch, Guid holderId)
+        Guid jobId, Guid runId, Guid projectId, string state, int epoch, Guid holderId, string source)
     {
         var subject = Subject(jobId, runId, projectId, state, epoch);
         var metadata = new Dictionary<string, string>(subject.Metadata!, StringComparer.Ordinal)
         {
             ["holder_id"] = holderId.ToString("D"),
+            ["source"] = source,
         };
         return subject with { Metadata = metadata };
     }

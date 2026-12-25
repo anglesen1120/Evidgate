@@ -7,15 +7,24 @@ namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 internal static class JobLeaseSql
 {
     // The lease is locked with its job: one that a heartbeat extended meanwhile is checked again and left alone.
-    internal const string ExpireLeases = """
+    // A claim passes its pool, frees up to @batch expired leases in no fixed order and skips a job another writer
+    // holds; the sweep names one job and waits for that writer, so a busy job is still freed on this fire.
+    private const string ExpiredRows = """
         with expired as (
             select j.id as job_id, l.id as lease_id, l.service_identity_id, l.epoch
               from public.job j
               join public.job_lease l on l.org_id = j.org_id and l.job_id = j.id and l.outcome = 'active'
-             where j.org_id = @org_id and j.pool_id = @pool_id and j.state in ('leased', 'running')
+             where j.org_id = @org_id
+               and (@pool_id::uuid is null or j.pool_id = @pool_id::uuid)
+               and (@job_id::uuid is null or j.id = @job_id::uuid)
+               and j.state in ('leased', 'running')
                and l.expires_at <= now()
              limit @batch
-               for update of j, l skip locked
+               for update of j, l
+        """;
+
+    private const string FreeExpiredRows = """
+
         ),
         ended as (
             update public.job_lease l set outcome = 'expired'
@@ -36,6 +45,10 @@ internal static class JobLeaseSql
           join public.run r on r.org_id = @org_id and r.id = m.run_id
         """;
 
+    internal const string ExpireLeases = ExpiredRows + " skip locked" + FreeExpiredRows;
+
+    internal const string ExpireNamedLease = ExpiredRows + FreeExpiredRows;
+
     // The share lock on the run makes a cancel either wait for this claim or hide the run's jobs from it.
     internal const string NextQueued = """
         select j.id as "JobId", j.run_id as "RunId", r.project_id as "ProjectId", j.job_spec_hash as "JobSpecHash"
@@ -49,6 +62,42 @@ internal static class JobLeaseSql
          order by j.created_at, j.id
          limit 1
            for update of j skip locked
+           for share of r skip locked
+        """;
+
+    // The sweep's expired-lease candidates, oldest expiry first; the keyset lets a failing job be passed once per fire.
+    internal const string ExpiredCandidates = """
+        select l.expires_at as "ExpiresAt", j.id as "JobId"
+          from public.job j
+          join public.job_lease l on l.org_id = j.org_id and l.job_id = j.id and l.outcome = 'active'
+         where j.org_id = @org_id
+           and j.state in ('leased', 'running')
+           and l.expires_at <= now()
+           and (@after_expires::timestamptz is null
+                or (l.expires_at, j.id) > (@after_expires::timestamptz, @after_job::uuid))
+         order by l.expires_at, j.id
+         limit @batch
+        """;
+
+    // Runs already closed whose open jobs the sweep cancels; keyset on the run id so a failing run is passed once.
+    internal const string ClosedRunCandidates = """
+        select r.id as "RunId", r.project_id as "ProjectId"
+          from public.run r
+         where r.org_id = @org_id and r.state in ('complete', 'incomplete')
+           and (@after_run::uuid is null or r.id > @after_run::uuid)
+           and exists (select 1
+                         from public.job j
+                        where j.org_id = r.org_id and j.run_id = r.id
+                          and j.state in ('queued', 'leased', 'running'))
+         order by r.id
+         limit @batch
+        """;
+
+    // The run row is locked before its jobs (the cancel order); a run that left the closed state is left alone.
+    internal const string LockClosedRun = """
+        select r.id as "RunId", r.project_id as "ProjectId"
+          from public.run r
+         where r.org_id = @org_id and r.id = @run_id and r.state in ('complete', 'incomplete')
            for share of r skip locked
         """;
 

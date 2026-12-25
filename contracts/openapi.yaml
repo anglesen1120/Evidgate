@@ -2032,6 +2032,33 @@ paths:
         Those two are the retryable answers here. A request is charged to both
         budget partitions in one step, so a refused request spends neither. All
         the other rejections above are `retryable: false`.
+        An agent token (V2) sends events only for a job of this run whose lease
+        its own identity holds or held. Every envelope of a batch names the same
+        `job_id` and `epoch`; a missing one is 422 `event_invalid` (details path
+        `/events/{i}/job_id` or `/events/{i}/epoch`, reason `required`; a batch
+        mixing two jobs, `mixed_job_id`). A job the identity never leased —
+        unknown, of another run, pool or organization — is the one 404
+        `not_found`, answered before anything else about the run is told.
+        `(job_id, epoch)` must be a lease this identity held (`epoch_not_held`),
+        `producer_id` must be the job's shard id (`producer_not_job_shard`),
+        else 422 `event_invalid` with the detail path and the event's index; an
+        `execution_key` planned in another shard is 422 `unknown_execution_key`
+        (one detail, path `/events`, reason `execution_key_other_shard`). A
+        carrier batch that would register an adapter capability is 403
+        `permission_denied` from an agent. An event of the job's live epoch is stored as
+        usual. An event of a superseded, expired or ended lease is stored with
+        `stale: true` and answers 2xx like any other: it is evidence only, never
+        dropped and never counted — not by completeness, the outcome or the job.
+        What a holder recorded while its lease was live stays evidence: a failed
+        attempt still counts and a later pass is never a clean pass. A second
+        holder continues `attempt_no` after the last one stored (it is another
+        attempt); the server still refuses to overwrite a finished attempt with
+        409. A CI, session or API token that names `job_id` is 422
+        `event_invalid` (`/events/{i}/job_id`, reason `not_allowed`): it cannot
+        hold a lease, and its `epoch` keeps meaning the run attempt. For events
+        that name a job, `(run, producer, sequence)` is unique per lease epoch,
+        so a later holder's numbering never meets the earlier one's; events
+        without a job keep the key above. No new error code.
       x-permission: event:write
       x-version: v1
       parameters:
@@ -2102,6 +2129,14 @@ paths:
         CLI stopped at its own time limit adds `stopped_by: shard_timeout`; the
         value is stored with the first close only, and it can only make a result
         worse: the run is incomplete and never decided PASS.
+        An agent token (V2) finalizes only the shard of a job of this run whose
+        lease its identity holds now: `producer_id` names that shard and the body
+        is unchanged. A shard it never leased is the one 404 `not_found`; a lease
+        that ended, expired (the database clock decides) or was superseded is 409
+        `stale_lease`, with nothing changed. Finalize and upload before sending
+        the heartbeat `finished`, which ends the lease. A holder that finalized and
+        then lost its lease leaves the slot closed with the first declaration; a
+        later holder's declaration is ignored like any repeat.
       x-permission: event:write
       x-version: v1
       parameters:
@@ -2211,6 +2246,12 @@ paths:
         `requirement_document` and `requirement_image` are project inputs, not run evidence:
         this route refuses them with 422 `kind_unknown`; they are uploaded through
         `/projects/{p}/authoring/inputs/upload-url`.
+        An agent token (V2) uploads only for a shard whose job lease its identity holds now: `producer_id`
+        is required and names that shard (422 without it), and an `execution_key` planned in another shard is
+        422 `unknown_execution_key`. The project comes from the job, never from the caller. A shard it never
+        leased is the one 404 `not_found`, with no artifact row and no object-store address; an ended,
+        expired or superseded lease is 409 `stale_lease`. Upload before the heartbeat `finished`. An agent
+        token cannot upload `raw_report` (403): a parsed report covers the whole run, not one shard.
       x-permission: artifact:write
       x-version: v1
       parameters:
@@ -2337,6 +2378,10 @@ paths:
         reason ∈ `dtd_prohibited`, `depth_exceeded`, `size_exceeded`, `timeout`,
         `malformed`), and this route never parses the object — a sniff mismatch is the
         committed 200 `rejected` + `media_type_mismatch` above.
+        An agent token (V2) completes only an artifact of a shard whose job lease its identity holds now; the
+        job is derived from the artifact row's run and shard, so the call has no body. An unknown artifact or
+        one of another job or run is the same 404 an unknown job gets; an ended, expired or superseded lease
+        is 409 `stale_lease` and the object is not read.
       x-permission: artifact:write
       x-version: v1
       parameters:
