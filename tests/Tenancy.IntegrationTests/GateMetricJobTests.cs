@@ -174,8 +174,10 @@ public sealed class GateMetricJobTests
     [Fact]
     public async Task HandleAsync_ScriptOrgsAreListedApart_AndSummedIntoOneG2Row()
     {
-        var first = Guid.CreateVersion7();
-        var second = Guid.CreateVersion7();
+        // In id order, as the source pages them: two version 7 ids of one millisecond are not ordered by creation.
+        Guid[] ids = [Guid.CreateVersion7(), Guid.CreateVersion7()];
+        Array.Sort(ids);
+        var (first, second) = (ids[0], ids[1]);
         var stability = new FakeStabilityReader(org =>
             org == first ? new AuthoringScriptStabilityFacts(8, 6) : new AuthoringScriptStabilityFacts(4, 3));
         var writer = new RecordingWriter();

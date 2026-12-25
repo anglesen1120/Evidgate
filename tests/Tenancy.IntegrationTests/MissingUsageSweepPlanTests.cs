@@ -8,8 +8,9 @@ namespace Tenancy.IntegrationTests;
 
 /// <summary>
 /// The missing-usage repair's two repeated reads at volume, explained as the app role under row security, before the
-/// planner has statistics and after: the batch keyset walks its partial index in order and the ledger probe answers
-/// from the billing key's unique index.
+/// planner has statistics and after. Both times the batch keyset reads its partial index and the ledger probe answers
+/// from the billing key's unique index; only with statistics does the keyset also walk the index in order. Without
+/// them the planner may collect the range and sort it.
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class MissingUsageSweepPlanTests
@@ -32,10 +33,10 @@ public sealed class MissingUsageSweepPlanTests
             _fixture, IngestTestWorld.Writer(), database: database.Name);
         await SeedAsync(world);
 
-        await AssertPlansAsync(world, "before analyze");
+        await AssertPlansAsync(world, "before analyze", analyzed: false);
         await _fixture.ExecuteAsync(
             world.Database, "analyze public.event_batch; analyze public.usage_ledger_entry");
-        await AssertPlansAsync(world, "after analyze");
+        await AssertPlansAsync(world, "after analyze", analyzed: true);
     }
 
     // A fifth of the batches and a tenth of the ledger rows are the swept organization's; the rest belong to others, so
@@ -64,7 +65,7 @@ public sealed class MissingUsageSweepPlanTests
             set session_replication_role = origin;
             """);
 
-    private async Task AssertPlansAsync(IngestTestWorld world, string stage)
+    private async Task AssertPlansAsync(IngestTestWorld world, string stage, bool analyzed)
     {
         await using var connection = new NpgsqlConnection(_fixture.AppConnectionString(world.Database));
         await connection.OpenAsync(Token);
@@ -85,8 +86,11 @@ public sealed class MissingUsageSweepPlanTests
         var list = await ExplainAsync(keyset, $"keyset {stage}");
 
         list.Indexes.ShouldContain(KeysetIndex, list.Json);
-        list.Nodes.ShouldNotContain("Sort", list.Json);
         list.Nodes.ShouldNotContain("Seq Scan", list.Json);
+        if (analyzed)
+        {
+            list.Nodes.ShouldNotContain("Sort", list.Json);
+        }
 
         await using var probe = new NpgsqlCommand(
             "explain (format json) " + MissingUsageSweepStore.BilledKeysSql, connection, transaction);

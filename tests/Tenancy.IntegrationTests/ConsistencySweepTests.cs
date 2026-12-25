@@ -116,7 +116,7 @@ public sealed class ConsistencySweepTests
 
     private static Task<long> ProbeRowsAsync(IngestTestWorld world, string name) =>
         world.CountAsync(
-            "usage_duplicate_attempt",
+            "usage_ledger_entry",
             where: $"org_id = '{world.Org:D}' and billing_key = 'sweep-probe:{name}'");
 
     /// <summary>Writes one tenant row on the dispatcher's transaction, then fails when told to.</summary>
@@ -130,8 +130,10 @@ public sealed class ConsistencySweepTests
             calls.Enqueue(orgId);
             await db.ExecuteAsync(
                 """
-                insert into public.usage_duplicate_attempt (id, org_id, billing_key, attempts, first_seen_at, last_seen_at)
-                values (@id, @org_id, @billing_key, 1, now(), now())
+                insert into public.usage_ledger_entry
+                  (id, org_id, metric, quantity, unit, period, billing_key, occurred_at)
+                values (@id, @org_id, 'results', 1, 'batch', to_char(now() at time zone 'UTC', 'YYYY-MM'),
+                        @billing_key, now())
                 """,
                 new { id = Guid.CreateVersion7(), org_id = orgId, billing_key = "sweep-probe:" + name },
                 cancellationToken);
