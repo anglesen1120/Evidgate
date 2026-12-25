@@ -1,6 +1,6 @@
 # Consistency sweeps runbook
 
-Status: **05.10.1-T3 written (S814). Desk-checked against the code and migrations of that branch; nothing here was run in a database, so no query below is proven and no staging drill has happened.** ⚠️
+Status: **05.10.1-T3 written (S814). Desk-checked against the code and migrations of that branch; the sweep code has database tests (class slices on the LAN host, S814), but no query below was run as written and no staging drill has happened.** ⚠️
 
 Legend as in [`../../AGENTS.md`](../../AGENTS.md): ✅ verified with a link · ⚠️ unverified · `[INFERENCE]` · `[DECISION]` · `[OPEN]`. Citations name symbols, migrations and plan tasks, not line numbers.
 
@@ -42,7 +42,7 @@ Participant `missing_usage` (`MissingUsageSweepParticipant`, `MissingUsageSweepS
 
 | Rule | Value |
 | --- | --- |
-| Which batches | `public.event_batch` rows with `accepted > 0` of the organization, received at least **1 hour** ago (a younger batch may still have its message on the way) |
+| Which batches | `public.event_batch` rows with `accepted > 0` of the organization, received more than **1 hour** ago (a younger batch may still have its message on the way) |
 | How far back | from the first day of the **previous UTC month** (`00:00 UTC`) or the stored position, whichever is later. A batch received before that day is never examined (§6 lists them) |
 | Position | `public.usage_sweep_cursor`: one row per organization, `(through_created_at, through_batch_id)`, forward only (a trigger refuses a backward move or a change of tenant). It moves past every batch the pass examined and is saved in the pass's own transaction |
 | Bounds per pass | pages of 1000 batches, at most **20 pages**, at most **50 repairs**. A larger backlog is finished by later hourly passes; the position keeps what was done |
