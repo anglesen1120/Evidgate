@@ -34,6 +34,9 @@ const otherCommands: Record<string, true> = {
   manifest_unreadable: true,
   manifest_variant_invalid: true,
   manifest_variant_unrepresentable: true,
+  // Raised by `runs exec` / `manifests build`, not by `evidgate run`.
+  child_spawn_failed: true,
+  manifest_shard_missing: true,
 };
 
 /** Codes a local run shows that these sources do not raise: the server's and the reporter's. */
@@ -67,7 +70,10 @@ describe.each(languages)('%s', (name) => {
 
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) {
-      const [, verb = '', ...words] = line.split(' ');
+      const [, verb = '', ...rest] = line.split(' ');
+      // Everything after `--` is the wrapped command's own argv, not our flags.
+      const terminator = rest.indexOf('--');
+      const words = terminator === -1 ? rest : rest.slice(0, terminator);
       // Commands are one or two words (`run`, `scripts pull`).
       const command = commandRegistry[`${verb} ${words[0] ?? ''}`] ?? commandRegistry[verb];
       expect(command, line).toBeDefined();

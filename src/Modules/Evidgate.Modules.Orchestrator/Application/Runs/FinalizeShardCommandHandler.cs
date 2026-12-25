@@ -45,6 +45,11 @@ namespace Evidgate.Modules.Orchestrator.Application.Runs;
 /// stored pair stays authoritative for 05.3.2-T2 — [DECISION] Q1) and is counted and logged once.
 /// </para>
 /// <para>
+/// The optional <c>stopped_by</c> says the CLI stopped this shard at its own time limit before its tests ended. It is
+/// stored with the first close only, like the declared values, and a repeat never changes it; the reconciler then
+/// names the missing code <c>shard_timeout</c>.
+/// </para>
+/// <para>
 /// <b>Accept-and-mark (T12).</b> A finalize on a <c>collecting</c>, terminal or <c>canceled</c> run still closes its
 /// slot and answers <c>202</c>; nothing here completes a run, so a canceled run's finalize marks the shard and stops.
 /// A finalize that arrives before any event of a still-<c>queued</c> run steps the state
@@ -77,7 +82,7 @@ internal sealed partial class FinalizeShardCommandHandler(
     internal const string InvalidValue = "invalid_value";
 
     /// <summary>The closed member set of the finalize body (00 §9.3); any other member is 422 <c>additional_properties</c>.</summary>
-    private static readonly string[] Members = ["producer_id", "shard", "last_sequence", "count", "manifest_hash"];
+    private static readonly string[] Members = ["producer_id", "shard", "last_sequence", "count", "manifest_hash", "stopped_by"];
 
     /// <inheritdoc />
     public async ValueTask<Result> Handle(FinalizeShardCommand command, CancellationToken cancellationToken)
@@ -184,7 +189,8 @@ internal sealed partial class FinalizeShardCommandHandler(
                 principal.CredentialId,
                 request.LastSequence,
                 request.Count,
-                cancellationToken)
+                cancellationToken,
+                request.StoppedBy)
             .ConfigureAwait(false);
 
         if (!closed.IsSuccess)
@@ -193,6 +199,14 @@ internal sealed partial class FinalizeShardCommandHandler(
         }
 
         var closure = closed.Value;
+
+        // Counted only when this call wrote the close: a repeat that sends stopped_by changes nothing, so it is not a
+        // second timeout. No labels; the run and shard stay out of the metric.
+        if (closure.Closed && closure.StoppedBy is not null)
+        {
+            EvidgateTelemetry.RecordShardTimeout();
+        }
+
         if (!closure.Closed)
         {
             // AC6/D3: the slot was already closed, so this request changes nothing — no transition, no outbox row, no

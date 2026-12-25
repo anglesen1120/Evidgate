@@ -122,4 +122,29 @@ describe('readRunArgs', () => {
       expect(error.code).toBe('invalid_config');
     },
   );
+
+  it('ReadRunArgs_ShardMaxDuration_IsParsedIntoTheBuildFlags', () => {
+    const args = readRunArgs(flags({ 'shard-max-duration': ['30m'] }), [], {});
+
+    expect(args.build.shardMaxDuration).toBe(1800);
+  });
+
+  it.each(['59', '86401', '1.5m', 'nope'])(
+    'ReadRunArgs_ShardMaxDuration_%s_RefusesWithShardMaxDurationInvalid',
+    (raw) => {
+      const error = captureCliError(() =>
+        readRunArgs(flags({ 'shard-max-duration': [raw] }), [], {}),
+      );
+
+      expect(error.code).toBe('shard_max_duration_invalid');
+    },
+  );
+
+  it('ReadRunArgs_RepeatedShardMaxDuration_RefusesWithUsage', () => {
+    const error = captureCliError(() =>
+      readRunArgs(flags({ 'shard-max-duration': ['60', '120'] }), [], {}),
+    );
+
+    expect(error.code).toBe('usage');
+  });
 });

@@ -29,6 +29,11 @@ namespace Evidgate.Modules.Policy.Contracts;
 /// opinion and is never served here.
 /// </param>
 /// <param name="Url">The deployment's run-detail page, or null when it has no public base URL to build one from.</param>
+/// <param name="RunState">
+/// The run's current <c>state</c> (<c>created</c>, <c>queued</c>, <c>running</c>, <c>collecting</c>, <c>complete</c>,
+/// <c>incomplete</c> or <c>canceled</c>), filled for pending and evaluated runs alike: it is the run's row, not the
+/// evaluation row, and the CLI polls it to stop the tests of a canceled run.
+/// </param>
 public sealed record Decision(
     string Status,
     [property: JsonPropertyName("decision")] string? DecisionValue,
@@ -42,14 +47,15 @@ public sealed record Decision(
     string? ManifestHash,
     string? EvaluatorVersion,
     string? Mode,
-    string? Url)
+    string? Url,
+    [property: JsonPropertyName("run_state")] string? RunState)
 {
     /// <summary>
     /// A run with no <c>live</c> evaluation row yet: no verdict and no value invented in its place. The run page exists
-    /// before a decision does, so <paramref name="url"/> is still carried.
+    /// before a decision does, so <paramref name="url"/> is still carried, beside the run's own state.
     /// </summary>
-    public static Decision Pending(string? url) =>
-        new(DecisionStatus.Pending, null, null, null, null, null, null, null, null, null, null, null, url);
+    public static Decision Pending(string? url, string? runState) =>
+        new(DecisionStatus.Pending, null, null, null, null, null, null, null, null, null, null, null, url, runState);
 }
 
 /// <summary>The two values of <see cref="Decision.Status"/>: whether a <c>live</c> evaluation row exists for the run.</summary>

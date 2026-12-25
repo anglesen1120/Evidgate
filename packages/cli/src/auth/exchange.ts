@@ -31,6 +31,8 @@ export interface ExchangeDeps {
    * exchange's own budget; a caller polling to a `--wait` deadline lowers it to what is left.
    */
   readonly deadlineAt?: number;
+  /** Aborts an in-flight token fetch and any retry wait when the caller stops. */
+  readonly signal?: AbortSignal;
 }
 
 /** Thrown for HTTP 401/403 from `/v1/ci/token`; the caller purges the cache entry. */

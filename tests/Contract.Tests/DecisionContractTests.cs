@@ -24,20 +24,20 @@ public sealed class DecisionContractTests
 
     /// <summary>A pending run: <c>status: pending</c>, every evaluation member null, and <c>url</c> still set.</summary>
     private const string PendingDecision = """
-        {"status":"pending","decision":null,"evaluation_id":null,"evidence_revision":null,"completeness":null,"outcome":null,"missing":null,"reasons":null,"policy_hash":null,"manifest_hash":null,"evaluator_version":null,"mode":null,"url":"https://x/y"}
+        {"status":"pending","decision":null,"evaluation_id":null,"evidence_revision":null,"completeness":null,"outcome":null,"missing":null,"reasons":null,"policy_hash":null,"manifest_hash":null,"evaluator_version":null,"mode":null,"url":"https://x/y","run_state":"created"}
         """;
 
     /// <summary>An evaluated run whose evidence is complete: the closed <c>missing</c> list is empty, not null.</summary>
     private const string EvaluatedCompleteDecision = """
-        {"status":"evaluated","decision":"PASS","evaluation_id":"018f0000-0000-7000-8000-000000000123","evidence_revision":7,"completeness":"complete","outcome":"all_passed","missing":[],"reasons":["policy:all_passed"],"policy_hash":"sha256:0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0","manifest_hash":"sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809","evaluator_version":"evaluator-1.4.2","mode":"live","url":"https://x/y"}
+        {"status":"evaluated","decision":"PASS","evaluation_id":"018f0000-0000-7000-8000-000000000123","evidence_revision":7,"completeness":"complete","outcome":"all_passed","missing":[],"reasons":["policy:all_passed"],"policy_hash":"sha256:0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0","manifest_hash":"sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809","evaluator_version":"evaluator-1.4.2","mode":"live","url":"https://x/y","run_state":"complete"}
         """;
 
     /// <summary>An evaluated run whose evidence is incomplete: two codes from the closed list.</summary>
     private const string EvaluatedIncompleteDecision = """
-        {"status":"evaluated","decision":"INCONCLUSIVE","evaluation_id":"018f0000-0000-7000-8000-000000000124","evidence_revision":8,"completeness":"incomplete","outcome":"no_results","missing":["missing_shard","missing_result"],"reasons":[],"policy_hash":"sha256:1f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f1","manifest_hash":"sha256:2a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f802","evaluator_version":"evaluator-1.4.2","mode":"live","url":null}
+        {"status":"evaluated","decision":"INCONCLUSIVE","evaluation_id":"018f0000-0000-7000-8000-000000000124","evidence_revision":8,"completeness":"incomplete","outcome":"no_results","missing":["missing_shard","missing_result"],"reasons":[],"policy_hash":"sha256:1f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f1","manifest_hash":"sha256:2a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f802","evaluator_version":"evaluator-1.4.2","mode":"live","url":null,"run_state":"incomplete"}
         """;
 
-    /// <summary>The eight codes the closed <c>missing</c> list may carry, in the order the contract lists them.</summary>
+    /// <summary>The nine codes the closed <c>missing</c> list may carry, in the order the contract lists them.</summary>
     private static readonly string[] MissingCodes =
     [
         "missing_shard",
@@ -48,6 +48,7 @@ public sealed class DecisionContractTests
         "setup_error",
         "stale_epoch",
         "missing_result",
+        "shard_timeout",
     ];
 
     private static readonly Lazy<OpenApiSpec> Spec = new(OpenApiSpec.Load);
@@ -151,7 +152,7 @@ public sealed class DecisionContractTests
     /// missing one it does, is a wire break, so the enum is asserted as an exact set rather than a subset.
     /// </summary>
     [Fact]
-    public void Decision_Missing_Items_Enum_Is_TheEightClosedCodes()
+    public void Decision_Missing_Items_Enum_Is_TheNineClosedCodes()
     {
         var missing = Spec.Value.Schema(SchemaName)["properties"]?["missing"] as JsonObject
             ?? throw new InvalidOperationException($"components.schemas.{SchemaName} declares no 'missing' property");

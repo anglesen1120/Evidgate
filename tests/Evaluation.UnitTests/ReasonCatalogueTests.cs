@@ -25,6 +25,7 @@ public sealed class ReasonCatalogueTests
         "required_assertion_failed",
         "scope_build_policy_pinned",
         "setup_error",
+        "shard_timeout",
         "stale_epoch_only",
         "subset_rerun",
         "suite_not_covered",
@@ -41,6 +42,7 @@ public sealed class ReasonCatalogueTests
         "missing_result",
         "missing_shard",
         "setup_error",
+        "shard_timeout",
         "stale_epoch",
         "unknown_status",
     ];

@@ -1713,6 +1713,11 @@ environment revisions, memberships and project they reference.
 - `0195` creates `public.service_identity` and `public.agent_token_issue` (FORCE RLS) with `evidgate.service_identity_guard()` (revocation is final; org, pool and public key never change, for the owner too), the pre-tenant resolver `evidgate_resolve.resolve_service_identity(uuid)`, the purge `evidgate.purge_expired_agent_token_issue(integer)`, and clears `reserved` on `service_identity:read` and `service_identity:write`. New tables, so the running version is unaffected (expand only).
 - Locks: the foreign keys take SHARE ROW EXCLUSIVE on `public.organization`, `public.agent_pool` and `public.membership` until commit; `lock_timeout` 5 s. Numbering: apply only on a tree that holds every number below `0195`. Deploy: the migrator before the API of this change. Rollback: roll the API back first, then as the file header lists.
 
+## Notes on orchestration shard stop (`0197`)
+
+- `0197` adds nullable `public.producer_slot.stopped_by` (only `shard_timeout` on a closed row, CHECK `producer_slot_stopped_by_check`), grants column-level UPDATE to `evidgate_app`, and widens the three closed check lists (`evidence_revision_missing_check`, `evaluation_missing_check`, `evaluation_reasons_check`) with `shard_timeout`. The `producer_slot_guard` trigger and function are re-created to freeze `stopped_by` after close alongside `closed_at` and the declared values. No row is backfilled; open rows keep null.
+- Locks: ACCESS EXCLUSIVE on `producer_slot`, `evidence_revision` and `evaluation` while the column, checks and trigger are added/validated; `lock_timeout` 5 s. Numbering: `0197` follows `0196`; the migrator refuses a gap. Deploy: the migrator before the API. Rollback: roll the API back first, then as the file header lists.
+
 ## Notes on job leases (`0198`)
 
 - `0198` creates `public.job` and `public.job_lease` (FORCE RLS; app role: select, column-limited insert and update, no delete) with `evidgate.job_guard()` and `evidgate.job_lease_guard()`, and clears `reserved` on `job:claim` and `job:execute`. New tables, so the running version is unaffected (expand only).

@@ -135,7 +135,7 @@ function createManifestRawBytes(
  * `manifest_too_large` as its only refusal codes. The content is never echoed and the
  * path is never named (contracts/cli.md §5).
  */
-async function readManifestFile(path: string): Promise<Uint8Array> {
+export async function readManifestFile(path: string): Promise<Uint8Array> {
   const result = await readFileBounded(path, maxManifestBytes);
   if (result.ok) {
     return result.bytes;

@@ -352,6 +352,7 @@ internal sealed class EvaluationInputReader(
         "setup_error" => MissingReasonCode.SetupError,
         "stale_epoch" => MissingReasonCode.StaleEpoch,
         "missing_result" => MissingReasonCode.MissingResult,
+        "shard_timeout" => MissingReasonCode.ShardTimeout,
         _ => throw new InvalidOperationException($"the evidence revision carries the unknown missing code '{token}'"),
     };
 

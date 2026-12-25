@@ -36,12 +36,14 @@ public interface IOrchestratorEvaluationPlan
 /// <param name="Purpose">The run's <c>purpose</c> (<c>regular</c> or <c>replay</c>).</param>
 /// <param name="IsFork">The run's <c>is_fork</c>.</param>
 /// <param name="SuiteRevisionId">The run's <c>suite_revision_id</c>.</param>
+/// <param name="RunState">The run's current <c>state</c> (00 §8.1): the decision read reports it so a poller can see a cancel.</param>
 public sealed record EvaluationRunHeader(
     Guid ProjectId,
     Guid? PolicyRevisionId,
     string Purpose,
     bool IsFork,
-    Guid SuiteRevisionId);
+    Guid SuiteRevisionId,
+    string RunState);
 
 /// <summary>
 /// The plan one evaluation judges: the run's pinned scope, the manifest it froze and every planned execution.

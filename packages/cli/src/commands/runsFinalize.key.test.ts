@@ -34,6 +34,23 @@ describe('deriveFinalizeIdempotencyKey', () => {
     expect(new Set([key, ...variants]).size).toBe(variants.length + 1);
   });
 
+  // `stopped_by` is appended only when present, so every key without it is unchanged.
+  it('appends stopped_by only when present', () => {
+    const stopped = deriveFinalizeIdempotencyKey({ ...input, stoppedBy: 'shard_timeout' });
+    const preImage = JSON.stringify([
+      'evidgate.finalize-key.v1',
+      runId,
+      producerId,
+      shard,
+      7,
+      7,
+      manifestHash,
+      'shard_timeout',
+    ]);
+    expect(stopped).toBe(createHash('sha256').update(preImage, 'utf8').digest('hex'));
+    expect(stopped).not.toBe(deriveFinalizeIdempotencyKey(input));
+  });
+
   // The documented pre-image: a versioned JSON array in a fixed order (contracts/cli.md §11).
   it('matches the documented pre-image', () => {
     const preImage = JSON.stringify([

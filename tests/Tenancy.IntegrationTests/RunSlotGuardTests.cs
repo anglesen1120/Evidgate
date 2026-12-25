@@ -148,6 +148,38 @@ public sealed class RunSlotGuardTests(PostgresTenancyFixture fixture)
     }
 
     [Fact]
+    public async Task Slot_StoppedByOfClosedSlot_Refused()
+    {
+        var seeded = await SeedSlotAsync(closed: true);
+
+        var error = await CaptureSlotErrorAsync(seeded, "stopped_by = 'shard_timeout'");
+
+        error.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        error.MessageText.ShouldStartWith("producer_slot_slot_reopened");
+    }
+
+    [Fact]
+    public async Task Slot_StoppedBy_NeedsClosedSlotAndKnownValue()
+    {
+        var seeded = await SeedSlotAsync(closed: false);
+
+        var openError = await CaptureSlotErrorAsync(seeded, "stopped_by = 'shard_timeout'");
+        openError.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        openError.ConstraintName.ShouldBe("producer_slot_stopped_by_check");
+
+        var unknown = await CaptureSlotErrorAsync(
+            seeded, "closed_at = now(), declared_last_sequence = 0, declared_count = 0, stopped_by = 'manual'");
+        unknown.SqlState.ShouldBe(PostgresErrorCodes.CheckViolation);
+        unknown.ConstraintName.ShouldBe("producer_slot_stopped_by_check");
+
+        await ExecuteSlotAsync(
+            seeded, "closed_at = now(), declared_last_sequence = 0, declared_count = 0, stopped_by = 'shard_timeout'");
+        (await _fixture.ScalarAsync<string?>(
+            seeded.Database,
+            $"select stopped_by from public.producer_slot where run_id = '{seeded.RunId:D}'")).ShouldBe("shard_timeout");
+    }
+
+    [Fact]
     public async Task Slot_LegalClose_ForwardAndEqualSequence_Succeed()
     {
         var seeded = await SeedSlotAsync(closed: false);

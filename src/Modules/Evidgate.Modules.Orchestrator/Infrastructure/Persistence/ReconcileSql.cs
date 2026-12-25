@@ -70,7 +70,8 @@ internal static class ReconcileSql
                s.shard_index as shard_index,
                (s.closed_at is not null) as closed,
                s.declared_last_sequence as declared_last_sequence,
-               s.declared_count as declared_count
+               s.declared_count as declared_count,
+               s.stopped_by as stopped_by
           from public.producer_slot s
          where s.org_id = @org_id and s.run_id = @run_id
          order by s.shard_index, s.producer_id
