@@ -27,7 +27,7 @@ export interface StepRunOptions {
   readonly spec: ContainerSpec;
   readonly step: Step;
   readonly limits: StepLimits;
-  readonly measureWorkspace: () => Promise<number>;
+  readonly measureWorkspace: (signal?: AbortSignal) => Promise<number>;
   readonly roots?: CgroupRoots;
 }
 
@@ -79,6 +79,7 @@ async function watched(options: StepRunOptions): Promise<{ output: string; cpuUs
     ...(limits.cpuUsec === undefined ? {} : { cpuBudgetUsec: limits.cpuUsec }),
     workspaceBudgetBytes: limits.workspaceBytes,
     measureWorkspace: options.measureWorkspace,
+    stopped: stop.signal,
     onBreach: (breach) => {
       report(stop, step, breach);
     },
@@ -100,6 +101,10 @@ async function watched(options: StepRunOptions): Promise<{ output: string; cpuUs
     // The test's output is job data and is never read.
     discardOutput: step.name === 'test',
   });
+  // A container can outlive the attached command; the limits stay on until it has ended.
+  if (!stop.signal.aborted && (await inspectState(options)).startsWith('running')) {
+    await runtime.run(['wait', spec.name], { signal: stop.signal });
+  }
   stop.signal.removeEventListener('abort', onStop);
   over.abort();
   const { cpuUsec } = await watch;
@@ -116,21 +121,22 @@ function report(stop: JobStop, step: Step, breach: Breach): void {
   }
 }
 
+/** The container's state as `status exitCode oomKilled`; empty when the runtime does not say. */
+async function inspectState({ runtime, spec }: StepRunOptions): Promise<string> {
+  const format = '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}';
+  const state = await runtime.run(['inspect', '--format', format, spec.name], {
+    timeoutMs: commandTimeoutMs,
+  });
+  return state.stdout.trim();
+}
+
 /**
  * The exit code from the container's own state, which the attached command can miss. A container
  * that never ran has no exit code to report.
  */
 async function exitState(options: StepRunOptions): Promise<number | undefined> {
-  const { runtime, spec, step, stop } = options;
-  const format = '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}';
-  const inspect = () =>
-    runtime.run(['inspect', '--format', format, spec.name], { timeoutMs: commandTimeoutMs });
-  let state = await inspect();
-  if (state.stdout.startsWith('running')) {
-    await runtime.run(['wait', spec.name], { signal: stop.signal });
-    state = await inspect();
-  }
-  const [status, code, oomKilled] = state.stdout.trim().split(' ');
+  const { step, stop } = options;
+  const [status, code, oomKilled] = (await inspectState(options)).split(' ');
   if (oomKilled === 'true') {
     stop.breach('memory');
     return undefined;

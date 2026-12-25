@@ -1,6 +1,7 @@
 // The complete squid.conf of a job's forward proxy. The proxy is the only way out of the job's
 // network; it never resolves a name (names come from the job's hosts file) and allows exactly the
 // configured host and port pairs, never an address the job must not reach.
+import { neverRanges, privateRanges } from './egress.js';
 import type { Endpoint } from './types.js';
 
 /** The port the proxy listens on inside the job's network. */
@@ -8,25 +9,14 @@ export const proxyPort = 3128;
 
 const hostPattern = /^[a-z0-9.-]+$/;
 const neverDestinations = [
-  '0.0.0.0/8',
-  '127.0.0.0/8',
-  '169.254.0.0/16',
-  '224.0.0.0/4',
-  '240.0.0.0/4',
+  ...neverRanges,
   '::/128',
   '::1/128',
   'fe80::/10',
   'ff00::/8',
   'fd00:ec2::254/128',
 ];
-const privateDestinations = [
-  '10.0.0.0/8',
-  '172.16.0.0/12',
-  '192.168.0.0/16',
-  '100.64.0.0/10',
-  '198.18.0.0/15',
-  'fc00::/7',
-];
+const privateDestinations = [...privateRanges, 'fc00::/7'];
 
 /**
  * Renders the configuration for `squid -N -f <file>`, run unprivileged with a read-only root and a

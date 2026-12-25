@@ -249,6 +249,7 @@ describe('runInWorkspace', () => {
       return Promise.resolve({
         jobId: id,
         directory: dir,
+        abandon: () => undefined,
         dispose: () => {
           disposed += 1;
           return Promise.resolve();
@@ -261,7 +262,7 @@ describe('runInWorkspace', () => {
         return Promise.resolve({ kind: 'finished', exitCode: 0 });
       },
     };
-    await expect(runInWorkspace(engine, port.port, job())).resolves.toEqual({
+    await expect(runInWorkspace(engine, port.port, job(), () => undefined)).resolves.toEqual({
       kind: 'finished',
       exitCode: 0,
     });
@@ -280,6 +281,7 @@ describe('runInWorkspace', () => {
       Promise.resolve({
         jobId: id,
         directory: join(scratch.path(), 'ws'),
+        abandon: () => undefined,
         dispose: () => {
           disposed += 1;
           return Promise.resolve();
@@ -287,25 +289,33 @@ describe('runInWorkspace', () => {
       }),
     );
     const engine: EngineRunner = { run: () => Promise.reject(new Error('engine broke')) };
-    await expect(runInWorkspace(engine, port.port, job())).rejects.toThrow('engine broke');
+    await expect(runInWorkspace(engine, port.port, job(), () => undefined)).rejects.toThrow(
+      'engine broke',
+    );
     expect(disposed).toBe(1);
   });
 
   it('runInWorkspace_WorkspaceCreationFails_RefusesWithoutRunningTheEngine', async () => {
     let ran = false;
-    const port = workspaces(() => Promise.reject(new Error('disk full')));
+    const logged: unknown[] = [];
+    const port = workspaces(() =>
+      Promise.reject(Object.assign(new Error('disk full'), { code: 'ENOSPC' })),
+    );
     const engine: EngineRunner = {
       run: () => {
         ran = true;
         return Promise.resolve({ kind: 'finished', exitCode: 0 });
       },
     };
-    await expect(runInWorkspace(engine, port.port, job())).resolves.toEqual({
+    await expect(
+      runInWorkspace(engine, port.port, job(), (event, fields) => logged.push([event, fields])),
+    ).resolves.toEqual({
       kind: 'setup_failed',
       phase: 'workspace',
       code: 'workspace_failed',
     });
     expect(ran).toBe(false);
+    expect(logged).toEqual([['sandbox_setup_failed', { job_id: jobId, code: 'ENOSPC' }]]);
   });
 });
 

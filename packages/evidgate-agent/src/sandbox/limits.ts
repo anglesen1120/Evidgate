@@ -120,7 +120,9 @@ export interface WatchOptions {
   readonly cpuBudgetUsec?: number | undefined;
   readonly workspaceBudgetBytes: number;
   /** May take long; the watch never runs two at once. */
-  readonly measureWorkspace: () => Promise<number>;
+  readonly measureWorkspace: (signal?: AbortSignal) => Promise<number>;
+  /** The job's stop: a stopped step is not measured any more. */
+  readonly stopped?: AbortSignal | undefined;
   /** Called at most once per watch. */
   readonly onBreach: (limit: Breach) => void;
   readonly roots?: CgroupRoots | undefined;
@@ -131,20 +133,25 @@ const measureGapMs = 2000;
 // A few misses in a row can be a container that is just ending; a long run of them is a limit
 // that cannot be checked.
 const unreadableAfter = 5;
+// A runtime that does not answer a short command must not hold up a stop for ever.
+const stopCommandTimeoutMs = 10_000;
 
-async function findPid(runtime: ContainerRuntime, container: string): Promise<number | undefined> {
+/** The container's process id, 0 while it has none, or `unknown` when the runtime does not say. */
+async function findPid(runtime: ContainerRuntime, container: string): Promise<number | 'unknown'> {
   let result: CommandResult;
   try {
-    result = await runtime.run(['inspect', '--format', '{{.State.Pid}}', container], {});
+    result = await runtime.run(['inspect', '--format', '{{.State.Pid}}', container], {
+      timeoutMs: stopCommandTimeoutMs,
+    });
   } catch {
-    return undefined;
+    return 'unknown';
   }
   const text = result.stdout.trim();
   if (result.code !== 0 || !/^\d+$/.test(text)) {
-    return undefined;
+    return 'unknown';
   }
   const pid = Number(text);
-  return pid > 0 && Number.isSafeInteger(pid) ? pid : undefined;
+  return Number.isSafeInteger(pid) ? pid : 'unknown';
 }
 
 class StepWatch {
@@ -169,11 +176,7 @@ class StepWatch {
         await this.poll();
       } catch {
         // A broken runtime makes the counters unreadable; the watch still resolves.
-        this.pid = undefined;
-        this.misses += 1;
-        if (this.misses >= unreadableAfter) {
-          this.breach('unreadable');
-        }
+        this.miss();
       }
       this.measureWhenDue();
       if (this.reported) {
@@ -209,12 +212,17 @@ class StepWatch {
 
   private async poll(): Promise<void> {
     if (this.pid === undefined) {
-      this.pid = await findPid(this.options.runtime, this.options.container);
-      if (this.pid === undefined) {
+      const found = await findPid(this.options.runtime, this.options.container);
+      if (found === 'unknown') {
+        this.miss();
+        return;
+      }
+      if (found === 0) {
         // Not started yet, or already ended: nothing to read and nothing missing.
         this.misses = 0;
         return;
       }
+      this.pid = found;
     }
     let usage: Usage | undefined;
     try {
@@ -224,16 +232,20 @@ class StepWatch {
     }
     if (usage === undefined) {
       // The container is running by its engine's word, so a counter that cannot be read counts.
-      this.pid = undefined;
-      this.misses += 1;
-      if (this.misses >= unreadableAfter) {
-        this.breach('unreadable');
-      }
+      this.miss();
       return;
     }
     this.misses = 0;
     this.cpuUsec = usage.cpuUsec;
     this.check(usage);
+  }
+
+  private miss(): void {
+    this.pid = undefined;
+    this.misses += 1;
+    if (this.misses >= unreadableAfter) {
+      this.breach('unreadable');
+    }
   }
 
   private check(usage: Usage): void {
@@ -260,16 +272,26 @@ class StepWatch {
     });
   }
 
+  private stopped(): boolean {
+    return this.options.stopped?.aborted === true;
+  }
+
   private async measure(): Promise<void> {
+    if (this.stopped()) {
+      return;
+    }
     try {
-      const bytes = await this.options.measureWorkspace();
+      const bytes = await this.options.measureWorkspace(this.options.stopped);
       // Written so that a number that is not one counts as over.
       if (!(bytes <= this.options.workspaceBudgetBytes)) {
         this.breach('workspace_size');
       }
     } catch {
-      // A workspace that cannot be measured is a limit that cannot be checked.
-      this.breach('workspace_size');
+      // A workspace that cannot be measured is a limit that cannot be checked, unless the
+      // measuring was cut short by the job's stop.
+      if (!this.stopped()) {
+        this.breach('workspace_size');
+      }
     }
     this.lastMeasured = this.options.clock.elapsed();
   }
@@ -286,10 +308,10 @@ export function watchStep(options: WatchOptions): Promise<{ cpuUsec: number }> {
 async function runQuietly(
   runtime: ContainerRuntime,
   args: readonly string[],
-  options: { readonly timeoutMs?: number } = {},
+  timeoutMs: number = stopCommandTimeoutMs,
 ): Promise<{ code: number }> {
   try {
-    return await runtime.run(args, { discardOutput: true, ...options });
+    return await runtime.run(args, { discardOutput: true, timeoutMs });
   } catch {
     return { code: -1 };
   }
@@ -302,7 +324,7 @@ export async function stopContainer(
   options: { readonly graceMs: number },
 ): Promise<void> {
   await runQuietly(runtime, ['kill', '--signal', 'TERM', name]);
-  const ended = await runQuietly(runtime, ['wait', name], { timeoutMs: options.graceMs });
+  const ended = await runQuietly(runtime, ['wait', name], options.graceMs);
   if (ended.code !== 0) {
     await runQuietly(runtime, ['kill', '--signal', 'KILL', name]);
   }

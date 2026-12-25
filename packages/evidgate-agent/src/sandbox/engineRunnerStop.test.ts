@@ -207,6 +207,33 @@ describe('createEngineRunner stops and limits', () => {
       expect(fixture.fake.calls).toContainEqual(['wait', testName]);
     });
 
+    it('EngineRunner_ContainerOutlivesTheAttachedCommand_StaysUnderTheWallClock', async () => {
+      fixture = await engineFixture({
+        base: scratch.path(),
+        clock,
+        plan: jobPlan({ limits: { memoryMb: 1024, wallClockS: 1 } }),
+      });
+      fixture.fake.steps.test = { exitsOnWait: 0 };
+      const run = fixture.fake.run.bind(fixture.fake);
+      let waiting = false;
+      // The `wait` after the attached command never answers; only the stop ends it.
+      fixture.fake.run = (args, options) => {
+        if (args[0] !== 'wait' || options?.timeoutMs !== undefined) {
+          return run(args, options);
+        }
+        waiting = true;
+        return new Promise((resolve) => {
+          options?.signal?.addEventListener('abort', () => resolve({ code: -1, stdout: '' }));
+        });
+      };
+      await fixture.cgroups();
+      clock.setBusy(() => true);
+      const running = fixture.run();
+      await eventually(() => waiting, 'the wait for the container');
+      clock.jump(1000);
+      expect(await running).toEqual({ kind: 'limit', limit: 'wall_clock' });
+    });
+
     it('EngineRunner_TestStepExitCode_PassesThroughAsFinished', async () => {
       fixture.fake.steps.test = { exitCode: 3 };
       expect(await fixture.run()).toEqual({ kind: 'finished', exitCode: 3 });

@@ -215,6 +215,7 @@ async function listenHang(): Promise<{ hang: Server; hangPort: number }> {
 function sandboxConfig(
   workspaceRoot: string,
   server: ReturnType<typeof startServer>,
+  gateway: string,
 ): SandboxConfig {
   const { gitPort, appPort, serve } = server;
   const entry = (name: string): [string, RepositoryEntry] => {
@@ -246,8 +247,10 @@ function sandboxConfig(
       { host: 'app.evidgate.test', port: appPort, private: true },
       { host: 'private.evidgate.test', port: appPort, private: false },
       { host: 'mixed.evidgate.test', port: appPort, private: false },
+      // The same server by address: a listed address literal is reached, an unlisted one is not.
+      { host: gateway, port: server.otherPort, private: true },
     ],
-    limits: { pids: 512, workspaceMb: 2048, cpus: 2 },
+    limits: { pids: 512, workspaceMb: 2048, memoryMb: 8192, cpus: 2 },
   };
 }
 
@@ -276,6 +279,7 @@ function probeTargets(
     otherPortUrl: `http://app.evidgate.test:${String(server.otherPort)}/`,
     hostAddress: gateway,
     hostPort: server.appPort,
+    listedAddressUrl: `http://${gateway}:${String(server.otherPort)}/`,
     otherNetworkAddress,
     canary: `canary-${randomBytes(12).toString('hex')}`,
     forbiddenPaths: {
@@ -305,7 +309,7 @@ export async function createWorld(directory: string): Promise<ProofWorld> {
   writeFileSync(outside, 'untouched');
   const targets = probeTargets(directory, gateway, server, neighbour.address, otherJobId);
   const commits = buildRepositories(join(server.serve, 'repos'), directory, targets, outside);
-  const config = sandboxConfig(join(directory, 'workspaces'), server);
+  const config = sandboxConfig(join(directory, 'workspaces'), server, gateway);
   return {
     directory,
     agentId: randomUUID(),

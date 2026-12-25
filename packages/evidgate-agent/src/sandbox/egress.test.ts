@@ -61,10 +61,9 @@ describe('pinEndpoints', () => {
   it('pinEndpoints_Ipv4LiteralHost_UsesHostWithoutLookup', async () => {
     const lookup = () => Promise.reject(new Error('lookup must not be called'));
 
-    const result = await pinEndpoints(
-      [{ host: '93.184.216.34', port: 443, private: false }],
+    const result = await pinEndpoints([{ host: '93.184.216.34', port: 443, private: false }], {
       lookup,
-    );
+    });
 
     expect(result.refused).toEqual([]);
     expect(result.allowed).toEqual([
@@ -80,7 +79,7 @@ describe('pinEndpoints', () => {
       { host: '169.254.169.254', port: 80, private: true },
     ];
 
-    const result = await pinEndpoints(entries, publicAnswer);
+    const result = await pinEndpoints(entries, { lookup: publicAnswer });
 
     expect(result.allowed).toEqual([
       { host: '10.0.0.6', port: 443, private: true, address: '10.0.0.6' },
@@ -95,10 +94,9 @@ describe('pinEndpoints', () => {
       return Promise.resolve(['93.184.216.34', '93.184.216.35']);
     };
 
-    const result = await pinEndpoints(
-      [{ host: 'app.example.com', port: 443, private: false }],
+    const result = await pinEndpoints([{ host: 'app.example.com', port: 443, private: false }], {
       lookup,
-    );
+    });
 
     expect(seen).toEqual(['app.example.com']);
     expect(result.allowed[0]?.address).toBe('93.184.216.34');
@@ -112,7 +110,7 @@ describe('pinEndpoints', () => {
     const entry = { host: 'app.example.com', port: 443, private: false };
 
     for (const lookup of [failing, noAnswers, onlyIpv6]) {
-      const result = await pinEndpoints([entry], lookup);
+      const result = await pinEndpoints([entry], { lookup: lookup });
       expect(result.allowed).toEqual([]);
       expect(result.refused).toEqual([entry]);
     }
@@ -122,7 +120,7 @@ describe('pinEndpoints', () => {
     const lookup = () => Promise.resolve(['93.184.216.34', '127.0.0.1']);
     const entry = { host: 'app.example.com', port: 443, private: true };
 
-    const result = await pinEndpoints([entry], lookup);
+    const result = await pinEndpoints([entry], { lookup: lookup });
 
     expect(result.allowed).toEqual([]);
     expect(result.refused).toEqual([entry]);
@@ -133,8 +131,8 @@ describe('pinEndpoints', () => {
     const publicEntry = { host: 'app.example.com', port: 443, private: false };
     const privateEntry = { host: 'app.example.com', port: 443, private: true };
 
-    const denied = await pinEndpoints([publicEntry], lookup);
-    const allowed = await pinEndpoints([privateEntry], lookup);
+    const denied = await pinEndpoints([publicEntry], { lookup: lookup });
+    const allowed = await pinEndpoints([privateEntry], { lookup: lookup });
 
     expect(denied.refused).toEqual([publicEntry]);
     expect(allowed.allowed).toEqual([{ ...privateEntry, address: '93.184.216.34' }]);
@@ -144,8 +142,35 @@ describe('pinEndpoints', () => {
     const lookup = () => Promise.resolve(['10.1.2.3']);
     const entry = { host: 'git.internal', port: 8443, private: true };
 
-    const result = await pinEndpoints([entry], lookup);
+    const result = await pinEndpoints([entry], { lookup: lookup });
 
     expect(result.allowed).toEqual([{ ...entry, address: '10.1.2.3' }]);
+  });
+
+  it('pinEndpoints_AbortDuringALookupThatNeverAnswers_RefusesAtOnce', async () => {
+    const controller = new AbortController();
+    const lookup = () => new Promise<readonly string[]>(() => undefined);
+    const entry = { host: 'slow.example.com', port: 443, private: false };
+
+    const pending = pinEndpoints([entry], { lookup, signal: controller.signal });
+    controller.abort();
+
+    expect((await pending).refused).toEqual([entry]);
+  });
+
+  it('pinEndpoints_PublicAddressOfThisHost_Refuses', async () => {
+    const entry = { host: 'me.example.com', port: 443, private: false };
+
+    const result = await pinEndpoints([entry], {
+      lookup: () => Promise.resolve(['93.184.216.34']),
+      ownAddresses: new Set(['93.184.216.34']),
+    });
+
+    expect(result.refused).toEqual([entry]);
+  });
+
+  it('classifyAddress_CloudMetadataOutsideLinkLocal_IsNever', () => {
+    expect(classifyAddress('100.100.100.200')).toBe('never');
+    expect(classifyAddress('168.63.129.16')).toBe('never');
   });
 });

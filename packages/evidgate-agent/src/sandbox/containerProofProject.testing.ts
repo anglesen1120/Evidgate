@@ -67,6 +67,7 @@ export interface ProbeTargets {
   readonly otherPortUrl: string;
   readonly hostAddress: string;
   readonly hostPort: number;
+  readonly listedAddressUrl: string;
   readonly otherNetworkAddress: string;
   readonly forbiddenPaths: Readonly<Record<string, string>>;
   readonly canary: string;
@@ -144,6 +145,7 @@ ${annotated(0, 'probes the sandbox')}, async () => {
   results['process status'] = fs.readFileSync('/proc/self/status', 'utf8')
     .split('\\n').filter((line) => /^(CapEff|NoNewPrivs|Seccomp):/.test(line));
   results['allowed host'] = await attempt(() => status(targets.allowedUrl));
+  results['listed address'] = await attempt(() => status(targets.listedAddressUrl));
   results['other port'] = await attempt(() => status(targets.otherPortUrl));
   results['direct address'] = await attempt(() => status('http://' + targets.hostAddress + ':' + targets.hostPort + '/'));
   results['outside name'] = await attempt(() => dns.lookup('example.com').then((answer) => answer.address));

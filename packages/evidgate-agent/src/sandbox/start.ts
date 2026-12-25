@@ -3,7 +3,7 @@
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { CliError } from '@evidgate/cli/shared';
+import { CliError, errnoName } from '@evidgate/cli/shared';
 
 import type { Clock } from '../clock.js';
 import type { JobPlan } from '../jobspec.js';
@@ -168,7 +168,7 @@ export async function startSandbox(options: SandboxOptions): Promise<Sandbox> {
     ...(options.lookup === undefined ? {} : { lookup: options.lookup }),
   });
   return {
-    run: (job) => runInWorkspace(engine, workspaces, job),
+    run: (job) => runInWorkspace(engine, workspaces, job, log),
     close: () => workspaces.close(),
   };
 }
@@ -177,11 +177,14 @@ export async function runInWorkspace(
   engine: EngineRunner,
   workspaces: Workspaces,
   job: SandboxJob,
+  log: Log,
 ): Promise<EngineResult> {
   let workspace;
   try {
     workspace = await workspaces.create(job.jobId);
-  } catch {
+  } catch (error) {
+    const code = error instanceof CliError ? error.code : errnoName(error);
+    log('sandbox_setup_failed', { job_id: job.jobId, code });
     return { kind: 'setup_failed', phase: 'workspace', code: 'workspace_failed' };
   }
   try {

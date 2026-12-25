@@ -16,6 +16,7 @@ import type { CgroupRoots } from './limits.js';
 import { createNetworks, startProxy, type ProxyHost } from './proxy.js';
 import { runStep } from './stepRun.js';
 import { jobSteps, stepResult, type JobParts, type Step } from './steps.js';
+import { repositoryUrl } from './repositoryUrl.js';
 import type {
   ContainerRuntime,
   EngineResult,
@@ -25,7 +26,7 @@ import type {
   SandboxConfig,
   SetupPhase,
 } from './types.js';
-import { measureTrees } from './workspace.js';
+import { measureTrees } from './tree.js';
 
 export interface EngineHost {
   readonly config: SandboxConfig;
@@ -48,7 +49,22 @@ export interface EngineHost {
 const maxCaBytes = 64 * 1024;
 
 export function createEngineRunner(host: EngineHost): EngineRunner {
-  return { run: (input) => runJob(host, input) };
+  const unremoved: UnremovedJobs = new Map();
+  return { run: (input) => runJob(host, input, unremoved) };
+}
+
+/** Jobs whose containers or networks would not go, with the labels that find them. */
+type UnremovedJobs = Map<string, readonly string[]>;
+
+/** Nothing new runs beside what an earlier job left: each is tried again first. */
+async function removeEarlier(host: EngineHost, unremoved: UnremovedJobs): Promise<boolean> {
+  for (const [jobId, labels] of unremoved) {
+    if (!(await removeLabelled(host.runtime, labels, host.clock))) {
+      return false;
+    }
+    unremoved.delete(jobId);
+  }
+  return true;
 }
 
 type Failure = Extract<EngineResult, { kind: 'setup_failed' }>;
@@ -57,9 +73,15 @@ function failed(phase: SetupPhase, code: string): Failure {
   return { kind: 'setup_failed', phase, code };
 }
 
-async function runJob(host: EngineHost, input: EngineRunInput): Promise<EngineResult> {
-  const prepared = await prepare(host, input);
+async function runJob(
+  host: EngineHost,
+  input: EngineRunInput,
+  unremoved: UnremovedJobs,
+): Promise<EngineResult> {
   const jobId = input.workspace.jobId;
+  const prepared = (await removeEarlier(host, unremoved))
+    ? await prepare(host, input)
+    : failed('workspace', 'earlier_job_not_removed');
   if ('kind' in prepared) {
     host.log('sandbox_refused', { job_id: jobId, code: prepared.code });
     return prepared;
@@ -76,7 +98,9 @@ async function runJob(host: EngineHost, input: EngineRunInput): Promise<EngineRe
   } finally {
     stop.close();
     if (!(await removeLabelled(host.runtime, labels, host.clock))) {
-      // Still there on the next start, which removes them by the agent's label.
+      // Tried again before the next job, and on the next start by the agent's label.
+      unremoved.set(jobId, labels);
+      input.workspace.abandon();
       host.log('sandbox_resources_left', { job_id: jobId });
     }
   }
@@ -90,7 +114,7 @@ interface Prepared {
 /** Everything that can be refused before the runtime is asked for anything. */
 async function prepare(host: EngineHost, input: EngineRunInput): Promise<Prepared | Failure> {
   const { plan } = input;
-  const repository = host.config.repositories.get(plan.repo.replace(/\/+$/, ''));
+  const repository = host.config.repositories.get(repositoryUrl(plan.repo));
   if (repository === undefined) {
     return failed('repository', 'repository_not_listed');
   }
@@ -106,9 +130,7 @@ async function prepare(host: EngineHost, input: EngineRunInput): Promise<Prepare
   if (credential === 'unavailable') {
     return failed('repository', 'credential_unavailable');
   }
-  const token = credential?.reveal();
-  // The repository's token must never reach the test step, under any name.
-  if ([...environment.values.values()].some((value) => value.reveal() === token)) {
+  if (await namesAToken(host, input.secrets)) {
     return failed('repository', 'credential_named_by_job');
   }
   const repositoryCa = await readCa(repository.caFile);
@@ -143,6 +165,24 @@ async function repositoryCredential(
   }
   const resolved = await resolveSecrets([`secret:${repository.secret}`], host.secrets);
   return (resolved.ok ? resolved.values.values().next().value : undefined) ?? 'unavailable';
+}
+
+/** No repository's token, this one's or another's, may reach the test step, under any name. */
+async function namesAToken(
+  host: EngineHost,
+  secrets: ReadonlyMap<string, SecretValue>,
+): Promise<boolean> {
+  const values = new Set([...secrets.values()].map((value) => value.reveal()));
+  for (const repository of host.config.repositories.values()) {
+    if (repository.secret !== undefined && secrets.has(`secret:${repository.secret}`)) {
+      return true;
+    }
+    const token = await repositoryCredential(host, repository);
+    if (token !== undefined && token !== 'unavailable' && values.has(token.reveal())) {
+      return true;
+    }
+  }
+  return false;
 }
 
 async function readCa(path: string | undefined): Promise<string | undefined> {
@@ -182,7 +222,7 @@ async function runSteps(
     }
   }
   if (!(await createNetworks(proxy))) {
-    return failed('network', 'network_failed');
+    return stop.reason ?? failed('network', 'network_failed');
   }
   const spent: Spent = { cpuUsec: 0, wallMs: 0 };
   for (const step of jobSteps(prepared.parts)) {
@@ -231,9 +271,9 @@ async function runOne(
   const { step, proxy, stop, spent } = context;
   const { plan, workspace } = input;
   const names = jobNames(workspace.jobId);
-  const allow = await pinned(host, workspace.jobId, step);
+  const allow = await pinned(host, workspace.jobId, step, stop.signal);
   if (allow === undefined) {
-    return failed('network', 'address_refused');
+    return stop.reason ?? failed('network', 'address_refused');
   }
   const wallMs = plan.limits.wallClockS * 1000 - spent.wallMs;
   const cpuUsec =
@@ -260,14 +300,18 @@ async function runOne(
       workspaceBytes: host.config.limits.workspaceMb * 1024 * 1024,
       graceMs: host.graceMs,
     },
-    measureWorkspace: () => measureTrees([workspace.directory, input.spoolDirectory]),
+    measureWorkspace: (signal) => measureTrees([workspace.directory, input.spoolDirectory], signal),
     ...(host.roots === undefined ? {} : { roots: host.roots }),
   });
   spent.wallMs += outcome.wallMs;
   spent.cpuUsec += outcome.cpuUsec;
-  await host.runtime.run(['rm', '-f', '-v', proxyName], { discardOutput: true });
+  const removed = await host.runtime.run(['rm', '-f', '-v', proxyName], { discardOutput: true });
   if (stop.reason !== undefined) {
     return stop.reason;
+  }
+  // A proxy left behind answers to the same name as the next step's, with its own allow list.
+  if (removed.code !== 0) {
+    return failed('network', 'proxy_not_removed');
   }
   return stepResult(step.name, outcome.exitCode ?? -1, outcome.output, plan.engine.version);
 }
@@ -280,8 +324,9 @@ async function pinned(
   host: EngineHost,
   jobId: string,
   step: Step,
+  signal: AbortSignal,
 ): Promise<readonly PinnedEndpoint[] | undefined> {
-  const { allowed, refused } = await pinEndpoints(step.egress, host.lookup);
+  const { allowed, refused } = await pinEndpoints(step.egress, { lookup: host.lookup, signal });
   if (refused.length > 0) {
     host.log('sandbox_egress_refused', { job_id: jobId, code: step.name });
   }
@@ -305,7 +350,7 @@ function containerSpec(
     environment: step.environment,
     mounts: step.mounts,
     workdir: '/',
-    memoryMb: plan.limits.memoryMb,
+    memoryMb: Math.min(plan.limits.memoryMb, host.config.limits.memoryMb),
     cpus: host.config.limits.cpus,
     pids: host.config.limits.pids,
     tmpMb: 1024,

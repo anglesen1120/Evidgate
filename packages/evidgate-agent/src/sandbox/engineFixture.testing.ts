@@ -75,7 +75,7 @@ export function sandboxConfig(overrides: Partial<SandboxConfig> = {}): SandboxCo
     repositories: new Map([[repoUrl, repositoryEntry()]]),
     registry: { url: registryUrl, host: registryHost, port: 443, private: false },
     egress: [endpoint({ host: appHost })],
-    limits: { pids: 512, workspaceMb: 2048, cpus: 2 },
+    limits: { pids: 512, workspaceMb: 2048, cpus: 2, memoryMb: 4096 },
     ...overrides,
   };
 }
@@ -161,6 +161,7 @@ export async function engineFixture(options: FixtureOptions): Promise<EngineFixt
   const workspace: Workspace = {
     jobId,
     directory: repoDirectory,
+    abandon: () => undefined,
     dispose: () => Promise.resolve(),
   };
   const config = options.config ?? sandboxConfig();

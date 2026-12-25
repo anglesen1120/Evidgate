@@ -77,7 +77,7 @@ It returns `finished` with Playwright's exit code, `setup_failed` with the step 
 sandbox:
   runtime: docker
   workspace_root: /var/lib/evidgate-agent/workspaces
-  # pids: 1024  workspace_mb: 10240  cpus: 2  proxy_image: ubuntu/squid@sha256:…
+  # pids: 1024  workspace_mb: 10240  cpus: 2  memory_mb: 8192  proxy_image: ubuntu/squid@sha256:…
 engines:
   playwright:
     image: mcr.microsoft.com/playwright

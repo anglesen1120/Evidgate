@@ -98,6 +98,14 @@ describe('commandLineRuntime', () => {
     await expect(running).resolves.toEqual({ code: -1, stdout: '' });
   });
 
+  it('commandLineRuntime_NeitherLimitNorSignal_EndsAtTheDefaultLimit', async () => {
+    const runtime = commandLineRuntime('docker', {}, node, 200);
+
+    const result = await runtime.run(['-e', 'setInterval(() => {}, 1000)']);
+
+    expect(result.code).toBe(-1);
+  });
+
   it('commandLineRuntime_TimeoutElapsed_EndsTheChildWithMinusOne', async () => {
     const result = await runtimeWith().run(['-e', 'setTimeout(() => {}, 5000)'], {
       timeoutMs: 20,

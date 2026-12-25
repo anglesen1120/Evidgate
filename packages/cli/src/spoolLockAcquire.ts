@@ -97,9 +97,9 @@ interface TakeoverRequest {
  * live pid is `spool_locked`; a dead pid (or a foreign file) is broken by a verified
  * takeover and the link is retried a bounded number of times.
  */
-async function acquireSpoolLock(
+export async function acquireSpoolLock(
   directory: string,
-  options: SpoolLockOptions,
+  options: SpoolLockOptions = {},
 ): Promise<HeldSpoolLock> {
   const path = join(directory, spoolLockFileName);
   const pid = options.pid ?? process.pid;

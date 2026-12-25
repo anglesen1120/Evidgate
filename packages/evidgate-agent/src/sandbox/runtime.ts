@@ -5,6 +5,8 @@ import type { CommandOptions, CommandResult, ContainerRuntime, RuntimeName } fro
 
 const outputLimit = 256 * 1024;
 const killAfterMs = 1000;
+// For a command that brings neither a limit nor a signal: an unresponsive engine must not hang a job.
+const defaultTimeoutMs = 30_000;
 
 // What the command line needs to find its daemon; nothing else of the agent's environment.
 const passedVariables = [
@@ -33,11 +35,15 @@ export function commandLineRuntime(
   name: RuntimeName,
   env: NodeJS.ProcessEnv,
   binary: string = name,
+  timeoutMs: number = defaultTimeoutMs,
 ): ContainerRuntime {
   const environment = runtimeEnvironment(env);
   return {
     name,
-    run: (args, options = {}) => runCommand(binary, args, environment, options),
+    run: (args, options = {}) => {
+      const bounded = options.signal !== undefined || options.timeoutMs !== undefined;
+      return runCommand(binary, args, environment, bounded ? options : { ...options, timeoutMs });
+    },
   };
 }
 

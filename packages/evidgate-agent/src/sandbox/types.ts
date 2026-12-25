@@ -27,6 +27,8 @@ export interface Workspace {
   readonly jobId: string;
   /** Mounted into the job's containers. The agent never follows a link inside it. */
   readonly directory: string;
+  /** Says a container may still have it mounted: `dispose` then only moves it aside. */
+  abandon(): void;
   /** Removes the directory, or moves it aside when that fails. It never rejects. */
   dispose(): Promise<void>;
 }
@@ -118,5 +120,7 @@ export interface SandboxConfig {
     readonly workspaceMb: number;
     /** Processor cores a container may use at once. */
     readonly cpus: number;
+    /** The most memory a container gets, whatever the job asks for. */
+    readonly memoryMb: number;
   };
 }

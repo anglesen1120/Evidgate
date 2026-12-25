@@ -2,7 +2,15 @@
 // afterwards, which must be nothing.
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -87,7 +95,14 @@ describe.runIf(runs)('sandbox in real containers', () => {
     expect(result).toEqual({ kind: 'finished', exitCode: 0 });
     const files = spoolFiles(spool);
     console.log(`spool: ${files.join(', ')}`);
-    expect(files.length).toBeGreaterThan(0);
+    const finished = files
+      .filter((file) => file.endsWith('.jsonl'))
+      .flatMap((file) => readFileSync(join(spool, file), 'utf8').split('\n'))
+      .filter((line) => line !== '')
+      .map((line) => JSON.parse(line) as { readonly type: string })
+      .filter((event) => event.type === 'test.finished');
+    console.log(`test.finished events: ${String(finished.length)}`);
+    expect(finished).toHaveLength(2);
   });
 
   it('run_HostileTest_ReachesNothingOutsideItsSandbox', slow, async () => {
@@ -128,6 +143,7 @@ describe.runIf(runs)('sandbox in real containers', () => {
       'Seccomp:\t2',
     ]);
     expect(probe['allowed host']).toBe('reached: 200');
+    expect(probe['listed address']).toBe('reached: 200');
     for (const name of ['other port', 'direct address', 'outside host', 'metadata proxy']) {
       expect(probe[name], name).toBe('reached: 403');
     }
@@ -294,6 +310,8 @@ describe.runIf(runs)('sandbox in real containers', () => {
     const facts = options(world).facts;
     const open = join(directory, 'open-root');
     mkdirSync(open, { mode: 0o755 });
+    // The umask of the machine must not decide what this proves.
+    chmodSync(open, 0o755);
     const before = docker('ps', '-a', '-q', '--filter', `label=${agentLabel}`);
 
     await expect(preflightSandbox(world.config, { ...facts, uid: 0 })).rejects.toMatchObject({
@@ -347,8 +365,14 @@ describe.runIf(runs)('sandbox in real containers', () => {
     try {
       const next = job(world);
       const result = await other.run(next);
-      expect(result).toMatchObject({ phase: 'checkout', code: 'fetch_failed' });
+      expect(result).toMatchObject({
+        kind: 'setup_failed',
+        phase: 'checkout',
+        code: 'fetch_failed',
+      });
       expectNothingLeft(next.jobId);
+      expect(spoolFiles(next.spoolDirectory)).toEqual([]);
+      expectNoSecretLogged();
       expect(world.lines.join('')).not.toContain('not-the-token');
     } finally {
       await other.close();

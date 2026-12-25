@@ -103,7 +103,8 @@ const child = spawn(process.execPath, [cli, 'test', ...selectors, '--add-reporte
 });
 for (const name of ['SIGTERM', 'SIGINT']) process.on(name, () => child.kill(name));
 child.on('error', () => process.exit(${String(exitCodes.playwrightMissing)}));
-child.on('exit', (code) => process.exit(code ?? 130));
+// The job's own run must not be read as this script's "no Playwright" code.
+child.on('exit', (code) => process.exit(code === ${String(exitCodes.playwrightMissing)} ? 1 : (code ?? 130)));
 `;
 
 /** Starts the proxy from its configuration in the variable `SQUID_CONF`, without a mounted file. */

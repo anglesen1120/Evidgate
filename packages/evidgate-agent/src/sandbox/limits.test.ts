@@ -170,6 +170,7 @@ describe('cgroup usage and the step watch', () => {
       ]);
       expect(runtime.calls.some((call) => call.includes('KILL'))).toBe(false);
       expect(runtime.options[1]?.timeoutMs).toBe(1500);
+      expect(runtime.options.every((options) => options?.timeoutMs !== undefined)).toBe(true);
     });
 
     it('stopContainer_AlreadyGone_ResolvesAndStillRemoves', async () => {
@@ -313,6 +314,14 @@ describe('cgroup usage and the step watch', () => {
       await watch(runtime, roots, { breaches });
       expect(inspects).toBe(3);
       expect(breaches).toEqual(['cpu_time']);
+    });
+
+    it('watchStep_InspectKeepsFailing_ReportsUnreadable', async () => {
+      const roots = makeRoots();
+      const breaches: Breach[] = [];
+      const runtime = createRecordingRuntime(() => ({ code: 1, stdout: '' }));
+      await watch(runtime, roots, { breaches });
+      expect(breaches).toEqual(['unreadable']);
     });
 
     it('watchStep_CountersUnreadableWhileRunning_ReportsUnreadable', async () => {

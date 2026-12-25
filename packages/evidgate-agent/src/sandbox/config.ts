@@ -11,6 +11,7 @@ import type {
   RuntimeName,
   SandboxConfig,
 } from './types.js';
+import { repositoryUrl } from './repositoryUrl.js';
 
 /** The proxy image pinned by digest; a tag could be replaced under the agent's feet. */
 export const defaultProxyImage =
@@ -23,6 +24,7 @@ export const sandboxBounds = Object.freeze({
   pids: { min: 64, max: 32768, fallback: 1024 },
   workspaceMb: { min: 64, max: 1_048_576, fallback: 10240 },
   cpus: { min: 1, max: 64, fallback: 2 },
+  memoryMb: { min: 256, max: 1_048_576, fallback: 8192 },
   repositories: 64,
   egress: 256,
 });
@@ -34,13 +36,21 @@ interface Range {
 }
 
 interface ParsedUrl {
-  /** The document's text without trailing slashes, compared with a job's `repo`. */
+  /** Normalised like a job's `repo`, which it is compared with. */
   readonly url: string;
   readonly host: string;
   readonly port: number;
 }
 
-const sandboxKeys = ['runtime', 'workspace_root', 'proxy_image', 'pids', 'workspace_mb', 'cpus'];
+const sandboxKeys = [
+  'runtime',
+  'workspace_root',
+  'proxy_image',
+  'pids',
+  'workspace_mb',
+  'cpus',
+  'memory_mb',
+];
 const repositoryKeys = ['url', 'secret', 'username', 'private', 'ca_file'];
 const registryKeys = ['url', 'private', 'ca_file'];
 const endpointKeys = ['host', 'port', 'private'];
@@ -92,6 +102,11 @@ export function parseSandbox(
         sandboxBounds.workspaceMb,
       ),
       cpus: boundedInteger(sandbox.get('cpus'), 'sandbox.cpus', sandboxBounds.cpus),
+      memoryMb: boundedInteger(
+        sandbox.get('memory_mb'),
+        'sandbox.memory_mb',
+        sandboxBounds.memoryMb,
+      ),
     }),
   });
 }
@@ -305,7 +320,7 @@ function parseHttpsUrl(raw: string, where: string): ParsedUrl {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw invalid(`${where} has an invalid port`);
   }
-  return { url: raw.replace(/\/+$/, ''), host, port };
+  return { url: repositoryUrl(raw), host, port };
 }
 
 function optionalString(

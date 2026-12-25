@@ -425,6 +425,60 @@ describe('createEngineRunner', () => {
     });
   });
 
+  describe('repository tokens', () => {
+    const otherToken = 'token-of-the-other-repository';
+
+    async function twoRepositories(secrets: ReadonlyMap<string, SecretValue>) {
+      const other = { ...repositoryEntry(), url: `${repoUrl}-other`, secret: 'other-token' };
+      return engineFixture({
+        base: scratch.path(),
+        clock,
+        secrets,
+        config: sandboxConfig({
+          repositories: new Map([
+            [repoUrl, repositoryEntry()],
+            [other.url, other],
+          ]),
+        }),
+        host: {
+          secrets: {
+            sources: new Map([
+              ['git-token', { env: 'GIT_TOKEN' }],
+              ['other-token', { env: 'OTHER_TOKEN' }],
+            ]),
+            env: { GIT_TOKEN: repoToken, OTHER_TOKEN: otherToken },
+            log: () => undefined,
+          },
+        },
+      });
+    }
+
+    it('EngineRunner_JobNamesAnotherRepositorysCredential_RefusesBeforeAnyContainer', async () => {
+      fixture = await twoRepositories(new Map([['secret:other-token', new SecretValue('any')]]));
+      expectRefused(await fixture.run(), 'repository', 'credential_named_by_job');
+      expect(creates(fixture.fake)).toEqual([]);
+    });
+
+    it('EngineRunner_JobSecretEqualsAnotherRepositorysToken_RefusesBeforeAnyContainer', async () => {
+      fixture = await twoRepositories(new Map([['secret:api.token', new SecretValue(otherToken)]]));
+      expectRefused(await fixture.run(), 'repository', 'credential_named_by_job');
+      expect(creates(fixture.fake)).toEqual([]);
+    });
+  });
+
+  describe('limits of the config', () => {
+    it('EngineRunner_JobAsksForMoreMemory_GetsTheConfiguredCeiling', async () => {
+      fixture = await withConfig(
+        sandboxConfig({ limits: { pids: 512, workspaceMb: 2048, cpus: 2, memoryMb: 512 } }),
+      );
+      await fixture.run();
+      for (const args of stepCreates(fixture.fake)) {
+        expect(flagValues(args, '--memory')).toEqual(['512m']);
+      }
+      expect(stepCreates(fixture.fake)).toHaveLength(3);
+    });
+  });
+
   describe('cleanup', () => {
     it('EngineRunner_FinishedJob_RemovesEverythingByLabels', async () => {
       await fixture.run();
@@ -444,13 +498,35 @@ describe('createEngineRunner', () => {
       expect(fixture.logs.some((entry) => entry.event === 'sandbox_resources_left')).toBe(false);
     });
 
-    it('EngineRunner_RemovalFails_LogsResourcesLeft', async () => {
+    it('EngineRunner_ProxyNotRemoved_StopsBeforeTheNextStep', async () => {
       fixture.fake.stuckRemoval = true;
-      expect(await fixture.run()).toEqual({ kind: 'finished', exitCode: 0 });
+      expectRefused(await fixture.run(), 'network', 'proxy_not_removed');
+      expect(creates(fixture.fake)).toEqual([
+        `evidgate-${jobId}-proxy-checkout`,
+        `evidgate-${jobId}-checkout`,
+      ]);
+    });
+
+    it('EngineRunner_RemovalFails_AbandonsTheWorkspaceAndRunsNothingUntilItIsGone', async () => {
+      let abandoned = 0;
+      const workspace = { ...fixture.input.workspace, abandon: () => (abandoned += 1) };
+      const runner = createEngineRunner(fixture.host);
+      const run = () => runner.run({ ...fixture.input, workspace });
+      fixture.fake.intercept = (args) =>
+        args[0] === 'network' && args[1] === 'rm' ? { code: 1, stdout: '' } : undefined;
+
+      expect(await run()).toEqual({ kind: 'finished', exitCode: 0 });
+      expect(abandoned).toBe(1);
       expect(fixture.logs).toContainEqual({
         event: 'sandbox_resources_left',
         fields: { job_id: jobId },
       });
+      const before = creates(fixture.fake).length;
+      expectRefused(await run(), 'workspace', 'earlier_job_not_removed');
+      expect(creates(fixture.fake)).toHaveLength(before);
+
+      fixture.fake.intercept = undefined;
+      expect(await run()).toEqual({ kind: 'finished', exitCode: 0 });
     });
   });
 });

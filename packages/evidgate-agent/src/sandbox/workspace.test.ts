@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LogFields } from '../log.js';
 import { useScratchDirectory } from '../scratchDirectory.testing.js';
-import { checkWorkspaceRoot, measureTrees, openWorkspaces, type Workspaces } from './workspace.js';
+import { checkWorkspaceRoot, openWorkspaces, type Workspaces } from './workspace.js';
 
 const jobId = '018f0000-0000-7000-8000-00000000a9e1';
 const otherJobId = '018f0000-0000-7000-8000-00000000a9e2';
@@ -25,12 +25,15 @@ function recordingLog(events: Recorded[]): (event: string, fields?: LogFields) =
   };
 }
 
-function rootPath(): string {
-  return join(scratch.path(), 'root');
+const lockName = 'spool.lock';
+
+async function lockHolder(root: string): Promise<unknown> {
+  const record: unknown = JSON.parse(await readFile(join(root, lockName), 'utf8'));
+  return typeof record === 'object' && record !== null && 'pid' in record ? record.pid : undefined;
 }
 
-function workspacePath(): string {
-  return join(scratch.path(), 'work');
+function rootPath(): string {
+  return join(scratch.path(), 'root');
 }
 
 async function refusalOf(action: Promise<unknown>): Promise<CliError> {
@@ -120,7 +123,7 @@ describe('openWorkspaces', () => {
     try {
       const info = await stat(root);
       expect(info.mode & 0o777).toBe(0o700);
-      expect((await readFile(join(root, '.lock'), 'utf8')).trim()).toBe(String(process.pid));
+      expect(await lockHolder(root)).toBe(process.pid);
     } finally {
       await workspaces.close();
     }
@@ -149,10 +152,11 @@ describe('openWorkspaces', () => {
   it('StaleLock_IsTakenOver', async () => {
     const root = rootPath();
     await mkdir(root, { mode: 0o700 });
-    await writeFile(join(root, '.lock'), '2147483646\n', { mode: 0o600 });
+    const stale = JSON.stringify({ pid: 2147483646, started_at: '2020-01-01T00:00:00.000Z' });
+    await writeFile(join(root, lockName), stale, { mode: 0o600 });
     const workspaces = await opened(root);
     try {
-      expect((await readFile(join(root, '.lock'), 'utf8')).trim()).toBe(String(process.pid));
+      expect(await lockHolder(root)).toBe(process.pid);
     } finally {
       await workspaces.close();
     }
@@ -163,7 +167,7 @@ describe('openWorkspaces', () => {
     const first = await opened(root);
     await first.close();
     await first.close();
-    expect(await missing(join(root, '.lock'))).toBe(true);
+    expect(await missing(join(root, lockName))).toBe(true);
     const second = await opened(root);
     await second.close();
   });
@@ -184,7 +188,7 @@ describe('Workspaces.create', () => {
         const error = await refusalOf(workspaces.create(bad));
         expect(error.code).toBe('invalid_job_id');
       }
-      expect((await readdir(root)).sort()).toEqual(['.lock']);
+      expect((await readdir(root)).sort()).toEqual([lockName]);
     } finally {
       await workspaces.close();
     }
@@ -353,6 +357,38 @@ describe('Workspace.dispose', () => {
   });
 });
 
+describe('Workspace.abandon', () => {
+  it('Workspace_AbandonedThenDisposed_IsMovedAsideWithoutBeingWalked', async () => {
+    const root = rootPath();
+    const events: Recorded[] = [];
+    const removed: string[] = [];
+    const workspaces = await openWorkspaces({
+      root,
+      uid,
+      log: recordingLog(events),
+      removeDirectory: (path: string) => {
+        removed.push(path);
+        return Promise.resolve();
+      },
+    });
+    try {
+      const workspace = await workspaces.create(jobId);
+      workspace.abandon();
+      await workspace.dispose();
+
+      expect(removed).toEqual([]);
+      expect(await missing(join(root, jobId))).toBe(true);
+      expect(await missing(join(root, 'quarantine', `${jobId}-1`))).toBe(false);
+      expect(events).toContainEqual({
+        event: 'workspace_quarantined',
+        fields: { job_id: jobId, code: 'still_mounted' },
+      });
+    } finally {
+      await workspaces.close();
+    }
+  });
+});
+
 describe('Workspaces.removeLeftovers', () => {
   it('RemovesUuidEntries_AndTouchesNothingElse', async () => {
     const root = rootPath();
@@ -383,55 +419,9 @@ describe('Workspaces.removeLeftovers', () => {
       expect(await missing(join(root, 'quarantine', `${jobId}-3`))).toBe(false);
       expect(await readFile(join(root, 'notes.txt'), 'utf8')).toBe('keep');
       expect(await missing(join(root, 'not-a-uuid'))).toBe(false);
-      expect(await missing(join(root, '.lock'))).toBe(false);
+      expect(await missing(join(root, lockName))).toBe(false);
     } finally {
       await workspaces.close();
-    }
-  });
-});
-
-describe('measureTrees', () => {
-  it('Files_CountOnDiskBlocks', async () => {
-    const directory = workspacePath();
-    await mkdir(directory, { mode: 0o700 });
-    const file = join(directory, 'file');
-    await writeFile(file, Buffer.alloc(64 * 1024, 1), { mode: 0o600 });
-    const expected = (await lstat(directory)).blocks * 512 + (await lstat(file)).blocks * 512;
-    expect(await measureTrees([directory])).toBe(expected);
-  });
-
-  it('SymlinkTarget_IsNotCounted', async () => {
-    const directory = workspacePath();
-    await mkdir(directory, { mode: 0o700 });
-    const target = await scratch.write('target', Buffer.alloc(256 * 1024, 2));
-    const link = join(directory, 'link');
-    await symlink(target, link);
-    const linkBytes = (await lstat(link)).blocks * 512;
-    const dirBytes = (await lstat(directory)).blocks * 512;
-    const measured = await measureTrees([directory]);
-    expect(measured).toBe(dirBytes + linkBytes);
-    expect(measured).toBeLessThan((await lstat(target)).size);
-  });
-
-  it('EntryGoneBeforeItIsLookedAt_IsIgnored', async () => {
-    const directory = workspacePath();
-    await mkdir(directory, { mode: 0o700 });
-    expect(await measureTrees([directory, join(directory, 'already-gone')])).toBe(
-      (await lstat(directory)).blocks * 512,
-    );
-  });
-
-  it('UnreadableDirectory_Throws', async () => {
-    if (uid === 0) {
-      return;
-    }
-    const directory = workspacePath();
-    await mkdir(directory, { mode: 0o700 });
-    await chmod(directory, 0o000);
-    try {
-      await expect(measureTrees([directory])).rejects.toThrow();
-    } finally {
-      await chmod(directory, 0o700);
     }
   });
 });

@@ -69,7 +69,12 @@ describe('parseSandbox', () => {
     expect(sandboxConfig?.registry.private).toBe(false);
     expect(sandboxConfig?.registry.caFile).toBeUndefined();
     expect(sandboxConfig?.egress).toEqual([]);
-    expect(sandboxConfig?.limits).toEqual({ pids: 1024, workspaceMb: 10240, cpus: 2 });
+    expect(sandboxConfig?.limits).toEqual({
+      pids: 1024,
+      workspaceMb: 10240,
+      cpus: 2,
+      memoryMb: 8192,
+    });
     expect(Object.isFrozen(sandboxConfig)).toBe(true);
     expect(Object.isFrozen(sandboxConfig?.limits)).toBe(true);
   });
@@ -189,6 +194,8 @@ describe('parseSandbox', () => {
       ['workspace_mb', 'workspaceMb', sandboxBounds.workspaceMb.max],
       ['cpus', 'cpus', sandboxBounds.cpus.min],
       ['cpus', 'cpus', sandboxBounds.cpus.max],
+      ['memory_mb', 'memoryMb', sandboxBounds.memoryMb.min],
+      ['memory_mb', 'memoryMb', sandboxBounds.memoryMb.max],
     ] as const) {
       const sections = sandboxWith(`  ${key}: ${value}`);
       const limits: Partial<Record<string, number>> = parse(sections).sandbox?.limits ?? {};
@@ -201,6 +208,8 @@ describe('parseSandbox', () => {
       ['workspace_mb', sandboxBounds.workspaceMb.max + 1],
       ['cpus', sandboxBounds.cpus.min - 1],
       ['cpus', sandboxBounds.cpus.max + 1],
+      ['memory_mb', sandboxBounds.memoryMb.min - 1],
+      ['memory_mb', sandboxBounds.memoryMb.max + 1],
       ['cpus', 1.5],
     ] as const) {
       const sections = sandboxWith(`  ${key}: ${value}`);
