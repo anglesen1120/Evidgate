@@ -91,6 +91,7 @@
     (emptyAction)="clearFilters()"
     [retryEligible]="store.retryEligible()"
     (retry)="store.reload()"
+    [class]="insetState() ? 'block p-(--eg-space-5) md:p-(--eg-space-6)' : ''"
   >
     <app-case-mapping-table
       [rows]="store.rows()"

@@ -48,6 +48,8 @@ describe('ProjectDashboard requests', () => {
       'projects/p/authoring/changes',
       'orgs/o/usage/summary',
       'orgs/o/ai-credit',
+      'projects/p/ingest-tokens',
+      'projects/p/policy-activation',
       'orgs/o/audit',
     ]) {
       const request = await takeRequest(http, `${BASE}/${path}`);

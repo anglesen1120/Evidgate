@@ -139,6 +139,15 @@ describe('SecretsDataService (09.7.1-T3)', () => {
     },
   );
 
+  it('listIngestTokens() cancels the read when the caller aborts it', async () => {
+    const controller = new AbortController();
+    const read = rejected(service.listIngestTokens('p-1', undefined, undefined, controller.signal));
+    const request = await takeRequest(httpMock, TOKENS_URL);
+    controller.abort();
+    await read;
+    expect(request.cancelled).toBe(true);
+  });
+
   it('listIngestTokens() surfaces a 403 as the typed forbidden error, never a page', async () => {
     const tokens = service.listIngestTokens('p-1');
     const read = rejected(tokens);

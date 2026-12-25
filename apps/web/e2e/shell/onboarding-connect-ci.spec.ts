@@ -42,6 +42,7 @@ import {
   NO_WRITE_GRANTS_TOGGLE,
   onboardingPath,
   onboardingUrl,
+  openCiSection,
   seedQueryWith,
   shell,
   writeVariantToggle,
@@ -163,16 +164,16 @@ test.describe('the token path reveals its secret exactly once (AC2, §8)', () =>
     await expectSecretAbsent(page, FIXTURE_TOKEN_SECRET, 'the revisited step 2');
     expect(await fixtureWrites(page), 'leaving and returning replayed it').toHaveLength(1);
 
-    // A fresh boot derives the step from server metadata; a server that returns a secret once can
+    // A fresh boot keeps the step the address names; a server that returns a secret once can
     // never re-reveal it, so the reload must show the page with no value at all.
     await page.reload();
     await expect(shell(page)).toBeVisible();
-    await expectCurrentStep(page, 3);
+    await expectCurrentStep(page, 2);
     await expectNoReveal(page);
     await expectSecretAbsent(page, FIXTURE_TOKEN_SECRET, 'the reload');
     await expectNoStepInStorage(page, 'the reload');
     expect(await fixtureWrites(page), 'the reload replayed the command').toEqual([]);
-    await openConnectStep(page);
+    await openCiSection(page);
     await expectNoReveal(page);
     await expectSecretAbsent(page, FIXTURE_TOKEN_SECRET, 'the reopened step 2');
   });
@@ -219,7 +220,7 @@ test.describe('the resume is metadata-only (AC2, AC7)', () => {
     expect(await fixtureWrites(page), 'viewing metadata sent a command').toEqual([]);
   });
 
-  test('a reload with no token resumes at step 3 and reveals nothing', async ({ page }) => {
+  test('a reload with no token stays on step 2 and reveals nothing', async ({ page }) => {
     await page.goto(onboardingUrl('en', 'onboarding-project'));
     await expect(shell(page)).toBeVisible();
     await openConnectStep(page);
@@ -227,9 +228,9 @@ test.describe('the resume is metadata-only (AC2, AC7)', () => {
 
     await page.reload();
     await expect(shell(page)).toBeVisible();
-    await expectCurrentStep(page, 3);
+    await expectCurrentStep(page, 2);
     await expectNoReveal(page);
-    await openConnectStep(page);
+    await openCiSection(page);
     await expectNoReveal(page);
     await expect(ciError(page)).toHaveCount(0);
     await expect(page.locator('[data-testid="connect-token-row"]')).toHaveCount(0);
@@ -377,7 +378,7 @@ test.describe('a refused rotation shows the server error verbatim (§8, 00 §9.2
 
     await page.reload();
     await expect(shell(page)).toBeVisible();
-    await expectCurrentStep(page, 3);
+    await expectCurrentStep(page, 2);
     await expect(ciError(page)).toHaveCount(0);
     await expectNoReveal(page);
     await expectNoStepInStorage(page, 'the reload after a refusal');

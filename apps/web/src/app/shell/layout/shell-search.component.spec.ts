@@ -5,6 +5,9 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
 import { SessionStore } from '../../core/session/session.store';
+import type { NavDestinationView } from '../nav/nav.models';
+import { NAV_ENTRIES } from '../nav/nav-registry';
+import { NavViewService, navEntryLink } from '../nav/nav-view';
 import { NotFoundPage } from '../pages/not-found.page';
 import { ShellSearchComponent } from './shell-search.component';
 
@@ -23,7 +26,7 @@ class PalettePicker extends ComponentHarness {
 }
 
 describe('Shell command palette', () => {
-  async function open() {
+  async function open(destinations?: readonly NavDestinationView[]) {
     const permissions = signal(new Set(['project:read', 'authoring:read']));
     TestBed.configureTestingModule({
       imports: [ShellSearchComponent],
@@ -39,6 +42,14 @@ describe('Shell command palette', () => {
             has: (code: string) => permissions().has(code),
           },
         },
+        ...(destinations === undefined
+          ? []
+          : [
+              {
+                provide: NavViewService,
+                useValue: { destinations: signal(destinations) },
+              },
+            ]),
       ],
     });
     const fixture = TestBed.createComponent(ShellSearchComponent);
@@ -66,6 +77,20 @@ describe('Shell command palette', () => {
     expect(await (await picker.status()).text()).toBe('No results');
     await input.sendKeys(TestKey.ENTER);
     expect(TestBed.inject(Router).url).toBe('/');
+  });
+
+  it('opens the moved mapping address from the command palette', async () => {
+    const mapping = NAV_ENTRIES.find((entry) => entry.id === 'mapping');
+    if (mapping === undefined) throw new Error('no mapping entry');
+    const link = navEntryLink(mapping, 'org', 'project') ?? [];
+    const { picker } = await open([{ id: mapping.id, label: mapping.label, link }]);
+    const input = await picker.input();
+    await input.setInputValue('mapping');
+    await input.dispatchEvent('input');
+    await input.sendKeys(TestKey.DOWN_ARROW, TestKey.ENTER);
+    await vi.waitFor(() =>
+      expect(TestBed.inject(Router).url).toBe('/orgs/org/projects/project/catalog/mappings'),
+    );
   });
 
   it('moves the active option with arrows and navigates to its scoped URL on Enter', async () => {

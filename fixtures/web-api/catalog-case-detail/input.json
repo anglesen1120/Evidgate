@@ -28,6 +28,13 @@
       "owner_membership_id": "018f0000-0000-7000-8000-0000000000c1"
     },
     "identity_sources": [],
-    "renames": []
+    "renames": [
+      {
+        "from_path": "tests/receipt.spec.ts",
+        "to_path": "tests/checkout.spec.ts",
+        "commit_sha": "9af317c",
+        "detected_at": "2026-10-19T15:00:00Z"
+      }
+    ]
   }
 }

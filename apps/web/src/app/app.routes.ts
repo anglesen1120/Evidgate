@@ -31,8 +31,15 @@
 // so a role with `membership:read` but no `organization:read` reaches its Members tab. A caller with
 // neither is still refused on the entry with `/forbidden`.
 
-import type { Type } from '@angular/core';
-import type { Route, Routes } from '@angular/router';
+import { inject, type Type } from '@angular/core';
+import {
+  PRIMARY_OUTLET,
+  Router,
+  type CanActivateFn,
+  type Route,
+  type Routes,
+  type UrlTree,
+} from '@angular/router';
 
 import { devRoutes } from './core/dev-routes/dev-routes';
 import { AUTH_ROUTES } from './features/auth/auth.routes';
@@ -63,7 +70,6 @@ const AREA_ROUTES: Readonly<Record<string, () => Promise<Routes>>> = {
   failures: () => import('./features/failures/failures.routes').then((m) => m.routes),
   integrations: () => import('./features/integrations/integrations.routes').then((m) => m.routes),
   knowledge: () => import('./features/knowledge/knowledge.routes').then((m) => m.routes),
-  mapping: () => import('./features/mapping/mapping.routes').then((m) => m.routes),
   onboarding: () => import('./features/onboarding/onboarding.routes').then((m) => m.routes),
   'org-overview': () => import('./features/org-overview/org-overview.routes').then((m) => m.routes),
   policies: () => import('./features/policies/policies.routes').then((m) => m.routes),
@@ -148,18 +154,80 @@ function entryRoute(entry: NavEntry): Route {
 }
 
 /**
+ * The entry that mounts an entry's route: an entry whose `segment` is a single segment owns its
+ * route; a nested entry (`catalog/mappings`) is mounted by the area table of the entry owning its
+ * first segment (`catalog`), so it registers no second route.
+ */
+function owningEntry(entry: NavEntry): NavEntry {
+  const path = entry.segment.split('/');
+  if (path.length === 1) return entry;
+  const owner = NAV_ENTRIES.find(
+    (candidate) => candidate.scope === entry.scope && candidate.segment === path[0],
+  );
+  if (owner === undefined) {
+    throw new Error(
+      `NAV_ENTRIES['${entry.id}'] nests under '${path[0]}', but no ${entry.scope}-scope entry owns it`,
+    );
+  }
+  return owner;
+}
+
+/** The target URL tree of an old entry address, keeping its query string and fragment. */
+export function legacyRedirectTree(entry: NavEntry, router: Router, url: string): UrlTree {
+  const source = router.parseUrl(url);
+  const primary = source.root.children[PRIMARY_OUTLET];
+  const segments = primary?.segments.map((segment) => segment.path) ?? [];
+  const anchor = entry.scope === 'org' ? 'orgs' : 'projects';
+  const index = segments.indexOf(anchor);
+  if (index < 0 || segments.at(-1) !== entry.legacySegment) return source;
+  const prefix = segments.slice(0, index + 2);
+  return router.createUrlTree(['/', ...prefix, ...entry.segment.split('/')], {
+    queryParams: source.queryParams,
+    ...(source.fragment === null ? {} : { fragment: source.fragment }),
+  });
+}
+
+/** An old address is matched only when its target would be, then navigates to the current path. */
+function legacyRedirectRoute(entry: NavEntry): Route {
+  const owner = owningEntry(entry);
+  const ownerRoutes = owner.scope === 'org' ? ORG_SCOPE_ENTRY_ROUTES : PROJECT_SCOPE_ENTRY_ROUTES;
+  const ownerRoute = ownerRoutes.find((route) => route.data?.['entryId'] === owner.id);
+  if (ownerRoute === undefined || ownerRoute.canMatch === undefined) {
+    throw new Error(`NAV_ENTRIES['${entry.id}'] has no guarded route for its owner '${owner.id}'`);
+  }
+  const redirect: CanActivateFn = (_route, state) =>
+    legacyRedirectTree(entry, inject(Router), state.url);
+  return {
+    path: entry.legacySegment as string,
+    pathMatch: 'full',
+    canMatch: ownerRoute.canMatch,
+    canActivate: [redirect],
+    children: [],
+    data: { legacyEntryId: entry.id },
+  };
+}
+
+/**
  * The routes of every org-scope entry (`/orgs/:orgId/<segment>`). Exported so the router spec can
  * mount the real table under a stub shell: the shell host and the pattern pages are the only
  * components a jsdom spec replaces.
  */
 export const ORG_SCOPE_ENTRY_ROUTES: readonly Route[] = NAV_ENTRIES.filter(
-  (entry) => entry.scope === 'org',
+  (entry) => entry.scope === 'org' && !entry.segment.includes('/'),
 ).map(entryRoute);
 
 /** The same for the project-scope entries (`/orgs/:orgId/projects/:projectId/<segment>`). */
 export const PROJECT_SCOPE_ENTRY_ROUTES: readonly Route[] = NAV_ENTRIES.filter(
-  (entry) => entry.scope === 'project',
+  (entry) => entry.scope === 'project' && !entry.segment.includes('/'),
 ).map(entryRoute);
+
+/** Old entry addresses (one address per screen): guarded like their target, then redirected. */
+export const LEGACY_PROJECT_ENTRY_ROUTES: readonly Route[] = NAV_ENTRIES.filter(
+  (entry) => entry.scope === 'project' && entry.legacySegment !== undefined,
+).map(legacyRedirectRoute);
+export const LEGACY_ORG_ENTRY_ROUTES: readonly Route[] = NAV_ENTRIES.filter(
+  (entry) => entry.scope === 'org' && entry.legacySegment !== undefined,
+).map(legacyRedirectRoute);
 
 export const routes: Routes = [
   // Review-only routes first, so no product path can shadow them. Production spreads nothing:
@@ -207,10 +275,12 @@ export const routes: Routes = [
                   import('./features/authoring/editor/editor.routes').then((m) => m.routes),
               },
               ...PROJECT_SCOPE_ENTRY_ROUTES,
+              ...LEGACY_PROJECT_ENTRY_ROUTES,
             ],
           },
 
           ...ORG_SCOPE_ENTRY_ROUTES,
+          ...LEGACY_ORG_ENTRY_ROUTES,
         ],
       },
 

@@ -6,6 +6,7 @@ import { RunBreadcrumbItem } from './shell-breadcrumbs.run-item';
 import { HlmIcon } from '@evidgate/ui/icon';
 import { SessionStore } from '../../core/session/session.store';
 import { NAV_ENTRIES } from '../nav/nav-registry';
+import type { NavItemView } from '../nav/nav.models';
 import { NavViewService } from '../nav/nav-view';
 
 @Component({
@@ -61,9 +62,15 @@ export class ShellBreadcrumbsComponent {
       return { hasPage: false, parts: [], sectionLink: null };
     const path = url?.root.children[PRIMARY_OUTLET]?.segments.map((segment) => segment.path) ?? [];
     const items = this.nav.groups().flatMap((group) => group.items);
-    const current = items.find((item) =>
-      item.link.every((part, index) => (index === 0 ? part.slice(1) : part) === path[index]),
-    );
+    // The most specific entry names the page: an entry that nests under another one's address wins.
+    const current = items
+      .filter((item) =>
+        item.link.every((part, index) => (index === 0 ? part.slice(1) : part) === path[index]),
+      )
+      .reduce<NavItemView | undefined>(
+        (best, item) => (best === undefined || item.link.length > best.link.length ? item : best),
+        undefined,
+      );
     const tail = path.slice(current?.link.length ?? 0);
     const detail = current?.details?.find(
       (page) =>

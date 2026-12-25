@@ -31,8 +31,8 @@
             [tone]="'destructive'"
             [announcement]="'off'"
             [title]="failure.refusal === 'unconfirmed' ? copy.unconfirmedTitle : copy.refusalTitle"
-            [description]="refusals[failure.refusal]"
           >
+            <p id="mapping-refusal-reason">{{ refusals[failure.refusal] }}</p>
             @if (failure.error.kind === 'rate_limited' || failure.error.kind === 'unavailable') {
               <app-retry-after
                 [kind]="failure.error.kind"
@@ -174,7 +174,7 @@
             [variant]="'outline'"
             data-testid="mapping-dismiss"
             [disabled]="blocked()"
-            [attr.aria-describedby]="permitted() ? null : 'mapping-no-write'"
+            [attr.aria-describedby]="reasonId(blocked())"
             (click)="askDismiss()"
           >
             {{ copy.dismiss }}
@@ -187,7 +187,7 @@
           data-testid="mapping-bind"
           [disabled]="blocked() || !selected()"
           [attr.aria-busy]="store.submitting()"
-          [attr.aria-describedby]="permitted() ? null : 'mapping-no-write'"
+          [attr.aria-describedby]="reasonId(blocked() || !selected())"
           (click)="bind()"
         >
           {{ copy.bind }}

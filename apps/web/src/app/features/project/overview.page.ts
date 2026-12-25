@@ -19,7 +19,9 @@ import {
   DecisionTrendComponent,
   type DashboardTrendPoint,
 } from '../../shared/ui/dashboard/decision-trend.component';
+import { AbsoluteTimeComponent } from '../../shared/time/absolute-time.component';
 import { shortDateFormat } from '../../shared/time/short-date-format';
+import { StatusPillComponent, type StatusTone } from '../../shared/ui/chips/status-pill.component';
 import { creditDecimal } from '../../shared/ui/authoring/credit-amount';
 import { escapeFormatChars } from '../../shared/ui/values/ref-name-display';
 import { ENTRY_ACTIVE } from '../../shell/nav/entry-active';
@@ -35,6 +37,9 @@ import {
   runCounts,
   sampleRuns,
 } from './dashboard/dashboard-summary';
+
+/** How many ingest tokens the overview lists; the rest are in the secrets settings. */
+const TOKENS_SHOWN = 5;
 
 /** `creditDecimal` with the locale's separators; every fraction digit is kept, so nothing rounds. */
 function localizedCredit(micro: number, locale: string): string {
@@ -60,6 +65,8 @@ function localizedCredit(micro: number, locale: string): string {
     DashboardRunsComponent,
     DashboardMetricComponent,
     DashboardActivityComponent,
+    AbsoluteTimeComponent,
+    StatusPillComponent,
   ],
   providers: [ProjectDashboardStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,6 +108,52 @@ export class ProjectOverviewPage {
   protected readonly shortcuts = computed(() =>
     this.navEntries(['authoring', 'pending-changes', 'generation']),
   );
+  protected readonly usageLinks = computed(() => this.navEntries(['quota', 'ai-settings']));
+  /** The newest ingest tokens, newest first; past its expiry a token reads expired. */
+  protected readonly tokens = computed(() => {
+    const now = Date.now();
+    const newest = [...(this.store.tokens.value()?.items ?? [])]
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .slice(0, TOKENS_SHOWN);
+    return newest.map((token) => {
+      const past = !!token.expires_at && Date.parse(token.expires_at) <= now;
+      const status = past && token.status === 'active' ? 'expired' : token.status;
+      const tone: StatusTone =
+        status === 'active' ? 'success' : status === 'expired' ? 'danger' : 'neutral';
+      return { ...token, tone, label: this.copy.tokenStatus[status] };
+    });
+  });
+  /** What the token list leaves out; `null` when it shows every token of the project. */
+  protected readonly tokensOmitted = computed(() => {
+    const page = this.store.tokens.value();
+    if (!page) return null;
+    const total = formatNumber(page.items.length, this.locale);
+    if (page.next_cursor)
+      return $localize`:@@project.dashboard.tokens-truncated:Only the first ${total}:total: tokens (oldest first) were considered, so newer tokens may be missing.`;
+    if (page.items.length <= TOKENS_SHOWN) return null;
+    const shown = formatNumber(TOKENS_SHOWN, this.locale);
+    return $localize`:@@project.dashboard.tokens-newest:Showing the ${shown}:shown: newest of ${total}:total: tokens.`;
+  });
+  /** The secrets settings, or `null` while the caller cannot open them in this build. */
+  protected readonly tokenListLink = computed(() => {
+    const org = this.session.currentOrg();
+    if (!org || !this.session.has('ingest_token:read') || !this.entryActive('secrets')) return null;
+    return ['/orgs', org.id, 'settings', 'secrets'];
+  });
+  /** The activated release policy's mode; unset until the read answers. */
+  protected readonly policy = computed(() => {
+    const activation = this.store.policy.value();
+    if (activation === undefined) return null;
+    if (activation === null) return { tone: 'neutral' as const, label: this.copy.noPolicy };
+    const tone: StatusTone = activation.mode === 'advisory' ? 'warning' : 'info';
+    return { tone, label: this.copy.policyMode[activation.mode] };
+  });
+  /** This project's setup; step 2 holds its CI token and connection health. */
+  protected readonly setupLink = computed(() => {
+    const entry = this.navEntries(['onboarding'])[0];
+    const project = this.project();
+    return entry && project ? [...entry.link, project.id] : null;
+  });
   protected readonly roots = computed(() => this.store.tree.value()?.items ?? []);
   protected readonly drafts = computed(
     () => this.store.cases.value()?.items.filter((row) => row.state === 'draft').length ?? null,
@@ -129,9 +182,9 @@ export class ProjectOverviewPage {
       : $localize`:@@project.dashboard.register-loaded:Showing ${count}:count: runs from the oldest loaded pages.`;
   });
   protected readonly recentTitle = computed(() =>
-    this.store.runs.value()?.complete
-      ? this.copy.runs
-      : $localize`:@@project.dashboard.loaded-runs:Loaded runs (not the latest)`,
+    this.store.runs.value()?.complete === false
+      ? $localize`:@@project.dashboard.loaded-runs:Loaded runs (not the latest)`
+      : this.copy.runs,
   );
   protected readonly metrics = computed<readonly DashboardMetric[]>(() => {
     const sample = this.store.runs.value();

@@ -30,6 +30,17 @@ import {
   type SettingsStripSection,
 } from './settings-strip';
 
+/** The Router commands one entry's URL is built from; a nested `segment` becomes path parts. */
+export function navEntryLink(
+  entry: Pick<NavEntry, 'scope' | 'segment'>,
+  orgId: string,
+  projectId: string | null,
+): readonly string[] | null {
+  const path = entry.segment.split('/');
+  if (entry.scope === 'org') return ['/orgs', orgId, ...path];
+  return projectId === null ? null : ['/orgs', orgId, 'projects', projectId, ...path];
+}
+
 /** One entry that survived the filters, with the router commands it renders (D-S68-Q4). */
 interface VisibleEntry {
   readonly entry: NavEntry;
@@ -59,12 +70,8 @@ export class NavViewService {
       if (!isEntryActive(entry) || !this.session.has(entry.permission)) {
         return [];
       }
-      if (entry.scope === 'org') {
-        return [{ entry, link: ['/orgs', org.id, entry.segment] }];
-      }
-      return projectId === null
-        ? []
-        : [{ entry, link: ['/orgs', org.id, 'projects', projectId, entry.segment] }];
+      const link = navEntryLink(entry, org.id, projectId);
+      return link === null ? [] : [{ entry, link }];
     });
   });
 

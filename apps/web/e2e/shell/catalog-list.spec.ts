@@ -94,8 +94,8 @@ for (const locale of LOCALES) {
           if (!status || !framework || !search) throw new Error('Catalog filter is not visible');
           expect(framework.y).toBeCloseTo(status.y, 0);
           expect(search.y).toBeCloseTo(status.y, 0);
+          expect(status.x).toBeGreaterThan(search.x);
           expect(framework.x).toBeGreaterThan(status.x);
-          expect(search.x).toBeGreaterThan(framework.x);
           for (const view of await page.locator(`${ROWS} [data-catalog-view]`).all()) {
             const lines = await view.evaluate((button) => {
               const text = document.createRange();
@@ -121,7 +121,7 @@ for (const locale of LOCALES) {
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
         ).toBe(true);
-        await page.locator('#catalog-search').focus();
+        await page.locator('#catalog-framework').focus();
         await page.keyboard.press('Tab');
         await expect(page.locator('[data-catalog-apply]')).toBeFocused();
         await expectNoA11yViolations(page, 'app-case-list-page');

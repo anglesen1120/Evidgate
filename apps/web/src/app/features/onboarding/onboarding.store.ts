@@ -29,7 +29,7 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import type { PolicyActivationStateDto, ProjectDto, RunStateDto } from '@evidgate/sdk';
 
-import { isApiRequestError } from '../../core/http/api-error';
+import { isApiRequestError, type ApiError } from '../../core/http/api-error';
 import { SessionStore } from '../../core/session/session.store';
 import {
   OnboardingProgressService,
@@ -67,6 +67,8 @@ export interface OnboardingScope {
 export interface OnboardingViewState {
   status: OnboardingStatus;
   failure: OnboardingFailure;
+  /** The server's answer behind `failure`; `null` for anything it did not say. */
+  error: ApiError | null;
   /** The last published derivation; `null` before the first successful load and after a failure. */
   progress: OnboardingProgress | null;
   /** The step whose panel is rendered; gated by `currentStep()`. */
@@ -79,6 +81,7 @@ function initialState(): OnboardingViewState {
   return {
     status: 'loading',
     failure: null,
+    error: null,
     progress: null,
     viewStep: 1,
     focusToken: 0,
@@ -122,7 +125,11 @@ export const OnboardingStore = signalStore(
      */
     let createdScope: OnboardingScope | null = null;
 
-    async function load(orgId: string, projectId: string | null): Promise<void> {
+    async function load(
+      orgId: string,
+      projectId: string | null,
+      requested: StepNumber | null = null,
+    ): Promise<void> {
       newestLoad += 1;
       const loadSequence = newestLoad;
       // Any load invalidates the create marker: a revisit, a route change or a Retry is a fresh
@@ -131,6 +138,7 @@ export const OnboardingStore = signalStore(
       patchState(store, {
         status: 'loading',
         failure: null,
+        error: null,
       });
       try {
         const progress = await progressService.load(orgId, projectId);
@@ -141,7 +149,10 @@ export const OnboardingStore = signalStore(
           status: 'ready',
           failure: null,
           progress,
-          viewStep: viewStepFor(progress.currentStep),
+          viewStep:
+            requested !== null && canSelectStep(progress.done, requested)
+              ? requested
+              : viewStepFor(progress.currentStep),
         });
       } catch (error) {
         if (loadSequence !== newestLoad) {
@@ -152,6 +163,7 @@ export const OnboardingStore = signalStore(
         patchState(store, {
           status: 'error',
           failure: failureFor(error),
+          error: isApiRequestError(error) ? error.error : null,
           progress: null,
         });
       }
@@ -178,7 +190,8 @@ export const OnboardingStore = signalStore(
     return {
       /**
        * Resumes the wizard for `orgId` and the route's optional `projectId`: publishes the
-       * derivation and opens the first step that is not done. Never rejects (see the header).
+       * derivation and opens `requested` when that step is reachable, else the first step that is
+       * not done. Never rejects (see the header).
        */
       load,
 

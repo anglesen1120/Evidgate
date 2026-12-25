@@ -49,6 +49,28 @@ describe('OnboardingStore (09.2.1-T1.1/T2)', () => {
     expect(data.mutations).toEqual([]);
   });
 
+  it.each([
+    [1, 1],
+    [5, 5],
+    [null, 3],
+  ] as const)(
+    'opens requested step %s as %s once the project exists',
+    async (requested, viewed) => {
+      data.projects = [PROJECT];
+
+      await store.load('o-1', 'p-1', requested);
+
+      expect(store.viewStep()).toBe(viewed);
+      expect(store.currentStep()).toBe(3);
+    },
+  );
+
+  it('refuses a requested step that cannot be opened before the project exists', async () => {
+    await store.load('o-1', null, 4);
+
+    expect(store.viewStep()).toBe(1);
+  });
+
   it('gates next on the viewed step being done (T1.3)', async () => {
     // Seeded: project + a complete run without an evidence revision → step 4, so steps
     // 1 and 3 are done and step 4 is the first open one.

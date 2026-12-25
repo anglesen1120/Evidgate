@@ -157,7 +157,7 @@ An unavailable control may keep its reason behind a hint only when the control i
 | `P/releases` | `21-release-view/evidgate-release-view.html`; `release-view.md` | Stored decision, component matrix, pinned context. |
 | `P/quality` | `22-quality-overview/evidgate-quality-overview.html` | Project/period, distinct metric definitions. |
 | `P/catalog` | `25-test-catalog/evidgate-test-catalog.html` | Catalog/uncovered cases, identity history. |
-| `P/mapping` | `26-mapping-resolution/evidgate-mapping-resolution.html` | Unresolved mappings, selected report/provenance. |
+| `P/catalog/mappings` | `26-mapping-resolution/evidgate-mapping-resolution.html` | Unresolved mappings, selected report/provenance; `P/mapping` redirects here. |
 | `O/settings` | `27-settings-shell/evidgate-settings.html`; `settings.md` | Scope, gated destinations, active body. |
 | `O/members`; `O/settings/members` | `28-members-roles/evidgate-members-roles.html`; `settings.md` | Member/invitation table, role matrix, dialogs. |
 | `P/secrets`; `O/settings/secrets` | `29-secret-references/evidgate-secret-references.html`; `settings.md` | Metadata/lifecycle, rotation context. |

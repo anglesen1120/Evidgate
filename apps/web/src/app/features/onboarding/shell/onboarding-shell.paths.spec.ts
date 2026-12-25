@@ -62,7 +62,7 @@ describe('onboarding documents-only path', () => {
         TrackerDataService,
         OnboardingStore,
         { provide: OnboardingProgressService, useValue: { load: () => Promise.resolve(RESUMED) } },
-        { provide: SessionStore, useValue: { has: () => true } },
+        { provide: SessionStore, useValue: { has: () => true, currentOrg: () => null } },
         { provide: Router, useValue: finishedRouter() },
         {
           provide: ActivatedRoute,
