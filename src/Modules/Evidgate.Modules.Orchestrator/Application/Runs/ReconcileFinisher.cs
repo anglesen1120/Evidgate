@@ -409,7 +409,7 @@ internal sealed class ReconcileFinisher(
         if (latest is null
             || latest.EventWatermark != comparison.EventWatermark
             || !string.Equals(latest.ArtifactSetHash, frozen.ArtifactSetHash, StringComparison.Ordinal)
-            || (latest.NamesMissingArtifact && !missingArtifact))
+            || latest.NamesMissingArtifact != missingArtifact)
         {
             return null;
         }

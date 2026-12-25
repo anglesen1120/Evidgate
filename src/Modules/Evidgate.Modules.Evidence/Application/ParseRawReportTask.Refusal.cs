@@ -112,7 +112,7 @@ internal sealed partial class ParseRawReportHandler
     /// The one reconcile trigger of a verdict that stored no event: the same run and the same synthetic producer the
     /// mapped path's slot names. It carries the late mark, so a run the deadline closed while this report was unread gets
     /// a new revision; a run without a verdict ignores the mark. Its key names what the trigger accompanies: one artifact
-    /// may hold several refusals, each committed with its own trigger, while a replay writes no row and so no trigger.
+    /// may hold several refusals, each with its own trigger, and a redelivery finds its key taken and adds nothing.
     /// </summary>
     /// <param name="payload">The run and artifact the verdict names.</param>
     /// <param name="keyId">The refusal row's id, or the artifact's for a report that mapped nothing.</param>
@@ -126,7 +126,7 @@ internal sealed partial class ParseRawReportHandler
         // one report by one identity whether it mapped or refused.
         var producerId = RawReportProducer.IdFor(payload.ArtifactId);
 
-        await outbox.EnqueueAsync(
+        await outbox.TryEnqueueAsync(
                 RunReconcileContract.OutboxTaskType,
                 RunReconcileContract.LatePayloadJson(payload.RunId, producerId),
                 RunReconcileContract.AggregateType,

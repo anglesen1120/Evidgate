@@ -26,6 +26,8 @@ public sealed class OutboxWriter : IOutboxWriter
           (@Id, @OrgId, @AggregateType, @AggregateId, @TaskType, @Payload::jsonb, @IdempotencyKey)
         """;
 
+    private const string InsertIfAbsentSql = InsertSql + "\non conflict (org_id, idempotency_key) do nothing";
+
     /// <summary>Matches 0006's length/size checks; a producer bug is failed here, named, rather than by a bare 23514.</summary>
     private const int MaxTypeLength = 128;
 
@@ -53,6 +55,75 @@ public sealed class OutboxWriter : IOutboxWriter
         Guid aggregateId,
         string idempotencyKey,
         CancellationToken cancellationToken = default)
+    {
+        var (id, affected) = await InsertAsync(
+            InsertSql, taskType, payloadJson, aggregateType, aggregateId, idempotencyKey, cancellationToken)
+            .ConfigureAwait(false);
+
+        return affected == 1
+            ? id
+            : throw new InvalidOperationException($"enqueuing outbox row {id:D} affected {affected} rows instead of one.");
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryEnqueueAsync(
+        string taskType,
+        string payloadJson,
+        string aggregateType,
+        Guid aggregateId,
+        string idempotencyKey,
+        CancellationToken cancellationToken = default)
+    {
+        var (_, affected) = await InsertAsync(
+            InsertIfAbsentSql, taskType, payloadJson, aggregateType, aggregateId, idempotencyKey, cancellationToken)
+            .ConfigureAwait(false);
+
+        return affected == 1;
+    }
+
+    private async Task<(Guid Id, int Affected)> InsertAsync(
+        string sql,
+        string taskType,
+        string payloadJson,
+        string aggregateType,
+        Guid aggregateId,
+        string idempotencyKey,
+        CancellationToken cancellationToken)
+    {
+        Validate(taskType, payloadJson, aggregateType, idempotencyKey);
+
+        // 10.3.1-T1.2 (AC1): the producing activity's W3C context and the correlation
+        // ids travel inside the payload, because neither `outbox` nor `task` has a
+        // headers column and this task adds no migration. Stamping stays inside the
+        // column's size contract: a payload that would cross the cap with the carrier
+        // is stored without it — losing a trace link never fails a producer. The
+        // document is stamped once; only the fallback re-reads the byte count.
+        var stamped = TaskCorrelation.Stamp(payloadJson);
+        var stored = Encoding.UTF8.GetByteCount(stamped) > MaxPayloadBytes ? payloadJson : stamped;
+
+        // The scope is required before the statement runs, so the failure is
+        // TenantScopeMissingException rather than a write on some other connection.
+        var scope = _scopes.Require();
+        var id = Guid.CreateVersion7();
+
+        var affected = await _db.ExecuteAsync(
+            sql,
+            new
+            {
+                Id = id,
+                OrgId = scope.OrgId,
+                AggregateType = aggregateType,
+                AggregateId = aggregateId,
+                TaskType = taskType,
+                Payload = stored,
+                IdempotencyKey = idempotencyKey,
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        return (id, affected);
+    }
+
+    private static void Validate(string taskType, string payloadJson, string aggregateType, string idempotencyKey)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(taskType);
         ArgumentException.ThrowIfNullOrWhiteSpace(payloadJson);
@@ -87,41 +158,5 @@ public sealed class OutboxWriter : IOutboxWriter
                 $"the outbox payload is longer than {MaxPayloadBytes} bytes (0006 `outbox_payload_size_check`)",
                 nameof(payloadJson));
         }
-
-        // 10.3.1-T1.2 (AC1): the producing activity's W3C context and the correlation
-        // ids travel inside the payload, because neither `outbox` nor `task` has a
-        // headers column and this task adds no migration. Stamping stays inside the
-        // column's size contract: a payload that would cross the cap with the carrier
-        // is stored without it — losing a trace link never fails a producer. The
-        // document is stamped once; only the fallback re-reads the byte count.
-        var stamped = TaskCorrelation.Stamp(payloadJson);
-        var stored = Encoding.UTF8.GetByteCount(stamped) > MaxPayloadBytes ? payloadJson : stamped;
-
-        // The scope is required before the statement runs, so the failure is
-        // TenantScopeMissingException rather than a write on some other connection.
-        var scope = _scopes.Require();
-        var id = Guid.CreateVersion7();
-
-        var affected = await _db.ExecuteAsync(
-            InsertSql,
-            new
-            {
-                Id = id,
-                OrgId = scope.OrgId,
-                AggregateType = aggregateType,
-                AggregateId = aggregateId,
-                TaskType = taskType,
-                Payload = stored,
-                IdempotencyKey = idempotencyKey,
-            },
-            cancellationToken).ConfigureAwait(false);
-
-        if (affected != 1)
-        {
-            throw new InvalidOperationException(
-                $"enqueuing outbox row {id:D} affected {affected} rows instead of one.");
-        }
-
-        return id;
     }
 }

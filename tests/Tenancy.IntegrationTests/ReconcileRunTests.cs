@@ -2357,6 +2357,16 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
     {
         private int _written;
 
+        public Task<bool> TryEnqueueAsync(
+            string taskType,
+            string payloadJson,
+            string aggregateType,
+            Guid aggregateId,
+            string idempotencyKey,
+            CancellationToken cancellationToken = default) =>
+            inner.TryEnqueueAsync(
+                taskType, payloadJson, aggregateType, aggregateId, idempotencyKey, cancellationToken);
+
         public Task<Guid> EnqueueAsync(
             string taskType,
             string payloadJson,

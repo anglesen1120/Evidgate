@@ -11,6 +11,7 @@ using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Evidence.Endpoints;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -271,6 +272,7 @@ internal sealed class ArtifactCompletionWriter(
         {
             var failureCode = write.Verdict.FailureCode;
             scopes.Require().AfterCommit(() => EvidgateTelemetry.RecordArtifactFailure("upload", failureCode));
+            await EnqueueRefusedReportAsync(row, cancellationToken).ConfigureAwait(false);
         }
         else if (await TryEnqueueAsync(row, cancellationToken).ConfigureAwait(false) is { } enqueueFailure)
         {
@@ -278,6 +280,25 @@ internal sealed class ArtifactCompletionWriter(
         }
 
         return new ArtifactCompletionCommit(Result.Success(Respond(next)), Replay: false);
+    }
+
+    // The run may have been decided while this report was still uploading; the late trigger lets a new revision name it.
+    private async Task EnqueueRefusedReportAsync(Artifact row, CancellationToken cancellationToken)
+    {
+        if (row.RunId is not { } runId || !string.Equals(row.Kind, ArtifactKind.RawReport, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var producerId = RawReportProducer.IdFor(row.Id);
+
+        await outbox.TryEnqueueAsync(
+            RunReconcileContract.OutboxTaskType,
+            RunReconcileContract.LatePayloadJson(runId, producerId),
+            RunReconcileContract.AggregateType,
+            runId,
+            RunReconcileContract.LateBatchIdempotencyKey(runId, producerId, row.Id),
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Saves the outcome update; the concurrency loser or an illegal-transition refusal becomes a commit.</summary>

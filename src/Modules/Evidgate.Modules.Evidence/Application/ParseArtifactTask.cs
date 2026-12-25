@@ -360,7 +360,8 @@ internal sealed partial class ParseArtifactTaskHandler(
 
         var producerId = RawReportProducer.IdFor(artifact.Id);
 
-        await outbox.EnqueueAsync(
+        // A redelivered check reaches this again: nothing on the artifact says it already ran.
+        await outbox.TryEnqueueAsync(
             RunReconcileContract.OutboxTaskType,
             RunReconcileContract.LatePayloadJson(runId, producerId),
             RunReconcileContract.AggregateType,

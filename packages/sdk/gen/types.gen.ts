@@ -902,7 +902,7 @@ export type RunReportPage = {
      */
     next_cursor: string | null;
     /**
-     * The uploaded reports whose results are not in the run, the same on every page: those still missing first, then those a later upload replaced. A report without `replaced_by` keeps `artifact_missing` in the run's evidence.
+     * The uploaded reports whose results are not in the run, the same on every page: those still missing first, then those a later upload replaced. A report without `replaced_by` keeps `artifact_missing` in the run's evidence. An HTML page whose upload was refused for its transfer is not listed: a page carries no results.
      */
     unread: Array<UnreadRunReport>;
 };

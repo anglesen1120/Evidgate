@@ -45,6 +45,10 @@ run holding one: before its collection deadline it stays collecting, past the de
 `artifact_missing`, and late events or a reprocess add no revision until the parse ran. Remove the setting to turn it
 back on.
 
+An upload the Api refused (`rejected` in `unread[]`: wrong checksum, size or media type) counts with the switch on or
+off: it keeps `artifact_missing` until a later report of the same execution and attempt is read with a result, which
+cannot happen while reading is off. A refused HTML page does not count, unless it was refused for not being one.
+
 ## A run waiting on a report
 
 A reconcile of a run puts itself back (5 s, `awaits_report` in the reconcile line) while one of its reports is still

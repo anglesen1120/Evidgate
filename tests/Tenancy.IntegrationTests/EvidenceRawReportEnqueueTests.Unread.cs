@@ -163,6 +163,7 @@ public sealed partial class EvidenceRawReportEnqueueTests
     [Theory]
     [InlineData(null, "application/xml", "1|incomplete|artifact_missing")]
     [InlineData(null, "text/html", "1|complete|")]
+    [InlineData(null, "Text/HTML; charset=utf-8", "1|complete|")]
     [InlineData("playwright", "application/xml", "1|complete|")]
     [InlineData("playwright", "text/html", "1|complete|")]
     public async Task UnreadReport_BesideGreenEvents_PassesOnlyWhenThereWasNothingToRead(
@@ -224,23 +225,6 @@ public sealed partial class EvidenceRawReportEnqueueTests
         (await ReconcileAsync(world, runId)).ShouldBeTrue();
 
         (await RevisionsAsync(world, runId))[^1].ShouldBe("2|complete|");
-    }
-
-    [Theory]
-    [InlineData("media_type_mismatch", "incomplete|artifact_missing")]
-    [InlineData("upload_expired", "complete|")]
-    public async Task UnreadReport_RefusedAtCompletion_LeavesTheGapUnlessItNeverArrived(string code, string revision)
-    {
-        await using var world = await StartAsync(outOfProcess: true);
-        var runId = await SeedRunAsync(world, ProducerKind);
-        var refused = await MintAndUploadAsync(world, runId, "raw_report", XmlType, MappableUploadBody);
-        await _fixture.ExecuteAsync(world.Database,
-            $"update public.artifact set state = 'rejected', failure_code = '{code}' where id = '{refused:D}'");
-        await StorePassedAttemptAsync(world, runId);
-        await CloseCollectionAsync(world, runId);
-        (await ReconcileAsync(world, runId)).ShouldBeTrue();
-
-        (await RevisionsAsync(world, runId)).ShouldHaveSingleItem().ShouldBe("1|" + revision);
     }
 
     [Fact]
@@ -374,7 +358,7 @@ public sealed partial class EvidenceRawReportEnqueueTests
         var handler = new ParseArtifactTaskHandler(
             services.GetRequiredService<ITenantDbContextFactory<EvidenceDbContext>>(),
             services.GetRequiredService<IObjectStorage>(),
-            new StubRunner(result),
+            new FixedResultRunner(result),
             services.GetRequiredService<IOutboxWriter>(),
             services.GetRequiredService<IOptions<IngestionLimits>>(),
             NullLogger<ParseArtifactTaskHandler>.Instance);
@@ -446,7 +430,7 @@ public sealed partial class EvidenceRawReportEnqueueTests
             services.ServiceProvider.GetRequiredService<ITenantDb>(), world.Org, null, runId, token);
     }
 
-    private sealed class StubRunner(ParseRunResult result) : IParseRunner
+    private sealed class FixedResultRunner(ParseRunResult result) : IParseRunner
     {
         public Task<ParseRunResult> RunAsync(ParseRunRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(result);

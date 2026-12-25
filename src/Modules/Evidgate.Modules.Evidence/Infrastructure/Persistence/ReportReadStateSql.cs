@@ -21,8 +21,10 @@ internal static class ReportReadStateSql
 {
     /// <summary>
     /// Every raw report of one run whose parse was scheduled, or that was refused at completion, in the order the uploads
-    /// completed (both ids are time-ordered). A report the secret scan or retention removed stays listed, so one removed
-    /// before it was read is still unread. The two keyed lookups go through the barrier view's unique index.
+    /// completed or were refused, so a report that completed before a refusal never passes for its replacement. A report
+    /// the secret scan or retention removed stays listed, so one removed before it was read is still unread. A refused
+    /// HTML page is left out unless it was not one: a page never carried results. The two keyed lookups go through the
+    /// barrier view's unique index.
     /// </summary>
     internal const string SelectScheduledReports = $"""
         select a.id as artifact_id,
@@ -38,8 +40,10 @@ internal static class ReportReadStateSql
                r.named_unsupported,
                r.unsupported_reason,
                r.malformed,
-               coalesce(a.media_type = 'text/html', false) as html
+               m.html
         from public.artifact a
+        cross join lateral (
+          select coalesce(lower(btrim(split_part(a.media_type, ';', 1))) = 'text/html', false) as html) m
         left join lateral (
           select o.id, o.dispatched_at, o.task_state
           from public.outbox_task_in_scope o
@@ -66,8 +70,10 @@ internal static class ReportReadStateSql
           and a.run_id = @run_id
           and a.kind = 'raw_report'
           and a.state in ('ready', 'rejected', 'pending_delete', 'deleted')
-          and (p.id is not null or (a.state = 'rejected' and a.failure_code is distinct from 'upload_expired'))
-        order by coalesce(p.id, a.id)
+          and (p.id is not null
+               or (a.state = 'rejected' and a.failure_code is distinct from 'upload_expired'
+                   and (not m.html or a.failure_code = 'media_type_mismatch')))
+        order by coalesce(uuid_extract_timestamp(p.id), a.updated_at), a.id
         limit @max_rows
         """;
 }
