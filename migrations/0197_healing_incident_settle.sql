@@ -108,9 +108,9 @@ begin
     end if;
     -- A linked file has no reason left; a file still lacking keeps exactly as many as the capture gave it.
     if (select count(*) from unnest(new_codes) c where starts_with(c, file.prefix || '_'))
-       <> case when file.becomes is null
-               then (select count(*) from unnest(old_codes) o where starts_with(o, file.prefix || '_'))
-               else 0 end then
+       <> (case when file.becomes is null
+                then (select count(*) from unnest(old_codes) o where starts_with(o, file.prefix || '_'))
+                else 0 end) then
       raise exception 'incident context keeps a reason for every file it lacks'
         using errcode = '23514', constraint = 'incident_context_missing_kept';
     end if;
