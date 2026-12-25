@@ -85,6 +85,8 @@ describe('Run list filters', () => {
     await (await harness.fail()).click();
     expect(store.setFilters).toHaveBeenCalledWith({
       state: '',
+      completeness: '',
+      rerunScope: '',
       scope: '',
       refName: '',
       decision: 'FAIL',
@@ -100,6 +102,8 @@ describe('Run list filters', () => {
     await (await harness.all()).click();
     expect(store.setFilters).toHaveBeenLastCalledWith({
       state: '',
+      completeness: '',
+      rerunScope: '',
       scope: '',
       refName: 'main',
       decision: '',

@@ -286,7 +286,7 @@ for (const theme of THEMES) {
       if (revisions === 'empty') {
         await expect(page.locator('[data-evidence-empty]')).toBeVisible();
       } else {
-        await expect(page.locator('app-evidence-panel app-error-pattern')).toBeVisible();
+        await expect(page.locator('app-evidence-panel app-retry-after')).toBeVisible();
       }
       await expect(page.locator('[data-evidence-revision-select]')).toHaveCount(0);
       await expect(page.locator('[data-evidence-announcement]')).toHaveText('');

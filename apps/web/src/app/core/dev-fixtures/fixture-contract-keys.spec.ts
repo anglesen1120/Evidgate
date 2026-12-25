@@ -91,7 +91,7 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
     expect(
       keyed.map((route) => route.operationId),
       'each cursor-keyed route needs its own page-continuation pin here',
-    ).toEqual(['listProjectAiSettingsVersions', 'listSecurityEvents', 'listCases', 'listRuns', 'listRunAttempts', 'listSupportGrants']);
+    ).toEqual(['listProjectAiSettingsVersions', 'listSecurityEvents', 'listCases', 'listRuns', 'listEvidenceRevisions', 'listRunAttempts', 'listSupportGrants']);
     for (const route of keyed) {
       expect(
         route.cursorQueryParameter,
@@ -110,7 +110,20 @@ describe('Fixture contract check (09.1.1-T12.2, AC10)', () => {
       'support-grants-list-page-2',
       'catalog-cases-page-2',
       'ai-settings-versions-page-2',
+      'run-evidence-revisions-paged-older',
+      'run-evidence-revisions-refused-older',
     ]);
+    // The evidence walk: each cursor is named by the page it continues, the answered page adds only
+    // older revisions, and the refused one is the rate limit the continuation notice shows.
+    for (const [first, next] of [
+      ['run-evidence-revisions-paged', 'run-evidence-revisions-paged-older'],
+      ['run-evidence-revisions-paged-refused', 'run-evidence-revisions-refused-older'],
+    ]) {
+      const head = FIXTURE_CATALOG.find((entry) => entry.name === first);
+      const tail = paged.find((entry) => entry.name === next);
+      expect(tail?.cursor, `'${next}' declares no cursor`).toBeDefined();
+      expect(head?.document.body).toMatchObject({ next_cursor: tail?.cursor });
+    }
     const runSecondPageRow = paged.find((entry) => entry.name === 'run-list-page-2');
     if (runSecondPageRow === undefined || runSecondPageRow.cursor === undefined) {
       throw new Error('the second run-list page declares no cursor, so Load more cannot answer it');

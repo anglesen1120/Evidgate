@@ -56,6 +56,9 @@ export const ENUM_MEMBERS = new Map([
   // changes screen sends and matches it.
   ['target_kind', new Set(['checklist_item'])],
   ['provider', new Set(['github_actions'])],
+  // `rerun_scope` enum of the run list item (contracts/openapi.yaml); the run list filters by it
+  // and labels it, so production code carries the word.
+  ['rerun_scope', new Set(['failed_subset'])],
   // Support grant scopes; the support access tab matches them to say what each one allows.
   ['scopes', new Set(['project:read', 'billing:write'])],
   [

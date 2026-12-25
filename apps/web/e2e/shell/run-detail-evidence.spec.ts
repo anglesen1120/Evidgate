@@ -344,8 +344,9 @@ for (const locale of LOCALES) {
 
     await page.goto(detailPath(locale, 'ok', 'unavailable'));
     await ready(page);
-    // The reverse: the evidence panel owns its failure and the pending decision stays.
-    await expect(page.locator('#evidence-panel app-error-pattern')).toBeVisible();
+    // The reverse: the evidence panel owns its failure and the pending decision stays. The same
+    // retryable 503 gets the same refusal window there.
+    await expect(page.locator('#evidence-panel app-retry-after')).toBeVisible();
     await expect(page.locator('[data-evidence-revision-select]')).toHaveCount(0);
     await showDecision(page, locale);
     await expect(page.locator('#decision-panel [data-decision-pending]')).toBeVisible();
@@ -382,7 +383,7 @@ for (const locale of LOCALES) {
 
       await page.goto(detailPath(locale, 'ok', 'unavailable'));
       await ready(page);
-      await expect(page.locator('#evidence-panel app-error-pattern')).toBeVisible();
+      await expect(page.locator('#evidence-panel app-retry-after')).toBeVisible();
       await expectNoA11yViolations(page, `run detail evidence error ${locale}/${theme}`);
 
       await page.goto(detailPath(locale, 'unavailable', 'empty'));

@@ -1,4 +1,4 @@
-// Scope narrows only the current server page; State, ref and decision travel on every request.
+// Scope narrows only the current server page; every other filter travels on every request.
 
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
@@ -16,13 +16,21 @@ export type RunStateFilter = RunSummary['state'] | '';
 /** Pending selects runs without a live evaluation; empty selects every decision. */
 export type RunDecisionFilter = NonNullable<RunListQuery['decision']> | '';
 
-/** Labels are independent; original requires no parent and neither label. */
+/** Labels are independent; original requires no parent, no recorded rerun and neither label. */
 export type RunScopeFilter = '' | 'original' | 'rerun' | 'reprocess';
 
-/** Scope filters loaded rows; State, refName and decision filter the server list. */
+/** Current evidence completeness as the server filters it; `''` for "every completeness". */
+export type RunCompletenessFilter = NonNullable<RunListQuery['completeness']> | '';
+
+/** Recorded rerun scope as the server filters it; `''` for runs of any origin. */
+export type RerunScopeFilter = NonNullable<RunListQuery['rerunScope']> | '';
+
+/** Scope filters loaded rows; every other member filters the server list. */
 export interface RunListFilters {
   readonly state: RunStateFilter;
   readonly decision: RunDecisionFilter;
+  readonly completeness: RunCompletenessFilter;
+  readonly rerunScope: RerunScopeFilter;
   readonly scope: RunScopeFilter;
   readonly refName: string;
 }
@@ -31,6 +39,8 @@ export interface RunListFilters {
 export const EMPTY_RUN_LIST_FILTERS: RunListFilters = {
   state: '',
   decision: '',
+  completeness: '',
+  rerunScope: '',
   scope: '',
   refName: '',
 };
@@ -54,6 +64,10 @@ const RUN_DECISIONS: readonly RunDecisionFilter[] = ['pending', 'PASS', 'FAIL', 
 
 /** The scope values `init` accepts in the URL. */
 const RUN_SCOPES: readonly RunScopeFilter[] = ['original', 'rerun', 'reprocess'];
+
+const RUN_COMPLETENESS: readonly RunCompletenessFilter[] = ['complete', 'incomplete'];
+
+const RERUN_SCOPES: readonly RerunScopeFilter[] = ['full', 'failed_subset'];
 
 /**
  * The longest `ref_name` the contract accepts (1..255 code points); a longer value in the URL is
@@ -106,11 +120,19 @@ function filtersFromQuery(query: Record<string, string | null | undefined>): Run
   const state = query['state'];
   const decision = query['decision'] === 'fail' ? 'FAIL' : query['decision'];
   const scope = query['scope'];
+  const completeness = query['completeness'];
+  const rerunScope = query['rerunScope'];
 
   return {
     state: RUN_STATES.includes(state as RunSummary['state']) ? (state as RunStateFilter) : '',
     decision: RUN_DECISIONS.includes(decision as RunDecisionFilter)
       ? (decision as RunDecisionFilter)
+      : '',
+    completeness: RUN_COMPLETENESS.includes(completeness as RunCompletenessFilter)
+      ? (completeness as RunCompletenessFilter)
+      : '',
+    rerunScope: RERUN_SCOPES.includes(rerunScope as RerunScopeFilter)
+      ? (rerunScope as RerunScopeFilter)
       : '',
     scope: RUN_SCOPES.includes(scope as RunScopeFilter) ? (scope as RunScopeFilter) : '',
     // A link is not a form submission, so a refused value narrows nothing without a message.
@@ -161,13 +183,16 @@ function pageQuery(filters: RunListFilters, limit: number): RunListQuery {
     ...(filters.state === '' ? {} : { state: filters.state }),
     ...(filters.refName === '' ? {} : { refName: filters.refName }),
     ...(filters.decision === '' ? {} : { decision: filters.decision }),
+    ...(filters.completeness === '' ? {} : { completeness: filters.completeness }),
+    ...(filters.rerunScope === '' ? {} : { rerunScope: filters.rerunScope }),
   };
 }
 
 // Scope labels are independent: one run may match both rerun and reprocess.
 function matchesFilters(filters: RunListFilters, row: RunSummary): boolean {
   if (filters.scope !== '') {
-    const hasRerun = typeof row.rerun_label === 'string' && row.rerun_label !== '';
+    const hasRerun =
+      row.rerun_scope != null || (typeof row.rerun_label === 'string' && row.rerun_label !== '');
     const hasReprocess = typeof row.reprocess_label === 'string' && row.reprocess_label !== '';
     const isOriginal =
       (row.parent_run_id == null || row.parent_run_id === '') && !hasRerun && !hasReprocess;
@@ -309,13 +334,18 @@ export const RunListStore = signalStore(
         const serverChanged =
           applied.state !== store.filters().state ||
           applied.refName !== store.filters().refName ||
-          applied.decision !== store.filters().decision;
+          applied.decision !== store.filters().decision ||
+          applied.completeness !== store.filters().completeness ||
+          applied.rerunScope !== store.filters().rerunScope;
         const recoverCursor = store.status() === 'error' && store.requestCursors()[0] !== null;
+        // A patch emptying the filters is "Clear filters": it also leaves a later page.
         const clearCursor =
           patch.state === '' &&
           patch.decision === '' &&
           patch.scope === '' &&
           patch.refName === '' &&
+          !patch.completeness &&
+          !patch.rerunScope &&
           (store.page() > 1 || store.requestCursors()[0] !== null || store.busy());
         patchState(store, { filters: applied, refRejected: ref.rejected });
         if (
@@ -372,6 +402,12 @@ export const RunListStore = signalStore(
         }
         if (filters.decision !== '') {
           query['decision'] = filters.decision === 'FAIL' ? 'fail' : filters.decision;
+        }
+        if (filters.completeness !== '') {
+          query['completeness'] = filters.completeness;
+        }
+        if (filters.rerunScope !== '') {
+          query['rerunScope'] = filters.rerunScope;
         }
         if (filters.scope !== '') {
           query['scope'] = filters.scope;

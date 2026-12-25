@@ -101,7 +101,6 @@
       class="w-full min-w-0 max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
       id="run-ref"
       name="refName"
-      maxlength="255"
       [placeholder]="copy.ref"
       [(ngModel)]="draft.refName"
       [attr.aria-invalid]="store.refRejected() ? 'true' : null"
@@ -155,6 +154,32 @@
           </hlm-select-content>
         </hlm-select>
       </div>
+      @for (filter of serverSelects; track filter.key) {
+        <div class="grid min-w-0 gap-[var(--eg-space-2)]">
+          <label hlmLabel [for]="filter.id" class="whitespace-normal">{{ filter.label }}</label>
+          <hlm-select
+            [name]="filter.key"
+            [(ngModel)]="draft[filter.key]"
+            [itemToString]="filter.labelOf"
+          >
+            <hlm-select-trigger
+              [buttonId]="filter.id"
+              class="w-full max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) whitespace-normal"
+            >
+              <hlm-select-value [placeholder]="copy.any" />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal [aria-label]="filter.label" class="animate-none">
+              @for (option of filter.options; track option.value) {
+                <hlm-select-item
+                  [value]="option.value"
+                  class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) whitespace-normal"
+                  >{{ option.label }}</hlm-select-item
+                >
+              }
+            </hlm-select-content>
+          </hlm-select>
+        </div>
+      }
       <div class="grid min-w-0 gap-[var(--eg-space-2)]">
         <app-field-hint
           [descriptionId]="'run-filter-hint'"
@@ -203,8 +228,8 @@
     [empty]="store.isEmpty()"
     [emptyTitle]="emptyMessage().title"
     [emptyDescription]="emptyMessage().description"
-    [emptyActionLabel]="store.isFiltered() ? copy.clear : undefined"
-    (emptyAction)="clear()"
+    [emptyActionLabel]="emptyActionLabel()"
+    (emptyAction)="emptyAction()"
     [retryEligible]="retryReady() && (store.loadError()?.retryable ?? false)"
     (retry)="reload()"
   >

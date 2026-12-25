@@ -84,8 +84,8 @@ export class RunListPage {
   private readonly toolbar = viewChild.required(FilterToolbarComponent);
   protected draft = { ...EMPTY_RUN_LIST_FILTERS };
   protected readonly secondaryCount = computed(() => {
-    const { state, decision, scope } = this.store.filters();
-    return Number(!!state) + Number(!!decision) + Number(!!scope);
+    const { state, decision, completeness, rerunScope, scope } = this.store.filters();
+    return [state, decision, completeness, rerunScope, scope].filter(Boolean).length;
   });
   protected readonly quickFilters = [
     { id: 'all', decision: '', label: $localize`:@@runs.list.any:All` },
@@ -114,13 +114,17 @@ export class RunListPage {
     title: $localize`:@@runs.list.title:Runs`,
     loadedRuns: $localize`:@@runs.list.page-runs:Runs on this page`,
     failedDecisions: $localize`:@@runs.list.failed-decisions:Stored FAIL decisions`,
-    reruns: $localize`:@@runs.list.labeled-reruns:Labeled reruns`,
+    reruns: $localize`:@@runs.list.subset-reruns:Subset reruns`,
     register: $localize`:@@runs.list.table-caption:Project runs`,
-    filterHint: $localize`:@@runs.list.page-filter-hint:Run scope filters this page only. State, decision and ref name filter all project runs.`,
+    filterHint: $localize`:@@runs.list.page-filter-hint:Run scope filters this page only. The other filters search all project runs.`,
     state: $localize`:@@runs.list.column-state:State`,
     decision: $localize`:@@runs.list.decision-filter:Decision`,
     decisionHint: $localize`:@@runs.list.decision-hint:The latest live evaluation determines the decision. Not evaluated means no live evaluation yet.`,
     pending: $localize`:@@shared.decision-chip.pending:Not evaluated`,
+    completeness: $localize`:@@runs.list.completeness-filter:Evidence completeness`,
+    rerunScope: $localize`:@@runs.list.rerun-scope-filter:Rerun scope`,
+    fullRerun: $localize`:@@runs.list.full-rerun:Full rerun`,
+    failedSubset: $localize`:@@runs.list.failed-subset:Failed subset`,
     scope: $localize`:@@runs.list.page-scope-filter:Run scope (this page only)`,
     ref: $localize`:@@runs.list.ref-filter:Ref name (exact match)`,
     any: $localize`:@@runs.list.any:All`,
@@ -171,7 +175,7 @@ export class RunListPage {
     for (const row of rows) {
       if (row.state === 'collecting') collecting++;
       if (row.decision === 'FAIL') failed++;
-      if (row.rerun_label) reruns++;
+      if (row.rerun_scope === 'failed_subset') reruns++;
     }
     return [
       { label: this.copy.loadedRuns, value: rows.length },
@@ -205,6 +209,17 @@ export class RunListPage {
     { value: 'FAIL', label: 'FAIL' },
     { value: 'INCONCLUSIVE', label: 'INCONCLUSIVE' },
   ];
+  /** Server-side filters beyond state and decision, in the popover's order. */
+  protected readonly serverSelects = [
+    this.serverSelect('completeness', 'run-completeness', this.copy.completeness, [
+      { value: 'complete', label: this.copy.complete },
+      { value: 'incomplete', label: this.copy.incomplete },
+    ]),
+    this.serverSelect('rerunScope', 'run-rerun-scope', this.copy.rerunScope, [
+      { value: 'full', label: this.copy.fullRerun },
+      { value: 'failed_subset', label: this.copy.failedSubset },
+    ]),
+  ];
   protected readonly scopeOptions = [
     { value: '', label: this.copy.any },
     { value: 'original', label: this.copy.original },
@@ -217,6 +232,23 @@ export class RunListPage {
     this.decisionOptions.find((option) => option.value === value)?.label ?? this.copy.any;
   protected readonly scopeLabel = (value: unknown) =>
     this.scopeOptions.find((option) => option.value === value)?.label ?? this.copy.any;
+  private serverSelect(
+    key: 'completeness' | 'rerunScope',
+    id: string,
+    label: string,
+    values: readonly { value: string; label: string }[],
+  ) {
+    const options = [{ value: '', label: this.copy.any }, ...values];
+    return {
+      key,
+      id,
+      label,
+      options,
+      labelOf: (value: unknown) =>
+        options.find((option) => option.value === value)?.label ?? this.copy.any,
+    };
+  }
+
   protected openCreate(): void {
     const projectId = this.projectId;
     if (
@@ -243,10 +275,16 @@ export class RunListPage {
           .find(Boolean);
         if (!projectId) return;
         const raw = Object.fromEntries(
-          ['state', 'decision', 'scope', 'ref', 'cursor', 'pageSize'].map((key) => [
-            key,
-            query.get(key) ?? undefined,
-          ]),
+          [
+            'state',
+            'decision',
+            'completeness',
+            'rerunScope',
+            'scope',
+            'ref',
+            'cursor',
+            'pageSize',
+          ].map((key) => [key, query.get(key) ?? undefined]),
         );
         const current = this.store.toQuery();
         // A form submission already updated the store. Its own URL emission must not reset rows.
@@ -289,8 +327,23 @@ export class RunListPage {
   }
 
   protected clear(): void {
-    this.draft = { state: '', decision: '', scope: '', refName: '' };
+    this.draft = { ...EMPTY_RUN_LIST_FILTERS };
     this.apply();
+  }
+
+  /** The create action an empty, unfiltered project offers, when this person can act on it. */
+  protected readonly emptyActionLabel = computed(() => {
+    if (this.store.isFiltered()) return this.copy.clear;
+    return this.emptyMessage() === this.copy.emptyProject &&
+      this.canCreate() &&
+      this.viewport.canMutate()
+      ? this.createCopy.title
+      : undefined;
+  });
+
+  protected emptyAction(): void {
+    if (this.store.isFiltered()) this.clear();
+    else this.openCreate();
   }
 
   protected reload(): void {
@@ -330,6 +383,8 @@ export class RunListPage {
       queryParams: {
         state: null,
         decision: null,
+        completeness: null,
+        rerunScope: null,
         scope: null,
         ref: null,
         cursor: null,

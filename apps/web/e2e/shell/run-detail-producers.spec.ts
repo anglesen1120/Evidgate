@@ -224,6 +224,9 @@ for (const locale of LOCALES) {
       await page.keyboard.press('Shift+Tab');
     }
     await expect(scroller).not.toBeFocused();
+    // The panel's in-page jump link sits between the producer rows and the revision control.
+    await expect(page.locator('[data-section-link="producers"]')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
     await expect(page.locator('[data-evidence-revision-select]')).toBeFocused();
     await page.locator('[data-run-tab="attempts"]').click();
     const attempts = page.locator('app-attempts-table');

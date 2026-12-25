@@ -1,5 +1,6 @@
 import { computed, inject, resource, type Signal } from '@angular/core';
 import { signalStore, withProps } from '@ngrx/signals';
+import { AiCreditDataService } from '../../../core/data/ai-credit-data.service';
 import { ProjectDashboardDataService } from '../../../core/data/project-dashboard-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
@@ -41,6 +42,7 @@ export const ProjectDashboardStore = signalStore(
   withProps(() => {
     const session = inject(SessionStore);
     const data = inject(ProjectDashboardDataService);
+    const credit = inject(AiCreditDataService);
     const projectScope = (permission: string) => () =>
       session.currentOrg() && session.has(permission) ? session.currentProject()?.id : undefined;
     const orgScope = (permission: string) => () =>
@@ -55,6 +57,7 @@ export const ProjectDashboardStore = signalStore(
       cases: widgetRead(projectScope('authoring:read'), (id, signal) => data.cases(id, signal)),
       changes: widgetRead(projectScope('authoring:read'), (id, signal) => data.changes(id, signal)),
       usage: widgetRead(orgScope('usage:read'), (id, signal) => data.usage(id, signal)),
+      credit: widgetRead(orgScope('usage:read'), (id, signal) => credit.read(id, signal)),
       audit: widgetRead(orgScope('audit:read'), (id, signal) => data.audit(id, signal)),
       decisionsVisible: computed(() => session.has('decision:read')),
     };

@@ -193,4 +193,29 @@ describe('Attempts table shared presentation', () => {
       'Could not copy Execution.',
     );
   });
+
+  it('shows a short attempt id, names whose it is and copies or inspects the full value', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const attemptId = '018f0000-0000-7000-8000-000000000123';
+    const { root, fixture } = await render([row({ attemptId, attemptNo: 2 })]);
+    const line = root.querySelector('[data-attempt-identity] [data-attempt-id]');
+    expect(line?.querySelector('bdi')?.textContent?.trim()).toBe('018f00…000123');
+    expect(root.querySelector('[data-attempt-identity]')?.innerHTML).not.toContain(attemptId);
+    const copy = line?.querySelector<HTMLButtonElement>('app-copy-value-button button');
+    expect(copy?.getAttribute('aria-label')).toBe('Copy ID of attempt 2 of checkout');
+    copy?.click();
+    await fixture.whenStable();
+    expect(writeText).toHaveBeenLastCalledWith(attemptId);
+    const dialog = await inspect(fixture);
+    expect(dialog.querySelector('[data-attempt-id] dd')?.textContent).toContain(attemptId);
+  });
+
+  it('shows no attempt id line, label or placeholder when the row has none', async () => {
+    const { root, fixture } = await render([row()]);
+    expect(root.querySelector('[data-attempt-id]')).toBeNull();
+    const dialog = await inspect(fixture);
+    expect(dialog.querySelector('[data-attempt-id]')).toBeNull();
+    expect(dialog.textContent).not.toContain('Attempt ID');
+  });
 });

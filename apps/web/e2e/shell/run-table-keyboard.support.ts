@@ -6,6 +6,8 @@ const SELECT_STOPS = [
   '#run-state',
   'button[aria-label="Hint: Decision"]',
   '#run-decision',
+  '#run-completeness',
+  '#run-rerun-scope',
   'button[aria-controls="run-filter-hint"]',
   '#run-scope',
 ] as const;

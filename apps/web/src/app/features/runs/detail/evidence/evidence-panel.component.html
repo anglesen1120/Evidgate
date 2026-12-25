@@ -41,15 +41,12 @@
 
   @if (revisionsStatus() === 'loading') {
     <app-loading-pattern [label]="copy.loading" />
-  } @else if (revisionsStatus() === 'error') {
-    <app-error-pattern
-      [error]="revisionsError()"
-      [retryDisabled]="!retryEligible()"
-      [headingLevel]="3"
-      (retry)="retry.emit()"
-    />
-  } @else if (continuationFailure() && revisionsError(); as failure) {
-    <!-- A follow-up page failed: the loaded rows stay, and the failure is announced with its wait. -->
+  } @else if (firstLoadRefusal() === 'forbidden') {
+    <app-forbidden-pattern />
+  } @else if (firstLoadRefusal() === 'not_found') {
+    <app-not-found-pattern />
+  } @else if (revisionsStatus() === 'error' || continuationFailure()) {
+    <!-- After a follow-up page fails the loaded rows stay; either way the wait is announced. -->
     @if (retryAfter(); as refusal) {
       <app-retry-after
         [kind]="refusal.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
@@ -61,7 +58,7 @@
       />
     } @else {
       <app-error-pattern
-        [error]="failure"
+        [error]="revisionsError()"
         [retryDisabled]="!retryEligible()"
         [headingLevel]="3"
         (retry)="retry.emit()"
@@ -70,14 +67,43 @@
   }
 
   @if (showSelector()) {
-    <app-evidence-revision-selector
-      [revisions]="revisions() ?? []"
-      [selectedRevision]="pinnedRevision()"
-      [hasMore]="revisionsHasMore()"
-      [loadingMore]="revisionsLoadingMore()"
-      (selectRevision)="selectRevision.emit($event)"
-      (loadOlder)="loadOlder.emit()"
-    />
+    <div
+      class="flex min-w-0 flex-wrap items-center justify-between gap-x-(--eg-space-5) gap-y-(--eg-space-3)"
+    >
+      <app-evidence-revision-selector
+        class="min-w-0 max-w-full"
+        [revisions]="revisions() ?? []"
+        [selectedRevision]="pinnedRevision()"
+        [hasMore]="revisionsHasMore()"
+        [loadingMore]="revisionsLoadingMore()"
+        (selectRevision)="selectRevision.emit($event)"
+        (loadOlder)="loadOlder.emit()"
+      />
+      <nav
+        class="ms-auto flex flex-wrap justify-end gap-x-(--eg-space-5)"
+        [attr.aria-label]="copy.sections"
+        data-evidence-sections
+      >
+        @if (showMissing()) {
+          <a
+            hlmBtn
+            [variant]="'link'"
+            class="h-auto min-h-(--eg-control-sm) p-0 underline whitespace-normal wrap-anywhere pointer-coarse:min-h-(--eg-control-touch)"
+            [attr.data-section-link]="'evidence-missing-title'"
+            [href]="sectionHref('evidence-missing-title')"
+            >{{ copy.missingTitle }}</a
+          >
+        }
+        <a
+          hlmBtn
+          [variant]="'link'"
+          class="h-auto min-h-(--eg-control-sm) p-0 underline whitespace-normal wrap-anywhere pointer-coarse:min-h-(--eg-control-touch)"
+          [attr.data-section-link]="'producers'"
+          [href]="sectionHref('producers')"
+          >{{ copy.producersTitle }}</a
+        >
+      </nav>
+    </div>
   }
 
   @if (noFrozenRevision()) {
@@ -125,7 +151,7 @@
 
   <div class="grid min-w-0 gap-(--eg-space-4) @2xl:has-[section+section]:grid-cols-2">
     @let codes = missing();
-    @if (codes === null || codes.length > 0) {
+    @if (showMissing()) {
       <section
         class="min-w-0 rounded-(--eg-radius-md) border border-border p-(--eg-space-4)"
         aria-labelledby="evidence-missing-title"
@@ -134,8 +160,9 @@
         <h3
           hlmCardTitle
           [size]="subsectionSize"
-          class="mb-(--eg-space-4) flex flex-wrap items-center justify-between gap-(--eg-space-3) border-b border-border pb-(--eg-space-3)"
+          class="flex flex-wrap items-center justify-between gap-(--eg-space-3) border-b border-border pb-(--eg-space-3) scroll-mt-[calc(var(--eg-topbar-height,calc(2*var(--eg-space-12)))+var(--eg-space-4))]"
           id="evidence-missing-title"
+          tabindex="-1"
         >
           {{ copy.missingTitle }}
           @if (codes !== null) {
@@ -145,8 +172,9 @@
           }
         </h3>
         @if (codes !== null) {
+          <!-- Divided rows, code and its copy action on one line. -->
           <app-missing-reason-list
-            class="[&_ul]:ps-0 [&_li+li]:border-t [&_li+li]:border-border [&_li+li]:pt-(--eg-space-3)"
+            class="[&_ul]:gap-0 [&_ul]:ps-0 [&_li]:gap-(--eg-space-1) [&_li]:rounded-none [&_li]:bg-transparent [&_li]:px-0 [&_li]:py-(--eg-space-3) [&_li+li]:border-t [&_li+li]:border-border [&_.identifier]:flex-nowrap!"
             [reasons]="reasons()"
             [iconOnlyCopy]="true"
           />

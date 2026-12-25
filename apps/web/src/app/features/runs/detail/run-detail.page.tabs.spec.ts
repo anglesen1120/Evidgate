@@ -275,6 +275,22 @@ describe('RunDetailPage evidence and decision tabs', () => {
     expect(document.activeElement).toBe(context);
   });
 
+  it('focuses the evidence heading on the next render when it is not mounted yet', async () => {
+    const { root, harness } = await open();
+    const heading = root.querySelector<HTMLElement>('#evidence-title');
+    const panel = heading?.parentElement;
+    const action = root.querySelector<HTMLButtonElement>('[data-run-missing-summary] button');
+    if (!heading || !panel || !action) throw new Error('Evidence heading or action missing');
+    heading.remove();
+    action.click();
+    // Mounted only after the click and its promise chain: just a later render can find it.
+    await Promise.resolve();
+    await Promise.resolve();
+    panel.prepend(heading);
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(heading);
+  });
+
   it('reveals evidence before focusing it from the summary or decision mismatch action', async () => {
     const { root, harness, evidence, decision } = await open();
     decision.click();

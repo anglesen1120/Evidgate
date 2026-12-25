@@ -30,8 +30,8 @@ import { CancelRunStore } from './cancel-run.store';
         [variant]="'outline'"
         data-run-cancel-trigger
         class="min-h-(--eg-control-touch)"
-        [attr.aria-disabled]="!store.canCancel() ? 'true' : null"
-        [tabIndex]="store.canCancel() ? 0 : -1"
+        [disabled]="denied()"
+        [attr.aria-disabled]="!denied() && !store.canCancel() ? 'true' : null"
         [attr.aria-describedby]="
           disabledReason()
             ? 'run-cancel-disabled-reason'
@@ -45,7 +45,9 @@ import { CancelRunStore } from './cancel-run.store';
       </button>
     }
     @if (disabledReason(); as reason) {
-      <p id="run-cancel-disabled-reason" class="m-0 text-muted-foreground">{{ reason }}</p>
+      <p id="run-cancel-disabled-reason" tabindex="-1" class="m-0 text-muted-foreground">
+        {{ reason }}
+      </p>
     }
     @if (!store.opened() && announcement(); as announcement) {
       <app-inline-feedback
@@ -122,8 +124,10 @@ export class CancelRunActionComponent {
     const state = this.store.detail.run()?.state;
     return state !== undefined && isTerminalRun(state);
   });
+  /** No permission: unavailable, so natively disabled. A pending request stays focusable. */
+  protected readonly denied = computed(() => this.store.scope() === null);
   protected readonly disabledReason = computed(() => {
-    if (this.store.scope() === null) return this.copy.noPermission;
+    if (this.denied()) return this.copy.noPermission;
     if (this.terminal()) return this.copy.terminal;
     return this.store.phase() === 'submitting' ? this.copy.submitting : '';
   });
