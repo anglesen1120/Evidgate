@@ -16,6 +16,9 @@ import {
 } from '../../../../shared/ui/annotations/missing-reason-list.component';
 import { RetryAfterComponent } from '../../../../shared/ui/conflict';
 import { ErrorPatternComponent } from '../../../../shared/ui/states/error-pattern.component';
+import { ForbiddenPatternComponent } from '../../../../shared/ui/states/forbidden-pattern.component';
+import { NotFoundPatternComponent } from '../../../../shared/ui/states/not-found-pattern.component';
+import { patternForError } from '../../../../shared/ui/states/state-pattern';
 import { LoadingPatternComponent } from '../../../../shared/ui/states/loading-pattern.component';
 import { CopyValueButtonComponent } from '../../../../shared/ui/values/copy-value-button.component';
 import { NumberValueComponent } from '../../../../shared/ui/values/number-value.component';
@@ -37,6 +40,8 @@ import { resolveEvidenceAnchor } from '../../../../shared/run/run-evidence-ancho
     EvidenceRevisionSelectorComponent,
     LoadingPatternComponent,
     ErrorPatternComponent,
+    ForbiddenPatternComponent,
+    NotFoundPatternComponent,
     RetryAfterComponent,
     MissingReasonList,
     CopyValueButtonComponent,
@@ -45,7 +50,7 @@ import { resolveEvidenceAnchor } from '../../../../shared/run/run-evidence-ancho
     ShellIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block min-w-0', '(click)': 'onReasonLinkClick($event)' },
+  host: { class: 'block min-w-0', '(click)': 'onLinkClick($event)' },
   templateUrl: './evidence-panel.component.html',
 })
 export class EvidencePanelComponent {
@@ -105,6 +110,8 @@ export class EvidencePanelComponent {
     newerTitle: $localize`:@@runs.evidence.newer-title:A newer revision exists`,
     viewLatest: $localize`:@@runs.evidence.view-latest:View latest revision`,
     missingTitle: $localize`:@@runs.evidence.missing-title:Missing evidence reasons`,
+    sections: $localize`:@@runs.evidence.sections:Evidence sections`,
+    producersTitle: $localize`:@@runs.detail.producers.title:Producers`,
     missingUnavailable: $localize`:@@runs.evidence.missing-unavailable:Missing evidence reasons unavailable`,
     evaluationReference: $localize`:@@runs.evidence.evaluation-reference:Live evaluation reference`,
     noEvaluation: $localize`:@@runs.evidence.no-evaluation:No live evaluation recorded for this revision`,
@@ -149,6 +156,17 @@ export class EvidencePanelComponent {
     return pinned.completeness === 'complete' || pinned.missing.length > 0 ? pinned.missing : null;
   });
 
+  /** The missing-reason section is rendered unless the revision is complete with no reason. */
+  protected readonly showMissing = computed(() => {
+    const codes = this.missing();
+    return codes === null || codes.length > 0;
+  });
+
+  /** An in-page section of this view, qualified like a reason link so the base href cannot win. */
+  protected sectionHref(id: string): string {
+    return `${this.currentUrl().split('#')[0] ?? ''}#${id}`;
+  }
+
   /**
    * The reason entries, with every target link qualified by the current route path and query. The
    * shared list renders `href` verbatim, so the fragment is completed here: it stays copyable and
@@ -188,6 +206,11 @@ export class EvidencePanelComponent {
     () => this.revisionsStatus() === 'ready' && this.revisionsError() !== null,
   );
 
+  /** A refused first read gets the fixed panel for its kind; anything else is a failure to show. */
+  protected readonly firstLoadRefusal = computed(() =>
+    this.revisionsStatus() === 'error' ? patternForError(this.revisionsError()) : null,
+  );
+
   /** The failure's own wait window, as the decision region presents it. */
   protected readonly retryAfter = computed(() => {
     const failure = this.revisionsError();
@@ -220,20 +243,25 @@ export class EvidencePanelComponent {
   }
 
   /**
-   * A reason link is an in-page target, so a plain activation scrolls and focuses the row instead
-   * of navigating. Modified activations keep the browser's own behaviour: the qualified `href`
-   * opens the same view with the fragment in a new tab.
+   * A reason or section link is an in-page target, so a plain activation scrolls and focuses it
+   * instead of navigating. Modified activations keep the browser's own behaviour: the qualified
+   * `href` opens the same view with the fragment in a new tab.
    */
-  protected onReasonLinkClick(event: MouseEvent): void {
+  protected onLinkClick(event: MouseEvent): void {
     if (event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = event.target;
-    const anchor = target instanceof Element ? target.closest('a.reason-link') : null;
+    const anchor =
+      target instanceof Element ? target.closest('a.reason-link, a[data-section-link]') : null;
     if (!(anchor instanceof HTMLAnchorElement)) return;
     const href = anchor.getAttribute('href') ?? '';
     const fragment = href.slice(href.indexOf('#'));
     if (!fragment.startsWith('#')) return;
-    const row = resolveEvidenceAnchor(fragment, this.document);
+    const section = anchor.getAttribute('data-section-link');
+    const row =
+      section === null
+        ? resolveEvidenceAnchor(fragment, this.document)
+        : this.document.getElementById(section);
     // An inactive or paginated panel can only mount its target after fragment navigation.
     if (row === null) return;
     event.preventDefault();

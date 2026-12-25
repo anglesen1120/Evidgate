@@ -8,6 +8,17 @@
     [description]="context()"
     [icon]="'navGrid'"
   >
+    @if (browseCases(); as action) {
+      <a
+        appPageHeaderActions
+        hlmBtn
+        [variant]="'outline'"
+        class="eg-header-action"
+        [routerLink]="action.link"
+        data-dashboard-browse-cases
+        >{{ copy.browseCases }}</a
+      >
+    }
     @if (primaryAction(); as action) {
       <a appPageHeaderActions hlmBtn class="eg-header-action" [routerLink]="action.link">{{
         action.id === 'runs' ? copy.viewRuns : action.label
@@ -35,7 +46,7 @@
             [bare]="true"
             [headingLevel]="3"
             [error]="error"
-            (retry)="retrySummary(summaryTitle, store.runs.reload)"
+            (retry)="retryBlock(summaryTitle, store.runs.reload)"
           />
         } @else {
           <app-dashboard-kpi [label]="copy.summary" [metrics]="metrics()" />
@@ -120,6 +131,7 @@
             [fetching]="store.runs.loading()"
             [rows]="latest()"
             [decisionsVisible]="store.decisionsVisible()"
+            [runLink]="runLink()"
           />
         </app-dashboard-widget>
       }
@@ -129,6 +141,14 @@
             <app-dashboard-metric
               [label]="copy.cases"
               [value]="store.cases.value()?.items?.length ?? null"
+              [loading]="store.cases.loading()"
+              [error]="store.cases.error()"
+              (retry)="store.cases.reload()"
+            />
+            <app-dashboard-metric
+              data-dashboard-drafts
+              [label]="copy.drafts"
+              [value]="drafts()"
               [loading]="store.cases.loading()"
               [error]="store.cases.error()"
               (retry)="store.cases.reload()"
@@ -160,35 +180,115 @@
               {{ copy.checklistContext }}
             }
           </p>
+          @if (store.tree.visible() && store.tree.value()) {
+            <section class="authoring-block" data-dashboard-tree aria-labelledby="tree-title">
+              <h3 id="tree-title">{{ copy.functionTree }}</h3>
+              @if (roots().length === 0) {
+                <p class="scope-note">{{ copy.functionTreeEmpty }}</p>
+              } @else {
+                <dl>
+                  @for (node of roots(); track node.node_id) {
+                    <div>
+                      <dt>
+                        <bdi>{{ escape(node.title) }}</bdi>
+                      </dt>
+                      <dd>{{ node.item_count }}</dd>
+                    </div>
+                  }
+                </dl>
+              }
+            </section>
+          }
+          @if (shortcuts().length > 0) {
+            <nav class="authoring-block" data-dashboard-shortcuts aria-labelledby="shortcuts-title">
+              <h3 id="shortcuts-title">{{ copy.shortcuts }}</h3>
+              <ul>
+                @for (entry of shortcuts(); track entry.id) {
+                  <li>
+                    <a hlmBtn [variant]="'link'" class="shortcut" [routerLink]="entry.link">{{
+                      entry.label
+                    }}</a>
+                  </li>
+                }
+              </ul>
+            </nav>
+          }
         </app-dashboard-widget>
       }
-      @if (store.usage.visible()) {
+      @if (store.usage.visible() || store.credit.visible()) {
         <app-dashboard-widget
           data-dashboard-usage
           [title]="copy.usage"
           [description]="store.usage.value()?.period ?? ''"
-          [loading]="store.usage.loading()"
-          [error]="store.usage.error()"
-          [empty]="store.usage.value()?.metrics?.length === 0"
-          [emptyTitle]="copy.emptyUsage"
-          [emptyIcon]="'navChart'"
-          (retry)="store.usage.reload()"
         >
-          <app-dashboard-meter
-            [label]="copy.results"
-            [value]="results()?.used ?? null"
-            [maximum]="results()?.limit ?? null"
-            [description]="quotaDescription()"
-          />
-          <div class="mt-(--eg-space-5)">
-            <app-dashboard-meter
-              [label]="copy.ai"
-              [value]="ai()?.used ?? null"
-              [maximum]="ai()?.limit ?? null"
-              [description]="aiDescription()"
-            />
-            <p class="mb-0 text-xs text-muted-foreground">{{ copy.creditUnavailable }}</p>
-          </div>
+          <!-- Two reads, two blocks: each shows its own loading, error and retry. -->
+          @if (store.usage.visible()) {
+            <div
+              #usageBlock
+              role="group"
+              tabindex="-1"
+              [attr.aria-label]="copy.usage"
+              [attr.aria-busy]="store.usage.loading()"
+              data-dashboard-usage-summary
+            >
+              @if (store.usage.loading()) {
+                <app-loading-pattern [bare]="true" />
+              } @else if (store.usage.error(); as error) {
+                <app-error-pattern
+                  [bare]="true"
+                  [headingLevel]="3"
+                  [error]="error"
+                  (retry)="retryBlock(usageBlock, store.usage.reload)"
+                />
+              } @else if (noUsage()) {
+                <app-empty-pattern [bare]="true" [icon]="'navChart'" [title]="copy.emptyUsage" />
+              } @else {
+                <app-dashboard-meter
+                  [label]="copy.results"
+                  [value]="results()?.used ?? null"
+                  [maximum]="results()?.limit ?? null"
+                  [description]="quotaDescription()"
+                />
+                <div class="mt-(--eg-space-5)">
+                  <app-dashboard-meter
+                    [label]="copy.ai"
+                    [value]="ai()?.used ?? null"
+                    [maximum]="ai()?.limit ?? null"
+                    [description]="aiDescription()"
+                  />
+                </div>
+              }
+            </div>
+          }
+          @if (store.credit.visible()) {
+            <div
+              #creditBlock
+              class="mt-(--eg-space-5) first:mt-0"
+              role="group"
+              tabindex="-1"
+              [attr.aria-label]="copy.credits"
+              [attr.aria-busy]="store.credit.loading()"
+              data-dashboard-credit
+            >
+              @if (store.credit.loading()) {
+                <app-loading-pattern [bare]="true" />
+              } @else if (store.credit.error(); as error) {
+                <app-error-pattern
+                  [bare]="true"
+                  [headingLevel]="3"
+                  [error]="error"
+                  (retry)="retryBlock(creditBlock, store.credit.reload)"
+                />
+              } @else if (credit(); as current) {
+                <app-dashboard-meter
+                  [label]="copy.credits"
+                  [value]="current.used"
+                  [maximum]="current.cap"
+                  [description]="current.text"
+                />
+              }
+            </div>
+          }
         </app-dashboard-widget>
       }
     </div>

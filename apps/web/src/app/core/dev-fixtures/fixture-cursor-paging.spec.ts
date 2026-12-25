@@ -146,6 +146,21 @@ describe('Fixture cursor paging through the generated SDK', () => {
     ).rejects.toMatchObject({ error: { kind: 'forbidden' } });
   });
 
+  it('filters runs by evidence completeness and recorded rerun scope', async () => {
+    TestBed.inject(FixtureToggles).setVariant('listRuns', 'runs');
+    const service = TestBed.inject(RunsDataService);
+    const incomplete = await service.list('p-1', { limit: 20, completeness: 'incomplete' });
+    const expected = runList.body.items.filter((row) => row.completeness === 'incomplete');
+    expect(expected.length).toBeGreaterThan(0);
+    expect(expected.length).toBeLessThan(runList.body.items.length);
+    expect(incomplete.items).toEqual(expected);
+    expect((await service.list('p-1', { limit: 20, rerun_scope: 'failed_subset' })).items).toEqual(
+      runList.body.items.filter(
+        (row) => (row as { rerun_scope?: string }).rerun_scope === 'failed_subset',
+      ),
+    );
+  });
+
   it('filters the SDK ref_name by exact equality before paging', async () => {
     TestBed.inject(FixtureToggles).setVariant('listRuns', 'paging-33');
     const service = TestBed.inject(RunsDataService);

@@ -1,7 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import type { ReportComparison, RunReport, RunStateDto } from '@evidgate/sdk';
+import { HlmIcon } from '@evidgate/ui/icon';
 import { vi, type Mock } from 'vitest';
 
 import { ReportComparisonDataService } from '../../../core/data/report-comparison-data.service';
@@ -23,6 +25,13 @@ interface World {
   listReports?: () => Promise<{ items: RunReport[]; next_cursor: string | null }>;
   permissions?: readonly string[];
   openEntries?: readonly string[];
+}
+
+/** A report status the client type does not name, the way a newer server could send one. */
+function expiredComparison(): ReportComparison {
+  const served = comparison({ cases: [] });
+  Object.assign(served.summary, { status: 'expired' });
+  return served;
 }
 
 describe('OnboardingReportCompareComponent', () => {
@@ -180,6 +189,35 @@ describe('OnboardingReportCompareComponent', () => {
     expect(texts[5]).toContain('later_code');
     expect(texts[5]).toContain('does not know this code');
     expect(text('onboarding-compare-attribution')).toContain('does not store which test case');
+  });
+
+  it.each<[string, World]>([
+    ['no report yet', { reports: [] }],
+    ['a run still waiting', { run: runState('run-1', null), reports: [] }],
+    [
+      'an unparsed report',
+      { comparisons: answering(comparison({ cases: [] }, { status: 'malformed' })) },
+    ],
+    [
+      'an unsupported report',
+      { comparisons: answering(comparison({ cases: [] }, { status: 'unsupported' })) },
+    ],
+    ['a report read in part', { comparisons: answering(comparison({}, { status: 'partial' })) }],
+    [
+      'a count the producer left out',
+      { comparisons: answering(comparison({}, { declared_tests: null })) },
+    ],
+    ['an expired report', { comparisons: answering(expiredComparison()) }],
+    ['matching counts', {}],
+  ])('never reads %s as a passing result', async (_name, world) => {
+    await mount(world);
+    expect(root.textContent).not.toMatch(/\bPASS\b/);
+    expect(root.querySelector('[data-tone="success"]')).toBeNull();
+    const icons = fixture.debugElement
+      .queryAll(By.directive(HlmIcon))
+      .map((icon) => (icon.componentInstance as HlmIcon).name());
+    expect(icons.length).toBeGreaterThan(0);
+    expect(icons.filter((name) => /check|success|pass/i.test(name))).toEqual([]);
   });
 
   it('gives a refused report its reason and no counts or cases', async () => {
@@ -377,6 +415,7 @@ describe('OnboardingReportCompareComponent', () => {
     await mount({ permissions: [] });
     const button = find('onboarding-compare-download')!;
     expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.hasAttribute('disabled')).toBe(true);
     expect(text('onboarding-compare-download-reason')).toContain('artifact:read');
     button.click();
     await settle();

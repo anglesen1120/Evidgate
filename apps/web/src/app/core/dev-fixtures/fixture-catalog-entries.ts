@@ -19,6 +19,9 @@ import { FIXTURE_CATALOG_REQUIREMENT_ROWS } from './fixture-catalog-requirement-
 import { FIXTURE_CATALOG_REPORT_ROWS } from './fixture-catalog-report-rows';
 import { FIXTURE_CATALOG_TRACKER_ROWS } from './fixture-catalog-tracker-rows';
 import { FIXTURE_CATALOG_USAGE_ROWS } from './fixture-catalog-usage-rows';
+import { FIXTURE_CATALOG_EVIDENCE_ROWS } from './fixture-catalog-evidence-rows';
+import { FIXTURE_CATALOG_RUN_DETAIL_FIT_ROWS } from './fixture-catalog-run-detail-fit-rows';
+import { FIXTURE_CATALOG_RUN_LIST_FIT_ROWS } from './fixture-catalog-run-list-fit-rows';
 import type { FixtureCatalogRow } from './fixture-document';
 
 export const FIXTURE_CATALOG: readonly FixtureCatalogRow[] = [
@@ -41,6 +44,9 @@ export const FIXTURE_CATALOG: readonly FixtureCatalogRow[] = [
   ...FIXTURE_CATALOG_TRACKER_ROWS,
   ...FIXTURE_CATALOG_USAGE_ROWS,
   ...FIXTURE_CATALOG_AUTHORING_GENERATION_ROWS,
+  ...FIXTURE_CATALOG_EVIDENCE_ROWS,
+  ...FIXTURE_CATALOG_RUN_DETAIL_FIT_ROWS,
+  ...FIXTURE_CATALOG_RUN_LIST_FIT_ROWS,
   {
     name: 'api-token-revoke-ok',
     derived: true,

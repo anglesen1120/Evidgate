@@ -17,6 +17,19 @@
     <dt>{{ copy.attempt }}</dt>
     <dd class="tabular-nums">{{ attempt.attemptNo }}</dd>
   </div>
+  @if (attempt.attemptId; as attemptId) {
+    <div class="hlm-field-wide" data-attempt-id>
+      <dt>{{ copy.attemptId }}</dt>
+      <dd>
+        <app-copyable-identifier
+          [value]="attemptId"
+          [label]="copy.attemptId"
+          [truncate]="false"
+          [iconOnlyCopy]="true"
+        />
+      </dd>
+    </div>
+  }
   <div>
     <dt>{{ copy.raw }}</dt>
     <dd data-attempt-raw>

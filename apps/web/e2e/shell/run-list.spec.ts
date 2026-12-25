@@ -435,19 +435,23 @@ for (const locale of LOCALES) {
       await expect(page.locator('[data-run-quick="fail"]')).toHaveAttribute('aria-pressed', 'true');
       await openRunFilters(page);
       await page.locator('#run-state').focus();
-      await page.keyboard.press('Tab');
-      await expect(page.locator('button[aria-controls="run-decision-hint"]')).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(page.locator('#run-decision')).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(page.locator('button[aria-controls="run-filter-hint"]')).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(page.locator('#run-scope')).toBeFocused();
-      await page.keyboard.press('Tab');
-      await expect(page.locator('[data-filter-apply]')).toBeFocused();
+      for (const stop of [
+        'button[aria-controls="run-decision-hint"]',
+        '#run-decision',
+        '#run-completeness',
+        '#run-rerun-scope',
+        'button[aria-controls="run-filter-hint"]',
+        '#run-scope',
+        '[data-filter-apply]',
+      ]) {
+        await page.keyboard.press('Tab');
+        await expect(page.locator(stop)).toBeFocused();
+      }
       for (const selector of [
         '#run-state',
         '#run-decision',
+        '#run-completeness',
+        '#run-rerun-scope',
         '#run-scope',
         '#run-ref',
         '[data-run-quick="all"]',

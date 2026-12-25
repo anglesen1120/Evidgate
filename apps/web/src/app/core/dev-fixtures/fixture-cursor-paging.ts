@@ -6,6 +6,8 @@ import { findFixtureEntry, type FixtureEntry } from './fixture-catalog';
 import { queryParameter } from './fixture-routes';
 
 const PREFIX = 'fixture-page.';
+/** `listRuns` parameters that name a row field and filter by equality. */
+const RUN_FIELD_FILTERS = ['state', 'completeness', 'rerun_scope'] as const;
 type ListBody = RunPage | AuditListResponse;
 
 export class CursorPagingFixtureScenario {
@@ -33,9 +35,10 @@ export class CursorPagingFixtureScenario {
     if (!Number.isSafeInteger(limit) || limit <= 0 || limit > 200) return undefined;
     const body = source.document.body as ListBody;
     const items = this.filteredItems(body.items, request, operation, scenario);
-    const stateFiltered =
-      operation === 'listRuns' && queryParameter(request.urlWithParams, 'state') !== null;
-    if (!scenario && !cursor && !stateFiltered && items.length <= limit) return undefined;
+    const fieldFiltered =
+      operation === 'listRuns' &&
+      RUN_FIELD_FILTERS.some((field) => queryParameter(request.urlWithParams, field) !== null);
+    if (!scenario && !cursor && !fieldFiltered && items.length <= limit) return undefined;
     if (offset > items.length) return this.error(operation, 400);
     const failureKey = `${operation}:${offset}`;
     if (variant === 'paging-33-retry' && offset > 0 && !this.failed.has(failureKey)) {
@@ -92,8 +95,9 @@ export class CursorPagingFixtureScenario {
       const fields = row as Record<string, unknown>;
       const decision = query.get('decision');
       if (operation === 'listRuns') {
-        const state = query.get('state');
-        if (state !== null && fields['state'] !== state) return false;
+        for (const field of RUN_FIELD_FILTERS) {
+          if (query.has(field) && fields[field] !== query.get(field)) return false;
+        }
         const value = fields['decision'];
         if (
           decision !== null &&

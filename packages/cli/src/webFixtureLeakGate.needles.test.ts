@@ -206,6 +206,20 @@ describe('no-fixture-code gate', () => {
     }
   });
 
+  it('exempts_failed_subset_only_as_a_value_of_rerun_scope', async () => {
+    const ws = await workspace();
+    await ws.fixture('run-list', { body: { rerun_scope: 'failed_subset' } });
+    await ws.output('main-ABC123.js', 'const scope="failed_subset";');
+    const clean = ws.run();
+    expect(clean.status).toBe(0);
+    expect(clean.stdout).toContain('0 fixture string(s)');
+
+    await ws.fixture('run-list', { body: { name: 'failed_subset' } });
+    const leaked = ws.run();
+    expect(leaked.status).toBe(1);
+    expect(leaked.stderr).toContain('failed_subset');
+  });
+
   it('still_scans_pull_request_outside_its_contract_enum_members', async () => {
     const ws = await workspace();
     await ws.fixture('run-detail', { body: { name: 'pull_request' } });

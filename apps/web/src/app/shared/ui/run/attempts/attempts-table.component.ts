@@ -19,6 +19,7 @@ import { HlmCard, HlmCardTitle } from '@evidgate/ui/card';
 import { DataTableComponent } from '../../data-table/data-table.component';
 import type { ApiError } from '../../../../core/http/api-error';
 import { formatDuration } from '../../../time/format-duration';
+import { middleTruncate } from '../../values/middle-truncate';
 import { StatusPillComponent, type StatusTone } from '../../chips/status-pill.component';
 import { EmptyPatternComponent } from '../../states/empty-pattern.component';
 import { ErrorPatternComponent } from '../../states/error-pattern.component';
@@ -89,6 +90,13 @@ export class AttemptsTableComponent {
     () => !(this.attempts() ?? []).some((attempt) => attempt.healingCandidate),
   );
   protected readonly display = escapeFormatChars;
+  /** Both ends stay: ids minted in one run share their leading time bits. */
+  protected shortId(attemptId: string): string {
+    return middleTruncate(this.display(attemptId), 13);
+  }
+  protected idLabel(attempt: AttemptRow): string {
+    return $localize`:@@shared.run.attempts.id-label:ID of attempt ${attempt.attemptNo}:number: of ${this.display(attempt.executionKey)}:execution:`;
+  }
   protected readonly valueLabel = runValueLabel;
   protected readonly orderedRows = computed(() =>
     groupAttempts(this.attempts() ?? []).flatMap((group) =>

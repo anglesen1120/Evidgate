@@ -181,6 +181,16 @@ describe('RunDataService (09.3.1-T1)', () => {
     expect(runs.calls.every(({ query }) => !Object.hasOwn(query, 'state'))).toBe(true);
   });
 
+  it('maps completeness and rerun scope onto their wire names and omits them when unset', async () => {
+    await service.listRuns('p-1', { completeness: 'incomplete', rerunScope: 'failed_subset' });
+    await service.listRuns('p-1', {});
+
+    expect(runs.calls.map((call) => call.query)).toEqual([
+      { completeness: 'incomplete', rerun_scope: 'failed_subset' },
+      {},
+    ]);
+  });
+
   it('omits an empty or absent ref filter instead of sending ref_name=', async () => {
     await service.listRuns('p-1', { refName: '' });
     await service.listRuns('p-1', {});
