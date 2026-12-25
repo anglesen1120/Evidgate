@@ -5,7 +5,6 @@ import {
   Component,
   computed,
   inject,
-  input,
   output,
   resource,
 } from '@angular/core';
@@ -30,7 +29,6 @@ import { canRetry } from './generation-attachment-models';
 import { GenerationAttachmentStore } from './generation-attachment.store';
 import { GenerationFlowStore } from './generation-flow.store';
 import { blockingText } from './generation-messages';
-import { GenerationScopeComponent } from './generation-scope.component';
 
 @Component({
   selector: 'app-generation-input-stage',
@@ -44,7 +42,6 @@ import { GenerationScopeComponent } from './generation-scope.component';
     FormErrorSummaryComponent,
     RequestStateComponent,
     GenerationAttachmentComponent,
-    GenerationScopeComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './generation-input-stage.component.html',
@@ -56,8 +53,6 @@ export class GenerationInputStageComponent {
   protected readonly flow = inject(GenerationFlowStore);
   private readonly attachment = inject(GenerationAttachmentStore);
 
-  readonly projectName = input.required<string>();
-  readonly settingsVersion = input.required<number | null>();
   readonly estimateRequested = output<void>();
 
   protected readonly editable = computed(

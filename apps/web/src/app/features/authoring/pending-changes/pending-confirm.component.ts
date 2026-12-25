@@ -44,32 +44,43 @@ import { PENDING_UI } from './pending-changes.ui-copy';
                 <app-copyable-identifier [value]="id" [label]="valueLabel()" />
               }
             }
-            @for (change of changes(); track change.change_id) {
-              <div
-                class="grid min-w-0 gap-(--eg-space-2) rounded-(--eg-radius-md) bg-(--eg-surface-raised) p-(--eg-space-4) text-foreground"
-                data-pending-consent-operation
-              >
-                <h4 class="m-0 text-base font-semibold">
-                  {{ operationLabel(change.change_type) }}
-                </h4>
-                <app-copyable-identifier [value]="change.change_id" [label]="ui.changeId" />
-                <app-copyable-identifier [value]="change.target_id" [label]="copy.targetLabel" />
-                @if (targetTitles()[change.target_id]; as title) {
-                  <p class="m-0 whitespace-pre-wrap wrap-anywhere">
-                    <bdi>{{ title }}</bdi>
-                  </p>
-                }
-                @if (change.change_type === 'delete') {
-                  <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.deleteConsequence }}</p>
-                  <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.impactUnavailable }}</p>
-                }
-                @if (change.change_type === 'merge') {
-                  <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.mergeConsequence }}</p>
-                }
-                @if (change.change_type === 'split') {
-                  <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.splitConsequence }}</p>
-                }
-              </div>
+            <ol class="m-0 grid min-w-0 list-none gap-(--eg-space-3) p-0">
+              @for (change of changes(); track change.change_id) {
+                <li
+                  class="grid min-w-0 gap-(--eg-space-2) rounded-(--eg-radius-md) bg-(--eg-surface-raised) p-(--eg-space-4) text-foreground"
+                  data-pending-consent-operation
+                >
+                  <h4 class="m-0 text-base font-semibold">
+                    {{ $index + 1 }}. {{ operationLabel(change.change_type) }}
+                  </h4>
+                  <app-copyable-identifier [value]="change.change_id" [label]="ui.changeId" />
+                  <app-copyable-identifier [value]="change.target_id" [label]="copy.targetLabel" />
+                  @if (targetTitles()[change.target_id]; as title) {
+                    <p class="m-0 whitespace-pre-wrap wrap-anywhere">
+                      <bdi>{{ title }}</bdi>
+                    </p>
+                  }
+                  @if (change.change_type === 'delete') {
+                    <p class="m-0 whitespace-pre-wrap wrap-anywhere">
+                      {{ copy.deleteConsequence }}
+                    </p>
+                    <p class="m-0 whitespace-pre-wrap wrap-anywhere">
+                      {{ copy.impactUnavailable }}
+                    </p>
+                  }
+                  @if (change.change_type === 'merge') {
+                    <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.mergeConsequence }}</p>
+                  }
+                  @if (change.change_type === 'split') {
+                    <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ copy.splitConsequence }}</p>
+                  }
+                </li>
+              }
+            </ol>
+            @if (scopeNote()) {
+              <p class="m-0 text-sm text-muted-foreground" data-pending-scope-note>
+                {{ scopeNote() }}
+              </p>
             }
           </section>
           @if (note()) {
@@ -121,6 +132,7 @@ export class PendingConfirmComponent {
   readonly idsLabel = input<string>(PENDING_UI.exactIds);
   readonly valueLabel = input<string>(PENDING_UI.changeId);
   readonly destructive = input(false);
+  readonly scopeNote = input('');
   readonly confirmed = output<void>();
   readonly dismissed = output<void>();
   protected readonly copy = PENDING_COPY;

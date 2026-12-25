@@ -2549,3 +2549,13 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | Item | Blocker | Owner |
 |---|---|---|
 | The `mapping` navigation entry still opens a placeholder (09.2.1-T8, S772) | `shell/nav/nav-registry.ts` has a G2 entry `mapping` (screen 26) at `projects/:projectId/mapping`; the screen built by S772 is `catalog/mappings`, reached from the test catalog. Two addresses name one screen. | receiver: the next navigation task |
+
+## Carried rows closed by S800 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+|Import and export header unreadable at 390 px (S723)|`import-export.page.ts` header actions squeeze the title and description to one or two letters per line at 390 px; older than S723.|receiver: next import/export screen change|
+
+Proof: the S723 header by `e2e/shell/authoring-import-export.spec.ts` "the header stays readable at 390". The S742 row "Generation screen differs from the reference page" is narrowed, not closed: its visible points are fixed or match the mockup and the row in `docs/status-carried.md` names what is left.
+
+Narrowed, the rows stay in `docs/status-carried.md`: the export confirmation part of "Other confirm-like dialogs stay full-screen below 600px (S689)"; the authoring part of "S664 browser a11y/geometry not run by QA" (`e2e/shell/authoring-fit.spec.ts`); the authoring part of "Mockup elements without behaviour, onboarding, catalog and authoring (S664)" (shipped since #1337: working filters, generation and import shortcuts, editable save reasons, the generation screen).

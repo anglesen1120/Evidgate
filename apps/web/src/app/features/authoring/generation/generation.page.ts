@@ -31,6 +31,7 @@ import { HlmTabsImports } from '@evidgate/ui/tabs';
 
 import { AiSettingsDataService } from '../../../core/data/ai-settings-data.service';
 import { SessionStore } from '../../../core/session/session.store';
+import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
 import { DesktopRequiredNoticeComponent } from '../../../shared/ui/narrow/desktop-required-notice.component';
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { HeaderActionsDirective, PageHeaderComponent } from '../../../shared/ui/page-header';
@@ -47,6 +48,7 @@ import { GenerationProgressStageComponent } from './generation-progress-stage.co
 import { GenerationReviewStageComponent } from './generation-review-stage.component';
 import { GenerationReviewStore } from './generation-review.store';
 import { GenerationRunStore } from './generation-run.store';
+import { GenerationSummaryComponent } from './generation-summary.component';
 import {
   GENERATION_STAGE_LABELS,
   GENERATION_STAGES,
@@ -67,6 +69,7 @@ import {
     HlmLabel,
     HlmSelectImports,
     HlmTabsImports,
+    ShellIconComponent,
     DesktopRequiredNoticeComponent,
     HeaderActionsDirective,
     PageHeaderComponent,
@@ -77,6 +80,7 @@ import {
     GenerationLeaveDialogComponent,
     GenerationProgressStageComponent,
     GenerationReviewStageComponent,
+    GenerationSummaryComponent,
   ],
   providers: [
     GenerationFlowStore,
@@ -135,6 +139,10 @@ export class GenerationPage {
   protected readonly projectName = computed(
     () => this.session.currentProject()?.name ?? this.projectId(),
   );
+  protected readonly projectKey = computed(() => {
+    const project = this.session.currentProject();
+    return project?.slug ? `${project.slug} / ${project.case_prefix}` : null;
+  });
   private readonly projectRoute = computed(() => [
     '/orgs',
     this.orgId(),

@@ -40,7 +40,7 @@ async function gate(document, word) {
 
 const detail = (reason) => ({ body: { error: { details: [{ path: '/steps', reason }] } } });
 
-test('the vocabulary holds exactly the twenty-one documented reason words', () => {
+test('the vocabulary holds exactly the twenty-two documented reason words', () => {
   assert.deepEqual([...ERROR_DETAIL_REASONS].sort(), [
     'ai_credit_exhausted',
     'body_too_large',
@@ -60,6 +60,7 @@ test('the vocabulary holds exactly the twenty-one documented reason words', () =
     'secret_value_detected',
     'size_limit_exceeded',
     'steps_invalid',
+    'target_retired',
     'unknown_parent',
     'unsupported_format',
     'value_invalid',
@@ -211,4 +212,14 @@ test('the input upload words are exempt under their members only', async () => {
     'application/x-fixture',
   );
   assert.equal(other.status, 1);
+});
+
+test('default_template is exempt under source, the same word or another one elsewhere is a leak', async () => {
+  const exempt = await gate({ body: { source: 'default_template' } }, 'default_template');
+  assert.equal(exempt.status, 0, exempt.stderr);
+  const elsewhere = await gate({ body: { title: 'default_template' } }, 'default_template');
+  assert.equal(elsewhere.status, 1);
+  const other = await gate({ body: { source: 'fixture_only_source' } }, 'fixture_only_source');
+  assert.equal(other.status, 1);
+  assert.match(other.stderr, /fixture_only_source/);
 });

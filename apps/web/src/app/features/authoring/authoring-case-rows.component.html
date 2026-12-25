@@ -88,6 +88,7 @@
       <code data-case-key
         ><bdi>{{ row.code }}</bdi></code
       >
+      <app-revision-chip data-case-version [revision]="row.version" label="" />
       <app-copy-value-button [value]="row.code" [label]="copy.code" [iconOnly]="true" />
       <button
         appRowAction

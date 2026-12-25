@@ -17,6 +17,8 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-
 import { PendingChangesPage } from './pending-changes.page';
 import { PendingChangesStore } from './pending-changes.store';
 import { PENDING_COPY } from './pending-changes.copy';
+import { PENDING_UI } from './pending-changes.ui-copy';
+import { AuthoringVersionsDataService } from '../../../core/data/authoring-versions-data.service';
 import {
   CHANGE,
   ITEM,
@@ -95,6 +97,10 @@ describe('PendingChangesPage', () => {
             discard,
             checklistItems: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
           },
+        },
+        {
+          provide: AuthoringVersionsDataService,
+          useValue: { recent: vi.fn().mockResolvedValue({ items: [], next_cursor: null }) },
         },
       ],
     });
@@ -182,10 +188,12 @@ describe('PendingChangesPage', () => {
       expect(discard).not.toHaveBeenCalled();
     },
   );
-  it('renders a confirmed empty queue without an apply mutation', async () => {
+  it('renders a confirmed empty queue with Apply disabled and the reason beside it', async () => {
     listPending.mockResolvedValue({ items: [], next_cursor: null });
     const { ui } = await setup();
     expect(await ui.text()).toContain(PENDING_COPY.emptyTitle);
+    expect(await ui.disabled('[data-pending-apply]')).toBe(true);
+    expect(await ui.text()).toContain(PENDING_UI.applyEmpty);
     expect(apply).not.toHaveBeenCalled();
   });
   it('uses the Vietnamese authoring term for the confirmed empty queue body', async () => {
@@ -224,7 +232,7 @@ describe('PendingChangesPage', () => {
   it('keeps the loaded count separate from the batch selection when inspecting a change', async () => {
     listPending.mockResolvedValue({ items: [pendingRow()], next_cursor: 'more' });
     const { ui } = await setup();
-    await ui.click('[data-pending-clear-selection]');
+    await ui.click('[data-pending-select-all] button');
     await ui.click('[data-pending-preview]');
     expect(await ui.textAt('[data-pending-loaded-count]')).toBe('1');
     expect(await ui.textAt('[data-pending-selected-count]')).toBe('0');
@@ -362,6 +370,11 @@ describe('PendingChangesPage', () => {
       expect(await root.getAllHarnesses(PendingConsentHarness)).toHaveLength(0);
       expect(await ui.count('[data-pending-apply]')).toBe(0);
       expect(await ui.text()).toContain('Review this change');
+      // The selection only feeds Apply, so both kinds of checkbox lock and say why.
+      expect(await ui.disabled('[data-pending-select-all] button')).toBe(true);
+      expect(await ui.disabled('app-data-table hlm-checkbox button')).toBe(true);
+      expect(await ui.textAt('#pending-select-narrow')).toBe(PENDING_UI.narrowSelection);
+      expect(await ui.count('button[aria-describedby~="pending-select-narrow"]')).toBe(2);
       expect(apply).not.toHaveBeenCalled();
     });
   });

@@ -218,6 +218,109 @@ for (const locale of LOCALES) {
         ),
       ).toBe(1);
     });
+    test('the header description owns the row at 390', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path(locale));
+      const description = page.locator('main app-page-header p.header-description');
+      await expect(description).toBeVisible();
+      expect((await description.boundingBox())!.width).toBeGreaterThan(260);
+    });
+
+    test('no sideways document scroll with long values at every width', async ({ page }) => {
+      await page.goto(path(locale));
+      const long = 'https://staging.storefront.fixture.test/' + 'checkout-validation-'.repeat(12);
+      await page.locator('#ai-environment_url').fill(long);
+      await page.locator('#ai-critical').fill('Unbrokencheckoutcriterion'.repeat(10));
+      for (const width of [1440, 900, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const tab of ['[role="tab"]:first-child', '[data-ai-history-tab]']) {
+          await page.locator(tab).click();
+          await expect
+            .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), {
+              message: tab + ' at ' + width,
+            })
+            .toBeLessThanOrEqual(0);
+        }
+      }
+    });
+    test('every state is carried by an icon and words, not by colour', async ({ page }) => {
+      await page.goto(path(locale));
+      const consent = page.locator('#ai-consent-status');
+      await expect(consent.locator('hlm-icon svg')).toBeVisible();
+      await expect(consent).toHaveText(
+        locale === 'vi' ? 'Chưa rõ chấp thuận AI' : 'AI consent unavailable',
+      );
+      await page.locator('#ai-writing_style').fill('Changed review-only guidance.');
+      const dirty = page.locator('[data-ai-dirty]');
+      await expect(dirty.locator('hlm-icon svg')).toBeVisible();
+      await expect(dirty).not.toHaveText('');
+      await page.locator('[data-ai-save]').click();
+      const saved = page.locator('[data-ai-saved]');
+      await expect(saved.locator('hlm-icon svg')).toBeVisible();
+      await expect(saved).not.toHaveText('');
+    });
+    test('a refused save is stated with an icon and words beside Save', async ({ page }) => {
+      await page.goto(path(locale, 'validation'));
+      await page.locator('#ai-writing_style').fill('Refused review-only guidance.');
+      await page.locator('[data-ai-save]').click();
+      const failed = page.locator('[data-ai-save-error]');
+      await expect(failed.locator('hlm-icon svg')).toBeVisible();
+      await expect(failed).not.toHaveText('');
+    });
+    test('template and version dialogs return focus to what opened them', async ({ page }) => {
+      await page.goto(path(locale));
+      const template = page.locator('[data-ai-template]').first();
+      const dialog = page.getByRole('dialog');
+      const closers = [
+        () => page.keyboard.press('Escape'),
+        () => dialog.locator('[data-ai-template-cancel]').click(),
+        () => dialog.getByRole('button', { name: locale === 'vi' ? 'Đóng' : 'Close' }).click(),
+        () =>
+          dialog
+            .getByRole('button', { name: locale === 'vi' ? 'Thay bản nháp' : 'Replace draft' })
+            .click(),
+      ];
+      for (const close of closers) {
+        await template.click();
+        await waitForDialogAnimations(page, '[role="dialog"]');
+        await close();
+        await expect(dialog).not.toBeVisible();
+        await expect(template).toBeFocused();
+      }
+      await page.locator('[data-ai-history-tab]').click();
+      const view = page.locator('[data-ai-version-view]').first();
+      await view.click();
+      await waitForDialogAnimations(page, '[role="dialog"]');
+      await page.keyboard.press('Escape');
+      await expect(dialog).not.toBeVisible();
+      await expect(view).toBeFocused();
+    });
+    test('a dismissed conflict stays reviewable and focus returns to the control', async ({
+      page,
+    }) => {
+      await page.goto(path(locale, 'conflict'));
+      await page.locator('#ai-writing_style').fill('Unsaved conflict fixture guidance.');
+      await page.locator('[data-ai-save]').click();
+      const dialog = page.getByRole('dialog');
+      await waitForDialogAnimations(page, '[role="dialog"]');
+      await page.keyboard.press('Escape');
+      await expect(dialog).not.toBeVisible();
+      const review = page.locator('[data-ai-save-error] button');
+      await expect(review).toBeFocused();
+      await review.click();
+      await waitForDialogAnimations(page, '[role="dialog"]');
+      await expect(dialog).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).not.toBeVisible();
+      await expect(review).toBeFocused();
+    });
+    test('version history takes the full width without the guidance aside', async ({ page }) => {
+      await page.goto(path(locale));
+      await expect(page.locator('app-ai-settings-version-card')).toBeVisible();
+      await page.locator('[data-ai-history-tab]').click();
+      await expect(page.locator('app-ai-settings-history')).toBeVisible();
+      await expect(page.locator('app-ai-settings-version-card')).toBeHidden();
+    });
     for (const theme of THEMES) {
       test('theme, keyboard, template Cancel and narrow read-only: ' + theme, async ({ page }) => {
         await seedStoredTheme(page, theme);
@@ -234,6 +337,8 @@ for (const locale of LOCALES) {
         await expectNoA11yViolations(page, 'ai-settings-template-' + locale + '-' + theme);
         await page.keyboard.press('Escape');
         await expect(dialog).not.toBeVisible();
+        // The fixture saves English only; two names show the read-only list is translated.
+        await page.locator('label[for="ai-language-vi"]').click();
         await page.locator('#ai-writing_style').fill('Retained desktop draft at narrow width.');
         await page.locator('#ai-writing_style').focus();
         await page.setViewportSize({ width: 360, height: 800 });
@@ -242,6 +347,20 @@ for (const locale of LOCALES) {
           'Retained desktop draft at narrow width.',
         );
         await expect(page.locator('[data-ai-save]')).toHaveCount(0);
+        // One card per group that holds saved values; the save group has nothing to read.
+        await expect(page.locator('section[hlmCard] h3[id^="ai-read-group-"]')).toHaveCount(3);
+        await expect(page.locator('#ai-read-group-save')).toHaveCount(0);
+        await expect(page.locator('[data-ai-read-languages]')).toHaveText(
+          locale === 'vi' ? 'Tiếng Anh, Tiếng Việt' : 'English, Vietnamese',
+        );
+        // The templates card stays on a phone; its action is disabled and says why.
+        await expect(
+          page.locator('[data-ai-template]:disabled').first(),
+        ).toHaveAccessibleDescription(
+          locale === 'vi'
+            ? 'Cần màn hình rộng hơn để thay bản nháp.'
+            : 'Replacing the draft needs a wider screen.',
+        );
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );

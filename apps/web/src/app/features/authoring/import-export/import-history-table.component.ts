@@ -70,6 +70,8 @@ export class ImportHistoryTableComponent {
       id: 'version',
       header: this.copy.version,
       role: 'number',
+      // Stacked records list primary columns first: the version leads, the action closes.
+      priority: 'primary',
       align: 'end',
       cell: (row) => row.version_no,
       ...template(this.revision()),
@@ -82,8 +84,13 @@ export class ImportHistoryTableComponent {
       cell: (row) => row.entity_id,
       ...template(this.entity()),
     },
-    { id: 'source', header: this.copy.source, role: 'text', cell: (row) => row.source },
-    { id: 'change', header: this.copy.change, role: 'text', cell: (row) => row.change_kind },
+    {
+      id: 'time',
+      header: this.utc,
+      role: 'date',
+      cell: (row) => row.created_at,
+      ...template(this.time()),
+    },
     {
       id: 'author',
       header: this.copy.author,
@@ -93,22 +100,10 @@ export class ImportHistoryTableComponent {
       ...template(this.author()),
     },
     {
-      id: 'reason',
-      header: this.copy.reason,
-      role: 'text',
-      cell: (row) => row.reason ?? this.copy.notSupplied,
-    },
-    {
-      id: 'time',
-      header: this.utc,
-      role: 'date',
-      cell: (row) => row.created_at,
-      ...template(this.time()),
-    },
-    {
       id: 'actions',
       header: $localize`:@@authoring.import-export.version-actions:Actions`,
       role: 'actions',
+      priority: 'secondary',
       cell: () => '',
       ...template(this.action()),
     },

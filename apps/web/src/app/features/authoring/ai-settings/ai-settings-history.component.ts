@@ -146,18 +146,18 @@ export class AiSettingsHistoryComponent {
         priority: 'primary',
       },
       {
-        id: 'author',
-        header: this.authorLabel,
-        cell: (row) => row.author_membership_id,
-        role: 'identity',
-        ...this.optionalTemplate(this.author()),
-      },
-      {
         id: 'time',
         header: $localize`:@@authoring.ai-settings.time:Saved at (UTC)`,
         cell: (row) => row.created_at,
         role: 'date',
         ...this.optionalTemplate(this.time()),
+      },
+      {
+        id: 'author',
+        header: this.authorLabel,
+        cell: (row) => row.author_membership_id,
+        role: 'identity',
+        ...this.optionalTemplate(this.author()),
       },
       {
         id: 'comparison',

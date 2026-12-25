@@ -4,12 +4,6 @@
   min-inline-size: 0;
   container: authoring-page / inline-size;
 }
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22ch), 1fr));
-  gap: var(--eg-space-4);
-  margin: 0;
-}
 .panes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -13,6 +13,7 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { ITEM, PROJECT, pendingRow } from '../pending-changes/pending-changes.testing';
 import { EditorPage } from './editor.page';
 import { provideNoLinkedBugs } from '../../../shared/testing/tracker-bugs.testing';
+import { provideNoCaseContext } from './editor.page.testing';
 
 provideLayoutTestStubs();
 
@@ -121,6 +122,7 @@ describe('EditorPage checklist review mount', () => {
         provideZonelessChangeDetection(),
         provideRouter([{ path: 'cases/:caseId', component: EditorPage }]),
         { provide: AuthoringEditorDataService, useValue: { readCase, versions } },
+        provideNoCaseContext(),
         provideNoLinkedBugs(),
         { provide: AuthoringPendingDataService, useValue: { listPending, queue } },
         {
@@ -168,7 +170,9 @@ describe('EditorPage checklist review mount', () => {
     detail?.querySelector<HTMLButtonElement>('[data-pending-view-close]')?.click();
     await fixture.whenStable();
     expect(listPending).toHaveBeenCalledWith(PROJECT, expect.any(AbortSignal), undefined, ITEM, 20);
-    expect(versions).not.toHaveBeenCalled();
+    // Only the record's one provenance row; the history itself stays with the Timeline tab.
+    expect(versions).toHaveBeenCalledTimes(1);
+    expect(versions.mock.calls[0]?.[2]).toEqual({ limit: 1 });
     expect(queue).not.toHaveBeenCalled();
     await ui.fill('review-comment', 'Unsent review comment');
     await ui.fill('review-reason', 'Unsent change reason');
@@ -210,7 +214,7 @@ describe('EditorPage checklist review mount', () => {
     await fixture.whenStable();
     expect(await ui.selectedTab()).toBe(REVIEW);
     expect(await ui.count('[data-review-change]')).toBe(1);
-    expect(versions).not.toHaveBeenCalled();
+    expect(versions).toHaveBeenCalledTimes(1);
     expect(queue).not.toHaveBeenCalled();
   });
 

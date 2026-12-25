@@ -16,6 +16,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
+import { HlmCardImports } from '@evidgate/ui/card';
 
 import { AuthoringAttachmentDataService } from '../../../core/data/authoring-attachment-data.service';
 import { isApiRequestError } from '../../../core/http/api-error';
@@ -40,6 +41,7 @@ import { GenerationRemoveDialogComponent } from './generation-remove-dialog.comp
   selector: 'app-generation-attachment',
   imports: [
     HlmButton,
+    HlmCardImports,
     FieldFeedbackComponent,
     GenerationRemoveDialogComponent,
     RequestStateComponent,

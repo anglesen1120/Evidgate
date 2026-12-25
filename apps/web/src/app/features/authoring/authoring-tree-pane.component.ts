@@ -149,7 +149,9 @@ export class AuthoringTreePaneComponent {
   }
 
   protected selectionLabel(node: NodeDto): string {
-    return $localize`:@@authoring.tree.select:Select scope ${node.title}:title:`;
+    const label = $localize`:@@authoring.tree.select:Select scope ${node.title}:title:`;
+    // The name has to carry every visible word of the button, the "current" mark included.
+    return this.selectedNodeId() === node.node_id ? `${label} ${this.copy.current}` : label;
   }
 
   protected toggle(node: NodeDto): void {

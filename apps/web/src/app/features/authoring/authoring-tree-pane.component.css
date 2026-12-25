@@ -10,7 +10,7 @@ ul {
 }
 ul.indented {
   margin-inline-start: var(--eg-space-1);
-  border-inline-start: var(--eg-border-width) solid var(--eg-border-control);
+  border-inline-start: var(--eg-border-width) solid var(--eg-border);
   padding-inline-start: var(--eg-space-1);
 }
 .hierarchy {

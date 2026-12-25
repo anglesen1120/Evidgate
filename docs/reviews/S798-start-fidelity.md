@@ -199,7 +199,7 @@ Rows cited:
 | "Usage details" | default | "Usage and AI credits" link | fixed here | quota nav entry | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | "AI settings" | default | "Project AI settings" link | fixed here | ai-settings nav entry | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | Continue setup: "G1 progress", "Resume at", note | default | none | tracked | no route; T:S664 (G1 progress, resume-at) | P/overview-default-1440.png | - |
-| "Resume onboarding" | default | "Open project setup" (no step claimed) | fixed here | onboarding route | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
+| "Resume onboarding" | default | "Open project setup" (opens step 2) | fixed here | onboarding route | P/overview-default-1440.png | A/overview-setup-en-light-1440.png |
 | Health badge "Ingest received" | health | none (token `last_used_at` is not a successful ingest) | tracked | S664 (connection health) | P/overview-health-1440.png | - |
 | Health badge "GitHub OIDC" | health | none (no GET for CI bindings) | tracked | S664 (CI bindings) | P/overview-health-1440.png | - |
 | Health badge "ADVISORY" | health | "Current policy: Advisory / Gating / No policy activated" | fixed here | `GET /projects/{p}/policy-activation`; labels as policy screen (`settings.policy.advisory/gating`) | P/overview-health-1440.png | A/overview-policy-advisory-en-light-390.png, A/overview-policy-gating-en-light-390.png, A/overview-policy-none-en-light-390.png |
@@ -282,7 +282,7 @@ Prototype states `P/overview-<state>-{1440,390}.png`.
 | "Inspect mappings" | view | link to the mapping screen | fixed here | - | P catalog-dialog-view-{w} | A catalog-view-dialog-{w} |
 | Confirmed owner | view | owner fact (ID only when the email is unknown) | match | - | P catalog-dialog-view-{w} | A catalog-view-dialog-{w} |
 | Organization, project, path, annotation, language, labels, requirement, commits, times, version, open bugs | view | served facts | added | - | - | A catalog-view-dialog-{w} |
-| Close, Edit owner | view | same; Edit hidden when the viewer cannot write | deviation | desktop-only writes (#1414-#1419) | P catalog-dialog-view-{w} | A catalog-view-dialog-{w} |
+| Close, Edit owner | view | same; disabled with the reason beside it when the viewer cannot write; absent below 768 px | deviation | desktop-only writes (#1414-#1419) | P catalog-dialog-view-{w} | A catalog-view-dialog-{w} |
 | Owner select, Cancel, save ("Preview owner assignment") | edit | select, Cancel, Save | match | - | P catalog-dialog-edit-{w} | A catalog-edit-dialog-{w} |
 | (none) Discard confirmation | edit dirty | alert dialog | added | - | - | A catalog-discard-dialog-{w} |
 | "Owner assignment saved" notice | step done | success notice naming case and new owner | fixed here | `updateCase` :6833 | P catalog-success-{w} | A catalog-write-saved-{w} |
@@ -300,7 +300,7 @@ Prototype states `P/overview-<state>-{1440,390}.png`.
 | Long stable identity | long | wraps; +40% copy and 200% text asserted, no long-name fixture | match | - | P catalog-long-{w} | A catalog-default-{w} |
 | New revision available | newrev | no revisions served | tracked | T:S664 | P catalog-newrev-{w} | - |
 | Owner membership removed | removed | "Member details unavailable" with owner ID | match | - | P catalog-removed-{w} | A catalog-owner-removed-{w}, catalog-owner-removed-view-{w} (forced) |
-| Large catalog | partial | keyset pages, windowed beyond 200 | match | `case-list.paging.spec.ts` | P catalog-large-{w} | A catalog-large-{w}, catalog-large-scrolled-{w} |
+| Large catalog | partial | keyset pages; the table is windowed beyond 200, the 390 px card list is not (see the note below) | match | `case-list.paging.spec.ts` | P catalog-large-{w} | A catalog-large-{w}, catalog-large-scrolled-{w} |
 
 ### 26 Mapping resolution
 
@@ -375,3 +375,12 @@ Captured after the matrix run, en light at 1440 and 390, outside `catalog-fit.sp
 - 401 session expired, catalog and mapping (`catalog-401`, `mapping-401`): forced with `page.route`, which rewrote the bundled 429 fixture document of `listCases` / `listCaseImportMappings` to 401. Both land on `/en/login` with "Your session expired. Sign in again to continue."
 - Removed owner membership (`catalog-owner-removed`, `-view`): forced with `page.route`, which changed the owner's membership id in the `listMemberships` fixture. The row and the dialog show "Member details unavailable".
 - 201 cases (`catalog-large`, `-scrolled`; `listCases=bulk` fixture): at 1440 the table is windowed (16 rows in the DOM at the top, 14 after scrolling to case 201). At 390 the card list is not windowed: 200 cards are in the DOM on the first page.
+
+## UX pass (ui-ux-pro-max)
+
+Script: `S=$HOME/.omp/plugins/cache/plugins/ui-ux-pro-max-skill___ui-ux-pro-max___2.15.0/.claude/skills/ui-ux-pro-max/scripts/search.py`, `-n 3`, no `--persist`.
+
+- `python3 $S "disabled action reason aria-describedby" --domain ux -n 3`: Disabled States applied (native `disabled` or the focus-keeping `aria-disabled` pattern, reason tied by `aria-describedby`: Edit owner, Save owner, Bind, Dismiss, Check now). ARIA Labels already met.
+- `python3 $S "rate limit retry error recovery" --domain ux -n 3`: Error Recovery and Error Messages applied (named wait, retry only when retryable, announced refusals). Error Placement already met by the forms.
+- `python3 $S "responsive table to card list mobile" --domain ux -n 3`: Table Handling already met (card list at 390). Mobile First rejected: the project breakpoints and tokens are binding. Viewport Meta already met.
+- `python3 $S "stepper resume progress navigation" --domain ux -n 3`: Progress Indicators already met; Keyboard Navigation proven by the keyboard specs; Sticky Navigation not applied (no fixed element added).

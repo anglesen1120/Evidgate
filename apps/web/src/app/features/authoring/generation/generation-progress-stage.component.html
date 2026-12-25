@@ -1,5 +1,5 @@
 <section hlmCard class="min-w-0" aria-labelledby="generation-progress-title">
-  <div hlmCardHeader>
+  <div hlmCardHeader class="border-b border-border">
     <h2
       hlmCardTitle
       id="generation-progress-title"
@@ -31,17 +31,20 @@
     } @else {
       @if (run.detail(); as detail) {
         <p class="m-0 text-base font-semibold" data-run-state>{{ stateLine() }}</p>
-        <ol class="m-0 grid list-none gap-(--eg-space-2) p-0 sm:grid-cols-2 lg:grid-cols-4">
+        <ol class="m-0 grid list-none gap-(--eg-space-2) p-0">
           @for (step of steps(); track step.id; let index = $index) {
             <li
-              class="grid min-w-0 gap-(--eg-space-1) rounded-md border border-border p-(--eg-space-3) wrap-anywhere data-current:border-primary data-current:bg-muted"
+              class="flex min-w-0 flex-wrap items-center justify-between gap-(--eg-space-3) rounded-md border border-transparent bg-muted px-(--eg-space-4) py-(--eg-space-3) wrap-anywhere data-current:border-primary"
               [attr.data-step]="step.id"
               [attr.data-step-state]="step.state"
               [attr.data-current]="step.state === 'current' ? '' : null"
               [attr.aria-current]="step.state === 'current' ? 'step' : null"
             >
               <span class="font-semibold">{{ index + 1 }}. {{ step.name }}</span>
-              <span class="text-sm text-muted-foreground">{{ stepLabels[step.state] }}</span>
+              <span class="flex items-center gap-(--eg-space-2) text-sm text-muted-foreground">
+                <hlm-icon [name]="stepIcons[step.state]" />
+                {{ stepLabels[step.state] }}
+              </span>
             </li>
           }
         </ol>
@@ -73,6 +76,7 @@
         }
         @if (refusalLine(); as sentence) {
           <div hlmAlert class="min-w-0 wrap-anywhere" data-cancel-refusal>
+            <hlm-icon [name]="'lucideTriangleAlert'" />
             <p hlmAlertDescription class="m-0">{{ sentence }}</p>
           </div>
         } @else if (run.cancelError(); as failure) {
@@ -96,8 +100,8 @@
           <button
             hlmBtn
             type="button"
-            [variant]="'destructive'"
-            class="min-h-(--eg-control-touch) justify-self-start"
+            [variant]="'outline'"
+            class="min-h-(--eg-control-touch)"
             data-generation-cancel
             [disabled]="run.canceling() || run.cancelWaiting()"
             [attr.aria-busy]="run.canceling()"

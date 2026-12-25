@@ -235,7 +235,7 @@ for (const locale of LOCALES) {
     await expect(help).toBeHidden();
     await expect(page.locator('form.filters')).toHaveAccessibleDescription(text);
     await expect(coverage).toHaveAccessibleDescription(text);
-    await page.locator('#authoring-case-state').focus();
+    await page.locator('#authoring-case-source').focus();
     await page.keyboard.press('Tab');
     await expect(hint).toBeFocused();
     await page.keyboard.press('Space');
