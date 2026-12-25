@@ -33,8 +33,33 @@ export interface Workspace {
   dispose(): Promise<void>;
 }
 
+/** What a run left on the host: the workspace path and how the container steps ended. */
+export interface RunFinished {
+  readonly workspaceDirectory: string;
+  readonly result: EngineResult;
+}
+
+/** One job's host directories that are not its workspace: the raw spool and the outbound copy. */
+export interface JobDirectories {
+  readonly jobId: string;
+  /** Mounted into the job's test container as /spool; job code can write here. */
+  readonly spoolDirectory: string;
+  /** The agent-private copy delivery sends from; removed or kept once the job ends. */
+  readonly outboundDirectory: string;
+  /**
+   * Removes the raw spool always; removes the outbound copy, or moves it under `unsent/` when
+   * `keep` is set, and keeps at most `maxUnsent` there, oldest removed.
+   */
+  release(options: { readonly keep: boolean; readonly epoch: number }): Promise<void>;
+}
+
+/** Oldest kept outbound copies beyond this many are removed. */
+export const maxUnsent = 20;
+
 export interface EngineRunInput {
   readonly plan: JobPlan;
+  /** The producer id the reporter records the run under. */
+  readonly producerId: string;
   readonly workspace: Workspace;
   /** By reference, exactly the ones the plan names. */
   readonly secrets: ReadonlyMap<string, SecretValue>;

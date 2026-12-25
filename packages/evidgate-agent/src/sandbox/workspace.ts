@@ -15,14 +15,19 @@ import {
 import { uuidPattern } from '../claim.js';
 import type { Log } from '../log.js';
 import { removeTree } from './tree.js';
-import type { Workspace } from './types.js';
+import { maxUnsent, type JobDirectories, type Workspace } from './types.js';
 
 const quarantineName = 'quarantine';
+const spoolName = 'spool';
+const outboundName = 'outbound';
+const unsentName = 'unsent';
 
 export interface Workspaces {
   /** A fresh, empty directory for the job. A directory already there is moved aside, never reused. */
   create(jobId: string): Promise<Workspace>;
-  /** Removes what an earlier run left under a job id. Touches no other name in the root. */
+  /** Opens the job's raw spool and outbound directories, each fresh and empty. */
+  openJob(jobId: string): Promise<JobDirectories>;
+  /** Removes what an earlier run left: workspaces and spools, moving outbound copies to unsent. */
   removeLeftovers(): Promise<void>;
   /** Lets go of the root. */
   close(): Promise<void>;
@@ -91,7 +96,7 @@ export async function openWorkspaces(options: WorkspaceOptions): Promise<Workspa
       if (await exists(directory)) {
         let moved = false;
         try {
-          moved = await moveAside(root, jobId);
+          moved = await moveAside(root, jobId, jobId);
         } catch {
           // Reported below as a stuck root.
         }
@@ -114,16 +119,67 @@ export async function openWorkspaces(options: WorkspaceOptions): Promise<Workspa
           mounted = true;
         },
         // A directory a container may still write is moved aside, never walked.
-        dispose: () => disposeDirectory(root, jobId, mounted ? undefined : removeDirectory, log),
+        dispose: () =>
+          disposeDirectory(root, jobId, jobId, mounted ? undefined : removeDirectory, log),
+      };
+    },
+    async openJob(jobId) {
+      checkJobId(jobId);
+      await ensurePrivateDirectory(join(root, spoolName));
+      await ensurePrivateDirectory(join(root, outboundName));
+      const spoolDirectory = join(root, spoolName, jobId);
+      const outboundDirectory = join(root, outboundName, jobId);
+      try {
+        await mkdir(spoolDirectory, { mode: 0o700 });
+        await chmod(spoolDirectory, 0o700);
+        await mkdir(outboundDirectory, { mode: 0o700 });
+        await chmod(outboundDirectory, 0o700);
+      } catch (error) {
+        if (errnoName(error) === 'EEXIST') {
+          throw refused(
+            'A directory of an earlier job is still there',
+            'stop the other agent or restart to clear what it left',
+            'workspace_stuck',
+          );
+        }
+        throw error;
+      }
+      return {
+        jobId,
+        spoolDirectory,
+        outboundDirectory,
+        release: (options) =>
+          releaseJob(root, jobId, options.keep, options.epoch, removeDirectory, log),
       };
     },
     async removeLeftovers() {
-      const leftovers = (await readdir(root)).filter(
-        (name) => uuidPattern.test(name) && name === name.toLowerCase(),
-      );
-      for (const name of leftovers) {
-        await disposeDirectory(root, name, removeDirectory, log);
+      const names = await entries(root);
+      for (const name of names.filter(isJobId)) {
+        await disposeDirectory(root, name, name, removeDirectory, log);
       }
+      for (const name of await entries(join(root, spoolName))) {
+        await disposeDirectory(
+          root,
+          join(spoolName, name),
+          `${spoolName}-${name}`,
+          removeDirectory,
+          log,
+        );
+      }
+      for (const name of await entries(join(root, outboundName))) {
+        if (isJobId(name)) {
+          await keepOutbound(root, name, 0, removeDirectory, log);
+        } else {
+          await disposeDirectory(
+            root,
+            join(outboundName, name),
+            `${outboundName}-${name}`,
+            removeDirectory,
+            log,
+          );
+        }
+      }
+      await pruneUnsent(root, removeDirectory, log);
     },
     async close() {
       if (closed) {
@@ -137,35 +193,36 @@ export async function openWorkspaces(options: WorkspaceOptions): Promise<Workspa
 
 async function disposeDirectory(
   root: string,
-  jobId: string,
+  relative: string,
+  key: string,
   remove: ((path: string) => Promise<void>) | undefined,
   log: Log,
 ): Promise<void> {
   if (remove !== undefined) {
     try {
-      await remove(join(root, jobId));
+      await remove(join(root, relative));
       return;
     } catch {
       // Not removable: it goes to quarantine below, where nothing uses it again.
     }
   }
   try {
-    if (await moveAside(root, jobId)) {
+    if (await moveAside(root, relative, key)) {
       const code = remove === undefined ? 'still_mounted' : 'remove_failed';
-      log('workspace_quarantined', { job_id: jobId, code });
+      log('workspace_quarantined', { job_id: key, code });
       return;
     }
   } catch {
     // Reported below.
   }
-  log('workspace_stuck', { job_id: jobId, code: 'quarantine_failed' });
+  log('workspace_stuck', { job_id: key, code: 'quarantine_failed' });
 }
 
-async function moveAside(root: string, jobId: string): Promise<boolean> {
+async function moveAside(root: string, relative: string, key: string): Promise<boolean> {
   const quarantine = join(root, quarantineName);
   await mkdir(quarantine, { recursive: true, mode: 0o700 });
   await chmod(quarantine, 0o700);
-  const prefix = `${jobId}-`;
+  const prefix = `${key}-`;
   let highest = 0;
   for (const name of await readdir(quarantine)) {
     const number = name.startsWith(prefix) ? Number(name.slice(prefix.length)) : Number.NaN;
@@ -174,7 +231,7 @@ async function moveAside(root: string, jobId: string): Promise<boolean> {
     }
   }
   try {
-    await rename(join(root, jobId), join(quarantine, `${prefix}${highest + 1}`));
+    await rename(join(root, relative), join(quarantine, `${prefix}${highest + 1}`));
   } catch (error) {
     if (errnoName(error) === 'ENOENT') {
       return false;
@@ -182,6 +239,126 @@ async function moveAside(root: string, jobId: string): Promise<boolean> {
     throw error;
   }
   return true;
+}
+
+function isJobId(name: string): boolean {
+  return uuidPattern.test(name) && name === name.toLowerCase();
+}
+
+function checkJobId(jobId: string): void {
+  if (!isJobId(jobId)) {
+    throw new CliError('A job id must be a lower-case UUID', { code: 'invalid_job_id' });
+  }
+}
+
+async function ensurePrivateDirectory(path: string): Promise<void> {
+  await mkdir(path, { recursive: true, mode: 0o700 });
+  await chmod(path, 0o700);
+}
+
+async function entries(directory: string): Promise<readonly string[]> {
+  try {
+    return await readdir(directory);
+  } catch (error) {
+    if (errnoName(error) === 'ENOENT') {
+      return [];
+    }
+    throw error;
+  }
+}
+
+/** Removes the raw spool; removes or keeps the outbound copy. The spool is never kept. */
+async function releaseJob(
+  root: string,
+  jobId: string,
+  keep: boolean,
+  epoch: number,
+  remove: ((path: string) => Promise<void>) | undefined,
+  log: Log,
+): Promise<void> {
+  await disposeDirectory(root, join(spoolName, jobId), `${spoolName}-${jobId}`, remove, log);
+  if (keep) {
+    await keepOutbound(root, jobId, epoch, remove, log);
+  } else {
+    await disposeDirectory(
+      root,
+      join(outboundName, jobId),
+      `${outboundName}-${jobId}`,
+      remove,
+      log,
+    );
+  }
+}
+
+async function keepOutbound(
+  root: string,
+  jobId: string,
+  epoch: number,
+  remove: ((path: string) => Promise<void>) | undefined,
+  log: Log,
+): Promise<void> {
+  const source = join(root, outboundName, jobId);
+  if (!(await exists(source))) {
+    return;
+  }
+  const unsent = join(root, unsentName);
+  try {
+    await ensurePrivateDirectory(unsent);
+    const target = await unsentNameFor(unsent, jobId, epoch);
+    await rename(source, join(unsent, target));
+  } catch (error) {
+    if (errnoName(error) === 'ENOENT') {
+      return;
+    }
+    await disposeOrKeep(root, jobId, remove, log);
+    return;
+  }
+  await pruneUnsent(root, remove, log);
+}
+
+async function disposeOrKeep(
+  root: string,
+  jobId: string,
+  remove: ((path: string) => Promise<void>) | undefined,
+  log: Log,
+): Promise<void> {
+  await disposeDirectory(root, join(outboundName, jobId), `${outboundName}-${jobId}`, remove, log);
+}
+
+async function unsentNameFor(unsent: string, jobId: string, epoch: number): Promise<string> {
+  const taken = new Set(await entries(unsent));
+  let name = `${jobId}-${epoch}`;
+  for (let suffix = 1; taken.has(name); suffix += 1) {
+    name = `${jobId}-${epoch}-${suffix}`;
+  }
+  return name;
+}
+
+/** Keeps the newest `maxUnsent` kept copies; older ones are removed, or quarantined if not. */
+async function pruneUnsent(
+  root: string,
+  remove: ((path: string) => Promise<void>) | undefined,
+  log: Log,
+): Promise<void> {
+  const unsent = join(root, unsentName);
+  const names = await entries(unsent);
+  if (names.length <= maxUnsent) {
+    return;
+  }
+  const dated = await Promise.all(
+    names.map(async (name) => {
+      try {
+        const info = await lstat(join(unsent, name));
+        return { name, age: info.mtimeMs };
+      } catch {
+        return { name, age: Number.POSITIVE_INFINITY };
+      }
+    }),
+  );
+  dated.sort((left, right) => left.age - right.age || left.name.localeCompare(right.name));
+  for (const { name } of dated.slice(0, names.length - maxUnsent)) {
+    await disposeDirectory(root, join(unsentName, name), `unsent-${name}`, remove, log);
+  }
 }
 
 async function exists(path: string): Promise<boolean> {

@@ -186,6 +186,7 @@ export async function engineFixture(options: FixtureOptions): Promise<EngineFixt
   };
   const input: EngineRunInput = {
     plan,
+    producerId: 'shard-1',
     workspace,
     secrets,
     spoolDirectory,

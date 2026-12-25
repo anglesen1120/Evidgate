@@ -94,8 +94,14 @@ const reporter = installed + '/playwright-reporter/dist/index.js';
 const shim = '/tmp/evidgate-reporter.mjs';
 writeFileSync(shim, [
   'import Reporter from ' + JSON.stringify('file://' + reporter) + ';',
-  'import { createLocalReporter } from ' + JSON.stringify('file://' + installed + '/cli/dist/run/reporterShim.js') + ';',
-  'export default createLocalReporter(Reporter, ' + JSON.stringify(reporter) + ');',
+      'import { createLocalReporter } from ' + JSON.stringify('file://' + installed + '/cli/dist/run/reporterShim.js') + ';',
+      'class JobReporter extends Reporter {',
+      '  constructor() {',
+      '    const id = process.env.EVIDGATE_PRODUCER_ID;',
+      '    super(id === undefined ? {} : { producer_id: id });',
+      '  }',
+      '}',
+      'export default createLocalReporter(JobReporter, ' + JSON.stringify(reporter) + ');',
 ].join('\\n'));
 const child = spawn(process.execPath, [cli, 'test', ...selectors, '--add-reporter=' + shim], {
   stdio: 'ignore',

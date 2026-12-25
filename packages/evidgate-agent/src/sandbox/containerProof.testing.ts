@@ -138,6 +138,7 @@ export function job(
   return {
     jobId,
     plan: plan(world, changes),
+    producerId: 'shard-1',
     secrets: new Map([['secret:api.token', new SecretValue(world.jobToken)]]),
     spoolDirectory,
     signal,

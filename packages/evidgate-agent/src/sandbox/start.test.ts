@@ -298,6 +298,7 @@ describe('runInWorkspace', () => {
       disposed,
       port: {
         create,
+        openJob: () => Promise.reject(new Error('not expected in this spec')),
         removeLeftovers: () => Promise.resolve(),
         close: () => Promise.resolve(),
       },
@@ -308,6 +309,7 @@ describe('runInWorkspace', () => {
     return {
       jobId,
       plan,
+      producerId: 'shard-1',
       secrets: new Map([['secret:api.token', new SecretValue('api-secret-value-9876543210')]]),
       spoolDirectory: join(scratch.path(), 'spool'),
       signal: new AbortController().signal,
@@ -390,6 +392,103 @@ describe('runInWorkspace', () => {
     });
     expect(ran).toBe(false);
     expect(logged).toEqual([['sandbox_setup_failed', { job_id: jobId, code: 'ENOSPC' }]]);
+  });
+
+  it('runInWorkspace_Callback_RunsAfterTheEngineAndBeforeDispose', async () => {
+    const order: string[] = [];
+    const port = workspaces((id) =>
+      Promise.resolve({
+        jobId: id,
+        directory: join(scratch.path(), 'ws'),
+        abandon: () => undefined,
+        dispose: () => {
+          order.push('dispose');
+          return Promise.resolve();
+        },
+      }),
+    );
+    const engine: EngineRunner = {
+      run: () => {
+        order.push('engine');
+        return Promise.resolve({ kind: 'finished', exitCode: 0 });
+      },
+    };
+    let seen: unknown;
+    const result = await runInWorkspace(
+      engine,
+      port.port,
+      job(),
+      () => undefined,
+      (finished) => {
+        order.push('callback');
+        seen = finished;
+        return Promise.resolve();
+      },
+    );
+    expect(order).toEqual(['engine', 'callback', 'dispose']);
+    expect(seen).toEqual({
+      workspaceDirectory: join(scratch.path(), 'ws'),
+      result: { kind: 'finished', exitCode: 0 },
+    });
+    expect(result).toEqual({ kind: 'finished', exitCode: 0 });
+  });
+
+  it('runInWorkspace_CallbackThrows_StillDisposesTheWorkspaceAndRethrows', async () => {
+    let disposed = 0;
+    const port = workspaces((id) =>
+      Promise.resolve({
+        jobId: id,
+        directory: join(scratch.path(), 'ws'),
+        abandon: () => undefined,
+        dispose: () => {
+          disposed += 1;
+          return Promise.resolve();
+        },
+      }),
+    );
+    const engine: EngineRunner = { run: () => Promise.resolve({ kind: 'finished', exitCode: 0 }) };
+    await expect(
+      runInWorkspace(
+        engine,
+        port.port,
+        job(),
+        () => undefined,
+        () => Promise.reject(new Error('collect broke')),
+      ),
+    ).rejects.toThrow('collect broke');
+    expect(disposed).toBe(1);
+  });
+
+  it('runInWorkspace_AbortedResult_CallsTheCallbackWithItAndDisposes', async () => {
+    let disposed = 0;
+    const port = workspaces((id) =>
+      Promise.resolve({
+        jobId: id,
+        directory: join(scratch.path(), 'ws'),
+        abandon: () => undefined,
+        dispose: () => {
+          disposed += 1;
+          return Promise.resolve();
+        },
+      }),
+    );
+    const engine: EngineRunner = { run: () => Promise.resolve({ kind: 'aborted' }) };
+    let seen: unknown;
+    await runInWorkspace(
+      engine,
+      port.port,
+      job(),
+      () => undefined,
+      (finished) => {
+        seen = finished;
+        return Promise.resolve();
+      },
+    );
+    expect(seen).toEqual({
+      workspaceDirectory: join(scratch.path(), 'ws'),
+      result: { kind: 'aborted' },
+    });
+    expect(disposed).toBe(1);
   });
 });
 

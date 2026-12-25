@@ -13,6 +13,7 @@ export {
   type AttachmentUploadInput,
 } from './attachmentUpload.js';
 export { createEnvelopeValidator } from './batchEnvelope.js';
+export { maxBatchBytes, overheadBytes } from './batchLimits.js';
 export type { Bearer } from './bearer.js';
 export { errnoName, readFileBounded } from './boundedFile.js';
 export { canonicalizeJson } from './canonical.js';
@@ -24,7 +25,14 @@ export { minDerivedFormLength, redact, redacted, registerSecret, resetSecrets } 
 export { SendFailedError } from './sender.js';
 export { backoffDelay, retryAfter } from './senderRetry.js';
 export { finalizeProducer, type FinalizeStoppedBy } from './slotFinalize.js';
-export { ProducerSpool, listProducers, runDirBytes, type SpoolEvent } from './spool.js';
+export {
+  ProducerSpool,
+  defaultSpoolMaxBytes,
+  listProducers,
+  openVerifiedFile,
+  runDirBytes,
+  type SpoolEvent,
+} from './spool.js';
 export { drainProducers, type DrainOptions } from './spoolDrain.js';
 export { acquireSpoolLock } from './spoolLockAcquire.js';
 export { releaseSpoolLock } from './spoolLockRelease.js';

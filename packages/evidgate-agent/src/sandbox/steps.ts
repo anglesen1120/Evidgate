@@ -1,5 +1,7 @@
 // What each of the three containers of a job runs, what it is given and whom it may reach, and what
 // its exit code means.
+import { spoolDelegationValue } from '@evidgate/cli/shared';
+
 import { runIdOf, type JobPlan } from '../jobspec.js';
 import type { SecretValue } from '../secrets.js';
 
@@ -32,6 +34,7 @@ export interface Step {
 
 export interface JobParts {
   readonly plan: JobPlan;
+  readonly producerId: string;
   readonly repository: RepositoryEntry;
   readonly repositoryCa?: string;
   readonly registry: RegistryEntry;
@@ -142,6 +145,8 @@ function testStep(job: JobParts, directory: string): Step {
       NODE_PATH: modules.join(':'),
       EVIDGATE_SPOOL_DIR: spoolTarget,
       EVIDGATE_RUN_ID: runIdOf(job.plan.runNamespace) ?? '',
+      EVIDGATE_PRODUCER_ID: job.producerId,
+      EVIDGATE_ATTACHMENT_DELEGATE: spoolDelegationValue,
     }),
     input: `${JSON.stringify(secrets)}\n`,
     mounts: [

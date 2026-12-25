@@ -166,6 +166,7 @@ async function prepare(host: EngineHost, input: EngineRunInput): Promise<Prepare
     image: `${imageName}@${plan.engine.imageDigest}`,
     parts: {
       plan,
+      producerId: input.producerId,
       repository,
       ...(repositoryCa === undefined ? {} : { repositoryCa }),
       registry: host.config.registry,

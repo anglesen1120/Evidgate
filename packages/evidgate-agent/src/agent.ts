@@ -1,25 +1,32 @@
 // The agent put together from its configuration: sign in with the enrolment key, then claim and run jobs
-// with the runner the caller supplies.
+// with the runner the caller supplies or the production one built over the sandbox.
 import { CliError } from '@evidgate/cli/shared';
 
 import { loadEnrolmentKey } from './assertion.js';
 import { createAgentClient } from './client.js';
 import { systemClock, type Clock } from './clock.js';
 import type { AgentConfig } from './config.js';
+import { createJobRunner } from './jobRunner.js';
 import type { Log } from './log.js';
 import { pollJobs } from './pollLoop.js';
-import type { JobRunner } from './runJob.js';
+import type { JobEnd, JobRunner, RefusedJob } from './runJob.js';
+import type { Sandbox } from './sandbox/start.js';
 import { maskSecrets } from './secrets.js';
 import { createSession } from './session.js';
+import { stopSignals } from './signals.js';
 
 export interface AgentOptions {
   readonly config: AgentConfig;
-  /** What runs a job. The package has none of its own. */
-  readonly runner: JobRunner;
+  /** What runs a job; tests inject one. The run command supplies `sandbox` instead. */
+  readonly runner?: JobRunner;
+  readonly refused?: (job: RefusedJob) => Promise<JobEnd | void>;
+  readonly sandbox?: Sandbox;
   readonly env: NodeJS.ProcessEnv;
   readonly log: Log;
-  /** Aborting it stops polling and aborts the running job. */
+  /** Aborting it stops claiming new jobs; a running job may finish. */
   readonly stop: AbortSignal;
+  /** Aborting it aborts the running job at once; defaults to `stop`. */
+  readonly abort?: AbortSignal;
   readonly stopGraceMs?: number;
   readonly clock?: Clock;
   readonly fetch?: typeof fetch;
@@ -33,55 +40,68 @@ const defaultStopGraceMs = 10_000;
  */
 export async function runAgent(options: AgentOptions): Promise<void> {
   const { config, log, stop } = options;
+  const abort = options.abort ?? stop;
   const clock = options.clock ?? systemClock();
+  if (options.runner === undefined && options.sandbox === undefined) {
+    throw new CliError('the agent has nothing to run jobs with', { code: 'invalid_config' });
+  }
   const client = createAgentClient(config.apiUrl, options.fetch);
   const key = await loadEnrolmentKey(config.keyFile, log);
   const session = createSession({ client, identityId: config.identityId, key, clock });
   const secrets = { sources: config.secrets, env: options.env, log };
   await maskSecrets(secrets);
+  const built =
+    options.runner === undefined && options.sandbox !== undefined
+      ? createJobRunner({
+          sandbox: options.sandbox,
+          apiUrl: config.apiUrl,
+          session,
+          clock,
+          log,
+          deliveryTimeoutMs: config.deliveryTimeoutS * 1000,
+          ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+        })
+      : undefined;
+  const runner = built?.runner ?? options.runner;
+  const refused = built?.refused ?? options.refused;
+  if (runner === undefined) {
+    throw new CliError('the agent has nothing to run jobs with', { code: 'invalid_config' });
+  }
   await pollJobs(
     {
       client,
       session,
       clock,
       log,
-      runner: options.runner,
+      runner,
+      ...(refused === undefined ? {} : { refused }),
       secrets,
       stopGraceMs: options.stopGraceMs ?? defaultStopGraceMs,
     },
     stop,
+    abort,
   );
 }
 
-/** A signal that aborts on the first SIGINT or SIGTERM; a second one ends the process at once. */
-export function stopOnSignals(host: NodeJS.EventEmitter = process): AbortSignal {
-  const controller = new AbortController();
-  const stop = (): void => {
-    host.removeListener('SIGINT', stop);
-    host.removeListener('SIGTERM', stop);
-    controller.abort();
-  };
-  host.once('SIGINT', stop);
-  host.once('SIGTERM', stop);
-  return controller.signal;
-}
-
 /**
- * Runs the agent as a process: stops on a signal and returns the exit code, 0 after a requested stop and 3
- * when the agent cannot go on. The caller must exit with it, because a job that did not end still holds the
- * process open.
+ * Runs the agent as a process: the first signal drains it, a second or the stop timeout aborts the
+ * running job, and the exit code is 0 after a requested stop and 3 when the agent cannot go on.
  */
 export async function runAgentProcess(
-  options: Omit<AgentOptions, 'stop'>,
+  options: Omit<AgentOptions, 'stop' | 'abort'>,
   host: NodeJS.EventEmitter = process,
 ): Promise<number> {
+  const clock = options.clock ?? systemClock();
+  const signals = stopSignals(host, options.config.stopTimeoutS * 1000, clock);
   try {
-    await runAgent({ ...options, stop: stopOnSignals(host) });
+    await runAgent({ ...options, stop: signals.stop, abort: signals.abort });
     return 0;
   } catch (error) {
     options.log('agent_stopped', {
       code: error instanceof CliError ? error.code : 'internal_error',
     });
     return 3;
+  } finally {
+    signals.dispose();
   }
 }
