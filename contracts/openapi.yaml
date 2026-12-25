@@ -2421,9 +2421,12 @@ paths:
         capped at 8 KiB and is refused with 413 `payload_too_large` before it is
         parsed. When the project has no policy row for the kind, the static
         per-kind defaults (`contracts/evidence/artifact-kind-defaults.v1.json`,
-        06.1.2-T3) apply for `trace`, `video`, `screenshot` and `raw_report`;
-        the remaining four kinds stay 422 `kind_disabled`, and a project row can
-        only lower the cap, never raise it. The returned `object_key` is
+        06.1.2-T3) apply for `trace`, `video`, `screenshot`, `raw_report` and
+        `a11y_snapshot` (the last is off when the project's `trace` row switches
+        capture off, and is always stored `sensitive`); `dom_snapshot` and
+        `ui_hierarchy` stay 422 `kind_disabled` without a row; `patch` is written
+        by the server and is always 422 `kind_disabled` here; a project row can
+        only lower the cap of a kind with a default, never raise it. The returned `object_key` is
         the `pending/<org_id>/<artifact_id>` staging key, `required_headers`
         must be sent verbatim with the `PUT`, and the URL expires within 15
         minutes. The `Idempotency-Key` is a header, never a body member (T92).
@@ -3735,7 +3738,8 @@ paths:
         other than the one the request is narrowed to is the one `404 artifact_not_found`; a member's request carries
         no project, so a member of the org reads every project of it. A read that records an audit row, so no
         `Idempotency-Key`. The issued link always downloads: the store answers it `Content-Disposition: attachment`,
-        fixed and part of the signature, so the bytes are never rendered.
+        fixed and part of the signature, so the bytes are never rendered. An HTML report also answers `view_url`, an
+        address on the viewer origin that renders it; issuing it is audited like the download of the same file.
       x-permission: artifact:read
       x-version: v1
       parameters:
@@ -3778,8 +3782,9 @@ paths:
       description: >-
         The project's capture options for every contract kind: the effective `capture_enabled` and the redaction rules
         declared for it, so an adapter can read the project's policy in one answer instead of one request per kind. A
-        kind the project overrides answers the stored switch; a kind it does not override answers the kind's static
-        default, and a kind with neither answers `false` — the same resolution the upload route's `kind_disabled` gate
+        kind the project overrides answers the stored switch (`patch` always answers `false`); a kind it does not override
+        answers the kind's static default (`a11y_snapshot` answers `false` when `trace` is switched off), and a kind with
+        neither answers `false` — the same resolution the upload route's `kind_disabled` gate
         makes. The rules are declarative data the reporter applies client-side before capture; the server never
         interprets them. An unknown, soft-deleted or other-tenant project is the one `404` (00 §9.2), never another
         tenant's policy. A read, so no `Idempotency-Key`.
@@ -21969,13 +21974,24 @@ components:
       description: >-
         The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned
         once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is
-        never rendered inline.
+        never rendered inline. `view_url` is the only way a stored file opens as a page, and only on the separate
+        viewer origin.
       additionalProperties: false
       required: [artifact_id, download_url, expires_at]
       properties:
         artifact_id: { type: string, format: uuid }
         download_url: { type: string, format: uri }
         expires_at: { type: string, format: date-time }
+        view_url:
+          type: [string, 'null']
+          format: uri
+          description: >-
+            Where an HTML report opens in the browser: a `ready` artifact of kind `raw_report` with media type
+            `text/html` that the secret scan has not flagged, on a deployment with a viewer origin; otherwise `null`.
+            The address is a bearer credential: it opens this one file, as often as asked, for 60 seconds, to whoever
+            holds it, and is never logged or audited. The report's scripts run in a sandboxed opaque origin and may
+            load or call nothing, and the page is the stored file behind a fixed script that stands in for web storage;
+            `download_url` answers the stored bytes unchanged.
     ArtifactKindPolicyRequest:
       type: object
       description: >-

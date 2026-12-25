@@ -14,6 +14,7 @@ using Evidgate.Modules.Evidence.Application.Inputs;
 using Evidgate.Modules.Evidence.Application.ManualEvidence;
 using Evidgate.Modules.Evidence.Application.MemberUploads;
 using Evidgate.Modules.Evidence.Application.Intake;
+using Evidgate.Modules.Evidence.Application.Viewer;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Ingestion.Contracts;
 using FluentValidation;
@@ -50,8 +51,28 @@ internal static class EvidenceModule
         RegisterArtifactOutboxHandlers(services);
         RegisterParsePath(services);
         RegisterEvidenceReads(services);
+        RegisterViewer(services);
 
         return services;
+    }
+
+    /// <summary>
+    /// The report viewer. Both hosts bind and check the settings because the download command, registered in both,
+    /// issues the address; only the Api serves it.
+    /// </summary>
+    private static void RegisterViewer(IServiceCollection services)
+    {
+        services.AddOptions<ViewerOptions>().BindConfiguration(ViewerOptions.SectionName).ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IPostConfigureOptions<ViewerOptions>, ViewerOptionsSecretPostConfigure>());
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IPostConfigureOptions<ViewerOptions>, ViewerAppOriginDefault>());
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<ViewerOptions>, ViewerOptionsValidator>());
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ViewerTokens>();
+        services.TryAddSingleton<ViewerAddresses>();
+        services.TryAddScoped<ViewerContentSource>();
     }
 
     /// <summary>The artifact pipeline: the write model, the two commands' validators and core, the object store,
@@ -170,6 +191,9 @@ internal static class EvidenceModule
         // extraction handler (itself a singleton that opens its own scopes) holds it; it keeps no state, takes the
         // ambient scope through ITenantDb for the read, and the fetch needs none.
         services.TryAddSingleton<IIntakeArtifactReader, IntakeArtifactReader>();
+
+        // The metadata read and bounded fetch of an accessibility outline. A singleton for the same reason as above.
+        services.TryAddSingleton<ISnapshotArtifactReader, SnapshotArtifactReader>();
 
         // The execution's context-artifact metadata read for the incident capture: scoped like the other reads over
         // the ambient tenant scope.

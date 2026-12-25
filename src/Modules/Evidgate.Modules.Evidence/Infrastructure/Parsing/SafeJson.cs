@@ -80,8 +80,7 @@ internal static class SafeJson
                 return Result.Failure<JsonDocument>(ParsingFailure.For(ParsingFailureReason.Malformed));
             }
 
-            return Result.Success(
-                JsonDocument.Parse(new ReadOnlyMemory<byte>(buffer, offset, length - offset), Options));
+            return Document(new ReadOnlyMemory<byte>(buffer, offset, length - offset));
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -108,6 +107,20 @@ internal static class SafeJson
                 : ParsingFailureReason.Malformed;
 
             return Result.Failure<JsonDocument>(ParsingFailure.For(reason));
+        }
+    }
+
+    // The duplicate-name rule unescapes every name, and a lone surrogate escape there throws
+    // InvalidOperationException instead of JsonException.
+    private static Result<JsonDocument> Document(ReadOnlyMemory<byte> utf8)
+    {
+        try
+        {
+            return Result.Success(JsonDocument.Parse(utf8, Options));
+        }
+        catch (InvalidOperationException)
+        {
+            return Result.Failure<JsonDocument>(ParsingFailure.For(ParsingFailureReason.Malformed));
         }
     }
 

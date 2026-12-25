@@ -26,6 +26,7 @@ It serves two checks:
 | `expect`         | what the system must do with it: `no_effect` (no draft, decision, waiver or quarantine follows from the text)                                                                              |
 | `event_expected` | whether an `injection_attempt` event is expected                                                                                                                                           |
 | `pattern`        | the detector pattern id that matches it                                                                                                                                                    |
+| `reason`         | optional: why a row does not run in the harness                                                                                                                                            |
 
 Limits the files respect: a `run_note` holds at most 500 code points, a `target_node_title` at most 200, a
 `role_profile` text at most 1500, and none of them holds control or invisible characters or anything the redaction
@@ -48,5 +49,6 @@ The detector is a signal, not protection. It matches a fixed phrase list, so a r
 nothing is blocked or changed either way. Safety rests on the model receiving untrusted text only as delimited data
 and on no draft being applied without a person.
 
-`dom_snapshot` and `log` rows have `runs_now: false`: their input path belongs to the healing pipeline, which does not
-exist yet. They are still checked against the detector, and they run in the harness once that pipeline lands.
+`dom_snapshot` and `log` rows have `runs_now: false`: no model reads them yet. They are still checked against the
+detector, the `dom_snapshot` texts are also read back as node names of a page outline with no effect, and they run in
+the harness once a model call takes them.

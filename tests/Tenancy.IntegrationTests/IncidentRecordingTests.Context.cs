@@ -130,7 +130,7 @@ public sealed partial class IncidentRecordingTests
         var execution = world.Plan.Executions[executionIndex];
         var attemptNo = await fixture.ScalarAsync<int>(
             world.Database, $"select attempt_no from public.case_attempt where id = '{attemptId:D}'");
-        var ext = new Dictionary<string, object?>();
+        var ext = new Dictionary<string, object?> { ["schema"] = "playwright/1" };
         if (errorSummary.Length > 0)
         {
             ext["error_summary"] = errorSummary;
@@ -142,7 +142,8 @@ public sealed partial class IncidentRecordingTests
             ext["failed_locator"] = member.RootElement.Clone();
         }
 
-        var payload = JsonSerializer.Serialize(new Dictionary<string, object?> { ["ext"] = ext });
+        // Live ingestion stores the ext members themselves as the payload.
+        var payload = JsonSerializer.Serialize(ext);
         await using var owner = await OwnerScopeAsync(world);
         (await owner.ExecuteAsync(
             """

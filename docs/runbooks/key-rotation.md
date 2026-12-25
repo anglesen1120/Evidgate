@@ -180,6 +180,14 @@ The GitHub App key and its custody procedure were removed by D-NO-GITHUB; only t
 
 **Audit events.** `service_identity.create`, `service_identity.rotate`, `service_identity.revoke`, `service_identity.token_mint`, and `service_identity.revoke_all` (actor type `platform_operator`, with the count; the reason and the operator stay in `public.platform_operator_audit`).
 
+### 2.10 Report viewer key
+
+**Where it lives.** `EVIDGATE__VIEWER__KEY` in the secret store, on the Api and Worker hosts. It signs the 60-second token inside a report's `view_url` (`report-viewer.md`); no token is stored.
+
+**Rotate.** Set `EVIDGATE__VIEWER__PREVIOUSKEY` to the current key and `EVIDGATE__VIEWER__PREVIOUSKEYVERSION` to the current `EVIDGATE__VIEWER__KEYVERSION`, set a new key and raise the version by one, then restart every Api instance. Tokens signed with either key verify. During a rolling restart an instance still on the old settings refuses tokens of the new version; the user asks for the address again. After 60 seconds, remove the two previous settings and restart.
+
+**Compromised key.** Set a new key and version with **no** previous key and restart every instance: every outstanding address stops working at once. A holder of the key could forge an address for any HTML report whose artifact, organization and project ids they know, so also review access to the secret store.
+
 ## 3. Pepper rotation — T4.2 written half
 
 T5 [DECISION] requires new tokens to use the new pepper version while older versions verify until their last token expires (`plans/features/README.md`). This is a requirement, not proof that AC5 has been achieved. The shipped code supports **at most two live versions per class**: one current and one previous pepper for CI/ingest (`CiSecrets`) and sessions (`SessionSecrets`); invites have the current pepper only (`InviteSecrets.Verify and InviteOptionsSecretPostConfigure.PostConfigure`). There is no `pepper_vN` ring beyond that, and `HashWithVersion` returns `null` for any version that is neither current nor previous (`CiSecrets.HashWithVersion`), so a second rotation before the first window drains strands the older version. [OPEN O-D] Receiver for a wider CI window: 02.4.2 (no task exists today); sessions' two-candidate limit is [DECISION D-S85-D4] (`plans/features/02-identity-tenancy/02.3.2-sessions-and-revocation.md`), so drain it before rotating again. Project API tokens use the same CI pepper; their verifier is not shipped (§3.4).

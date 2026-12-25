@@ -21,7 +21,7 @@
 import { extname } from 'node:path';
 
 /** The kinds Playwright produces an attachment for. */
-export type AttachmentKind = 'trace' | 'video' | 'screenshot';
+export type AttachmentKind = 'trace' | 'video' | 'screenshot' | 'a11y_snapshot';
 
 /**
  * One `TestResult.attachments` entry, narrowed to what the mapping reads.
@@ -48,7 +48,8 @@ export type SkipCode =
   | 'attachment_type_mismatch'
   | 'attachment_over_cap'
   | 'attachment_path_refused'
-  | 'attachment_unreadable';
+  | 'attachment_unreadable'
+  | 'attachment_no_page_outline';
 
 /** An attachment the reporter may upload. */
 export interface MappedAttachment {
@@ -89,6 +90,19 @@ const KIND_RULES: Readonly<Record<string, KindRule>> = {
   '.jpg': { kind: 'screenshot', mediaType: 'image/jpeg' },
 };
 
+/**
+ * Playwright's own `error-context` markdown of a failed attempt. Only the page outline read out
+ * of it is uploaded (`attachOutline.ts`), so the media type is the written document's.
+ */
+function isErrorContext(attachment: PlaywrightAttachment, base: string): boolean {
+  // The exact file name: a test's own `attach()` copy carries a hash suffix, so it never passes.
+  return (
+    attachment.name === 'error-context' &&
+    base === 'error-context.md' &&
+    mediaTypeOf(attachment.contentType) === 'text/markdown'
+  );
+}
+
 /** The most UTF-16 units of a base name a message or `MappedAttachment.name` carries. */
 const NAME_MAX = 120;
 
@@ -108,10 +122,11 @@ const NAMED_ESCAPES: Readonly<Record<string, string>> = {
  *
  * The extension is read from `path` (case-insensitively) and the attachment's
  * `contentType` must agree with it; a body-only attachment has no path and is skipped.
+ * `failedAttempt` (failed or timed out, and not expected to) alone admits the page outline.
  */
 export function mapAttachment(
   attachment: PlaywrightAttachment,
-  opts: { sensitive: boolean },
+  opts: { sensitive: boolean; failedAttempt?: boolean },
 ): MapOutcome {
   const name = shownName(attachment);
   const path = typeof attachment.path === 'string' ? attachment.path : '';
@@ -123,6 +138,18 @@ export function mapAttachment(
     };
   }
   const base = baseName(path);
+  if (opts.failedAttempt === true && isErrorContext(attachment, base)) {
+    return {
+      ok: true,
+      attachment: {
+        kind: 'a11y_snapshot',
+        mediaType: 'application/json',
+        path,
+        name,
+        sensitive: opts.sensitive === true,
+      },
+    };
+  }
   const rule = KIND_RULES[extname(base).toLowerCase()];
   if (
     rule === undefined ||

@@ -26,11 +26,9 @@ public sealed partial class ReconcileRunTests
         var errorSummary = $"Error: expect(locator).toBeVisible() failed\ntext with {email} and more";
         var payload = JsonSerializer.Serialize(new
         {
-            ext = new
-            {
-                error_summary = errorSummary,
-                failed_locator = new { strategy = "role", value = "button", name = "Save", action = "toBeVisible", match = "none" },
-            },
+            schema = "playwright/1",
+            error_summary = errorSummary,
+            failed_locator = new { strategy = "role", value = "button", name = "Save", action = "toBeVisible", match = "none" },
         });
         var traceId = Guid.CreateVersion7();
         var traceHash = "sha256:" + new string('c', 64);

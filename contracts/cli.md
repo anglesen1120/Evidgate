@@ -1552,8 +1552,9 @@ the open is refused, not followed. A non-regular file (FIFO, device, directory),
 an empty file, a file owned by another user and a file over the kind's static cap
 are refused before any request — not even the token exchange runs. The caps are
 the server's (`contracts/evidence/artifact-kind-defaults.v1.json`): trace 100
-MiB, video 200 MiB, screenshot 10 MiB, raw_report 256 MiB; a kind without a
-static default (`dom_snapshot`, `a11y_snapshot`, `patch`, `ui_hierarchy`) has no
+MiB, video 200 MiB, screenshot 10 MiB, raw_report 256 MiB, a11y_snapshot 256
+KiB, patch 64 KiB (the server refuses every `patch` upload); a kind without a
+static default (`dom_snapshot`, `ui_hierarchy`) has no
 client-side cap, so an over-cap file there is the server's 413.
 
 The media type comes from the kind's static default matched on the extension

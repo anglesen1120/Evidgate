@@ -376,11 +376,12 @@ returns are written on that attempt's `test.finished` envelope. An attachment th
 skipped or fails **never** loses the test result: the envelope is still written and a
 `run.log` warning says why (AC5).
 
-| Playwright attachment | Kind         | Media type                 |
-| --------------------- | ------------ | -------------------------- |
-| `trace*.zip`          | `trace`      | `application/zip`          |
-| `video*.(webm\|mp4)`  | `video`      | `video/webm` / `video/mp4` |
-| `*.(png\|jpeg\|jpg)`  | `screenshot` | `image/png` / `image/jpeg` |
+| Playwright attachment                   | Kind            | Media type                 |
+| --------------------------------------- | --------------- | -------------------------- |
+| `trace*.zip`                            | `trace`         | `application/zip`          |
+| `video*.(webm\|mp4)`                    | `video`         | `video/webm` / `video/mp4` |
+| `*.(png\|jpeg\|jpg)`                    | `screenshot`    | `image/png` / `image/jpeg` |
+| `error-context` (`.md`, failed attempt) | `a11y_snapshot` | `application/json`         |
 
 The extension decides the kind and the media type; the attachment's own `contentType` is
 only **checked** against that table, so a disagreement is a skip
@@ -395,6 +396,33 @@ The reporter declares `supports.capture_control: false` (see
 [Capability carrier](#capability-carrier)), so a run produced by it is labelled
 `capture_uncontrolled` server-side: the uploads follow the project's artifact policy, not a
 run-create configuration document.
+
+### Page outline of a failed test
+
+For a failed or timed-out attempt (not an expected failure), the `error-context` markdown that
+Playwright writes is turned into a small accessibility outline, saved next to it and uploaded
+as `a11y_snapshot`; the markdown itself is never uploaded. The outline holds roles, a few
+states and element names. Playwright takes the outline of the whole page when an element was not
+found or an action failed; when an `expect` fails on an element it did find, it takes that
+element only. The outline says which with `scope`:
+
+- `page`: an `expect` did not find its element. The whole document the locator searched (the main
+  frame, or that frame for a Frame object), never "the top page", taken at the failure.
+- `page_at_end`: a failed action, such as a click that timed out. The whole main document of a
+  page, written when the test ended, so it may be a later state or, with a popup, another page.
+- `element`: everything else.
+
+The outline holds no field value (nothing inside a text box, combobox,
+spinbutton or slider), no address and no other page text; a name that repeats such a value (in
+another case, a value under 8 characters only as whole words) or looks like a secret, an e-mail
+address or a long number is masked or left out.
+The outline does not tell every typed text apart from page text: a field whose value equals its
+own label, and text typed into a `contenteditable` region, can appear in element names. A
+project that switched `trace` capture off gets no outline unless it enables `a11y_snapshot`. A long page
+is cut at 5 000 elements or 256 KiB and marked `truncated`. When no outline can be read (a
+markdown layout the reporter does not know, or a file over 8 MiB), nothing is sent and one
+`attachment_no_page_outline` warning is emitted per run. A Playwright version that attaches no
+`error-context` sends no outline and says nothing.
 
 ### Allowed directories (AC6)
 
@@ -510,6 +538,7 @@ the identity warnings (so they obey the same 100-per-run cap):
 | `attachment_no_path`                 | a body-only attachment; it is never buffered and never uploaded            |
 | `attachment_type_mismatch`           | the attachment's `contentType` disagrees with the table's media type       |
 | `attachment_over_cap`                | larger than the kind's static cap                                          |
+| `attachment_no_page_outline`         | no page outline could be read from `error-context`, once per run           |
 | `attachment_path_refused`            | outside the allow-listed roots, traversal, exotic path form, not a file    |
 | `attachment_unreadable`              | allowed path, but the file is missing or cannot be inspected               |
 | `attachment_upload_failed`           | the CLI's upload rejected (5xx, 422, network, …); the result is kept       |
@@ -520,7 +549,7 @@ the identity warnings (so they obey the same 100-per-run cap):
 | `attachment_limit`                   | the 50-per-test / 1 000-per-run attachment bound was reached, once per run |
 | `attachment_sensitivity_not_carried` | an annotated attachment whose kind has no sensitive default (see below)    |
 
-The **per-attachment** codes are the six skip codes, `attachment_upload_failed` and
+The **per-attachment** codes are the other six skip codes, `attachment_upload_failed` and
 `attachment_sensitivity_not_carried`: each is emitted once per attachment it describes, so a
 run that skips or annotates many attachments spends the 100-warning budget fast. Past the
 cap, the surplus becomes **one** `warnings_truncated` envelope at `onEnd` that names how many
@@ -534,7 +563,8 @@ than by the attachment count: `attachment_no_execution_key` is once per test,
 
 An attachment is `sensitive` when the suite or the case opts in with the annotation
 `evidgate.sensitive` (`test.annotations` or `result.annotations`; presence is the opt-in) or
-when its kind is sensitive by default — `trace` is (T57); video and screenshot are not. A
+when its kind is sensitive by default — `trace` (T57) and `a11y_snapshot` are; video and
+screenshot are not. A
 more specific decision never downgrades a sensitive one.
 
 The wire has **no** sensitivity member (`createArtifactUploadUrl` has none; D-S56-Q7), so

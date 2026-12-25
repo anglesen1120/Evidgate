@@ -5121,6 +5121,186 @@
         "prod": "default"
       },
       "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:TranslateTestCase`: most output tokens of a test-case translation; unset keeps 32768. The token hold uses the same number. A non-positive value fails the route closed."
+    },
+    {
+      "key": "EVIDGATE__VIEWER__CONTENTORIGIN",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "environment",
+        "prod": "environment"
+      },
+      "note": "`EVIDGATE:Viewer:ContentOrigin` (06.3.3): origin of the host that serves HTML reports, e.g. `https://reports.example-content.test`; the same API process answers it by host name and answers nothing else there. Absent is valid and turns the viewer off: `download-url` answers `view_url: null`. A present value must be an origin only, https outside Development, on a site other than the app's, the login base URL's and the operator console's, and needs a key, or the start fails naming the setting. See docs/runbooks/report-viewer.md."
+    },
+    {
+      "key": "EVIDGATE__VIEWER__APPORIGIN",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Viewer:AppOrigin`: the one origin allowed to frame a report (`frame-ancestors`); when absent it is the origin of `EVIDGATE:Login:PublicBaseUrl`. With a content origin set, one of the two must be present or the start fails."
+    },
+    {
+      "key": "EVIDGATE__VIEWER__KEY",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "base64 key of at least 32 bytes that signs viewer tokens, resolved through ISecretProvider and never bound from IConfiguration. Required only when a content origin is set. docs/runbooks/key-rotation.md §2.10."
+    },
+    {
+      "key": "EVIDGATE__VIEWER__KEYVERSION",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "version of the current viewer key, carried inside each token; default 1."
+    },
+    {
+      "key": "EVIDGATE__VIEWER__PREVIOUSKEY",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "string",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": true,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "secret-store",
+        "prod": "secret-store"
+      },
+      "note": "the viewer key being retired, accepted for verification only during a rotation overlap."
+    },
+    {
+      "key": "EVIDGATE__VIEWER__PREVIOUSKEYVERSION",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "version of the previous viewer key; must differ from the current one; default 1."
+    },
+    {
+      "key": "EVIDGATE__VIEWER__MAXSTREAMS",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "reports streamed at once by one API process; one more is answered 503 with Retry-After; default 16."
+    },
+    {
+      "key": "EVIDGATE__VIEWER__MAXSTREAMSPERORG",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "reports streamed at once for one organization by one API process; default 4."
+    },
+    {
+      "key": "EVIDGATE__VIEWER__STREAMTIMEOUTSECONDS",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "seconds after which a report stream is aborted; default 300."
     }
   ]
 }
