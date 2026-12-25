@@ -181,7 +181,7 @@
             }
           </p>
           @if (store.tree.visible() && store.tree.value()) {
-            <section class="authoring-block" data-dashboard-tree aria-labelledby="tree-title">
+            <section class="widget-block" data-dashboard-tree aria-labelledby="tree-title">
               <h3 id="tree-title">{{ copy.functionTree }}</h3>
               @if (roots().length === 0) {
                 <p class="scope-note">{{ copy.functionTreeEmpty }}</p>
@@ -200,12 +200,12 @@
             </section>
           }
           @if (shortcuts().length > 0) {
-            <nav class="authoring-block" data-dashboard-shortcuts aria-labelledby="shortcuts-title">
+            <nav class="widget-block" data-dashboard-shortcuts aria-labelledby="shortcuts-title">
               <h3 id="shortcuts-title">{{ copy.shortcuts }}</h3>
-              <ul>
+              <ul class="link-list">
                 @for (entry of shortcuts(); track entry.id) {
                   <li>
-                    <a hlmBtn [variant]="'link'" class="shortcut" [routerLink]="entry.link">{{
+                    <a hlmBtn [variant]="'link'" class="widget-link" [routerLink]="entry.link">{{
                       entry.label
                     }}</a>
                   </li>
@@ -286,8 +286,103 @@
                   [maximum]="current.cap"
                   [description]="current.text"
                 />
+                @if (current.used !== null) {
+                  <p class="scope-note">{{ copy.creditsShared }}</p>
+                }
               }
             </div>
+          }
+          @if (usageLinks().length > 0) {
+            <ul class="widget-block link-list" data-dashboard-usage-links>
+              @for (entry of usageLinks(); track entry.id) {
+                <li>
+                  <a hlmBtn [variant]="'link'" class="widget-link" [routerLink]="entry.link">{{
+                    entry.label
+                  }}</a>
+                </li>
+              }
+            </ul>
+          }
+        </app-dashboard-widget>
+      }
+      @if (setupLink(); as link) {
+        <app-dashboard-widget data-dashboard-setup [title]="copy.setup">
+          <p class="m-0 text-sm text-muted-foreground">{{ copy.setupHint }}</p>
+          @if (store.policy.visible()) {
+            <dl class="policy-line" data-dashboard-policy>
+              <dt>{{ copy.policy }}</dt>
+              <dd>
+                @if (store.policy.loading()) {
+                  <app-loading-pattern [bare]="true" />
+                } @else if (store.policy.error(); as failure) {
+                  <app-error-pattern
+                    [bare]="true"
+                    [headingLevel]="3"
+                    [error]="failure"
+                    (retry)="store.policy.reload()"
+                  />
+                } @else if (policy(); as mode) {
+                  <app-status-pill [tone]="mode.tone" [label]="mode.label" />
+                }
+              </dd>
+            </dl>
+          }
+          <a
+            hlmBtn
+            [variant]="'outline'"
+            class="mt-(--eg-space-4) h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+            [routerLink]="link"
+            >{{ copy.openSetup }}</a
+          >
+        </app-dashboard-widget>
+      }
+      @if (store.tokens.visible()) {
+        <app-dashboard-widget
+          data-dashboard-credentials
+          [title]="copy.credentials"
+          [description]="copy.credentialsHint"
+          [loading]="store.tokens.loading()"
+          [error]="store.tokens.error()"
+          [empty]="tokens().length === 0"
+          [emptyTitle]="copy.noTokens"
+          (retry)="store.tokens.reload()"
+        >
+          <ul class="token-list">
+            @for (token of tokens(); track token.id) {
+              <li>
+                <h3>
+                  <bdi>{{ escape(token.name) }}</bdi>
+                </h3>
+                <app-status-pill [tone]="token.tone" [label]="token.label" />
+                <dl>
+                  <div>
+                    <dt>{{ copy.tokenPrefix }}</dt>
+                    <dd>
+                      <code
+                        ><bdi>{{ escape(token.prefix) }}</bdi></code
+                      >
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{{ copy.tokenCreated }}</dt>
+                    <dd><app-absolute-time [value]="token.created_at" /></dd>
+                  </div>
+                  <div>
+                    <dt>{{ copy.tokenExpires }}</dt>
+                    <dd>
+                      @if (token.expires_at) {
+                        <app-absolute-time [value]="token.expires_at" />
+                      } @else {
+                        {{ copy.tokenNoExpiry }}
+                      }
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            }
+          </ul>
+          @if (store.tokens.value()?.next_cursor) {
+            <p class="scope-note">{{ copy.tokensMore }}</p>
           }
         </app-dashboard-widget>
       }

@@ -19,7 +19,9 @@ import {
   DecisionTrendComponent,
   type DashboardTrendPoint,
 } from '../../shared/ui/dashboard/decision-trend.component';
+import { AbsoluteTimeComponent } from '../../shared/time/absolute-time.component';
 import { shortDateFormat } from '../../shared/time/short-date-format';
+import { StatusPillComponent, type StatusTone } from '../../shared/ui/chips/status-pill.component';
 import { creditDecimal } from '../../shared/ui/authoring/credit-amount';
 import { escapeFormatChars } from '../../shared/ui/values/ref-name-display';
 import { ENTRY_ACTIVE } from '../../shell/nav/entry-active';
@@ -60,6 +62,8 @@ function localizedCredit(micro: number, locale: string): string {
     DashboardRunsComponent,
     DashboardMetricComponent,
     DashboardActivityComponent,
+    AbsoluteTimeComponent,
+    StatusPillComponent,
   ],
   providers: [ProjectDashboardStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -101,6 +105,32 @@ export class ProjectOverviewPage {
   protected readonly shortcuts = computed(() =>
     this.navEntries(['authoring', 'pending-changes', 'generation']),
   );
+  protected readonly usageLinks = computed(() => this.navEntries(['quota', 'ai-settings']));
+  /** Ingest token metadata; a token past its expiry reads expired whatever state was stored. */
+  protected readonly tokens = computed(() => {
+    const now = Date.now();
+    return (this.store.tokens.value()?.items ?? []).map((token) => {
+      const past = !!token.expires_at && Date.parse(token.expires_at) <= now;
+      const status = past && token.status === 'active' ? 'expired' : token.status;
+      const tone: StatusTone =
+        status === 'active' ? 'success' : status === 'expired' ? 'danger' : 'neutral';
+      return { ...token, tone, label: this.copy.tokenStatus[status] };
+    });
+  });
+  /** The activated release policy's mode; unset until the read answers. */
+  protected readonly policy = computed(() => {
+    const activation = this.store.policy.value();
+    if (activation === undefined) return null;
+    if (activation === null) return { tone: 'neutral' as const, label: this.copy.noPolicy };
+    const tone: StatusTone = activation.mode === 'advisory' ? 'warning' : 'info';
+    return { tone, label: this.copy.policyMode[activation.mode] };
+  });
+  /** The setup steps of this project, where its CI token and connection health live. */
+  protected readonly setupLink = computed(() => {
+    const entry = this.navEntries(['onboarding'])[0];
+    const project = this.project();
+    return entry && project ? [...entry.link, project.id] : null;
+  });
   protected readonly roots = computed(() => this.store.tree.value()?.items ?? []);
   protected readonly drafts = computed(
     () => this.store.cases.value()?.items.filter((row) => row.state === 'draft').length ?? null,
@@ -129,9 +159,9 @@ export class ProjectOverviewPage {
       : $localize`:@@project.dashboard.register-loaded:Showing ${count}:count: runs from the oldest loaded pages.`;
   });
   protected readonly recentTitle = computed(() =>
-    this.store.runs.value()?.complete
-      ? this.copy.runs
-      : $localize`:@@project.dashboard.loaded-runs:Loaded runs (not the latest)`,
+    this.store.runs.value()?.complete === false
+      ? $localize`:@@project.dashboard.loaded-runs:Loaded runs (not the latest)`
+      : this.copy.runs,
   );
   protected readonly metrics = computed<readonly DashboardMetric[]>(() => {
     const sample = this.store.runs.value();

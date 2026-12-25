@@ -5,8 +5,10 @@ import { provideRouter } from '@angular/router';
 import type {
   AiCreditView,
   AuthoringTreeResponse,
+  IngestTokenListResponse,
   ManualCaseListItemDto,
   ManualCaseListResponse,
+  PolicyActivationStateDto,
   RunSummary,
 } from '@evidgate/sdk';
 import { vi } from 'vitest';
@@ -49,6 +51,10 @@ export class OverviewHarness extends ComponentHarness {
   readonly usageSummary = this.locatorFor('[data-dashboard-usage-summary]');
   readonly drafts = this.locatorFor('[data-dashboard-drafts]');
   readonly shortcuts = this.locatorForAll('[data-dashboard-shortcuts] a');
+  readonly usageLinks = this.locatorForAll('[data-dashboard-usage-links] a');
+  readonly setupLink = this.locatorForOptional('[data-dashboard-setup] a');
+  readonly tokens = this.locatorForAll('[data-dashboard-credentials] li');
+  readonly policy = this.locatorForOptional('[data-dashboard-policy] dd');
   readonly tree = this.locatorFor('[data-dashboard-tree]');
   readonly headers = this.locatorForAll('app-dashboard-runs th');
   readonly completeness = this.locatorForAll('app-dashboard-runs app-evidence-badge');
@@ -153,6 +159,8 @@ export function mount(
     usage: read({ metrics: [], period: '2026-11', project: null, next_cursor: null }),
     audit: read(page),
     credit: read(CREDIT),
+    tokens: read<IngestTokenListResponse>(page),
+    policy: read<PolicyActivationStateDto | null>(null),
     decisionsVisible: signal(true),
   };
   if (!allowed)

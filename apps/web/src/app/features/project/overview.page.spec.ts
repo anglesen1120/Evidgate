@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import type { RunSummary } from '@evidgate/sdk';
 import { HlmIcon } from '@evidgate/ui/icon';
 import {
+  CREDIT,
   InspectLinkHarness,
   manualCase,
   mount,
@@ -111,6 +112,9 @@ describe('ProjectOverviewPage dashboard', () => {
       'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
       'M5 3h14v18H5z M10 8l5 4-5 4z',
       'M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6',
+      // The inbox of the credential widget, which has no token to list.
+      'M22 12h-6l-2 3h-4l-2-3H2',
+      'm5.45 5.11-3.45 6.89v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z',
       'M7 4h10v16H7zM10 8h4M10 12h4M10 16h4',
     ]);
   });
@@ -265,6 +269,89 @@ describe('ProjectOverviewPage dashboard', () => {
     expect(
       await Promise.all((await harness.shortcuts()).map((link) => link.getAttribute('href'))),
     ).toEqual(['/orgs/o1/projects/p1/authoring', '/orgs/o1/projects/p1/pending-changes']);
+  });
+
+  it('links usage details, AI settings and this project setup only where the caller can open them', async () => {
+    const open = mount([RUN], true, true, { navIds: ['onboarding', 'quota', 'ai-settings'] });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(
+      open.fixture,
+      OverviewHarness,
+    );
+    expect(
+      await Promise.all((await harness.usageLinks()).map((link) => link.getAttribute('href'))),
+    ).toEqual(['/orgs/o1/projects/p1/quota', '/orgs/o1/projects/p1/ai-settings']);
+    expect(await (await harness.setupLink())?.getAttribute('href')).toBe(
+      '/orgs/o1/projects/p1/onboarding/p1',
+    );
+    expect(await harness.text()).toContain('Manual authoring stays available at zero credits.');
+  });
+
+  it('offers no setup panel or usage link to a caller without those screens', async () => {
+    const { fixture, store } = mount([RUN], true, true, { navIds: ['authoring'] });
+    store.credit.value.set({
+      ...CREDIT,
+      balance_micro: null,
+      unavailable_reason: 'no_ai_credit_account',
+    });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await harness.usageLinks()).toHaveLength(0);
+    expect(await harness.setupLink()).toBeNull();
+    expect(await harness.text()).not.toContain('Manual authoring stays available');
+  });
+
+  it('lists token metadata and reads a token past its expiry as expired', async () => {
+    const { fixture, store } = mount();
+    const token = {
+      project_id: 'p1',
+      scopes: ['event:write'],
+      status: 'active' as const,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    store.tokens.value.set({
+      items: [
+        { ...token, id: 't1', name: 'Nightly', prefix: 'egt_a1', expires_at: null },
+        {
+          ...token,
+          id: 't2',
+          name: 'Release',
+          prefix: 'egt_a2',
+          expires_at: '2000-01-01T00:00:00Z',
+        },
+      ],
+      next_cursor: 'more',
+    });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    const [first, second] = await Promise.all((await harness.tokens()).map((item) => item.text()));
+    expect(first).toContain('egt_a1');
+    expect(first).toContain('Active');
+    expect(first).toContain('No expiry');
+    expect(second).toContain('Expired');
+    expect(second).not.toContain('Active');
+    expect(await harness.text()).toContain('Only the first tokens are shown.');
+  });
+
+  it('names the activated policy mode, and says when none was activated', async () => {
+    const { fixture, store } = mount([RUN], true, true, { navIds: ['onboarding'] });
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    expect(await (await harness.policy())?.text()).toBe('No policy activated');
+    store.policy.value.set({
+      project_id: 'p1',
+      policy_revision_id: 'r1',
+      hash: 'h',
+      mode: 'advisory',
+      activated_by: 'u1',
+      activated_at: '2026-01-01T00:00:00Z',
+    });
+    expect(await (await harness.policy())?.text()).toBe('Advisory');
+  });
+
+  it('calls the runs "not the latest" only for a sample that is known to be partial', async () => {
+    const { fixture, store } = mount();
+    const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
+    store.runs.value.set(undefined);
+    expect(await harness.text()).not.toContain('not the latest');
+    store.runs.value.set({ items: [RUN], complete: false });
+    expect(await harness.text()).toContain('Loaded runs (not the latest)');
   });
 
   it('counts draft cases and lists the loaded root functions with their item counts', async () => {
