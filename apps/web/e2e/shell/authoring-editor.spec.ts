@@ -172,7 +172,7 @@ for (const locale of LOCALES) {
     for (const [variant, requestId] of [
       ['forbidden', 'a4430000-0000-4000-8000-000000000910'],
       ['retired', 'a4430000-0000-4000-8000-000000000911'],
-    ]) {
+    ] as const) {
       test(`a ${variant} save refusal stays while typing until retried or dismissed`, async ({
         page,
       }) => {
