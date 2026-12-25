@@ -146,6 +146,16 @@ export class AiSettingsPage {
   protected readonly sections = sections;
   protected readonly readSections = readSections;
   protected readonly languages: readonly ('en' | 'vi')[] = ['en', 'vi'];
+  protected readonly languageNames = {
+    en: $localize`:@@authoring.ai-settings.english:English`,
+    vi: $localize`:@@authoring.ai-settings.vietnamese:Vietnamese`,
+  };
+  protected readonly readLanguages = computed(() =>
+    this.store
+      .draft()
+      ?.languages.map((locale) => this.languageNames[locale])
+      .join(', '),
+  );
   protected readonly count = count;
   protected readonly reviewLabel = $localize`:@@authoring.ai-settings.review-conflict:Review conflict`;
   protected readonly composition = signal<ReadonlySet<TextField>>(new Set());

@@ -337,6 +337,8 @@ for (const locale of LOCALES) {
         await expectNoA11yViolations(page, 'ai-settings-template-' + locale + '-' + theme);
         await page.keyboard.press('Escape');
         await expect(dialog).not.toBeVisible();
+        // The fixture saves English only; two names show the read-only list is translated.
+        await page.locator('label[for="ai-language-vi"]').click();
         await page.locator('#ai-writing_style').fill('Retained desktop draft at narrow width.');
         await page.locator('#ai-writing_style').focus();
         await page.setViewportSize({ width: 360, height: 800 });
@@ -348,6 +350,17 @@ for (const locale of LOCALES) {
         // One card per group that holds saved values; the save group has nothing to read.
         await expect(page.locator('section[hlmCard] h3[id^="ai-read-group-"]')).toHaveCount(3);
         await expect(page.locator('#ai-read-group-save')).toHaveCount(0);
+        await expect(page.locator('[data-ai-read-languages]')).toHaveText(
+          locale === 'vi' ? 'Tiếng Anh, Tiếng Việt' : 'English, Vietnamese',
+        );
+        // The templates card stays on a phone; its action is disabled and says why.
+        await expect(
+          page.locator('[data-ai-template]:disabled').first(),
+        ).toHaveAccessibleDescription(
+          locale === 'vi'
+            ? 'Cần màn hình rộng hơn để thay bản nháp.'
+            : 'Replacing the draft needs a wider screen.',
+        );
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
           true,
         );

@@ -26,6 +26,15 @@ import { RequestStateComponent } from '../../../shared/ui/states/request-state.c
           <p class="m-0 text-sm" i18n="@@authoring.ai-settings.templates-help">
             Preview the changes before replacing the draft.
           </p>
+          @if (desktopOnly()) {
+            <p
+              id="ai-template-desktop-reason"
+              class="m-0 text-sm text-muted-foreground"
+              i18n="@@authoring.ai-settings.template-desktop-only"
+            >
+              Replacing the draft needs a wider screen.
+            </p>
+          }
           @if (readOnly()) {
             <p
               id="ai-template-reason"
@@ -43,8 +52,14 @@ import { RequestStateComponent } from '../../../shared/ui/states/request-state.c
               data-ai-template
               #opener
               class="min-h-(--eg-control-touch) w-full whitespace-normal wrap-anywhere"
-              [disabled]="readOnly() || busy()"
-              [attr.aria-describedby]="readOnly() ? 'ai-template-reason' : null"
+              [disabled]="desktopOnly() || readOnly() || busy()"
+              [attr.aria-describedby]="
+                desktopOnly()
+                  ? 'ai-template-desktop-reason'
+                  : readOnly()
+                    ? 'ai-template-reason'
+                    : null
+              "
               (click)="choose.emit({ template, opener })"
             >
               {{ template.name }} ({{ template.locale }})
@@ -67,6 +82,7 @@ export class AiSettingsTemplatePickerComponent {
   readonly status = input.required<'loading' | 'error' | 'ready'>();
   readonly error = input.required<ApiError | null>();
   readonly readOnly = input.required<boolean>();
+  readonly desktopOnly = input.required<boolean>();
   readonly busy = input.required<boolean>();
   readonly retry = output<void>();
   readonly choose = output<{ template: AiSettingsTemplateView; opener: HTMLButtonElement }>();

@@ -4947,6 +4947,7 @@
       <trans-unit id="authoring.ai-settings.review-conflict" datatype="html"><source>Review conflict</source><target>Xem lại xung đột</target></trans-unit>
       <trans-unit id="authoring.ai-settings.templates-help" datatype="html"><source>Preview the changes before replacing the draft.</source><target>Xem trước thay đổi trước khi thay bản nháp.</target></trans-unit>
       <trans-unit id="authoring.ai-settings.template-dirty" datatype="html"><source>Your unsaved edits will be replaced.</source><target>Các chỉnh sửa chưa lưu sẽ bị thay thế.</target></trans-unit>
+      <trans-unit id="authoring.ai-settings.template-desktop-only" datatype="html"><source>Replacing the draft needs a wider screen.</source><target>Cần màn hình rộng hơn để thay bản nháp.</target></trans-unit>
       <trans-unit id="authoring.ai-settings.template-read-only" datatype="html"><source>Replacing the draft requires project:write.</source><target>Thay bản nháp cần quyền project:write.</target></trans-unit>
       <trans-unit id="authoring.ai-settings.default" datatype="html"><source>Using default guidance; no saved version exists yet.</source><target>Đang dùng hướng dẫn mặc định; chưa có phiên bản được lưu.</target></trans-unit>
       <trans-unit id="authoring.ai-settings.settings-tab" datatype="html"><source>Settings</source><target>Cài đặt</target></trans-unit>

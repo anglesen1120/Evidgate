@@ -1079,15 +1079,15 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">374,376</context>
+          <context context-type="linenumber">368,370</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">187</context>
+          <context context-type="linenumber">197</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">221</context>
+          <context context-type="linenumber">231</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.preview-title" datatype="html">
@@ -1136,21 +1136,28 @@
         <source> Preview the changes before replacing the draft. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings-template-picker.component.ts</context>
-          <context context-type="linenumber">27,32</context>
+          <context context-type="linenumber">27,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-settings.template-desktop-only" datatype="html">
+        <source> Replacing the draft needs a wider screen. </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings-template-picker.component.ts</context>
+          <context context-type="linenumber">35,40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.template-read-only" datatype="html">
         <source> Replacing the draft requires project:write. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings-template-picker.component.ts</context>
-          <context context-type="linenumber">35,38</context>
+          <context context-type="linenumber">44,47</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.no-templates" datatype="html">
         <source> No templates are available. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings-template-picker.component.ts</context>
-          <context context-type="linenumber">57,65</context>
+          <context context-type="linenumber">72,80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.version-in-use" datatype="html">
@@ -1339,123 +1346,109 @@
           <context context-type="linenumber">201,202</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="authoring.ai-settings.english" datatype="html">
-        <source>English</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">243,245</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.ai-settings.vietnamese" datatype="html">
-        <source>Vietnamese</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">246,249</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="authoring.ai-settings.languages-note" datatype="html">
         <source> Independent of interface language. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">258,260</context>
+          <context context-type="linenumber">252,254</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.read-only" datatype="html">
         <source> Saving requires project:write. You can read settings and history. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">268,271</context>
+          <context context-type="linenumber">262,265</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.missing-tag" datatype="html">
         <source> The server did not supply an ETag. Reload before saving. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">273,276</context>
+          <context context-type="linenumber">267,270</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.reload" datatype="html">
         <source> Reload settings </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">284,287</context>
+          <context context-type="linenumber">278,281</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.dirty" datatype="html">
         <source>Settings have unsaved changes.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">292,294</context>
+          <context context-type="linenumber">286,288</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.failed" datatype="html">
         <source>Could not save; your settings draft is retained.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">301,303</context>
+          <context context-type="linenumber">295,297</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.save" datatype="html">
         <source> Save new version </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">334,336</context>
+          <context context-type="linenumber">328,330</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.read-only-draft" datatype="html">
         <source> Read-only settings draft </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">351,353</context>
+          <context context-type="linenumber">345,347</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.draft-notice" datatype="html">
         <source> Unsaved desktop edits are retained, not saved. Widen the screen to edit. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">354,357</context>
+          <context context-type="linenumber">348,351</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.org-consent" datatype="html">
         <source> Organization AI consent </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">398,401</context>
+          <context context-type="linenumber">392,395</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.consent" datatype="html">
         <source>AI consent unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">405,408</context>
+          <context context-type="linenumber">399,402</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.consent-reason" datatype="html">
         <source> These settings do not report tenant consent. Saving guidance does not opt in to AI; manual authoring remains available. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">410,415</context>
+          <context context-type="linenumber">404,409</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.saving" datatype="html">
         <source>Saving settings…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">444,448</context>
+          <context context-type="linenumber">439,443</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.saved" datatype="html">
         <source>A new settings version was saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">451,454</context>
+          <context context-type="linenumber">446,449</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.unchanged" datatype="html">
         <source>No changes; the existing version is unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.html</context>
-          <context context-type="linenumber">454,462</context>
+          <context context-type="linenumber">449,457</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.project-context" datatype="html">
@@ -1507,82 +1500,96 @@
           <context context-type="linenumber">86</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.ai-settings.english" datatype="html">
+        <source>English</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
+          <context context-type="linenumber">150</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.ai-settings.vietnamese" datatype="html">
+        <source>Vietnamese</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
+          <context context-type="linenumber">151</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.ai-settings.review-conflict" datatype="html">
         <source>Review conflict</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">160</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.title" datatype="html">
         <source>AI settings</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">154</context>
+          <context context-type="linenumber">164</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.intro" datatype="html">
         <source>Project guidance for authored cases. Saving creates an immutable settings version.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">155</context>
+          <context context-type="linenumber">165</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.language-required" datatype="html">
         <source>Select at least one output language.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">203</context>
+          <context context-type="linenumber">213</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.server-field" datatype="html">
         <source>The server refused this field. Review its value before saving.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">207</context>
+          <context context-type="linenumber">217</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">285</context>
+          <context context-type="linenumber">295</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.over-limit" datatype="html">
         <source>Shorten this field before saving.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">265</context>
+          <context context-type="linenumber">275</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.url-error" datatype="html">
         <source>Enter an absolute HTTP or HTTPS URL without credentials.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">270</context>
+          <context context-type="linenumber">280</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">272</context>
+          <context context-type="linenumber">282</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.over-announcement" datatype="html">
         <source>Character limit exceeded. Shorten the field before saving.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">318</context>
+          <context context-type="linenumber">328</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.at-announcement" datatype="html">
         <source>Character limit reached.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">320</context>
+          <context context-type="linenumber">330</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.ai-settings.within-announcement" datatype="html">
         <source>Within the character limit.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/ai-settings/ai-settings.page.ts</context>
-          <context context-type="linenumber">321</context>
+          <context context-type="linenumber">331</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.case-table.selection-summary" datatype="html">

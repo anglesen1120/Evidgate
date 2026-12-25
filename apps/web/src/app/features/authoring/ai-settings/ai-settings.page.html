@@ -239,13 +239,7 @@
                                       (checkedChange)="language(locale, $event === true)"
                                     />
                                     <span [id]="'ai-language-label-' + locale">
-                                      @if (locale === 'en') {
-                                        <span i18n="@@authoring.ai-settings.english">English</span>
-                                      } @else {
-                                        <span i18n="@@authoring.ai-settings.vietnamese"
-                                          >Vietnamese</span
-                                        >
-                                      }
+                                      {{ languageNames[locale] }}
                                     </span>
                                   </label>
                                 }
@@ -373,7 +367,7 @@
                             <dt class="font-semibold" i18n="@@authoring.ai-settings.languages">
                               Output languages
                             </dt>
-                            <dd class="m-0">{{ store.draft()?.languages?.join(', ') }}</dd>
+                            <dd class="m-0" data-ai-read-languages>{{ readLanguages() }}</dd>
                           </div>
                         }
                       </dl>
@@ -412,7 +406,7 @@
                   </p>
                 </div>
               </div>
-              @if (viewport.canMutate() && tab() === 'settings') {
+              @if (tab() === 'settings') {
                 <app-ai-settings-template-picker
                   hlmCard
                   [templates]="store.templatePage()?.items ?? []"
@@ -425,6 +419,7 @@
                   "
                   [error]="templateError()"
                   [readOnly]="!store.canWrite()"
+                  [desktopOnly]="!viewport.canMutate()"
                   [busy]="store.saving()"
                   (retry)="store.templates.reload()"
                   (choose)="previewTemplate($event.template, $event.opener)"
