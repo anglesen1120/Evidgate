@@ -51,7 +51,7 @@ internal static class HostedRunErrors
     /// <summary>422: the manifest plans something else than the one script would execute.</summary>
     internal static Error PlanMismatch => Error.Unprocessable(
         "hosted_plan_mismatch",
-        "the manifest must plan exactly the script's test case in one shard",
+        "the manifest must plan exactly one execution of the script's test case (one variant, one target) in one shard",
         [new ErrorDetail("/manifest_id", "hosted_plan_mismatch")]);
 
     /// <summary>422: no sha256 digest exists among the components.</summary>

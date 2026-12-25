@@ -185,7 +185,7 @@ public sealed class HostedRunAgentIsolationTests(PostgresTenancyFixture fixture,
             new
             {
                 manifest_id = hosted.ManifestId,
-                @ref = new { kind = "branch", name = "main", head_sha = JobSpecSamples.Commit },
+                @ref = new { kind = "branch", name = "main", head_sha = JobSpecSamples.Commit, is_fork = false },
                 components = new { api = JobSpecSamples.AppDigest },
                 agent = new { pool_key = poolKey },
             },

@@ -1830,8 +1830,8 @@ paths:
         queue timeout ends the request refused and the run never passes. Only a cookie session of a member holding
         `hosted_run:create` reaches the route; a CI token or project API token is refused. The body names the
         script revision by id and content hash, one declared origin, and the manifest and build pins of an ordinary
-        run; an unknown member is 422 `request_invalid`. The manifest must plan exactly the script's test case in
-        one shard. `Idempotency-Key` is required: the same key and canonical body replay the first answer, another
+        run; an unknown member is 422 `request_invalid`. The manifest must plan exactly one execution of the script's
+        test case (one variant, one target environment) in one shard. `Idempotency-Key` is required: the same key and canonical body replay the first answer, another
         body is 409 `idempotency_conflict`. A refusal writes nothing.
 
         409 codes: `hosted_admission_disabled` (the deployment takes no hosted runs, the default),

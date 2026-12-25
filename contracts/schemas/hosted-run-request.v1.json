@@ -11,7 +11,7 @@
   "properties": {
     "manifest_id": {
       "$ref": "#/$defs/uuid",
-      "description": "A complete manifest of the project whose planned cases are exactly the script's test case, in one shard"
+      "description": "A complete manifest of the project that plans exactly one execution of the script's test case (one variant, one target environment) in one shard"
     },
     "components": {
       "type": "object",

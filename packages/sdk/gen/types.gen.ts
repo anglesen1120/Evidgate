@@ -6535,7 +6535,7 @@ export type HostedOriginRequestV1 = {
  */
 export type HostedRunRequestV1 = {
     /**
-     * A complete manifest of the project whose planned cases are exactly the script's test case, in one shard
+     * A complete manifest of the project that plans exactly one execution of the script's test case (one variant, one target environment) in one shard
      */
     manifest_id: Uuid;
     /**
