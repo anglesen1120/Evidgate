@@ -11,7 +11,7 @@
   <a hlmBtn [variant]="'outline'" [routerLink]="['../']" class="eg-header-action">{{
     copy.back
   }}</a>
-  @if (store.canRead() && !store.forbidden()) {
+  @if (store.canRead() && !store.forbidden() && !store.notFound()) {
     <button
       *appDesktopMutation
       hlmBtn
@@ -29,7 +29,7 @@
 @if (policy.narrow()) {
   <app-desktop-required-notice />
 }
-@if (applyReason(); as reason) {
+@if ((!policy.narrow() || store.applyRequest()) && applyReason(); as reason) {
   <div class="apply-reason">
     <p id="pending-apply-explanation" class="full-text preview-note">{{ reason }}</p>
     @if (store.applyRequest() && !store.queueStale()) {
@@ -266,6 +266,7 @@
           [more]="moreCell"
         />
         <app-data-table-pager
+          class="px-(--eg-space-4) py-(--eg-space-3)"
           [page]="store.page()"
           [pageSize]="store.pageSize()"
           [total]="null"

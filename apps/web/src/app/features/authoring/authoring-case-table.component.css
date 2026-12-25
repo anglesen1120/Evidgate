@@ -8,9 +8,9 @@
 .lifecycle-strip {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--eg-space-2);
   min-inline-size: 0;
-  overflow-x: auto;
   padding: var(--eg-space-2) var(--eg-space-4);
   border-block-end: var(--eg-border-width) solid var(--eg-border);
 }

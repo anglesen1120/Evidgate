@@ -165,7 +165,7 @@ export class PendingChangesPage {
   );
   /** Why Apply is unavailable, shown beside it; a stale queue or refused write has its own banner. */
   protected readonly applyReason = computed<string | null>(() => {
-    if (!this.store.canRead() || this.store.forbidden()) return null;
+    if (!this.store.canRead() || this.store.forbidden() || this.store.notFound()) return null;
     if (this.unread()) return this.ui.applyUnread;
     if (this.emptyQueue()) return this.ui.applyEmpty;
     return this.store.applyBlockedReason();

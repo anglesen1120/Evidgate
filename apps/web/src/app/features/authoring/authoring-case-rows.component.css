@@ -58,6 +58,12 @@
   gap: var(--eg-space-2);
   min-inline-size: 0;
 }
+/* A pill caps itself at a share of its box, so the box must ask the column for the whole word. */
+@media (min-width: 768px) {
+  .priority-group {
+    inline-size: max-content;
+  }
+}
 .case-key-line,
 .coverage-summary,
 .identifier-line,
@@ -76,6 +82,15 @@
 .case-key-line {
   color: var(--eg-text-muted);
   font-size: var(--eg-text-xs);
+}
+/* A stacked record has one narrow column, so enlarged text has to wrap inside it. */
+@media (max-width: 767px) {
+  .case-key-line,
+  .coverage-summary {
+    flex-wrap: wrap;
+    inline-size: auto;
+    white-space: normal;
+  }
 }
 .case-key-line code,
 .identifier-line code {

@@ -23,13 +23,18 @@
       class="min-w-0 gap-(--eg-space-3)"
       [class]="
         dense()
-          ? 'rounded-none py-(--eg-space-3) shadow-none ring-0 md:grid md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)_minmax(0,10fr)] md:items-start'
+          ? 'rounded-none py-(--eg-space-3) shadow-none ring-0 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,10fr)] md:items-start xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)_minmax(0,10fr)]'
           : 'p-(--eg-space-4)'
       "
       [attr.data-draft]="draft.key"
       [attr.data-readiness]="draft.readiness"
     >
-      <div class="flex min-w-0 items-start gap-(--eg-space-3)">
+      <!-- Below 1280 a third column truncates the marks, so identity takes its own line. -->
+      <div
+        class="flex min-w-0 items-start gap-(--eg-space-3)"
+        [class]="dense() ? 'md:col-span-full xl:col-span-1' : ''"
+        data-draft-identity
+      >
         @if (selectable()) {
           <label
             class="inline-flex min-h-(--eg-control-touch) min-w-(--eg-control-touch) cursor-pointer items-center justify-center"
@@ -81,7 +86,7 @@
             />
             @if (draft.priority; as priority) {
               <app-status-pill
-                class="text-xs"
+                class="text-xs [&>*]:align-middle"
                 [tone]="'neutral'"
                 [dimension]="priorityName"
                 [label]="priorityLabels[priority]"

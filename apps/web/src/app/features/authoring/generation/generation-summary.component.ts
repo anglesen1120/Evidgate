@@ -30,7 +30,8 @@ type OutputKind = 'checklist' | 'test_case';
   host: { class: 'block min-w-0' },
   template: `
     <section hlmCard class="gap-0 overflow-hidden p-0" data-generation-summary>
-      <app-dashboard-kpi [label]="label" [metrics]="metrics()" />
+      <!-- The card already draws the edge; the strip's own top and bottom rules are clipped. -->
+      <app-dashboard-kpi class="-my-(--eg-border-width)" [label]="label" [metrics]="metrics()" />
     </section>
   `,
 })
