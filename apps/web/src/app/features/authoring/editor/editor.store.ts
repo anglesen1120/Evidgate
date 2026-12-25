@@ -25,6 +25,7 @@ import { optionalReason } from '../authoring-reason';
 import {
   bodyOf,
   draftOf,
+  keptRefusal,
   EDITOR_READ,
   EDITOR_WRITE,
   type CaseDraft,
@@ -192,9 +193,11 @@ export const EditorStore = signalStore(
       );
     }
     function settle(): void {
-      // A stale head stays true while the person keeps typing, so its refusal stays on screen.
-      const held = !store.retryWait.ready() || store.saveError()?.kind === 'precondition_failed';
-      patchState(store, { saved: null, saveError: held ? store.saveError() : null });
+      // A stale head or a refused write stays true while the person keeps typing, so it stays shown.
+      const error = store.saveError();
+      const held =
+        !store.retryWait.ready() || error?.kind === 'precondition_failed' || keptRefusal(error);
+      patchState(store, { saved: null, saveError: held ? error : null });
     }
     function edit(next: CaseDraft): void {
       if (!editable()) return;
@@ -250,6 +253,9 @@ export const EditorStore = signalStore(
         next.splice(index, 1);
         next.splice(target, 0, step);
         steps(next);
+      },
+      dismissRefusal(): void {
+        if (keptRefusal(store.failure())) patchState(store, { saveError: null });
       },
       closeConflict(): void {
         patchState(store, { conflictRequested: false });

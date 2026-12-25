@@ -6,6 +6,7 @@ import { of } from 'rxjs';
 import type { ManualCaseDetailDto, UpdateManualCaseRequest } from '@evidgate/sdk';
 import type { Mock } from 'vitest';
 import { AuthoringEditorDataService } from '../../../core/data/authoring-editor-data.service';
+import { AuthoringReadsService } from '../../../core/data/authoring-reads.service';
 import { ApiRequestError, type ApiErrorKind } from '../../../core/http/api-error';
 import { SessionStore } from '../../../core/session/session.store';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
@@ -154,6 +155,29 @@ describe('EditorPage', () => {
     expect(data.readCase).toHaveBeenCalledTimes(1);
     expect(data.versions).toHaveBeenCalledTimes(1);
     expect(data.versions.mock.calls[0]?.[2]).toEqual({ limit: 1 });
+  });
+  it('re-reads only the provenance after a save, not the unmoved parent item and node', async () => {
+    const reads = {
+      listChecklistItems: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+      listTree: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+    };
+    TestBed.overrideProvider(AuthoringReadsService, { useValue: reads });
+    const { fixture, harness } = await mount();
+    await harness.fill('case-title', 'Changed title');
+    await harness.click('[data-editor-save]');
+    await fixture.whenStable();
+    expect(data.versions).toHaveBeenCalledTimes(2);
+    expect(reads.listChecklistItems).toHaveBeenCalledTimes(1);
+    expect(reads.listTree).toHaveBeenCalledTimes(1);
+  });
+  it('ties the disabled controls of a retired case to the retired sentence', async () => {
+    data.readCase.mockResolvedValue({ view: { ...CASE, state: 'retired' }, etag: '"2"' });
+    const { fixture } = await mount();
+    const host = fixture.nativeElement as HTMLElement;
+    for (const control of ['#case-priority', '[data-step-add]', '[data-editor-save]'])
+      expect(host.querySelector(control)?.getAttribute('aria-describedby')).toBe(
+        'case-retired-reason',
+      );
   });
   for (const [state, label] of [
     ['draft', 'Draft'],

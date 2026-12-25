@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { CASE_FIELDS, STEP_FIELDS, type CaseDraft } from './editor.model';
+import { LEAD_FIELDS, STEP_FIELDS, TRAILING_FIELDS, type CaseDraft } from './editor.model';
 
 @Component({
   selector: 'app-editor-readonly-values',
@@ -16,7 +16,7 @@ import { CASE_FIELDS, STEP_FIELDS, type CaseDraft } from './editor.model';
       </p>
     }
     <dl class="m-0 grid min-w-0 gap-(--eg-space-4) wrap-anywhere">
-      @for (field of fields; track field.key) {
+      @for (field of leadFields; track field.key) {
         <div>
           <dt class="font-semibold">{{ field.label }}</dt>
           <dd class="m-0 whitespace-pre-wrap">{{ draft()[field.key] || notSet }}</dd>
@@ -25,12 +25,6 @@ import { CASE_FIELDS, STEP_FIELDS, type CaseDraft } from './editor.model';
       <div>
         <dt class="font-semibold" i18n="@@authoring.editor.priority">Priority</dt>
         <dd class="m-0">{{ priorityLabel() }}</dd>
-      </div>
-      <div>
-        <dt class="font-semibold" i18n="@@authoring.editor.version-reason">
-          Reason for this version
-        </dt>
-        <dd class="m-0 whitespace-pre-wrap">{{ reason() || notSet }}</dd>
       </div>
     </dl>
     <ol
@@ -51,6 +45,20 @@ import { CASE_FIELDS, STEP_FIELDS, type CaseDraft } from './editor.model';
         </li>
       }
     </ol>
+    <dl class="m-0 grid min-w-0 gap-(--eg-space-4) wrap-anywhere">
+      @for (field of trailingFields; track field.key) {
+        <div>
+          <dt class="font-semibold">{{ field.label }}</dt>
+          <dd class="m-0 whitespace-pre-wrap">{{ draft()[field.key] || notSet }}</dd>
+        </div>
+      }
+      <div>
+        <dt class="font-semibold" i18n="@@authoring.editor.version-reason">
+          Reason for this version
+        </dt>
+        <dd class="m-0 whitespace-pre-wrap">{{ reason() || notSet }}</dd>
+      </div>
+    </dl>
   `,
 })
 export class EditorReadonlyValuesComponent {
@@ -58,7 +66,8 @@ export class EditorReadonlyValuesComponent {
   readonly reason = input.required<string>();
   readonly dirty = input.required<boolean>();
   readonly priorityLabel = input.required<string>();
-  protected readonly fields = CASE_FIELDS;
+  protected readonly leadFields = LEAD_FIELDS;
+  protected readonly trailingFields = TRAILING_FIELDS;
   protected readonly stepFields = STEP_FIELDS;
   protected readonly notSet = $localize`:@@authoring.editor.not-set:Not set`;
 }

@@ -49,7 +49,9 @@ import { TimelineComponent } from './timeline.component';
 import { VersionReasonFieldComponent } from './version-reason-field.component';
 import {
   CASE_FIELDS,
+  LEAD_FIELDS,
   STEP_FIELDS,
+  TRAILING_FIELDS,
   PRIORITIES,
   WRITE_REASON,
   SERVER_FIELD_ERROR,
@@ -121,7 +123,8 @@ export class EditorPage {
     typeof this.route.snapshot.data['pageHeadingLevel'] === 'number'
       ? this.route.snapshot.data['pageHeadingLevel']
       : 1;
-  protected readonly fields = CASE_FIELDS;
+  protected readonly leadFields = LEAD_FIELDS;
+  protected readonly trailingFields = TRAILING_FIELDS;
   protected readonly stepFields = STEP_FIELDS;
   protected readonly priorities = PRIORITIES;
   protected readonly writeReason = WRITE_REASON;
@@ -174,6 +177,14 @@ export class EditorPage {
       this.store.conflictOpen() ||
       this.store.base()?.view.state === 'retired',
   );
+  /** A disabled control points at the same visible sentence that explains the whole form. */
+  protected readonly lockReason = computed(() =>
+    !this.store.canWrite()
+      ? 'case-write-reason'
+      : this.store.base()?.view.state === 'retired'
+        ? 'case-retired-reason'
+        : null,
+  );
   protected readonly readonlyHeading = viewChild<ElementRef<HTMLElement>>('readonlyHeading');
   private readonly timeline = viewChild(TimelineComponent);
   private readonly tabStrip = viewChild<ElementRef<HTMLElement>>('tabStrip');
@@ -189,13 +200,15 @@ export class EditorPage {
   );
   protected readonly feedback = computed(() => {
     const ids = this.stepIds().split(':').filter(Boolean);
+    const caseEntry = (field: (typeof CASE_FIELDS)[number]) => ({
+      id: 'case-' + field.key,
+      label: field.label,
+      describedBy: 'case-' + field.key + '-hint',
+      error: () => this.fieldError(field.key),
+    });
+    // Form order, which is the order the error summary lists and focuses.
     return createFormFeedback([
-      ...CASE_FIELDS.map((field) => ({
-        id: 'case-' + field.key,
-        label: field.label,
-        describedBy: 'case-' + field.key + '-hint',
-        error: () => this.fieldError(field.key),
-      })),
+      ...LEAD_FIELDS.map(caseEntry),
       {
         id: 'case-priority',
         label: $localize`:@@authoring.editor.priority:Priority`,
@@ -209,7 +222,7 @@ export class EditorPage {
           error: () => this.stepError(id, field.key),
         })),
       ),
-      // Last, so the step fields keep their positions.
+      ...TRAILING_FIELDS.map(caseEntry),
       {
         id: 'case-reason',
         label: $localize`:@@authoring.editor.version-reason:Reason for this version`,
@@ -324,7 +337,15 @@ export class EditorPage {
       : null;
   }
   protected stepFeedback(index: number, field: number) {
-    return this.feedback().fields[CASE_FIELDS.length + 1 + index * STEP_FIELDS.length + field];
+    // The lead fields and the priority come before the steps.
+    return this.feedback().fields[LEAD_FIELDS.length + 1 + index * STEP_FIELDS.length + field];
+  }
+  /** The shared field template has an untyped context, so the draft is read through a typed key. */
+  protected valueOf(key: CaseTextField): string {
+    return this.store.draft()?.[key] ?? '';
+  }
+  protected entryFor(id: string) {
+    return this.feedback().fields.find((entry) => entry.id === id);
   }
   protected readonly priorityLabel = priorityLabel;
   protected readonly prioritySelectLabel = $localize`:@@authoring.editor.priority:Priority`;

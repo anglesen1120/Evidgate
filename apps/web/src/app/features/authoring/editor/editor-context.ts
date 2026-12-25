@@ -10,11 +10,15 @@ const ITEM_PAGE = 200;
 /** A node with more items than this shows its identifier only. */
 const ITEM_PAGES = 5;
 
-interface CaseRef {
+/** Where the case hangs: saving a new version does not move it. */
+interface PlaceRef {
   readonly project: string;
-  readonly caseId: string;
   readonly nodeId: string;
   readonly itemId: string;
+}
+interface VersionRef {
+  readonly project: string;
+  readonly caseId: string;
   readonly version: number;
 }
 
@@ -24,32 +28,36 @@ export class EditorContext {
   private readonly reads = inject(AuthoringReadsService);
   private readonly editor = inject(AuthoringEditorDataService);
 
-  private readonly ref = computed<CaseRef | undefined>(
+  private readonly place = computed<PlaceRef | undefined>(
     () => {
       const scope = this.store.scope();
       const view = this.store.base()?.view;
       return scope && view
-        ? {
-            project: scope.project,
-            caseId: scope.caseId,
-            nodeId: view.node_id,
-            itemId: view.checklist_item_id,
-            version: view.version,
-          }
+        ? { project: scope.project, nodeId: view.node_id, itemId: view.checklist_item_id }
         : undefined;
     },
     {
       equal: (a, b) =>
-        a?.project === b?.project &&
-        a?.caseId === b?.caseId &&
-        a?.nodeId === b?.nodeId &&
-        a?.itemId === b?.itemId &&
-        a?.version === b?.version,
+        a?.project === b?.project && a?.nodeId === b?.nodeId && a?.itemId === b?.itemId,
+    },
+  );
+
+  private readonly shown = computed<VersionRef | undefined>(
+    () => {
+      const scope = this.store.scope();
+      const view = this.store.base()?.view;
+      return scope && view
+        ? { project: scope.project, caseId: scope.caseId, version: view.version }
+        : undefined;
+    },
+    {
+      equal: (a, b) =>
+        a?.project === b?.project && a?.caseId === b?.caseId && a?.version === b?.version,
     },
   );
 
   private readonly itemRead = resource({
-    params: () => this.ref(),
+    params: () => this.place(),
     loader: async ({ params, abortSignal }) => {
       let cursor: string | null = null;
       for (let page = 0; page < ITEM_PAGES; page++) {
@@ -67,13 +75,13 @@ export class EditorContext {
   });
 
   private readonly nodeRead = resource({
-    params: () => this.ref(),
+    params: () => this.place(),
     loader: ({ params, abortSignal }) =>
       this.reads.listTree(params.project, { node_id: params.nodeId, limit: 1 }, abortSignal),
   });
 
   private readonly versionRead = resource({
-    params: () => this.ref(),
+    params: () => this.shown(),
     loader: async ({ params, abortSignal }) => {
       const answer = await this.editor.versions(
         params.project,

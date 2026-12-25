@@ -89,7 +89,6 @@ for (const locale of LOCALES) {
       // A move that cannot happen is natively disabled, so Tab passes it.
       const expected = [
         'case-title',
-        'case-description',
         'case-precondition',
         'case-priority',
         ...step(0),
@@ -99,6 +98,7 @@ for (const locale of LOCALES) {
         'data-step-up1',
         'data-step-remove1',
         'data-step-add',
+        'case-description',
         'case-reason',
         'data-editor-save',
       ];

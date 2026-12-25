@@ -118,7 +118,7 @@ import { changeKindLabel, sourceLabel } from './editor.model';
     } @else {
       <dl
         hlmCard
-        class="m-0 grid min-w-0 gap-px overflow-hidden bg-border py-0 @min-[30rem]:grid-cols-2 @min-[45rem]:grid-cols-4 [&>div]:grid [&>div]:min-w-0 [&>div]:content-start [&>div]:gap-(--eg-space-2) [&>div]:bg-card [&>div]:p-(--eg-space-4) [&_dt]:flex [&_dt]:items-center [&_dt]:gap-(--eg-space-3) [&_dt]:text-sm [&_dt]:font-semibold [&_dd]:m-0 [&_dd]:min-w-0 [&_app-shell-icon]:box-content [&_app-shell-icon]:rounded-(--eg-radius-md) [&_app-shell-icon]:p-(--eg-space-2)"
+        class="m-0 grid min-w-0 gap-px overflow-hidden bg-border py-0 @min-[20rem]:grid-cols-2 @min-[45rem]:grid-cols-4 [&>div]:grid [&>div]:min-w-0 [&>div]:content-start [&>div]:gap-(--eg-space-2) [&>div]:bg-card [&>div]:p-(--eg-space-4) [&_dt]:flex [&_dt]:flex-col [&_dt]:items-start [&_dt]:gap-(--eg-space-3) @min-[45rem]:[&_dt]:flex-row @min-[45rem]:[&_dt]:items-center [&_dt]:text-sm [&_dt]:font-semibold [&_dd]:m-0 [&_dd]:min-w-0 [&_app-shell-icon]:box-content [&_app-shell-icon]:rounded-(--eg-radius-md) [&_app-shell-icon]:p-(--eg-space-2)"
       >
         <div>
           <dt>

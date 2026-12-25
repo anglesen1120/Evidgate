@@ -169,12 +169,52 @@ for (const locale of LOCALES) {
         await expect(page.locator('#' + id)).toHaveValue(value);
       expect(await writes(page)).toHaveLength(1);
     });
+    for (const [variant, requestId] of [
+      ['forbidden', 'a4430000-0000-4000-8000-000000000910'],
+      ['retired', 'a4430000-0000-4000-8000-000000000911'],
+    ]) {
+      test(`a ${variant} save refusal stays while typing until retried or dismissed`, async ({
+        page,
+      }) => {
+        await page.goto(path(locale, CASE, true, ['?fixture.variant.updateManualCase=' + variant]));
+        const save = page.locator('[data-editor-save]');
+        const refusal = page.locator('app-editor-save-bar');
+        const dismiss = page.locator('[data-editor-refusal-dismiss]');
+        await page.locator('#case-title').fill('Refused title');
+        await save.click();
+        await expect(refusal).toContainText(requestId);
+        await page.locator('#case-title').fill('Refused title, edited');
+        await page.locator('#case-reason').fill('Typed after the refusal');
+        await expect(refusal).toContainText(requestId);
+        await expect(dismiss).toBeVisible();
+        await save.click();
+        await expect.poll(async () => (await writes(page)).length).toBe(2);
+        await expect(refusal).toContainText(requestId);
+        await dismiss.focus();
+        await page.keyboard.press('Enter');
+        await expect(refusal).not.toContainText(requestId);
+        await expect(dismiss).toHaveCount(0);
+        await expect(save).toBeFocused();
+        await expect(page.locator('#case-title')).toHaveValue('Refused title, edited');
+        expect(await writes(page)).toHaveLength(2);
+      });
+    }
     test('write denial explains disabled Save while read denial exposes no content', async ({
       page,
     }) => {
       await page.goto(path(locale, CASE, false));
       await expect(page.locator('[data-editor-save]')).toBeDisabled();
       await expect(page.locator('#case-write-reason')).toContainText('authoring:write');
+      for (const control of [
+        '#case-priority',
+        '[data-step-up="1"]',
+        '[data-step-down="0"]',
+        '[data-step-remove="0"]',
+        '[data-step-add]',
+      ]) {
+        await expect(page.locator(control)).toBeDisabled();
+        await expect(page.locator(control)).toHaveAccessibleDescription(/authoring:write/);
+      }
       await page.locator('[data-editor-timeline-tab]').click();
       await page.locator('[data-inspect-version]').first().click();
       await expect(page.locator('[data-restore-open]')).toBeDisabled();
@@ -268,6 +308,83 @@ for (const locale of LOCALES) {
       await expect(page.locator('app-authoring-editor')).toHaveCount(0);
       expect(await leaveQuestions(page)).toBe(5);
       expect(await writes(page)).toHaveLength(0);
+    });
+    test('the record strip is two by two on a phone and preconditions use the full width', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path(locale));
+      await expect(page.locator('[data-editor-node-path]')).toBeVisible();
+      const cells = page.locator('app-editor-record-summary dl').first().locator(':scope > div');
+      const boxes = await cells.evaluateAll((all) =>
+        all.map((cell) => {
+          const box = cell.getBoundingClientRect();
+          return { x: Math.round(box.x), y: Math.round(box.y) };
+        }),
+      );
+      expect(boxes).toHaveLength(4);
+      expect(boxes[1]?.y).toBe(boxes[0]?.y);
+      expect(boxes[3]?.y).toBe(boxes[2]?.y);
+      expect(boxes[2]?.x).toBe(boxes[0]?.x);
+      expect(boxes[2]?.y).toBeGreaterThan(boxes[0]?.y ?? 0);
+      // Each card's icon sits above its label here, and beside it once the strip is one row.
+      const iconsAbove = () =>
+        cells.evaluateAll((all) =>
+          all.map((cell) => {
+            const term = cell.querySelector('dt')!;
+            const icon = term.querySelector('app-shell-icon')!;
+            // The label is a span or a bare text node, so measure everything after the icon.
+            const label = document.createRange();
+            label.setStartAfter(icon);
+            label.setEnd(term, term.childNodes.length);
+            return icon.getBoundingClientRect().bottom <= label.getBoundingClientRect().top + 0.5;
+          }),
+        );
+      expect(await iconsAbove()).toEqual([true, true, true, true]);
+      // The read-only values follow the order of the form.
+      const values = await page.locator('app-editor-readonly-values dd').allInnerTexts();
+      const at = (text: string) => values.findIndex((value) => value.includes(text));
+      expect(at('An active membership is seeded.')).toBeLessThan(at('Open the sign-in page'));
+      expect(at('Open the sign-in page')).toBeLessThan(at('Covers the password sign-in path'));
+      // Longer copy and larger text must stay inside their cell: the strip clips what leaves it.
+      const clipped = () =>
+        cells.evaluateAll((all) =>
+          all.flatMap((cell) =>
+            [...cell.querySelectorAll('*')]
+              .filter((node) => node.getClientRects().length > 0 && !node.closest('.sr-only'))
+              .filter(
+                (node) =>
+                  node.getBoundingClientRect().right > cell.getBoundingClientRect().right + 0.5,
+              )
+              .map((node) => node.tagName + ' ' + node.textContent?.trim()),
+          ),
+        );
+      expect(await clipped()).toEqual([]);
+      await page
+        .locator('app-editor-record-summary')
+        .first()
+        .evaluate((strip) => {
+          const walker = document.createTreeWalker(strip, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const text = node.textContent?.trim() ?? '';
+            if (text) node.textContent = text + ' ' + text.slice(0, Math.ceil(text.length * 0.4));
+          }
+        });
+      expect(await clipped()).toEqual([]);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      expect(await clipped()).toEqual([]);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path(locale));
+      const width = (id: string) =>
+        page.locator(id).evaluate((field) => Math.round(field.getBoundingClientRect().width));
+      await expect(page.locator('#case-precondition')).toBeVisible();
+      await expect(page.locator('[data-editor-node-path]')).toBeVisible();
+      expect(await iconsAbove()).toEqual([false, false, false, false]);
+      expect(await width('#case-precondition')).toBe(await width('#case-title'));
+      await expect(page.locator('#case-description')).toBeVisible();
+      expect(await width('#case-description')).toBe(await width('#case-title'));
     });
     test('no sideways scroll at any width and revision roles are written out', async ({ page }) => {
       for (const width of [1440, 900, 768, 390]) {

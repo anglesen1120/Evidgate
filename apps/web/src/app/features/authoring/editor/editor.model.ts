@@ -4,7 +4,7 @@ import type {
   UpdateManualCaseRequest,
 } from '@evidgate/sdk';
 import { newUuid } from '../../../core/http/random-id';
-import { isApiRequestError } from '../../../core/http/api-error';
+import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
 
 // Only the two codes this route needs are shipped: importing `contracts/permissions.json` to look
 // them up put every role name and description in the lazy chunk, which the fixture-leak gate
@@ -49,6 +49,10 @@ export const CASE_FIELDS: readonly {
     required: false,
   },
 ];
+// The mockup draws title and preconditions above the steps. The description, which it does not
+// draw, follows them, so the first paired step stays on screen.
+export const LEAD_FIELDS = CASE_FIELDS.filter((field) => field.key !== 'description');
+export const TRAILING_FIELDS = CASE_FIELDS.filter((field) => field.key === 'description');
 export const STEP_FIELDS: readonly { key: StepTextField; label: string; required: boolean }[] = [
   { key: 'action', label: $localize`:@@authoring.editor.action:Action`, required: true },
   {
@@ -116,6 +120,9 @@ export function codePoints(value: string, limit = Number.POSITIVE_INFINITY): num
   return count;
 }
 export const errorOf = (error: unknown) => (isApiRequestError(error) ? error.error : null);
+/** A 403 or 409 answer to a write: typing does not change it, so it waits to be dismissed. */
+export const keptRefusal = (error: ApiError | null) =>
+  error?.status === 403 || error?.status === 409;
 export function draftOf(view: ManualCaseDetailDto): CaseDraft {
   return {
     title: view.title,
