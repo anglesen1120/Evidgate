@@ -36,14 +36,20 @@ internal sealed record IncidentSnapshotNode(
 /// <summary>What the outline was taken of.</summary>
 internal enum IncidentSnapshotScope
 {
-    /// <summary>May be one element's subtree, or another document: proves nothing about uniqueness.</summary>
+    /// <summary>One element's subtree, or nothing that can be placed: proves nothing about uniqueness.</summary>
     Element,
 
     /// <summary>
     /// The whole document the failed locator searched (the main frame, or that frame for a Frame object), never "the
-    /// top page".
+    /// top page", taken at the failure.
     /// </summary>
     Page,
+
+    /// <summary>
+    /// The whole main document of a page, written when the test ended: it may be a later state or another page, so it
+    /// is never proof of uniqueness by itself.
+    /// </summary>
+    PageAtEnd,
 }
 
 /// <summary>

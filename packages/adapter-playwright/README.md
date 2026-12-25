@@ -403,10 +403,15 @@ Playwright writes is turned into a small accessibility outline, saved next to it
 as `a11y_snapshot`; the markdown itself is never uploaded. The outline holds roles, a few
 states and element names. Playwright takes the outline of the whole page when an element was not
 found or an action failed; when an `expect` fails on an element it did find, it takes that
-element only. The outline says which with `scope`. `page` is the whole document the failed
-locator searched (the main frame, or that frame for a Frame object), never "the top page": a
-failed action on a page without frames, or an `expect` whose element was not found by a locator
-that entered no frame. `element` is every other case. The outline holds no field value (nothing inside a text box, combobox,
+element only. The outline says which with `scope`:
+
+- `page`: an `expect` did not find its element. The whole document the locator searched (the main
+  frame, or that frame for a Frame object), never "the top page", taken at the failure.
+- `page_at_end`: a failed action, such as a click that timed out. The whole main document of a
+  page, written when the test ended, so it may be a later state or, with a popup, another page.
+- `element`: everything else.
+
+The outline holds no field value (nothing inside a text box, combobox,
 spinbutton or slider), no address and no other page text; a name that repeats such a value (in
 another case, a value under 8 characters only as whole words) or looks like a secret, an e-mail
 address or a long number is masked or left out.

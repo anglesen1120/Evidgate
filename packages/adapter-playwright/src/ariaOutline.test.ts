@@ -53,13 +53,13 @@ function written(name: string): { markdown: string; messages: string[] } {
     ),
     'utf8',
   );
-  const messages = [...markdown.matchAll(/\n\n```\n([\s\S]*?)\n```\n/gu)].map(([, text]) => text!);
+  const messages = [...markdown.matchAll(/\n\n```\n([\s\S]*?)\n```(?=\n)/gu)].map(([, t]) => t!);
   return { markdown, messages };
 }
 
 describe('what an outline was taken of', () => {
   it.each([
-    ['action-timeout', 'page', 'button "Save"'],
+    ['action-timeout', 'page_at_end', 'button "Save"'],
     // A page snapshot with a frame in it: the failed locator may have searched the frame.
     ['action-timeout-beside-iframe', 'element', 'button "Inner"'],
     ['action-timeout-in-frame-locator', 'element', 'button "Inner"'],
@@ -67,6 +67,10 @@ describe('what an outline was taken of', () => {
     // The document a Frame object searched is that frame.
     ['expect-not-found-frame-object', 'page', 'button "Inner"'],
     ['expect-not-found-frame-locator', 'element', 'button "Save"'],
+    // `describe()` replaces the locator in the header; the call log still shows the frame.
+    ['expect-not-found-described-frame-locator', 'element', 'button "Save"'],
+    // `failed_locator` names the soft failure, which left no outline: this one is a later page.
+    ['expect-not-found-after-soft', 'element', 'heading "Second page"'],
     // The page text of this one repeats the line that says an element was not found.
     ['expect-found', 'element', 'paragraph'],
   ])('%s_is_%s', (name, scope, line) => {
@@ -86,6 +90,18 @@ describe('what an outline was taken of', () => {
 
     expect(block?.yaml).not.toContain('iframe');
     expect(block?.scope).toBe('element');
+  });
+
+  it('takes_the_failure_that_follows_a_bare_test_timeout_as_the_one_read', () => {
+    const bare = 'Test timeout of 100ms exceeded.';
+    const [notFound = ''] = written('expect-not-found').messages;
+    const markdown = buildErrorContext({
+      titlePath: ['t'],
+      location,
+      errors: [{ message: bare }, { message: notFound, errorContext: '- button "x"' }],
+    });
+
+    expect(pageSnapshotBlock(markdown, [bare, notFound])?.scope).toBe('page');
   });
 
   it('takes_no_word_of_a_message_that_holds_a_second_header', () => {

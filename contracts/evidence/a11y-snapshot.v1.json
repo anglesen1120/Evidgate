@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "a11y-snapshot.v1.json",
   "title": "Accessibility outline of a failed page v1",
-  "description": "The content of an artifact of kind a11y_snapshot (application/json, RFC 8785 bytes): the accessible elements of the page a test failed on, in document order. It holds no field value, no address and no free text; `name` is the only text, masked by the producer before it leaves the customer machine and again by the server on every read. A page longer than the node or byte cap is cut at whole nodes and says so. `scope` is `page` when the outline is the whole document the failed locator searched (the main frame, or that frame for a Frame object), never \"the top page\", and `element` when it may be anything else: one element's subtree, a page with frames or a frame locator. A consumer proves uniqueness only inside that same document, and only with `truncated: false`. Elements inside a field are left out in both.",
+  "description": "The content of an artifact of kind a11y_snapshot (application/json, RFC 8785 bytes): the accessible elements of the page a test failed on, in document order. It holds no field value, no address and no free text; `name` is the only text, masked by the producer before it leaves the customer machine and again by the server on every read. A page longer than the node or byte cap is cut at whole nodes and says so. `scope` says what the outline is. `page`: a failed expect did not find its element, and this is the whole document its locator searched (the main frame, or that frame for a Frame object), never \"the top page\", taken at the failure; a consumer proves uniqueness only inside that same document, and only with `truncated: false`. `page_at_end`: Playwright's `# Page snapshot`, the whole main document of a page, written when the test ended, so it may be a later state or (popup) another page; never proof of uniqueness by itself. `element`: everything else (one element's subtree, a snapshot with a frame, a frame locator, or a case that cannot be placed). Elements inside a field are left out in all three.",
   "$comment": "All text is untrusted data.",
   "x-max-bytes": 262144,
   "type": "object",
@@ -10,7 +10,7 @@
   "required": ["schema_version", "scope", "truncated", "nodes"],
   "properties": {
     "schema_version": { "const": 1 },
-    "scope": { "enum": ["page", "element"] },
+    "scope": { "enum": ["page", "page_at_end", "element"] },
     "truncated": { "type": "boolean" },
     "nodes": { "type": "array", "maxItems": 5000, "items": { "$ref": "#/$defs/node" } }
   },

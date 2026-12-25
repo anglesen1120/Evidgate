@@ -36,6 +36,22 @@ public sealed class IncidentSnapshotLoaderTests
     }
 
     [Fact]
+    public async Task Load_EveryScope_IsReturned()
+    {
+        foreach (var (written, read) in new[]
+        {
+            ("page", IncidentSnapshotScope.Page),
+            ("page_at_end", IncidentSnapshotScope.PageAtEnd),
+            ("element", IncidentSnapshotScope.Element),
+        })
+        {
+            var loaded = await LoadAsync(Document("""{"depth":0,"role":"main"}""", scope: written));
+
+            loaded.Page.ShouldNotBeNull().Scope.ShouldBe(read, written);
+        }
+    }
+
+    [Fact]
     public async Task Load_EveryAttribute_IsMapped()
     {
         var read = await LoadAsync(Document(

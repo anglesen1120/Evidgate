@@ -78,7 +78,7 @@ describe('page outline reading', () => {
     const document = pageOutlineDocument(markdown('- button "x"'), [], tools);
 
     expect(document).toBe(
-      '{"nodes":[{"depth":0,"name":"x","role":"button"}],"schema_version":1,"scope":"page","truncated":false}',
+      '{"nodes":[{"depth":0,"name":"x","role":"button"}],"schema_version":1,"scope":"page_at_end","truncated":false}',
     );
   });
 
@@ -361,7 +361,7 @@ describe('page outline caps', () => {
     const empty = canonicalizeJson({
       nodes: [],
       schema_version: 1,
-      scope: 'page',
+      scope: 'page_at_end',
       truncated: false,
     }).length;
     const frame = canonicalizeJson({ depth: 0, name: '', role: 'button' }).length;

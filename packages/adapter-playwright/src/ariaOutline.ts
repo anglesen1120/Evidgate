@@ -3,6 +3,7 @@
 // only a block Playwright itself placed is ever read. Anything this parser does not recognise
 // answers `undefined`: a layout it guesses at could put a field value where a name goes.
 import { stripAnsi } from './errorRedact.js';
+import { readErrorIndex } from './failedLocator.js';
 
 /** One element or text line of the outline, in document order. */
 export interface OutlineLine {
@@ -16,10 +17,11 @@ export interface OutlineLine {
 }
 
 /**
- * `page` is the whole document the failed locator searched (the main frame, or that frame for a
- * Frame object), never "the top page"; `element` when the outline may be anything else.
+ * `page`: the whole document the failed locator searched (the main frame, or that frame for a
+ * Frame object), never "the top page", taken at the failure. `page_at_end`: the whole main
+ * document of a page, written when the test ended. `element`: anything else.
  */
-export type OutlineScope = 'page' | 'element';
+export type OutlineScope = 'page' | 'page_at_end' | 'element';
 
 export interface OutlineBlock {
   readonly yaml: string;
@@ -71,25 +73,22 @@ function followed(
  * The scope of the outline a failed `expect` took. Playwright outlines the whole document only
  * when the element was not found, and says so on the last line of its header, right after the
  * timeout; page text can never stand there. A locator that entered a frame is outlined from the
- * outer document, and a message with a second `Call log:` is not Playwright's layout.
+ * outer document (`describe()` hides that from the header, not from the call log), and a message
+ * with a second `Call log:` is not Playwright's layout.
  */
 function expectScope(message: string): OutlineScope {
   const [head = '', log, extra] = message.split('\n\nCall log:\n');
-  if (log === undefined || extra !== undefined) return 'element';
-  if (!/\nTimeout: +\d+ms\nError: element\(s\) not found$/u.test(head)) return 'element';
-  const locators = head.split('\n').filter((line) => line.startsWith('Locator: '));
-  const [locator] = locators;
-  if (locators.length !== 1 || locator === undefined) return 'element';
-  return FRAME_LOCATOR.test(locator) ? 'element' : 'page';
+  if (log === undefined || extra !== undefined || FRAME_LOCATOR.test(message)) return 'element';
+  return /\nTimeout: +\d+ms\nError: element\(s\) not found$/u.test(head) ? 'page' : 'element';
 }
 
 /**
- * A `# Page snapshot` is the main frame with the content of its frames inlined. With a frame in
- * it the failed locator may have searched that frame, which nothing shows for a Frame object.
+ * A `# Page snapshot` is written when the test ends, with the content of frames inlined. With a
+ * frame in it, what the failed locator searched cannot be placed.
  */
-function pageSnapshotScope(yaml: string, messages: readonly string[]): OutlineScope {
+function endScope(yaml: string, messages: readonly string[]): OutlineScope {
   const framed = FRAME_ELEMENT.test(yaml) || messages.some((text) => FRAME_LOCATOR.test(text));
-  return framed ? 'element' : 'page';
+  return framed ? 'element' : 'page_at_end';
 }
 
 /**
@@ -106,14 +105,16 @@ export function pageSnapshotBlock(
   if (messages.length === 0) {
     const at = markdown.lastIndexOf(SNAPSHOT);
     const block = at < 0 ? undefined : fenced(markdown, at + SNAPSHOT.length);
-    return block && followed(markdown, block, pageSnapshotScope(block.body, messages));
+    return block && followed(markdown, block, endScope(block.body, messages));
   }
+  // A later failure's outline is of another moment than the locator `failed_locator` names.
+  const readAt = readErrorIndex(messages[0] ?? '', messages.length);
   let at = markdown.indexOf(DETAILS);
   if (at < 0) return undefined;
   at += DETAILS.length;
   let outline: Block | undefined;
   let scope: OutlineScope = 'element';
-  for (const message of messages) {
+  for (const [index, message] of messages.entries()) {
     const fence = `\n\n\`\`\`\n${message}\n\`\`\``;
     if (!markdown.startsWith(fence, at)) break;
     at += fence.length;
@@ -122,14 +123,14 @@ export function pageSnapshotBlock(
     if (block === undefined) return undefined;
     if (outline === undefined) {
       outline = block;
-      scope = expectScope(message);
+      scope = index === readAt ? expectScope(message) : 'element';
     }
     at = block.end;
   }
   if (outline !== undefined) return followed(markdown, outline, scope);
   if (!markdown.startsWith(SNAPSHOT, at)) return undefined;
   const block = fenced(markdown, at + SNAPSHOT.length);
-  return block && followed(markdown, block, pageSnapshotScope(block.body, messages));
+  return block && followed(markdown, block, endScope(block.body, messages));
 }
 
 /** Every element and text line of the block, or `undefined` for a layout that is not known. */
