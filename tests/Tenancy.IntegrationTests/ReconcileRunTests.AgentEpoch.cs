@@ -315,8 +315,8 @@ public sealed partial class ReconcileRunTests
 
     /// <summary>
     /// Mutant-killer: a later epoch finishing the same test with a LOWER attempt number than the dead holder's start
-    /// must not settle it. Removing <c>f.attempt_no &gt; st.attempt_no</c> from the epoch anti-join makes this case
-    /// complete instead of incomplete, so it turns red.
+    /// must not settle it. Accepting any later-epoch finish, without comparing its attempt number with the start's,
+    /// makes this case complete instead of incomplete, so it turns red.
     /// </summary>
     [Fact]
     public async Task LaterEpochFinishOfLowerAttempt_StaysIncomplete()
