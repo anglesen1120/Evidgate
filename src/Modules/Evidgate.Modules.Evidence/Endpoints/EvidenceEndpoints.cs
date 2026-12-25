@@ -194,7 +194,8 @@ public static class EvidenceEndpoints
                 request.Bytes,
                 request.Sha256,
                 principal.CredentialId,
-                IdempotencyKey(context)),
+                IdempotencyKey(context),
+                request.Sensitivity),
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -287,6 +288,10 @@ public static class EvidenceEndpoints
 /// <param name="MediaType">The declared media type, 1–255 characters.</param>
 /// <param name="Bytes">The declared size in bytes, greater than zero.</param>
 /// <param name="Sha256">The declared content address, <c>sha256:&lt;64 lowercase hex&gt;</c>.</param>
+/// <param name="Sensitivity">
+/// Optional, raise-only: the one accepted value is <c>sensitive</c>; absent keeps the kind policy's
+/// <c>default_sensitivity</c>. Any other value is 422 <c>request_invalid</c>.
+/// </param>
 public sealed record UploadUrlRequest(
     [property: JsonPropertyName("run_id")] Guid RunId,
     [property: JsonPropertyName("producer_id")] string ProducerId,
@@ -295,7 +300,8 @@ public sealed record UploadUrlRequest(
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("media_type")] string MediaType,
     [property: JsonPropertyName("bytes")] long Bytes,
-    [property: JsonPropertyName("sha256")] string Sha256);
+    [property: JsonPropertyName("sha256")] string Sha256,
+    [property: JsonPropertyName("sensitivity")] string? Sensitivity = null);
 
 /// <summary>
 /// 200 body of <c>POST /v1/artifacts/upload-url</c> (06.1.2 §5, AC1). <see cref="ObjectKey"/> is the
@@ -309,12 +315,17 @@ public sealed record UploadUrlRequest(
 /// <param name="UploadUrl">The presigned <c>PUT</c> URL.</param>
 /// <param name="RequiredHeaders">The signed headers the client must send verbatim.</param>
 /// <param name="ExpiresAt">When the URL stops being valid.</param>
+/// <param name="Sensitivity">
+/// The stored <c>sensitivity</c> of the minted row: <c>sensitive</c> when the caller asked or the kind policy said
+/// so, <c>normal</c> otherwise. A client sends bytes only when it reads <c>sensitive</c>.
+/// </param>
 public sealed record UploadUrlResponse(
     [property: JsonPropertyName("artifact_id")] Guid ArtifactId,
     [property: JsonPropertyName("object_key")] string ObjectKey,
     [property: JsonPropertyName("upload_url")] Uri UploadUrl,
     [property: JsonPropertyName("required_headers")] IReadOnlyDictionary<string, string> RequiredHeaders,
-    [property: JsonPropertyName("expires_at")] DateTimeOffset ExpiresAt);
+    [property: JsonPropertyName("expires_at")] DateTimeOffset ExpiresAt,
+    [property: JsonPropertyName("sensitivity")] string Sensitivity);
 
 /// <summary>
 /// 200 body of <c>POST /v1/artifacts/{a}/complete</c> (06.1.2 §5, AC3/AC4/AC5). <see cref="State"/> is
