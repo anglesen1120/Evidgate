@@ -1,3 +1,4 @@
+using System.Globalization;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,8 +54,9 @@ internal static class IncidentContextSettle
 /// Platform task that closes the context of incidents whose run is past its late window. It reads the organisations
 /// with pending incidents through the sweep role's definer and pages each one's pending runs by run id, so runs that
 /// are not due yet never hide the ones behind them. Each run is its own transaction: a crash loses nothing, and a run
-/// that cannot be settled holds back only itself. Such a run is logged and does not fail the fire: the next fire is the
-/// retry, and failing would have the queue repeat the whole sweep for a run it can never close.
+/// that cannot be settled holds back only itself. A run the freeze refuses is logged and does not fail the fire: the next
+/// fire is the retry, and failing would have the queue repeat the whole sweep for a run it can never close. Any other
+/// failure fails the fire after the remaining runs were tried.
 /// </summary>
 internal sealed partial class IncidentContextSettleTaskHandler(
     IWorkerSchedDataSource sweep,
@@ -92,6 +94,14 @@ internal sealed partial class IncidentContextSettleTaskHandler(
         }
 
         LogSettled(fire.Settled, fire.Failed);
+        if (fire.Failures.Count > 0)
+        {
+            throw new AggregateException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"incident context settle failed for {fire.Failures.Count} run(s) or organisation(s)"),
+                fire.Failures);
+        }
     }
 
     /// <summary>One page of runs per organisation per pass, so a large tenant does not make the others wait.</summary>
@@ -144,6 +154,7 @@ internal sealed partial class IncidentContextSettleTaskHandler(
         }
         catch (Exception exception)
         {
+            fire.Failures.Add(exception);
             Fail(fire, organization, Guid.Empty, exception);
             return [];
         }
@@ -171,9 +182,15 @@ internal sealed partial class IncidentContextSettleTaskHandler(
         {
             throw;
         }
+        // A failed transaction rolls back, so the run's incidents stay pending and the next fire tries them again.
+        catch (InvalidOperationException exception)
+        {
+            // The freeze refuses a run this way and would again on a queue retry.
+            Fail(fire, organization, run.RunId, exception);
+        }
         catch (Exception exception)
         {
-            // The transaction rolled back, so the run's incidents stay pending and the next fire tries them again.
+            fire.Failures.Add(exception);
             Fail(fire, organization, run.RunId, exception);
         }
     }
@@ -225,6 +242,8 @@ internal sealed partial class IncidentContextSettleTaskHandler(
         public DateTimeOffset Deadline { get; } = deadline;
 
         public int Failed { get; set; }
+
+        public List<Exception> Failures { get; } = [];
 
         public int Settled { get; set; }
     }

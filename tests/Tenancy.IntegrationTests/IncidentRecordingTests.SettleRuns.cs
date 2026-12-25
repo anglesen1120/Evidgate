@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Evidgate.Modules.Healing.Application;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -8,7 +9,7 @@ using static Tenancy.IntegrationTests.RegistryApi;
 namespace Tenancy.IntegrationTests;
 
 // The task handler over whole databases: one election, crash safety between batches, paging over organisations and
-// runs, and a refused run that fails its own fire without holding back another run.
+// runs, a refused run that is logged while other runs settle, and any other failure failing the fire.
 public sealed partial class IncidentRecordingTests
 {
     private sealed record CrashScenario(DedicatedDatabase Owned, World World, Guid Complete, Guid[] Pending, Guid Poison);
@@ -168,6 +169,23 @@ public sealed partial class IncidentRecordingTests
         (await IncidentTextAsync(secondWorld, second, "context_state")).ShouldBe("partial");
         (await IncidentSettleAuditsAsync(world, first)).ShouldBe(1);
         (await IncidentSettleAuditsAsync(secondWorld, second)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Handler_UnexpectedFailure_FailsTheFire()
+    {
+        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var world = await StartDedicatedAsync(dedicated.Name, 1);
+        await using var _ = world;
+        var incident = await SeedCapturedForRunsAsync(world);
+        await SetIncompleteWindowAsync(world, open: false);
+        await fixture.ExecuteAsync(world.Database, "revoke update on public.incident from evidgate_app");
+
+        var error = await Should.ThrowAsync<AggregateException>(() => FireSettleAsync(world));
+
+        error.InnerExceptions.ShouldHaveSingleItem().ShouldBeOfType<PostgresException>()
+            .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        (await IncidentTextAsync(world, incident, "context_state")).ShouldBe("pending");
     }
 
     [Fact]

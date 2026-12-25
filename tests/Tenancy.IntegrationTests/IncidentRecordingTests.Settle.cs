@@ -250,7 +250,7 @@ public sealed partial class IncidentRecordingTests
     private Task<int> IncidentSettleAuditsAsync(World world, Guid incidentId) =>
         CountAsync(world, "audit_log",
             $"action = 'incident.context_settled' and actor_type = 'system' and object_type = 'incident' "
-            + $"and object_id = '{incidentId:D}'");
+            + $"and object_id = '{incidentId:D}' and project_id = '{world.Project:D}'");
 
     private async Task InsertQueuedParseTaskAsync(World world, Guid artifactId)
     {

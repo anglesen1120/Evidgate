@@ -30,6 +30,7 @@ public static class IncidentRankingRules
     public static readonly string[] RetrievalNames =
     [
         "IRetrievalQuery", "RetrievedIncident", "RetrievalExplanation", "IncidentRanker", "IIncidentRetrievalStore",
+        "IncidentRetrievalQuery", "IncidentRetrievalStore",
     ];
 
     /// <summary>The only production files allowed to name a ranking member.</summary>
