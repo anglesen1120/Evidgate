@@ -448,6 +448,12 @@ public static class ApiErrorCode
     /// <summary>401: the agent proved it holds the key of a service identity whose expiry has passed.</summary>
     public const string IdentityExpired = "identity_expired";
 
+    /// <summary>409: the job lease has ended, or it is another agent's or an older epoch.</summary>
+    public const string StaleLease = "stale_lease";
+
+    /// <summary>409: the job is finished or canceled, so no lease of it changes anything.</summary>
+    public const string JobFinished = "job_finished";
+
     /// <summary>
     /// 403: a cookie-authenticated mutation carried no <c>X-XSRF-TOKEN</c> header or one that does not match the
     /// antiforgery pair, so it is refused before the handler (02.3.2 AC5, T38).

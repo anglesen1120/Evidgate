@@ -8,9 +8,9 @@ using Xunit;
 namespace Identity.IntegrationTests.Agents;
 
 /// <summary>
-/// No route is open to an agent: a real agent token is refused on every tenant route with the agent denial, the
-/// anonymous-by-design routes are named here (an agent token is simply ignored there), a route reachable without
-/// being named fails the case, and the named tenant routes neither allow nor write anything.
+/// Only the job claim and heartbeat are open to an agent: a real agent token is refused on every other tenant route
+/// with the agent denial, the anonymous-by-design routes are named here (an agent token is simply ignored there), a
+/// route reachable without being named fails the case, and the named tenant routes neither allow nor write anything.
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTestBase(fixture)
@@ -42,8 +42,14 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
         [("POST", "/v1/webhooks/email-provider")] = "anonymous provider callback, signed",
     };
 
+    private static readonly HashSet<(string Method, string Template)> OpenToAgents =
+    [
+        ("POST", "/v1/agents/jobs/claim"),
+        ("POST", "/v1/jobs/{j}/heartbeat"),
+    ];
+
     [Fact]
-    public async Task AgentToken_IsRefusedOnEveryTenantRoute_AndSucceedsOnlyOnNamedAnonymousRoutes()
+    public async Task AgentToken_IsRefusedOnEveryOtherTenantRoute_AndSucceedsOnlyOnNamedRoutes()
     {
         var world = await MintAsync();
         await using var host = AgentTestHarness.Host(Fixture, Keys, world.Org, world.Project, world.Admin, world.Clock);
@@ -57,6 +63,7 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
         var served = ServedRouteTable.From(host.Services);
         var reached = new List<string>();
         var violations = new List<string>();
+        var open = 0;
 
         foreach (var route in served)
         {
@@ -67,7 +74,15 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
             var text = await response.Content.ReadAsStringAsync(Token);
             var named = AnonymousByDesign.ContainsKey((route.Method, route.Template));
 
-            if (!named)
+            if (OpenToAgents.Contains((route.Method, route.Template)))
+            {
+                open++;
+                if (response.StatusCode == HttpStatusCode.Forbidden)
+                {
+                    violations.Add($"{route}: is open to an agent but answered 403: {Shorten(text)}");
+                }
+            }
+            else if (!named)
             {
                 var isAgentRefusal = response.StatusCode == HttpStatusCode.Forbidden
                     && text.Contains("\"permission_denied\"", StringComparison.Ordinal)
@@ -88,6 +103,7 @@ public sealed class AgentRouteDenialTests(DatabaseFixture fixture) : CatalogueTe
         }
 
         violations.ShouldBeEmpty(string.Join(Environment.NewLine, violations));
+        open.ShouldBe(OpenToAgents.Count, "every route opened to agents is served");
         reached.ShouldNotBeEmpty("at least GET /v1/auth/providers answers 2xx to an agent token as to any caller");
 
         // A route that became agent-reachable must be named, or this fails: the observed set is the route table itself.
