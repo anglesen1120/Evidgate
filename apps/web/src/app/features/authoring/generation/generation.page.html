@@ -1,4 +1,4 @@
-<app-page-header [title]="title" [description]="description">
+<app-page-header [title]="title" [description]="description" [icon]="'navChart'">
   <div appPageHeaderActions class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
     <a
       hlmBtn
@@ -26,6 +26,9 @@
   class="m-0 flex min-w-0 flex-wrap items-center gap-x-(--eg-space-3) text-sm text-muted-foreground"
 >
   <bdi class="wrap-anywhere">{{ projectName() }}</bdi>
+  @if (projectKey(); as key) {
+    <bdi class="wrap-anywhere" data-generation-project-key>{{ key }}</bdi>
+  }
   <a
     class="inline-flex min-h-(--eg-control-touch) items-center underline"
     [routerLink]="settingsRoute()"
@@ -48,12 +51,18 @@
   <p hlmAlertTitle class="m-0" i18n="@@authoring.generation.unreviewed-title">
     AI output stays unreviewed until a human acts
   </p>
-  <p hlmAlertDescription class="m-0" i18n="@@authoring.generation.unreviewed-description">
+  <p
+    hlmAlertDescription
+    class="m-0 max-md:sr-only"
+    i18n="@@authoring.generation.unreviewed-description"
+  >
     Every AI action shows the estimate, balance, organization opt-in and authoring:generate before
     it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts
     until a person accepts them.
   </p>
 </div>
+
+<app-generation-summary [orgId]="orgId()" [settingsVersion]="settingsVersion()" />
 
 @if (leave.asking()) {
   <app-generation-leave-dialog (answered)="leave.answer($event)" />
@@ -62,11 +71,7 @@
 <ng-template #panel>
   @switch (stage()) {
     @case ('input') {
-      <app-generation-input-stage
-        [projectName]="projectName()"
-        [settingsVersion]="settingsVersion()"
-        (estimateRequested)="estimate()"
-      />
+      <app-generation-input-stage (estimateRequested)="estimate()" />
     }
     @case ('estimate') {
       <app-generation-estimate-stage

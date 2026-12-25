@@ -1,94 +1,105 @@
-<app-section-header
-  class="block"
-  data-stage-heading
-  tabindex="-1"
-  i18n-title="@@authoring.generation.picker-title"
-  title="Create test cases from applied checklist items"
-  i18n-description="@@authoring.generation.picker-description"
-  description="Only reviewed and applied checklist items can be used. A new cost estimate and confirmation come before the run."
-/>
-<app-request-state
-  [status]="status()"
-  [error]="failure()"
-  [empty]="total() === 0"
-  i18n-emptyTitle="@@authoring.generation.no-applied-title"
-  emptyTitle="No applied checklist items"
-  i18n-emptyDescription="@@authoring.generation.no-applied-description"
-  emptyDescription="Review and apply a checklist first; test cases are created from applied items."
-  [retryEligible]="wait.ready()"
-  [retryBusy]="items.isLoading()"
-  (retry)="items.reload()"
->
-  @if (incomplete()) {
-    <p class="m-0 mb-(--eg-space-3) text-sm text-muted-foreground" data-incomplete>
-      <ng-container i18n="@@authoring.generation.items-incomplete">
-        Not every applied item could be listed. Narrow the list in the feature tree.
-      </ng-container>
+<section hlmCard class="min-w-0" aria-labelledby="generation-picker-title">
+  <div hlmCardHeader>
+    <h2
+      hlmCardTitle
+      id="generation-picker-title"
+      [size]="'subsection'"
+      [attr.data-stage-heading]="stageHeading() ? '' : null"
+      tabindex="-1"
+      i18n="@@authoring.generation.picker-title"
+    >
+      Create test cases from applied checklist items
+    </h2>
+    <p hlmCardDescription i18n="@@authoring.generation.picker-description">
+      Only reviewed and applied checklist items can be used. A new cost estimate and confirmation
+      come before the run.
     </p>
-  }
-  <p class="m-0 mb-(--eg-space-3) text-sm" data-limit-hint id="generation-item-limit">
-    <ng-container i18n="@@authoring.generation.items-chosen">
-      Chosen: {{ count() }} of at most {{ max }} items
-    </ng-container>
-  </p>
-  <ul class="m-0 grid min-w-0 list-none gap-(--eg-space-2) p-0">
-    @for (item of rows(); track item.item_id) {
-      <li
-        class="min-w-0 rounded-(--eg-radius-md) border border-border"
-        [attr.data-item]="item.item_id"
-      >
-        <label
-          class="flex min-h-(--eg-control-touch) min-w-0 cursor-pointer items-center gap-(--eg-space-3) px-(--eg-space-3) py-(--eg-space-2)"
-          [attr.for]="'generation-item-' + item.item_id"
-        >
-          <hlm-checkbox
-            [inputId]="'generation-item-' + item.item_id"
-            [aria-labelledby]="'generation-item-title-' + item.item_id"
-            [aria-describedby]="'generation-item-limit'"
-            [checked]="selected().has(item.item_id)"
-            [disabled]="(full() && !selected().has(item.item_id)) || flow.submitting()"
-            (checkedChange)="toggle(item.item_id)"
-          />
-          <span class="min-w-0 wrap-anywhere" [id]="'generation-item-title-' + item.item_id">
-            <bdi>{{ item.title }}</bdi>
-          </span>
-        </label>
-      </li>
-    }
-  </ul>
-  <app-data-table-pager
-    class="mt-(--eg-space-3)"
-    [page]="page()"
-    [pageSize]="pageSize"
-    [total]="total()"
-    [count]="rows().length"
-    [hasNext]="page() * pageSize < total()"
-    (previous)="page.set(page() - 1)"
-    (next)="page.set(page() + 1)"
-  />
-  <div class="mt-(--eg-space-3) flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
-    <button
-      hlmBtn
-      class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
-      type="button"
-      data-request-estimate
-      [disabled]="!canRequest()"
-      (click)="request()"
-      i18n="@@authoring.generation.request-estimate"
-    >
-      Estimate test-case cost
-    </button>
-    <button
-      hlmBtn
-      [variant]="'outline'"
-      class="min-h-(--eg-control-touch)"
-      type="button"
-      data-clear-items
-      [disabled]="count() === 0 || flow.submitting()"
-      (click)="clear()"
-      i18n="@@authoring.generation.clear-selection"
-    >
-      Clear selection
-    </button>
   </div>
-</app-request-state>
+  <div hlmCardContent class="min-w-0">
+    <app-request-state
+      [status]="status()"
+      [error]="failure()"
+      [empty]="total() === 0"
+      i18n-emptyTitle="@@authoring.generation.no-applied-title"
+      emptyTitle="No applied checklist items"
+      i18n-emptyDescription="@@authoring.generation.no-applied-description"
+      emptyDescription="Review and apply a checklist first; test cases are created from applied items."
+      [retryEligible]="wait.ready()"
+      [retryBusy]="items.isLoading()"
+      (retry)="items.reload()"
+    >
+      @if (incomplete()) {
+        <p class="m-0 mb-(--eg-space-3) text-sm text-muted-foreground" data-incomplete>
+          <ng-container i18n="@@authoring.generation.items-incomplete">
+            Not every applied item could be listed. Narrow the list in the feature tree.
+          </ng-container>
+        </p>
+      }
+      <p class="m-0 mb-(--eg-space-3) text-sm" data-limit-hint id="generation-item-limit">
+        <ng-container i18n="@@authoring.generation.items-chosen">
+          Chosen: {{ count() }} of at most {{ max }} items
+        </ng-container>
+      </p>
+      <ul class="m-0 grid min-w-0 list-none gap-(--eg-space-2) p-0">
+        @for (item of rows(); track item.item_id) {
+          <li
+            class="min-w-0 rounded-(--eg-radius-md) border border-border"
+            [attr.data-item]="item.item_id"
+          >
+            <label
+              class="flex min-h-(--eg-control-touch) min-w-0 cursor-pointer items-center gap-(--eg-space-3) px-(--eg-space-3) py-(--eg-space-2)"
+              [attr.for]="'generation-item-' + item.item_id"
+            >
+              <hlm-checkbox
+                [inputId]="'generation-item-' + item.item_id"
+                [aria-labelledby]="'generation-item-title-' + item.item_id"
+                [aria-describedby]="'generation-item-limit'"
+                [checked]="selected().has(item.item_id)"
+                [disabled]="(full() && !selected().has(item.item_id)) || flow.submitting()"
+                (checkedChange)="toggle(item.item_id)"
+              />
+              <span class="min-w-0 wrap-anywhere" [id]="'generation-item-title-' + item.item_id">
+                <bdi>{{ item.title }}</bdi>
+              </span>
+            </label>
+          </li>
+        }
+      </ul>
+      <app-data-table-pager
+        class="mt-(--eg-space-3)"
+        [page]="page()"
+        [pageSize]="pageSize"
+        [total]="total()"
+        [count]="rows().length"
+        [hasNext]="page() * pageSize < total()"
+        (previous)="page.set(page() - 1)"
+        (next)="page.set(page() + 1)"
+      />
+      <div class="mt-(--eg-space-3) flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+        <button
+          hlmBtn
+          class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+          type="button"
+          data-request-estimate
+          [disabled]="!canRequest()"
+          (click)="request()"
+          i18n="@@authoring.generation.request-estimate"
+        >
+          Estimate test-case cost
+        </button>
+        <button
+          hlmBtn
+          [variant]="'outline'"
+          class="min-h-(--eg-control-touch)"
+          type="button"
+          data-clear-items
+          [disabled]="count() === 0 || flow.submitting()"
+          (click)="clear()"
+          i18n="@@authoring.generation.clear-selection"
+        >
+          Clear selection
+        </button>
+      </div>
+    </app-request-state>
+  </div>
+</section>

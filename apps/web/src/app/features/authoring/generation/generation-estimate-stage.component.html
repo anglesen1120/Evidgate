@@ -1,19 +1,27 @@
 <app-generation-role-profile [profilesRoute]="profilesRoute()" />
 @switch (view()) {
   @case ('preparing') {
-    <h2
-      data-stage-heading
-      tabindex="-1"
-      class="m-0 text-lg font-semibold"
-      i18n="@@authoring.generation.estimating-title"
-    >
-      Estimating AI credits
-    </h2>
-    <app-request-state
-      [status]="'loading'"
-      [loadingLabel]="estimatingLabel"
-      [announceProgress]="false"
-    />
+    <section hlmCard class="min-w-0" aria-labelledby="generation-estimating-title">
+      <div hlmCardHeader>
+        <h2
+          hlmCardTitle
+          id="generation-estimating-title"
+          data-stage-heading
+          tabindex="-1"
+          [size]="'subsection'"
+          i18n="@@authoring.generation.estimating-title"
+        >
+          Estimating AI credits
+        </h2>
+      </div>
+      <div hlmCardContent>
+        <app-request-state
+          [status]="'loading'"
+          [loadingLabel]="estimatingLabel"
+          [announceProgress]="false"
+        />
+      </div>
+    </section>
   }
   @case ('blocked') {
     @if (flow.blocking(); as blocking) {
@@ -23,8 +31,12 @@
         [manualRoute]="manualRoute()"
         [usageRoute]="usageRoute()"
         [canRetry]="canAsk()"
+        [unavailableAction]="unavailableAction()"
         (retry)="ask()"
       >
+        @if (flow.estimateForInput()) {
+          <app-generation-facts />
+        }
         <button
           hlmBtn
           type="button"
@@ -40,9 +52,6 @@
           }
         </button>
       </app-generation-blocked>
-    }
-    @if (flow.estimateForInput()) {
-      <app-generation-facts />
     }
   }
   @default {
@@ -67,6 +76,9 @@
         </h2>
         <p hlmCardDescription i18n="@@authoring.generation.estimate-description">
           Nothing is generated until you confirm this estimate.
+        </p>
+        <p hlmCardDescription i18n="@@authoring.generation.scope-note">
+          AI credits are not money. No price is shown.
         </p>
       </div>
       <div hlmCardContent class="grid min-w-0 gap-(--eg-space-4)">
@@ -94,6 +106,21 @@
               </p>
             }
             <div class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3)">
+              <button
+                hlmBtn
+                type="button"
+                [variant]="'outline'"
+                class="min-h-(--eg-control-touch)"
+                data-generation-back
+                [disabled]="flow.submitting()"
+                (click)="back()"
+              >
+                @if (testCases()) {
+                  <span i18n="@@authoring.generation.back-cases">Back to test cases</span>
+                } @else {
+                  <span i18n="@@authoring.generation.back-input">Back to input</span>
+                }
+              </button>
               @if (flow.canConfirm()) {
                 <button
                   hlmBtn
@@ -188,11 +215,6 @@
         }
       </div>
     </section>
-    <div hlmAlert class="min-w-0 wrap-anywhere">
-      <p hlmAlertDescription class="m-0" i18n="@@authoring.generation.confirm-required">
-        Explicit confirmation is required. Manual authoring stays available.
-      </p>
-    </div>
   }
 }
 @if (confirmOpen()) {

@@ -11,11 +11,21 @@
     (action)="reloadRequested.emit()"
   />
 }
-<ul class="m-0 grid min-w-0 list-none gap-(--eg-space-3) p-0">
+<ul
+  class="m-0 grid min-w-0 list-none p-0"
+  [class.gap-(--eg-space-3)]="!dense()"
+  [class.divide-y]="dense()"
+  [class.divide-border]="dense()"
+>
   @for (draft of drafts(); track draft.key) {
     <li
       hlmCard
-      class="min-w-0 gap-(--eg-space-3) p-(--eg-space-4)"
+      class="min-w-0 gap-(--eg-space-3)"
+      [class]="
+        dense()
+          ? 'rounded-none py-(--eg-space-3) shadow-none ring-0 md:grid md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)_minmax(0,10fr)] md:items-start'
+          : 'p-(--eg-space-4)'
+      "
       [attr.data-draft]="draft.key"
       [attr.data-readiness]="draft.readiness"
     >
@@ -44,8 +54,22 @@
             [id]="'generation-title-' + draft.key"
           >
             @if (draft.code) {
-              <bdi class="me-(--eg-space-2) font-mono text-sm">{{ draft.code }}</bdi
-              >&ngsp;
+              @if (draft.entityKind === 'manual_test_case' && caseRoute(); as route) {
+                <a
+                  class="me-(--eg-space-2) inline-flex min-h-(--eg-control-touch) items-center font-mono text-sm text-primary underline"
+                  data-case-link
+                  [routerLink]="route.concat(draft.entityId)"
+                  [attr.aria-describedby]="'generation-title-' + draft.key"
+                >
+                  <bdi>{{ draft.code }}</bdi>
+                  <span class="sr-only" i18n="@@authoring.generation.open-case"
+                    >Open in the case editor</span
+                  >
+                </a>
+              } @else {
+                <bdi class="me-(--eg-space-2) font-mono text-sm">{{ draft.code }}</bdi
+                >&ngsp;
+              }
             }
             <bdi>{{ draft.title ?? untitled }}</bdi>
           </h3>
@@ -57,6 +81,7 @@
             />
             @if (draft.priority; as priority) {
               <app-status-pill
+                class="text-xs"
                 [tone]="'neutral'"
                 [dimension]="priorityName"
                 [label]="priorityLabels[priority]"
@@ -69,7 +94,10 @@
         </div>
       </div>
       @if (reasons[draft.readiness]; as text) {
-        <p class="m-0 text-sm text-muted-foreground" [id]="'generation-reason-' + draft.key">
+        <p
+          class="order-last col-span-full m-0 text-sm text-muted-foreground"
+          [id]="'generation-reason-' + draft.key"
+        >
           {{ text }}
         </p>
       }
@@ -81,8 +109,10 @@
         ></p>
       }
       @if (draft.entityKind === 'manual_test_case' && draft.code) {
-        <div class="grid min-w-0 gap-(--eg-space-2) text-sm">
-          <p class="m-0 font-medium" i18n="@@authoring.generation.precondition">Precondition</p>
+        <div class="grid min-w-0 content-start gap-(--eg-space-1) text-sm">
+          <p class="m-0 text-muted-foreground" i18n="@@authoring.generation.precondition">
+            Precondition
+          </p>
           @if (draft.precondition) {
             <p
               class="m-0 whitespace-pre-wrap wrap-anywhere"
@@ -94,13 +124,22 @@
               None
             </p>
           }
-          <p class="m-0 font-medium" i18n="@@authoring.generation.steps">Steps</p>
-          <ol class="m-0 grid min-w-0 gap-(--eg-space-2) ps-(--eg-space-5)">
+        </div>
+        <div class="grid min-w-0 content-start gap-(--eg-space-1) text-sm">
+          <p class="m-0 text-muted-foreground md:sr-only" i18n="@@authoring.generation.steps">
+            Steps
+          </p>
+          <ol class="m-0 grid min-w-0 list-decimal gap-(--eg-space-2) ps-(--eg-space-5)">
             @for (step of draft.steps; track step.no) {
               <li class="min-w-0">
-                <dl class="m-0 grid min-w-0 gap-(--eg-space-2) md:grid-cols-2">
+                <dl
+                  class="m-0 grid min-w-0 gap-(--eg-space-1) md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+                >
                   <div class="min-w-0">
-                    <dt class="text-muted-foreground" i18n="@@authoring.generation.step-action">
+                    <dt
+                      class="text-muted-foreground md:sr-only"
+                      i18n="@@authoring.generation.step-action"
+                    >
                       Action
                     </dt>
                     <dd
@@ -109,8 +148,12 @@
                       [textContent]="step.action"
                     ></dd>
                   </div>
+                  <span aria-hidden="true" class="hidden text-muted-foreground md:inline">→</span>
                   <div class="min-w-0">
-                    <dt class="text-muted-foreground" i18n="@@authoring.generation.step-expected">
+                    <dt
+                      class="text-muted-foreground md:sr-only"
+                      i18n="@@authoring.generation.step-expected"
+                    >
                       Expected result
                     </dt>
                     <dd
@@ -120,7 +163,7 @@
                     ></dd>
                   </div>
                   @if (step.data) {
-                    <div class="min-w-0">
+                    <div class="min-w-0 md:col-span-full">
                       <dt class="text-muted-foreground" i18n="@@authoring.generation.step-data">
                         Test data
                       </dt>
@@ -151,11 +194,11 @@
             (click)="queueRequested.emit(draft.entityId)"
             i18n="@@authoring.generation.queue-changes"
           >
-            Queue changes
+            Comment, merge, split or delete
           </button>
         </div>
       }
-      @if (draft.entityKind === 'manual_test_case' && caseRoute(); as route) {
+      @if (draft.entityKind === 'manual_test_case' && !draft.code && caseRoute(); as route) {
         <div>
           <a
             hlmBtn

@@ -13,6 +13,7 @@ import type { GenerationDetailDto } from '@evidgate/sdk';
 import { HlmAlert, HlmAlertDescription } from '@evidgate/ui/alert';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
+import { HlmIcon, type HlmIconName } from '@evidgate/ui/icon';
 
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-policy';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
@@ -39,6 +40,13 @@ const STEP_STATE_LABELS: Readonly<Record<StepState, string>> = {
   current: $localize`:@@authoring.generation.step-current:In progress`,
   pending: $localize`:@@authoring.generation.step-pending:Not started`,
   stopped: $localize`:@@authoring.generation.step-stopped:Stopped here`,
+};
+
+const STEP_ICONS: Readonly<Record<StepState, HlmIconName>> = {
+  done: 'lucideCircleCheck',
+  current: 'lucideClock',
+  pending: 'lucideCircle',
+  stopped: 'lucideOctagonX',
 };
 
 const STAGE_NAMES: Readonly<Record<(typeof SERVER_STAGES)[number], string>> = {
@@ -75,6 +83,7 @@ function steps(detail: GenerationDetailDto) {
     HlmAlertDescription,
     HlmButton,
     HlmCardImports,
+    HlmIcon,
     RequestStateComponent,
     GenerationCancelDialogComponent,
     GenerationOutcomeComponent,
@@ -98,6 +107,7 @@ export class GenerationProgressStageComponent {
   protected readonly loadingLabel = $localize`:@@authoring.generation.run-loading:Loading the generation`;
   protected readonly cancelOpen = signal(false);
   protected readonly stepLabels = STEP_STATE_LABELS;
+  protected readonly stepIcons = STEP_ICONS;
   protected readonly steps = computed(() => {
     const detail = this.run.detail();
     return detail === null ? [] : steps(detail);

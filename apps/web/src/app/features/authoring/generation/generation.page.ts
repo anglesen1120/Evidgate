@@ -47,6 +47,7 @@ import { GenerationProgressStageComponent } from './generation-progress-stage.co
 import { GenerationReviewStageComponent } from './generation-review-stage.component';
 import { GenerationReviewStore } from './generation-review.store';
 import { GenerationRunStore } from './generation-run.store';
+import { GenerationSummaryComponent } from './generation-summary.component';
 import {
   GENERATION_STAGE_LABELS,
   GENERATION_STAGES,
@@ -77,6 +78,7 @@ import {
     GenerationLeaveDialogComponent,
     GenerationProgressStageComponent,
     GenerationReviewStageComponent,
+    GenerationSummaryComponent,
   ],
   providers: [
     GenerationFlowStore,
@@ -135,6 +137,10 @@ export class GenerationPage {
   protected readonly projectName = computed(
     () => this.session.currentProject()?.name ?? this.projectId(),
   );
+  protected readonly projectKey = computed(() => {
+    const project = this.session.currentProject();
+    return project?.slug ? `${project.slug} / ${project.case_prefix}` : null;
+  });
   private readonly projectRoute = computed(() => [
     '/orgs',
     this.orgId(),

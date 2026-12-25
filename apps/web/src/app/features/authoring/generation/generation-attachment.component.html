@@ -1,11 +1,12 @@
 <div
+  hlmCard
   #region
   [id]="field().id"
   tabindex="-1"
   role="group"
   aria-labelledby="generation-attachment-title"
   [attr.aria-describedby]="describedBy()"
-  class="grid min-w-0 gap-(--eg-space-3) rounded-(--eg-radius-md) border border-border p-(--eg-space-4) wrap-anywhere focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset)"
+  class="min-w-0 gap-(--eg-space-3) p-(--eg-space-4) wrap-anywhere focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset)"
   data-generation-attachment
   [attr.data-phase]="store.phase()"
   [attr.data-reason]="problem()?.reason ?? null"
@@ -13,13 +14,14 @@
   (focusout)="focusOut($event)"
 >
   <div class="grid min-w-0 gap-(--eg-space-1)">
-    <h3
+    <h2
+      hlmCardTitle
       id="generation-attachment-title"
-      class="m-0 text-sm font-medium"
+      [size]="'subsection'"
       i18n="@@authoring.generation.attachment-title"
     >
       Attachment
-    </h3>
+    </h2>
     <p
       id="generation-attachment-hint"
       class="m-0 text-sm text-muted-foreground"
@@ -47,6 +49,17 @@
         }
       </ul>
     </app-request-state>
+  }
+
+  @if (editable() && store.phase() === 'empty') {
+    <p
+      id="generation-attachment-empty"
+      class="m-0 text-sm text-muted-foreground"
+      data-attachment-empty
+      i18n="@@authoring.generation.attachment-empty"
+    >
+      No attachment
+    </p>
   }
 
   @if (facts(); as file) {
@@ -239,6 +252,19 @@
           >
             Remove file
           </button>
+        } @else if (store.phase() === 'empty') {
+          <button
+            hlmBtn
+            type="button"
+            [variant]="'outline'"
+            class="min-h-(--eg-control-touch)"
+            data-attachment-remove-unavailable
+            disabled
+            [attr.aria-describedby]="'generation-attachment-empty'"
+            i18n="@@authoring.generation.attachment-remove"
+          >
+            Remove file
+          </button>
         }
       }
     </div>
@@ -252,6 +278,10 @@
       (change)="pick($event)"
     />
   }
+
+  <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.generation.attachment-checks-note">
+    Scanning and sensitivity are checked separately from size and count.
+  </p>
 
   <app-field-feedback [field]="field()" />
 </div>
