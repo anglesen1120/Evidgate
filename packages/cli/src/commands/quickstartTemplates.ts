@@ -229,9 +229,9 @@ function githubSendAndUploadSteps(version: string): string {
       # Upload the evidence files this job produced (a trace, a video, the report). Each
       # file must sit under ./test-results or ./playwright-report (or a --dir root), and
       # its media type must be one the kind's policy accepts (an unknown extension needs
-      # --media-type). --execution-key is the planned execution this shard ran: the
-      # manifest's executions[] entry, stored as the repository VARIABLE
-      # EVIDGATE_EXECUTION (a 64-hex digest, not a secret). The command hashes the
+      # --media-type). --execution-key is the key of one planned test (64 hex,
+      # not a secret, the same in every run; \`manifests build --all-members --json\` prints them
+      # as report_keys), stored as the repository VARIABLE EVIDGATE_EXECUTION. The command hashes the
       # file, PUTs it to the presigned URL and verifies size and checksum at complete; a
       # 413 means the project's cap refused it.
       - if: \${{ !cancelled() && steps.suite.outcome != 'skipped' }}
@@ -349,8 +349,9 @@ ${npx(version, 'runs finalize --run "$run_id" --producer shard-1 --shard 1 --man
 
 # Upload the evidence files this run produced. Each file must sit under ./test-results or
 # ./playwright-report (or a --dir root); an extension the kind's policy does not name needs
-# --media-type. --execution-key is the planned execution this shard ran (the manifest's
-# executions[] entry), a 64-hex digest the CI provides. The command hashes the file, PUTs
+# --media-type. --execution-key is the key of one planned test (64 hex, the
+# same in every run; \`manifests build --all-members --json\` prints them as report_keys), which
+# the CI provides. The command hashes the file, PUTs
 # it to the presigned URL and verifies size and checksum at complete, so a re-run never
 # creates a second artifact row for the bytes.
 : "\${EVIDGATE_EXECUTION:?set EVIDGATE_EXECUTION to the planned execution this shard ran}"

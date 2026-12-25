@@ -81,8 +81,9 @@ npx --yes --package @evidgate/cli@0.0.0 -- evidgate runs finalize --run "$run_id
 
 # Upload the evidence files this run produced. Each file must sit under ./test-results or
 # ./playwright-report (or a --dir root); an extension the kind's policy does not name needs
-# --media-type. --execution-key is the planned execution this shard ran (the manifest's
-# executions[] entry), a 64-hex digest the CI provides. The command hashes the file, PUTs
+# --media-type. --execution-key is the key of one planned test (64 hex, the
+# same in every run; `manifests build --all-members --json` prints them as report_keys), which
+# the CI provides. The command hashes the file, PUTs
 # it to the presigned URL and verifies size and checksum at complete, so a re-run never
 # creates a second artifact row for the bytes.
 : "${EVIDGATE_EXECUTION:?set EVIDGATE_EXECUTION to the planned execution this shard ran}"
