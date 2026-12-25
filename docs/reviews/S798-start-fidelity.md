@@ -386,7 +386,7 @@ W1-W9, A1, A4, A6-A12, A14 pass; A13 n/a (no `@defer` touched). A2: fixed (the v
 
 - A3: onboarding reads `?step` once from the document address, because the wizard rewrites it with `replaceState` (no navigation), so router query signals would be stale.
 - A5: permission names are string literals, as in the rest of the app; no generated constants exist.
-- A15: the overview repeats the token status and policy mode label/tone maps of `features/settings/**`; sharing them needs a `shared/**` change.
+- A15: the overview repeats the token status and policy mode label/tone maps of `features/settings/**`; sharing them needs a `shared/**` change (carried row "Start screens leftovers (09.10.1-T10, S798)").
 
 ## UX pass (ui-ux-pro-max)
 
