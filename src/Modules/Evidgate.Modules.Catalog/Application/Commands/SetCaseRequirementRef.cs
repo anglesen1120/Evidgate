@@ -96,6 +96,11 @@ internal sealed class SetCaseRequirementRefCommandHandler(
             return Result.Failure<CaseDto>(CatalogErrors.CaseNotFound);
         }
 
+        if (value is not null && CatalogSecretRule.NameCarriesSecret(value))
+        {
+            return Result.Failure<CaseDto>(CatalogErrors.SecretValueRejected([new ErrorDetail("/requirement_ref", "secret_value")]));
+        }
+
         if (!string.Equals(row.RequirementRef, value, StringComparison.Ordinal))
         {
             row.RequirementRef = value;

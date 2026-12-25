@@ -206,4 +206,25 @@ public sealed class CaseRegistrationValidationTests(PostgresTenancyFixture fixtu
         answer.ErrorCode.ShouldBe("request_invalid");
         CaseRegistrationWorld.Details(answer).ShouldContain(expected);
     }
+
+    [Fact]
+    public async Task Push_SuiteWithASecretShapedSlug_422SecretValueRejected_PerItem_AndWritesNothing()
+    {
+        await using var world = await CaseRegistrationWorld.StartAsync(_fixture);
+        using var bearer = (await world.BearerAsync(world.Project, Scopes)).Client;
+        var before = await world.SnapshotAsync();
+        const string secretSlug = "0123456789abcdef0123456789abcdef";
+        var manifest = "version: 1\nsuites:\n"
+            + "  - slug: smoke\n    name: One\n    members:\n      - evidgate.id: " + IdA + "\n        ref: m0\n"
+            + "  - slug: " + secretSlug + "\n    name: Two\n    members:\n      - evidgate.id: " + IdA + "\n        ref: m0\n";
+
+        var answer = await world.PushAsync(bearer, null,
+            CaseRegistrationWorld.Body(Commit1, [("a.spec.ts", CaseRegistrationWorld.Annotated(IdA))], manifest));
+
+        answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, answer.ErrorMessage);
+        answer.ErrorCode.ShouldBe("secret_value_rejected");
+        CaseRegistrationWorld.Details(answer).ShouldContain(("/suites/1/slug", "secret_value"));
+        answer.Body.GetRawText().ShouldNotContain(secretSlug, Case.Insensitive);
+        (await world.SnapshotAsync()).ShouldBe(before);
+    }
 }

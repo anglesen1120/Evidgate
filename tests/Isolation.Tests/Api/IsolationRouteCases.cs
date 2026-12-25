@@ -836,6 +836,18 @@ public static partial class IsolationRouteCases
                     new(HttpMethod.Delete, $"/v1/service-identities/{w.Acme.ServiceIdentityIds[0]}"),
                     new(HttpMethod.Delete, $"/v1/service-identities/{Guid.CreateVersion7()}")),
             ]),
+        Case("POST", "/v1/service-identities/{s}/rotate", (route, w) =>
+        [
+            Pair(route, "org A identity id in {s}", ProbeExpect.NotFound, OrgBAdmin(w),
+                new(HttpMethod.Post, $"/v1/service-identities/{w.Acme.ServiceIdentityIds[0]}/rotate", new JsonObject()),
+                new(HttpMethod.Post, $"/v1/service-identities/{Guid.CreateVersion7()}/rotate", new JsonObject())),
+        ],
+            (route, w) =>
+            [
+                Pair(route, "org A identity id in {s}", ProbeExpect.ServiceRefused, OrgBService(w),
+                    new(HttpMethod.Post, $"/v1/service-identities/{w.Acme.ServiceIdentityIds[0]}/rotate", new JsonObject()),
+                    new(HttpMethod.Post, $"/v1/service-identities/{Guid.CreateVersion7()}/rotate", new JsonObject())),
+            ]),
 
         // ---- Agent token exchange (0195): pre-tenant, the assertion alone picks the identity's tenant ---------------
         Case("POST", "/v1/agents/token", (route, w) =>

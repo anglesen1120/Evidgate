@@ -31,6 +31,10 @@ internal static class SuiteErrors
         Retryable: false,
         Details: details);
 
+    /// <summary>A suite field carries a secret-shaped value: 422 with the field pointer, the value never echoed.</summary>
+    /// <param name="details">One <c>secret_value</c> detail per refused field.</param>
+    internal static Error SecretValueRejected(IReadOnlyList<ErrorDetail> details) => CatalogErrors.SecretValueRejected(details);
+
     internal static Error Cycle(IReadOnlyList<ErrorDetail> path) => new(
         ApiErrorCode.DependencyCycle,
         "the dependency edges form a cycle; details list the members along it",

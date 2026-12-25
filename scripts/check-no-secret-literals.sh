@@ -6,7 +6,10 @@
 # packages/, apps/, scripts/, infra/, .github/ and .husky/, plus every
 # Dockerfile* / *.Dockerfile / compose*.yml / docker-compose*.yml anywhere,
 # appsettings*.json, .env* templates, .npmrc, and the *.yml / *.yaml / *.json /
-# *.props / *.config files at the repository root. Build output
+# *.props / *.config files at the repository root, the committed catalog
+# declarations (evidgate.suites.yaml, evidgate.cases.yaml, anywhere) and the
+# catalog fixtures under fixtures/catalog/ and fixtures/catalog-push/ (not all
+# of fixtures/: the CI recipes there hold intentional bad tokens). Build output
 # (node_modules/, bin/, obj/, artifacts/) is skipped only when it is untracked;
 # a tracked file is always scanned. Every file is read as bytes (grep -a,
 # LC_ALL=C): no file is skipped as binary, and a grep error fails the scan.
@@ -100,6 +103,12 @@ in_scope() {
   fi
   case "$p" in
     src/*|tests/*|packages/*|apps/*|scripts/*|infra/*|.github/*|.husky/*) return 0 ;;
+    fixtures/catalog/*|fixtures/catalog-push/*) return 0 ;;
+  esac
+  # A committed suite or case declaration is read by the catalog push, so a
+  # value written into one is stored; they live in any directory.
+  case "$b" in
+    evidgate.suites.yaml|evidgate.cases.yaml) return 0 ;;
   esac
   case "$b" in
     *.dockerignore) return 1 ;;
@@ -616,6 +625,20 @@ public sealed class CiAuthOptions
 }
 EOF
   expect_clean "$tmp" "clean tree" || return 1
+
+  # Catalog declarations and catalog fixtures are in scope; other fixtures stay out.
+  reject_case "$tmp" "apps/shop/evidgate.suites.yaml" "$(printf 'suites:\n  - slug: smoke\n    name: %s' "$ghp")" \
+    "suite declaration with a token" github-token "$ghp" || return 1
+  reject_case "$tmp" "deep/er/evidgate.cases.yaml" "$(printf 'cases:\n  - requirement: %s' "$ghp")" \
+    "case declaration with a token" github-token "$ghp" || return 1
+  reject_case "$tmp" "fixtures/catalog/users.seed.sql" "$(printf "insert into t values ('%s');" "$ghp")" \
+    "catalog fixture with a token" github-token "$ghp" || return 1
+  reject_case "$tmp" "fixtures/catalog-push/request.json" "$(printf '{"body_ref": "%s"}' "$ghp")" \
+    "catalog push fixture with a token" github-token "$ghp" || return 1
+  mkdir -p "$tmp/fixtures/ci-recipes"
+  printf '%s\n' "$ghp" >"$tmp/fixtures/ci-recipes/bad-on-purpose.txt"
+  expect_clean "$tmp" "other fixtures directory (not in scope)" || return 1
+  rm -rf "$tmp/fixtures"
 
   # One rejecting case per rule.
   reject_case "$tmp" "config.json" "$(printf '{\n  "password": "%s"\n}' "$pw")" \

@@ -127,7 +127,7 @@ internal sealed class SuiteRevisionPlanner(Lazy<ContractSchemaSet> schemaSet)
         }
 
         var secretDetails = new List<ErrorDetail>();
-        CheckEnvironment(environment, secretDetails);
+        EnvironmentSecretCheck.Check(environment, secretDetails);
         if (secretDetails.Count > 0)
         {
             return Fail(SuiteErrors.NotSecretFree(secretDetails));
@@ -369,108 +369,6 @@ internal sealed class SuiteRevisionPlanner(Lazy<ContractSchemaSet> schemaSet)
         }
 
         return CanonicalHash.Compute(buffer.WrittenSpan);
-    }
-
-    /// <summary>
-    /// The secret-free rules of 03.2.1 AC8 over an environment document that already passed its schema. Typed, not a generic
-    /// walk: a base URL must be a plain http(s) URL without userinfo, query or fragment (a credential hides in all three),
-    /// map keys are held to the same key and value shapes as variant keys, and the names in <c>secrets[]</c> must look like
-    /// names, not like the secrets themselves. A rejected key is never echoed.
-    /// </summary>
-    private static void CheckEnvironment(JsonElement environment, List<ErrorDetail> details)
-    {
-        const string root = "/environment_requirements";
-
-        if (environment.TryGetProperty("base_urls", out var urls))
-        {
-            var position = 0;
-            foreach (var entry in urls.EnumerateObject())
-            {
-                position++;
-                CheckKey(entry.Name, $"{root}/base_urls/#{position}", details);
-                var path = $"{root}/base_urls/#{position}";
-                var text = SafeString(entry.Value);
-                if (text is null || !Uri.TryCreate(text, UriKind.Absolute, out var uri)
-                    || uri.Scheme is not ("http" or "https")
-                    || !string.IsNullOrEmpty(uri.UserInfo)
-                    || !string.IsNullOrEmpty(uri.Query)
-                    || !string.IsNullOrEmpty(uri.Fragment)
-                    || text.Contains('@', StringComparison.Ordinal)
-                    || !TextRules.IsClean(text))
-                {
-                    details.Add(new ErrorDetail(path, "secret_value"));
-                }
-                else if (SecretShape.ValueLooksSecret(text))
-                {
-                    details.Add(new ErrorDetail(path, "secret_value"));
-                }
-            }
-        }
-
-        if (environment.TryGetProperty("dependency_versions", out var versions))
-        {
-            var position = 0;
-            foreach (var entry in versions.EnumerateObject())
-            {
-                position++;
-                var path = $"{root}/dependency_versions/#{position}";
-                CheckKey(entry.Name, path, details);
-                var text = SafeString(entry.Value);
-                if (text is null || !TextRules.IsClean(text) || SecretShape.ValueLooksSecret(text))
-                {
-                    details.Add(new ErrorDetail(path, "secret_value"));
-                }
-            }
-        }
-
-        if (environment.TryGetProperty("warm_up", out var warm) && warm.TryGetProperty("path", out var warmPath))
-        {
-            var text = SafeString(warmPath);
-            if (text is null || !text.StartsWith('/') || text.AsSpan().IndexOfAny('?', '#', '@') >= 0 || !TextRules.IsClean(text) || SecretShape.ValueLooksSecret(text))
-            {
-                details.Add(new ErrorDetail($"{root}/warm_up/path", "secret_value"));
-            }
-        }
-
-        if (environment.TryGetProperty("secrets", out var names))
-        {
-            var position = 0;
-            foreach (var name in names.EnumerateArray())
-            {
-                var text = SafeString(name);
-                if (text is null || SecretShape.SecretNameLooksLikeValue(text))
-                {
-                    details.Add(new ErrorDetail($"{root}/secrets/{position}", "secret_value"));
-                }
-
-                position++;
-            }
-        }
-    }
-
-    private static void CheckKey(string key, string path, List<ErrorDetail> details)
-    {
-        if (!TextRules.IsClean(key) || SecretShape.KeyLooksSecret(key) || SecretShape.ValueLooksSecret(key))
-        {
-            details.Add(new ErrorDetail(path, "secret_key"));
-        }
-    }
-
-    private static string? SafeString(JsonElement value)
-    {
-        if (value.ValueKind != JsonValueKind.String)
-        {
-            return null;
-        }
-
-        try
-        {
-            return value.GetString();
-        }
-        catch (InvalidOperationException)
-        {
-            return null; // an escaped lone surrogate
-        }
     }
 
     /// <summary>A schema error path without the offending instance key: an <c>additionalProperties</c> violation names the key it refused, and that key may be the secret.</summary>

@@ -1792,7 +1792,7 @@ export type UpdateCaseRequest = {
 };
 
 /**
- * The requirement pointer of one case. `requirement_ref` is required: send `null` to clear it, or a value that is trimmed to 1..128 characters of `A-Z a-z 0-9 . _ : / # -` (D-A6). Any other member, a missing member or a value outside that rule is 422 `request_invalid` with `requirement_ref` (or the offending member) in `details[]` and a field-level reason: `invalid_length` or `invalid_value` for the pointer itself, `invalid_type` for a non-string non-null value, `unknown_field` for another member, `required` for a missing one.
+ * The requirement pointer of one case. `requirement_ref` is required: send `null` to clear it, or a value that is trimmed to 1..128 characters of `A-Z a-z 0-9 . _ : / # -` (D-A6). Any other member, a missing member or a value outside that rule is 422 `request_invalid` with `requirement_ref` (or the offending member) in `details[]` and a field-level reason: `invalid_length` or `invalid_value` for the pointer itself, `invalid_type` for a non-string non-null value, `unknown_field` for another member, `required` for a missing one. A pointer that looks like a secret is 422 `secret_value_rejected`, with `/requirement_ref` in `details[]` and never the value.
  */
 export type SetCaseRequirementRequest = {
     requirement_ref: string | null;
@@ -2385,6 +2385,29 @@ export type ServiceIdentityCreatedResponse = {
     bundle: EnrolmentBundleV1;
 };
 
+export type RotateServiceIdentityRequest = {
+    /**
+     * How long the old key keeps working; 1440 when absent.
+     */
+    overlap_minutes?: number | null;
+};
+
+export type RotatedServiceIdentityResponse = {
+    id: string;
+    name: string;
+    pool_id: string;
+    expires_at: string;
+    rotated_from_id: string;
+    /**
+     * When the old identity stops authenticating.
+     */
+    rotation_ends_at: string;
+    /**
+     * Absent on a replayed answer.
+     */
+    bundle?: EnrolmentBundleV1 | null;
+};
+
 export type EnrolmentBundle = EnrolmentBundleV1;
 
 /**
@@ -2395,10 +2418,18 @@ export type ServiceIdentityView = {
     name: string;
     pool_id: string;
     /**
-     * Derived from `revoked_at` and `expires_at`; never stored.
+     * Derived from `revoked_at`, `rotated_to_id` and `expires_at`; never stored.
      */
-    status: 'active' | 'expired' | 'revoked';
+    status: 'active' | 'expired' | 'revoked' | 'rotated';
     expires_at: string;
+    /**
+     * The identity that replaced this one.
+     */
+    rotated_to_id?: string | null;
+    /**
+     * When a rotated identity stops authenticating.
+     */
+    rotation_ends_at?: string | null;
     revoked_at?: string | null;
     last_seen_at?: string | null;
     created_by: string;
@@ -13218,6 +13249,78 @@ export type CreateServiceIdentityResponses = {
 };
 
 export type CreateServiceIdentityResponse = CreateServiceIdentityResponses[keyof CreateServiceIdentityResponses];
+
+export type RotateServiceIdentityData = {
+    body: RotateServiceIdentityRequest;
+    headers: {
+        /**
+         * Client-supplied, ≤ 128 chars, unique per `(org_id, project_id, operation)` ≥ 24 h (00 §7/§9.1).
+         */
+        'Idempotency-Key': string;
+        /**
+         * Required whenever the caller is cookie-authenticated (00 §9.1, T38); bearer-only callers omit it. 403 `csrf_failed` on mismatch.
+         */
+        'X-XSRF-TOKEN'?: string;
+    };
+    path: {
+        /**
+         * The service identity's id. An id of another org is 404, exactly as an unknown one is (02.9.1).
+         */
+        s: string;
+    };
+    query?: never;
+    url: '/service-identities/{s}/rotate';
+};
+
+export type RotateServiceIdentityErrors = {
+    /**
+     * 400 request_invalid — a malformed or missing request header, e.g. the `Idempotency-Key` every mutating authoring route requires (00 §9.1)
+     */
+    400: ErrorEnvelope;
+    /**
+     * 401 (00 §9.2). The `code` distinguishes the credential's state (02.3.2-T1, D2): `unauthenticated` (no credential, or a cookie that names no session), `session_expired` (past the idle or the absolute deadline — the client signs in again), `session_revoked` (the session was ended, rotated away or revoked; the client signs in again), and the bearer family (`token_invalid`, `token_expired`, …). A refused session answers its own code here, before any handler runs.
+     */
+    401: ErrorEnvelope;
+    /**
+     * 403 forbidden — includes token-scope mismatch, `csrf_failed` (a cookie-authenticated mutation whose `X-XSRF-TOKEN` is missing or does not match the pair bound to that session; 00 §9.1/§9.2, 02.3.2-T1) and `account_disabled` (a live session whose user is no longer active).
+     */
+    403: ErrorEnvelope;
+    /**
+     * 404 not found — also for other-tenant ids (00 §9.2)
+     */
+    404: ErrorEnvelope;
+    /**
+     * 409 conflict — e.g. `idempotency_conflict`, `run_closed` (00 §9.1/§9.2)
+     */
+    409: ErrorEnvelope;
+    /**
+     * 413 too large (00 §9.2): a request body over its published cap. For the caps that carry numbers (`manifest_bytes`, `run_body_bytes`, and the raw-report byte cap behind `report_bytes`) the one detail names the cap in `path` and carries `limit` and `actual`; `actual` is the declared length when the declaration alone was over, otherwise the bytes counted when the overrun was seen, so a missing or short `Content-Length` never hides it.
+     */
+    413: ErrorEnvelope;
+    /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
+     * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
+     */
+    429: ErrorEnvelope;
+    /**
+     * 503 unavailable — always `Retry-After` (00 §9.2)
+     */
+    503: ErrorEnvelope;
+};
+
+export type RotateServiceIdentityError = RotateServiceIdentityErrors[keyof RotateServiceIdentityErrors];
+
+export type RotateServiceIdentityResponses = {
+    /**
+     * The new identity; its bundle is in the first answer only
+     */
+    200: RotatedServiceIdentityResponse;
+};
+
+export type RotateServiceIdentityResponse = RotateServiceIdentityResponses[keyof RotateServiceIdentityResponses];
 
 export type RevokeServiceIdentityData = {
     body?: never;

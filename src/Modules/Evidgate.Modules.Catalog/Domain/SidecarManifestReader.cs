@@ -146,14 +146,14 @@ internal sealed class SidecarManifestReader(Lazy<ContractSchemaSet> schemaSet)
             _ => null,
         };
 
-        if (text is not null && Taxonomy.TryRequirementRef(text, out var value))
+        if (text is not null && Taxonomy.TryRequirementRef(text, out var value) && !CatalogSecretRule.NameCarriesSecret(value))
         {
             return value;
         }
 
         warnings.Add(new SidecarProblem(
             path,
-            "the requirement of this entry is not usable: it must be 1..128 characters of A-Z a-z 0-9 . _ : / # - (a number is read as its digits)"));
+            "the requirement of this entry is not usable: it must be 1..128 characters of A-Z a-z 0-9 . _ : / # - and must not look like a secret (a number is read as its digits)"));
 
         return null;
     }

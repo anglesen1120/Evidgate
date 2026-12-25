@@ -82,7 +82,8 @@ internal static class AgentTestHarness
             cancellationToken,
             ("id", id),
             ("org", org),
-            ("key", "pool-" + id.ToString("N")[..12]));
+            // The tail is random; a version 7 id starts with the millisecond, which two pools can share.
+            ("key", "pool-" + id.ToString("N")[20..]));
 
         return id;
     }
