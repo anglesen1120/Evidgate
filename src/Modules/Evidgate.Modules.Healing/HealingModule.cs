@@ -53,6 +53,7 @@ internal static class HealingModule
         services.TryAddScoped<IIncidentContextStore, IncidentContextStore>();
         services.TryAddScoped<EvaluateIncidentRulesHandler>();
         services.TryAddScoped<IIncidentLabelStore, IncidentLabelStore>();
+        AddIncidentSettleAndRetrieval(services);
         // The capture enqueues the incident's rule task in its own transaction; the writer needs only the app-role
         // data source, so the Api composes it without the Worker's queue.
         services.TryAddSingleton<ITaskQueueWriter, TaskQueueWriter>();
@@ -95,6 +96,20 @@ internal static class HealingModule
         AddAiSettings(services, configuration);
 
         return services;
+    }
+
+    /// <summary>
+    /// What follows a capture: the context settle with its evidence gate, and the retrieval of earlier incidents,
+    /// which nothing calls until candidate generation reads it.
+    /// </summary>
+    private static void AddIncidentSettleAndRetrieval(IServiceCollection services)
+    {
+        services.TryAddScoped<IIncidentSettleStore, IncidentSettleStore>();
+        services.TryAddScoped<SettleRunIncidentsHandler>();
+        services.TryAddScoped<IIncidentContextGate, IncidentContextGate>();
+        services.AddIncidentContextSettle();
+        services.TryAddScoped<IIncidentRetrievalStore, IncidentRetrievalStore>();
+        services.TryAddScoped<IRetrievalQuery, IncidentRetrievalQuery>();
     }
 
     /// <summary>
