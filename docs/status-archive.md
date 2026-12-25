@@ -2513,3 +2513,9 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | Item | Blocker | Owner |
 |---|---|---|
 | No script can become active in real use yet (13.5.1-T4/T5.4, S786) | A run counts only with `origin: ci` and the approved hash in `script_revisions`; the CLI and adapters send neither, so `script-stability-sweep`, stability-check and activate have no real evidence to read | receiver: 13.5.1-T5.3 |
+
+## Carried rows closed by S801 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Incident fingerprint joins locators that differ only in the words a user reads (08.1.2-T3, S792) | `fp1` keeps translated text out, so two `role` locators of one role that differ only in accessible name, or two `label`/`text` locators, share a fingerprint for the same case, class, action and error head (test `KnownCollision_TwoRoleLocatorsThatDifferOnlyInName`). Retrieval by fingerprint alone could offer what was learned from the other element. | receiver: 08.2.1-T1; the ranker compares the stored `old_locator` and `old_locator_name` beside the fingerprint |
