@@ -36,7 +36,11 @@ export interface BoundedReadOptions {
    * open: a closed descriptor frees its inode number for reuse, so a replacement file could
    * match a later dev/ino comparison.
    */
-  readonly verify?: (opened: { readonly dev: number; readonly ino: number }) => Promise<boolean>;
+  readonly verify?: (opened: {
+    readonly dev: number;
+    readonly ino: number;
+    readonly mode: number;
+  }) => Promise<boolean>;
 }
 
 // `O_NONBLOCK` keeps `open` from blocking on a FIFO — without it the non-regular-file check
