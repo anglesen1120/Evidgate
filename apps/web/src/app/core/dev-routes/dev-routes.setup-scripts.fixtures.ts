@@ -37,7 +37,7 @@ function reviewMount(
   };
 }
 
-/** The review-only routes of screens 26, 34, 35, 38, 46 and 47. */
+/** The review-only routes of screens 26, 34, 35, 38 and 47, and the unopened screen 46. */
 export function setupScriptsReviewRoutes(): Routes {
   /* eslint-disable evidgate/no-feature-cross-import -- review-only file replacement, absent from the production core graph. */
   return [
@@ -61,10 +61,9 @@ export function setupScriptsReviewRoutes(): Routes {
         (m) => m.deployTargetsReviewRoutes,
       ),
     ),
-    reviewMount('dev/generated-scripts', 'case:read', () =>
-      import('../../features/scripts/review/scripts-review.routes').then(
-        (m) => m.generatedScriptsReviewRoutes,
-      ),
+    // The product screen: its entry is not open yet, so the review build reaches it here.
+    reviewMount('dev/generated-scripts', 'authoring:read', () =>
+      import('../../features/scripts/scripts.routes').then((m) => m.routes),
     ),
     reviewMount('dev/ui-change-proposal', 'authoring:read', () =>
       import('../../features/scripts/review/scripts-review.routes').then(

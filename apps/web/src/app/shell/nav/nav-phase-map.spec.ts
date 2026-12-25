@@ -10,7 +10,7 @@ const MAP: readonly Row[] = [
   ['pending-changes', 'authoring', 'G1', 'project', 'authoring:write'],
   ['overview', 'workspace', 'G1', 'project', 'project:read'],
   ['onboarding', 'workspace', 'G1', 'org', 'project:create'],
-  ['scripts', 'authoring', 'G2', 'project', 'run:read'],
+  ['scripts', 'authoring', 'G2', 'project', 'authoring:read'],
   ['catalog', 'workspace', 'G2', 'project', 'case:read'],
   ['mapping', 'workspace', 'G2', 'project', 'case:read'],
   ['runs', 'quality', 'G2', 'project', 'run:read'],
