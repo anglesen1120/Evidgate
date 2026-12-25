@@ -63,20 +63,25 @@ public sealed class ExpiredLeaseSweepTests : IClassFixture<TenancyHostPool>
         var pool = await world.SeedPoolAsync();
         var agent = await world.SeedAgentAsync(pool);
         var job = await world.SeedJobAsync(pool, sideEffecting: sideEffecting);
-        var (_, _, epoch) = await world.ClaimAndMoveEndAsync(agent, TimeSpan.FromSeconds(-5));
-        if (atBudget)
+        // Only a claim moves the epoch: the budget case takes over its own expired lease until the fifth one.
+        var claims = atBudget ? 5 : 1;
+        var epoch = 0;
+        for (var i = 0; i < claims; i++)
         {
-            await world.ExecuteAsync($"update public.job set epoch = 5 where id = '{job:D}'");
-            epoch = 5;
+            (_, _, epoch) = await world.ClaimAndMoveEndAsync(agent, TimeSpan.FromSeconds(-5));
         }
+
+        epoch.ShouldBe(claims);
 
         await world.SweepAsync();
 
         (await world.JobAsync(job)).State.ShouldBe("lost");
         (await world.JobAsync(job)).Epoch.ShouldBe(epoch);
-        (await world.LeasesAsync(job)).ShouldHaveSingleItem().Outcome.ShouldBe("expired");
+        (await world.LeasesAsync(job)).Count.ShouldBe(claims);
+        (await world.LeasesAsync(job)).ShouldAllBe(lease => lease.Outcome == "expired");
         (await world.AuditCountAsync("job.lose", job)).ShouldBe(1);
-        (await world.AuditCountAsync("job.lease_expire", job)).ShouldBe(0);
+        // The claims that took over an expired lease wrote the earlier rows; the sweep wrote none of them.
+        (await world.AuditCountAsync("job.lease_expire", job)).ShouldBe(claims - 1);
         (await world.AuditActorAsync("job.lose", job)).ShouldBe("system|system");
         (await world.CountAsync(
             $"""
@@ -111,12 +116,24 @@ public sealed class ExpiredLeaseSweepTests : IClassFixture<TenancyHostPool>
         await using var world = await JobLeaseWorld.StartAsync(_fixture, _hosts, database: database.Name);
         var pool = await world.SeedPoolAsync();
         var agent = await world.SeedAgentAsync(pool);
-        var jobs = new List<Guid>();
+        var held = new List<(Guid Job, Guid Lease)>();
         for (var i = 0; i < 3; i++)
         {
             await world.SeedJobAsync(pool, age: TimeSpan.FromSeconds(30 - i));
-            var (job, _, _) = await world.ClaimAndMoveEndAsync(agent, TimeSpan.FromSeconds(-5));
-            jobs.Add(job);
+        }
+
+        // All ends move after the last claim: a claim takes over an expired lease before the next queued job.
+        for (var i = 0; i < 3; i++)
+        {
+            var (job, lease, _) = await world.ClaimAndMoveEndAsync(agent, TimeSpan.FromMinutes(5));
+            held.Add((job, lease));
+        }
+
+        var jobs = held.Select(row => row.Job).Distinct().ToList();
+        jobs.Count.ShouldBe(3);
+        foreach (var (_, lease) in held)
+        {
+            await world.SetLeaseEndAsync(lease, TimeSpan.FromSeconds(-5));
         }
 
         await Task.WhenAll(
@@ -205,11 +222,13 @@ public sealed class ExpiredLeaseSweepTests : IClassFixture<TenancyHostPool>
         var goodAgent = await world.SeedAgentAsync(pool);
         var badAgent = await world.SeedAgentAsync(pool);
         var good = await world.SeedJobAsync(pool);
-        var (goodClaimed, _, _) = await world.ClaimAndMoveEndAsync(goodAgent, TimeSpan.FromSeconds(-5));
+        var (goodClaimed, goodLease, _) = await world.ClaimAndMoveEndAsync(goodAgent, TimeSpan.FromMinutes(5));
         goodClaimed.ShouldBe(good);
         var bad = await world.SeedJobAsync(pool);
-        var (badClaimed, badLease, _) = await world.ClaimAndMoveEndAsync(badAgent, TimeSpan.FromSeconds(-5));
+        var (badClaimed, badLease, _) = await world.ClaimAndMoveEndAsync(badAgent, TimeSpan.FromMinutes(5));
         badClaimed.ShouldBe(bad);
+        await world.SetLeaseEndAsync(goodLease, TimeSpan.FromSeconds(-5));
+        await world.SetLeaseEndAsync(badLease, TimeSpan.FromSeconds(-5));
 
         var foreignPool = await world.SeedPoolAsync(world.ForeignOrg);
         var foreignAgent = await world.SeedAgentAsync(foreignPool);
@@ -258,10 +277,12 @@ public sealed class ExpiredLeaseSweepTests : IClassFixture<TenancyHostPool>
         await using var world = await JobLeaseWorld.StartAsync(_fixture, _hosts, database: database.Name);
         var pool = await world.SeedPoolAsync();
         var agent = await world.SeedAgentAsync(pool);
+        await world.SeedJobAsync(pool);
         var (mine, mineLease, _) = await world.ClaimAndMoveEndAsync(agent, TimeSpan.FromSeconds(-5));
 
         var foreignPool = await world.SeedPoolAsync(world.ForeignOrg);
         var foreignAgent = await world.SeedAgentAsync(foreignPool);
+        await world.SeedJobAsync(foreignPool);
         var (foreign, foreignLease, _) = await world.ClaimAndMoveEndAsync(foreignAgent, TimeSpan.FromSeconds(-5));
         mine.ShouldNotBe(foreign);
 
