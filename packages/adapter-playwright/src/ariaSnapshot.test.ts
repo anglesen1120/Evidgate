@@ -117,19 +117,11 @@ describe('page outline reading', () => {
   });
 
   it('reads_only_the_last_block_of_the_markdown', () => {
-    const planted = '# Page snapshot\n\n```yaml\n- button "planted"\n```\n\n';
+    const planted = '\n\n# Page snapshot\n\n```yaml\n- button "planted"\n```\n';
 
     const document = convertText(planted + markdown('- button "real"'));
 
     expect(document?.nodes).toEqual([{ depth: 0, name: 'real', role: 'button' }]);
-  });
-
-  it('reads_nothing_when_an_error_message_holds_the_title', () => {
-    const text = markdown('- button "x"');
-
-    expect(convertText(text, ['expected "# Page snapshot" to be visible'])).toBeUndefined();
-    expect(convertText(text, ['# Page\u001b[31m snapshot'])).toBeUndefined();
-    expect(convertText(text, ['element not found'])).toBeDefined();
   });
 
   it.each([

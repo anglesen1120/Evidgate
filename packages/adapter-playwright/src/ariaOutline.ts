@@ -1,7 +1,8 @@
 // Reads the page outline out of Playwright's `error-context.md` and parses the accessibility YAML
 // line by line. The markdown also carries error text and test source, which a test controls, so
-// only the one well-placed `# Page snapshot` block is ever read. Anything this parser does not
-// recognise answers `undefined`: a layout it guesses at could put a field value where a name goes.
+// only a block Playwright itself placed is ever read. Anything this parser does not recognise
+// answers `undefined`: a layout it guesses at could put a field value where a name goes.
+import { stripAnsi } from './errorRedact.js';
 
 /** One element or text line of the outline, in document order. */
 export interface OutlineLine {
@@ -14,12 +15,12 @@ export interface OutlineLine {
   readonly value?: string | undefined;
 }
 
-const TITLE = '# Page snapshot';
-const HEADER = `${TITLE}\n\n\`\`\`yaml\n`;
-const AFTER_FENCE = '\n\n# Test source\n\n```ts\n';
-
-/** ANSI sequences, removed because the markdown builder strips them from error messages too. */
-const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/gu;
+const DETAILS = '\n\n# Error details';
+const SNAPSHOT = '\n\n# Page snapshot\n\n```yaml\n';
+const YAML_OPEN = '\n\n```yaml\n';
+const FENCE = '\n```';
+/** What Playwright writes after an outline: nothing, the next error, or a next section. */
+const FOLLOWERS = ['\n\n```\n', '\n\n# Page snapshot\n', '\n\n# Test source\n'];
 
 const ESCAPES: Readonly<Record<string, string>> = {
   '\\': '\\',
@@ -31,24 +32,56 @@ const ESCAPES: Readonly<Record<string, string>> = {
   t: '\t',
 };
 
+interface Block {
+  readonly body: string;
+  /** The offset after the closing fence. */
+  readonly end: number;
+}
+
+function fenced(markdown: string, start: number): Block | undefined {
+  const at = markdown.indexOf(FENCE, start);
+  return at < 0 ? undefined : { body: markdown.slice(start, at), end: at + FENCE.length };
+}
+
+function followed(markdown: string, { body, end }: Block): string | undefined {
+  const known = end === markdown.length || FOLLOWERS.some((next) => markdown.startsWith(next, end));
+  return known ? body : undefined;
+}
+
 /**
- * The YAML of the LAST page snapshot block, or `undefined`. An error message that itself
- * contains the title could have planted the block, so then nothing is read at all.
+ * The outline YAML of one failed attempt, or `undefined`. Playwright writes each error message in
+ * its own fence, followed by the outline a failed `expect` took; a failure without one gets a
+ * `# Page snapshot` section. The messages are walked by their exact text: a message can hold
+ * anything, so nothing is searched for inside one.
  */
 export function pageSnapshotBlock(
   markdown: string,
-  errorTexts: readonly string[],
+  errorMessages: readonly string[],
 ): string | undefined {
-  if (errorTexts.some((text) => text.replace(ANSI, '').includes(TITLE))) return undefined;
-  const at = markdown.lastIndexOf(TITLE);
-  if (at < 0 || (at > 0 && markdown[at - 1] !== '\n') || !markdown.startsWith(HEADER, at)) {
-    return undefined;
+  const messages = errorMessages.map(stripAnsi).filter((message) => message !== '');
+  if (messages.length === 0) {
+    const at = markdown.lastIndexOf(SNAPSHOT);
+    const block = at < 0 ? undefined : fenced(markdown, at + SNAPSHOT.length);
+    return block && followed(markdown, block);
   }
-  const start = at + HEADER.length;
-  const end = markdown.indexOf('\n```', start);
-  if (end < 0) return undefined;
-  const rest = markdown.slice(end + 4);
-  return rest === '' || rest.startsWith(AFTER_FENCE) ? markdown.slice(start, end) : undefined;
+  let at = markdown.indexOf(DETAILS);
+  if (at < 0) return undefined;
+  at += DETAILS.length;
+  let outline: Block | undefined;
+  for (const message of messages) {
+    const fence = `\n\n\`\`\`\n${message}\n\`\`\``;
+    if (!markdown.startsWith(fence, at)) break;
+    at += fence.length;
+    if (!markdown.startsWith(YAML_OPEN, at)) continue;
+    const block = fenced(markdown, at + YAML_OPEN.length);
+    if (block === undefined) return undefined;
+    outline ??= block;
+    at = block.end;
+  }
+  if (outline !== undefined) return followed(markdown, outline);
+  if (!markdown.startsWith(SNAPSHOT, at)) return undefined;
+  const block = fenced(markdown, at + SNAPSHOT.length);
+  return block && followed(markdown, block);
 }
 
 /** Every element and text line of the block, or `undefined` for a layout that is not known. */

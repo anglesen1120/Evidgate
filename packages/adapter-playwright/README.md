@@ -401,7 +401,9 @@ run-create configuration document.
 For a failed or timed-out attempt (not an expected failure), the `error-context` markdown that
 Playwright writes is turned into a small accessibility outline, saved next to it and uploaded
 as `a11y_snapshot`; the markdown itself is never uploaded. The outline holds roles, a few
-states and element names. It holds no field value (nothing inside a text box, combobox,
+states and element names. Playwright takes the outline of the whole page when an element was not
+found or an action failed; when an `expect` fails on an element it did find, it takes that
+element only. The outline holds no field value (nothing inside a text box, combobox,
 spinbutton or slider), no address and no other page text; a name that repeats a typed value
 or looks like a secret, an e-mail address or a long number is masked or left out. A long page
 is cut at 5 000 elements or 256 KiB and marked `truncated`. When no outline can be read (a

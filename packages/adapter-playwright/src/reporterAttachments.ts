@@ -63,9 +63,7 @@ export function hasSensitiveAnnotation(test: TestCase, result: TestResult): bool
 function failureOf({ mapping, result }: AttemptDraft): { errorTexts: string[] } | undefined {
   const failed = mapping.normalized === 'failed' || mapping.normalized === 'timed_out';
   if (!failed || mapping.xfail === true) return undefined;
-  const errorTexts = (result.errors ?? [])
-    .flatMap((error) => [error.message, error.value])
-    .filter((text): text is string => typeof text === 'string');
+  const errorTexts = (result.errors ?? []).flatMap((error) => error.message ?? []);
   return { errorTexts };
 }
 

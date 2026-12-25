@@ -39,7 +39,12 @@ const goldenMarkdown = read('fixtures/a11y-snapshot/v1/error-context.md');
 const golden = read('fixtures/a11y-snapshot/v1/a11y-snapshot.json');
 
 const CAPS = { trace: 1024, a11y_snapshot: 262_144 };
-const FAILED = { errorTexts: ['expect(locator).toBeVisible() failed'] };
+/** The message of the golden markdown, byte for byte: the outline is located by it. */
+const FAILED = {
+  errorTexts: [
+    "TimeoutError: page.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting for locator('#checkout')\n",
+  ],
+};
 
 function errorContext(dir: string, text: string = goldenMarkdown) {
   const path = join(dir, 'error-context.md');

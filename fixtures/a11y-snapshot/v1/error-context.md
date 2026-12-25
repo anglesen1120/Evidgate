@@ -12,12 +12,10 @@
 # Error details
 
 ```
-Error: expect(locator).toBeVisible() failed
+TimeoutError: page.click: Timeout 5000ms exceeded.
+Call log:
+  - waiting for locator('#checkout')
 
-Locator: getByText('Welcome back')
-Expected: visible
-Timeout: 5000ms
-Error: element(s) not found
 ```
 
 # Page snapshot
