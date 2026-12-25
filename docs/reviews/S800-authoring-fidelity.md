@@ -51,7 +51,7 @@ Shot paths are under `/Volumes/Project/evidgate-wt/s800-shots/`. "p:" = `prototy
 | "Filter cases" disclosure | default | open disclosure | match | authoring-case-table.component.html:38-45 | p:default | a:default |
 | Filter order Priority, Status, Source, Coverage, Owner | default | same order (Owner label reads "Creator") | fixed here | authoring-case-table.component.ts:206-241 | p:default | a:default |
 | Selects 36px desktop | default | 36px (44px below 768 and coarse pointer) | fixed here | authoring-case-table.component.css | p:default | a:default, a:filter-open |
-| Reset | default | "Apply filters" + "Reset" | match / added (Apply) | authoring-case-table.component.html:160-175 | p:default | a:default |
+| Reset | default | "Apply filters" + "Reset"; 36px desktop, 44px below 768 and on coarse pointer | match / added (Apply) | authoring-case-table.component.html:160-175, authoring-case-table.component.css; e2e `authoring-tree-fit.spec.ts` | p:default | a:default |
 | Table caption + columns selection, Manual case, Priority/status, Coverage, Actions | default | same | match | authoring-case-rows.component.html | p:default | a:default |
 | Case link "CODE · vN" | default | code + revision chip on the key line | fixed here | authoring-case-rows.component.html:88-92 | p:default | a:selected |
 | "Approved · vN" previous link | default | not shown | tracked (S664 "previous-approved link") | - | p:default | a:default |
@@ -129,6 +129,14 @@ Live elements the mockup does not draw, kept:
 | Checklist/case tree levels, checklist parent column | tree read returns nodes only; no checklist code | S664 carried row |
 | Source/owner column, previous Approved link | not in list DTO | S664 carried row |
 
+### UX search
+Run with `skill://ui-ux-pro-max` `scripts/search.py`, `-n 3`:
+
+| Command | Applied / rejected |
+|---|---|
+| `"disabled control reason" --stack angular` | The one project-stack search of this fix round (shared with the pending slice): no match for the concern. Rejected |
+| `"touch target size" --domain ux` | Applied "Touch Target Size" with the project's 44px touch token below 768 and on coarse pointer (stricter than the WCAG 2.2 AA 24px minimum in the same result); "Touch Spacing" already holds (8px+ gap between Apply and Reset) |
+
 ### Replaced assertions
 - `e2e/shell/authoring-tree.spec.ts` "filter guidance remains accessible at 390px": Tab to the Coverage hint now starts at `#authoring-case-source` (was `#authoring-case-state`), because the filter order now follows the mockup. Same assertion, same strength.
 
@@ -137,7 +145,7 @@ Live elements the mockup does not draw, kept:
 
 ## 41 Case editor
 
-Folders: mockup shots `/Volumes/Project/evidgate-wt/s800-shots/prototype/41-<state>-<1440|390>.png` (P:), app shots `/Volumes/Project/evidgate-wt/s800-shots/app-after/editor-<state>-<1440|390>.png` (A:), old app `/Volumes/Project/evidgate-wt/s800-shots/app/`. App shots are vi, from the fixtures build of this worktree; loading and timeline shots also exist in en under `app-after-en/`.
+Folders: mockup shots `/Volumes/Project/evidgate-wt/s800-shots/prototype/41-<state>-<1440|390>.png` (P:), app shots `/Volumes/Project/evidgate-wt/s800-shots/app-after/editor-<state>-<1440|390>.png` (A:), old app `/Volumes/Project/evidgate-wt/s800-shots/app/`. App shots are vi, from the fixtures build of this worktree; the same states exist in en under `app-after-en/` (recaptured after the fix round).
 
 ### Inventory (every row holds at 1440 and 390 unless said)
 
@@ -148,6 +156,7 @@ Folders: mockup shots `/Volumes/Project/evidgate-wt/s800-shots/prototype/41-<sta
 | Pending changes button | header | link | fixed here | `data-editor-pending-link` | P:default | A:default |
 | "As of … / Minh Trần" meta strip | all | none | deviation | specimen data of the static mockup, no contract | P:default | A:default |
 | Assigned reviewer | header | none | tracked | carried "Mockup elements without behaviour, onboarding, catalog and authoring (S664)" | P:default | A:default |
+| Four strip cards, two by two at 390 | strip | two columns from a 20rem strip, four from 60rem; no copy leaves its cell at +40% text or 200% text size. Card icon above its label under a 45rem strip, beside it in the four-column row | fixed here | editor-record-summary.component.ts; e2e "record strip is two by two" | P:default-390 | A:default-390 |
 | Manual case card: id | strip | code, copy | match | | P:default | A:default |
 | "Approved · v4" link | strip | none | tracked | same carried row (previous-approved link) | P:default | A:default |
 | Version card + "Immutable case revision" | strip | "Current revision: n" + approved-only note | match | role written out | P:default | A:default |
@@ -155,8 +164,8 @@ Folders: mockup shots `/Volumes/Project/evidgate-wt/s800-shots/prototype/41-<sta
 | Checklist card: id, node path | strip | item title, node path, id copy | fixed here | editor-context.ts, editor-record-summary.component.ts | P:default | A:default |
 | Tabs Editor / Checklist review / Timeline | all | line tabs | fixed here | editor.page.html | P:default | A:default |
 | "Case content" + human-edits sentence | editor | same | fixed here (padding) | | P:default | A:default |
-| Title, Preconditions | editor | fields with counters | match | | P:default | A:default |
-| (none) Description | editor | field | deviation | contract `ManualCaseDetailDto.description` | P:default | A:default |
+| Title, Preconditions | editor | full width, one above the other, then Priority; fields with counters | fixed here | editor.page.html | P:default | A:default |
+| (none) Description | editor | full width, after the steps (keeps the mockup's order and keeps step 1 on the first 1440x900 screen) | deviation | contract `ManualCaseDetailDto.description` | P:default | A:default |
 | Priority | editor | label above select | fixed here | | P:default | A:default |
 | "Paired steps" heading | editor | "Steps · action and expected result" | fixed here | | P:default | A:default |
 | Step n: Action, Expected, Test data | editor | same; test data is a textarea | deviation | contract allows 2000 chars | P:default | A:default |
@@ -167,12 +176,13 @@ Folders: mockup shots `/Volumes/Project/evidgate-wt/s800-shots/prototype/41-<sta
 | Provenance (author, source, time) | aside | source · change kind, time, author membership id; says unavailable when the newest history row is another version | fixed here | `listAuthoringVersions limit=1`; names not in contract | P:default | A:default (A:write-412-kept shows fallback) |
 | AI assistance panel: AI-generated, awaiting review, suggested step, model line, estimate, Rebuild, Translate | editor | none | tracked | same carried row (AI assist/credit controls) | P:default | A:default |
 | Narrow: editable form at 390 | 390 | desktop-required notice + read-only values | deviation | UI37, NarrowMutationPolicy | P:default-390 | A:default-390 |
+| Narrow: field order | 390 | title, preconditions, priority, steps, then description and version reason | fixed here | editor-readonly-values.component.ts; e2e "record strip is two by two" | P:default-390 | A:read-only-390 |
 | "Immutable versions" list (cards) | timeline | data table, newest first; rows: source, kind, time, ids, reason | deviation | UI10 | P:tab-timeline, P:history | A:timeline |
 | (none) revision role | timeline | "Current" mark on the current row | fixed here | AC3; e2e "revision roles are written out" | - | A:timeline |
 | Diff "v4 · Expected result / v5 …" | timeline | field diff of two chosen versions | match | | P:tab-timeline | A:timeline-compare |
 | Restore vN as new version | timeline | in version detail | match | | P:history | A:timeline-detail |
 | Restore dialog: title, sentence, reason required, Cancel, Restore | dialog | same | match | | P:dlg-restore | A:restore-dialog |
-| Checklist review: item, pending edits, current/proposed split, "Queue checklist change" | tab | existing review component (not restyled by this slice) | other feature | pending-changes slice (PendingFit owns those folders) | P:tab-checklist, P:queued | A:checklist |
+| Checklist review: item, pending edits, current/proposed split, "Queue checklist change" | tab | restyled review component | fixed here | restyled with the queue; rows in "Inventory: editor checklist review tab" of section 42 | P:tab-checklist, P:queued | A:checklist |
 
 Live elements the mockup does not draw, kept:
 
@@ -198,9 +208,10 @@ Live elements the mockup does not draw, kept:
 | error with request id | yes | write-503, load-error, timeline-error |
 | 403 / 404 load | yes | forbidden, not-found |
 | 401 | app-shell session handling, not editor | - |
-| 403 / 409 / 429 on write | draft kept | write-403, write-409, write-429, restore-403 |
+| 403 / 409 on write | draft kept; the refusal stays while the user types, until the next save or "Dismiss message"; request id shown when served (a line under the panel for 403) | write-403, write-403-kept, write-409, write-409-kept, restore-403 |
+| 429 on write | draft kept; save retries after the served wait | write-429 |
 | 412 | compare dialog, then a standing "Not saved: newer version" note with a button to reopen | write-412, write-412-kept |
-| read-only permission | yes | read-only |
+| read-only or retired | yes; priority, move up/down, remove and add are disabled and point to the visible reason with `aria-describedby` | read-only |
 | reloaded | dialog's reload action | write-412 |
 | restored | yes | restored |
 | new-case / created | no create form on this route (`createManualCase` exists; not this screen) → other feature, owner to name the task | - |
@@ -213,11 +224,13 @@ Live elements the mockup does not draw, kept:
 ### Prove
 - No sideways scroll: e2e at 1440/900/768/390, vi and en (default and timeline views); capture report: none in any captured state (1440 and 390).
 - Status not colour alone: asserted (word + icon; "Current" is text).
+- 403 / 409 kept while typing, gone after Dismiss or a retry, focus to Save: `authoring-editor.spec.ts` (vi and en).
+- A save re-reads provenance only; the parent item title and node path are not fetched again: `editor.page.spec.ts`.
 - Focus returns, asserted: leave dialog (link, project switcher), 412 dialog (Save button, Compare button); restore dialog after Escape and after Cancel, link-a-bug picker after Escape, unlink dialog after Keep (`authoring-editor-focus.spec.ts`, vi and en).
-- Keyboard: Tab from the title visits every enabled field and button of the form in reading order up to Save (`authoring-editor-focus.spec.ts`, vi and en; disabled Move up/down are passed over). Step add/move/remove, leave dialog and 412 compare are driven by keys.
+- Keyboard: Tab from the title visits every enabled field and button of the form in reading order (title, preconditions, priority, steps, description, reason) up to Save (`authoring-editor-focus.spec.ts`, vi and en; disabled Move up/down are passed over). Step add/move/remove, leave dialog and 412 compare are driven by keys.
 - Leave asks exactly once: tree link, browser Back, project switcher, organization switcher; Keep keeps text and restores scope; Discard leaves.
 - 412 keeps typed text and shows the newer version beside it.
-- Disabled with reason: move up/down at the ends are natively disabled with no sentence beside (position explains; the helper line under Add step names them). Read-only and narrow have a visible sentence.
+- Disabled with reason: move up/down at the ends are natively disabled with no sentence beside (position explains; the helper line under Add step names them). Read-only, retired and narrow have a visible sentence; in the read-only and retired form the disabled controls point to it.
 
 ### Left out
 AI assistance panel, previous-approved link, assigned reviewer (carried row S664); create-case form; person names in provenance (contract has membership ids only).
@@ -228,9 +241,20 @@ AI assistance panel, previous-approved link, assigned reviewer (carried row S664
 - authoring-editor.spec.ts: 412 expects ETag "4" and opened version 3 (stale fixture now starts behind); leave dialog is `alertdialog`; history snapshot ignores the moving "Current" mark.
 - editor-review-tab.spec.ts (e2e): pending-queue link scoped to `app-checklist-review-tab` (header now has one too).
 - fixture-authoring-editor.spec.ts: row count 15 → 20; stale ETags "3" → "4".
+- authoring-editor-focus.spec.ts: the same full Tab sequence with `case-description` moved from second to just before `case-reason`.
 
 ### Shared changes wanted
 - None required. Optional: `app-status-pill` cannot hide its dimension label, too wide for narrow table columns (used plain text instead).
+- Optional: the shared forbidden panel of `app-request-state` shows no request id (the editor adds its own line).
+
+### UX search
+Run in the installed `skill://ui-ux-pro-max` folder.
+- `python3 scripts/search.py "form error disabled aria describedby" --stack angular -n 4`: "Display validation errors clearly" already met; FormArray and interceptor rows rejected (signal store with template-driven forms, no HTTP work here).
+- `python3 scripts/search.py "form submit error message persist" --domain ux -n 3`: Submit Feedback and Error Messages applied (the refusal stays and is announced by the existing status/alert region); IME row rejected (not this surface).
+- `python3 scripts/search.py "disabled state explanation" --domain ux -n 3`: Disabled States applied, with the reason tied by `aria-describedby`; Active State and Deep Linking rejected.
+- `python3 scripts/search.py "responsive grid mobile text zoom" --domain ux -n 3`: Text Reflow and Spacing applied (asserted at 390, +40% copy, 200% text); Mobile First and Viewport Meta unchanged.
+- `python3 scripts/search.py "multi column form fields mobile" --domain ux -n 3`: labels and required marks already met; no layout rule applies.
+- `python3 scripts/search.py "content jumping reload after save" --domain ux -n 3`: Content Jumping applied (title and path no longer reload on save); Truncation and Placeholder rows rejected.
 
 ## 42 Pending changes
 
@@ -261,14 +285,15 @@ Carried row below = "Mockup elements without behaviour, onboarding, catalog and 
 | KPI strip fills each row | 390 | third card leaves a grey empty cell | fixed here | | p:default-390 | a:default-390 |
 | Card "Queued operations" + description | filled | card + header | match | | p:default-1440 | a:default-1440 |
 | Toolbar band: "Select all" checkbox, "n of m selected", "Review selection" | filled | two buttons "Select all" / "Clear selection" in the header | fixed here | tri-state shared `hlm-checkbox` | p:default both | a:default both |
+| Select checkboxes disabled below 768 | 390 | select-all and row checkboxes disabled, selection stays checked; a line says a screen of at least 768 pixels is needed (Apply is not offered there) | fixed here | mockup 42 disables them below 768; desktop-only write; `pending-changes.page.spec.ts` narrow resize, e2e `authoring-pending-fit.spec.ts` | p:default-390 | a:default-390 |
 | Columns Select, Change, Status, Summary, Actions | filled | Select, Operation, State, Change reason, Actions | match | shared data table | p:default-1440 | a:default-1440 |
 | Change cell: type + second line | filled | type + target title | match | | p:default-1440 | a:default-1440 |
 | "Authored by <name>" | filled | absent | tracked | contract has `author_membership_id` only; id is in Change details. Needs member names on the change DTO (13.1.2 follow-up) | p:default-1440 | a:default-1440 |
 | Status pill: icon + text | filled | shared pill, tone icon + text | match | WCAG 1.4.1 | p:default-1440 | a:default-1440 |
-| Status pill glyph is a clock | filled | tone glyph (circle) | deviation | `shared/ui/status/status-pill.component.ts` has no icon input (Shared changes wanted) | p:default-1440 | a:default-1440 |
+| Status pill glyph is a clock | filled | tone glyph (circle) | tracked (carried row "Shared components limit four authoring mockup details (S800)") | `shared/ui/chips/status-pill.component.ts` has no icon input (Shared changes wanted) | p:default-1440 | a:default-1440 |
 | "View" text button per row | filled | eye icon button with accessible name | deviation | UI27, PR #1407 shared row action | p:default-1440 | a:default-1440 |
 | Count line and pager | filled | present; the pager is inset from the card edge like the count line | fixed here | pager range from PR #1400; e2e `authoring-pending-fit.spec.ts` | p:default-1440 | a:default both |
-| Stacked rows as label: value | 390 | shared stacked table (label above value) | deviation | `shared/ui/data-table` stacked layout | p:default-390 | a:default-390 |
+| Stacked rows as label: value | 390 | shared stacked table (label above value) | tracked (carried row "Shared components limit four authoring mockup details (S800)") | `shared/ui/data-table` stacked layout | p:default-390 | a:default-390 |
 | Narrow "Read-only" note | 390 | desktop-required notice | match | | p:default-390 | a:default-390 |
 | "Batch review" card below the queue | filled | same | match | | p:default both | a:default both |
 | "Partial batches are not supported" | filled | any selection can be applied | deviation | `applyAuthoringChanges` takes exact `change_ids` | p:default-1440 | a:default-1440 |
@@ -276,11 +301,11 @@ Carried row below = "Mockup elements without behaviour, onboarding, catalog and 
 | "Request metadata" disclosure | filled | same | match | | p:default-1440 | a:default-1440 |
 | "The confirmation lists every target and repeats this reason" | filled | reason hint behind the info button | deviation | PR #1392 advisory hints behind the info icon | p:default-1440 | a:default-1440 |
 | Blocked reason beside Apply | blocked, stale | inside the batch card, far below the button | fixed here | reason beside the disabled control | p:invalid-merge-1440 | a:stale-1440 |
-| "Last applied version" note | filled | absent | fixed here | `listAuthoringVersions` (`batch_id`, `reason`, `created_at`) | p:default-1440 | a:default-1440 |
+| "Last applied version" note | filled | absent | fixed here | `listAuthoringVersions` (`batch_id`, `reason`, `created_at`); when the one page read holds a single batch and more follow, it says the previous version is not listed (`last-applied-version.component.spec.ts`) | p:default-1440 | a:default-1440 |
 | Last applied: "av-12", author name | filled | not shown | tracked | versions have no queue sequence and only a membership id (13.1.1 follow-up) | p:default-1440 | a:default-1440 |
 | Receipt banner near the top + feature tree link | applied | receipt at the page bottom, no link | fixed here | | p:saved-1440 | a:receipt-1440 |
 | Empty card: title + "no empty version" sentence | empty | shared empty state | match | | p:empty both | a:empty both |
-| KPI and last version under the empty card | empty | not shown | deviation | shared `app-request-state` empty replaces content | p:empty-1440 | a:empty-1440 |
+| KPI and last version under the empty card | empty | not shown | tracked (carried row "Shared components limit four authoring mockup details (S800)") | shared `app-request-state` empty replaces content | p:empty-1440 | a:empty-1440 |
 | Error card "could not be loaded" + Retry + request id | error | shared request state | match | | p:error both | a:error both |
 | 403 card | forbidden | shared forbidden pattern | match | | p:403 both | a:forbidden both |
 | 404: no Apply, no "wait for the queue" sentence | not found | Apply and its reason were shown beside "Not found" | fixed here | same as 403; e2e `authoring-pending-fit.spec.ts` | p:403-1440 | a:not-found both |
@@ -309,6 +334,8 @@ Live elements the mockup does not draw, kept:
 |---|---|---|---|---|
 | KPI "Selected", "Blocked" | filled | present | contract selection/block data | a:default-1440 |
 | Row "⋯" discard menu | filled | present | contract discard route | a:default-1440 |
+| (not in the mockup) Info alert "One atomic batch, exact reviewed selection" | filled | present in the batch card | `applyAuthoringChanges` takes exact `change_ids`: unchosen changes stay queued; Apply neither publishes nor approves | a:default both |
+| (not in the mockup) "Selected changes: N" in the batch card | filled | present above the version reason | the card is where "Review selection" lands, away from the toolbar count | a:default both |
 
 
 ### Inventory: editor checklist review tab (`41-test-case-editor.html`, tab "Checklist review")
@@ -318,7 +345,7 @@ Live elements the mockup does not draw, kept:
 | One card with a ruled header | filled | loose header and separate cards | fixed here | | prototype/41-review-tab both | a:review-tab both |
 | Heading + "item code · priority" | filled | heading + server filter note, "Parent item priority: Not provided" | tracked | no single-checklist-item read route (13.1.1 follow-up) | prototype/41-review-tab-1440 | a:review-tab-1440 |
 | Item title | filled | parent item id | tracked | same missing route | prototype/41-review-tab-1440 | a:review-tab-1440 |
-| Related case link | filled | "Related cases: Not provided" | fixed here | `listManualCases?item_id=` | prototype/41-review-tab-1440 | a:review-tab-1440 |
+| Related case link | filled | "Related cases: Not provided" | fixed here | `listManualCases?item_id=`; loading says so, and "No live cases" is never claimed while a later page is unread (`checklist-review-tab.context.spec.ts`) | prototype/41-review-tab-1440 | a:review-tab-1440 |
 | Raised blocks for edits and preview | filled | pending changes table + view dialog | match | shared data table | prototype/41-review-tab-1440 | a:review-tab-1440 |
 | "Queued change target, not a related case" sentence | filled | absent | deviation | illustrative text (UI53) | prototype/41-review-tab-1440 | a:review-tab-1440 |
 | "Pending changes" link | filled | "Review the project pending queue" link | match | | prototype/41-review-tab-1440 | a:review-tab-1440 |
@@ -343,16 +370,18 @@ Shots `app-after/pending-<name>-<width>.png` (vi), `app-after-en/` (en). "fit" =
 | Forbidden | `listAuthoringChanges=forbidden` | forbidden 1440, 390 |
 | Not found (no Apply) | `listAuthoringChanges=not_found` | not-found 1440, 390; fit |
 | Empty, Apply disabled + reason | `listAuthoringChanges=empty` | empty 1440, 390 (Apply hidden at 390) |
+| Narrow: selection locked with reason | 390 | default 390; fit |
 | Stale selection | `listAuthoringChanges=selection` | stale 1440, 390 |
 | Long / hostile strings | `listAuthoringChanges=hostile` | long 1440, 390; long-view 1440, 390 |
-| Nothing selected | header checkbox | no-selection 1440, 390 |
+| Nothing selected | header checkbox | no-selection 1440 (selection is locked at 390) |
 | Change dialogs | View | view-comment, view-delete, view-merge, view-split |
 | Apply consent, scope note | Apply | apply-consent 1440; fit |
 | Receipt | confirm apply | receipt 1440 |
 | Refused, never applied | `applyAuthoringChanges=refused` | refused 1440 |
-| Conflict, and reopen after closing | `applyAuthoringChanges=stale` | conflict 1440, conflict-closed 1440, 390; fit |
+| Conflict, and reopen after closing | `applyAuthoringChanges=stale` | conflict 1440, conflict-closed 1440 (Apply is not offered at 390); fit |
 | 429 | `applyAuthoringChanges=rate_limited` | rate-limited 1440 |
-| Write refused / read-only | `applyAuthoringChanges=forbidden`; limited permissions | apply-forbidden 1440, read-only 1440, 390 |
+| Write refused | `applyAuthoringChanges=forbidden` | apply-forbidden 1440 |
+| Session without `authoring:write` | `listPermissions=authoring-editor-read` (or `limited`): the route needs write access, so the forbidden pattern shows | read-only 1440, 390 |
 | Discard consent | row menu | discard-consent 1440 |
 | Latest version failed | `listAuthoringVersions=unavailable` | versions-failed 1440; fit |
 | Review tab | case editor, 2nd tab | review-tab, review-readonly 1440, 390 |
@@ -365,6 +394,17 @@ Gap: a 403 on discard or on queueing has no fixture variant, so no shot; the 403
 
 Every `tracked`, `deviation` and `other feature` row above. No server route or contract was added.
 
+### UX search
+
+Run with `skill://ui-ux-pro-max` `scripts/search.py`, `-n 3`:
+
+| Command | Applied / rejected |
+|---|---|
+| `"disabled control reason" --stack angular` | No match for the concern (form validation and control flow rows). Rejected; the domain query below answers it |
+| `"disabled state reason" --domain ux` | Applied "Disabled States": narrow checkboxes use the shared disabled styling (`not-allowed` cursor on the box, default on the "Select all" label), plus a visible reason bound by `aria-describedby`. "Active State", "Deep Linking": not the concern |
+| `"loading indicator async" --domain ux` | Applied "Loading States": related cases say they are loading (a text line, not a skeleton: one short value in a facts list). "Loading Buttons", "Focus States": unchanged by this fix |
+| `"empty state truncated list" --domain ux` | Applied "Empty States" in reverse: no empty claim while pages are unread; an unlisted previous version is stated. Other two rows are navigation, rejected |
+
 ### Replaced assertions
 
 | Spec | Before | After |
@@ -376,7 +416,7 @@ Every `tracked`, `deviation` and `other feature` row above. No server route or c
 
 ### Shared changes wanted
 
-- `shared/ui/status/status-pill.component.ts`: an icon input, so "Queued" can use the mockup's clock glyph.
+- `shared/ui/chips/status-pill.component.ts`: an icon input, so "Queued" can use the mockup's clock glyph.
 - `shared/ui/data-table`: stacked "label: value" row layout at 390.
 - `shared` request state: keep page content (KPI, latest version) around an empty card.
 
@@ -386,13 +426,14 @@ Paths are relative to `/Volumes/Project/evidgate-wt/s800-shots/`. `P/` = `protot
 
 Verified on rendered after-shots: 65 states at 1440/900/768/390, vi in `app-after/` and en in `app-after-en/` (same file names). Case rows are also shot at 1280. The cancel dialog shot is viewport-only at 1440/900/768 (a full-page capture drops it; no cancel below 768). `generation-dialog-cancel-390.png` shows the page without the action, as intended. Sticky header or skip link drawn mid-page in full-page shots is a capture artifact.
 
-Proof: `authoring-generation*` e2e green in the 134/134 run; generation, ai-settings, import-export unit specs 475/475.
+Proof: `authoring-generation*` e2e green in the 134/134 run; generation, ai-settings, import-export unit specs 475/475. After the fix round: the three unit folders 475/475; `ai-settings`, `authoring-generation*`, `authoring-import-export` fixtures e2e 136 passed with one new history assertion corrected and rerun green; shots recaptured vi and en.
 
 ### Inventory
 
 | Mockup element | State | Live app | Class | Reference | Prototype shot | App shot |
 |---|---|---|---|---|---|---|
-| Page icon tile | all | header icon `navChart`, inline beside the title (shared header shape, no tile) | fixed here | page header `icon` input; no sparkle glyph in icon set | P/tab-input-1440.png | A/input-empty-1440.png |
+| Page icon tile | all | accent icon tile beside the title, the same tile as AI settings | fixed here | e2e "the title tile, the figure icons and the input card rules are drawn" | P/tab-input-1440.png | A/input-empty-1440.png, A/input-empty-390.png |
+| Tile glyph `i-branch` | all | `sparkle`, the glyph of this screen's nav entry | deviation | the shell icon set has no branch glyph; `shell/nav/nav-registry.ts` `generation` | P/tab-input-1440.png | A/input-empty-1440.png |
 | Title, description | all | same | match | | P/tab-input-1440.png | A/input-empty-1440.png |
 | Header actions AI settings, Manual authoring | all | same two links | match | | P/tab-input-1440.png | A/input-empty-1440.png |
 | Meta line: project, key | all | name, `slug / case_prefix`, settings version link | fixed here | ProjectDto | P/tab-input-1440.png | A/input-empty-1440.png |
@@ -400,7 +441,10 @@ Proof: `authoring-generation*` e2e green in the 134/134 run; generation, ai-sett
 | KPI strip: credit balance with ceiling and month | all | strip cell (usage:read), else figure of the last credit check | fixed here | getAiCredit; e2e "a usage reader sees the balance with its monthly ceiling" (session `listPermissions=authoring-usage-read`); separator stays with the figure when the line wraps at 390 | P/tab-input-1440.png | A/usage-read-1440.png, A/usage-read-390.png; fallback A/input-empty-1440.png |
 | KPI strip edge | all | one card edge above and below (was doubled) | fixed here | e2e "the summary card draws one edge above and below its figures" | P/tab-input-1440.png | A/input-empty-1440.png |
 | KPI strip: checklist estimate, test-case estimate, settings version | all | three cells; "Not estimated" before a check | fixed here | estimate + AI settings reads | P/tab-input-1440.png | A/estimate-ready-1440.png |
-| KPI cell icons | all | none | deviation | shared `app-dashboard-kpi` has no per-metric icon (Shared changes wanted) | P/tab-input-1440.png | A/input-empty-1440.png |
+| KPI cell icons | all | one icon tile per figure: grid, queue, run, sliders; first accented | fixed here | local strip in `generation-summary.component.ts`; same e2e | P/tab-input-1440.png | A/input-empty-1440.png, A/input-empty-390.png |
+| Rule under the Requirement and Attachment card headers | input | rule drawn on both | fixed here | same e2e | P/tab-input-1440.png | A/input-empty-1440.png |
+| Rule under the other step card headers | estimate, progress, cases, blocked | rule drawn on role profile, estimate, progress, checklist picker and blocked cards | fixed here | `border-b border-border` on each `hlmCardHeader`; no own assertion, shots only | P/tab-estimate-1440.png | A/estimate-ready-1440.png, A/progress-running-1440.png, A/blocked-ai-off-1440.png, A/cases-picker-1440.png |
+| Step tabs | <768 | a "Step" select instead of the tab strip | deviation | 13.4.1-T4 (commit 812a02aa2, on develop); narrow select for tabs as in `docs/design/web/authoring-editor.md` region 4 and `authoring-import-export.md` region 3. `authoring-generation.md` itself does not name it | P/tab-input-1440.png (`-390`) | A/input-empty-390.png |
 | Stage navigation as white tiles | all | shared line tabs | deviation | 13.4.1 design Regions row 4; S742 review | P/tab-input-1440.png | A/input-empty-1440.png |
 | Requirement card: title, help, textarea, count | input | same | match | | P/tab-input-1440.png | A/input-filled-1440.png |
 | Feature node select | input | same | match | | P/tab-input-1440.png | A/input-filled-1440.png |
@@ -520,8 +564,19 @@ None. Three page specs gained an `AiCreditDataService` stub (new injection); no 
 ### Shared changes wanted
 
 - `shared/ui/values/copyable-identifier.component.ts`: "Show full" uses `size="sm"` (32px) below 768; wants the touch height. Used by: AI settings history and version card, authoring node details, editor record summary and timeline, generation run record, import history table and import panel, manual run header and other screens that use `app-copyable-identifier` (grep the selector).
-- `shared/ui/dashboard/dashboard-kpi.component.ts`: optional per-metric icon (mockup KPI cells). Used by: project overview, generation.
+- `shared/ui/dashboard/dashboard-kpi.component.ts`: optional per-metric icon (mockup KPI cells). Used by: project overview. Generation now draws its own strip.
 - `ui/tabs` line variant: mockup 43 draws the active step as a tile. Used by every tabbed screen.
+
+### UX search
+
+Script: `S=/Users/mapmap/.omp/plugins/cache/plugins/ui-ux-pro-max-skill___ui-ux-pro-max___2.15.0/.claude/skills/ui-ux-pro-max/scripts/search.py`
+
+| Command | Result | Applied or rejected |
+|---|---|---|
+| `python3 $S "card header spacing hierarchy" --stack angular -n 3` | content projection, CSS properties, HTTP interceptors | rejected: off topic; retried below |
+| `python3 $S "host class binding template styling" --stack angular -n 2` | `:host` for host styles; template bindings over DOM writes | applied: the strip keeps its host class and uses bindings, no DOM writes |
+| `python3 $S "visual hierarchy section heading" --domain ux -n 3` | sequential headings; heading balance; hover states | applied: heading levels unchanged, the header rule only separates heading from fields |
+| `python3 $S "decorative icon aria hidden" --domain ux -n 2` | overflow hidden; names for icon-only buttons | applied: title and figure tiles are `aria-hidden`, their text names them; overflow row rejected (the card clips only its 1px grid edge) |
 
 ## 44 AI settings
 
@@ -540,7 +595,10 @@ Shot paths are under `/Volumes/Project/evidgate-wt/s800-shots/`. `P:` = `prototy
 | "Back to project settings" link | all | breadcrumb "Settings" link | deviation | 09.10.1 AC2 (breadcrumb parent is the back path) | P:default-1440 | A:default-1440 |
 | Tabs Settings / Version history | all | same tabs | match | UI shared tabs | P:default-{w} | A:default-{w} |
 | "Read-only on a narrow screen" note | 390 | desktop-required notice | match | shared `app-desktop-required-notice` | P:default-390 | A:default-390 |
-| Same three field cards, read-only, on a phone | 390 | one flat "Read-only settings draft" list without card grouping | fixed here | list now grouped under the card headings; fields stay a `dl` (writes are desktop-only, 13.4.1-T5.1) | P:default-390 | A:default-390 |
+| Same three field cards, read-only, on a phone | 390 | "Read-only settings draft" heading, then one card per group (context, guidance, priority) with a header rule; fields stay a `dl` | fixed here | writes are desktop-only, 13.4.1-T5.1; e2e "theme, keyboard, template Cancel and narrow read-only" | P:default-390 | A:default-390 |
+| "Save a version" card on a phone, Save disabled | 390 | no card and no empty heading | deviation | saving is desktop only (`docs/design/web/authoring-ai-settings.md` 360px, UI24); same e2e. The empty heading was fixed here | P:default-390 | A:default-390 |
+| "Draft templates" card on a phone, button disabled | 390 | not shown; the desktop-required notice states why | deviation | `docs/design/web/authoring-ai-settings.md` 360px: no template replacement; UI24. Judgement call: neither text forbids a card with a disabled button, hidden follows the Save button; owner may ask for the disabled card | P:default-390 | A:default-390 |
+| "Save new version" disabled until there is a change and a reason | default | enabled; an unchanged save answers "No changes" | deviation | same design doc: reason optional, 200 canonical no-op; UI36 validates at submit | P:default-1440 | A:default-1440 |
 | Card "Project context" + visible description | default | heading + hint button | deviation | `docs/engineering/ui-rules.md` "Use `app-field-hint` ... for optional instructions" | P:default-1440 | A:default-1440 |
 | Description textarea + counter | default | textarea + counter `n / 1000` | match | contract limit shown | P:default-{w} | A:default-{w} |
 | Environment URL single-line input | default, long | resizable one-row textarea | fixed here | `<input>` | P:long-1440 | B/A:long-1440 |
@@ -591,7 +649,7 @@ Shot paths are under `/Volumes/Project/evidgate-wt/s800-shots/`. `P:` = `prototy
 | "Saved" notice | saved | status line text | fixed here | icon + text | P:saved-1440 | B/A:saved-1440 |
 | "Save failed, draft retained" | save-error | plain sentence + request state | fixed here | icon + text notice | P:save-error-1440 | B/A:save-unavailable-1440 |
 | Conflict 412 notice with Reload button | conflict | dialog only; after "keep editing" no way back without saving again | fixed here | "Review conflict" action reopens the dialog | P:conflict-1440 | B/A:conflict-dismissed-1440 |
-| "Reload saved guidance?" dialog | conflict | shared conflict dialog (local vs server per field) | deviation | shared `app-conflict-dialog` | P:dialog-reload-1440 | A:conflict-1440 |
+| "Reload saved guidance?" dialog | conflict | shared conflict dialog (local vs server per field) | deviation | UI42 shared conflict pattern | P:dialog-reload-1440 | A:conflict-1440 |
 | "Character limit exceeded" | invalid | field error + summary | match | UI36 | P:invalid-1440 | A:invalid-1440 |
 | "Illustrative project data" footer, review controls | all | none | deviation | prototype chrome, not product | P:default-1440 | n/a |
 | Template buttons with no write grant | readonly | disabled with no reason beside | fixed here | reason "Replacing the draft requires project:write." | P:readonly-1440 | A:readonly-1440 |
@@ -656,13 +714,24 @@ Shots are `A:` (after) unless said. Rendered from a fixtures build.
 - "As of" time, "in force on" narrative (S664); consent On/Off value and organization-settings link (S441, #910); author display name (13.2.1).
 
 ### Replaced assertions
-- None removed or weakened. No geometry assertion changed.
+- None removed or weakened. No geometry assertion changed. The narrow e2e gained the group-card count and the absent save group.
 
 ### Shared changes wanted
 - `ai-settings` read needs a consent field so this screen and generation show the same answer.
 - A route resolving `author_membership_id` to a name for this reader.
 - `app-status-pill` clips labels over 24ch with no way to wrap.
 - `app-conflict-dialog` has no restore-focus target input; this page sets focus itself.
+
+### UX search
+
+Script: `S=/Users/mapmap/.omp/plugins/cache/plugins/ui-ux-pro-max-skill___ui-ux-pro-max___2.15.0/.claude/skills/ui-ux-pro-max/scripts/search.py`
+
+| Command | Result | Applied or rejected |
+|---|---|---|
+| `python3 $S "host class binding template styling" --stack angular -n 2` | `:host` for host styles; template bindings over DOM writes | applied: template only, no DOM writes |
+| `python3 $S "empty section heading read only" --domain ux -n 3` | no blank empty screens; colour only; line length | applied: the save group with nothing to read is not drawn |
+| `python3 $S "disabled submit button explanation" --domain ux -n 3` | back button; make disabled states clear; submit feedback | applied: Save stays enabled and reports its outcome (UI36); disabled-state row already met for the read-only grant; back button rejected (not this finding) |
+| `python3 $S "visual hierarchy section heading" --domain ux -n 3` | sequential headings; heading balance; hover states | applied: h2 for the draft, h3 per card; hover row rejected (nothing interactive) |
 
 ## 45 Import and export
 
@@ -693,8 +762,11 @@ Design = `docs/design/web/authoring-import-export.md`. Carried = `docs/status-ca
 | Row-error summary + cell errors | row errors | summary + per-cell text; long codes wrap inside narrow cells | match | Design:78; shared data table | prototype/45-validation-1440.png | A:row-errors-1440.png |
 | Version history in the right column | picked | moved from full width under scope card | fixed here | UI31 | prototype/45-valid-1440.png | A:picked-1440.png |
 | History before a file is picked | no file | absent | deviation | Design:74 | prototype/45-no-file-1440.png | A:default-1440.png |
-| History columns Version / Recorded at / Author / View | picked | same plus Entity; source, change, reason moved to the dialog | fixed here | UI31 | prototype/45-valid-1440.png | A:picked-1440.png |
-| History as a 4-column table | picked | stacked records in the narrow right column | deviation | shared `app-data-table` narrow layout | prototype/45-valid-1440.png | A:picked-1440.png |
+| History columns Version / Recorded at / Author / View | picked | same plus Entity; source, change, reason moved to the dialog | fixed here | UI31 | prototype/45-valid-1440.png | A:previewed-1440.png |
+| History as a 4-column table | picked | stacked records in the narrow right column | tracked (carried row "Shared components limit four authoring mockup details (S800)") | shared `app-data-table` narrow layout | prototype/45-valid-1440.png | A:previewed-1440.png |
+| Order within a history entry: version first, action last | stacked records | Version, Entity, Created at, Author, Actions (was Entity first, action before the version) | fixed here | column priorities; e2e "a stacked history record leads with its version and keeps identifiers compact" | prototype/45-valid-1440.png | A:previewed-1440.png, A:previewed-390.png |
+| Short identifiers in history | stacked records | compact identifier with expand and copy icons, as AI settings history | fixed here | same e2e | prototype/45-valid-1440.png | A:previewed-1440.png, A:previewed-390.png |
+| "Authoring versions" named once | picked | card title only; the table caption reads "Read-only version history" | fixed here | `import-export.page.spec.ts` caption assertion | prototype/45-valid-1440.png | A:previewed-1440.png |
 | Version number shown whole | picked, dialog | chip reads `r<n>`; its repeated label clipped the number | fixed here | e2e "a history entry shows its whole version number at 1440px/390px" | prototype/45-valid-1440.png | A:picked-1440.png, A:version-dialog-390.png |
 | Version details dialog | dialog | lg record dialog, focus returns to opener | match | unit "views a loaded version in one labelled dialog" | prototype/45-dialog-view-version-1440.png | A:version-dialog-1440.png |
 | Success notice + history row | success | success feedback with icon + batch id | match | e2e "stated with an icon and words" | prototype/45-success-1440.png | A:success-1440.png |
@@ -757,8 +829,36 @@ Note: the `export-downloaded` shot shows `export_response_invalid`: the capture 
 
 - `import-export.page.spec.ts`: `header [data-choose-import-file]` -> `[aria-labelledby="import-intake-title"] [data-choose-import-file]` (button moved into the source card).
 - `import-export.page.spec.ts`: history text `toContain('import')` -> `toContain('feature_node')` (constant source column moved to the details dialog).
+- `import-export.page.spec.ts`: history caption `IMPEX_COPY.history` -> `IMPEX_COPY.historyCaption` (the caption no longer repeats the card title).
 
 ### Shared changes wanted
 
 - `app-data-table`: preview identity text is clipped with no way to read it in place, and long row-error codes break mid-word in narrow cells.
 - `app-revision-chip`: a long field label clips the revision number; this screen now passes an empty label.
+
+### UX search
+
+Script: `S=/Users/mapmap/.omp/plugins/cache/plugins/ui-ux-pro-max-skill___ui-ux-pro-max___2.15.0/.claude/skills/ui-ux-pro-max/scripts/search.py`
+
+| Command | Result | Applied or rejected |
+|---|---|---|
+| `python3 $S "host class binding template styling" --stack angular -n 2` | `:host` for host styles; template bindings over DOM writes | applied: inputs bound in the template, no DOM writes |
+| `python3 $S "table responsive mobile stacked" --domain ux -n 3` | card layout or scroll on mobile; mobile first; viewport meta | applied: stacked records lead with the version; other two rows already met by the shell |
+| `python3 $S "truncate long identifier copy" --domain ux -n 3` | ellipsis with expand; line length; wrap long tokens | applied: compact identifier with expand and copy; line length rejected (not this finding) |
+| `python3 $S "table caption heading duplicate" --domain ux -n 3` | table handling; heading hierarchy; heading clarity | applied: caption names the table, card heading names the section |
+
+## UX pass (ui-ux-pro-max, priorities 1-9, review of the six screens at `49d871ab2`)
+
+The per-screen search commands and the applied or rejected rows are in each section's "UX search".
+
+| Priority category | Checked on | Result | Finding and outcome |
+|---|---|---|---|
+| 1 Accessibility | Keyboard Tab on the six screens at 1440; four dialogs (apply, change view, template, node details) | Sampled stops show a focus ring, none covered; dialogs take focus, close on Escape and return it. Contrast and axe: `authoring-fit.spec.ts` | none |
+| 2 Touch and interaction | Six screens at 390 with touch | Tree filter buttons were 36px; no other control under 44px in default states | fixed (44px below 768 and on touch) |
+| 3 Performance | Not measured | Not checked | none |
+| 4 Style and icons | Main states against mockups 40-45 | Generation KPI icons, header icon tile and card header rules were missing | fixed |
+| 5 Layout and responsive | Main states at 1440 and 390 | Editor summary stacked at 390; import history record order | fixed |
+| 6 Typography and colour | Light/dark, vi/en captures of the main states | Shared title roles and tokens; empty read-only AI settings group | fixed |
+| 7 Animation | Captures ran with reduced motion only | Not checked | none |
+| 8 Forms and feedback | Pending empty and error, AI settings reader, generation attachment | Unavailable controls point to a reason | none |
+| 9 Navigation | Breadcrumbs, back links, dialogs, generation stages | Consistent; tab deep links not checked | narrow "Step" select recorded in section 43 |
