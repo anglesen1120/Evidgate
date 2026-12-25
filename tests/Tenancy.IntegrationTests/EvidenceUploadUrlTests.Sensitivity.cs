@@ -107,31 +107,18 @@ public sealed partial class EvidenceUploadUrlTests
         var artifactId = raised.Id("artifact_id");
         await MarkReadyAsync(world, artifactId);
 
-        await using var readerHost = _hosts.WithPrincipal(
-            world.Database,
-            world.Org,
-            world.Project,
-            RequestPrincipal.Service(projectScope: null, [Permissions.Artifact.Read], credentialId: IngestTestWorld.OtherOwnerId),
-            ObjectStorage);
-        using var reader = readerHost.CreateClient();
-        var denied = await reader.SendAsync(HttpMethod.Get, $"/v1/artifacts/{artifactId:D}/download-url", _ => { });
+        // Members, because artifact:read is outside the service ceiling: no token reaches this route.
+        var viewer = await AddMemberAsync(_fixture, world.Database, world.Org, "viewer");
+        var engineer = await AddMemberAsync(_fixture, world.Database, world.Org, "qa_engineer");
+        await using var host = _hosts.RealResolver(world.Database, ObjectStorage);
+        using var client = host.CreateClient();
+        var path = $"/v1/artifacts/{artifactId:D}/download-url";
+
+        var denied = await client.SendAsync(HttpMethod.Get, path, TenancyApiFactory.Resolved(user: viewer, orgHeader: world.Org));
+        var granted = await client.SendAsync(HttpMethod.Get, path, TenancyApiFactory.Resolved(user: engineer, orgHeader: world.Org));
 
         denied.Status.ShouldBe(HttpStatusCode.Forbidden);
         denied.ErrorCode.ShouldBe("sensitivity_forbidden");
-
-        await using var sensitiveHost = _hosts.WithPrincipal(
-            world.Database,
-            world.Org,
-            world.Project,
-            RequestPrincipal.Service(
-                projectScope: null,
-                [Permissions.Artifact.Read, Permissions.Artifact.ReadSensitive],
-                credentialId: IngestTestWorld.OtherOwnerId),
-            ObjectStorage);
-        using var sensitiveReader = sensitiveHost.CreateClient();
-        var granted = await sensitiveReader.SendAsync(
-            HttpMethod.Get, $"/v1/artifacts/{artifactId:D}/download-url", _ => { });
-
         granted.Status.ShouldBe(HttpStatusCode.OK, granted.ErrorMessage);
     }
 

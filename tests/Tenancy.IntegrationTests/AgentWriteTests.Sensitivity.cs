@@ -19,7 +19,7 @@ public sealed partial class AgentWriteTests
         var pool = await world.SeedPoolAsync();
         var agent = await world.SeedAgentAsync(pool);
         var run = await world.SeedRunAsync();
-        var executionKey = ExecutionKey('s');
+        var executionKey = ExecutionKey('d');
         var job = await world.SeedAgentJobAsync(pool, run);
         await world.PlanKeyAsync(run, executionKey, job.ProducerId);
         await world.SeedSlotAsync(run, job.ProducerId, job.ShardIndex);
