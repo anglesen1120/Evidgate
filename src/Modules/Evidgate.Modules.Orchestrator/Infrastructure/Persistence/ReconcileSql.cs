@@ -81,9 +81,9 @@ internal static class ReconcileSql
     /// The observed evidence, in <b>one</b> statement and with no raw copy of the run's rows: the per-producer counts and
     /// sequence bounds are aggregated straight from <c>public.event</c> joined to the run's slots (both branches served
     /// by <c>event_run_producer_sequence_key</c>, whose leading columns are <c>org_id, run_id</c>), and the unfinished
-    /// attempts are aggregated from the run's <c>test.started</c> rows alone. Every stored event counts as
-    /// acknowledged, whatever its <c>late</c>/<c>after_cancel</c>/<c>stale</c> flag, except the two agent cases below; no
-    /// payload column is read and no <c>org_id</c> predicate is left implicit.
+    /// attempts are aggregated from one read of the run's <c>test.started</c> and <c>test.finished</c> rows. Every
+    /// stored event counts as acknowledged, whatever its <c>late</c>/<c>after_cancel</c>/<c>stale</c> flag, except the
+    /// two agent cases below; no payload column is read and no <c>org_id</c> predicate is left implicit.
     /// <para>
     /// Agent events carry a <c>job_id</c> whose job row names its current lease epoch. An event stored stale (sent after
     /// its lease ended) is evidence only and counts nowhere: not in the counts, the bounds, the unknown and blocked
