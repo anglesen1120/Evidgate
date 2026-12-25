@@ -86,6 +86,18 @@ public sealed partial class AgentRunCreateTests
                 NewKey());
             answer.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, answer.ErrorMessage);
             answer.ErrorCode.ShouldBe("agent_pool_unknown");
+
+            // The same token scoped to another project never reaches the pool at all.
+            var (foreignSecret, _) = await IngestBearer.CreateTokenAsync(world.Client, world.Admin, sibling, "other");
+            using var foreignClient = await IngestBearer.BearerClientAsync(ciHost, anonymous, foreignSecret);
+            var foreign = await foreignClient.SendRawAsync(
+                HttpMethod.Post,
+                $"/v1/projects/{world.Project:D}/runs",
+                _ => { },
+                body.ToJsonString(),
+                NewKey());
+            foreign.Status.ShouldBe(HttpStatusCode.Forbidden, foreign.ErrorMessage);
+            foreign.ErrorCode.ShouldBe("project_scope_mismatch");
         }
         finally
         {
@@ -140,6 +152,47 @@ public sealed partial class AgentRunCreateTests
             "agent_pool_unmatched",
             "/agent/pool_key",
             "engine_version");
+    }
+
+    [Fact]
+    public async Task EveryCapabilityClauseThePoolNoLongerMeets_IsRefusedByName()
+    {
+        await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
+        var manifestId = await UploadOneShardAsync(world);
+        var changes = new (string Key, string Path, string Value, string Reason)[]
+        {
+            ("ingest", "{mode}", "\"ingest_only\"", "ingest_only"),
+            ("family", "{engine,family}", "\"pytest\"", "engine_family"),
+            ("platform", "{platforms}", "[\"windows\"]", "platform"),
+            ("cancel", "{supports,cancel}", "false", "cancel"),
+        };
+        foreach (var (key, path, value, reason) in changes)
+        {
+            var poolId = await CreatePoolAsync(world, key, AgentPoolTests.Profile(world.Project));
+            await ExecuteAsync(
+                world,
+                $"update public.agent_pool set capability = jsonb_set(capability, '{path}', '{value}'::jsonb) where org_id = '{world.Org:D}' and id = '{poolId:D}'");
+
+            await ShouldRefuseAsync(world, AgentRunBody(manifestId, key), "agent_pool_unmatched", "/agent/pool_key", reason);
+        }
+    }
+
+    [Fact]
+    public async Task EveryProfileMember_InTheRunBody_IsAnUnknownMember()
+    {
+        await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
+        var manifestId = await UploadOneShardAsync(world);
+        await CreatePoolAsync(world, "nightly", AgentPoolTests.Profile(world.Project));
+        foreach (var (member, value) in AgentPoolTests.Profile(world.Project))
+        {
+            var top = AgentRunBody(manifestId, "nightly");
+            top[member] = value!.DeepClone();
+            await ShouldRefuseAsync(world, top, "request_invalid", $"/{member}", "additional_properties");
+
+            var inside = AgentRunBody(manifestId, "nightly");
+            inside["agent"]![member] = value.DeepClone();
+            await ShouldRefuseAsync(world, inside, "request_invalid", $"/agent/{member}", "additional_properties");
+        }
     }
 
     [Fact]

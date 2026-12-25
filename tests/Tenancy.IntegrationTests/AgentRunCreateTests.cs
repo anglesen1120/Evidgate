@@ -14,7 +14,8 @@ namespace Tenancy.IntegrationTests;
 
 /// <summary>
 /// Agent jobs on run create and rerun through the real host and PostgreSQL: one queued job built from the pool's
-/// execution profile and the run's pins, in the run's transaction. Refusals are in <c>AgentRunCreateTests.Refusals.cs</c>.
+/// execution profile and the run's pins, in the run's transaction. Refusals are in <c>AgentRunCreateTests.Refusals.cs</c>,
+/// the agent's side of a created run in <c>AgentRunCreateTests.EndToEnd.cs</c>.
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed partial class AgentRunCreateTests(PostgresTenancyFixture fixture, TenancyHostPool hosts) : IClassFixture<TenancyHostPool>

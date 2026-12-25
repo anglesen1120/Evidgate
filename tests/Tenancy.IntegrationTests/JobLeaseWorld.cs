@@ -307,7 +307,7 @@ internal sealed partial class JobLeaseWorld : IAsyncDisposable
         return (user, membership);
     }
 
-    private static string SignAssertion(ECDsa key, Guid identityId)
+    internal static string SignAssertion(ECDsa key, Guid identityId)
     {
         var issued = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var header = Segment(new { alg = "ES256", typ = "JWT" });

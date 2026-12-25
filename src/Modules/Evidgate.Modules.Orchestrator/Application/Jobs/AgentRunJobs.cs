@@ -132,7 +132,7 @@ internal sealed class AgentRunJobs(ITenantDb db, ICapabilityReader capabilities,
             return Result.Failure<AgentRunPlan>(
                 clause == CapabilityClause.ProtocolMajor
                     ? AgentRunErrors.ProtocolMajorUnsupported
-                    : AgentRunErrors.Unmatched(Reason(clause)));
+                    : AgentRunErrors.Unmatched(JobRules.ClauseName(clause)));
         }
 
         if (facts.IsFork)
@@ -172,16 +172,9 @@ internal sealed class AgentRunJobs(ITenantDb db, ICapabilityReader capabilities,
     /// <summary>The stored capability as the ingestion reader binds it; null is any refusal, reported as a protocol refusal.</summary>
     private CapabilityDocument? ReadCapability(string json)
     {
-        try
-        {
-            using var document = JsonDocument.Parse(json);
-            var read = capabilities.Read(document.RootElement, AgentRunErrors.PoolKeyPath);
-            return read.IsSuccess ? read.Value : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        using var document = JsonDocument.Parse(json);
+        var read = capabilities.Read(document.RootElement, AgentRunErrors.PoolKeyPath);
+        return read.IsSuccess ? read.Value : null;
     }
 
     /// <summary>The one distinct sha256 digest among the components, or the refusal that names none of them.</summary>
@@ -203,16 +196,4 @@ internal sealed class AgentRunJobs(ITenantDb db, ICapabilityReader capabilities,
             _ => (null, AgentRunErrors.BuildAmbiguous(distinct.Count)),
         };
     }
-
-    private static string Reason(CapabilityClause clause) => clause switch
-    {
-        CapabilityClause.PoolDisabled => "pool_disabled",
-        CapabilityClause.IngestOnly => "ingest_only",
-        CapabilityClause.ProtocolMajor => "protocol_major",
-        CapabilityClause.EngineFamily => "engine_family",
-        CapabilityClause.EngineVersion => "engine_version",
-        CapabilityClause.Platform => "platform",
-        CapabilityClause.Cancel => "cancel",
-        _ => "unmatched",
-    };
 }
