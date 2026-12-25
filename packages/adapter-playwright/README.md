@@ -323,7 +323,7 @@ Every test envelope carries the resolved identity. The full contract is
 
 `execution_key` is server-authoritative (00 §7): the server derives it per planned execution and
 refuses an event whose key is not planned (T10 `unknown_execution_key`). The reporter computes
-the same key (`computeExecutionKey`, sha256 over length-prefixed `case_id`, `variant_hash`,
+the same key (`computeExecutionKey` of `@evidgate/variant`, sha256 over length-prefixed `case_id`, `variant_hash`,
 `target_env`; layout in the server's `ExecutionKey`, pinned by `fixtures/execution-key/vectors.json`)
 for every test envelope whose identity resolves. The run-level `run.log` envelopes (capability,
 `run_begin`, `run_end`, warnings) carry the first resolvable test's key. `PLACEHOLDER_EXECUTION_KEY

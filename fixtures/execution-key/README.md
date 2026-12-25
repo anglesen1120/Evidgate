@@ -2,7 +2,7 @@
 
 Golden vectors for `execution_key`, asserted by both runtimes from this one file:
 
-- `packages/adapter-playwright/src/executionKey.test.ts` — the reporter (`computeExecutionKey`);
+- `packages/variant/src/executionKey.test.ts` — `computeExecutionKey`, used by the reporter and the CLI;
 - `tests/Tenancy.IntegrationTests/ExecutionKeyTests.cs` — the server (`ExecutionKey.Compute`).
 
 Layout (defined once in `src/Modules/Evidgate.Modules.Orchestrator/Domain/ExecutionKey.cs`): lowercase-hex
