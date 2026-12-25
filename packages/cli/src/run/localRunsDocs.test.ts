@@ -37,6 +37,8 @@ const otherCommands: Record<string, true> = {
   // Raised by `runs exec` / `manifests build`, not by `evidgate run`.
   child_spawn_failed: true,
   manifest_shard_missing: true,
+  // Raised only for a program that asks the uploader for a sensitivity.
+  sensitivity_unconfirmed: true,
 };
 
 /** Codes a local run shows that these sources do not raise: the server's and the reporter's. */

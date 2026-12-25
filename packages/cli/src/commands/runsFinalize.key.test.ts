@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import { deriveFinalizeIdempotencyKey } from './runsFinalize.js';
+import { deriveFinalizeIdempotencyKey } from '../slotFinalize.js';
 import { runId, producerId, shard, manifestHash, keyVersion } from './runsFinalize.testing.js';
 
 describe('deriveFinalizeIdempotencyKey', () => {

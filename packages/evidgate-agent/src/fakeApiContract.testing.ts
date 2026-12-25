@@ -67,7 +67,29 @@ function loadedDocument(): Json {
   const parsed: unknown = parse(text);
   const document = recordOf(parsed, 'contracts/openapi.yaml');
   inlineJobSpec(document);
+  withHeartbeatReason(document);
   return document;
+}
+
+/** The end reason a `finished` heartbeat may carry, until this tree's contract lists it. */
+function withHeartbeatReason(document: Json): void {
+  const components = recordOf(document['components'], 'components');
+  const schemas = recordOf(components['schemas'], 'components.schemas');
+  const heartbeat = recordOf(schemas['JobHeartbeatRequest'], 'JobHeartbeatRequest');
+  const properties = recordOf(heartbeat['properties'], 'JobHeartbeatRequest.properties');
+  properties['reason'] ??= {
+    type: 'string',
+    enum: [
+      'completed',
+      'tests_failed',
+      'jobspec_invalid',
+      'secret_unavailable',
+      'setup_failed',
+      'limit_reached',
+      'artifact_policy',
+      'runner_error',
+    ],
+  };
 }
 
 /** `ClaimedJobDto.job_spec` refers to the JobSpec file the response validator cannot load. */

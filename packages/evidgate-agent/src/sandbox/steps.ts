@@ -1,6 +1,6 @@
 // What each of the three containers of a job runs, what it is given and whom it may reach, and what
 // its exit code means.
-import type { JobPlan } from '../jobspec.js';
+import { runIdOf, type JobPlan } from '../jobspec.js';
 import type { SecretValue } from '../secrets.js';
 
 import type { Mount } from './containerArgs.js';
@@ -141,7 +141,7 @@ function testStep(job: JobParts, directory: string): Step {
       CI: '1',
       NODE_PATH: modules.join(':'),
       EVIDGATE_SPOOL_DIR: spoolTarget,
-      EVIDGATE_RUN_ID: runId(job.plan.runNamespace),
+      EVIDGATE_RUN_ID: runIdOf(job.plan.runNamespace) ?? '',
     }),
     input: `${JSON.stringify(secrets)}\n`,
     mounts: [
@@ -153,18 +153,6 @@ function testStep(job: JobParts, directory: string): Step {
     required: [],
     shmMb: 1024,
   };
-}
-
-/** The run id the namespace `run-<32 hex>` stands for. */
-function runId(namespace: string): string {
-  const hex = namespace.slice('run-'.length);
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join('-');
 }
 
 const failures: ReadonlyMap<number, readonly [SetupPhase, string]> = new Map([

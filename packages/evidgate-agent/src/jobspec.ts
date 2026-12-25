@@ -193,3 +193,15 @@ function freeze<T>(value: T): T {
   }
   return value;
 }
+
+const namespacePattern = /^run-[0-9a-f]{32}$/;
+
+/** The run id the namespace `run-<32 hex>` stands for, or undefined for any other text. */
+export function runIdOf(namespace: unknown): string | undefined {
+  if (typeof namespace !== 'string' || !namespacePattern.test(namespace)) {
+    return undefined;
+  }
+  const hex = namespace.slice('run-'.length);
+  const parts = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20)];
+  return [...parts, hex.slice(20)].join('-');
+}

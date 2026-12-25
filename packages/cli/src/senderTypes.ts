@@ -17,7 +17,7 @@ export interface SendDeps {
 /** Everything a send needs besides the batches and the injected effects. */
 export interface SendOptions {
   /** The resolved `EVIDGATE_*` configuration (`createApiClient` reads `apiUrl`). */
-  readonly config: ResolvedConfig;
+  readonly config: Pick<ResolvedConfig, 'apiUrl'>;
   /** The CI producer token; registered for redaction by `createApiClient`. */
   readonly token: string;
   /** The run whose producer slot receives the batches. */
