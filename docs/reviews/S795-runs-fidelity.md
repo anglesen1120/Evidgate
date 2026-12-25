@@ -218,14 +218,19 @@ each carries a pattern beside its colour (asserted), and the legend and table na
 
 ### Missing evidence never reads as PASS
 
-- Overview: `overview.page.spec.ts` `never shows missing evidence as PASS and labels completeness and
-  decision apart` (no "PASS" word, no success tone, no success icon).
-- Comparison: `report-compare.component.spec.ts` `never reads %s as a passing result` (no report,
-  waiting run, unparsed, unsupported, partial, count not stated, matching counts: no "PASS" word, no
-  success tone). The screen shows no run decision or completeness field.
+No "PASS" word, no success tone and no success icon:
 
-Neither screen has an "expired" value
-(`RunSummary.completeness` is `complete`, `incomplete` or null).
+- Overview: `overview.page.spec.ts` `never shows missing evidence as PASS and labels completeness and
+  decision apart` (absent, incomplete, and the unknown literals `unparsed` and `expired`). The screen
+  shows decision, state and completeness; it has no outcome field.
+- Comparison: `report-compare.component.spec.ts` `never reads %s as a passing result` (no report,
+  waiting run, unparsed, unsupported, partial, count not stated, unknown `expired` status, matching
+  counts). The screen shows no decision, outcome or completeness field.
+- Run list: `run-list-evidence.spec.ts` `never reads %s evidence as a pass`, and `keeps run state,
+  completeness and decision as separately labelled columns` (no outcome column).
+- Run detail: `run-header.component.spec.ts` `never reads $name as a pass` (the three labelled facts).
+- Evidence panel: `evidence-honesty.spec.ts` `keeps %s evidence off any pass, beside a newer passing
+  decision`.
 
 ### Replaced assertions
 

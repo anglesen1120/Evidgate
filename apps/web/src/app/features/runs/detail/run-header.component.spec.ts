@@ -1,6 +1,8 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import type { RunStateDto } from '@evidgate/sdk';
+import { HlmIcon } from '@evidgate/ui/icon';
 import { run } from './run-detail-store.fixtures';
 import { RunContextComponent } from './run-context.component';
 import { RunHeaderComponent } from './run-header.component';
@@ -102,6 +104,12 @@ describe('RunHeaderComponent', () => {
     expect(root.querySelector('section')?.getAttribute('data-verdict')).toBeNull();
     expect(root.querySelector('dl [data-tone="success"]')).toBeNull();
     expect(root.querySelector('dl .text-\\(--eg-success-fg\\)')).toBeNull();
+    const icons = fixture.debugElement
+      .queryAll(By.css('section dl'))
+      .flatMap((list) => list.queryAll(By.directive(HlmIcon)))
+      .map((icon) => (icon.componentInstance as HlmIcon).name());
+    expect(icons.length).toBeGreaterThan(0);
+    expect(icons.filter((name) => /check|success|pass/i.test(name))).toEqual([]);
     const facts = [...root.querySelectorAll('section dl > div')].map((fact) => [
       fact.querySelector('dt')?.textContent?.trim(),
       fact.querySelector('dd')?.textContent?.replace(/\s+/g, ' ').trim(),

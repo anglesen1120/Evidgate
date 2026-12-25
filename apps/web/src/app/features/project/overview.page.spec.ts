@@ -180,19 +180,26 @@ describe('ProjectOverviewPage dashboard', () => {
   });
 
   it('never shows missing evidence as PASS and labels completeness and decision apart', async () => {
-    const { fixture } = mount([RUN, { ...RUN, run_id: 'run-2', completeness: 'incomplete' }]);
+    // The client type names neither literal; the wire may still send one.
+    const { fixture } = mount([
+      RUN,
+      { ...RUN, run_id: 'run-2', completeness: 'incomplete' },
+      Object.assign({ ...RUN, run_id: 'run-3' }, { completeness: 'unparsed' }),
+      Object.assign({ ...RUN, run_id: 'run-4' }, { completeness: 'expired' }),
+    ]);
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
     const headers = await Promise.all((await harness.headers()).map((cell) => cell.text()));
     expect(headers).toEqual(expect.arrayContaining(['Decision', 'State', 'Completeness']));
     const completeness = await Promise.all(
       (await harness.completeness()).map((badge) => badge.text()),
     );
-    expect(completeness).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining('Unavailable'),
-        expect.stringContaining('Incomplete'),
-      ]),
-    );
+    const states = fixture.debugElement.queryAll(By.css('app-dashboard-runs app-run-state-pill'));
+    expect(states).toHaveLength(4);
+    for (const state of states)
+      expect(state.queryAll(By.css('app-evidence-badge, app-decision-chip'))).toEqual([]);
+    expect(completeness).toHaveLength(4);
+    expect(completeness.filter((text) => text.includes('Unavailable'))).toHaveLength(3);
+    expect(completeness.filter((text) => text.includes('Incomplete'))).toHaveLength(1);
     for (const text of [
       ...completeness,
       ...(await Promise.all((await harness.decisions()).map((chip) => chip.text()))),
@@ -211,6 +218,7 @@ describe('ProjectOverviewPage dashboard', () => {
       const icons = status
         .queryAll(By.directive(HlmIcon))
         .map((icon) => (icon.componentInstance as HlmIcon).name());
+      expect(icons.length).toBeGreaterThan(0);
       expect(icons.filter((name) => /check|success|pass/i.test(name))).toEqual([]);
     }
   });

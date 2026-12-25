@@ -1,7 +1,9 @@
 import { provideZonelessChangeDetection } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import type { RunSummary } from '@evidgate/sdk';
+import { HlmIcon } from '@evidgate/ui/icon';
 
 import { rows } from './run-list-store.fixtures';
 import { RunListTableComponent } from './run-list-table.component';
@@ -22,8 +24,10 @@ describe('Run list evidence, decision and rerun scope', () => {
     }),
   );
 
+  let fixture: ComponentFixture<RunListTableComponent>;
+
   async function render(row: RunSummary): Promise<HTMLElement> {
-    const fixture = TestBed.createComponent(RunListTableComponent);
+    fixture = TestBed.createComponent(RunListTableComponent);
     fixture.componentRef.setInput('rows', [row]);
     fixture.componentRef.setInput('projectId', 'project-a');
     await fixture.whenStable();
@@ -56,6 +60,12 @@ describe('Run list evidence, decision and rerun scope', () => {
     expect(decision.getAttribute('aria-label')).toBe('Decision: Pending');
     expect(decision.getAttribute('data-tone')).not.toBe('success');
     expect(cell(root, 'decision').textContent).not.toMatch(/\bPASS\b/);
+    const icons = fixture.debugElement
+      .queryAll(By.css('td.cdk-column-evidence, td.cdk-column-decision'))
+      .flatMap((column) => column.queryAll(By.directive(HlmIcon)))
+      .map((icon) => (icon.componentInstance as HlmIcon).name());
+    expect(icons.length).toBeGreaterThan(0);
+    expect(icons.filter((name) => /check|success|pass/i.test(name))).toEqual([]);
   });
 
   it('keeps run state, completeness and decision as separately labelled columns', async () => {
