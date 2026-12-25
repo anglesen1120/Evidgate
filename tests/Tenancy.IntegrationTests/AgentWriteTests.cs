@@ -8,7 +8,7 @@ namespace Tenancy.IntegrationTests;
 
 /// <summary>
 /// An agent sends evidence only for a job of the run whose lease its identity holds or held, and only while that
-/// lease is live for complete/finalize/upload-url (05.7.2-T1.4 / AC6 and 05.10.1-T2 job half). Every case goes
+/// lease is live for complete/finalize/upload-url. Every case goes
 /// through the real HTTP routes with a real agent token, a seeded job and a recording object store.
 /// </summary>
 [Trait("Category", "Docker")]
