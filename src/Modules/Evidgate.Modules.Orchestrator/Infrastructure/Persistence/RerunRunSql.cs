@@ -56,7 +56,7 @@ internal static class RerunRunSql
     /// <summary>
     /// The plan of a full rerun is copied, never derived again, so it keeps the execution keys its source was planned
     /// with. The source is the parent, or the nearest ancestor that is not itself a failed subset: a subset holds only
-    /// part of the manifest. <c>order by pe.id</c> keeps the manifest order under the new ids.
+    /// part of the manifest. Rows carry no order: no reader sorts planned executions by id.
     /// </summary>
     internal const string InsertCopiedPlan = """
         with recursive chain as (
@@ -77,7 +77,6 @@ internal static class RerunRunSql
           from public.planned_execution pe
          where pe.org_id = @org_id
            and pe.run_id = (select c.id from chain c where c.rerun_scope is distinct from 'failed_subset')
-         order by pe.id
         """;
 
     /// <summary>

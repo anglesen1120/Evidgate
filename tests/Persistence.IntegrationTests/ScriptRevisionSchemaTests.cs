@@ -154,6 +154,33 @@ public sealed class ScriptRevisionSchemaTests
             .ShouldBeTrue();
     }
 
+    /// <summary>
+    /// The case link is keyed by organization only, so a script can point at a sibling project's case; its revision
+    /// must not take that case's <c>annotation_id</c>, or one project's results would name another's case.
+    /// </summary>
+    [Fact]
+    public async Task Insert_EvidgateId_IsNull_ForACaseOfASiblingProject()
+    {
+        await using var owner = await OpenOwnerAsync();
+        var world = await SeedAsync(owner);
+        var sibling = Guid.CreateVersion7();
+        var siblingCase = Guid.CreateVersion7();
+        var script = Guid.CreateVersion7();
+        await ExecuteAsync(owner, "insert into public.project (id, org_id, name, slug) values (@id, @org_id, @name, @slug)",
+            ("id", sibling), ("org_id", world.Org), ("name", "Sibling"), ("slug", Slug("prj")));
+        await ExecuteAsync(owner,
+            "insert into public.test_case (id, org_id, project_id, annotation_id, name, framework, first_seen_commit) " +
+            "values (@id, @org_id, @project_id, @annotation_id, 'Sibling case', 'playwright', 'abcdef0')",
+            ("id", siblingCase), ("org_id", world.Org), ("project_id", sibling), ("annotation_id", Guid.CreateVersion7()));
+        await ExecuteAsync(owner, ScriptSql(world, script, testCaseId: siblingCase));
+
+        await ExecuteAsync(owner, RevisionSql(world, scriptId: script, testCaseId: siblingCase));
+
+        (await ScalarAsync<bool>(
+                owner, "select evidgate_id is null from public.script_revision where script_id = @id", ("id", script)))
+            .ShouldBeTrue();
+    }
+
     /// <summary>No role updates a revision; the owner's erasure deletes the revision before its script.</summary>
     [Fact]
     public async Task Update_IsRefused_AndOwnerDeletesRevisionBeforeScript()

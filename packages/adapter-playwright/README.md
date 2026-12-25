@@ -360,7 +360,8 @@ instead of a failure. Without the marker, `interrupted` maps to `error` as above
 `execution_key` is the server-owned placeholder (`'0'.repeat(64)`) until the server-supplied
 key lands — `identity.ts` says so, and the STATUS row "04.3.1-T1 placeholder execution_key"
 tracks the hand-over. The wire member is `^[0-9a-f]{64}$`: the server's
-`sha256(case_id ‖ variant_hash ‖ target_env)` (00 §7 / 05.2.1-T3). An upload under the
+`sha256(annotation_id ‖ variant_hash ‖ target_env)` (00 §7 / 05.2.1-T3), where `annotation_id` is the
+file's `evidgate.id`, the member the reporter sends as `case_id`. An upload under the
 placeholder would be an unplanned attempt the server must refuse, so a run that keeps the
 built-in resolver uploads **nothing**: every attachment is skipped with
 `attachment_no_execution_key` and the test result is kept. To upload, pass the `identity`

@@ -6118,7 +6118,7 @@ export type EnvNeeds = {
 };
 
 /**
- * Normalised secret-free variant parameters (03.2.1): the server hashes them into variant_hash, and execution_key = sha256(case_id ‖ variant_hash ‖ target_env) (00 §7). A literal where a secret is meant is rejected by 05.1.1-T2.3, not by this schema.
+ * Normalised secret-free variant parameters (03.2.1): the server hashes them into variant_hash, and execution_key = sha256(annotation_id ‖ variant_hash ‖ target_env) (00 §7), where annotation_id is the file's evidgate.id. A literal where a secret is meant is rejected by 05.1.1-T2.3, not by this schema.
  */
 export type Params = {
     [key: string]: string;
@@ -6483,7 +6483,7 @@ export type Event = unknown & {
     job_id?: string | null;
     epoch?: number;
     /**
-     * sha256(case_id ‖ variant_hash ‖ target_env) hex, computed by the server (00 §7)
+     * sha256(annotation_id ‖ variant_hash ‖ target_env) hex, computed by the server (00 §7); annotation_id is the file's evidgate.id, sent as ext.case_id
      */
     execution_key: string;
     attempt_no: number;
