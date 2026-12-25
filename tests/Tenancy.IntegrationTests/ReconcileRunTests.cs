@@ -127,7 +127,8 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
                 services.AddScoped<IRunReconciler>(provider => new CountingRunReconciler(
                     new RunReconciler(
                         provider.GetRequiredService<ITenantDb>(),
-                        provider.GetRequiredService<ITenantScopeAccessor>()),
+                        provider.GetRequiredService<ITenantScopeAccessor>(),
+                        provider.GetRequiredService<IEvidenceFreeze>()),
                     provider.GetRequiredService<ReconcileCallCounter>()));
                 configure?.Invoke(services);
             });
@@ -542,6 +543,8 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
     {
         public Task<FreezeResult> FreezeAsync(FreezeRequest request, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("a stored attempt_id disagrees with the pair it resolves to");
+
+        public Task<bool> AwaitsReportAsync(Guid runId, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
     /// <summary>
@@ -557,6 +560,9 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
 
             return await inner.FreezeAsync(request, cancellationToken).ConfigureAwait(false);
         }
+
+        public Task<bool> AwaitsReportAsync(Guid runId, CancellationToken cancellationToken) =>
+            inner.AwaitsReportAsync(runId, cancellationToken);
     }
 
     /// <summary>How often the freeze ran, and how many requirements the last call carried.</summary>

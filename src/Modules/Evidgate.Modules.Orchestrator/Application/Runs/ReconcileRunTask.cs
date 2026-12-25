@@ -28,6 +28,8 @@ internal sealed partial class ReconcileRunTaskHandler(
     IServiceScopeFactory scopeFactory,
     ILogger<ReconcileRunTaskHandler> logger) : ITaskHandler<RunReconcilePayload>
 {
+    private static readonly TimeSpan AwaitReportDelay = TimeSpan.FromSeconds(5);
+
     /// <inheritdoc />
     public string TaskType => RunReconcileContract.OutboxTaskType;
 
@@ -73,6 +75,13 @@ internal sealed partial class ReconcileRunTaskHandler(
         var missingCount = comparison?.Missing.Count ?? 0;
 
         LogReconciled(logger, payload.RunId, disposition, shardsPlanned, shardsClosed, missingCount);
+
+        // The parse task ends by itself and may write nothing, so this attempt comes back instead of relying on a
+        // second trigger. Deferring spends no attempt.
+        if (outcome.Disposition == ReconcileDisposition.AwaitsReport)
+        {
+            throw new TaskDeferredException(AwaitReportDelay);
+        }
 
         // T2.3/T2.4: a compared attempt is finished in the SAME ambient tenant transaction (the reconciler has already
         // locked the run FOR NO KEY UPDATE and its comparison is this attempt's own read). RunNotFound, NotCollectable
@@ -133,6 +142,7 @@ internal sealed partial class ReconcileRunTaskHandler(
         ReconcileDisposition.ComparedReprocess => "compared_reprocess",
         ReconcileDisposition.ReprocessAwaitsCollection => "reprocess_awaits_collection",
         ReconcileDisposition.ComparedOverdue => "compared_overdue",
+        ReconcileDisposition.AwaitsReport => "awaits_report",
         _ => "unknown",
     };
 

@@ -200,6 +200,7 @@ function reportList(variant: string, cursor: string | null): FixtureEntry | unde
   return entry(operation, variant, 200, {
     items,
     next_cursor: variant === 'many' && cursor === null ? 'older' : null,
+    unread: [],
   });
 }
 

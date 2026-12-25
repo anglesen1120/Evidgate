@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Orchestrator.Domain;
 using Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 
@@ -28,7 +29,7 @@ namespace Evidgate.Modules.Orchestrator.Application.Runs;
 /// </summary>
 /// <param name="db">The Dapper path over the ambient scope; it demands an active scope before it touches the database.</param>
 /// <param name="scopes">The tenant-scope accessor; <c>Require()</c> is the guard that throws before any statement.</param>
-internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes) : IRunReconciler
+internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes, IEvidenceFreeze freeze) : IRunReconciler
 {
     /// <inheritdoc />
     public async ValueTask<ReconcileOutcome> ReconcileAsync(
@@ -148,6 +149,16 @@ internal sealed class RunReconciler(ITenantDb db, ITenantScopeAccessor scopes) :
         {
             return new ReconcileOutcome(
                 ReconcileDisposition.Pending,
+                ReconcileComparer.CompareEvents(planned, seen));
+        }
+
+        // A report still being parsed is waited for on every path, a late or reprocess append included: a revision
+        // taken now would name it missing although it is about to be read. Only a passed deadline forces the decision.
+        var forced = !late && !reprocess && locked.DeadlinePassed;
+        if (!forced && await freeze.AwaitsReportAsync(runId, cancellationToken).ConfigureAwait(false))
+        {
+            return new ReconcileOutcome(
+                ReconcileDisposition.AwaitsReport,
                 ReconcileComparer.CompareEvents(planned, seen));
         }
 

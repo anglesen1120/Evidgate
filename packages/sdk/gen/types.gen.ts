@@ -901,6 +901,36 @@ export type RunReportPage = {
      * The opaque cursor of the next page, or `null` on the last page.
      */
     next_cursor: string | null;
+    /**
+     * The uploaded reports whose results are not in the run, the same on every page: those still missing first, then those a later upload replaced. A report without `replaced_by` keeps `artifact_missing` in the run's evidence.
+     */
+    unread: Array<UnreadRunReport>;
+};
+
+/**
+ * One uploaded report of the run whose results were not read.
+ */
+export type UnreadRunReport = {
+    /**
+     * The `artifact.id` of the uploaded report.
+     */
+    raw_report_artifact_id: string;
+    /**
+     * The planned execution the report was uploaded for.
+     */
+    execution_key: string;
+    /**
+     * The attempt the report was uploaded for.
+     */
+    attempt_no: number;
+    /**
+     * `pending`: the parse has not ended. `rejected`: the file was refused as unsafe or over a limit. `malformed`: the parser could not read it. `gave_up`: every parse attempt failed. `skipped`: the parse ended without writing results.
+     */
+    reason: 'pending' | 'rejected' | 'malformed' | 'gave_up' | 'skipped';
+    /**
+     * The later report of the same execution and attempt that was read in its place, or `null` while this one still counts as missing.
+     */
+    replaced_by: string | null;
 };
 
 /**

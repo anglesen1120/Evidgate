@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Observability;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Evidence.Domain;
@@ -7,6 +8,7 @@ using Evidgate.Modules.Evidence.Infrastructure.Parsing;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
 using Evidgate.Modules.Ingestion.Contracts;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -104,6 +106,7 @@ internal sealed partial class ParseArtifactTaskHandler(
     ITenantDbContextFactory<EvidenceDbContext> contexts,
     IObjectStorage storage,
     IParseRunner runner,
+    IOutboxWriter outbox,
     IOptions<IngestionLimits> limits,
     ILogger<ParseArtifactTaskHandler> logger) : ITaskHandler<ParseArtifactPayload>
 {
@@ -336,10 +339,32 @@ internal sealed partial class ParseArtifactTaskHandler(
                 "the parse verdict could not be written because the artifact changed while it was parsed, so the task is retried");
         }
 
+        await EnqueueNewRevisionAsync(artifact, cancellationToken).ConfigureAwait(false);
+
         // Only the attempt whose rejection committed counts it: a stored verdict and a row that left the
         // parseable set both returned above, and their writer owns the one sample for this artifact. The measurement
         // waits for the commit this attempt does not own, so a rolled-back verdict records nothing.
         scope.AfterCommit(() => EvidgateTelemetry.RecordArtifactFailure("parse", reason));
+    }
+
+    // A run may already hold a revision that lists this artifact. The late trigger appends one without it and leaves
+    // the old one as it was; a run that has no verdict yet ignores the late mark.
+    private async Task EnqueueNewRevisionAsync(Artifact artifact, CancellationToken cancellationToken)
+    {
+        if (artifact.RunId is not { } runId)
+        {
+            return;
+        }
+
+        var producerId = RawReportProducer.IdFor(artifact.Id);
+
+        await outbox.EnqueueAsync(
+            RunReconcileContract.OutboxTaskType,
+            RunReconcileContract.LatePayloadJson(runId, producerId),
+            RunReconcileContract.AggregateType,
+            runId,
+            RunReconcileContract.LateBatchIdempotencyKey(runId, producerId, artifact.Id),
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>True when the artifact may still be parsed: <c>uploaded</c> or <c>ready</c>.</summary>

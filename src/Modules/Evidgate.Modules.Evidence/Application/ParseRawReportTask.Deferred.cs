@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
+using Evidgate.Modules.Evidence.Infrastructure.Persistence;
 
 namespace Evidgate.Modules.Evidence.Application;
 
@@ -32,7 +33,7 @@ internal sealed partial class ParseRawReportHandler
                 {
                     org_id = orgId,
                     run_id = payload.RunId,
-                    idempotency_key = ReportParseKey(payload.ArtifactId),
+                    idempotency_key = ParseTaskKeys.Report(payload.ArtifactId),
                     last_error = TaskDeferredException.PersistedError,
                 },
                 cancellationToken)
@@ -88,7 +89,7 @@ internal sealed partial class ParseRawReportHandler
                 new
                 {
                     org_id = orgId,
-                    idempotency_key = ReportParseKey(artifactId),
+                    idempotency_key = ParseTaskKeys.Report(artifactId),
                     last_error = TaskDeferredException.PersistedError,
                 },
                 cancellationToken)
@@ -136,8 +137,4 @@ internal sealed partial class ParseRawReportHandler
         EvidgateTelemetry.RecordIngestQuotaDenied(BlockedThenClosed);
         LogBlockedThenClosed(logger, artifactId, BlockedThenClosed, reason);
     }
-
-    /// <summary>The idempotency key the upload enqueues this report's task with, the row the probe looks for.</summary>
-    private static string ReportParseKey(Guid artifactId) =>
-        $"evidence:artifact:{artifactId:D}:{EvidenceTaskTypes.ReportParse}";
 }

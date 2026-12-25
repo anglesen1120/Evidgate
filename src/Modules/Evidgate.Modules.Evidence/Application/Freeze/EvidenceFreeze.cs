@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Security;
+using Evidgate.Modules.Evidence.Application.Reports;
 using Evidgate.Modules.Evidence.Contracts;
 using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
@@ -202,6 +203,8 @@ internal sealed class EvidenceFreeze(ITenantDb db, ITenantScopeAccessor scopes) 
         }
 
         missing.AddRange(RequirementGaps(request.Required, resolvedAttempts));
+        missing.AddRange(await ReportGapsAsync(scope.OrgId, scope.ProjectId, request.RunId, cancellationToken)
+            .ConfigureAwait(false));
 
         // The canonical hash of the whole ready set (resolved and orphaned together), in the same order, over
         // (artifact_id, object_key, checksum) only — the resolved attempt is metadata about the artifact, not part of
@@ -221,6 +224,37 @@ internal sealed class EvidenceFreeze(ITenantDb db, ITenantScopeAccessor scopes) 
             orphans,
             missing,
             CanonicalHash.Compute(JsonSerializer.SerializeToUtf8Bytes(hashRows, JsonSerializerOptions.Default)));
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> AwaitsReportAsync(Guid runId, CancellationToken cancellationToken)
+    {
+        var scope = scopes.Require();
+        var unread = await UnreadReports.ReadAsync(db, scope.OrgId, scope.ProjectId, runId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return unread.Any(report => report.Reason == UnreadReportReasons.Pending);
+    }
+
+    // A rejected report is not in the ready set and a failed one resolves to an attempt like any other artifact, so
+    // without this entry a run could pass over results it never read. A replaced report no longer counts.
+    private async Task<IEnumerable<MissingReason>> ReportGapsAsync(
+        Guid orgId,
+        Guid? projectId,
+        Guid runId,
+        CancellationToken cancellationToken)
+    {
+        var unread = await UnreadReports.ReadAsync(db, orgId, projectId, runId, cancellationToken).ConfigureAwait(false);
+
+        return unread
+            .Where(report => report.ReplacedBy is null)
+            .Select(report => new MissingReason(
+                FreezeCodes.ArtifactMissing,
+                MissingSource.Report,
+                report.ExecutionKey,
+                ArtifactKind.RawReport,
+                report.AttemptNo,
+                report.ArtifactId));
     }
 
     /// <summary>

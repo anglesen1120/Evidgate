@@ -410,7 +410,7 @@ internal sealed class ArtifactCompletionWriter(
                 JsonSerializer.Serialize(new { artifact_id = artifact.Id }),
                 AggregateType,
                 artifact.Id,
-                $"evidence:artifact:{artifact.Id:D}:parse",
+                ParseTaskKeys.Check(artifact.Id),
                 cancellationToken).ConfigureAwait(false);
 
             await EnqueueReportParseAsync(artifact, cancellationToken).ConfigureAwait(false);
@@ -444,7 +444,7 @@ internal sealed class ArtifactCompletionWriter(
             }),
             AggregateType,
             artifact.Id,
-            $"evidence:artifact:{artifact.Id:D}:raw_report_parse",
+            ParseTaskKeys.Report(artifact.Id),
             cancellationToken).ConfigureAwait(false);
 
         EvidgateTelemetry.RecordRawReportEnqueued(producer.Issue);

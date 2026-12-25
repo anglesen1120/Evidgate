@@ -2,6 +2,7 @@
 // run through the production handler and asserted by SQL. Kept apart from the facts so neither file grows past the
 // size bound; the type is partial, so the worlds and helpers are the class's own.
 using System.Text.Json;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
@@ -433,6 +434,7 @@ public sealed partial class EvidenceRawReportEnqueueTests
             services.GetRequiredService<ITenantDbContextFactory<EvidenceDbContext>>(),
             services.GetRequiredService<IObjectStorage>(),
             new EmulatedChildRunner(services.GetRequiredService<IParsing>()),
+            services.GetRequiredService<IOutboxWriter>(),
             services.GetRequiredService<IOptions<IngestionLimits>>(),
             NullLogger<ParseArtifactTaskHandler>.Instance);
 
