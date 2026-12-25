@@ -129,9 +129,9 @@ internal sealed class UpdateAgentPoolCommandHandler(
         return Result.Success(updated);
     }
 
-    /// <summary>The names of the members the change carried, never their values.</summary>
     private sealed record PoolCapabilityRow(string Capability, int Version);
 
+    /// <summary>The names of the members the change carried, never their values.</summary>
     private static string Named(AgentPoolFields fields) => string.Join(
         ',',
         new[]

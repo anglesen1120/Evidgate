@@ -51,6 +51,8 @@ create policy agent_pool_project_owner_backfill on public.agent_pool_project
   using (true)
   with check (true);
 
-revoke all on public.agent_pool_project from evidgate_app;
+-- The operator and worker roles never read a pool's projects.
+revoke all on public.agent_pool_project from public;
+revoke all on public.agent_pool_project from evidgate_app, evidgate_operator, evidgate_worker, evidgate_worker_sched;
 grant select, delete on public.agent_pool_project to evidgate_app;
 grant insert (id, org_id, pool_id, project_id) on public.agent_pool_project to evidgate_app;

@@ -109,14 +109,20 @@ internal sealed class AgentRunJobs(ITenantDb db, ICapabilityReader capabilities,
     {
         var pool = await db.QuerySingleOrDefaultAsync<AgentPoolRow>(sql, args, cancellationToken)
             .ConfigureAwait(false);
-        if (pool is not { ProjectListed: true })
+        if (pool is null)
         {
             return Result.Failure<AgentRunPlan>(AgentRunErrors.PoolUnknown);
         }
 
+        // Before the project check: a pool without a profile lists no project, and its admin needs to hear why.
         if (pool.ExecutionProfile is null)
         {
             return Result.Failure<AgentRunPlan>(AgentRunErrors.NoProfile);
+        }
+
+        if (!pool.ProjectListed)
+        {
+            return Result.Failure<AgentRunPlan>(AgentRunErrors.PoolUnknown);
         }
 
         // Written through the validating pool routes only, so it always reads.

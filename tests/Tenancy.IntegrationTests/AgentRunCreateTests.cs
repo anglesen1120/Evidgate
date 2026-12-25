@@ -285,15 +285,28 @@ public sealed partial class AgentRunCreateTests(PostgresTenancyFixture fixture, 
         ["mode"] = "full",
     };
 
+    // Written out here, not built by the server's mapping, so a swapped or dropped member fails the comparison.
     private static (string Hash, string Canonical) ExpectedJobSpec(World world, Guid runId, JsonObject profile)
     {
-        var execution = JobSpecCodec.Read<ExecutionProfile>(Encoding.UTF8.GetBytes(profile.ToJsonString()))
-            ?? throw new InvalidOperationException("the profile did not read back");
-        var spec = execution.ToJobSpec(runId, JobSpecSamples.Commit, world.SuiteRevision, JobSpecSamples.AppDigest, world.EnvironmentRevision);
-        var canonical = JobSpecCodec.Canonicalize(spec);
+        var document = profile.DeepClone().AsObject();
+        document.Remove("project_ids");
+        document.Remove("platform");
+        document["schema_version"] = 1;
+        document["run_namespace"] = $"run-{runId:n}";
+        document["commit"] = JobSpecSamples.Commit;
+        document["suite_revision_id"] = world.SuiteRevision.ToString("D");
+        document["app_digest"] = JobSpecSamples.AppDigest;
+        document["environment_revision_id"] = world.EnvironmentRevision.ToString("D");
+        document["execute"] = Phase("run_tests", new JsonObject { ["selectors"] = new JsonArray() });
+        document["collect"] = Phase("collect_artifacts", []);
+        document["cleanup"] = Phase("remove_run_data", []);
+        var canonical = JobSpecCodec.Canonicalize(document.ToJsonString());
 
         return (JobSpecCodec.Hash(canonical), JobSpecCodec.Text(canonical));
     }
+
+    private static JsonArray Phase(string operation, JsonObject parameters) =>
+        new(new JsonObject { ["operation"] = operation, ["params"] = parameters });
 
     private Task<long> JobCountAsync(World world) =>
         ScalarAsync<long>(world, $"select count(*) from public.job where org_id = '{world.Org:D}'");

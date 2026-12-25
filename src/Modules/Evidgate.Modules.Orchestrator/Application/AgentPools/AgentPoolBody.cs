@@ -33,7 +33,7 @@ internal static class AgentPoolBody
 
     private static readonly string[] ChangeMembers = ["concurrency_cap", "capability", "state", ProfileMember];
 
-    /// <summary>The create body: every member is required.</summary>
+    /// <summary>The create body: every member is required except <c>execution_profile</c>.</summary>
     internal static (AgentPoolFields? Fields, Error? Error) ReadCreate(ReadOnlyMemory<byte> content, ICapabilityReader reader) =>
         Read(content, reader, CreateMembers, allRequired: true);
 

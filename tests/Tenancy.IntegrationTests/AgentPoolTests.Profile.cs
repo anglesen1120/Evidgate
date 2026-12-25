@@ -56,6 +56,7 @@ public sealed partial class AgentPoolTests
     [InlineData("too_many_projects", "/execution_profile/project_ids", "invalid_value")]
     [InlineData("unknown_project", "/execution_profile/project_ids/1", "unknown_project")]
     [InlineData("other_orgs_project", "/execution_profile/project_ids/0", "unknown_project")]
+    [InlineData("deleted_project", "/execution_profile/project_ids/1", "unknown_project")]
     [InlineData("platform", "/execution_profile/platform", "capability_mismatch")]
     [InlineData("engine_family", "/execution_profile/engine/family", "capability_mismatch")]
     [InlineData("engine_version", "/execution_profile/engine/version", "capability_mismatch")]
@@ -221,7 +222,7 @@ public sealed partial class AgentPoolTests
     private static string ProfileChange(JsonObject profile) =>
         new JsonObject { ["execution_profile"] = profile.DeepClone() }.ToJsonString();
 
-    private static async Task<string> BadProfileAsync(World world, string shape, Guid project)
+    private async Task<string> BadProfileAsync(World world, string shape, Guid project)
     {
         var profile = Profile(project);
         switch (shape)
@@ -233,6 +234,11 @@ public sealed partial class AgentPoolTests
             case "repeated_project": profile = Profile(project, project); break;
             case "too_many_projects": profile = Profile([.. Enumerable.Range(0, 51).Select(_ => Guid.CreateVersion7())]); break;
             case "unknown_project": profile = Profile(project, Guid.CreateVersion7()); break;
+            case "deleted_project":
+                var gone = await ProjectAsync(world);
+                await _fixture.ExecuteAsync(world.Database, $"update public.project set status = 'deleted' where id = '{gone:D}'");
+                profile = Profile(project, gone);
+                break;
             case "other_orgs_project":
                 var user = Guid.CreateVersion7();
                 var org = await CreateOrgAsync(world.Client, user, Unique.Slug("pool"));

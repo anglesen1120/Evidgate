@@ -41,7 +41,7 @@ internal static class AgentPoolSql
         select (listed.position - 1)::int
           from jsonb_array_elements_text(@projects::jsonb) with ordinality listed(id, position)
          where not exists (select 1 from public.project p
-                            where p.org_id = @org_id and p.id = listed.id::uuid and p.deleted_at is null)
+                            where p.org_id = @org_id and p.id = listed.id::uuid and p.status <> 'deleted')
          order by listed.position
          limit 1
         """;

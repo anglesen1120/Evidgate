@@ -30,7 +30,7 @@ public sealed partial class AgentRunCreateTests
         var claimed = await client.SendAsync(HttpMethod.Post, "/v1/agents/jobs/claim", agent, body: null, NewKey());
         claimed.Status.ShouldBe(HttpStatusCode.OK, claimed.ErrorMessage);
         var job = HeartbeatSteps.ClaimedJob(claimed).ShouldNotBeNull("the created job is handed out");
-        var document = job.GetProperty("job_spec").GetString()!;
+        var document = job.GetProperty("job_spec").GetRawText();
         document.ShouldBe(ExpectedJobSpec(world, runId, profile).Canonical);
         JobSpecCodec.Hash(Encoding.UTF8.GetBytes(document)).ShouldBe(
             await ScalarAsync<string>(world, $"select job_spec_hash from public.job where org_id = '{world.Org:D}'"));

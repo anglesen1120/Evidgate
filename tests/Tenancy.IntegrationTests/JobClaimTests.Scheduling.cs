@@ -1,4 +1,5 @@
 using System.Net;
+using Evidgate.Modules.Orchestrator.Domain;
 using Shouldly;
 using Xunit;
 
@@ -14,6 +15,7 @@ public sealed partial class JobClaimTests
     [InlineData("profile_removed")]
     [InlineData("project_removed")]
     [InlineData("requirement_unreadable")]
+    [InlineData("slot_missing")]
     public async Task Claim_JobThePoolCanNoLongerRun_IsSetAsideOnce_AndTheNextJobIsLeased(string cause)
     {
         await using var world = await StartAsync();
@@ -24,12 +26,24 @@ public sealed partial class JobClaimTests
         var bad = cause == "requirement_unreadable"
             ? await world.SeedJobAsync(pool, age: TimeSpan.FromSeconds(300), requirement: "{}")
             : await world.SeedJobAsync(pool, age: TimeSpan.FromSeconds(300));
-        var good = cause == "project_removed"
-            ? await world.SeedJobAsync(pool, age: TimeSpan.FromSeconds(60), project: world.Specs.SiblingProject)
-            : await world.SeedJobAsync(pool, age: TimeSpan.FromSeconds(60));
-        await MakeUnsuitableAsync(world, pool, cause);
+        var good = await world.SeedJobAsync(
+            pool,
+            age: TimeSpan.FromSeconds(60),
+            project: cause == "project_removed" ? world.Specs.SiblingProject : null,
+            requirement: RequirementThePatchedPoolMeets(cause));
+        await MakeUnsuitableAsync(world, pool, bad, cause);
 
-        JobId(await world.ClaimAsync(agent)).ShouldBe(good);
+        var claimed = await world.ClaimAsync(agent);
+        if (cause == "profile_removed")
+        {
+            // No job of a pool without a profile can run.
+            ShouldBeEmpty(claimed);
+            (await world.JobAsync(good)).ShouldBe(new JobRow("unschedulable", 0, 2));
+        }
+        else
+        {
+            JobId(claimed).ShouldBe(good);
+        }
 
         (await world.JobAsync(bad)).ShouldBe(new JobRow("unschedulable", 0, 2));
         (await world.LeasesAsync(bad)).ShouldBeEmpty();
@@ -73,8 +87,29 @@ public sealed partial class JobClaimTests
         JobId(await world.ClaimAsync(agent)).ShouldBe(job);
     }
 
-    private static async Task MakeUnsuitableAsync(JobLeaseWorld world, Guid pool, string cause)
+    private static string? RequirementThePatchedPoolMeets(string cause)
     {
+        var requirement = JobLeaseWorld.Profile().ToRequirement(1);
+
+        return cause switch
+        {
+            "engine_version" => JobSpecCodec.Write(requirement with { EngineVersion = "1.51.0" }),
+            "platform" => JobSpecCodec.Write(requirement with { Platform = "darwin" }),
+            "cancel" => JobSpecCodec.Write(requirement with { NeedsCancel = false }),
+            _ => null,
+        };
+    }
+
+    private static async Task MakeUnsuitableAsync(JobLeaseWorld world, Guid pool, Guid job, string cause)
+    {
+        if (cause == "slot_missing")
+        {
+            await world.ExecuteAsync(
+                $"delete from public.producer_slot s using public.job j where j.id = '{job:D}' "
+                + "and s.org_id = j.org_id and s.run_id = j.run_id and s.producer_id = j.shard_id");
+            return;
+        }
+
         if (cause == "profile_removed")
         {
             await world.ExecuteAsync($"update public.agent_pool set execution_profile = null where id = '{pool:D}'");

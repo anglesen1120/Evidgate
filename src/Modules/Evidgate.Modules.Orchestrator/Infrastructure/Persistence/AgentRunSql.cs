@@ -6,7 +6,7 @@ internal static class AgentRunSql
     /// <summary>
     /// The pool a run's agent member names, with whether its profile lists the run's project. RLS makes another
     /// tenant's pool invisible; the <c>org_id</c> filter and the project membership check are the caller's
-    /// <c>agent_pool_unknown</c> answer. The stored text is read as-is so the caller can refuse an unreadable profile.
+    /// <c>agent_pool_unknown</c> answer.
     /// </summary>
     internal const string PoolByKey = """
         select p.id,
