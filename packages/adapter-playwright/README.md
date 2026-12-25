@@ -405,7 +405,8 @@ states and element names. Playwright takes the outline of the whole page when an
 found or an action failed; when an `expect` fails on an element it did find, it takes that
 element only. The outline holds no field value (nothing inside a text box, combobox,
 spinbutton or slider), no address and no other page text; a name that repeats such a value (in
-any case) or looks like a secret, an e-mail address or a long number is masked or left out.
+another case, a value under 8 characters only as whole words) or looks like a secret, an e-mail
+address or a long number is masked or left out.
 The outline does not tell every typed text apart from page text: a field whose value equals its
 own label, and text typed into a `contenteditable` region, can appear in element names. A
 project that switched `trace` capture off gets no outline unless it enables `a11y_snapshot`. A long page

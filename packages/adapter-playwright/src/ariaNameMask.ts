@@ -70,19 +70,25 @@ function occurrence(values: string[]): (text: string, accept: Accept) => boolean
 
 const WORD_CHARACTER = /[\p{L}\p{M}\p{N}]/u;
 
+/** From this length a value is telling enough to be matched inside a longer word in any case. */
+const DISTINCTIVE_LENGTH = 8;
+
 const anywhere: Accept = () => true;
-const wholeWords: Accept = (text, start, end) =>
-  !WORD_CHARACTER.test(text.charAt(start - 1)) && !WORD_CHARACTER.test(text.charAt(end));
+const joined = (text: string, left: number, right: number): boolean =>
+  WORD_CHARACTER.test(text.charAt(left)) && WORD_CHARACTER.test(text.charAt(right));
+const wholeWordsUnlessLong: Accept = (text, start, end) =>
+  end - start >= DISTINCTIVE_LENGTH ||
+  (!joined(text, start - 1, start) && !joined(text, end - 1, end));
 
 /**
- * True when the name repeats a dropped value: anywhere as typed, or in another case as whole
- * words, so that a chosen `All` does not also remove `Install`.
+ * True when the name repeats a dropped value: anywhere as typed. In another case a short value
+ * matches only as whole words, so that a chosen `All` does not also remove `Install`.
  */
 function containment(values: Iterable<string>): (name: string) => boolean {
   const dropped = Array.from(values, collapse);
   const exact = occurrence(dropped);
   const folded = occurrence(dropped.map((value) => value.toLowerCase()));
-  return (name) => exact(name, anywhere) || folded(name.toLowerCase(), wholeWords);
+  return (name) => exact(name, anywhere) || folded(name.toLowerCase(), wholeWordsUnlessLong);
 }
 
 function withoutEdges(word: string): string {

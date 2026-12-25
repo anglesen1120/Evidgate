@@ -229,6 +229,12 @@ describe('page outline masking', () => {
     expect(names(yaml)).toEqual(['Filter', 'Install', undefined]);
   });
 
+  it('drops_a_long_value_echoed_in_another_case_inside_a_word', () => {
+    const yaml = ['- textbox "Name": alice smith', '- button "ASAlice Smith"'].join('\n');
+
+    expect(names(yaml)).toEqual(['Name', undefined]);
+  });
+
   it('masks_a_token_that_follows_a_label_without_a_space', () => {
     // Assembled at run time so that no token-shaped literal is stored.
     const token = ['gh', 'p_', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8'].join('');
