@@ -9,6 +9,7 @@ namespace Tenancy.IntegrationTests;
 public sealed partial class IncidentRecordingTests
 {
     private sealed record GuardWorld(
+        DedicatedDatabase Owned,
         World World,
         Guid[] Incidents,
         Guid ExtraAttempt,
@@ -27,6 +28,7 @@ public sealed partial class IncidentRecordingTests
     public async Task Guard_RefusalTable_RefusesEverySettleRule_ForAppAndOwner()
     {
         var guard = await SeedGuardWorldAsync();
+        await using var owned = guard.Owned;
         await using var world = guard.World;
 
         (await VisibleArtifactsAsync(world, guard.Dom0)).ShouldBe(1, "the owner must see the artifact a positive link reads");
@@ -133,7 +135,7 @@ public sealed partial class IncidentRecordingTests
 
     private async Task<GuardWorld> SeedGuardWorldAsync()
     {
-        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var dedicated = await fixture.CreateDedicatedDatabaseAsync();
         var world = await StartDedicatedAsync(dedicated.Name, 6);
         var (attempts, incidents) = await RecordGuardIncidentsAsync(world);
         await SeedReadyArtifactAsync(world, 1, attempts[1], "trace");
@@ -158,7 +160,7 @@ public sealed partial class IncidentRecordingTests
         var extraAttempt = await AttemptAsync(world, 5, 1, "failed");
         await SettleGuardIncidentAsync(world, incidents[4]);
         return new(
-            world, incidents, extraAttempt, trace0, dom0, a11y0, dom1Valid, dom1NotReady, dom1Other,
+            dedicated, world, incidents, extraAttempt, trace0, dom0, a11y0, dom1Valid, dom1NotReady, dom1Other,
             traceKind, dom1Unbound);
     }
 

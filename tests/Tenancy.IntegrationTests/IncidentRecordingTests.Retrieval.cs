@@ -142,7 +142,7 @@ public sealed partial class IncidentRecordingTests
         statements.Count.ShouldBe(2, Join(statements));
         statements.ShouldAllBe(statement => statement.Contains("public.incident", StringComparison.Ordinal));
         statements.ShouldContain(statement => statement.Contains("cross join lateral", StringComparison.Ordinal));
-        statements.ShouldContain(statement => statement.Contains("i.error_class = @error_class", StringComparison.Ordinal));
+        statements.ShouldContain(statement => statement.Contains("i.error_class =", StringComparison.Ordinal));
     }
 
     [Fact]

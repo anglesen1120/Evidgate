@@ -11,7 +11,7 @@ namespace Tenancy.IntegrationTests;
 // runs, and a refused run that fails its own fire without holding back another run.
 public sealed partial class IncidentRecordingTests
 {
-    private sealed record CrashScenario(World World, Guid Complete, Guid[] Pending, Guid Poison);
+    private sealed record CrashScenario(DedicatedDatabase Owned, World World, Guid Complete, Guid[] Pending, Guid Poison);
 
     [Fact]
     public async Task Handler_TwoConcurrentFires_SettleEachIncidentOnce()
@@ -44,6 +44,7 @@ public sealed partial class IncidentRecordingTests
     public async Task Handler_FailureAfterFirstBatch_LosesNothing_AndSecondFireFinishesWithoutRepeating()
     {
         var scenario = await SeedCrashScenarioAsync();
+        await using var owned = scenario.Owned;
         await using var world = scenario.World;
         var limits = new IncidentContextSettleLimits(Organizations: 1, Runs: 1, Incidents: 1);
 
@@ -177,7 +178,7 @@ public sealed partial class IncidentRecordingTests
 
     private async Task<CrashScenario> SeedCrashScenarioAsync()
     {
-        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var dedicated = await fixture.CreateDedicatedDatabaseAsync();
         var world = await StartDedicatedAsync(dedicated.Name, 3);
         var recorded = await RecordFailedRunAsync(world, 3);
         var order = recorded.Incidents
@@ -200,7 +201,7 @@ public sealed partial class IncidentRecordingTests
             world, world.Org, world.Project, world.Plan.Executions[secondIndex].ExecutionKey, 1, complete.Attempt,
             "dom_snapshot", "ready");
         await SetIncompleteWindowAsync(world, open: false);
-        return new(world, complete.Id, [.. order.Skip(1).Select(pair => pair.Id)], poison);
+        return new(dedicated, world, complete.Id, [.. order.Skip(1).Select(pair => pair.Id)], poison);
     }
 
     private async Task<Guid> SeedRunWithRunIdAsync(World world, Guid runId)

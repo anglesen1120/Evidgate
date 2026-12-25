@@ -18,12 +18,13 @@ public sealed partial class IncidentRecordingTests
         """{"strategy":"css","value":"#save","action":"toBeVisible","match":"none"}""";
 
     private sealed record SettleScenario(
-        World World, Guid[] Attempts, Guid[] Incidents, Guid Trace0, Guid Dom0, Guid A11y0, Guid Dom3);
+        DedicatedDatabase Owned, World World, Guid[] Attempts, Guid[] Incidents, Guid Trace0, Guid Dom0, Guid A11y0, Guid Dom3);
 
     [Fact]
     public async Task Settle_WhileWindowOpen_LeavesEveryIncidentPending_AndLateFileUnbound()
     {
         var scenario = await SeedSettleScenarioAsync();
+        await using var owned = scenario.Owned;
         await using var world = scenario.World;
         await SetIncompleteWindowAsync(world, open: true);
 
@@ -44,6 +45,7 @@ public sealed partial class IncidentRecordingTests
     public async Task Settle_AfterWindowCloses_ClosesEachIncidentByItsFiles()
     {
         var scenario = await SeedSettleScenarioAsync();
+        await using var owned = scenario.Owned;
         await using var world = scenario.World;
         await SetIncompleteWindowAsync(world, open: false);
 
@@ -80,6 +82,7 @@ public sealed partial class IncidentRecordingTests
     public async Task Settle_AfterWindowCloses_KeepsCapturedValuesRevisionAndOneAuditPerIncident()
     {
         var scenario = await SeedSettleScenarioAsync();
+        await using var owned = scenario.Owned;
         await using var world = scenario.World;
         await SetIncompleteWindowAsync(world, open: false);
         var capturedBefore = new Dictionary<Guid, string>();
@@ -107,7 +110,7 @@ public sealed partial class IncidentRecordingTests
 
     private async Task<SettleScenario> SeedSettleScenarioAsync()
     {
-        await using var dedicated = await fixture.CreateDedicatedDatabaseAsync();
+        var dedicated = await fixture.CreateDedicatedDatabaseAsync();
         var world = await StartDedicatedAsync(dedicated.Name, 4);
         var recorded = await RecordFailedRunAsync(world, 4);
         var trace0 = await SeedReadyArtifactAsync(world, 0, recorded.Attempts[0], "trace");
@@ -131,7 +134,7 @@ public sealed partial class IncidentRecordingTests
         await SetArtifactStateAsync(world, a11y2, "pending_delete");
         await SetArtifactStateAsync(world, dom3, "ready");
         await InsertQueuedParseTaskAsync(world, dom3);
-        return new(world, recorded.Attempts, recorded.Incidents, trace0, dom0, a11y0, dom3);
+        return new(dedicated, world, recorded.Attempts, recorded.Incidents, trace0, dom0, a11y0, dom3);
     }
 
     private sealed record RecordedRun(Guid[] Attempts, Guid[] Incidents);
