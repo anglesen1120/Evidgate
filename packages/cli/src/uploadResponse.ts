@@ -6,11 +6,17 @@ import type { CompleteResponse, UploadUrlResponse } from '@evidgate/sdk';
 import { badResponse } from './uploadErrors.js';
 import { artifactIdPattern } from './uploadJournal.js';
 
+/** The minted row as far as this client reads it. */
+export type MintedUpload = Pick<
+  UploadUrlResponse,
+  'artifact_id' | 'object_key' | 'upload_url' | 'required_headers' | 'expires_at'
+> & { readonly sensitivity?: string };
+
 /**
  * The server's volatile fields are validated before anything advances (never trust a 200):
  * a body that is not the documented shape is `request_failed`, and no URL from it is used.
  */
-export function readUploadUrl(data: unknown): UploadUrlResponse {
+export function readUploadUrl(data: unknown): MintedUpload {
   if (typeof data !== 'object' || data === null) {
     throw badResponse('the upload-url response has no body');
   }
@@ -46,12 +52,15 @@ export function readUploadUrl(data: unknown): UploadUrlResponse {
     }
     headers[name] = value;
   }
+  const sensitivity = body['sensitivity'];
   return {
     artifact_id: artifactId,
     object_key: objectKey,
     upload_url: uploadUrl,
     required_headers: headers,
     expires_at: expiresAt,
+    // Absent from a server that predates the member.
+    ...(typeof sensitivity === 'string' ? { sensitivity } : {}),
   };
 }
 

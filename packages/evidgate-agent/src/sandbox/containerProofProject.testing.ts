@@ -94,6 +94,20 @@ ${annotated(1, 'reaches the application through the proxy')}, async ({ page }) =
 `;
 }
 
+/** One passing and one failing test; Playwright attaches a screenshot of the failed page. */
+function evidenceSpec(): string {
+  return `${header}test.use({ screenshot: 'only-on-failure' });
+${annotated(0, 'shows the page')}, async ({ page }) => {
+  await page.setContent('<h1>ready</h1>');
+  await expect(page.locator('h1')).toHaveText('ready');
+});
+${annotated(1, 'shows the wrong heading')}, async ({ page }) => {
+  await page.setContent('<h1>broken</h1>');
+  await expect(page.locator('h1')).toHaveText('ready', { timeout: 1000 });
+});
+`;
+}
+
 const probeHelpers = `const fs = require('node:fs');
 const net = require('node:net');
 const http = require('node:http');
@@ -214,6 +228,7 @@ export function projectFiles(targets: ProbeTargets): Readonly<Record<string, str
       'module.exports = { workers: 1, reporter: "list", projects: [{ name: "staging" }] };\n',
     'basic.spec.js': basicSpec(targets),
     'probe.spec.js': probeSpec(targets),
+    'evidence.spec.js': evidenceSpec(),
     ...limitSpecs,
     ...hostileFiles,
   };

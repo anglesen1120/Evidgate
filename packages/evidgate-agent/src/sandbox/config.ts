@@ -29,7 +29,7 @@ export const sandboxBounds = Object.freeze({
   egress: 256,
 });
 
-interface Range {
+export interface Range {
   readonly min: number;
   readonly max: number;
   readonly fallback: number;
@@ -353,7 +353,7 @@ function optionalBoolean(
   return value;
 }
 
-function boundedInteger(value: unknown, where: string, range: Range): number {
+export function boundedInteger(value: unknown, where: string, range: Range): number {
   if (value === undefined) {
     return range.fallback;
   }

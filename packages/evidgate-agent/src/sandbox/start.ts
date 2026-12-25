@@ -16,7 +16,14 @@ import type { HostLookup } from './egress.js';
 import { createEngineRunner } from './engineRunner.js';
 import { reporterMounts } from './reporterMounts.js';
 import { commandLineRuntime } from './runtime.js';
-import type { ContainerRuntime, EngineResult, EngineRunner, SandboxConfig } from './types.js';
+import type {
+  ContainerRuntime,
+  EngineResult,
+  EngineRunner,
+  JobDirectories,
+  RunFinished,
+  SandboxConfig,
+} from './types.js';
 import { checkWorkspaceRoot, openWorkspaces, type Workspaces } from './workspace.js';
 
 const queryTimeoutMs = 30_000;
@@ -126,14 +133,23 @@ export interface SandboxJob {
   /** A lower-case UUID; names the workspace, the containers and the networks. */
   readonly jobId: string;
   readonly plan: JobPlan;
+  readonly producerId: string;
   readonly secrets: ReadonlyMap<string, SecretValue>;
   readonly spoolDirectory: string;
   readonly signal: AbortSignal;
+  readonly executionLimitMs?: number;
+  /** A container of the job could not be removed; said before `afterRun` is called. */
+  readonly onContainersLeft?: () => void;
 }
 
 export interface Sandbox {
-  /** Runs the job in a workspace of its own, which is gone when this resolves. */
-  run(job: SandboxJob): Promise<EngineResult>;
+  /** Opens the job's raw spool and outbound directories, both empty. */
+  directories(jobId: string): Promise<JobDirectories>;
+  /**
+   * Runs the job in a workspace of its own, which is gone when this resolves. `afterRun` is called
+   * once the job's containers are gone and before the workspace is disposed, also when it aborts.
+   */
+  run(job: SandboxJob, afterRun?: (finished: RunFinished) => Promise<void>): Promise<EngineResult>;
   /** Lets go of the workspace root. */
   close(): Promise<void>;
 }
@@ -168,7 +184,8 @@ export async function startSandbox(options: SandboxOptions): Promise<Sandbox> {
     ...(options.lookup === undefined ? {} : { lookup: options.lookup }),
   });
   return {
-    run: (job) => runInWorkspace(engine, workspaces, job, log),
+    directories: (jobId) => workspaces.openJob(jobId),
+    run: (job, afterRun) => runInWorkspace(engine, workspaces, job, log, afterRun),
     close: () => workspaces.close(),
   };
 }
@@ -178,6 +195,7 @@ export async function runInWorkspace(
   workspaces: Workspaces,
   job: SandboxJob,
   log: Log,
+  afterRun?: (finished: RunFinished) => Promise<void>,
 ): Promise<EngineResult> {
   let workspace;
   try {
@@ -187,15 +205,31 @@ export async function runInWorkspace(
     log('sandbox_setup_failed', { job_id: job.jobId, code });
     return { kind: 'setup_failed', phase: 'workspace', code: 'workspace_failed' };
   }
+  let result: EngineResult | undefined;
   try {
-    return await engine.run({
+    result = await engine.run({
       plan: job.plan,
-      workspace,
+      producerId: job.producerId,
+      workspace: {
+        ...workspace,
+        abandon: () => {
+          workspace.abandon();
+          job.onContainersLeft?.();
+        },
+      },
       secrets: job.secrets,
       spoolDirectory: job.spoolDirectory,
       signal: job.signal,
+      ...(job.executionLimitMs === undefined ? {} : { executionLimitMs: job.executionLimitMs }),
     });
   } finally {
-    await workspace.dispose();
+    try {
+      if (result !== undefined && afterRun !== undefined) {
+        await afterRun({ workspaceDirectory: workspace.directory, result });
+      }
+    } finally {
+      await workspace.dispose();
+    }
   }
+  return result;
 }

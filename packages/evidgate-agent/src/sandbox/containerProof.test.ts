@@ -26,6 +26,7 @@ import {
   job,
   labelled,
   options,
+  runCleanups,
   spoolFiles,
   type PlanChanges,
   type ProofWorld,
@@ -64,7 +65,7 @@ describe('sandbox in real containers', () => {
   }, 900_000);
 
   afterAll(async () => {
-    for (const cleanup of cleanups.reverse()) await cleanup();
+    await runCleanups(cleanups);
   });
 
   /** Runs one job and checks that nothing of it remains. */

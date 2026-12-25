@@ -18,6 +18,7 @@ using Evidgate.Modules.Orchestrator.Contracts;
 using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 namespace Evidgate.Modules.Evidence.Application;
 
@@ -45,6 +46,11 @@ namespace Evidgate.Modules.Evidence.Application;
 /// <param name="Checksum">The declared content address, <c>sha256:&lt;64 lowercase hex&gt;</c>.</param>
 /// <param name="CredentialId">The caller's authenticated credential id, or null when it has none.</param>
 /// <param name="IdempotencyKey">The client's <c>Idempotency-Key</c> (00 §9.1, T92).</param>
+/// <param name="Sensitivity">
+/// The caller's optional, raise-only classification: null (absent) or <c>sensitive</c>. The stored sensitivity is
+/// <c>sensitive</c> when this says so or the kind policy does; it can never lower the policy's. It is serialized
+/// only when set, so the idempotency hash of a request without it is the one it always had.
+/// </param>
 internal sealed record RequestArtifactUploadUrl(
     Guid RunId,
     string ProducerId,
@@ -55,7 +61,8 @@ internal sealed record RequestArtifactUploadUrl(
     long DeclaredBytes,
     string Checksum,
     string? CredentialId,
-    string IdempotencyKey)
+    string IdempotencyKey,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Sensitivity = null)
     : ICommand<Result<UploadUrlResponse>>, IIdempotentCommand;
 
 /// <summary>
@@ -105,6 +112,12 @@ internal sealed class RequestArtifactUploadUrlValidator : AbstractValidator<Requ
         RuleFor(command => command.Checksum)
             .Must(checksum => checksum is null || checksum.EnumerateRunes().Count() <= MaxChecksumLength)
             .WithErrorCode("invalid_length");
+
+        // Raise-only: the one accepted value is `sensitive`. `normal` is refused because the member can never lower
+        // what the kind policy decided; the check is exact (ordinal), so `Sensitive` is refused too.
+        RuleFor(command => command.Sensitivity)
+            .Must(sensitivity => sensitivity is null || string.Equals(sensitivity, ArtifactSensitivity.Sensitive, StringComparison.Ordinal))
+            .WithErrorCode("invalid_value");
     }
 }
 
@@ -276,8 +289,12 @@ internal sealed partial class RequestArtifactUploadUrlHandler(
         // only the key's membership is checked here; the attempt number is validated for shape (>= 1).
         return ArtifactMinter.PlanRefusal(run) is { } unplanned
             ? Result.Failure<UploadPlan>(unplanned)
-            : Result.Success(new UploadPlan(run, policy.DefaultSensitivity));
+            : Result.Success(new UploadPlan(run, RaisedSensitivity(policy.DefaultSensitivity, command.Sensitivity)));
     }
+
+    /// <summary>The policy's sensitivity, raised to <c>sensitive</c> when the caller asked; never lowered.</summary>
+    private static string RaisedSensitivity(string policySensitivity, string? requested) =>
+        requested is ArtifactSensitivity.Sensitive ? ArtifactSensitivity.Sensitive : policySensitivity;
 
     /// <summary>The mint, the presign of the staging key and the one audit description.</summary>
     private async ValueTask<Result<UploadUrlResponse>> MintAsync(
@@ -318,7 +335,8 @@ internal sealed partial class RequestArtifactUploadUrlHandler(
             stagingKey,
             presigned.Url,
             presigned.RequiredHeaders,
-            presigned.ExpiresAt));
+            presigned.ExpiresAt,
+            record.Sensitivity));
     }
 
     /// <summary>

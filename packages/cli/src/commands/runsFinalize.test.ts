@@ -11,7 +11,7 @@ import { readCachedToken } from '../auth/tokenCache.js';
 import { resolveConfig } from '../config.js';
 
 import { devExchangeAnswer, devToken, mintedToken } from './devExchange.testing.js';
-import { deriveFinalizeIdempotencyKey } from './runsFinalize.js';
+import { deriveFinalizeIdempotencyKey } from '../slotFinalize.js';
 import {
   runId,
   producerId,

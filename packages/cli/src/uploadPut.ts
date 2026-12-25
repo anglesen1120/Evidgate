@@ -24,7 +24,7 @@ import {
 import { reopenUploadFile, type UploadFile } from './uploadPaths.js';
 import { deadlineExceeded, retryAttempts } from './uploadRetry.js';
 
-import type { UploadUrlResponse } from '@evidgate/sdk';
+import type { MintedUpload } from './uploadResponse.js';
 
 /** A sentinel so `putWithRetry` can tell a renewal from a retryable transport failure. */
 export class PresignExpiredError extends Error {
@@ -64,7 +64,7 @@ export function abortReason(signal: AbortSignal): Error {
 }
 
 interface PutOnceOptions {
-  readonly presigned: UploadUrlResponse;
+  readonly presigned: MintedUpload;
   readonly file: UploadFile;
   readonly sha256: string;
   readonly fetch: typeof fetch;
@@ -277,7 +277,7 @@ function refusalFor(response: Response, now: () => number): Error {
  */
 export async function putWithRetry(
   o: UploadRequest & {
-    readonly presigned: UploadUrlResponse;
+    readonly presigned: MintedUpload;
     readonly deadlineAt: number;
   },
 ): Promise<void> {

@@ -1,11 +1,12 @@
 // `evidgate-agent check`: read the configuration, sign in once and resolve every configured secret,
 // and when the file configures a sandbox, ask whether this host can hold it. It never claims a job.
-import { CliError, formatCliError, redact } from '@evidgate/cli/shared';
+import { CliError, redact } from '@evidgate/cli/shared';
 
 import { loadEnrolmentKey } from './assertion.js';
 import { createAgentClient } from './client.js';
 import { systemClock } from './clock.js';
 import { loadConfig } from './config.js';
+import { failureText } from './failure.js';
 import { createLog } from './log.js';
 import { hostFacts, preflightSandbox } from './sandbox/start.js';
 import { resolveSecrets } from './secrets.js';
@@ -59,13 +60,7 @@ export async function check(options: CheckOptions): Promise<number> {
     );
     return 0;
   } catch (error) {
-    const known = error instanceof CliError ? error : internalError(error);
-    options.stderr(`${redact(formatCliError(known))}\n`);
+    options.stderr(failureText(error));
     return 3;
   }
-}
-
-function internalError(error: unknown): CliError {
-  const message = error instanceof Error ? error.message : 'unexpected failure';
-  return new CliError(message, { code: 'internal_error' });
 }

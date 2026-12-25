@@ -86,8 +86,8 @@ export interface FakeApi {
   /** A `fetch` that marks the double busy while a request is on the wire. */
   readonly fetch: typeof fetch;
   busy(): boolean;
-  /** Queue a job the next claim hands out; an off-contract spec is delivered as the server sent it. */
-  enqueue(spec: unknown, options?: { readonly offContractSpec?: boolean }): void;
+  /** Queues a job for the next claim and answers its id; an off-contract spec goes out as sent. */
+  enqueue(spec: unknown, options?: { readonly offContractSpec?: boolean }): string;
   scriptClaim(answer: Answer, times?: number): void;
   scriptHeartbeat(answer: Answer, times?: number): void;
   scriptToken(answer: Answer, times?: number): void;

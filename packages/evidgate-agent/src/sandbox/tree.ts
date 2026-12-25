@@ -34,6 +34,8 @@ function tool(
   const child = spawn(name, [...args], {
     // The C locale keeps the messages that are read below as they are.
     env: { PATH: process.env['PATH'], LC_ALL: 'C' },
+    // Its own process group: a terminal's Ctrl-C reaches the agent only.
+    detached: true,
     timeout: timeoutMs,
     killSignal: 'SIGKILL',
     stdio: ['ignore', 'pipe', onError === undefined ? 'ignore' : 'pipe'],
