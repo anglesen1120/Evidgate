@@ -311,8 +311,8 @@ public sealed class AgentWriteTests(PostgresTenancyFixture fixture, TenancyHostP
         unknownArtifact.Status.ShouldBe(HttpStatusCode.NotFound, unknownArtifact.ErrorMessage);
         refusals.Add(unknownArtifact);
 
-        var expected = refusals[0].Body.GetProperty("error").GetRawText();
-        refusals.ForEach(answer => answer.Body.GetProperty("error").GetRawText().ShouldBe(expected));
+        var expected = JobLeaseWorld.RefusalOf(refusals[0]);
+        refusals.ForEach(answer => JobLeaseWorld.RefusalOf(answer).ShouldBe(expected));
         refusals[0].ErrorCode.ShouldBe("not_found");
         (await world.ArtifactStateAsync(artifactId)).ShouldBe("pending_upload");
         (await world.ArtifactCountAsync(run)).ShouldBe(artifactsBefore);

@@ -82,6 +82,12 @@ internal sealed partial class JobLeaseWorld
         return rows;
     }
 
+    /// <summary>The error envelope without its per-request id, so two refusals can be compared.</summary>
+    internal static string RefusalOf(ApiAnswer answer) =>
+        string.Join('|', answer.Body.GetProperty("error").EnumerateObject()
+            .Where(member => member.Name != "request_id")
+            .Select(member => $"{member.Name}={member.Value.GetRawText()}"));
+
     /// <summary>One agent event envelope naming <paramref name="jobId"/> and <paramref name="epoch"/>.</summary>
     internal static Dictionary<string, object?> AgentEvent(
         Guid eventId,

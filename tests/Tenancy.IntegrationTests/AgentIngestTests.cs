@@ -197,7 +197,7 @@ public sealed partial class AgentIngestTests(PostgresTenancyFixture fixture, Ten
                 agent, targetRun, JobLeaseWorld.AgentEvent(Guid.CreateVersion7(), plan[0].ExecutionKey, 1, targetJob, 1, shard));
             answer.Status.ShouldBe(HttpStatusCode.NotFound, label);
             answer.ErrorCode.ShouldBe("not_found", label);
-            bodies.Add(answer.Body.GetRawText());
+            bodies.Add(JobLeaseWorld.RefusalOf(answer));
         }
 
         bodies.Distinct(StringComparer.Ordinal).Count().ShouldBe(1, "every non-held job answers the same 404 body");

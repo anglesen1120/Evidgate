@@ -157,7 +157,13 @@ public sealed partial class AgentIngestTests
                     attemptNo: round + 1));
             await Task.WhenAll(claimTask, ingestTask);
 
+            // A claim that finds the job locked by the racing ingest skips it; the next one takes it over.
             var claim = await claimTask;
+            if (claim.Body.GetProperty("job").ValueKind == JsonValueKind.Null)
+            {
+                claim = await world.ClaimAsync(otherAgent);
+            }
+
             var next = HeldOf(claim, $"round {round}: takeover claim");
             next.Epoch.ShouldBe(active.Epoch + 1, $"round {round}");
             var ingest = await ingestTask;
