@@ -45,6 +45,15 @@ public static class UsageBatchAcceptedContract
     }
 
     /// <summary>
+    /// The ledger billing key of one metered batch, the only place its format is written: whatever asks the ledger
+    /// whether a batch was billed must ask with this key. The database's plan usage function repeats it in SQL.
+    /// </summary>
+    /// <param name="batchId">The accepted batch receipt.</param>
+    /// <returns>The <c>batch:&lt;id&gt;:&lt;metric&gt;</c> key.</returns>
+    public static string BillingKey(Guid batchId) =>
+        $"batch:{batchId.ToString("D", CultureInfo.InvariantCulture)}:{Metric}";
+
+    /// <summary>
     /// The source key of one metered batch: a retried task shows the same key, so the ledger bills the batch once
     /// (the acceptance check on a duplicate receipt).
     /// </summary>

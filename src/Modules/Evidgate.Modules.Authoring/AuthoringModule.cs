@@ -131,6 +131,7 @@ internal static class AuthoringModule
         // The gate metrics' authoring reads and the AI credit's per-action usage: scoped reads over the callers' open
         // tenant scope, answered on demand by the operator snapshot job and the credit read.
         services.TryAddScoped<IAuthoringGateFactsReader, AuthoringGateFactsReader>();
+        services.TryAddScoped<IAuthoringScriptStabilityReader, AuthoringScriptStabilityReader>();
         services.TryAddScoped<IAiActionUsageReader, AiActionUsageReader>();
 
         // The release decision's manual evidence read: the revisions bound to a release and a selector's live cases.

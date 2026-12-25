@@ -4,11 +4,22 @@ using NpgsqlTypes;
 
 namespace Evidgate.Modules.Usage.Application.GateMetrics;
 
-/// <summary>One keyset page of org ids with in-window authoring activity.</summary>
+/// <summary>Keyset pages of the org ids a gate has to read.</summary>
 internal interface IGateMetricOrgSource
 {
-    /// <summary>Lists the next page of org ids after <paramref name="after"/>, in id order.</summary>
+    /// <summary>Lists the next page of org ids with in-window authoring activity after <paramref name="after"/>, in id order.</summary>
     Task<IReadOnlyList<Guid>> ListAsync(
+        DateOnly windowStart,
+        DateOnly windowEnd,
+        Guid? after,
+        int limit,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Lists the next page of org ids with a script approved in the window. An approval alone is not authoring
+    /// activity, so this list is not a subset of <see cref="ListAsync"/>.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListScriptOrgsAsync(
         DateOnly windowStart,
         DateOnly windowEnd,
         Guid? after,
@@ -20,7 +31,29 @@ internal interface IGateMetricOrgSource
 internal sealed class GateMetricOrgSource(IWorkerSchedDataSource sweep) : IGateMetricOrgSource
 {
     /// <inheritdoc />
-    public async Task<IReadOnlyList<Guid>> ListAsync(
+    public Task<IReadOnlyList<Guid>> ListAsync(
+        DateOnly windowStart,
+        DateOnly windowEnd,
+        Guid? after,
+        int limit,
+        CancellationToken cancellationToken) =>
+        PageAsync(
+            "select evidgate.gate_metric_org_ids(@from, @to, @after, @limit)",
+            windowStart, windowEnd, after, limit, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<Guid>> ListScriptOrgsAsync(
+        DateOnly windowStart,
+        DateOnly windowEnd,
+        Guid? after,
+        int limit,
+        CancellationToken cancellationToken) =>
+        PageAsync(
+            "select evidgate.gate_metric_script_org_ids(@from, @to, @after, @limit)",
+            windowStart, windowEnd, after, limit, cancellationToken);
+
+    private async Task<IReadOnlyList<Guid>> PageAsync(
+        string sql,
         DateOnly windowStart,
         DateOnly windowEnd,
         Guid? after,
@@ -28,9 +61,7 @@ internal sealed class GateMetricOrgSource(IWorkerSchedDataSource sweep) : IGateM
         CancellationToken cancellationToken)
     {
         await using var connection = await sweep.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var command = new NpgsqlCommand(
-            "select evidgate.gate_metric_org_ids(@from, @to, @after, @limit)",
-            connection);
+        await using var command = new NpgsqlCommand(sql, connection);
 
         command.Parameters.Add(new NpgsqlParameter("from", NpgsqlDbType.Date) { Value = windowStart });
         command.Parameters.Add(new NpgsqlParameter("to", NpgsqlDbType.Date) { Value = windowEnd });

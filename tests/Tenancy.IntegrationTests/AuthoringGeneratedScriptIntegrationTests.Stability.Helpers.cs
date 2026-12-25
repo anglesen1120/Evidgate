@@ -224,7 +224,7 @@ public sealed partial class AuthoringGeneratedScriptIntegrationTests
             },
             dedicatedDatabase);
 
-    private static async Task<ScriptStabilityOutcome?> RefreshStabilityAsync(
+    internal static async Task<ScriptStabilityOutcome?> RefreshStabilityAsync(
         World world, Guid scriptId, Guid? projectId = null, Action<int>? onOpen = null)
     {
         await using var services = world.Api.Services.CreateAsyncScope();

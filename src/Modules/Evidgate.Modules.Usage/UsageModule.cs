@@ -1,9 +1,11 @@
 using Evidgate.BuildingBlocks.Persistence.Audit;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Usage.Application;
 using Evidgate.Modules.Usage.Application.Billing;
 using Evidgate.Modules.Usage.Application.GateMetrics;
+using Evidgate.Modules.Usage.Application.MissingUsage;
 using Evidgate.Modules.Usage.Application.Queries;
 using Evidgate.Modules.Usage.Application.Quota;
 using Evidgate.Modules.Usage.Application.Rollup;
@@ -64,6 +66,12 @@ internal static class UsageModule
         services.AddTaskHandler<UsageRollupPayload, UsageRollupTaskHandler>();
         services.AddTaskSchedule(UsageRollupSweeps.Compute);
         services.AddTaskSchedule(UsageRollupSweeps.ComputeOnPeriodClose);
+
+        // The missing-usage repair runs inside the Orchestrator's consistency sweep, which owns the schedule; it
+        // meters through Ingestion's contract, so it resolves where Ingestion is composed.
+        services.TryAddScoped<MissingUsageSweepStore>();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Scoped<IConsistencySweepParticipant, MissingUsageSweepParticipant>());
 
         // The gate metric snapshot job and the operator read: the org scan and the one-statement write go
         // through the sweep role's definers, the read through the app role's definer, and the per-org readers

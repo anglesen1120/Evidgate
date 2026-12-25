@@ -79,6 +79,8 @@ public sealed class MetricCardinalityTests
         "signal",
         "label",
         "source",
+        // The consistency sweep's repair name: a closed set of constants, one per registered participant.
+        "participant",
     };
 
     /// <summary>Id-shaped key names that must never become a label (they would be one series per row).</summary>
@@ -156,7 +158,8 @@ public sealed class MetricCardinalityTests
                     AllowedTagKeys.Contains(tag.Key),
                     $"{instrument} emitted a tag key outside the closed set: {tag.Key}");
 
-                var key = tag.Key.ToLowerInvariant();
+                // "participant" merely contains the letters of the "ip" marker; it names a repair, not a caller.
+                var key = tag.Key == "participant" ? string.Empty : tag.Key.ToLowerInvariant();
                 Assert.DoesNotContain(
                     IdentifierKeyMarkers,
                     marker => key.Contains(marker, StringComparison.Ordinal));
