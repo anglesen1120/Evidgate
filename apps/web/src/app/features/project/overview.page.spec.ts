@@ -1,5 +1,7 @@
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { By } from '@angular/platform-browser';
 import type { RunSummary } from '@evidgate/sdk';
+import { HlmIcon } from '@evidgate/ui/icon';
 import {
   InspectLinkHarness,
   manualCase,
@@ -197,6 +199,20 @@ describe('ProjectOverviewPage dashboard', () => {
       await (await harness.register()).text(),
     ])
       expect(text).not.toMatch(/\bPASS\b/);
+    // Neither the tone nor the icon of a status may say success while evidence is missing.
+    const statuses = fixture.debugElement.queryAll(
+      By.css('app-dashboard-runs :is(app-evidence-badge, app-decision-chip)'),
+    );
+    expect(statuses.length).toBeGreaterThan(0);
+    for (const status of statuses) {
+      const element = status.nativeElement as HTMLElement;
+      expect(element.querySelector('[data-tone]')).not.toBeNull();
+      expect(element.querySelector('[data-tone="success"], [class*="success"]')).toBeNull();
+      const icons = status
+        .queryAll(By.directive(HlmIcon))
+        .map((icon) => (icon.componentInstance as HlmIcon).name());
+      expect(icons.filter((name) => /check|success|pass/i.test(name))).toEqual([]);
+    }
   });
 
   it.each([
