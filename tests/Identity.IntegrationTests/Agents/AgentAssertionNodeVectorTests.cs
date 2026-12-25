@@ -8,7 +8,7 @@ namespace Identity.IntegrationTests.Agents;
 
 /// <summary>
 /// The exchange is meant for agents written for Node: the server's verifier accepts an assertion that Node's
-/// <c>crypto</c> signed, from a committed vector the CLI package's tests read too.
+/// <c>crypto</c> signed, from a committed vector the agent package's tests read too.
 /// </summary>
 public sealed class AgentAssertionNodeVectorTests
 {
