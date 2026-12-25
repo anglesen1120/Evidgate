@@ -31,6 +31,10 @@ export type ScriptGenerationCaseDto = {
      * The linked catalog case when exactly one live link exists.
      */
     test_case_id?: string | null;
+    /**
+     * The linked case's `annotation_id`, the value a script carries as `evidgate.id`; null when `test_case_id` is null.
+     */
+    annotation_id?: string | null;
     steps: Array<ScriptGenerationStepDto>;
 };
 
@@ -730,6 +734,10 @@ export type RunAttemptSummary = {
      * `case_attempt.case_id`.
      */
     case_id: string;
+    /**
+     * The case's `annotation_id`, the `evidgate.id` in the test file.
+     */
+    annotation_id: string;
     /**
      * `case_attempt.attempt_no`, 1-based within the execution; 2 or more is a retry of the previous attempt of the same `execution_key`.
      */
@@ -2336,6 +2344,10 @@ export type SuiteMemberKey = {
 
 export type SuiteRevisionExecutionPlanMember = {
     case_id: string;
+    /**
+     * The case's `annotation_id`, the `evidgate.id` in the test file.
+     */
+    annotation_id: string;
     variant_hash: string;
     case_revision_id: string;
 };
@@ -3133,6 +3145,9 @@ export type WaiverDto = {
 export type WaiverCreateRequest = {
     project_id: string;
     scope: 'case' | 'suite';
+    /**
+     * For `scope: case`, the server's case id (`GET /v1/cases`), not the file's `evidgate.id`.
+     */
     target_id: string;
     reason: string;
     expires_at: string;
@@ -3166,6 +3181,9 @@ export type QuarantineEntry = {
  */
 export type QuarantineEntryCreateRequest = {
     project_id: string;
+    /**
+     * The server's case id (`GET /v1/cases`), not the file's `evidgate.id`.
+     */
     case_id: string;
     owner: string;
     reason: string;
@@ -4842,6 +4860,9 @@ export type ApplyAuthoringChangesResponse = {
  * Body of route 20 (13.1.1-T4): the catalog case this manual case is asserted to be proven by. The case must be live and in the same project; an archived one is 422 `request_invalid` with `details[].path = /test_case_id` and `reason = case_archived`, an unknown or other-project one the same 422 with `reason = case_not_found`.
  */
 export type LinkManualCaseRequest = {
+    /**
+     * The server's case id (`GET /v1/cases`), not the file's `evidgate.id`.
+     */
     test_case_id: string;
 };
 
@@ -5933,6 +5954,9 @@ export type TrackerItemLinkListResponse = {
 export type CreateTrackerItemLinkRequest = {
     tracker_item_id: string;
     manual_test_case_id?: string;
+    /**
+     * The server's case id (`GET /v1/cases`), not the file's `evidgate.id`.
+     */
     test_case_id?: string;
 };
 
@@ -6094,7 +6118,7 @@ export type EnvNeeds = {
 };
 
 /**
- * Normalised secret-free variant parameters (03.2.1): the server hashes them into variant_hash, and execution_key = sha256(case_id ‖ variant_hash ‖ target_env) (00 §7). A literal where a secret is meant is rejected by 05.1.1-T2.3, not by this schema.
+ * Normalised secret-free variant parameters (03.2.1): the server hashes them into variant_hash, and execution_key = sha256(annotation_id ‖ variant_hash ‖ target_env) (00 §7), where annotation_id is the file's evidgate.id. A literal where a secret is meant is rejected by 05.1.1-T2.3, not by this schema.
  */
 export type Params = {
     [key: string]: string;
@@ -6459,7 +6483,7 @@ export type Event = unknown & {
     job_id?: string | null;
     epoch?: number;
     /**
-     * sha256(case_id ‖ variant_hash ‖ target_env) hex, computed by the server (00 §7)
+     * sha256(annotation_id ‖ variant_hash ‖ target_env) hex, computed by the server (00 §7); annotation_id is the file's evidgate.id, sent as ext.case_id
      */
     execution_key: string;
     attempt_no: number;
@@ -6736,7 +6760,7 @@ export type PolicyRevisionV1 = {
      */
     required_cases?: Array<string>;
     /**
-     * Cases that can never be quarantined and can never be skipped (00 §8.6, DECISIONS O9)
+     * Cases that can never be quarantined and can never be skipped (00 §8.6, DECISIONS O9); each entry is the server's case id (GET /v1/cases), not the file's evidgate.id
      */
     critical_cases?: Array<string>;
     /**

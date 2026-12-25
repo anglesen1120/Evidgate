@@ -87,7 +87,14 @@ function mapped(text: string): number {
   const tests = parsePlaywrightList(text, hashOf);
   const plan = {
     suite_revision_id: 'suite',
-    members: [{ case_id: caseId, variant_hash: 'hash:{}', case_revision_id: 'rev' }],
+    members: [
+      {
+        case_id: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+        annotation_id: caseId,
+        variant_hash: 'hash:{}',
+        case_revision_id: 'rev',
+      },
+    ],
   };
   return mapTestsToMembers(tests, plan).entries.length;
 }
@@ -280,7 +287,12 @@ describe('parsePlaywrightList hostile boundaries', () => {
 
   it('duplicate_members_even_with_same_revision_refuse', () => {
     const tests = parsePlaywrightList(report(), hashOf);
-    const member = { case_id: caseId, variant_hash: 'hash:{}', case_revision_id: 'rev' };
+    const member = {
+      case_id: 'cccccccc-cccc-cccc-cccc-cccccccccccc',
+      annotation_id: caseId,
+      variant_hash: 'hash:{}',
+      case_revision_id: 'rev',
+    };
     expect(
       mapTestsToMembers(tests, { suite_revision_id: 'suite', members: [member] }).entries,
     ).toHaveLength(1);

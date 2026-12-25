@@ -274,7 +274,7 @@ describe('manifests build environment and shard emission', () => {
               tests: [
                 {
                   projectId: 'a',
-                  annotations: [{ type: 'evidgate.id', description: member(1).case_id }],
+                  annotations: [{ type: 'evidgate.id', description: member(1).annotation_id }],
                 },
               ],
             },
@@ -283,7 +283,7 @@ describe('manifests build environment and shard emission', () => {
               tests: [
                 {
                   projectId: 'b',
-                  annotations: [{ type: 'evidgate.id', description: member(2).case_id }],
+                  annotations: [{ type: 'evidgate.id', description: member(2).annotation_id }],
                 },
               ],
             },

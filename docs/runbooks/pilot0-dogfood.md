@@ -55,14 +55,14 @@ Copy from the output, once (the token is shown only once and is stored nowhere):
 | `EVIDGATE_DEV_TOKEN=…`                                              | `EVIDGATE_DEV_TOKEN`                                  |
 | `seed-dev: manifest inputs suite_revision_id=… case_revision_id=…`  | `PILOT0_SUITE_REVISION_ID`, `PILOT0_CASE_REVISION_ID` |
 | `seed-dev: manifest inputs environment_revision_id=… environment_key=dev` | `PILOT0_ENVIRONMENT_REVISION_ID`                 |
-| the case id of the seeded sample case (see below)                   | `PILOT0_CASE_ID`                                      |
+| the `evidgate.id` of the seeded sample case (see below)             | `PILOT0_CASE_ID`                                      |
 
 `PILOT0_CASE_ID` cannot be read from a list: the dev user has no login, and the dev token
 cannot read the catalog. Read the one seeded case from the throwaway dev database directly:
 
 ```sh
 docker exec evidgate-dev-postgres psql -U postgres -d evidgate -At -c \
-  "select id from test_case limit 1"
+  "select annotation_id from test_case limit 1"
 ```
 
 The container's superuser is fine here: it is the local throwaway dev database, with no

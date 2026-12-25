@@ -178,7 +178,7 @@ route guard. Checked every link and every screen named in the onboarding templat
 | Step 5: "Open project" | Overview | G1 | Kept |
 | Step 1: move to the wizard of the new project | Onboarding | G1 | Kept |
 | "Created resources" link and its "View" dialogs | Same page | G1 | Kept |
-| "catalog case ID" in "Before you run" | Names data, no screen or link | n/a | Kept |
+| "stable identity" and "case ID" in "Before you run" | Names data, no screen or link | n/a | Kept |
 
 ## UX best-practice lens (ui-ux-pro-max)
 

@@ -124,6 +124,63 @@ public sealed class ScriptRevisionSchemaTests
         error.ConstraintName.ShouldBe("script_revision_script_key");
     }
 
+    /// <summary>
+    /// <c>evidgate_id</c> is the linked catalogue case's <c>annotation_id</c>, whatever the INSERT supplies, and null
+    /// for a script with no link: it is the value the script's test carries, so results match the case.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("018f2f0e-8a52-7c4b-9d3e-5a1b2c3d4e5f")]
+    public async Task Insert_EvidgateId_IsTheLinkedCasesAnnotationId_WhateverTheCallerSends(string? supplied)
+    {
+        await using var owner = await OpenOwnerAsync();
+        var world = await SeedAsync(owner);
+        var linked = Guid.CreateVersion7();
+        await ExecuteAsync(owner, ScriptSql(world, linked, testCaseId: world.CatalogCase));
+        var annotationId = await ScalarAsync<Guid>(
+            owner, "select annotation_id from public.test_case where id = @id", ("id", world.CatalogCase));
+        annotationId.ShouldNotBe(world.CatalogCase);
+
+        await ExecuteAsync(owner, RevisionSql(
+            world, scriptId: linked, testCaseId: world.CatalogCase, evidgateId: supplied));
+        var unlinkedRevision = Guid.CreateVersion7();
+        await ExecuteAsync(owner, RevisionSql(world, id: unlinkedRevision, evidgateId: supplied));
+
+        (await ScalarAsync<string>(
+                owner, "select evidgate_id from public.script_revision where script_id = @id", ("id", linked)))
+            .ShouldBe(annotationId.ToString("D"));
+        (await ScalarAsync<bool>(
+                owner, "select evidgate_id is null from public.script_revision where id = @id", ("id", unlinkedRevision)))
+            .ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// The case link is keyed by organization only, so a script can point at a sibling project's case; its revision
+    /// must not take that case's <c>annotation_id</c>, or one project's results would name another's case.
+    /// </summary>
+    [Fact]
+    public async Task Insert_EvidgateId_IsNull_ForACaseOfASiblingProject()
+    {
+        await using var owner = await OpenOwnerAsync();
+        var world = await SeedAsync(owner);
+        var sibling = Guid.CreateVersion7();
+        var siblingCase = Guid.CreateVersion7();
+        var script = Guid.CreateVersion7();
+        await ExecuteAsync(owner, "insert into public.project (id, org_id, name, slug) values (@id, @org_id, @name, @slug)",
+            ("id", sibling), ("org_id", world.Org), ("name", "Sibling"), ("slug", Slug("prj")));
+        await ExecuteAsync(owner,
+            "insert into public.test_case (id, org_id, project_id, annotation_id, name, framework, first_seen_commit) " +
+            "values (@id, @org_id, @project_id, @annotation_id, 'Sibling case', 'playwright', 'abcdef0')",
+            ("id", siblingCase), ("org_id", world.Org), ("project_id", sibling), ("annotation_id", Guid.CreateVersion7()));
+        await ExecuteAsync(owner, ScriptSql(world, script, testCaseId: siblingCase));
+
+        await ExecuteAsync(owner, RevisionSql(world, scriptId: script, testCaseId: siblingCase));
+
+        (await ScalarAsync<bool>(
+                owner, "select evidgate_id is null from public.script_revision where script_id = @id", ("id", script)))
+            .ShouldBeTrue();
+    }
+
     /// <summary>No role updates a revision; the owner's erasure deletes the revision before its script.</summary>
     [Fact]
     public async Task Update_IsRefused_AndOwnerDeletesRevisionBeforeScript()
@@ -264,14 +321,15 @@ public sealed class ScriptRevisionSchemaTests
         string content = "// evidgate.script: probe",
         string contentHash = Hash,
         string lintState = "unavailable",
-        Guid? testCaseId = null) =>
+        Guid? testCaseId = null,
+        string? evidgateId = null) =>
         $"""
         insert into public.script_revision
             (id, org_id, project_id, script_id, manual_test_case_id, manual_case_version_no, test_case_id,
-             content, content_hash, lint_state, approved_by)
+             content, content_hash, lint_state, approved_by{(evidgateId is null ? "" : ", evidgate_id")})
         values ('{id ?? world.Revision:D}', '{world.Org:D}', '{world.Project:D}', '{scriptId ?? world.Script:D}',
                 '{caseId ?? world.Case:D}', {caseVersionNo}, {Lit(testCaseId?.ToString("D"))}, {Lit(content)},
-                {Lit(contentHash)}, {Lit(lintState)}, '{world.Member:D}')
+                {Lit(contentHash)}, {Lit(lintState)}, '{world.Member:D}'{(evidgateId is null ? "" : ", " + Lit(evidgateId))})
         """;
 
     private static async Task<int> ExecuteAsync(NpgsqlConnection connection, string sql, params (string Name, object Value)[] values)

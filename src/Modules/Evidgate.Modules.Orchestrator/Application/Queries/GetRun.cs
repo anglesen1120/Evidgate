@@ -7,6 +7,7 @@ using Evidgate.BuildingBlocks.Pipeline.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Catalog.Contracts;
 using Evidgate.Modules.Orchestrator.Application.Manifests;
 using Evidgate.Modules.Orchestrator.Contracts;
 using Evidgate.Modules.Orchestrator.Domain;
@@ -36,6 +37,7 @@ internal sealed record GetRunQuery(Guid RunId) : IQuery<Result<RunStateDto>>;
 [Permission(Permissions.Run.Read)]
 internal sealed class GetRunQueryHandler(
     ITenantDb db,
+    ICatalogContracts catalog,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
     IPermissionEvaluator permissions)
@@ -194,7 +196,7 @@ internal sealed class GetRunQueryHandler(
 
         var counts = await ReadCountsAsync(row.RunId, cancellationToken).ConfigureAwait(false);
         var executionsPage = await ListRunAttemptsQueryHandler
-            .ReadPageAsync(db, row.RunId, cursor: null, ExecutionsPageSize, cancellationToken)
+            .ReadPageAsync(db, catalog, row.ProjectId, row.RunId, cursor: null, ExecutionsPageSize, cancellationToken)
             .ConfigureAwait(false);
 
         return Result.Success(new RunStateDto(

@@ -17,7 +17,7 @@ export const PLACEHOLDER_EXECUTION_KEY = '0'.repeat(64);
 /** The manifest `targetEnv` shape (contracts/manifest/manifest.v1.json `$defs.targetEnv`). */
 export const TARGET_ENV_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 
-/** The annotation type that carries a catalog case id. */
+/** The annotation type that carries the test's own id (the case's annotation_id). */
 export const EVIDGATE_ID_ANNOTATION = 'evidgate.id';
 
 /** The shared empty parameter set: every project without declared params hashes once. */
@@ -25,7 +25,7 @@ const EMPTY_PARAMS: Record<string, never> = {};
 
 export interface Identity {
   execution_key: string;
-  /** The resolved catalog case id, absent when unmapped or conflicted. */
+  /** The resolved evidgate.id, absent when unmapped or conflicted. */
   case_id?: string;
   /** `sha256:<64 hex>` over the canonical normalised params (server semantics). */
   variant_hash?: string;

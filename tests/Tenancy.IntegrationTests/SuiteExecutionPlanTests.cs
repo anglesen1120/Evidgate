@@ -59,7 +59,8 @@ public sealed partial class SuiteExecutionPlanTests
             foreach (var member in members.EnumerateArray())
             {
                 member.EnumerateObject().Select(value => value.Name).Order(StringComparer.Ordinal)
-                    .ShouldBe(["case_id", "case_revision_id", "variant_hash"]);
+                    .ShouldBe(["annotation_id", "case_id", "case_revision_id", "variant_hash"]);
+                member.GetProperty("annotation_id").GetString().ShouldNotBe(member.GetProperty("case_id").GetString());
                 actual.Add(MemberKey(member));
             }
 

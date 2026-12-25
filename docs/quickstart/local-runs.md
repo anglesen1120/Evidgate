@@ -15,10 +15,11 @@ Tiếng Việt: [local-runs.vi.md](local-runs.vi.md). Full command contract:
   build an Evidgate checkout (`npm ci && npm run build`), then in your project link the reporter
   with `npm link <checkout>/packages/adapter-playwright`. A linked reporter records the
   Playwright version of the checkout, so keep both on the same version.
-- Every selected test carries its catalog case id:
+- Every selected test carries its own `evidgate.id`. In the catalog this is the case's
+  **Stable identity**, not its **Case ID**:
 
   ```ts
-  test('signs in', { annotation: { type: 'evidgate.id', description: '<case uuid>' } }, async () => {});
+  test('signs in', { annotation: { type: 'evidgate.id', description: '<stable identity uuid>' } }, async () => {});
   ```
 
 - The suite revision id and the environment revision id of what you test.

@@ -257,7 +257,7 @@ Only declared keys reach `ext`; everything else is dropped, and a key whose name
 | `marker`            | `run.log` marker: `run_begin` \| `run_end`                                          |
 | `capability`        | the capability document carrier                                                     |
 | `category`          | `step.category`                                                                     |
-| `case_id`           | the resolved catalog case id (04.3.2-T1.2)                                          |
+| `case_id`           | the resolved `evidgate.id`, not `test_case.id` (04.3.2-T1.2)                        |
 | `variant_hash`      | `sha256:<hex>` over the canonical normalised params (04.3.2-T1.3)                   |
 | `target_env`        | `EVIDGATE_TARGET_ENV`, else the Playwright project name (04.3.2-T1.4)               |
 | `identity_conflict` | `true` when annotation and sidecar disagree (04.3.2 AC2)                            |
@@ -360,7 +360,8 @@ instead of a failure. Without the marker, `interrupted` maps to `error` as above
 `execution_key` is the server-owned placeholder (`'0'.repeat(64)`) until the server-supplied
 key lands — `identity.ts` says so, and the STATUS row "04.3.1-T1 placeholder execution_key"
 tracks the hand-over. The wire member is `^[0-9a-f]{64}$`: the server's
-`sha256(case_id ‖ variant_hash ‖ target_env)` (00 §7 / 05.2.1-T3). An upload under the
+`sha256(annotation_id ‖ variant_hash ‖ target_env)` (00 §7 / 05.2.1-T3), where `annotation_id` is the
+file's `evidgate.id`, the member the reporter sends as `case_id`. An upload under the
 placeholder would be an unplanned attempt the server must refuse, so a run that keeps the
 built-in resolver uploads **nothing**: every attachment is skipped with
 `attachment_no_execution_key` and the test result is kept. To upload, pass the `identity`
