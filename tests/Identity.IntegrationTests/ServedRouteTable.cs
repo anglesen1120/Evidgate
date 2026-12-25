@@ -830,6 +830,7 @@ internal static class RouteRequests
             Manifest(ctx), IdempotencyKey: Key()));
         Add("POST", "/v1/projects/{p}/runs", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/runs",
             Run(ctx), IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/releases", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/releases"));
         Add("GET", "/v1/projects/{p}/runs", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/runs"));
         Add("GET", "/v1/projects/{p}/runs/decision-counts", ctx =>
             new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/runs/decision-counts"));

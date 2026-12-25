@@ -34,6 +34,27 @@ internal sealed class ReleaseDecisionReader(ITenantDb db, ITenantScopeAccessor s
             new { org_id = scopes.Require().OrgId, release_id = releaseId },
             cancellationToken);
 
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<ReleaseDecisionSummary>> FindLatestSummariesAsync(
+        IReadOnlyList<Guid> releaseIds,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(releaseIds);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(releaseIds.Count, 200);
+
+        if (releaseIds.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await db.QueryAsync<ReleaseDecisionSummary>(
+            ReleaseDecisionSql.LatestOfReleases,
+            new { org_id = scopes.Require().OrgId, ids = releaseIds.Distinct().ToArray() },
+            cancellationToken).ConfigureAwait(false);
+
+        return [.. rows];
+    }
+
     private async ValueTask<ReleaseDecision?> ReadAsync(string sql, Guid releaseId, object parameters, CancellationToken cancellationToken)
     {
         var row = await db.QuerySingleOrDefaultAsync<Row>(sql, parameters, cancellationToken).ConfigureAwait(false);

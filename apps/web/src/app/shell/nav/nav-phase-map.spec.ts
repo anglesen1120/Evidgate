@@ -21,7 +21,7 @@ const MAP: readonly Row[] = [
   ['studio', 'authoring', 'G4', 'project', 'draft:write'],
   ['suites', 'authoring', 'G4', 'project', 'suite:read'],
   ['quality', 'quality', 'G4', 'project', 'run:read'],
-  ['releases', 'quality', 'G4', 'project', 'run:read'],
+  ['releases', 'quality', 'G2', 'project', 'run:read'],
   ['policies', 'administration', 'G4', 'project', 'policy:read'],
   ['deploy', 'administration', 'G4', 'project', 'environment:write'],
   ['settings', 'administration', 'G1', 'org', 'organization:read'],

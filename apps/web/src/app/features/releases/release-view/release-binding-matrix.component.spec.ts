@@ -1,77 +1,66 @@
 import { ComponentHarness } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
+import { releaseViewOf } from '../data/release-model';
 import { ReleaseBindingMatrixComponent } from './release-binding-matrix.component';
-import { RELEASE_VIEW } from './release-view.fixture';
-import type { ReleaseReviewState } from './release-view-state';
+import { missing, releaseDecision, releaseDetail, evaluated } from './release-view.testing';
 
 class MatrixHarness extends ComponentHarness {
   static hostSelector = 'app-release-binding-matrix';
-  row(name: string) {
-    return this.locatorFor(`[data-row-id="${name}"]`)();
-  }
   readonly rows = this.locatorForAll('[data-row-id]');
+  readonly apiRuns = this.locatorForAll('[data-row-id="api"] [data-bound-run]');
+  readonly counted = this.locatorForAll('[data-row-id="api"] [data-counted]');
   readonly footer = this.locatorFor('footer');
-  readonly activeFilter = this.locatorFor('#release-component-filter button[aria-pressed=true]');
-  readonly workerIcon = this.locatorFor('[data-row-id="worker"] app-status-pill hlm-icon');
-  readonly pending = this.locatorFor('[data-row-id="worker"] [data-tone="pending"]');
-  readonly openDigests = this.locatorForAll('details[open]');
 }
 
-async function render(state: ReleaseReviewState = 'default', filter = 'all') {
-  const fixture = TestBed.createComponent(ReleaseBindingMatrixComponent);
-  fixture.componentRef.setInput('rows', RELEASE_VIEW.bindings);
-  fixture.componentRef.setInput('state', state);
-  fixture.componentRef.setInput('filter', filter);
-  fixture.detectChanges();
-  return TestbedHarnessEnvironment.harnessForFixture(fixture, MatrixHarness);
-}
+const TWO_RUNS = releaseDetail({
+  bound_runs: [
+    { run_id: 'run-api-0', component_key: 'api', bound_at: '2026-12-01T00:00:01Z' },
+    { run_id: 'run-api-1', component_key: 'api', bound_at: '2026-12-01T00:00:02Z' },
+  ],
+});
 
 describe('ReleaseBindingMatrixComponent', () => {
   provideLayoutTestStubs();
 
-  it('preserves each digest and never substitutes a run or a PASS for worker', async () => {
+  async function render(filter = '') {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const view = releaseViewOf(
+      TWO_RUNS,
+      releaseDecision({
+        completeness: 'incomplete',
+        components: [evaluated('api'), missing('web')],
+      }),
+    );
+    const fixture = TestBed.createComponent(ReleaseBindingMatrixComponent);
+    fixture.componentRef.setInput('releaseId', 'rel-1');
+    fixture.componentRef.setInput('components', view.components);
+    fixture.componentRef.setInput('availability', 'ready');
+    fixture.componentRef.setInput('filter', filter);
+    fixture.detectChanges();
+    return TestbedHarnessEnvironment.harnessForFixture(fixture, MatrixHarness);
+  }
+
+  it('lists every bound run and marks only the counted one with its evidence revision', async () => {
     const matrix = await render();
-    const worker = await (await matrix.row('worker')).text();
-    expect(worker).toContain('sha256:c44a…2a78');
-    expect(worker).toContain('No eligible run');
-    expect(worker).not.toMatch(/run-\d|PASS/i);
-    expect(await matrix.workerIcon()).toBeDefined();
-    expect(await (await matrix.pending()).text()).toContain('Pending');
-    expect(await (await matrix.row('web')).text()).toMatch(/run-1844.*ev-4.*Fresh.*PASS/s);
-    expect(await (await matrix.row('api')).text()).toMatch(/run-1837.*ev-2.*Predates build.*PASS/s);
+    expect(await matrix.apiRuns()).toHaveLength(2);
+    const counted = await matrix.counted();
+    expect(counted).toHaveLength(1);
+    expect(await counted[0]!.text()).toContain('Evidence revision 2');
   });
 
-  it('does not expose a known digest or verdict for a partially unreadable worker', async () => {
-    const matrix = await render('partial');
-    const worker = await (await matrix.row('worker')).text();
-    expect(worker).toContain('Unavailable');
-    expect(worker).not.toMatch(/sha256|Pending|No eligible run/);
-    expect(await (await matrix.row('api')).text()).toContain('ev-2');
-  });
-
-  it('withholds restricted evidence revisions', async () => {
-    const matrix = await render('restricted');
-    const web = await (await matrix.row('web')).text();
-    expect(web).toContain('Restricted');
-    expect(web).not.toContain('ev-4');
-  });
-
-  it('exposes all three digest disclosures in the long state', async () => {
-    expect(await (await render('long')).openDigests()).toHaveLength(3);
-  });
-
-  it('retains the table but shows no matching rows independently of release completeness', async () => {
-    expect(await (await render('no-match')).rows()).toHaveLength(0);
-  });
-
-  it('narrows the component selection without losing the stale qualification', async () => {
-    const matrix = await render('default', 'api');
+  it('narrows by component and keeps the total visible', async () => {
+    const matrix = await render('AP');
     expect(await matrix.rows()).toHaveLength(1);
-    expect(await (await matrix.footer()).text()).toContain('Showing 1 of 3');
-    expect(await (await matrix.activeFilter()).text()).toMatch(/api\s+1/);
-    expect(await (await matrix.row('api')).text()).toContain('Predates build');
+    expect(await (await matrix.footer()).text()).toContain('Showing 1 of 2');
+  });
+
+  it('shows no row for a filter that matches nothing', async () => {
+    const matrix = await render('nothing');
+    expect(await matrix.rows()).toHaveLength(0);
+    expect(await (await matrix.footer()).text()).toContain('Showing 0 of 2');
   });
 });

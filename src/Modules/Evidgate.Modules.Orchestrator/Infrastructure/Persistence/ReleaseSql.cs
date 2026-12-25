@@ -1,3 +1,5 @@
+using Dapper;
+
 namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 
 /// <summary>
@@ -227,4 +229,61 @@ internal static class ReleaseSql
          where c.org_id = @org_id and c.release_id = @release_id
          group by ru.components
         """;
+
+    /// <summary>First page of a project's releases, newest first: <c>release_project_idx</c> scanned backward, no sort.</summary>
+    internal const string ReleasesFirstPage = PageColumns + PageWhere + PageOrder;
+
+    /// <summary>
+    /// The page strictly past the cursor in <c>(created_at desc, id desc)</c> order: the row comparison is the index
+    /// bound of the same backward scan, so the page is cut from the index with no sort.
+    /// </summary>
+    internal const string ReleasesNextPage = PageColumns + PageWhere + """
+
+           and (r.created_at, r.id) < (@cursor_created_at::timestamptz, @cursor_id::uuid)
+        """ + PageOrder;
+
+    private const string PageColumns = """
+        select r.id as release_id,
+               r.name,
+               r.state,
+               r.created_at,
+               (select count(*)
+                  from public.release_component c
+                 where c.org_id = r.org_id and c.release_id = r.id)::int as component_count
+          from public.release r
+
+        """;
+
+    private const string PageWhere = """
+         where r.org_id = @org_id
+           and r.project_id = @project_id
+        """;
+
+    private const string PageOrder = """
+
+         order by r.created_at desc, r.id desc
+         limit @limit
+        """;
+
+    /// <summary>The parameters one page statement declares; the cursor pair is present only past the first page.</summary>
+    internal static DynamicParameters ReleasesPageParameters(
+        Guid orgId,
+        Guid projectId,
+        DateTimeOffset? cursorCreatedAt,
+        Guid cursorId,
+        int limit)
+    {
+        var parameters = new DynamicParameters();
+        parameters.Add("org_id", orgId);
+        parameters.Add("project_id", projectId);
+        parameters.Add("limit", limit);
+
+        if (cursorCreatedAt is not null)
+        {
+            parameters.Add("cursor_created_at", cursorCreatedAt.Value);
+            parameters.Add("cursor_id", cursorId);
+        }
+
+        return parameters;
+    }
 }

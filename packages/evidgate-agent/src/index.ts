@@ -6,4 +6,21 @@ export { loadConfig, parseConfig, type AgentConfig, type SecretSource } from './
 export { checkJobSpec, type JobPlan, type JobSpecCheck, type PlanOperation } from './jobspec.js';
 export { createLog, type Log, type LogFields } from './log.js';
 export type { JobContext, JobRunner } from './runJob.js';
+export {
+  hostFacts,
+  preflightSandbox,
+  startSandbox,
+  type HostFacts,
+  type Sandbox,
+  type SandboxJob,
+  type SandboxOptions,
+} from './sandbox/start.js';
+export type {
+  EngineResult,
+  EngineRunInput,
+  EngineRunner,
+  LimitName,
+  SetupPhase,
+  Workspace,
+} from './sandbox/types.js';
 export { SecretValue } from './secrets.js';
