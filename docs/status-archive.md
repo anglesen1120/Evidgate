@@ -2526,3 +2526,10 @@ Step 3 of the wizard is built (09.2.1-T3). The sample run is now identified as t
 | Item | Blocker | Owner |
 |---|---|---|
 | Agent events and artifacts take no job lease yet (05.7.2-T1, S797) | Only the claim and heartbeat routes are open to an agent. Whoever opens event or artifact upload to agents must check the job lease (pool, holder, epoch, not expired) and add `IJobEpochResolver` with the `stale_epoch` ingest hook, so an agent whose lease ended cannot report into the run. | receiver: the lane that opens agent event and artifact routes (05.7.4) |
+
+## Carried rows closed by S801 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| Incident fingerprint joins locators that differ only in the words a user reads (08.1.2-T3, S792) | `fp1` keeps translated text out, so two `role` locators of one role that differ only in accessible name, or two `label`/`text` locators, share a fingerprint for the same case, class, action and error head (test `KnownCollision_TwoRoleLocatorsThatDifferOnlyInName`). Retrieval by fingerprint alone could offer what was learned from the other element. | receiver: 08.2.1-T1; the ranker compares the stored `old_locator` and `old_locator_name` beside the fingerprint |
+| Incident write-once context blocks late evidence files (08.1.2-T5, S788) | Migration 0192 freezes the three file ids and `context_missing` with `content_hash`. A file that becomes `ready` or binds to the attempt after capture stays unlinked and `context_state` stays `pending`. The settle task needs its own guard change and must decide whether `content_hash` covers late files. | receiver: 08.1.2-T5 |
