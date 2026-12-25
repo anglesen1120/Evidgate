@@ -41,15 +41,12 @@
 
   @if (revisionsStatus() === 'loading') {
     <app-loading-pattern [label]="copy.loading" />
-  } @else if (revisionsStatus() === 'error') {
-    <app-error-pattern
-      [error]="revisionsError()"
-      [retryDisabled]="!retryEligible()"
-      [headingLevel]="3"
-      (retry)="retry.emit()"
-    />
-  } @else if (continuationFailure() && revisionsError(); as failure) {
-    <!-- A follow-up page failed: the loaded rows stay, and the failure is announced with its wait. -->
+  } @else if (firstLoadRefusal() === 'forbidden') {
+    <app-forbidden-pattern />
+  } @else if (firstLoadRefusal() === 'not_found') {
+    <app-not-found-pattern />
+  } @else if (revisionsStatus() === 'error' || continuationFailure()) {
+    <!-- After a follow-up page fails the loaded rows stay; either way the wait is announced. -->
     @if (retryAfter(); as refusal) {
       <app-retry-after
         [kind]="refusal.kind === 'unavailable' ? 'unavailable' : 'rate_limited'"
@@ -61,7 +58,7 @@
       />
     } @else {
       <app-error-pattern
-        [error]="failure"
+        [error]="revisionsError()"
         [retryDisabled]="!retryEligible()"
         [headingLevel]="3"
         (retry)="retry.emit()"

@@ -182,12 +182,12 @@ const STATES: readonly State[] = [
   {
     id: 'error-503',
     at: { run: 'detail-unavailable' },
-    ready: see('app-run-detail-page app-request-state', '018f0000-0000-7000-8000-000000000f503'),
+    ready: see('app-run-detail-page app-request-state', '018f0000-0000-7000-8000-00000000f503'),
   },
   {
     id: 'error-429',
     at: { run: 'detail-rate-limited' },
-    ready: see('app-run-detail-page app-request-state', '018f0000-0000-7000-8000-000000000f429'),
+    ready: see('app-run-detail-page app-request-state', '018f0000-0000-7000-8000-00000000f429'),
   },
   {
     id: 'error-403',
@@ -292,8 +292,8 @@ test.describe('cancel command', () => {
   // A 403 reads as the shared "Not authorized" state; the other refusals carry their request id.
   for (const [name, shown] of [
     ['forbidden', 'Not authorized'],
-    ['conflict', '018f0000-0000-7000-8000-000000000f409'],
-    ['rate-limited', '018f0000-0000-7000-8000-000000000f429'],
+    ['conflict', '018f0000-0000-7000-8000-00000000f409'],
+    ['rate-limited', '018f0000-0000-7000-8000-00000000f429'],
   ] as const) {
     test(`refused: ${name}`, async ({ page }) => {
       const dialog = await openDialog(page, 'detail-collecting', [variant('cancelRun', name)]);
@@ -302,6 +302,9 @@ test.describe('cancel command', () => {
       await expect(dialog.locator('[data-run-cancel-confirm]')).toBeDisabled();
       await expectNoA11yViolations(page, `cancel refused, ${name}`);
       await shot(page, stateName(`cancel-${name}`));
+      // The disabled confirm must not strand focus outside the dialog, where Escape is not heard.
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
     });
   }
 
@@ -378,7 +381,8 @@ test('sample run attempts table with attempt ids fits 390 and 1440', async ({ pa
     await expect(page.locator('app-attempts-table [data-attempt-id]').first()).toBeVisible();
     for (const width of [390, 1440]) {
       await page.setViewportSize(fitViewport(width));
-      expect(await documentOverflow(page), `${locale} ${width}`).toBeLessThanOrEqual(0);
+      // The table swaps to records from a resize observer, a frame after the viewport changes.
+      await expect.poll(() => documentOverflow(page), `${locale} ${width}`).toBeLessThanOrEqual(0);
       const past = await page.locator('app-attempts-table').evaluate((table) => {
         const limit = table.getBoundingClientRect().right;
         return [...table.querySelectorAll('[data-attempt-id]')].filter(

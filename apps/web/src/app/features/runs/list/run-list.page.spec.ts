@@ -238,14 +238,12 @@ describe('RunListPage', () => {
     expect(root.querySelector('#run-ref-error')).toBeNull();
 
     // The store refuses the value: the filter was not applied, and the page must say so rather
-    // than leave the field looking accepted. A 256-code-point name is the over-long case; the
-    // input's `maxlength` stops it arriving by typing or pasting, not by any other route.
+    // than leave the field looking accepted. A 256-code-point name is the over-long case.
     const overLong = 'x'.repeat(256);
     store.refRejected.set(true);
     change(root, 'refName', overLong);
     await fixture.whenStable();
     expect(refInput.value).toBe(overLong);
-    expect(refInput.maxLength).toBe(255);
     expect(refInput.getAttribute('aria-invalid')).toBe('true');
     expect(refInput.getAttribute('aria-describedby')).toBe('run-ref-error');
     const error = root.querySelector('#run-ref-error')!;

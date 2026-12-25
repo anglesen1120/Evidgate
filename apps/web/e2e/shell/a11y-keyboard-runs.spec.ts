@@ -298,6 +298,9 @@ test('a filter change keeps the focus that asked for it, and Clear restores the 
   await expect.poll(() => new URL(page.url()).searchParams.get('ref')).toBe('release/việt');
   // A query-only navigation describes a filter, not a new page: the control that asked keeps focus.
   await expect(apply).toBeFocused();
+  // Apply re-reads the list and Clear ignores a press until that read settles.
+  await expect(page.locator('[data-filter-clear]')).toHaveAttribute('aria-busy', 'false');
+  await expect(apply).toBeFocused();
 
   // Shift+Tab reaches the value that was applied, unchanged, and Tab returns to the submit button.
   await page.keyboard.press('Shift+Tab');

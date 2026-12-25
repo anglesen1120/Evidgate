@@ -16,6 +16,9 @@ import {
 } from '../../../../shared/ui/annotations/missing-reason-list.component';
 import { RetryAfterComponent } from '../../../../shared/ui/conflict';
 import { ErrorPatternComponent } from '../../../../shared/ui/states/error-pattern.component';
+import { ForbiddenPatternComponent } from '../../../../shared/ui/states/forbidden-pattern.component';
+import { NotFoundPatternComponent } from '../../../../shared/ui/states/not-found-pattern.component';
+import { patternForError } from '../../../../shared/ui/states/state-pattern';
 import { LoadingPatternComponent } from '../../../../shared/ui/states/loading-pattern.component';
 import { CopyValueButtonComponent } from '../../../../shared/ui/values/copy-value-button.component';
 import { NumberValueComponent } from '../../../../shared/ui/values/number-value.component';
@@ -37,6 +40,8 @@ import { resolveEvidenceAnchor } from '../../../../shared/run/run-evidence-ancho
     EvidenceRevisionSelectorComponent,
     LoadingPatternComponent,
     ErrorPatternComponent,
+    ForbiddenPatternComponent,
+    NotFoundPatternComponent,
     RetryAfterComponent,
     MissingReasonList,
     CopyValueButtonComponent,
@@ -199,6 +204,11 @@ export class EvidencePanelComponent {
   /** A follow-up page failed over rows that stay readable: its own notice, never the region's. */
   protected readonly continuationFailure = computed(
     () => this.revisionsStatus() === 'ready' && this.revisionsError() !== null,
+  );
+
+  /** A refused first read gets the fixed panel for its kind; anything else is a failure to show. */
+  protected readonly firstLoadRefusal = computed(() =>
+    this.revisionsStatus() === 'error' ? patternForError(this.revisionsError()) : null,
   );
 
   /** The failure's own wait window, as the decision region presents it. */

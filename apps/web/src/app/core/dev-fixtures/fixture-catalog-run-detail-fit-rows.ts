@@ -14,7 +14,7 @@ function refusal(
   message: string,
   retryAfterSeconds?: number,
 ): FixtureDocument {
-  const requestId = `018f0000-0000-7000-8000-000000000f${status}`;
+  const requestId = `018f0000-0000-7000-8000-00000000f${status}`;
   return {
     operation_id: operationId,
     variant,
@@ -39,7 +39,7 @@ function refusal(
 const incomplete: FixtureDocument = {
   ...runDetail,
   variant: 'detail-incomplete',
-  body: { ...runDetail.body, state: 'incomplete' },
+  body: { ...runDetail.body, state: 'incomplete', completeness: 'incomplete' },
 };
 
 /** A branch and environment at the length real naming schemes reach, on a cancellable run. */

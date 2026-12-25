@@ -49,13 +49,25 @@ class CancelDialogHarness extends ComponentHarness {
   async escape(): Promise<void> {
     await (await this.reason()).sendKeys(TestKey.ESCAPE);
   }
+  async escapeFromKeep(): Promise<void> {
+    await (await this.keep()).sendKeys(TestKey.ESCAPE);
+  }
+  async focusReason(): Promise<void> {
+    await (await this.reason()).focus();
+  }
+  async reasonFocused(): Promise<boolean> {
+    return (await this.reason()).isFocused();
+  }
   async fill(value: string): Promise<void> {
     const input = await this.reason();
     await input.setInputValue(value);
     await input.dispatchEvent('input');
   }
   async submit(): Promise<void> {
-    await (await this.confirm()).click();
+    // A real press focuses the button first; the harness click alone does not.
+    const confirm = await this.confirm();
+    await confirm.focus();
+    await confirm.click();
   }
   async close(): Promise<void> {
     await (await this.keep()).click();
@@ -237,6 +249,46 @@ describe('CancelRunActionComponent', () => {
     expect(await dialog.text()).toContain('request_invalid');
     expect(await dialog.text()).toContain('Reason refused.');
     expect(h.cancelRun).toHaveBeenCalledTimes(1);
+  });
+
+  const refusal = new ApiRequestError({
+    kind: 'conflict',
+    status: 409,
+    code: 'run_terminal',
+    message: 'Run already finished.',
+    requestId: 'cancel-late',
+    retryable: false,
+    retryAfterSeconds: null,
+    details: [],
+  });
+
+  it('moves focus to Close after a refusal disables the confirm button, so Escape still closes', async () => {
+    const h = await setup();
+    h.cancelRun.mockRejectedValue(refusal);
+    await h.action.open();
+    const dialog = await h.loader.getHarness(CancelDialogHarness);
+    await dialog.submit();
+    expect(await dialog.confirmDisabled()).toBe(true);
+    expect(await dialog.initialFocus()).toBe(true);
+    await dialog.escapeFromKeep();
+    expect(await h.loader.hasHarness(CancelDialogHarness)).toBe(false);
+  });
+
+  it('leaves focus on the control the person moved to while the refusal was pending', async () => {
+    const h = await setup();
+    let refuse: (error: Error) => void = () => undefined;
+    h.cancelRun.mockReturnValue(
+      new Promise<void>((_, reject) => {
+        refuse = reject;
+      }),
+    );
+    await h.action.open();
+    const dialog = await h.loader.getHarness(CancelDialogHarness);
+    await dialog.submit();
+    await dialog.focusReason();
+    refuse(refusal);
+    expect(await dialog.text()).toContain('run_terminal');
+    expect(await dialog.reasonFocused()).toBe(true);
   });
 
   it('validates the reason and submits the retained draft after narrowing', async () => {

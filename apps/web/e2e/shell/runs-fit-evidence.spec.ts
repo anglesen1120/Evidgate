@@ -120,12 +120,12 @@ const STATES: readonly State[] = [
   {
     id: 'forbidden-403',
     revisions: 'forbidden',
-    reach: (page) => expect(panel(page)).toContainText('018f0000-0000-7000-8000-000000000e403'),
+    reach: (page) => see(panel(page).locator('app-forbidden-pattern')),
   },
   {
     id: 'not-found-404',
     revisions: 'not-found',
-    reach: (page) => expect(panel(page)).toContainText('018f0000-0000-7000-8000-000000000e404'),
+    reach: (page) => see(panel(page).locator('app-not-found-pattern')),
   },
   {
     id: 'rate-limited-429',

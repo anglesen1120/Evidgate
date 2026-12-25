@@ -46,7 +46,7 @@
             [bare]="true"
             [headingLevel]="3"
             [error]="error"
-            (retry)="retrySummary(summaryTitle, store.runs.reload)"
+            (retry)="retryBlock(summaryTitle, store.runs.reload)"
           />
         } @else {
           <app-dashboard-kpi [label]="copy.summary" [metrics]="metrics()" />
@@ -215,38 +215,61 @@
           }
         </app-dashboard-widget>
       }
-      @if (store.usage.visible()) {
+      @if (store.usage.visible() || store.credit.visible()) {
         <app-dashboard-widget
           data-dashboard-usage
           [title]="copy.usage"
           [description]="store.usage.value()?.period ?? ''"
-          [loading]="store.usage.loading()"
-          [error]="store.usage.error()"
-          [empty]="noUsage() && !store.credit.visible()"
-          [emptyTitle]="copy.emptyUsage"
-          [emptyIcon]="'navChart'"
-          (retry)="store.usage.reload()"
         >
-          @if (noUsage()) {
-            <app-empty-pattern [bare]="true" [icon]="'navChart'" [title]="copy.emptyUsage" />
-          } @else {
-            <app-dashboard-meter
-              [label]="copy.results"
-              [value]="results()?.used ?? null"
-              [maximum]="results()?.limit ?? null"
-              [description]="quotaDescription()"
-            />
-            <div class="mt-(--eg-space-5)">
-              <app-dashboard-meter
-                [label]="copy.ai"
-                [value]="ai()?.used ?? null"
-                [maximum]="ai()?.limit ?? null"
-                [description]="aiDescription()"
-              />
+          <!-- Two reads, two blocks: each shows its own loading, error and retry. -->
+          @if (store.usage.visible()) {
+            <div
+              #usageBlock
+              role="group"
+              tabindex="-1"
+              [attr.aria-label]="copy.usage"
+              [attr.aria-busy]="store.usage.loading()"
+              data-dashboard-usage-summary
+            >
+              @if (store.usage.loading()) {
+                <app-loading-pattern [bare]="true" />
+              } @else if (store.usage.error(); as error) {
+                <app-error-pattern
+                  [bare]="true"
+                  [headingLevel]="3"
+                  [error]="error"
+                  (retry)="retryBlock(usageBlock, store.usage.reload)"
+                />
+              } @else if (noUsage()) {
+                <app-empty-pattern [bare]="true" [icon]="'navChart'" [title]="copy.emptyUsage" />
+              } @else {
+                <app-dashboard-meter
+                  [label]="copy.results"
+                  [value]="results()?.used ?? null"
+                  [maximum]="results()?.limit ?? null"
+                  [description]="quotaDescription()"
+                />
+                <div class="mt-(--eg-space-5)">
+                  <app-dashboard-meter
+                    [label]="copy.ai"
+                    [value]="ai()?.used ?? null"
+                    [maximum]="ai()?.limit ?? null"
+                    [description]="aiDescription()"
+                  />
+                </div>
+              }
             </div>
           }
           @if (store.credit.visible()) {
-            <div class="mt-(--eg-space-5)" data-dashboard-credit>
+            <div
+              #creditBlock
+              class="mt-(--eg-space-5) first:mt-0"
+              role="group"
+              tabindex="-1"
+              [attr.aria-label]="copy.credits"
+              [attr.aria-busy]="store.credit.loading()"
+              data-dashboard-credit
+            >
               @if (store.credit.loading()) {
                 <app-loading-pattern [bare]="true" />
               } @else if (store.credit.error(); as error) {
@@ -254,7 +277,7 @@
                   [bare]="true"
                   [headingLevel]="3"
                   [error]="error"
-                  (retry)="store.credit.reload()"
+                  (retry)="retryBlock(creditBlock, store.credit.reload)"
                 />
               } @else if (credit(); as current) {
                 <app-dashboard-meter

@@ -1,6 +1,16 @@
 import { FieldHintComponent } from '../../../../shared/ui/forms/field-hint.component';
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmDialogImports } from '@evidgate/ui/dialog';
@@ -103,6 +113,7 @@ import { CancelRunStore } from './cancel-run.store';
           />
           <footer hlmDialogFooter class="gap-(--eg-space-3)">
             <button
+              #keep
               hlmBtn
               type="button"
               [variant]="'outline'"
@@ -133,6 +144,8 @@ export class CancelRunDialogComponent {
   protected readonly store = inject(CancelRunStore);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly keep = viewChild<ElementRef<HTMLButtonElement>>('keep');
   protected readonly copy = CANCEL_RUN_COPY;
   protected readonly opened = signal(true);
   protected readonly reason = signal('');
@@ -170,8 +183,26 @@ export class CancelRunDialogComponent {
   protected async submit(): Promise<void> {
     if (!this.opened() || !this.feedback.submit()) return;
     await this.store.confirm(this.reason() === '' ? undefined : this.reason());
-    if (!this.destroyRef.destroyed && !['error', 'idle', 'submitting'].includes(this.store.phase()))
-      this.close();
+    if (this.destroyRef.destroyed) return;
+    if (this.store.phase() === 'error') this.recoverFocus();
+    else if (!['idle', 'submitting'].includes(this.store.phase())) this.close();
+  }
+  /**
+   * A refusal leaves the confirm button disabled, which drops focus to `body`, out of reach of the
+   * dialog's Escape handler. Focus the person placed on an enabled control of the dialog stays.
+   */
+  private recoverFocus(): void {
+    afterNextRender(
+      () => {
+        const keep = this.keep()?.nativeElement;
+        if (!keep) return;
+        const active = this.document.activeElement;
+        const dialog = keep.closest('[data-run-cancel-dialog]');
+        if (dialog?.contains(active) && !active?.matches(':disabled')) return;
+        keep.focus();
+      },
+      { injector: this.injector },
+    );
   }
   protected close(): void {
     if (this.store.phase() !== 'submitting') this.opened.set(false);

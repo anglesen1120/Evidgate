@@ -36,6 +36,14 @@ import {
   sampleRuns,
 } from './dashboard/dashboard-summary';
 
+/** `creditDecimal` with the locale's separators; every fraction digit is kept, so nothing rounds. */
+function localizedCredit(micro: number, locale: string): string {
+  const [whole = '0', fraction] = creditDecimal(Math.abs(micro)).split('.');
+  const grouped = `${micro < 0 ? '-' : ''}${formatNumber(Number(whole), locale)}`;
+  // The second character of a formatted 0.1 is the locale's decimal separator.
+  return fraction ? `${grouped}${formatNumber(0.1, locale).charAt(1)}${fraction}` : grouped;
+}
+
 @Component({
   selector: 'app-project-overview',
   imports: [
@@ -82,7 +90,7 @@ export class ProjectOverviewPage {
   protected readonly rows = computed(() => sampleRuns(this.store.runs.value()));
   protected readonly counts = computed(() => runCounts(this.rows(), this.store.decisionsVisible()));
   protected readonly latest = computed(() => this.rows().slice(-5).reverse());
-  protected readonly retrySummary = retryWithDashboardFocus;
+  protected readonly retryBlock = retryWithDashboardFocus;
   protected readonly primaryAction = computed(
     () => this.navEntries(['runs', 'onboarding', 'authoring'])[0],
   );
@@ -105,12 +113,12 @@ export class ProjectOverviewPage {
     const { balance_micro: balance, period_spent_micro: spent, period_cap_micro: cap } = view;
     if (balance === null || spent === null)
       return { used: null, cap: null, text: this.copy.unavailable };
-    const available = creditDecimal(balance);
-    const used = creditDecimal(spent);
+    const available = localizedCredit(balance, this.locale);
+    const used = localizedCredit(spent, this.locale);
     const text =
       cap === null
         ? $localize`:@@project.dashboard.credit-no-cap:${available}:available: credits available · ${used}:used: used this month · No monthly ceiling`
-        : $localize`:@@project.dashboard.credit-used:${available}:available: credits available · ${used}:used: of ${creditDecimal(cap)}:cap: used this month`;
+        : $localize`:@@project.dashboard.credit-used:${available}:available: credits available · ${used}:used: of ${localizedCredit(cap, this.locale)}:cap: used this month`;
     return { used: spent, cap, text };
   });
   protected readonly registerScope = computed(() => {
@@ -227,6 +235,7 @@ export class ProjectOverviewPage {
       this.attentionVisible() ||
       this.authoringVisible() ||
       this.store.usage.visible() ||
+      this.store.credit.visible() ||
       this.store.audit.visible(),
   );
   protected readonly ai = computed(() =>

@@ -3046,7 +3046,7 @@
 <trans-unit id="runs.list.rerun-scope-filter" datatype="html"><source>Rerun scope</source><target>Phạm vi chạy lại</target></trans-unit>
 <trans-unit id="runs.list.full-rerun" datatype="html"><source>Full rerun</source><target>Chạy lại toàn bộ</target></trans-unit>
 <trans-unit id="runs.list.failed-subset" datatype="html"><source>Failed subset</source><target>Chỉ phần thất bại</target></trans-unit>
-<trans-unit id="runs.list.parent-run" datatype="html"><source>Parent run</source><target>Lượt chạy gốc</target></trans-unit>
+<trans-unit id="runs.list.parent-run" datatype="html"><source>Parent run</source><target>Lượt chạy cha</target></trans-unit>
 <trans-unit id="onboarding.enable.intro" datatype="html"><source>Enabling collection records a decision for every run of this project. It does not gate any merge yet.</source><target>Bật thu thập sẽ ghi lại một quyết định cho mỗi lượt chạy của dự án này. Nó chưa chặn lần hợp nhất nào.</target></trans-unit>
 <trans-unit id="onboarding.enable.preview-heading" datatype="html"><source>Default advisory policy</source><target>Chính sách cố vấn mặc định</target></trans-unit>
 <trans-unit id="onboarding.enable.not-gating" datatype="html"><source>Not gating yet. This policy runs in advisory mode, so Evidgate records what it would have decided and never blocks a merge.</source><target>Chưa chặn hợp nhất. Chính sách này chạy ở chế độ cố vấn, nên Evidgate ghi lại điều nó sẽ quyết định và không bao giờ chặn lần hợp nhất.</target></trans-unit>

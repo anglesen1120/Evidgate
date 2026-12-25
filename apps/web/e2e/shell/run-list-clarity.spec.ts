@@ -105,9 +105,9 @@ for (const locale of LOCALES) {
         ]),
       );
       const label = page.locator('td [data-run-rerun] app-data-table-value');
-      await expect(label).toHaveAttribute('title', 'failed_subset');
+      await expect(label).toHaveAttribute('title', 'subset:smoke');
       const text = label.locator('.value');
-      await expect(text).toHaveText('failed_subset');
+      await expect(text).toHaveText('subset:smoke');
       await expect(text).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const overflow = await text.evaluate((element) => element.scrollWidth - element.clientWidth);

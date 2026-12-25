@@ -39,7 +39,7 @@ function refusal(
   message: string,
   retryAfterSeconds?: number,
 ): FixtureDocument {
-  const requestId = `018f0000-0000-7000-8000-000000000e${status}`;
+  const requestId = `018f0000-0000-7000-8000-00000000e${status}`;
   return {
     operation_id: 'listEvidenceRevisions',
     variant,
