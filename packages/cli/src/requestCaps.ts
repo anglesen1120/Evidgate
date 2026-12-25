@@ -89,13 +89,14 @@ export function assertRequestBodyWithinCap(
   method: string | undefined,
   urlTemplate: string | undefined,
   body: SerializedBody,
+  caps: Readonly<Record<string, number>> = requestBodyCaps,
 ): void {
   if (body === undefined || body === null) {
     return;
   }
   const size = bodyBytes(body);
   const route = `${(method ?? '').toUpperCase()} ${urlTemplate ?? ''}`;
-  const cap = requestBodyCaps[route];
+  const cap = caps[route];
   if (cap === undefined || size === undefined) {
     throw new CliError(`no request body cap applies to ${route}`, { code: 'request_failed' });
   }
