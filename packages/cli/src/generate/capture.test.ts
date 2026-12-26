@@ -123,6 +123,7 @@ describe('page capture', () => {
     ['https://app.example.test/#FRAG%20canary', 'Section FRAG%20canary'],
     ['https://app.example.test/#/invite?token=HASHQ-canary', 'Join HASHQ-canary'],
     ['https://app.example.test/#access_token=OAUTH+canary&x=1', 'Use OAUTH canary'],
+    ['https://app.example.test/#access_token=PAIR-canary&next=/a?b=1', 'Use PAIR-canary'],
   ])('keeps_the_fragment_of_%s_out_of_the_outline_name_%s', async (url, name) => {
     const page = fakePage(`- heading "${name}"\n- button "Cancel"`);
     page.url = url;

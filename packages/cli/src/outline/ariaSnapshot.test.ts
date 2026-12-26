@@ -185,6 +185,18 @@ describe('page outline masking', () => {
     ]);
   });
 
+  it('drops_a_chosen_option_of_two_characters_and_everything_named_inside_a_chosen_option', () => {
+    const yaml = [
+      '- listbox "Gender":',
+      '  - option "F" [selected]',
+      '  - option "Plan details" [selected]:',
+      '    - heading "Diabetes"',
+      '- heading "Records on Diabetes"',
+    ].join('\n');
+
+    expect(names(yaml)).toEqual(['Gender', undefined, undefined, undefined]);
+  });
+
   it('drops_the_name_of_a_chosen_option_outside_a_combobox_and_every_echo_of_it', () => {
     const yaml = [
       '- listbox "Recipients":',

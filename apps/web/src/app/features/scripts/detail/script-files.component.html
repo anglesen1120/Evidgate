@@ -7,9 +7,12 @@
 </h3>
 <p class="m-0 max-w-prose text-sm text-muted-foreground">{{ copy.help }}</p>
 <app-live-status [text]="announcement()" />
-<p class="m-0 text-sm text-muted-foreground empty:hidden" role="status" data-files-loading>
-  {{ store.pages() || store.listError() ? '' : copy.loading }}
-</p>
+<p
+  class="m-0 text-sm text-muted-foreground empty:hidden"
+  role="status"
+  data-files-loading
+  [textContent]="store.pages() || store.listError() ? '' : copy.loading"
+></p>
 
 @if (store.listError(); as failure) {
   @if (failure.kind === 'forbidden') {

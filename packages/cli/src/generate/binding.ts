@@ -312,8 +312,14 @@ async function bindOne(
  */
 function withholdCaseValues(capture: StepCapture, steps: readonly CaseStep[]): void {
   for (const step of steps) {
-    const reading = readStep(step);
-    if (reading.kind === 'unreadable') continue;
+    const whole = readStep(step);
+    // A free-text expected result must not hide the value its action types.
+    const reading = whole.kind === 'readable' ? whole : readStep({ ...step, expected: '' });
+    if (reading.kind === 'unreadable') {
+      // Which quoted text is a value cannot be told, so none of the action's may be stored.
+      for (const [span] of step.action.matchAll(QUOTED_SPAN)) capture.withhold(span.slice(1, -1));
+      continue;
+    }
     const { action, assertion } = reading;
     if (action.kind === 'fill' || action.kind === 'select') capture.withhold(action.value);
     for (const value of stepSecrets(action, assertion).mask) capture.withhold(value);

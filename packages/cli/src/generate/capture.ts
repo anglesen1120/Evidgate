@@ -26,9 +26,17 @@ export const FIELD_SELECTOR = [
   'textarea',
   'select',
   '[contenteditable]:not([contenteditable="false" i])',
-  ...['textbox', 'combobox', 'spinbutton', 'searchbox', 'slider'].map(
-    (role) => `[role~="${role}" i]`,
-  ),
+  ...[
+    'textbox',
+    'combobox',
+    'spinbutton',
+    'searchbox',
+    'slider',
+    'listbox',
+    'checkbox',
+    'radio',
+    'switch',
+  ].map((role) => `[role~="${role}" i]`),
 ].join(', ');
 
 const TOOLS = { redact, canonicalize: canonicalizeJson, mask: redacted };
@@ -98,7 +106,8 @@ function addAddressValues(into: Set<string>, frame: Pick<Frame, 'url'>): void {
   const fragment = url.hash.slice(1);
   into.add(fragment);
   into.add(decoded(fragment));
-  // A route's query (`#/invite?token=x`), or a fragment that is one itself (`#token=x`).
+  // A fragment that is a query itself (`#token=x`), and a route's query (`#/invite?token=x`).
+  addPairValues(into, fragment);
   addPairValues(into, fragment.slice(fragment.indexOf('?') + 1));
 }
 

@@ -36,6 +36,8 @@ const routes: Readonly<Record<string, FixtureRoute>> = {
   <body>
     <h1>Invite LATER-canary</h1>
     <h2>Key SETUP-canary</h2>
+    <h2>Last search FREETEXT-canary</h2>
+    <h2>Welcome SIGNIN-canary</h2>
     <label>Name <input /></label>
     <button type="button">Save</button>
   </body>
@@ -70,6 +72,8 @@ describe('capture on a real page', () => {
         step(2, 'Click the Save button'),
         step(3, 'Type "SETUP-canary" into the Password field'),
         step(4, 'Type "LATER-canary" into the Name field'),
+        step(5, 'Type "FREETEXT-canary" into the Name field', 'The results are saved for later'),
+        step(6, 'Sign in with password "SIGNIN-canary"'),
       ],
       { capture },
     );
@@ -79,6 +83,8 @@ describe('capture on a real page', () => {
       'bound',
       'not_applicable',
       'bound',
+      'unbound',
+      'unbound',
     ]);
     const outcome = capture.outcome(new Set([2]));
     const text = outcome.files.map((file) => file.bytes.toString('utf8')).join('\n');

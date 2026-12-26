@@ -51,6 +51,8 @@ const NAMED_BY_CONTENT: ReadonlySet<string> = new Set(
 );
 
 interface Frame {
+  /** A selected option. */
+  readonly chosen: boolean;
   readonly inInput: boolean;
   readonly inCombobox: boolean;
   /** Set when a field sits anywhere below. */
@@ -91,14 +93,16 @@ function sortOut(lines: readonly OutlineLine[]): { kept: Kept[]; dropped: Set<st
       continue;
     }
     const isInput = INPUT_ROLES.has(line.role);
+    // A chosen option is a field's value wherever its list stands (listbox, multi-select).
+    const chosen = line.role === 'option' && line.attributes.includes('selected');
     const frame: Frame = {
-      inInput: below || isInput,
+      chosen,
+      inInput: below || isInput || chosen,
       inCombobox: parent?.inCombobox === true || line.role === 'combobox',
       holdsInput: false,
     };
     open.push(frame);
-    // A chosen option is a field's value wherever its list stands (listbox, multi-select).
-    if (line.role === 'option' && line.attributes.includes('selected')) {
+    if (chosen) {
       drop(line.name);
       drop(line.value);
     }
@@ -158,7 +162,9 @@ function toNode(
     role: SNAPSHOT_ROLES.has(line.role) ? line.role : 'other',
   };
   for (const attribute of line.attributes) addState(node, attribute);
-  if (line.name !== undefined && !(frame.holdsInput && NAMED_BY_CONTENT.has(line.role))) {
+  // A chosen option is named by the value itself, however short it is.
+  const isValue = frame.chosen || (frame.holdsInput && NAMED_BY_CONTENT.has(line.role));
+  if (line.name !== undefined && !isValue) {
     const name = maskName(line.name);
     if (name !== undefined) node.name = name;
   }
