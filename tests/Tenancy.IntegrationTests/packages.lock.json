@@ -124,17 +124,17 @@
       },
       "AWSSDK.Core": {
         "type": "Transitive",
-        "resolved": "4.1.3.1",
-        "contentHash": "gF3nG2BIMzR/5SHHEyRVjfJ5Gann5X9W69MqAxeJhpNioaLuhl9q54PjJviWcBMullaoYA8pfBAFy6CJfzUFSw==",
+        "resolved": "4.1.100.2",
+        "contentHash": "RFr59X/zFZuhAVDdUOY3O/WKTobh0DYDGwm4XTQojYEMbXKkkdAfIWBXYC60TIRsFJp7GS1cLKErPpRwB/86SQ==",
         "dependencies": {
-          "AWSSDK.Extensions.Numerics": "[4.1.0, 5.0.0)",
+          "AWSSDK.Extensions.Numerics": "[4.1.100, 5.0.0)",
           "System.IO.Hashing": "11.0.0"
         }
       },
       "AWSSDK.Extensions.Numerics": {
         "type": "Transitive",
-        "resolved": "4.1.0",
-        "contentHash": "hhoiXT1aUyVgIiQbQoqG3L1EEneqXDh2GKyH5izUlO6Rzi9GAAi8S6mlLiVwow23+EGg77zHjdmUi+ia3RSUTg=="
+        "resolved": "4.1.100",
+        "contentHash": "NrBfkUSdDNYI3HmFqPiK0RDVbEnTaXiu29JIPUCqftLhLxaFAy1DaZCzSMQeMSYPI22u+C6mUW6GVOSp7L+lRA=="
       },
       "BouncyCastle.Cryptography": {
         "type": "Transitive",
@@ -161,111 +161,117 @@
       },
       "Corvus.Json.CodeGeneration": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "2qM0MgWmoEIjM1fZSOH3VFw3JvcRL5MpFARYXol/xpYSBGNh9blisf2i+HGFOZYOdewn0KzIaE/WGSZF5fZWUQ==",
+        "resolved": "5.8.15",
+        "contentHash": "Bv4wtiZrMLZT/eHBWLGAgxoHK8qdu+isd1Ntas5WZgxMZbfpyzh2hcMSDhoq1Sd2UIWvaobfo0aMWw+RZlnofw==",
         "dependencies": {
-          "Corvus.Json.JsonReference": "5.6.1"
+          "Corvus.Json.JsonReference": "5.8.15"
         }
       },
       "Corvus.Json.CodeGeneration.201909": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "SWyt0C6uAG2I0UP4lM6Wtw+mTIxEm2r6qbn+zm0t/W8xkrzyZ32T8vSBBljDGrNnxisLHUgPBe4JuXKe21MGUg==",
+        "resolved": "5.8.15",
+        "contentHash": "1jCkzlZn3f71ScNMq4k86sEN1+kPG9V9tz7H361mxiWeeVMuhpNmHaC4+7JtD0HczBni26gDjxF6yAjKUhHaxg==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1"
+          "Corvus.Json.CodeGeneration": "5.8.15"
         }
       },
       "Corvus.Json.CodeGeneration.202012": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "MtJqHLkmvcsdd/Dgm2RC2rWhQy+SF2F/L4Uxm+kR4twZAH+18Tol7eMOz9EXwPa4Bo4XjihR9NhnVhZNnBkW2A==",
+        "resolved": "5.8.15",
+        "contentHash": "c2ArI29wfM02XqMwi+awDIAkZDWnVcyBsdOT4p2MI6JP/5HrtAdtBQvQv91qBqHgh6Ekt8o14bKCIbE383wPXA==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1"
+          "Corvus.Json.CodeGeneration": "5.8.15"
         }
       },
       "Corvus.Json.CodeGeneration.4": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "T0QZIw3jENSJliD/Ap0rjwOzYrIJEoCq48wA1NlPDbMOprpdZyXZh6lOxx6q+MpvCVedg0u8ayFIIacR3QOKIg==",
+        "resolved": "5.8.15",
+        "contentHash": "C5tYYeAScDDcwhQL+vbenUtvGfMiB20Avdk+CyVN2gF4Svil5M+JcYqAeghPXOLzNjXeHp/KbBxQN3pjf41IFw==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1"
+          "Corvus.Json.CodeGeneration": "5.8.15"
         }
       },
       "Corvus.Json.CodeGeneration.6": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "SB1KBqXdhvLUwlGK28jtFj+mUR5ctG/DCB2HLTr6ssKzxerupBKppabhqLMsDfG53qTs+lxpyyYvQThqZepwTQ==",
+        "resolved": "5.8.15",
+        "contentHash": "6wZnF9VM2ZrWGARGBJeZlU3NLlG01MDNooYfChls7K5TqMdL6SePKU65afvz6ODDF8JX7q0kyM9+whodkdpgvw==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1"
+          "Corvus.Json.CodeGeneration": "5.8.15"
         }
       },
       "Corvus.Json.CodeGeneration.7": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "SbDBo9OCYoju1ytDZ9WQXGUScuPtTMRL5Qow7GwbJ08Is5FU27ekn8E0btB/CvgkWJOXvWup/qrfPB/SMFhKdw==",
+        "resolved": "5.8.15",
+        "contentHash": "CjzL4gAP31I+XY+MqFuhqXktd4JtN4kCGwacWA5DerBYqVliaKtMvtxtSdm2DnIIm46J08hyVHwDGCBT1DuSTA==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1"
+          "Corvus.Json.CodeGeneration": "5.8.15"
         }
       },
       "Corvus.Json.CodeGeneration.CorvusVocabulary": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "xmTOsHC9Mjo//XvXB1YGBfqMZQOZsO0yM1+nZpoLyd8f6H5vWvBSSm2FxtUU1NuOjf9Xw3z3BNtiRB6aP6XGyg==",
+        "resolved": "5.8.15",
+        "contentHash": "OcREzfjkdMFgSACPllqQLJtC4AJFYZSFfrstmBsq/DHWXLUXDGUXVfSQfupFBdsJrrNxOrGeXITTc1AEUu4HWw==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1"
+          "Corvus.Json.CodeGeneration": "5.8.15"
         }
       },
       "Corvus.Json.CodeGeneration.CSharp": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "BVBLkoV9tzRrL389qodxk+ITSs3KzNS6yfK3ll8cmldSLDO/mVYNJsLb6RQ/diJjxOO+xVsDGJDnqfgXJ1LF/Q==",
+        "resolved": "5.8.15",
+        "contentHash": "E0287CiG9ltK6ktGX36xrF3l/h1lSTRFm765O8xXLwLe6ZhXWHimrPrgIOLLa/7zYXBOimKLm3N2ocx3FnLZVg==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1",
+          "Corvus.Json.CodeGeneration": "5.8.15",
           "Microsoft.CodeAnalysis.CSharp": "5.3.0"
         }
       },
       "Corvus.Json.CodeGeneration.HttpClientDocumentResolver": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "98+UcG6FIfNQzdh7wP45Yqr/k9s8JzlZoosZLtZHLCqZS6SiqgJGddHBUyz1gmusxc3CSWys5zbC8whBBfXu+Q==",
+        "resolved": "5.8.15",
+        "contentHash": "6HB/Ke5IOirJ2h1MJQ/X5346GNMB729OlN0it4BwC1d60FuwsuJTi+bV/q0u65w2oTBqcBPOwnxMqcnB7iABfg==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1",
-          "Microsoft.Extensions.Http": "10.0.7"
+          "Corvus.Json.CodeGeneration": "5.8.15",
+          "Microsoft.Extensions.Http": "10.0.16"
         }
       },
       "Corvus.Json.CodeGeneration.OpenApi20": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "g+CZ7hOEcSWQC3a8ohm3RmncrRa/lzofYhr1f72FVBd8RNhtUbNooNaPLJb7kHjLT20AZwS3klg7HsYFpLF8cg==",
+        "resolved": "5.8.15",
+        "contentHash": "aIzrKj8cugpocq0cvvcfrxYoublTxcAlTtw3uuJ5jMUyMk2tTBa1OHeb6ba9B0vOpw0v8Np4qA49O48Uh6Z39Q==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1"
+          "Corvus.Json.CodeGeneration": "5.8.15"
         }
       },
       "Corvus.Json.CodeGeneration.OpenApi30": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "FBAuTm/R3TRuKbpogmVratg1a0o+tANM/CeTs5rnC6bZqalUisUYPdmgatB52b9TzyiSlj+1md3ZgSLdnZGyYw==",
+        "resolved": "5.8.15",
+        "contentHash": "ju572H8V2tW0XlWhLdZ32Y8IuLSm2hDhwj2rWQmfpAB/aRub39AuBwFZ6K6JHVFKHTys+ERWUoYXGAJohr+uAQ==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1"
+          "Corvus.Json.CodeGeneration": "5.8.15"
         }
       },
       "Corvus.Json.ExtendedTypes": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "0I1jJAva6RNDMd8FI5MbvddF7YenbvmLtbpHEBIywKYCscRVP6lo42/0y49KUTVQv7BD3hJcayTdOX236yK7Ew==",
+        "resolved": "5.8.15",
+        "contentHash": "WIng7ZfrpWrzjTHDP/DfVWIhJmUfZYgmrSu5gxlCP6BbbAs0zHScPz7NM+LfLLh1hGOJ02VboxsQCSBngI/cug==",
         "dependencies": {
-          "Corvus.Json.JsonReference": "5.6.1",
+          "Corvus.Json.JsonReference": "5.8.15",
+          "Corvus.Regex.Ecma262": "1.0.15",
           "Corvus.UriTemplates": "2.3.2",
           "NodaTime": "3.3.1"
         }
       },
       "Corvus.Json.JsonReference": {
         "type": "Transitive",
-        "resolved": "5.6.1",
-        "contentHash": "mRWP8gkrePcdUBC244E5WQdTqJRAIrptCALQber4cmBOAo9vLal78/bPlgVJQT5wFfEARR0/MEwyneVBxQgcRQ==",
+        "resolved": "5.8.15",
+        "contentHash": "Z0ic08I0eXiHPDMBHCOasi43fe1au05PwHKm7KMnr0My78BLPkTtdOn1OrFHqBIuIfMIC5PkLXLdNcr5dkBUqg==",
         "dependencies": {
           "Corvus.HighPerformance": "1.0.4"
         }
+      },
+      "Corvus.Regex.Ecma262": {
+        "type": "Transitive",
+        "resolved": "1.0.15",
+        "contentHash": "wDC21MqsPI9L8PBs3dst8kebfY0rxE9KFiacCuk2Zwju6q3+DO49JFnQ61SwBBJgVUh2xSx2L6NQ4C6LXL6Vrg=="
       },
       "Corvus.UriTemplates": {
         "type": "Transitive",
@@ -619,15 +625,15 @@
       },
       "Microsoft.Extensions.Http": {
         "type": "Transitive",
-        "resolved": "10.0.13",
-        "contentHash": "2SuPNVERI5WMYOYMnc6l6OZcI1bN6DEwQcKokDPcf5FiukN7seLvhBTJgqf/Kb4mqQlwPE9idUdt0TaETCre7w==",
+        "resolved": "10.0.16",
+        "contentHash": "o2IaIqLtt7jfHueEyTGvC1todnSOdOeEln1sag7Km4dxei6BvRZpJHClF6SB2rRV6GFnk7W/DbHLEh9Oj4dbvg==",
         "dependencies": {
-          "Microsoft.Extensions.Configuration.Abstractions": "10.0.13",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.13",
-          "Microsoft.Extensions.Diagnostics": "10.0.13",
-          "Microsoft.Extensions.Logging": "10.0.13",
-          "Microsoft.Extensions.Logging.Abstractions": "10.0.13",
-          "Microsoft.Extensions.Options": "10.0.13"
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Diagnostics": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
         }
       },
       "Microsoft.Extensions.Http.Diagnostics": {
@@ -1049,7 +1055,7 @@
           "Mediator.Abstractions": "[3.0.2, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "OpenTelemetry.Exporter.Prometheus.AspNetCore": "[1.19.1-beta.1, )",
-          "OpenTelemetry.Instrumentation.AspNetCore": "[1.20.1, )"
+          "OpenTelemetry.Instrumentation.AspNetCore": "[1.20.2, )"
         }
       },
       "evidgate.buildingblocks.canonicalization": {
@@ -1058,14 +1064,14 @@
       "evidgate.buildingblocks.contracts.validation": {
         "type": "Project",
         "dependencies": {
-          "Corvus.Json.Validator": "[5.6.1, )",
+          "Corvus.Json.Validator": "[5.8.15, )",
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )"
         }
       },
       "evidgate.buildingblocks.objectstorage": {
         "type": "Project",
         "dependencies": {
-          "AWSSDK.S3": "[4.1.4.3, )",
+          "AWSSDK.S3": "[4.1.100.2, )",
           "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )",
           "Microsoft.Extensions.Hosting": "[10.0.16, )"
         }
@@ -1077,7 +1083,7 @@
           "Microsoft.Extensions.Options.DataAnnotations": "[10.0.16, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.20.1, )",
           "OpenTelemetry.Extensions.Hosting": "[1.20.1, )",
-          "OpenTelemetry.Instrumentation.Http": "[1.20.1, )",
+          "OpenTelemetry.Instrumentation.Http": "[1.20.2, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.20.1, )"
         }
       },
@@ -1386,33 +1392,33 @@
       },
       "AWSSDK.S3": {
         "type": "CentralTransitive",
-        "requested": "[4.1.4.3, )",
-        "resolved": "4.1.4.3",
-        "contentHash": "UKiIRQ5h5/TqZ1tBXUAqKErLRXcz5x0xR2mGh77F6HSSeYZW90YebjZ+Emu4nZZEURcc1QFdqqbA+KLSFL+t/w==",
+        "requested": "[4.1.100.2, )",
+        "resolved": "4.1.100.2",
+        "contentHash": "taRPmS9MAKsL7mbwaeWDq/VHVcSQOUEqC7G7FgztEJP0Ihfc9DTGFUXfRmlYZRo8e1Wo53U0y/KR8WoTR4RLpQ==",
         "dependencies": {
-          "AWSSDK.Core": "[4.1.3.1, 5.0.0)"
+          "AWSSDK.Core": "[4.1.100.2, 5.0.0)"
         }
       },
       "Corvus.Json.Validator": {
         "type": "CentralTransitive",
-        "requested": "[5.6.1, )",
-        "resolved": "5.6.1",
-        "contentHash": "oBtvuhNdbQ62qTye7q5U49GSCe3oxzcW68e7t6mhXYYKYLzVfH9dmcla8dh54apy7udTo94wETMPXA84roIbwA==",
+        "requested": "[5.8.15, )",
+        "resolved": "5.8.15",
+        "contentHash": "iWtYoVt9tinDIUHpLXlbXhBwARpzlAFmfC4LQrACTkYnqbw7BpXzOnQJxAOkTIg6MS4mOnBWed2wm0dnT3kMWQ==",
         "dependencies": {
-          "Corvus.Json.CodeGeneration": "5.6.1",
-          "Corvus.Json.CodeGeneration.201909": "5.6.1",
-          "Corvus.Json.CodeGeneration.202012": "5.6.1",
-          "Corvus.Json.CodeGeneration.4": "5.6.1",
-          "Corvus.Json.CodeGeneration.6": "5.6.1",
-          "Corvus.Json.CodeGeneration.7": "5.6.1",
-          "Corvus.Json.CodeGeneration.CSharp": "5.6.1",
-          "Corvus.Json.CodeGeneration.CorvusVocabulary": "5.6.1",
-          "Corvus.Json.CodeGeneration.HttpClientDocumentResolver": "5.6.1",
-          "Corvus.Json.CodeGeneration.OpenApi20": "5.6.1",
-          "Corvus.Json.CodeGeneration.OpenApi30": "5.6.1",
-          "Corvus.Json.ExtendedTypes": "5.6.1",
+          "Corvus.Json.CodeGeneration": "5.8.15",
+          "Corvus.Json.CodeGeneration.201909": "5.8.15",
+          "Corvus.Json.CodeGeneration.202012": "5.8.15",
+          "Corvus.Json.CodeGeneration.4": "5.8.15",
+          "Corvus.Json.CodeGeneration.6": "5.8.15",
+          "Corvus.Json.CodeGeneration.7": "5.8.15",
+          "Corvus.Json.CodeGeneration.CSharp": "5.8.15",
+          "Corvus.Json.CodeGeneration.CorvusVocabulary": "5.8.15",
+          "Corvus.Json.CodeGeneration.HttpClientDocumentResolver": "5.8.15",
+          "Corvus.Json.CodeGeneration.OpenApi20": "5.8.15",
+          "Corvus.Json.CodeGeneration.OpenApi30": "5.8.15",
+          "Corvus.Json.ExtendedTypes": "5.8.15",
           "Microsoft.CodeAnalysis.CSharp": "5.3.0",
-          "Microsoft.Extensions.DependencyModel": "10.0.7"
+          "Microsoft.Extensions.DependencyModel": "10.0.16"
         }
       },
       "Cronos": {
@@ -1576,18 +1582,18 @@
       },
       "OpenTelemetry.Instrumentation.AspNetCore": {
         "type": "CentralTransitive",
-        "requested": "[1.20.1, )",
-        "resolved": "1.20.1",
-        "contentHash": "pDO+Ed5iblMTvSVGcXzoLp8q20XHhXmK0wD/H3PGNHwDFlwZpV+bDWd/Euo6hNB4E0ruqzTFD76Btm+m0uCYNw==",
+        "requested": "[1.20.2, )",
+        "resolved": "1.20.2",
+        "contentHash": "WVCabg8epzvm3Ogvrz3AYlUnfgNpOnuCgkHpN9a78e7SCg9K1GDQYHKGjgV6QubHasi6toXdq1IrI9G5FIxL3Q==",
         "dependencies": {
           "OpenTelemetry.Api.ProviderBuilderExtensions": "[1.20.1, 2.0.0)"
         }
       },
       "OpenTelemetry.Instrumentation.Http": {
         "type": "CentralTransitive",
-        "requested": "[1.20.1, )",
-        "resolved": "1.20.1",
-        "contentHash": "XJTM6imVztxLraOrzsdlZf5shdH9TVeEWNBxpyepB5e3Gy+KNeQf2hyic398210UxqlPtt4iOkBELtjfIFTzug==",
+        "requested": "[1.20.2, )",
+        "resolved": "1.20.2",
+        "contentHash": "B84T2n4U7r3l+N5qP8vmoztGhbliWXc+vSz0BefjYNXbW9BA9q7iqU9+xn5dtCPlMNdHb+9Horgk8YhcO+eNTw==",
         "dependencies": {
           "Microsoft.Extensions.Configuration": "10.0.0",
           "Microsoft.Extensions.Options": "10.0.0",
