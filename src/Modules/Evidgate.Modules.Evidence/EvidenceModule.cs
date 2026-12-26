@@ -115,6 +115,10 @@ internal static class EvidenceModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<RequestManualEvidenceUploadUrl>, RequestManualEvidenceUploadUrlValidator>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<CompleteManualEvidenceUpload>, CompleteManualEvidenceUploadValidator>());
 
+        // Validators of the generated script's page file commands.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<Application.ScriptArtifacts.RequestGeneratedScriptArtifactUploadUrl>, Application.ScriptArtifacts.RequestGeneratedScriptArtifactUploadUrlValidator>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidator<Application.ScriptArtifacts.CompleteGeneratedScriptArtifact>, Application.ScriptArtifacts.CompleteGeneratedScriptArtifactValidator>());
+
         // The endpoint-side verification: one row read in a read-only scope, then the
         // HEAD/copy with no transaction open, so the writer command's transaction only ever wraps the commit.
         services.TryAddScoped<ArtifactCompletionVerifier>();

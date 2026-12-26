@@ -25,6 +25,15 @@ internal static class ArtifactOwnership
         System.Globalization.CultureInfo.InvariantCulture, $"user:{userId:D}");
 
     /// <summary>
+    /// The identity a generated script's file is recorded under and completed by: the member, or else the API
+    /// token's credential id. Null for a caller with neither.
+    /// </summary>
+    /// <param name="userId">The signed-in member's user id, or null when the caller is not a member.</param>
+    /// <param name="credentialId">The caller's credential id.</param>
+    public static string? ScriptOwner(Guid? userId, string? credentialId) =>
+        userId is { } id ? InputOwner(id) : credentialId;
+
+    /// <summary>
     /// True when <paramref name="caller"/> is the member who asked for an input upload URL. An input row always
     /// carries its owner, so a missing owner or a caller without a user id is refused.
     /// </summary>

@@ -37,7 +37,8 @@ internal static class ArtifactReadModel
            and kp.kind = a.kind
           cross join lateral (
               select a.state in ('pending_delete', 'deleted')
-                     or (a.manual_run_case_id is not null and a.scan_state is distinct from 'clean')
+                     or ((a.manual_run_case_id is not null or a.generated_script_id is not null)
+                         and a.scan_state is distinct from 'clean')
                      or ((a.scan_state <> 'clean'
                           or a.sensitivity = 'sensitive'
                           or kp.default_sensitivity = 'sensitive')
@@ -51,6 +52,7 @@ internal static class ArtifactReadModel
                a.project_id,
                a.run_id,
                a.manual_run_case_id,
+               a.generated_script_id,
                a.kind,
                a.media_type,
                a.state,
@@ -99,6 +101,7 @@ internal static class ArtifactReadModel
 /// <param name="ProjectId">The owning project.</param>
 /// <param name="RunId">The run the artifact belongs to, or null for a run-less requirement input or manual file.</param>
 /// <param name="ManualRunCaseId">The run case of a manual result file, or null for every other row.</param>
+/// <param name="GeneratedScriptId">The generated script of a page file, or null for every other row.</param>
 /// <param name="Kind">One of the ten contract kinds.</param>
 /// <param name="MediaType">The stored media type.</param>
 /// <param name="State">The artifact's lifecycle state.</param>
@@ -117,6 +120,7 @@ internal sealed record ArtifactReadRow(
     Guid ProjectId,
     Guid? RunId,
     Guid? ManualRunCaseId,
+    Guid? GeneratedScriptId,
     string Kind,
     string MediaType,
     string State,

@@ -4,12 +4,14 @@ using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Evidence.Application.ScriptArtifacts;
 using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Evidence.Infrastructure.Persistence;
 using Evidgate.Modules.Orchestrator.Contracts;
 using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Evidgate.Modules.Evidence.Application;
 
@@ -393,6 +395,55 @@ internal sealed class ArtifactMinter(
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Result.Success(new ArtifactRecord(artifactId, objectKey, ArtifactState.PendingUpload, sensitivity));
+    }
+
+    /// <summary>
+    /// Mints one page file of a generated script: no run, the script key and <c>sensitive</c>. The caller has checked
+    /// the script, its steps and the kind policy; the database refuses a retired script and the file over the cap in
+    /// this insert's own transaction.
+    /// </summary>
+    /// <param name="artifact">The row's identity and owner.</param>
+    /// <param name="cancellationToken">Cancels the insert.</param>
+    public async ValueTask<Result<ArtifactRecord>> MintScriptFileAsync(
+        ScriptFileMint artifact,
+        CancellationToken cancellationToken)
+    {
+        var artifactId = Guid.CreateVersion7();
+        var objectKey = ArtifactKeyMinter.Script(artifact.OrgId, artifact.ProjectId, artifact.ScriptId, artifactId);
+
+        await using var context = contexts.Create();
+        await context.Artifacts.AddAsync(
+            Artifact.CreateScriptFile(
+                artifactId,
+                artifact.OrgId,
+                artifact.ProjectId,
+                artifact.ScriptId,
+                artifact.StepNos,
+                artifact.Kind,
+                objectKey,
+                artifact.MediaType,
+                artifact.DeclaredBytes,
+                artifact.Checksum,
+                artifact.Owner),
+            cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.CheckViolation,
+            ConstraintName: "artifact_script_retired" or "artifact_script_file_limit",
+        } refused)
+        {
+            return Result.Failure<ArtifactRecord>(refused.ConstraintName == "artifact_script_retired"
+                ? EvidenceErrors.ScriptRetired
+                : EvidenceErrors.ScriptFileLimit);
+        }
+
+        return Result.Success(new ArtifactRecord(
+            artifactId, objectKey, ArtifactState.PendingUpload, ArtifactSensitivity.Sensitive));
     }
 
     /// <summary>

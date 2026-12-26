@@ -1143,6 +1143,18 @@ internal static class RouteRequests
             new JsonObject(), IfMatch: "\"1\"", IdempotencyKey: Key()));
         Add("POST", "/v1/projects/{p}/generated-scripts/{s}/retire", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/retire",
             new JsonObject { ["reason"] = "withdrawn" }, IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/generated-scripts/{s}/artifacts/upload-url", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/artifacts/upload-url",
+            new JsonObject
+            {
+                ["kind"] = "a11y_snapshot",
+                ["media_type"] = "application/json",
+                ["bytes"] = 1024,
+                ["sha256"] = "sha256:" + new string('b', 64),
+                ["step_nos"] = new JsonArray { 1 },
+            }, IdempotencyKey: Key()));
+        Add("POST", "/v1/projects/{p}/generated-scripts/{s}/artifacts/{a}/complete", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/artifacts/{Guid.CreateVersion7()}/complete",
+            IdempotencyKey: Key()));
+        Add("GET", "/v1/projects/{p}/generated-scripts/{s}/artifacts", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/generated-scripts/{ctx.AuthoringVersionId}/artifacts"));
         Add("GET", "/v1/projects/{p}/testability", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/testability"));
         Add("GET", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/authoring/reports"));
         Add("POST", "/v1/projects/{p}/authoring/reports", ctx => new(HttpMethod.Post, $"/v1/projects/{ctx.ProjectId}/authoring/reports",

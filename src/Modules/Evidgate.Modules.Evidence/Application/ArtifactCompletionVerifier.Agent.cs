@@ -58,7 +58,8 @@ internal sealed partial class ArtifactCompletionVerifier
         // another identity's row, a job it never held and a job of another project are the same 404.
         if (facts is null
             || job is null
-            || !ArtifactRow.Matches(facts.RunId, facts.ManualRunCaseId, ArtifactCompletionRow.RunBound)
+            || !ArtifactRow.Matches(
+                facts.RunId, facts.ManualRunCaseId, facts.GeneratedScriptId, ArtifactCompletionRow.RunBound)
             || !AgentOwns(facts, holder)
             || job.ProjectId != facts.ProjectId)
         {
@@ -86,7 +87,8 @@ internal sealed partial class ArtifactCompletionVerifier
     /// </summary>
     private ValueTask<AgentJob?> JobAsync(ArtifactFacts facts, JobHolder holder, CancellationToken cancellationToken)
     {
-        if (!ArtifactRow.Matches(facts.RunId, facts.ManualRunCaseId, ArtifactCompletionRow.RunBound)
+        if (!ArtifactRow.Matches(
+                facts.RunId, facts.ManualRunCaseId, facts.GeneratedScriptId, ArtifactCompletionRow.RunBound)
             || facts.RunId is not { } runId
             || string.IsNullOrEmpty(facts.ShardId))
         {
