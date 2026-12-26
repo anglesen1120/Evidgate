@@ -81,6 +81,8 @@ internal static class AuthoringGeneratedScriptEndpoints
             .WithSummary("The stored text of one generated script, never cached, with an ETag");
 
         group.MapGet("/projects/{p}/generated-scripts/{s}/revision", RevisionAsync)
+            .AllowHostedJob()
+            .Produces(StatusCodes.Status409Conflict)
             .Produces<ApprovedScriptRevisionDto>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)

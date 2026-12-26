@@ -17,6 +17,10 @@ public static class AuditActorResolver
         { Kind: PrincipalKind.Operator } => new AuditActor(AuditActorTypes.PlatformOperator, "operator"),
         { Kind: PrincipalKind.ApiToken, CredentialId: { } token } => new AuditActor(AuditActorTypes.ApiToken, token),
         { Kind: PrincipalKind.Agent, CredentialId: { } identity } => new AuditActor(AuditActorTypes.Agent, identity),
+
+        // A tenant's trail has no actor type for Evidgate's own worker: it is the system, named.
+        { Kind: PrincipalKind.HostedWorker or PrincipalKind.HostedJob, CredentialId: { } worker } =>
+            new AuditActor(AuditActorTypes.System, "hosted_worker:" + worker),
         _ => new AuditActor(AuditActorTypes.System, "system"),
     };
 }

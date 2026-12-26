@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Orchestrator.Application.Jobs;
 
-/// <summary>Extends the calling agent's lease on a job and may report that the job runs or finished.</summary>
+/// <summary>Extends the calling holder's lease on a job and may report that the job runs or finished.</summary>
 /// <param name="JobId">The job.</param>
 /// <param name="Body">The request body.</param>
 [Permission(Permissions.Job.Execute)]
@@ -21,8 +21,8 @@ internal sealed record HeartbeatJobCommand(Guid JobId, ReadOnlyMemory<byte> Body
 
 /// <summary>
 /// Handler of <see cref="HeartbeatJobCommand"/>. Only the holder of the live lease at the job's epoch changes anything:
-/// an ended lease is refused even when nobody has claimed the job since. A finished report says only that the agent
-/// stopped; it decides nothing about the run.
+/// an ended lease is refused even when nobody has claimed the job since. A finished report says only that the holder
+/// stopped; it decides nothing about the run. A hosted token reaches only its own job at its own epoch.
 /// </summary>
 [AuditedAction(JobAudit.Finish)]
 [Permission(Permissions.Job.Execute)]
@@ -39,8 +39,9 @@ internal sealed class HeartbeatJobCommandHandler(
     {
         using var activity = EvidgateTelemetry.StartModuleActivity(ModuleName.Orchestrator, nameof(HeartbeatJobCommand));
 
-        if (principals.Current is not { Kind: PrincipalKind.Agent, PoolId: { } poolId, CredentialId: { } credential }
-            || !Guid.TryParse(credential, out var identityId))
+        var principal = principals.Current;
+        var poolId = principal?.PoolId;
+        if (JobHolder.From(principal) is not { } holder || (holder.Hosted is null && poolId is null))
         {
             return Result.Failure<JobHeartbeatDto>(JobRules.NotAnAgent);
         }
@@ -51,9 +52,22 @@ internal sealed class HeartbeatJobCommandHandler(
             return Result.Failure<JobHeartbeatDto>(invalid!);
         }
 
+        if (holder.Hosted is { } bound)
+        {
+            if (bound.JobId != command.JobId)
+            {
+                return Result.Failure<JobHeartbeatDto>(AgentJobErrors.NotFound);
+            }
+
+            if (bound.Epoch != beat.Epoch)
+            {
+                return Result.Failure<JobHeartbeatDto>(AgentJobErrors.StaleLease);
+            }
+        }
+
         var orgId = scopes.Require().OrgId;
         var job = await db.QuerySingleOrDefaultAsync<JobRow>(
-            JobLeaseSql.LockJob,
+            holder.Hosted is null ? JobLeaseSql.LockJob : JobLeaseSql.LockHostedJob,
             new { org_id = orgId, pool_id = poolId, job_id = command.JobId },
             cancellationToken).ConfigureAwait(false);
         if (job is null)
@@ -66,7 +80,7 @@ internal sealed class HeartbeatJobCommandHandler(
             new { org_id = orgId, job_id = command.JobId, lease_id = beat.LeaseId },
             cancellationToken).ConfigureAwait(false);
         var held = lease is not null
-            && lease.IdentityId == identityId
+            && lease.HolderId == holder.CredentialId
             && lease.Epoch == beat.Epoch
             && job.Epoch == beat.Epoch;
 
@@ -145,7 +159,7 @@ internal sealed class HeartbeatJobCommandHandler(
 
     private sealed record JobRow(Guid RunId, Guid ProjectId, string State, int Epoch, string? FinishReason);
 
-    private sealed record LeaseRow(Guid IdentityId, int Epoch, string Outcome, DateTimeOffset ExpiresAt, bool Live);
+    private sealed record LeaseRow(Guid HolderId, int Epoch, string Outcome, DateTimeOffset ExpiresAt, bool Live);
 
     private sealed record ExtendedRow(DateTimeOffset ExpiresAt);
 }

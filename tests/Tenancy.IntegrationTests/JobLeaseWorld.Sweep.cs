@@ -23,12 +23,14 @@ internal sealed partial class JobLeaseWorld
             NullLogger<ExpiredLeaseSweepScanTaskHandler>.Instance);
 
     /// <summary>Builds the per-organization handler the way the Worker's tenant task row resolves it.</summary>
-    internal ExpiredLeaseSweepOrgTaskHandler OrgSweepHandler() =>
+    internal ExpiredLeaseSweepOrgTaskHandler OrgSweepHandler() => OrgSweepHandler(Host.Services);
+
+    internal static ExpiredLeaseSweepOrgTaskHandler OrgSweepHandler(IServiceProvider services) =>
         new(
-            Host.Services.GetRequiredService<ITenantScopeFactory>(),
-            Host.Services.GetRequiredService<ITenantDb>(),
-            Host.Services.GetRequiredService<IAuditTrail>(),
-            Host.Services.GetRequiredService<IOptions<JobLeaseOptions>>(),
+            services.GetRequiredService<ITenantScopeFactory>(),
+            services.GetRequiredService<ITenantDb>(),
+            services.GetRequiredService<IAuditTrail>(),
+            services.GetRequiredService<IOptions<JobLeaseOptions>>(),
             NullLogger<ExpiredLeaseSweepOrgTaskHandler>.Instance);
 
     /// <summary>

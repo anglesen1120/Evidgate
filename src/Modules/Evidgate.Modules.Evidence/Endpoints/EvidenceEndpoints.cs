@@ -35,12 +35,14 @@ public static class EvidenceEndpoints
 
         group.MapPost("/artifacts/upload-url", RequestUploadUrlAsync)
             .AllowAgent()
+            .AllowHostedJob()
             .WithBodyLimit(UploadUrlLimits.MaxBodyBytes)
             .Produces<UploadUrlResponse>(StatusCodes.Status200OK)
             .WithSummary("Request a presigned upload URL for an artifact (06.1.2)");
 
         group.MapPost("/artifacts/{a:guid}/complete", CompleteArtifactAsync)
             .AllowAgent()
+            .AllowHostedJob()
             .WithoutRequestBody()
             .Produces<CompleteResponse>(StatusCodes.Status200OK)
             .WithSummary("Verify an uploaded artifact and complete its upload (06.1.2)");

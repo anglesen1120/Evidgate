@@ -36,8 +36,10 @@ internal static class IngressAdmission
         else if (tenant is not null && IsPresignIssuance(context.GetEndpoint()))
         {
             // The caller's share first: a caller over it must not spend the organization's budget. By kind: a
-            // member is one person whichever project the route names, a service token's share is its project's.
-            var share = caller.Principal.Kind != PrincipalKind.Member && tenant.ProjectId is { } project
+            // member is one person whichever project the route names, a service token's share is its project's,
+            // and a hosted job's is its worker's, so it never spends the share of the tenant's own producers.
+            var share = caller.Principal.Kind is not (PrincipalKind.Member or PrincipalKind.HostedJob)
+                && tenant.ProjectId is { } project
                 ? $"p:{project:N}"
                 : Caller(caller);
             refusal = limiter.Refuse(IngressPolicy.CallerPresign, $"{Org(tenant.OrgId)}/{share}")

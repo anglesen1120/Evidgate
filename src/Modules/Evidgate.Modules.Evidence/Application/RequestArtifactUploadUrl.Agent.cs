@@ -13,16 +13,16 @@ namespace Evidgate.Modules.Evidence.Application;
 internal sealed record UploadPlan(RunPlanLookup Run, string? DefaultSensitivity);
 
 /// <summary>
-/// The agent half of the upload-url handler: an agent mints only through a job of the run whose lease it holds or
-/// held, on the job's project, and only for an execution key planned in the job's own shard.
+/// The lease-holder half of the upload-url handler: an agent or a hosted worker mints only through a job of the run
+/// whose lease it holds or held, on the job's project, and only for an execution key planned in the job's own shard.
 /// </summary>
 internal sealed partial class RequestArtifactUploadUrlHandler
 {
-    /// <summary>The job of the run's shard this identity holds or held, or null for a non-agent caller.</summary>
+    /// <summary>The job of the run's shard this holder holds or held, or null for a caller that leases no jobs.</summary>
     private async ValueTask<Result<AgentJob?>> ResolveJobAsync(
-        RequestArtifactUploadUrl command, Guid? identityId, CancellationToken cancellationToken)
+        RequestArtifactUploadUrl command, JobHolder? holder, CancellationToken cancellationToken)
     {
-        if (identityId is not { } agent)
+        if (holder is null)
         {
             return Result.Success<AgentJob?>(null);
         }
@@ -34,7 +34,7 @@ internal sealed partial class RequestArtifactUploadUrlHandler
             return Result.Failure<AgentJob?>(EvidenceErrors.ReportNotForAgents);
         }
 
-        var job = await jobs.FindByShardAsync(agent, command.RunId, command.ProducerId, cancellationToken).ConfigureAwait(false);
+        var job = await jobs.FindByShardAsync(holder, command.RunId, command.ProducerId, cancellationToken).ConfigureAwait(false);
         return job is null
             ? Result.Failure<AgentJob?>(AgentJobErrors.NotFound)
             : Result.Success<AgentJob?>(job);
@@ -45,14 +45,14 @@ internal sealed partial class RequestArtifactUploadUrlHandler
     /// answers 409 and an execution key planned in another shard answers 422, before any binding, mint or presign.
     /// </summary>
     private async ValueTask<Result<AgentJob?>> LockLeaseAsync(
-        RequestArtifactUploadUrl command, Guid? identityId, AgentJob? held, CancellationToken cancellationToken)
+        RequestArtifactUploadUrl command, JobHolder? holder, AgentJob? held, CancellationToken cancellationToken)
     {
-        if (identityId is not { } agent)
+        if (holder is null)
         {
             return Result.Success<AgentJob?>(null);
         }
 
-        var job = await jobs.LockAsync(agent, command.RunId, held!.JobId, cancellationToken).ConfigureAwait(false);
+        var job = await jobs.LockAsync(holder, command.RunId, held!.JobId, cancellationToken).ConfigureAwait(false);
         if (job is null)
         {
             return Result.Failure<AgentJob?>(AgentJobErrors.NotFound);

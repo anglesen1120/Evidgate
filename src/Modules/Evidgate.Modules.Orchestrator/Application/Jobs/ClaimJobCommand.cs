@@ -210,10 +210,8 @@ internal sealed class ClaimJobCommandHandler(
         JobSpec spec,
         CancellationToken cancellationToken)
     {
-        var facts = await db.QuerySingleOrDefaultAsync<FactsRow>(
-            JobLeaseSql.ClaimFacts,
-            new { org_id = claim.OrgId, job_id = job.JobId },
-            cancellationToken).ConfigureAwait(false);
+        var facts = await JobClaimSteps.ReadFactsAsync(db, claim.OrgId, job.JobId, cancellationToken)
+            .ConfigureAwait(false);
         if (facts?.Shard is not { } shard)
         {
             return null;
@@ -249,24 +247,18 @@ internal sealed class ClaimJobCommandHandler(
             facts.AttemptOffset);
     }
 
-    private async ValueTask DiscardAsync(
+    private ValueTask DiscardAsync(
         Claimant claim,
         QueuedRow job,
         string? reason,
-        CancellationToken cancellationToken)
-    {
-        await db.ExecuteAsync(
-            JobLeaseSql.Discard,
-            new { org_id = claim.OrgId, job_id = job.JobId },
-            cancellationToken).ConfigureAwait(false);
-        JobAudit.Record(
+        CancellationToken cancellationToken) =>
+        JobClaimSteps.DiscardAsync(
+            db,
             audit,
-            JobAudit.Unschedulable,
             claim.Actor,
-            reason is null
-                ? JobAudit.Subject(job.JobId, job.RunId, job.ProjectId, JobRules.Unschedulable)
-                : JobAudit.Unfitted(job.JobId, job.RunId, job.ProjectId, reason));
-    }
+            new DiscardedJob(claim.OrgId, job.JobId, job.RunId, job.ProjectId),
+            reason,
+            cancellationToken);
 
     private sealed record Claimant(Guid OrgId, Guid PoolId, Guid IdentityId, AuditActor Actor);
 
@@ -274,9 +266,6 @@ internal sealed class ClaimJobCommandHandler(
 
     private sealed record QueuedRow(
         Guid JobId, Guid RunId, Guid ProjectId, string JobSpecHash, string CapabilityRequirement);
-
-    private sealed record FactsRow(
-        string ProducerId, int? Shard, string ManifestHash, string[] DisabledKinds, int AttemptOffset);
 
     private sealed record LeasedRow(int Epoch, DateTimeOffset ExpiresAt);
 }

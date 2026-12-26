@@ -255,6 +255,8 @@ is `503 unavailable`. The catalogue never serves the prompt body.
   replayed; a retried create makes a second identity the admin revokes. `DELETE /v1/service-identities/{s}` —
   revocation is a row state, so a repeat answers the same `204` and writes no second audit row.
   `POST /v1/agents/token` — each exchange spends one assertion id and mints a fresh token (02.5.1).
+- `POST /v1/hosted-workers/token` — as the agent exchange: each success spends one assertion id and mints a
+  fresh token for Evidgate's own hosted worker.
 - `POST /v1/ci/token` — each exchange authenticates the project credential and mints a
   fresh token. The response contains a bearer secret and is never cached for replay.
 - `POST /v1/projects/{p}/ingest-tokens`,
