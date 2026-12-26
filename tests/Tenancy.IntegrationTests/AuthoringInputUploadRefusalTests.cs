@@ -207,6 +207,26 @@ public sealed class AuthoringInputUploadRefusalTests(PostgresTenancyFixture fixt
         (await store.ExistsAsync(world.StagingKey(artifact))).ShouldBeFalse();
     }
 
+    /// <summary>Only the server writes a <c>patch</c>: a project row enabling it opens no member upload.</summary>
+    [Fact]
+    public async Task Patch_IsNotAnInputKind_EvenWithAnEnablingProjectRow()
+    {
+        await using var world = await StartAsync();
+        await fixture.ExecuteAsync(
+            world.Database,
+            "insert into public.artifact_kind_policy "
+            + "(id, org_id, project_id, kind, max_bytes, media_types, default_sensitivity, capture_enabled) "
+            + $"values ('{Guid.CreateVersion7()}', '{world.Org}', '{world.Project}', 'patch', 65536, "
+            + "array['application/json'], 'normal', true)");
+        var before = await world.RowsAsync();
+
+        var mint = await world.MintAsync("patch", "application/json", "{}"u8.ToArray());
+
+        mint.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, mint.ErrorMessage);
+        mint.ErrorCode.ShouldBe("kind_unknown");
+        (await world.RowsAsync()).ShouldBe(before);
+    }
+
     private Task<AuthoringInputUploadWorld> StartAsync() => AuthoringInputUploadWorld.StartAsync(fixture, store);
 
     private static Action<HttpRequestHeaders> Bearer(string token) =>

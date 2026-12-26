@@ -31,7 +31,7 @@ public sealed partial class AgentWriteTests
             execution_key = executionKey,
             attempt_no = 1,
             kind = "patch",
-            media_type = "text/x-diff",
+            media_type = "application/json",
             bytes = 128,
             sha256 = "sha256:" + new string('b', 64),
         };
@@ -41,7 +41,7 @@ public sealed partial class AgentWriteTests
             "insert into public.artifact_kind_policy "
             + "(id, org_id, project_id, kind, max_bytes, media_types, default_sensitivity, capture_enabled) "
             + $"values ('{Guid.CreateVersion7()}', '{world.Org}', '{world.Project}', 'patch', 65536, "
-            + "array['text/x-diff'], 'normal', true)");
+            + "array['application/json'], 'normal', true)");
         var withRow = await UploadUrlAsAsync(world, agent, body);
 
         foreach (var answer in new[] { withoutRow, withRow })
