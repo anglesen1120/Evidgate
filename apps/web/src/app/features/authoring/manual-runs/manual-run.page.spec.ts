@@ -247,6 +247,26 @@ describe('ManualRunPage', () => {
     expect(document.activeElement).toBe(query(root, '[data-change-release]'));
   });
 
+  it('closes the open release list on Escape before the dialog', async () => {
+    const { root } = await open([...ALL, 'run:read'], 'open', null, 'p1', true);
+    query<HTMLButtonElement>(root, '[data-change-release]').click();
+    await settle();
+    const field = query<HTMLButtonElement>(document, '#manual-run-bind-release');
+    const press = async (key: string) => {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      await settle();
+    };
+
+    await press('Enter');
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+    await press('Escape');
+    expect(field.getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('[data-bind-dialog]')).not.toBeNull();
+
+    await press('Escape');
+    await vi.waitFor(() => expect(document.querySelector('[data-bind-dialog]')).toBeNull());
+  });
+
   it.each([
     ['releases are closed', [...ALL, 'run:read'], false],
     ['the role cannot read runs', ALL, true],

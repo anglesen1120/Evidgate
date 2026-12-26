@@ -26,7 +26,7 @@ const WORDS = {
     not_executed: 'Not executed',
   },
   vi: {
-    kind: 'Lần chạy thủ công',
+    kind: 'Lượt chạy thủ công',
     passed: 'Đạt',
     failed: 'Không đạt',
     blocked: 'Bị chặn',

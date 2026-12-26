@@ -147,6 +147,8 @@ export class ManualRunBindDialogComponent {
   }
 
   protected escape(event: Event): void {
+    // An open release list takes this Escape itself; the dialog waits for the next one.
+    if ((event.target as Element).getAttribute('aria-expanded') === 'true') return;
     event.preventDefault();
     event.stopPropagation();
     this.close();

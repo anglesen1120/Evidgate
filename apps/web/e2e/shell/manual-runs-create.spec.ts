@@ -61,3 +61,22 @@ test('a created run shows how many cases were left out and why', async ({ page }
   );
   await expectFocus(page, '[data-created]');
 });
+
+test('an overflowing release list scrolls instead of squeezing long names together', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 320 });
+  await page.goto(withReleases(newRunPath('en', [grant('write')])));
+  await page.locator('#manual-run-release').focus();
+  await page.keyboard.press('Enter');
+  const list = page.getByRole('listbox');
+  await expect(list.getByRole('option').nth(2)).toBeAttached();
+
+  const sizes = await list.evaluate((element) => ({
+    scrolls: element.scrollHeight > element.clientHeight,
+    squeezed: [...element.querySelectorAll('[role="option"]')].filter(
+      (option) => option.scrollHeight > option.clientHeight,
+    ).length,
+  }));
+  expect(sizes).toEqual({ scrolls: true, squeezed: 0 });
+});

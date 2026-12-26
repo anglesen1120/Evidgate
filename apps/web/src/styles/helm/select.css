@@ -62,6 +62,8 @@
   }
 
   .spartan-select-item {
+    /* The set minimum would otherwise let a full list squeeze a wrapped option. */
+    flex-shrink: 0;
     min-block-size: var(--eg-control-sm);
     padding: var(--eg-space-2) var(--eg-space-8) var(--eg-space-2) var(--eg-space-3);
     gap: var(--eg-space-3);
