@@ -2,6 +2,7 @@ import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { type BrnDialogRef } from '@spartan-ng/brain/dialog';
 import { firstValueFrom } from 'rxjs';
 import {
+  afterNextRender,
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
@@ -9,6 +10,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   linkedSignal,
   signal,
   viewChild,
@@ -118,6 +120,7 @@ export class EditorPage {
   private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
   private readonly destroy = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly pageHeadingLevel =
     typeof this.route.snapshot.data['pageHeadingLevel'] === 'number'
@@ -322,16 +325,17 @@ export class EditorPage {
     const index = this.store.draft()?.steps.findIndex((step) => step.id === id) ?? -1;
     const step = this.store.draft()?.steps[index];
     return step
-      ? (textError(step[key] ?? '', 2000, key !== 'data') ??
+      ? (textError(step[key] ?? '', 2000, key === 'action') ??
           this.pointerError('/steps/' + index + '/' + key))
       : null;
   }
   private pointerError(path: string): string | null {
     const failure = this.store.failure();
     return failure?.kind === 'validation' &&
+      // A refusal naming the step list or one whole step marks every field under it.
       failure.details.some(
-        (detail) =>
-          detail.path === path || (path.startsWith('/steps/') && detail.path === '/steps'),
+        ({ path: named }) =>
+          named === path || (path.startsWith('/steps/') && path.startsWith(`${named}/`)),
       )
       ? SERVER_FIELD_ERROR
       : null;
@@ -389,9 +393,24 @@ export class EditorPage {
   }
   protected async save(): Promise<void> {
     if (this.blocked() || !this.viewport.allowsMutation()) return;
-    if (!this.feedback().submit()) return;
+    if (!this.feedback().submit()) {
+      this.focusRefused();
+      return;
+    }
     const saved = await this.store.save();
-    if (!saved && this.store.failure()?.kind === 'validation') this.feedback().submit();
+    if (!saved && this.store.failure()?.kind === 'validation') {
+      this.feedback().submit();
+      this.focusRefused();
+    }
+  }
+  /** The error summary takes focus as it opens; the first refused field takes it from there. */
+  private focusRefused(): void {
+    const first = this.feedback().summary()[0];
+    if (!first) return;
+    afterNextRender(
+      { read: () => this.document.getElementById(first.id)?.focus() },
+      { injector: this.injector },
+    );
   }
   protected beforeUnload(event: BeforeUnloadEvent): void {
     if (this.store.dirty()) {

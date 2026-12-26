@@ -5398,6 +5398,10 @@
         <source>Expected result</source>
         <target state="translated">Kết quả mong đợi</target>
       </trans-unit>
+      <trans-unit id="authoring.editor.expected-empty" datatype="html">
+        <source>No expected result yet</source>
+        <target state="translated">Chưa có kết quả mong đợi</target>
+      </trans-unit>
       <trans-unit id="authoring.editor.high" datatype="html">
         <source>High</source>
         <target state="translated">Cao</target>
@@ -28744,7 +28748,7 @@
       <trans-unit id="project.dashboard.ref" datatype="html"><source>Reference</source><target>Tham chiếu</target></trans-unit>
       <trans-unit id="project.dashboard.unavailable" datatype="html"><source>Unavailable</source><target>Không khả dụng</target></trans-unit>
       <trans-unit id="project.dashboard.view-run-subject" datatype="html"><source>View run <x id="subject" equiv-text="subject"/></source><target>Xem lượt chạy <x id="subject"/></target></trans-unit>
-      <trans-unit id="project.dashboard.runs" datatype="html"><source>Recent runs</source><target>Lượt chạy gần đây</target></trans-unit>
+      <trans-unit id="project.dashboard.runs" datatype="html"><source>Recent CI runs</source><target>Lượt chạy CI gần đây</target></trans-unit>
       <trans-unit id="project.dashboard.summary" datatype="html"><source>Run summary</source><target>Tổng quan lượt chạy</target></trans-unit>
       <trans-unit id="project.dashboard.collecting" datatype="html"><source>Still collecting</source><target>Đang thu thập</target></trans-unit>
       <trans-unit id="project.dashboard.pending" datatype="html"><source>Not evaluated</source><target>Chưa đánh giá</target></trans-unit>
@@ -28752,8 +28756,8 @@
       <trans-unit id="project.dashboard.view-runs" datatype="html"><source>View runs</source><target>Xem lượt chạy</target></trans-unit>
       <trans-unit id="project.dashboard.trend" datatype="html"><source>Decisions by day</source><target>Quyết định theo ngày</target></trans-unit>
       <trans-unit id="project.dashboard.trend-context" datatype="html"><source>Runs by creation date (UTC). Only dates with sampled runs are shown.</source><target>Lượt chạy theo ngày tạo (UTC). Chỉ hiển thị những ngày có lượt chạy trong mẫu.</target></trans-unit>
-      <trans-unit id="project.dashboard.empty-runs" datatype="html"><source>No runs yet. Evidence appears after a run is recorded.</source><target>Chưa có lượt chạy. Bằng chứng xuất hiện sau khi ghi nhận lượt chạy.</target></trans-unit>
-      <trans-unit id="project.dashboard.empty-trend" datatype="html"><source>No runs to chart. A decision appears after evaluation.</source><target>Chưa có lượt chạy để vẽ biểu đồ. Quyết định xuất hiện sau khi đánh giá.</target></trans-unit>
+      <trans-unit id="project.dashboard.empty-runs" datatype="html"><source>No CI runs yet. Evidence appears after a run is recorded.</source><target>Chưa có lượt chạy CI. Bằng chứng xuất hiện sau khi ghi nhận lượt chạy.</target></trans-unit>
+      <trans-unit id="project.dashboard.empty-trend" datatype="html"><source>No CI runs to chart. A decision appears after evaluation.</source><target>Chưa có lượt chạy CI để vẽ biểu đồ. Quyết định xuất hiện sau khi đánh giá.</target></trans-unit>
       <trans-unit id="project.dashboard.attention" datatype="html"><source>Needs attention</source><target>Cần chú ý</target></trans-unit>
       <trans-unit id="project.dashboard.failures" datatype="html"><source>New FAILs</source><target>FAIL mới</target></trans-unit>
       <trans-unit id="project.dashboard.failure-scope" datatype="html"><source>Sampled FAILs in the last 7 days; <x id="total" equiv-text="total"/> FAIL across the sample.</source><target>Lượt FAIL trong 7 ngày qua của mẫu này; cả mẫu có <x id="total"/> lượt FAIL.</target></trans-unit>
@@ -29947,8 +29951,8 @@
         <target>Chưa ước tính</target>
       </trans-unit>
       <trans-unit id="authoring.generation.summary-for-input" datatype="html">
-        <source>AI credits for the current input</source>
-        <target>Tín dụng AI cho đầu vào hiện tại</target>
+        <source>At most, in AI credits, for the current input</source>
+        <target>Tối đa (tín dụng AI) cho đầu vào hiện tại</target>
       </trans-unit>
       <trans-unit id="authoring.generation.summary-after-check" datatype="html">
         <source>Shown after the credit check</source>
@@ -30231,8 +30235,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.cost-label" datatype="html">
-        <source> Estimated AI credits </source>
-        <target> Tín dụng AI ước tính </target>
+        <source> Estimated AI credits, at most </source>
+        <target> Tín dụng AI ước tính, tối đa </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
           <context context-type="linenumber">18,21</context>

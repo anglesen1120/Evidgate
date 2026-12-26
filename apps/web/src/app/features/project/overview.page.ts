@@ -1,4 +1,4 @@
-import { formatDate, formatNumber } from '@angular/common';
+import { NgTemplateOutlet, formatDate, formatNumber } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -62,6 +62,7 @@ function localizedCredit(micro: number, locale: string): string {
   imports: [
     HlmButton,
     RouterLink,
+    NgTemplateOutlet,
     PageHeaderImports,
     EmptyPatternComponent,
     DashboardWidgetComponent,
@@ -124,6 +125,13 @@ export class ProjectOverviewPage {
   protected readonly rows = computed(() => sampleRuns(this.store.runs.value()));
   protected readonly counts = computed(() => runCounts(this.rows(), this.store.decisionsVisible()));
   protected readonly latest = computed(() => this.rows().slice(-5).reverse());
+  /** Without CI runs the manual runs lead, so a finished one is seen without scrolling. */
+  protected readonly manualRunsPlace = computed(() => {
+    if (!this.store.manualRuns.visible() || !this.manualRunsShown()) return null;
+    const runs = this.store.runs;
+    const empty = runs.visible() && !runs.loading() && !runs.error() && this.rows().length === 0;
+    return empty ? 'first' : 'after-runs';
+  });
   protected readonly retryBlock = retryWithDashboardFocus;
   protected readonly primaryAction = computed(
     () => this.navEntries(['runs', 'onboarding', 'authoring'])[0],

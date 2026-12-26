@@ -55,10 +55,11 @@ export const LEAD_FIELDS = CASE_FIELDS.filter((field) => field.key !== 'descript
 export const TRAILING_FIELDS = CASE_FIELDS.filter((field) => field.key === 'description');
 export const STEP_FIELDS: readonly { key: StepTextField; label: string; required: boolean }[] = [
   { key: 'action', label: $localize`:@@authoring.editor.action:Action`, required: true },
+  // Saved as "" when the source states none: the step schema asks for the member, not for words.
   {
     key: 'expected',
     label: $localize`:@@authoring.editor.expected:Expected result`,
-    required: true,
+    required: false,
   },
   { key: 'data', label: $localize`:@@authoring.editor.test-data:Test data`, required: false },
 ];

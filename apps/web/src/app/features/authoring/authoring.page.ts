@@ -47,6 +47,7 @@ import { AUTHORING_TREE_COPY, treeBrowseCappedHelp } from './authoring-tree.copy
 import { AuthoringStore } from './authoring.store';
 import { MANUAL_RUN_COPY } from './manual-runs/manual-runs.copy';
 import { REPORT_HISTORY_COPY } from './reports/report-history.copy';
+import { REQUIREMENTS_COPY } from './requirements/requirements.copy';
 
 @Component({
   selector: 'app-authoring-page',
@@ -101,6 +102,7 @@ export class AuthoringPage {
     ...AUTHORING_TREE_COPY,
     browseCappedHelp: treeBrowseCappedHelp(this.cap, this.locale),
     reports: REPORT_HISTORY_COPY.title,
+    requirements: REQUIREMENTS_COPY.title,
     manualRuns: MANUAL_RUN_COPY.manualRuns,
     startManualRun: MANUAL_RUN_COPY.startManualRun,
   };
@@ -167,6 +169,10 @@ export class AuthoringPage {
   protected readonly importRoute = computed(() => {
     const base = this.authoringBase();
     return base && [...base, 'import-export'];
+  });
+  protected readonly requirementsRoute = computed(() => {
+    const base = this.authoringBase();
+    return base && this.session.has('authoring:read') ? [...base, 'requirements'] : null;
   });
   protected readonly reportsRoute = computed(() => {
     const base = this.authoringBase();

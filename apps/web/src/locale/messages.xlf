@@ -3585,6 +3585,9 @@
           <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="authoring.editor.expected-empty" datatype="html">
+        <source>No expected result yet</source>
+      </trans-unit>
       <trans-unit id="authoring.editor.high" datatype="html">
         <source>High</source>
         <context-group purpose="location">
@@ -4969,7 +4972,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.cost-label" datatype="html">
-        <source> Estimated AI credits </source>
+        <source> Estimated AI credits, at most </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
           <context context-type="linenumber">22,25</context>
@@ -6080,7 +6083,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.summary-for-input" datatype="html">
-        <source>AI credits for the current input</source>
+        <source>At most, in AI credits, for the current input</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-summary.component.ts</context>
           <context context-type="linenumber">180</context>

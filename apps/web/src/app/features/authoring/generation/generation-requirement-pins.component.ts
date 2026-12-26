@@ -47,7 +47,7 @@ const READS_AT_ONCE = 5;
             @case ('ready') {
               <a
                 class="inline-flex min-h-(--eg-control-touch) items-center text-primary underline"
-                [routerLink]="['../requirements', row.pin.requirement_id]"
+                [routerLink]="['../authoring/requirements', row.pin.requirement_id]"
               >
                 <bdi>{{ row.title }}</bdi>
               </a>

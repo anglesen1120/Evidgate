@@ -184,8 +184,8 @@ describe('GenerationPage with saved requirements', () => {
     const pin = `[data-requirement-pin="${requirementUuid(1)}"]`;
     expect(await screen.text(pin)).toContain('Requirement 1');
     expect(await screen.text(pin)).toContain('Version 7');
-    expect(await screen.attribute(`${pin} a`, 'href')).toContain(
-      `/requirements/${requirementUuid(1)}`,
+    expect(await screen.attribute(`${pin} a`, 'href')).toBe(
+      `/orgs/org-1/projects/${PROJECT}/authoring/requirements/${requirementUuid(1)}`,
     );
   });
 
@@ -242,6 +242,16 @@ describe('GenerationPage with saved requirements', () => {
     const refusal = await screen.text('[data-requirement-refusal]');
     expect(refusal).toContain('no longer exists or cannot be read');
     expect(refusal).toContain('Requirement 2');
+  });
+
+  it('says the estimated credits are a ceiling', async () => {
+    await open();
+    await pick(1);
+    await click('[data-generation-analyse]');
+
+    const shown = await screen.pageText();
+    expect(shown).toContain('Estimated AI credits, at most');
+    expect(shown).toContain('At most, in AI credits, for the current input');
   });
 
   it('arrives with the linked requirement chosen', async () => {

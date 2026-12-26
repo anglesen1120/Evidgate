@@ -162,6 +162,23 @@ describe('AuthoringPage', () => {
     );
   });
 
+  it.each([
+    { granted: 'authoring:read', hrefs: ['/orgs/org/projects/project/authoring/requirements'] },
+    { granted: 'none', hrefs: [] },
+  ])('links the requirement list by the $granted grant', async ({ granted, hrefs }) => {
+    TestBed.overrideProvider(SessionStore, {
+      useValue: { has: (code: string) => code === granted },
+    });
+    const { fixture } = await render();
+
+    expect(
+      Array.from(
+        host(fixture).querySelectorAll('app-page-header [data-authoring-requirements]'),
+        (link) => link.getAttribute('href'),
+      ),
+    ).toEqual(hrefs);
+  });
+
   it('opens details from the current breadcrumb even when the deep-linked node is collapsed', async () => {
     const { harness } = await render();
     const tree = await harness.tree();

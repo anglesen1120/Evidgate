@@ -19,7 +19,7 @@ import { DEFAULT_PROFILE_LABEL, profileLabel } from './generation-profile';
     >
       <div class="grid content-start gap-(--eg-space-1) rounded-md bg-muted p-(--eg-space-4)">
         <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.generation.cost-label">
-          Estimated AI credits
+          Estimated AI credits, at most
         </p>
         <p class="m-0 text-2xl font-semibold" data-estimate-cost>{{ cost() }}</p>
       </div>

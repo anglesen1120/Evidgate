@@ -54,6 +54,17 @@
       >Generate tests</a
     >
   }
+  @if (requirementsRoute(); as route) {
+    <a
+      hlmBtn
+      data-authoring-requirements
+      class="eg-header-action"
+      [variant]="'outline'"
+      [routerLink]="route"
+      [relativeTo]="null"
+      >{{ copy.requirements }}</a
+    >
+  }
   @if (reportsRoute(); as route) {
     <a
       hlmBtn
