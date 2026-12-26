@@ -92,14 +92,25 @@ public sealed partial class ReportViewerTests
         await Should.ThrowAsync<HttpRequestException>(async () => await page.Content.CopyToAsync(Stream.Null, Token));
     }
 
-    [Fact]
-    public async Task Open_TheLargestReport_IsStreamedAndNeverHeld()
+    [Theory]
+    // The platform's cap on a raw report and on a trace.
+    [InlineData(ArtifactKind.RawReport, "text/html", 256L * 1024 * 1024)]
+    [InlineData(ArtifactKind.Trace, Zip, 100L * 1024 * 1024)]
+    public async Task Open_TheLargestFile_IsStreamedAndNeverHeld(string kind, string mediaType, long largest)
     {
-        // The platform's cap on a raw report.
-        const long Largest = 256L * 1024 * 1024;
         await using var world = await StartAsync(sockets: true);
-        var large = await world.SeedLargeReportAsync(Largest);
+        var large = await world.SeedLargeReportAsync(largest, kind, mediaType);
         var view = await world.ViewUrlAsync(large.Id);
+        var prefix = 0;
+        if (kind == ArtifactKind.Trace)
+        {
+            view = ContentOf(view);
+        }
+        else
+        {
+            prefix = ViewerFixture.Load().Prefix.Length;
+        }
+
         using var client = world.Client();
         var baseline = GC.GetTotalMemory(forceFullCollection: true);
 
@@ -129,10 +140,10 @@ public sealed partial class ReportViewerTests
         }
 
         TestContext.Current.TestOutputHelper!.WriteLine(
-            $"report {Largest} B: pulled while stalled {pulledWhileStalled} B, heap growth stalled "
+            $"{kind} {largest} B: pulled while stalled {pulledWhileStalled} B, heap growth stalled "
             + $"{heldWhileStalled} B, peak while reading {peak} B");
         received.ShouldBe(page.Content.Headers.ContentLength!.Value);
-        received.ShouldBe(Largest + ViewerFixture.Load().Prefix.Length);
+        received.ShouldBe(largest + prefix);
         pulledWhileStalled.ShouldBeLessThan(32L * 1024 * 1024, "a client that reads nothing stops the store read");
         heldWhileStalled.ShouldBeLessThan(64L * 1024 * 1024);
         peak.ShouldBeLessThan(64L * 1024 * 1024);

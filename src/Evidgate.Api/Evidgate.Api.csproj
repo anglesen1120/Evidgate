@@ -18,6 +18,29 @@
     <ProjectReference Include="..\BuildingBlocks\Pipeline\Evidgate.BuildingBlocks.Pipeline.csproj" />
     <ProjectReference Include="..\BuildingBlocks\SharedKernel\Evidgate.BuildingBlocks.SharedKernel.csproj" />
   </ItemGroup>
+  <!-- The trace viewer of the pinned playwright-core npm package, embedded as it was built and never committed. This
+       list is every file the viewer host answers; the UI-mode pages stay out. A new version renames the hashed files
+       and fails the build here until the list follows. A build without the npm packages embeds none, and a host
+       configured with a trace origin then refuses to start. -->
+  <PropertyGroup>
+    <PlaywrightCoreDir>$(MSBuildThisFileDirectory)../../node_modules/playwright-core</PlaywrightCoreDir>
+    <TraceViewerDir>$(PlaywrightCoreDir)/lib/vite/traceViewer</TraceViewerDir>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(TraceViewerDir)/index.html')">
+    <TraceViewerFile Include="index.html;index.IyY9CuYx.js;index.B_TqY17P.css;sw.bundle.js;manifest.webmanifest" />
+    <TraceViewerFile Include="snapshot.html;snapshot.B_TRmHQN.js;playwright-logo.svg;codicon.DCmgc-ay.ttf" />
+    <TraceViewerFile Include="workbench.qi5fVBrO.css;settingsView.-tCPC-qy.css;xtermModule.kHJ-D0s7.css" />
+    <TraceViewerFile Include="codeMirrorModule.-QdMvsKi.css;assets/codeMirrorModule-CSkp-Nts.js" />
+    <TraceViewerFile Include="assets/defaultSettingsView--egDycny.js;assets/modulepreload-polyfill-Dezn_h7o.js" />
+    <TraceViewerFile Include="assets/settingsView-B25beNj5.js;assets/urlMatch-DpjG71V2.js" />
+    <TraceViewerFile Include="assets/workbench-B9SN2Xrl.js;assets/xtermModule-De31YXYn.js" />
+    <TraceViewerFile Update="@(TraceViewerFile)" Served="%(Identity)" />
+    <EmbeddedResource Include="@(TraceViewerFile->'$(TraceViewerDir)/%(Identity)')" LogicalName="trace-viewer/%(Served)" />
+    <!-- The licence texts travel with the files. -->
+    <EmbeddedResource Include="$(PlaywrightCoreDir)/LICENSE" LogicalName="trace-viewer/LICENSE" />
+    <EmbeddedResource Include="$(PlaywrightCoreDir)/NOTICE" LogicalName="trace-viewer/NOTICE" />
+    <EmbeddedResource Include="$(PlaywrightCoreDir)/ThirdPartyNotices.txt" LogicalName="trace-viewer/ThirdPartyNotices.txt" />
+  </ItemGroup>
   <!-- 00 §5.1 A1 + 01.1.2-T2.1: both entry points compose the same module set. -->
   <ItemGroup>
     <ProjectReference Include="..\Modules\Evidgate.Modules.Identity\Evidgate.Modules.Identity.csproj" />

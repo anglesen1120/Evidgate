@@ -107,10 +107,14 @@ public sealed partial class ReportViewerTests : IClassFixture<SeaweedFsStore>
             return seeded;
         }
 
-        /// <summary>A report of <paramref name="length"/> bytes, uploaded from a stream that holds none of it.</summary>
-        internal async Task<Seeded> SeedLargeReportAsync(long length)
+        internal Task<Seeded> SeedTraceAsync(byte[] body, string sensitivity) =>
+            SeedReportAsync(body, sensitivity, ArtifactKind.Trace, Zip);
+
+        /// <summary>A file of <paramref name="length"/> bytes, uploaded from a stream that holds none of it.</summary>
+        internal async Task<Seeded> SeedLargeReportAsync(
+            long length, string kind = ArtifactKind.RawReport, string mediaType = "text/html")
         {
-            var seeded = await SeedRowAsync(length, ArtifactSensitivity.Normal, ArtifactKind.RawReport, "text/html", "clean");
+            var seeded = await SeedRowAsync(length, ArtifactSensitivity.Normal, kind, mediaType, "clean");
             using var client = owner._store.CreateClient();
             await client.PutObjectAsync(
                 new PutObjectRequest
@@ -135,10 +139,17 @@ public sealed partial class ReportViewerTests : IClassFixture<SeaweedFsStore>
 
         /// <summary>Opens a viewer address the way a browser does: its host name, its path and query, nothing else.</summary>
         internal async Task<HttpResponseMessage> OpenAsync(
-            Uri view, HttpClient? client = null, HttpCompletionOption completion = HttpCompletionOption.ResponseContentRead)
+            Uri view,
+            HttpClient? client = null,
+            HttpCompletionOption completion = HttpCompletionOption.ResponseContentRead,
+            string? origin = null)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, view.PathAndQuery);
             request.Headers.Host = view.Authority;
+            if (origin is not null)
+            {
+                request.Headers.TryAddWithoutValidation("Origin", origin);
+            }
             return await (client ?? Client()).SendAsync(request, completion, Token);
         }
 
@@ -194,7 +205,8 @@ public sealed partial class ReportViewerTests : IClassFixture<SeaweedFsStore>
 
     /// <param name="sockets">Real loopback sockets, so a stalled or dropped read is the server's too.</param>
     private async Task<World> StartAsync(
-        bool viewer = true, int maxStreams = 16, int perOrg = 4, int timeout = 300, bool sockets = false)
+        bool viewer = true, int maxStreams = 16, int perOrg = 4, int timeout = 300, bool sockets = false,
+        bool traces = true)
     {
         var database = await _fixture.SharedDatabaseAsync();
         var settings = _store.Configuration();
@@ -202,6 +214,7 @@ public sealed partial class ReportViewerTests : IClassFixture<SeaweedFsStore>
         {
             settings["EVIDGATE:Viewer:ContentOrigin"] = "https://" + ContentHost;
             settings["EVIDGATE:Viewer:AppOrigin"] = "https://" + AppHost;
+            settings["EVIDGATE:Viewer:TraceOrigin"] = traces ? "https://" + TraceBase : null;
             settings["EVIDGATE:VIEWER:KEY"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
             settings["EVIDGATE:Viewer:MaxStreams"] = $"{maxStreams}";
             settings["EVIDGATE:Viewer:MaxStreamsPerOrg"] = $"{perOrg}";

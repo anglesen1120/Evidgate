@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace Evidgate.Modules.Evidence.Application.Viewer;
 
 /// <summary>
-/// Refuses a start that would serve report HTML where it could reach the application: an origin that is not https
+/// Refuses a start that would serve stored files where they could reach the application: an origin that is not https
 /// outside Development, that shares a site with the application or the operator ingress, or that has no key.
 /// Messages name settings, never values.
 /// </summary>
@@ -19,6 +19,8 @@ internal sealed class ViewerOptionsValidator(IConfiguration configuration, IHost
     internal const string OperatorOriginKey = "EVIDGATE:Operator:Origin";
 
     private const string ContentKey = ViewerOptions.SectionName + ":ContentOrigin";
+
+    private const string TraceKey = ViewerOptions.SectionName + ":TraceOrigin";
 
     // Public two-label suffixes a deployment plausibly registers under. A suffix missing here only makes the
     // comparison stricter: two names under it then count as one site and the start is refused.
@@ -45,6 +47,11 @@ internal sealed class ViewerOptionsValidator(IConfiguration configuration, IHost
             {
                 failures.Add($"{ViewerOptions.SectionName}:Key is required when {ContentKey} is set");
             }
+        }
+        else if (!string.IsNullOrWhiteSpace(options.TraceOrigin))
+        {
+            // The viewer reads the trace from the content origin; alone it would open nothing.
+            failures.Add($"{ContentKey} is required when {TraceKey} is set");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
@@ -83,12 +90,36 @@ internal sealed class ViewerOptionsValidator(IConfiguration configuration, IHost
     {
         var content = Origin(failures, ContentKey, options.ContentOrigin);
         var app = Origin(failures, ViewerOptions.SectionName + ":AppOrigin", options.AppOrigin);
-        if (content is null || app is null)
+        var trace = string.IsNullOrWhiteSpace(options.TraceOrigin)
+            ? null
+            : Origin(failures, TraceKey, options.TraceOrigin);
+
+        // An address has no names below it, so it could not give every trace its own.
+        if (trace is not null && trace.HostNameType != UriHostNameType.Dns)
+        {
+            failures.Add($"{TraceKey} must name a domain, not an address");
+        }
+
+        if (app is null)
         {
             return;
         }
 
-        var site = SiteOf(content.IdnHost);
+        if (content is not null)
+        {
+            CheckSite(failures, options, ContentKey, content);
+        }
+
+        // The two viewer origins may share a site: neither holds a credential.
+        if (trace is not null)
+        {
+            CheckSite(failures, options, TraceKey, trace);
+        }
+    }
+
+    private void CheckSite(List<string> failures, ViewerOptions options, string name, Uri origin)
+    {
+        var site = SiteOf(origin.IdnHost);
         foreach (var (key, value) in new[]
         {
             (ViewerOptions.SectionName + ":AppOrigin", options.AppOrigin),
@@ -99,7 +130,7 @@ internal sealed class ViewerOptionsValidator(IConfiguration configuration, IHost
             if (Uri.TryCreate(value, UriKind.Absolute, out var other)
                 && string.Equals(SiteOf(other.IdnHost), site, StringComparison.Ordinal))
             {
-                failures.Add($"{ContentKey} must not share a host name or registrable domain with {key}");
+                failures.Add($"{name} must not share a host name or registrable domain with {key}");
             }
         }
     }

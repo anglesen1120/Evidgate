@@ -1,0 +1,47 @@
+{
+  "headers": {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Origin-Agent-Cluster": "?1",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self' data:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'self' {content_origin}; frame-ancestors 'none'"
+  },
+  "files": [
+    "/LICENSE",
+    "/NOTICE",
+    "/ThirdPartyNotices.txt",
+    "/assets/codeMirrorModule-CSkp-Nts.js",
+    "/assets/defaultSettingsView--egDycny.js",
+    "/assets/modulepreload-polyfill-Dezn_h7o.js",
+    "/assets/settingsView-B25beNj5.js",
+    "/assets/urlMatch-DpjG71V2.js",
+    "/assets/workbench-B9SN2Xrl.js",
+    "/assets/xtermModule-De31YXYn.js",
+    "/codeMirrorModule.-QdMvsKi.css",
+    "/codicon.DCmgc-ay.ttf",
+    "/index.B_TqY17P.css",
+    "/index.IyY9CuYx.js",
+    "/index.html",
+    "/manifest.webmanifest",
+    "/playwright-logo.svg",
+    "/settingsView.-tCPC-qy.css",
+    "/snapshot.B_TRmHQN.js",
+    "/snapshot.html",
+    "/sw.bundle.js",
+    "/workbench.qi5fVBrO.css",
+    "/xtermModule.kHJ-D0s7.css"
+  ],
+  "trace": {
+    "Content-Type": "application/zip",
+    "Content-Disposition": "attachment; filename=\"trace.zip\"",
+    "Content-Security-Policy": "sandbox; default-src 'none'; frame-ancestors 'none'",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Accept-Ranges": "none",
+    "Vary": "Origin",
+    "Access-Control-Allow-Origin": "{viewer_origin}"
+  }
+}

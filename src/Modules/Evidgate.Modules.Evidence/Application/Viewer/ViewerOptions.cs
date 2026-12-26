@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 namespace Evidgate.Modules.Evidence.Application.Viewer;
 
 /// <summary>
-/// <c>EVIDGATE:Viewer</c>: the separate origin an HTML report opens on. No content origin means the feature is off:
-/// no address is issued and no host answers the report route.
+/// <c>EVIDGATE:Viewer</c>: the separate origins stored files open on. No content origin means the feature is off:
+/// no address is issued and no host answers. Traces need the trace origin as well.
 /// </summary>
 internal sealed class ViewerOptions
 {
@@ -14,6 +14,12 @@ internal sealed class ViewerOptions
 
     /// <summary>Scheme, host and port the report is served from.</summary>
     public string? ContentOrigin { get; init; }
+
+    /// <summary>
+    /// Scheme, host and port the trace viewer is served under. Every trace opens on its own name below that host, so
+    /// that the storage and Service Worker of one trace are out of reach of another.
+    /// </summary>
+    public string? TraceOrigin { get; init; }
 
     /// <summary>The application's origin, the only one allowed to frame a report; defaults to the login base URL.</summary>
     public string? AppOrigin { get; set; }
@@ -42,20 +48,28 @@ internal sealed class ViewerOptions
     /// <summary>The content origin, or null when the feature is off or the value is not an absolute URL.</summary>
     public Uri? ContentUri => Parse(ContentOrigin);
 
-    /// <summary>The application origin as a policy source: a header value is ASCII, so such a host is punycode.</summary>
-    public string? AppSource
+    /// <summary>The trace viewer's base origin, or null when traces do not open here.</summary>
+    public Uri? TraceUri => Enabled ? Parse(TraceOrigin) : null;
+
+    /// <summary>The application origin as a policy source.</summary>
+    public string? AppSource => Parse(AppOrigin) is { } uri ? Serialize(uri, uri.IdnHost) : null;
+
+    /// <summary>The content origin as a policy source.</summary>
+    public string? ContentSource => ContentUri is { } uri ? Serialize(uri, uri.IdnHost) : null;
+
+    /// <summary>
+    /// The one origin the viewer of this artifact's trace runs on, as a browser writes it in <c>Origin</c>; null when
+    /// traces do not open here.
+    /// </summary>
+    public string? TraceOriginOf(Guid artifactId) =>
+        TraceUri is { } uri ? Serialize(uri, $"{artifactId:N}.{uri.IdnHost}") : null;
+
+    // An origin in a header is ASCII, so the host is punycode; an IPv6 literal keeps its brackets.
+    private static string Serialize(Uri uri, string idnHost)
     {
-        get
-        {
-            if (Parse(AppOrigin) is not { } uri)
-            {
-                return null;
-            }
+        var host = uri.HostNameType == UriHostNameType.IPv6 ? uri.Host : idnHost;
 
-            var host = uri.HostNameType == UriHostNameType.Dns ? uri.IdnHost : uri.Host;
-
-            return uri.IsDefaultPort ? $"{uri.Scheme}://{host}" : $"{uri.Scheme}://{host}:{uri.Port}";
-        }
+        return uri.IsDefaultPort ? $"{uri.Scheme}://{host}" : $"{uri.Scheme}://{host}:{uri.Port}";
     }
 
     private static Uri? Parse(string? value) =>

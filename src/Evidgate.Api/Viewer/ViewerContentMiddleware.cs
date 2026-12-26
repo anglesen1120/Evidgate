@@ -1,14 +1,16 @@
 using Evidgate.Api.Ingress;
 using Evidgate.Api.Management;
 using Evidgate.Modules.Evidence.Application.Viewer;
+using Evidgate.Modules.Evidence.Domain;
 using Microsoft.Extensions.Options;
 
 namespace Evidgate.Api.Viewer;
 
 /// <summary>
 /// The whole surface of the content host. A request whose <c>Host</c> names the content origin ends here: it is one
-/// report addressed by its token, or a bare 404; no other route, cookie, <c>Authorization</c> header or CORS answer
-/// exists on that name. Every other host goes on to the application, where the report path is not mapped.
+/// report or trace addressed by its token, or a bare 404; no other route, cookie or <c>Authorization</c> header
+/// exists on that name, and only a trace answers CORS. Every other host goes on to the application, where the path
+/// is not mapped.
 /// </summary>
 internal sealed partial class ViewerContentMiddleware(
     RequestDelegate next,
@@ -92,7 +94,18 @@ internal sealed partial class ViewerContentMiddleware(
 
             await using (content)
             {
-                if (!await ReportDocument
+                if (claims.Kind == ArtifactKind.Trace)
+                {
+                    // Without a viewer origin nobody may read it across origins, so it is not served at all.
+                    if (options.Value.TraceOriginOf(claims.ArtifactId) is not { } viewer)
+                    {
+                        Refuse(context, StatusCodes.Status404NotFound);
+                        return;
+                    }
+
+                    await TraceDownload.WriteAsync(context, content, viewer, limit.Token).ConfigureAwait(false);
+                }
+                else if (!await ReportDocument
                     .WriteAsync(context.Response, content, options.Value.AppSource!, limit.Token)
                     .ConfigureAwait(false))
                 {
@@ -139,6 +152,6 @@ internal sealed partial class ViewerContentMiddleware(
         context.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    [LoggerMessage(EventId = 1260, Level = LogLevel.Warning, Message = "A report stream failed: {Failure}")]
+    [LoggerMessage(EventId = 1260, Level = LogLevel.Warning, Message = "A viewer stream failed: {Failure}")]
     private partial void LogStreamFailed(string failure);
 }
