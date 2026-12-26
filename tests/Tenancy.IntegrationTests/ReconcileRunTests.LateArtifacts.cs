@@ -39,6 +39,25 @@ public sealed partial class ReconcileRunTests
     }
 
     [Fact]
+    public async Task LateUpload_InsideTheLateWindow_IsEvaluatedOnItsOwnRevision()
+    {
+        await using var database = await _fixture.CreateDedicatedDatabaseAsync();
+        await using var world = await StartWithQueueAsync(attemptsSkip: 1, database: database.Name);
+        await StartEvaluatedIncompleteRunAsync(world);
+        var first = await LiveEvaluationSnapshotAsync(world, revision: 1);
+        var late = await SeedFileAsync(world, "trace", "uploaded");
+
+        await InTenantAsync(world, services => CompleteUploadAsync(services, late));
+        await DispatchAndReconcileAsync(world, expectedReconciles: 1);
+        await DispatchFrozenEvaluationsAsync(world, expectedDone: 2);
+
+        (await RevisionCountAsync(world)).ShouldBe(2);
+        (await EvaluationRowsAsync(world)).ShouldBe(2);
+        (await LiveEvaluationSnapshotAsync(world, revision: 2)).ShouldNotBe(first);
+        (await LiveEvaluationSnapshotAsync(world, revision: 1)).ShouldBe(first);
+    }
+
+    [Fact]
     public async Task LateUpload_AfterTheLateWindow_StoresTheFileAndAsksForNoRevision()
     {
         await using var database = await _fixture.CreateDedicatedDatabaseAsync();
