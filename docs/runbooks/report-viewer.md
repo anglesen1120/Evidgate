@@ -42,6 +42,9 @@ Service Worker. In development `http://traces.localhost:<api port>` works: brows
 machine. The API image carries the viewer's files (the `traceViewer` folder of the pinned `playwright-core`, copied
 at build time); a build without them refuses to start with a trace origin set.
 
+The Service Worker the viewer's pages register is ours (`src/Evidgate.Api/Viewer/trace-sw.js`); it runs the packaged
+one, served unchanged beside it as `sw.pinned.js`. Without a Service Worker the viewer draws nothing.
+
 ## 2. Proxy and access logs
 
 The content address carries the viewer token in its query (`?t=`), and the trace viewer's address carries that whole
@@ -70,6 +73,8 @@ sent).
   (`Access-Control-Allow-Origin`, no credentials). The server never unzips it; the browser does.
 - The address works for 60 seconds. Reloading the viewer later shows the viewer's own load error: open the trace
   again from the run page.
+- **Video and sound inside a captured page do not load.** A snapshot draws images, style sheets, fonts and child
+  frames as recorded; a `video`, `audio` or `source` element stays empty unless its address is `data:`.
 
 ## 5. Refusals
 
@@ -93,22 +98,23 @@ No CSP directive that the three engines enforce covers **WebRTC** either, so a h
 out through a connection attempt to a STUN server. The bound is the same: its own report and its own address.
 
 A trace is data that the viewer draws. A hostile one can draw anything **inside its own snapshot pane**, a form that
-looks like a sign-in page included; the form cannot be sent and its scripts and handlers do not run. Apart from the
-media elements below, the snapshot loads nothing from elsewhere. It can offer attachments to download, with any name. It
-cannot reach the application, the API, or another trace's storage. The viewer's own panels turn web addresses from the
-trace (attachment names, the base URL) into links that open a new tab without opener or referrer and leave the viewer
-when clicked.
+looks like a sign-in page included; the form cannot be sent and its scripts and handlers do not run. The snapshot loads
+nothing from elsewhere. It can offer attachments to download, with any name. It cannot reach the application, the API,
+or another trace's storage. The viewer's own panels turn web addresses from the trace (attachment names, the base URL)
+into links that open a new tab without opener or referrer and leave the viewer when clicked.
 
-**In Firefox a hostile snapshot can reach a server of its author's choosing**, through a `video`, `audio` or `source`
-element: Firefox does not route a media request through the viewer's Service Worker, and the snapshot policy of the
-pinned viewer names no media source. An absolute address is requested as written. A `blob:` address is rewritten by the
-viewer to `https://pw-blob--<name>`, where the trace chooses the end of the name, and Firefox connects to it. A relative
-address stays on the viewer. Chrome and WebKit send none of these.
+`trace-sw.js` adds a second policy to every document drawn from a trace, beside the packaged one, so both apply. It
+starts from `default-src 'none'`. Style sheets, images, fonts and the base address may be `http:` or `https:`, because a
+snapshot keeps the recorded addresses and draws nothing of them otherwise; the browser asks the Service Worker for
+them, which answers from the trace. Frames are the viewer's own, forms are refused, and media is `data:` only:
+Firefox does not ask a Service Worker for a media file, so any other media address would reach the server it names.
 
-What was measured on such a request: its `Referer` is the viewer's origin, `<32 hex of the artifact id>.<trace host>`
-with the port, and nothing after it (no path, query or token). So that server learns which trace was opened, when, and
-the reader's address and browser. The artifact id gives no access: every read needs a token from `download-url`. The
-gap closes only with a newer viewer; `e2e/viewer/trace-media.proof.spec.ts` fails when it does.
+No content policy stops a navigation. The viewer's renderer and the packaged policy stop a recorded page from starting
+one, but a reader can (a link of a snapshot opened in a new tab from the context menu), and it goes to the server the
+trace author chose. The content token is not in what that server receives: `trace-sw.js` keeps it in memory and gives
+a snapshot an address with a random key in its place. At most the `Referer` names the viewer's host (hence the artifact
+id), the snapshot's path and the trace's content address without its token. The artifact id gives no access: every
+read needs a token from `download-url`.
 
 ## 7. Checks
 

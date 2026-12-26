@@ -4,8 +4,9 @@ using System.Reflection;
 namespace Evidgate.Api.Viewer;
 
 /// <summary>
-/// The pinned Playwright trace viewer, embedded as its package built it. The project file lists the files; that list
-/// is all the viewer host answers. A build made without the npm packages embeds none.
+/// The pinned Playwright trace viewer, embedded as its package built it, and our <c>trace-sw.js</c> where its pages
+/// look for the worker. The project file lists the files; that list is all the viewer host answers. A build made
+/// without the npm packages embeds none.
 /// </summary>
 internal static class TraceViewerFiles
 {

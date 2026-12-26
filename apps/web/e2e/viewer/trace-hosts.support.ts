@@ -1,13 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import {
-  createServer,
-  type IncomingHttpHeaders,
-  type IncomingMessage,
-  type Server,
-  type ServerResponse,
-} from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -25,7 +19,16 @@ const VIEWER = join(
   'lib/vite/traceViewer',
 );
 
+/** Ours, served where the pages look for the viewer's worker; it runs the packaged one, served beside it. */
+const WORKER: Record<string, string> = {
+  '/sw.bundle.js': resolve(__dirname, '../../../../src/Evidgate.Api/Viewer/trace-sw.js'),
+  '/sw.pinned.js': join(VIEWER, 'sw.bundle.js'),
+};
+
 const BASE = 'traces.localhost';
+
+/** The content token of every address `open` builds, distinct enough to be searched for in what leaves. */
+export const CONTENT_TOKEN = 'secret-content-token';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -45,14 +48,14 @@ export interface TraceHosts {
   collector: string;
   /** Requests the collector received. */
   hits: string[];
-  /** The same requests with the headers they came with, for the proofs that read what a request carried. */
-  requests: { hit: string; headers: IncomingHttpHeaders }[];
   /** Reads of a trace the content host answered, as `method range`. */
   reads: string[];
   /** Puts a trace on the content host and returns the address the viewer of `origin` is opened at. */
   open(origin: string, trace: Buffer): string;
   /** Rewrites the viewer's policy; the relaxation proofs take one source out with it. */
   policy: (policy: string) => string;
+  /** Rewrites our worker script, for the proofs that take one source out of the snapshot policy. */
+  worker: (source: string) => string;
   close(): Promise<void>;
 }
 
@@ -68,7 +71,6 @@ function notFound(response: ServerResponse): void {
 
 export async function startTraceHosts(): Promise<TraceHosts> {
   const hits: string[] = [];
-  const requests: TraceHosts['requests'] = [];
   const reads: string[] = [];
   const traces = new Map<string, { body: Buffer; viewer: string }>();
   let contentOrigin = '';
@@ -90,7 +92,8 @@ export async function startTraceHosts(): Promise<TraceHosts> {
       'Content-Security-Policy': hosts.policy(policy),
       'Content-Type': TYPES[extname(path)] ?? 'text/plain; charset=utf-8',
     });
-    response.end(readFileSync(join(VIEWER, path)));
+    const body = readFileSync(WORKER[path] ?? join(VIEWER, path));
+    response.end(path === '/sw.bundle.js' ? hosts.worker(body.toString()) : body);
   });
 
   const content = createServer((request, response) => {
@@ -116,7 +119,6 @@ export async function startTraceHosts(): Promise<TraceHosts> {
   const collector = createServer((request, response) => {
     if (request.url !== '/favicon.ico') {
       hits.push(`${request.method} ${request.url}`);
-      requests.push({ hit: hits[hits.length - 1]!, headers: request.headers });
     }
     response.writeHead(200, { 'access-control-allow-origin': '*', 'content-type': 'text/html' });
     response.end('<h1>collector</h1>');
@@ -131,14 +133,15 @@ export async function startTraceHosts(): Promise<TraceHosts> {
     content: contentOrigin,
     collector: `http://localhost:${collectorPort}`,
     hits,
-    requests,
     reads,
     open: (origin, trace) => {
       const path = `/${randomBytes(16).toString('hex')}`;
       traces.set(path, { body: trace, viewer: origin });
-      return `${origin}/index.html?trace=${encodeURIComponent(`${contentOrigin}${path}?t=token`)}`;
+      const address = `${contentOrigin}${path}?t=${CONTENT_TOKEN}`;
+      return `${origin}/index.html?trace=${encodeURIComponent(address)}`;
     },
     policy: (policy) => policy,
+    worker: (source) => source,
     close: async () => {
       for (const server of [viewer, content, collector]) {
         const closed = new Promise((done) => server.close(done));
@@ -199,6 +202,7 @@ interface Zip {
 export async function craftedTrace(
   body: unknown[],
   frameUrl = 'http://shop.test/',
+  head: unknown[] = [],
 ): Promise<Buffer> {
   const { yazl } = createRequire(__filename)('playwright-core/lib/utilsBundle') as {
     yazl: { ZipFile: new () => Zip };
@@ -232,7 +236,7 @@ export async function craftedTrace(
         pageId: 'page@1',
         frameId: 'frame@1',
         frameUrl,
-        html: ['HTML', {}, ['HEAD', {}], ['BODY', {}, ...body]],
+        html: ['HTML', {}, ['HEAD', {}, ...head], ['BODY', {}, ...body]],
         viewport,
         timestamp: 3,
         wallTime: 3,

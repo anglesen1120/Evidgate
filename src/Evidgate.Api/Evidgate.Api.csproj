@@ -35,7 +35,10 @@
     <TraceViewerFile Include="assets/settingsView-B25beNj5.js;assets/urlMatch-DpjG71V2.js" />
     <TraceViewerFile Include="assets/workbench-B9SN2Xrl.js;assets/xtermModule-De31YXYn.js" />
     <TraceViewerFile Update="@(TraceViewerFile)" Served="%(Identity)" />
+    <!-- The pages register `sw.bundle.js`: ours, which runs the packaged worker under the other name. -->
+    <TraceViewerFile Update="sw.bundle.js" Served="sw.pinned.js" />
     <EmbeddedResource Include="@(TraceViewerFile->'$(TraceViewerDir)/%(Identity)')" LogicalName="trace-viewer/%(Served)" />
+    <EmbeddedResource Include="Viewer/trace-sw.js" LogicalName="trace-viewer/sw.bundle.js" />
     <!-- The licence texts travel with the files. -->
     <EmbeddedResource Include="$(PlaywrightCoreDir)/LICENSE" LogicalName="trace-viewer/LICENSE" />
     <EmbeddedResource Include="$(PlaywrightCoreDir)/NOTICE" LogicalName="trace-viewer/NOTICE" />

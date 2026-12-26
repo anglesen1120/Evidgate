@@ -31,6 +31,35 @@ async function refusals(context: BrowserContext): Promise<string[]> {
   return refused;
 }
 
+/** Each thing of the recorded page that the snapshot can only have from the file, through our worker's policy. */
+async function drawnWhole(page: Page): Promise<void> {
+  const snapshot = page.frameLocator('iframe.snapshot-visible');
+  const within = { timeout: 5_000 };
+  await expect(snapshot.getByRole('heading', { name: 'total 40' }), 'style sheet').toHaveCSS(
+    'color',
+    'rgb(0, 128, 0)',
+    within,
+  );
+  await expect(snapshot.getByRole('img', { name: 'logo' }), 'image').toHaveJSProperty(
+    'naturalWidth',
+    1,
+    within,
+  );
+  await expect
+    .poll(
+      () =>
+        snapshot
+          .locator('h1')
+          .evaluate(() => [...document.fonts].find((face) => face.family === 'shop')?.status),
+      { message: 'font', ...within },
+    )
+    .toBe('loaded');
+  await expect(snapshot.frameLocator('iframe').locator('h2'), 'child frame').toHaveText(
+    'inner frame',
+    within,
+  );
+}
+
 /** Every view of the viewer that loads something of its own. */
 async function walk(page: Page, url: string, shot?: string): Promise<void> {
   await page.goto(url);
@@ -42,7 +71,7 @@ async function walk(page: Page, url: string, shot?: string): Promise<void> {
     .frameLocator('iframe.snapshot-visible')
     .getByRole('heading', { name: 'total 40' });
   await expect(heading).toBeVisible({ timeout: 15_000 });
-  await expect(heading).toHaveCSS('color', 'rgb(0, 128, 0)');
+  await drawnWhole(page);
 
   await page.getByRole('tab', { name: /Network/ }).click();
   await page.getByText('logo.gif', { exact: true }).first().click();
@@ -149,6 +178,54 @@ for (const [directive, source, neededBy, engine = 'chromium'] of NEEDED) {
       expect(outcome === 'broken' || missed.length > 0).toBe(true);
     } finally {
       hosts.policy = (policy) => policy;
+    }
+  });
+}
+
+/**
+ * The sources of our worker's snapshot policy that are more than the viewer's own origin and inline data, or that a
+ * recorded page needs, and what of the page is lost without each. The addresses are the recorded ones: the worker
+ * answers them from the file, and the proofs above show none of them reaching the shop.
+ */
+const SNAPSHOT_NEEDED: readonly [directive: string, source: string, lost: string][] = [
+  ['style-src', 'http:', 'style sheet'],
+  ['img-src', 'http:', 'image'],
+  ['font-src', 'http:', 'font'],
+  ['frame-src', "'self'", 'child frame'],
+  ['base-uri', 'http:', 'style sheet'],
+];
+
+for (const [directive, source, lost] of SNAPSHOT_NEEDED) {
+  test(`SnapshotPolicy_Without_${directive}_${source.replaceAll(/\W/g, '')}_Loses the ${lost}`, async ({
+    page,
+  }) => {
+    let removed = false;
+    hosts.worker = (worker) =>
+      worker
+        .split('\n')
+        .map((line) => {
+          if (!new RegExp(`^\\s*["']${directive} `).test(line)) {
+            return line;
+          }
+          removed = true;
+          return line.replace(` ${source}`, '');
+        })
+        .join('\n');
+
+    try {
+      await page.goto(hosts.open(hosts.viewerOrigin(), trace));
+      await page
+        .getByText(/toHaveText/)
+        .first()
+        .click();
+      await expect(
+        page.frameLocator('iframe.snapshot-visible').getByRole('heading', { name: 'total 40' }),
+      ).toBeVisible({ timeout: 15_000 });
+
+      await expect(drawnWhole(page)).rejects.toThrow(lost);
+      expect(removed).toBe(true);
+    } finally {
+      hosts.worker = (worker) => worker;
     }
   });
 }

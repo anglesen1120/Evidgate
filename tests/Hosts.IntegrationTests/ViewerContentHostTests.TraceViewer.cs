@@ -46,11 +46,17 @@ public sealed partial class ViewerContentHostTests
                 response.Headers.GetValues(header.Name).ShouldHaveSingleItem().ShouldBe(expected, path);
             }
 
-            var source = path is "/LICENSE" or "/NOTICE" or "/ThirdPartyNotices.txt"
-                ? package
-                : Path.Combine(package, "lib", "vite", "traceViewer");
+            var viewer = Path.Combine(package, "lib", "vite", "traceViewer");
+            var source = path switch
+            {
+                "/LICENSE" or "/NOTICE" or "/ThirdPartyNotices.txt" => package + path,
+                // Ours, which the pages register; it runs the packaged worker, served beside it.
+                "/sw.bundle.js" => Path.Combine(RepositoryPaths.RepoRoot, "src", "Evidgate.Api", "Viewer", "trace-sw.js"),
+                "/sw.pinned.js" => Path.Combine(viewer, "sw.bundle.js"),
+                _ => viewer + path,
+            };
             var body = await response.Content.ReadAsByteArrayAsync(Token);
-            var packaged = await File.ReadAllBytesAsync(source + path, Token);
+            var packaged = await File.ReadAllBytesAsync(source, Token);
             body.AsSpan().SequenceEqual(packaged).ShouldBeTrue(path);
             response.Content.Headers.ContentLength.ShouldBe(body.Length);
             response.Headers.Contains("Set-Cookie").ShouldBeFalse();
