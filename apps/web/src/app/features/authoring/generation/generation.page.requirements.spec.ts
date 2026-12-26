@@ -204,6 +204,24 @@ describe('GenerationPage with saved requirements', () => {
     expect(data.create.mock.calls[0]?.[1].requirement_ids).toEqual([requirementUuid(1)]);
   });
 
+  it('keeps the create key for the same versions and takes a new one once one moved', async () => {
+    const lost = apiFailure({ kind: 'network', status: 0, code: 'network', retryable: true });
+    data.create.mockRejectedValueOnce(lost).mockRejectedValueOnce(lost);
+    await open();
+    await pick(1);
+    await click('[data-generation-analyse]');
+    await send();
+    await click('app-request-state button');
+    requirements.getRequirement.mockResolvedValue(requirementHead(1, 2));
+    await click('app-request-state button');
+    await send();
+
+    const keys = data.create.mock.calls.map((call) => call[2]);
+    expect(keys).toHaveLength(3);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
   it('blocks a requirement that is gone until the person removes it', async () => {
     await open();
     await pick(1);

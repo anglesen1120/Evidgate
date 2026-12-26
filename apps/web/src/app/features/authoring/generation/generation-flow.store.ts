@@ -334,10 +334,13 @@ export const GenerationFlowStore = signalStore(
       if (projectId === null) return null;
       const input = store.input();
       const signature = store.signature();
+      const reads = input.outputKind === 'checklist' && input.requirementIds.length > 0;
+      // A replayed key answers with the first run, so a moved requirement needs a new one.
       const key = store.io.createIntent.keyFor({
         projectId,
         signature,
         intakeId: store.intakeId(),
+        versions: reads ? store.requirements().map((pick) => pick.versionNo) : [],
       });
       const epoch = store.io.epoch;
       store.io.createAbort.abort();
@@ -350,7 +353,6 @@ export const GenerationFlowStore = signalStore(
         submission: null,
         moved: [],
       });
-      const reads = input.outputKind === 'checklist' && input.requirementIds.length > 0;
       if (reads && !(await picksUnchanged(projectId, epoch, signal))) return null;
       try {
         const body = generationRequest(input, store.intakeId() ?? undefined);
