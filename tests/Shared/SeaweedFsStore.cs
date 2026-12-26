@@ -15,13 +15,12 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
-using Evidgate.Testing;
 using Shouldly;
 using Xunit;
 
-[assembly: AssemblyFixture(typeof(Tenancy.IntegrationTests.SeaweedFsServer))]
+[assembly: AssemblyFixture(typeof(Evidgate.Testing.SeaweedFsServer))]
 
-namespace Tenancy.IntegrationTests;
+namespace Evidgate.Testing;
 
 /// <summary>
 /// The one digest-pinned SeaweedFS S3 gateway of this assembly. The credentials are read from the same
