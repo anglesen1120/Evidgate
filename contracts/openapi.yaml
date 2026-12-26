@@ -14543,7 +14543,9 @@ paths:
         `authoring:read`. Returns the text of the approved revision only, never a draft.
         `Cache-Control: no-store`. A script without an approved revision, a retired script and an
         absent, another project's or another organization's id all answer the same 404 `not_found`.
-        A project API token of this project may call this route.
+        A project API token of this project may call this route. A hosted job token may read only the script
+        and project its job pins, and only the pinned content hash: anything else is 404 `not_found`, and once
+        its lease is gone the answer is 409 `stale_lease`.
       x-permission: authoring:read
       x-version: v1
       parameters:
@@ -14568,6 +14570,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
