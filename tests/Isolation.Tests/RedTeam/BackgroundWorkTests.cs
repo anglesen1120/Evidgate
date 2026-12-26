@@ -75,7 +75,7 @@ public sealed partial class BackgroundWorkTests(RedTeamBackgroundFixture red) : 
         var control = await queue.ForgeAsync(
             Red.Attacker.Id,
             "usage.batch_accepted",
-            queue.Serialize("usage.batch_accepted", new { EventBatchId = ownBatch, Metric = "results", Quantity = 1 }));
+            queue.Serialize("usage.batch_accepted", new { EventBatchId = ownBatch, Metric = "event", Quantity = 1 }));
         var rows = await queue.RunAsync([.. forged, control]);
 
         rows[^1].State.ShouldBe("done", $"the attacker's own metering task did not run: {rows[^1].Error}");
@@ -118,7 +118,7 @@ public sealed partial class BackgroundWorkTests(RedTeamBackgroundFixture red) : 
         var rows = await queue.RunAsync([task]);
 
         // The claim is what the forged twin must never reach on the victim's row.
-        (await SyncVersionAsync(db, connection)).ShouldBeGreaterThan(version, rows[0].Error);
+        (await SyncVersionAsync(db, connection)).ShouldBeGreaterThan(version, $"task {rows[0].State}: {rows[0].Error}");
     }
 
     private static async Task<int> SyncVersionAsync(Npgsql.NpgsqlConnection db, Guid connection)

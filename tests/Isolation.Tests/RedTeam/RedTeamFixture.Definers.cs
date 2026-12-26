@@ -254,8 +254,9 @@ public partial class RedTeamFixture
         insert into public.job
             (id, org_id, run_id, shard_id, pool_id, capability_requirement, job_spec_hash, side_effecting, run_namespace, state, epoch,
              queue_timeout_at, attempt_count, executor)
-        values (@job, @org, @run, 'shard-9301', null, '{}'::jsonb, 'sha256:' || repeat('d', 64), false, 'redteam', 'leased', 1,
-                now() + interval '1 day', 1, 'hosted')
+        values (@job, @org, @run, 'shard-9301', null, '{}'::jsonb, 'sha256:' || repeat('d', 64), false, 'redteam', 'queued', 0,
+                now() + interval '1 day', 1, 'hosted');
+        update public.job set state = 'leased', epoch = 1, execution_timeout_at = now() + interval '1 day' where id = @job
         """;
 
     private const string HostedLeaseSql =

@@ -95,13 +95,13 @@ internal sealed class BackgroundQueue : IAsyncDisposable
         return id;
     }
 
-    /// <summary>Dispatches, runs one poll and answers the task row each outbox row became.</summary>
+    /// <summary>Dispatches, polls every queue the rows were routed to and answers the task row each outbox row became.</summary>
     internal async Task<IReadOnlyList<ForgedRow>> RunAsync(IReadOnlyList<Guid> outboxIds)
     {
         await _host.Services.GetRequiredService<OutboxDispatcher>().DispatchBatchAsync(Token).ConfigureAwait(false);
-        await _host.Services.GetRequiredService<TaskConsumer>().PollOnceAsync(Queue, Token).ConfigureAwait(false);
 
         await using var db = await _red.OpenSuperuserAsync().ConfigureAwait(false);
+        await PollRoutedAsync(db, outboxIds).ConfigureAwait(false);
         var rows = new List<ForgedRow>(outboxIds.Count);
         foreach (var id in outboxIds)
         {
@@ -114,6 +114,31 @@ internal sealed class BackgroundQueue : IAsyncDisposable
         }
 
         return rows;
+    }
+
+    // Some task types are routed to a queue of their own, and a fair-claim queue hands out one row per pass.
+    private async Task PollRoutedAsync(NpgsqlConnection db, IReadOnlyList<Guid> outboxIds)
+    {
+        var queues = new List<string>();
+        await using (var command = new NpgsqlCommand(
+            "select distinct queue from public.task where idempotency_key = any(select 'outbox:' || id::text from unnest(@ids) as id)", db))
+        {
+            command.Parameters.AddWithValue("ids", outboxIds.ToArray());
+            await using var reader = await command.ExecuteReaderAsync(Token).ConfigureAwait(false);
+            while (await reader.ReadAsync(Token).ConfigureAwait(false))
+            {
+                queues.Add(reader.GetString(0));
+            }
+        }
+
+        var consumer = _host.Services.GetRequiredService<TaskConsumer>();
+        foreach (var queue in queues)
+        {
+            var passes = 0;
+            while (await consumer.PollOnceAsync(queue, Token).ConfigureAwait(false) > 0 && ++passes < outboxIds.Count)
+            {
+            }
+        }
     }
 
     /// <summary>Every tenant row of <paramref name="org"/> as text.</summary>

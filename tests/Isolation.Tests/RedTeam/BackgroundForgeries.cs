@@ -136,7 +136,7 @@ internal static class BackgroundForgeries
         }),
         ["identity.support_grant.notify"] = Scoped(t => new { GrantId = t.Org.SupportGrantIds[0], Kind = "requested" }),
         ["notification.send"] = Scoped(t => new { t.Seeded.NotificationId }),
-        ["usage.batch_accepted"] = Scoped(t => new { t.Seeded.EventBatchId, Metric = "results", Quantity = 1 }),
+        ["usage.batch_accepted"] = Scoped(t => new { t.Seeded.EventBatchId, Metric = "event", Quantity = 1 }),
         ["usage.quota.warn"] = Scoped(t => new
         {
             CounterId = t.Seeded.QuotaCounterId,
