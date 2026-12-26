@@ -72,9 +72,9 @@ export class UsageCreditsPage {
   private readonly locale = inject(LOCALE_ID);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly entryActive = inject(ENTRY_ACTIVE);
   protected readonly copy = usageCreditsCopy();
   private readonly actionLabels = creditActionLabels();
-  private readonly entryActive = inject(ENTRY_ACTIVE);
   /** The place a retry from the stale notice may take away, held until the read settles. */
   private staleRetryFocus: RefreshFocusHandoff | null = null;
   private readonly refreshButton = viewChild<ElementRef<HTMLButtonElement>>('refreshButton');

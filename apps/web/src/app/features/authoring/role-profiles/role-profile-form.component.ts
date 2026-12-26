@@ -97,9 +97,9 @@ const COUNTED: readonly ProfileTextField[] = [
 export class RoleProfileFormComponent {
   protected readonly store = inject(RoleProfileEditorStore);
   private readonly locale = copyLocale(inject(LOCALE_ID));
+  private readonly entryActive = inject(ENTRY_ACTIVE);
   private destroyed = false;
   protected readonly languages = LANGUAGES;
-  private readonly entryActive = inject(ENTRY_ACTIVE);
   protected readonly closedKinds: ReadonlySet<OutputKind> = new Set(
     OUTPUT_KINDS.filter((kind) => !isAiKindOffered(kind, this.entryActive)),
   );
