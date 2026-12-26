@@ -199,9 +199,11 @@ internal sealed partial class HealingLlmGateway
             return reserved;
         }
 
-        // A concurrent first call may have opened the row instead, so the hold is tried again either way.
+        // A concurrent first call may have opened the row instead, so the hold is tried again either way; in a
+        // savepoint, because the transaction still has the audit entry of an opened row to write.
         credit.BudgetOpened = await ledger.ProvisionAsync(projectId, cancellationToken).ConfigureAwait(false);
-        return await ledger.ReserveAsync(projectId, credit.HoldTokens, cost, cancellationToken).ConfigureAwait(false);
+        return await ledger.ReserveInSavepointAsync(projectId, credit.HoldTokens, cost, cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>
