@@ -59,6 +59,7 @@ CANONICAL_STAGES = (
     "tsc-spec",
     "vitest",
     "vitest-containers",
+    "conformance",
     "e2e-a11y",
     "eslint",
     "prettier",
@@ -89,9 +90,10 @@ CANONICAL_STAGES = (
 
 # The stages that need the .NET SDK's output (a restore and a Release build) and
 # the one that needs a Docker daemon: no path outside the safe sets can make
-# them fail, and they are the expensive half of a run.
+# them fail, and they are the expensive half of a run. `conformance` belongs
+# here: `vitest` already runs its TypeScript half, and fixtures/ is full tier.
 DOTNET_STAGES = frozenset(
-    {"restore", "build", "format", "test", "isolation", "fixtures-hostile", "fixtures-fuzz"}
+    {"restore", "build", "format", "test", "isolation", "fixtures-hostile", "fixtures-fuzz", "conformance"}
 )
 # `parser-no-egress` needs a Docker daemon and the Release output of the build.
 # `vitest-containers` needs a daemon too, but a `packages/` change can fail it, so
@@ -173,6 +175,7 @@ GATE_PATHS = frozenset(
         "scripts/verify-guards.sh",
         "scripts/verify-parallel-tests.sh",
         "scripts/locked-run.sh",
+        "scripts/conformance.sh",
         "scripts/gate_scope.py",
         "scripts/tests/test_gate_scope.py",
         "scripts/tests/test_gate_scope_reasons.py",

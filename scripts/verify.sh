@@ -60,6 +60,7 @@ ALL_STAGES=(
   tsc-spec
   vitest
   vitest-containers
+  conformance
   e2e-a11y
   eslint
   prettier
@@ -248,6 +249,11 @@ run_stage() {
     npm run test
     ;;
   vitest-containers) run_container_proofs ;;
+  conformance)
+    # The golden corpus through both runners with the network cut off, then its scan.
+    stage "conformance"
+    scripts/conformance.sh
+    ;;
   e2e-a11y)
     # The browser axe suite (WCAG 2.2 AA, every built flow, en and vi) on the fixtures build;
     # the `vitest` stage's `ng test` already runs the Vitest axe specs (`*.a11y.spec.ts`).
@@ -373,10 +379,8 @@ run_stage() {
       PYTHONDONTWRITEBYTECODE=1 python3 scripts/check-review-blockers.py "${EVIDGATE_REVIEW_BASE:-}" HEAD
     fi
     PYTHONDONTWRITEBYTECODE=1 python3 scripts/check-review-blockers.py --u1-ratchet HEAD
-    # Name the fixture files instead of discovering them: `unittest discover`
-    # with no match prints "Ran 0 tests ... OK", so a renamed split would turn
-    # this stage into a silent green. The pattern must not match the shared
-    # helper, which is deliberately not named test_*.
+    # Name the fixture files: `unittest discover` with no match prints OK, so a
+    # renamed split would pass silently. The shared helper is not named test_*.
     shopt -s nullglob
     blockers_fixtures=(scripts/tests/test_*blockers*.py)
     shopt -u nullglob
@@ -384,18 +388,14 @@ run_stage() {
       echo "check-review-blockers: no scripts/tests/test_*blockers*.py fixtures found; the split was renamed or deleted" >&2
       exit 2
     fi
-    # PYTHONPATH names both directories a fixture imports from — the
-    # `review_blockers` package and the shared helper — because `unittest` given
-    # file paths imports them by module name from cwd; else the verdict would
-    # depend on import order or fail outright.
+    # PYTHONPATH names both directories a fixture imports from: `unittest` given
+    # file paths imports them by module name from cwd.
     PYTHONPATH="${ROOT}/scripts:${ROOT}/scripts/tests${PYTHONPATH:+:${PYTHONPATH}}" \
       PYTHONDONTWRITEBYTECODE=1 python3 -m unittest "${blockers_fixtures[@]}"
     ;;
   check-review-infra)
-    # The review deployment's own checks, none of which needs Docker: the nginx
-    # header generator and web-start tests, the pin, inlined-file, nginx-phase,
-    # restart and container-policy checks (`--static-only` leaves out the two
-    # that render compose with docker), then the deploy scripts' offline suite.
+    # The review deployment's Docker-free checks (`--static-only` leaves out the
+    # two that render compose with docker), then the deploy scripts' offline suite.
     stage "check-review-infra"
     bash infra/review/check.sh --static-only
     bash scripts/review/tests/run.sh

@@ -1,0 +1,6 @@
+{
+  "producer_id": "junit-pytest",
+  "parser_id": "junit-pytest",
+  "parser_version": "1.0.0",
+  "rationale": "Recorded pytest 9 run of fixtures/evidgate-ci: pass, failure, skip and expected failure."
+}

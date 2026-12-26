@@ -13,6 +13,23 @@ internal static class TempCorpus
     internal const string ExpectedJson =
         """{"raw_report_status":"parsed","declared_count":1,"events":[{"producer_id":"junit-pytest","sequence":0,"case_key":"tests/test_a.py::test_a","raw_status":"passed","normalised_status":"passed"}]}""";
 
+    internal static readonly string RepoRoot = LocateRepoRoot();
+
+    /// <summary>The committed golden corpus.</summary>
+    internal static readonly string SeededFixtures = Path.Combine(RepoRoot, "fixtures");
+
+    /// <summary>Copies a committed case below <paramref name="root"/> and returns the copy's directory.</summary>
+    internal static string CopySeededCase(string root, string producer, string name)
+    {
+        var target = CaseDirectory(root, producer, name);
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(SeededFixtures, producer, name)))
+        {
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+        }
+
+        return target;
+    }
+
     internal static string NewRoot()
     {
         var root = Path.Combine(Path.GetTempPath(), "evidgate-golden-" + Guid.NewGuid().ToString("N"));
@@ -47,5 +64,21 @@ internal static class TempCorpus
         {
             File.WriteAllText(Path.Combine(directory, report), "<testsuite/>");
         }
+    }
+
+    private static string LocateRepoRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Evidgate.slnx")))
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException($"Evidgate.slnx not found above '{AppContext.BaseDirectory}'");
     }
 }

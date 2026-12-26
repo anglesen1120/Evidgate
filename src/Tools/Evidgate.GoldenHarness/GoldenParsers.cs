@@ -67,12 +67,18 @@ public static class GoldenParsers
                 .ToList());
     }
 
-    /// <summary>The pytest node id a case identity hint resolves to, or <see langword="null"/> when it names nothing.</summary>
+    /// <summary>The case key an identity hint resolves to, or <see langword="null"/> when it names nothing.</summary>
     private static string? CaseKey(string classname, string name)
     {
         if (classname.Length == 0)
         {
             return name.Length == 0 ? null : name;
+        }
+
+        // xUnit writes the class into the name as well, so it has no module file to spell.
+        if (name.StartsWith(classname + ".", StringComparison.Ordinal))
+        {
+            return classname + "::" + name;
         }
 
         if (classname.Contains('/') || classname.EndsWith(".py", StringComparison.Ordinal))
