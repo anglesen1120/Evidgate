@@ -1,5 +1,7 @@
 // The rules about a script's strings, free of the TypeScript compiler so the emitter can apply
 // them before it prints anything. The lint applies the same functions to what was printed.
+import { createHash } from 'node:crypto';
+
 import type { RuleId } from './rules.js';
 
 export const ROLE_PATTERN = /^[a-z]+$/;
@@ -102,4 +104,48 @@ export function locatorRefusal(locator: ScriptLocator): RuleId | undefined {
   }
   if (locator.value.length === 0) return 'locator_preference_order';
   return locator.strategy === 'css' ? cssRefusal(locator.value) : undefined;
+}
+
+const unicodeEscape = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+
+/**
+ * A JavaScript string literal for an untrusted value. `JSON.stringify` handles quotes,
+ * backslashes, control characters and lone surrogates; the remaining invisible code points
+ * (line/paragraph separators and format characters such as bidi controls) are escaped as
+ * UTF-16 units too, so the literal is one line and reads in a diff as it executes.
+ */
+export function stringLiteral(value: string): string {
+  return JSON.stringify(value).replace(unicodeEscape, (character) => {
+    let escaped = '';
+    for (let index = 0; index < character.length; index += 1) {
+      escaped += `\\u${character.charCodeAt(index).toString(16).padStart(4, '0')}`;
+    }
+    return escaped;
+  });
+}
+
+/** Whether the printed form of the strategy says `exact: true`; the others take no option. */
+export function printsExact(strategy: ScriptLocator['strategy']): boolean {
+  return strategy === 'role' || strategy === 'label' || strategy === 'text';
+}
+
+/** The one printed form of a locator. The caller has applied `locatorRefusal` first. */
+export function locatorExpression(target: ScriptLocator): string {
+  switch (target.strategy) {
+    case 'role':
+      return `page.getByRole(${stringLiteral(target.value)}, { name: ${stringLiteral(target.name)}, exact: true })`;
+    case 'label':
+      return `page.getByLabel(${stringLiteral(target.value)}, { exact: true })`;
+    case 'testid':
+      return `page.getByTestId(${stringLiteral(target.value)})`;
+    case 'text':
+      return `page.getByText(${stringLiteral(target.value)}, { exact: true })`;
+    case 'css':
+      return `page.locator(${stringLiteral(target.value)})`;
+  }
+}
+
+/** `sha256:` plus the lowercase hex SHA-256 of the bytes (a string counts as UTF-8). */
+export function contentHashOf(data: string | Uint8Array): string {
+  return `sha256:${createHash('sha256').update(data).digest('hex')}`;
 }

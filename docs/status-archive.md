@@ -2667,3 +2667,9 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 | Stability excludes every run the CLI creates (13.5.1, S815) | `runs create` and `run` send no `ref.head_sha` and no `components`, so a pinned CI run is `excluded` / `build_incomplete` and a script cannot become `active` through the CLI. Only a direct `POST /runs` can declare them. A pinned `npx playwright test` also needs `EVIDGATE_TARGET_ENV=default` when the project is unnamed. Pre-existing; seen on the S815 LAN chain. | coordinator: next CLI lane, before the pilot |
 | No command builds a manifest for a JUnit/pytest run (S815) | `manifests build` reads a Playwright project only, so a .NET, JUnit or pytest customer has no command that builds the manifest its run needs. The S815 LAN chain made it from a shadow Playwright list of the same ids. Pre-existing. | coordinator: next CLI lane, before the pilot |
 | `evidgate manifests build` cannot name the report producer (S819) | The CLI writes shards without `producer_hint`, so a pytest report uploaded on a CLI-built manifest is listed `producer_unknown` and the run cannot pass; the word is added to the manifest by hand before upload (`docs/runbooks/parse-queue.md`). | receiver: S820, before the pilot |
+
+## Carried rows closed by S824 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| The script lint accepts specs that do nothing or cannot load (08.4.1-T2, S781) | `lintScript` accepts a test with an empty body and text Playwright refuses to load (a line break before `=>`, U+200B between statements). `evidgate generate` never prints either; a repaired script could. Found by review, not reachable today. The reverse edge: `emitScriptBody` called directly with a step number outside 1–999999999 prints a message the lint refuses (`generate` limits it to 1–200). | receiver: 08.4.1-T1.4; check point: before the lint judges a patch |

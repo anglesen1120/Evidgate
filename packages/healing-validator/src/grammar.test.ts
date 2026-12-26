@@ -15,6 +15,9 @@ import {
 import type { RuleId } from './rules.js';
 import type { Violation } from './types.js';
 
+/** A script that does something without depending on the base URL's origin. */
+const acting = inStep('await page.getByTestId("save").click();');
+
 function accepted(text: string): void {
   expect(violationsOf(text)).toEqual([]);
 }
@@ -44,9 +47,18 @@ describe('grammarViolations accept', () => {
     accepted(script(FULL_BODY.slice(1), { header: false, annotation: false }));
   });
 
-  it('accepts a test with no steps and a step with an empty body', () => {
-    accepted(script([]));
-    accepted(script(step([])));
+  it('accepts an opening with no steps, and a step with an empty body beside it', () => {
+    const opening = `  await page.goto(${JSON.stringify(BASE)});`;
+    accepted(script([opening]));
+    accepted(script([opening, ...step([])]));
+  });
+
+  it('refuses a test that neither opens a page nor runs a statement', () => {
+    for (const idle of [script([]), script(step([])), script([...step([]), ...step([])])]) {
+      expect(violationsOf(idle)).toEqual([
+        { rule_id: 'closed_grammar', position: idle.indexOf('{', idle.indexOf('=>')) },
+      ]);
+    }
   });
 
   it('accepts every unbound step reason', () => {
@@ -98,7 +110,7 @@ describe('grammarViolations accept', () => {
 
 describe('grammarViolations import and top level', () => {
   it('refuses an aliased, default or type-only import', () => {
-    const base = script([]);
+    const base = acting;
     refusedAt(mutate(base, 'expect, test', 'expect as e, test'), 'import { expect as e, test }');
     refusedAt(
       mutate(base, 'import { expect, test }', 'import pw, { expect, test }'),
@@ -108,13 +120,13 @@ describe('grammarViolations import and top level', () => {
   });
 
   it('refuses a quoted module specifier and an escaped import name', () => {
-    const base = script([]);
+    const base = acting;
     refusedAt(mutate(base, "'@playwright/test'", '"@playwright/test"'), '"@playwright/test"');
     refusedAt(mutate(base, 'test }', 't\\u0065st }'), 'import { expect, t\\u0065st }');
   });
 
   it('refuses a second import, a second test.use and a second test', () => {
-    const base = script([]);
+    const base = acting;
     const extraImport = mutate(
       base,
       "import { expect, test } from '@playwright/test';",
@@ -133,7 +145,7 @@ describe('grammarViolations import and top level', () => {
   });
 
   it('refuses statements out of order and missing statements', () => {
-    const base = script([]);
+    const base = acting;
     const swapped = base.replace(/(import [^\n]+\n\n)(test\.use[^\n]+\n)/, '$2\n$1');
     refusedAt(swapped, 'test.use({ baseURL');
     expect(violationsOf(swapped)).toHaveLength(2);
@@ -142,22 +154,22 @@ describe('grammarViolations import and top level', () => {
   });
 
   it('refuses extra options on test.use and extra keys on the annotation', () => {
-    const extraBase = mutate(script([]), 'baseURL:', 'baseURL: "https://a.example.test", other:');
+    const extraBase = mutate(acting, 'baseURL:', 'baseURL: "https://a.example.test", other:');
     refusedAt(extraBase, 'test.use({ baseURL: "https://a.example.test", other:');
     const extraAnnotation = mutate(
-      script([]),
+      acting,
       'description: "case-1" } }',
       'description: "c", x: 1 } }',
     );
     refusedAt(extraAnnotation, '{ type: "evidgate.id", description: "c", x: 1 }');
-    const wrongAnnotation = mutate(script([]), 'type: "evidgate.id"', 'type: "other"');
+    const wrongAnnotation = mutate(acting, 'type: "evidgate.id"', 'type: "other"');
     refusedAt(wrongAnnotation, '"other"');
   });
 });
 
 describe('grammarViolations test and step shape', () => {
   it('refuses a destructured, renamed, defaulted, rest or plain page parameter', () => {
-    const base = script([]);
+    const base = acting;
     for (const param of [
       '{ page, extra }',
       '{ page: p }',
@@ -177,7 +189,7 @@ describe('grammarViolations test and step shape', () => {
 
   it('refuses a statement in the test body that is not a leading goto or a step', () => {
     const added = mutate(
-      script([]),
+      acting,
       'async ({ page }) => {',
       'async ({ page }) => {\n  const extra = 1;',
     );
@@ -358,7 +370,7 @@ describe('grammarViolations URLs', () => {
 });
 
 describe('grammarViolations comments', () => {
-  const clean = script([]);
+  const clean = acting;
 
   it('accepts the header alone and refuses a wrong or displaced header', () => {
     accepted(clean);
@@ -403,7 +415,7 @@ describe('grammarViolations comments', () => {
 describe('grammarViolations bounds', () => {
   it('caps the returned list at 100', () => {
     const comments = '// c\n'.repeat(120);
-    const text = mutate(script([]), `${HEADER}\n`, `${HEADER}\n${comments}`);
+    const text = mutate(acting, `${HEADER}\n`, `${HEADER}\n${comments}`);
     const found = violationsOf(text);
     expect(found).toHaveLength(100);
     expect(found[0]?.position).toBe(HEADER.length + 1);

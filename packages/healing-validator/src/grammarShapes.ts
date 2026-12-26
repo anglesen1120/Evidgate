@@ -209,11 +209,16 @@ export class Reader {
     ],
   ]);
 
+  /** The strings of one of the five emitted locator forms. */
+  scriptLocator(node: ts.Expression): ScriptLocator | undefined {
+    const call = this.methodCall(node);
+    if (call === undefined || !this.isIdent(call.target, 'page')) return undefined;
+    return this.specs.get(call.method)?.(call.args, this);
+  }
+
   /** One of the five emitted locator forms, then the locator policy over its strings. */
   locator(node: ts.Expression): Refusal {
-    const call = this.methodCall(node);
-    if (call === undefined || !this.isIdent(call.target, 'page')) return this.refuse(node);
-    const parsed = this.specs.get(call.method)?.(call.args, this);
+    const parsed = this.scriptLocator(node);
     if (parsed === undefined) return this.refuse(node);
     const rule = locatorRefusal(parsed);
     return rule === undefined ? undefined : this.refuse(node, rule);

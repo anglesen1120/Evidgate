@@ -5,8 +5,8 @@ import { readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { contentHashOf } from '@evidgate/healing-validator/script-text';
 
-import { contentHashOf } from '../generate/scriptId.js';
 import { scriptFileName, scriptListName, serializeScriptList } from '../scripts/scriptList.js';
 
 import { mintedToken, startFakeServer, type FakeServer } from './fakeServer.testing.js';
