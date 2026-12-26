@@ -59,7 +59,7 @@ internal static class ResultTextDocuments
             .Select((record, index) => record.Deserialize<GenerationResultFactDto>(Wire)! with { Number = index + 1 })];
 
     // The components beyond what one summary lists: no fact of the model's, but still missing.
-    private static IEnumerable<GenerationResultMissingEvidenceDto> UnlistedGaps(JsonElement document) =>
+    private static List<GenerationResultMissingEvidenceDto> UnlistedGaps(JsonElement document) =>
         document.TryGetProperty("unlisted_gaps", out var gaps)
             ? gaps.Deserialize<List<GenerationResultMissingEvidenceDto>>(Wire)!
             : [];

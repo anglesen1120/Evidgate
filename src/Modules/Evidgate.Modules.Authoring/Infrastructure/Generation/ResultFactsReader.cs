@@ -146,7 +146,7 @@ internal sealed partial class ResultFactsReader(
             ["components_listed"] = listed.Count,
             ["tests"] = Tests(executions),
         };
-        var gaps = decision.Reasons.Where(ReleaseGaps.Contains).ToList();
+        var gaps = (decision.Reasons ?? []).Where(ReleaseGaps.Contains).ToList();
         if (gaps.Count > 0)
         {
             release[Missing] = Codes(gaps);
