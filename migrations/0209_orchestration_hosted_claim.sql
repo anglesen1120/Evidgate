@@ -230,8 +230,9 @@ create or replace function evidgate_resolve.next_hosted_jobs(p_worker uuid, p_cl
             and j.state = 'queued'
             and (j.queue_timeout_at is null or j.queue_timeout_at > now())
             and r.state not in ('complete', 'incomplete', 'canceled')
-            -- Filtered before the limit: a suspended organization's jobs must not crowd out everyone else's.
-            and exists (select 1 from public.organization o where o.id = j.org_id and o.status = 'active')
+            -- Before the limit, so a suspended organization's jobs cannot crowd others out. Not `exists`: with no
+            -- statistics on the small organization table it is guessed to match nothing and the queue gets sorted.
+            and coalesce((select o.status = 'active' from public.organization o where o.id = j.org_id), false)
           order by j.created_at, j.id
           limit 5)
       ) w
