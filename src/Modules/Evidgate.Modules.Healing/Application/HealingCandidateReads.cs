@@ -29,7 +29,7 @@ namespace Evidgate.Modules.Healing.Application;
 /// <param name="ExpiresAt">When an unapproved candidate stops being offered.</param>
 /// <param name="CreatedAt">When it was proposed.</param>
 /// <param name="Version">The row version.</param>
-internal sealed record HealingCandidateView(
+internal sealed record HealingCandidate(
     Guid Id,
     Guid ProjectId,
     Guid IncidentId,
@@ -54,7 +54,7 @@ internal sealed record HealingCandidateView(
 /// <summary>A cursor page of candidates, newest first.</summary>
 /// <param name="Items">The page.</param>
 /// <param name="NextCursor">Opaque position of the next page, or null on the last one.</param>
-internal sealed record HealingCandidatePage(IReadOnlyList<HealingCandidateView> Items, string? NextCursor);
+internal sealed record HealingCandidatePage(IReadOnlyList<HealingCandidate> Items, string? NextCursor);
 
 /// <summary>The stored row: the jsonb members arrive as text and become documents in <see cref="ToView"/>.</summary>
 internal sealed record HealingCandidateRow(
@@ -79,7 +79,7 @@ internal sealed record HealingCandidateRow(
     DateTimeOffset CreatedAt,
     int Version)
 {
-    internal HealingCandidateView ToView() => new(
+    internal HealingCandidate ToView() => new(
         Id, ProjectId, IncidentId, State, Strategy, CandidateHash, BaseScriptRevision, BaseContentHash, ContextHash,
         RuleVersion, StepNo, Document(OldLocator), Document(NewLocator), PatchArtifactId, Uniqueness, Confidence,
         Document(RetrievalRefs), ExpiresAt, CreatedAt, Version);
@@ -165,7 +165,7 @@ internal static class HealingCandidateSql
 internal sealed class HealingCandidateReadStore(ITenantDb db, ITenantScopeAccessor scopes)
 {
     /// <summary>One keyset page: <paramref name="take"/> rows (the caller asks for one more than it returns).</summary>
-    internal async Task<IReadOnlyList<HealingCandidateView>> ListAsync(
+    internal async Task<IReadOnlyList<HealingCandidate>> ListAsync(
         Guid projectId,
         string? state,
         (DateTimeOffset CreatedAt, Guid Id)? after,
@@ -198,7 +198,7 @@ internal sealed class HealingCandidateReadStore(ITenantDb db, ITenantScopeAccess
     }
 
     /// <summary>The candidate, or null when no row of this tenant has the id.</summary>
-    internal async Task<HealingCandidateView?> GetAsync(Guid id, CancellationToken cancellationToken)
+    internal async Task<HealingCandidate?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var row = await db
             .QuerySingleOrDefaultAsync<HealingCandidateRow>(

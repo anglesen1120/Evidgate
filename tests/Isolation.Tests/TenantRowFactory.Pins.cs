@@ -13,10 +13,11 @@ internal sealed partial class TenantRowFactory
             or ("public.incident_label", "incident_label_created_by_fk")
             // An agent job (the default executor) must name its pool although the column is nullable (0204).
             or ("public.job", "job_pool_fk")
+            // A candidate id requires its incident (0054 CHECK), and the corrupt row's own-org incident must already
+            // exist when the candidate moves, so every generated call names one.
+            or ("public.healing_llm_call", "healing_llm_call_incident_fk")
         || (table, foreignKey, corruptedForeignKey) is
             ("public.tracker_issue_operation", "tracker_issue_operation_attempt_fk", "tracker_issue_operation_test_case_fk")
-            // A candidate id requires its incident (0054 CHECK), so the incident is filled when the candidate moves.
-            or ("public.healing_llm_call", "healing_llm_call_incident_fk", "healing_llm_call_candidate_fk")
         || (string.Equals(table, "public.tracker_issue_operation", StringComparison.Ordinal)
             && string.Equals(foreignKey, "tracker_issue_operation_manual_result_fk", StringComparison.Ordinal)
             && corruptedForeignKey is not ("tracker_issue_operation_attempt_fk" or "tracker_issue_operation_test_case_fk"));

@@ -97,7 +97,7 @@ public sealed partial class HealingCandidateReadTests(PostgresTenancyFixture fix
 
         foreach (var query in new[]
         {
-            "?limit=0", "?limit=201", "?limit=", "?limit=abc", "?cursor=not-a-cursor", "?cursor=a&cursor=b",
+            "?limit=0", "?limit=201", "?limit=abc", "?cursor=not-a-cursor", "?cursor=a&cursor=b",
             "?state=", "?state=unknown", "?state=proposed&state=rejected",
         })
         {

@@ -532,19 +532,19 @@
       "name": "label_clicked",
       "old": {
         "strategy": "label",
-        "value": "Send receipts"
+        "value": "Send receipt"
       },
       "action": "click",
       "outline": {
         "at_failure": true,
         "truncated": false,
-        "nodes": [["checkbox", "Send receipt"]]
+        "nodes": [["checkbox", "Send receipts"]]
       },
       "earlier_test_ids": [],
       "proposals": [
         {
           "strategy": "label",
-          "value": "Send receipt",
+          "value": "Send receipts",
           "proven": true,
           "confidence": "0.909"
         }

@@ -26,13 +26,13 @@ internal static class HealingCandidateEndpoints
 
         group.MapGet("/healing/candidates/{c}", GetCandidateAsync)
             .DenyApiToken()
-            .Produces<HealingCandidateView>(StatusCodes.Status200OK)
+            .Produces<HealingCandidate>(StatusCodes.Status200OK)
             .WithSummary("Read one healing candidate (08.3.1)");
     }
 
     /// <summary>
-    /// <c>state</c> and <c>cursor</c> are single-valued: a blank or repeated value is a 422 rather than a page quietly
-    /// narrowed to its first occurrence. The handler validates the values.
+    /// A repeated <c>state</c> or <c>cursor</c>, or a blank <c>state</c>, is a 422 rather than a page quietly narrowed;
+    /// a blank <c>cursor</c> or <c>limit</c> counts as absent. The handler validates the values.
     /// </summary>
     private static async Task<Result<HealingCandidatePage>> ListCandidatesAsync(
         Guid p,
@@ -63,7 +63,7 @@ internal static class HealingCandidateEndpoints
             .ConfigureAwait(false);
     }
 
-    private static async Task<Result<HealingCandidateView>> GetCandidateAsync(
+    private static async Task<Result<HealingCandidate>> GetCandidateAsync(
         Guid c,
         IMediator mediator,
         CancellationToken cancellationToken) =>

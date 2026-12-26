@@ -50,7 +50,8 @@ public sealed partial class AgentWriteTests
             answer.ErrorCode.ShouldBe("kind_disabled");
         }
 
-        (await world.CountAsync("select count(*) from public.artifact where kind = 'patch'")).ShouldBe(0);
+        (await world.CountAsync($"select count(*) from public.artifact where kind = 'patch' and org_id = '{world.Org}'"))
+            .ShouldBe(0);
 
         // The same agent and lease do upload another kind, so the refusal is the kind's.
         var control = await UploadUrlAsAsync(

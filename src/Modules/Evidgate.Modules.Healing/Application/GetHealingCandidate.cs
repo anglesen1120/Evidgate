@@ -10,7 +10,7 @@ namespace Evidgate.Modules.Healing.Application;
 
 /// <summary>One candidate (<c>GET /v1/healing/candidates/{c}</c>).</summary>
 /// <param name="CandidateId">The candidate id from the route.</param>
-internal sealed record GetHealingCandidateQuery(Guid CandidateId) : IQuery<Result<HealingCandidateView>>;
+internal sealed record GetHealingCandidateQuery(Guid CandidateId) : IQuery<Result<HealingCandidate>>;
 
 /// <summary>
 /// Handler of <see cref="GetHealingCandidateQuery"/>: <c>healing:triage</c> reads. An unknown id and another tenant's
@@ -22,10 +22,10 @@ internal sealed class GetHealingCandidateQueryHandler(
     HealingCandidateReadStore store,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant)
-    : IQueryHandler<GetHealingCandidateQuery, Result<HealingCandidateView>>
+    : IQueryHandler<GetHealingCandidateQuery, Result<HealingCandidate>>
 {
     /// <inheritdoc />
-    public async ValueTask<Result<HealingCandidateView>> Handle(
+    public async ValueTask<Result<HealingCandidate>> Handle(
         GetHealingCandidateQuery query,
         CancellationToken cancellationToken)
     {
@@ -35,11 +35,11 @@ internal sealed class GetHealingCandidateQueryHandler(
         var candidate = await store.GetAsync(query.CandidateId, cancellationToken).ConfigureAwait(false);
         if (candidate is null)
         {
-            return Result.Failure<HealingCandidateView>(Error.NotFound("no candidate with that id is visible to this tenant"));
+            return Result.Failure<HealingCandidate>(Error.NotFound("no candidate with that id is visible to this tenant"));
         }
 
         return HealingScopeGuard.Project(candidate.ProjectId, principals, tenant) is { } mismatch
-            ? Result.Failure<HealingCandidateView>(mismatch)
+            ? Result.Failure<HealingCandidate>(mismatch)
             : Result.Success(candidate);
     }
 }

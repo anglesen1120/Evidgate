@@ -95,7 +95,7 @@ internal static class HealingLlmParentSeeder
         await scope.ExecuteAsync(
             "insert into public.manual_test_case (id, org_id, project_id, checklist_item_id, code, title, steps, priority, state, source) "
             + "values (@id, @org_id, @project_id, @item, @code, 'Case', '{}'::jsonb, 'high', 'approved', 'manual')",
-            ("id", manualCase), ("org_id", org), ("project_id", project), ("item", item), ("code", $"HC-{manualCase.ToString("N")[20..]}"));
+            ("id", manualCase), ("org_id", org), ("project_id", project), ("item", item), ("code", $"HC-{Random.Shared.Next(100, int.MaxValue)}"));
         await scope.ExecuteAsync(
             """
             insert into public.generated_script

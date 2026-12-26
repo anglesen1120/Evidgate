@@ -7,6 +7,7 @@ using Evidgate.Modules.Evidence.Domain;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
 using Evidgate.Modules.Healing.Domain;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
@@ -244,6 +245,7 @@ public sealed partial class CandidateGenerationTests(PostgresTenancyFixture fixt
             services.AddSingleton<IRetrievalQuery>(retrieval);
             services.AddLogging(builder => builder.AddProvider(logs).SetMinimumLevel(LogLevel.Information));
             // The dispatcher and the consumer run under the worker role, which an Api host does not compose.
+            services.AddEvidgateTasks(new ConfigurationBuilder().Build());
             TaskWorkerTestServices.Configure(services, fixture.AppConnectionString(database), required: true);
             // Its own queue, so a test can drive the generation task alone.
             services.PostConfigure<TasksOptions>(options => options.QueueRoutes.Add(new QueueRouteOptions

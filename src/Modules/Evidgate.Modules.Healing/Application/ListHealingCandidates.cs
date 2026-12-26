@@ -64,7 +64,7 @@ internal sealed class ListHealingCandidatesQueryHandler(
             .ConfigureAwait(false);
 
         var hasMore = rows.Count > query.Limit;
-        IReadOnlyList<HealingCandidateView> page = hasMore ? [.. rows.Take(query.Limit)] : rows;
+        IReadOnlyList<HealingCandidate> page = hasMore ? [.. rows.Take(query.Limit)] : rows;
         return Result.Success(new HealingCandidatePage(
             page,
             hasMore ? KeysetCursor.EncodeDescending(page[^1].CreatedAt, page[^1].Id) : null));

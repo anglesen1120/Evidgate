@@ -18,6 +18,7 @@ public class HealingPersistenceSqlOwnershipTests
         "ai_credit_entry",
         "ai_credit_open_reserve",
         "ai_transfer_intent",
+        "healing_candidate",
         "healing_llm_call",
         "incident",
         "incident_attempt",
@@ -65,8 +66,8 @@ public class HealingPersistenceSqlOwnershipTests
 
         var named = files.SelectMany(file => PolicySqlTableRules.TablesNamedIn(file.Text)).Distinct(StringComparer.Ordinal);
         named.Order(StringComparer.Ordinal).ShouldBe(
-            ["ai_credit_account", "ai_credit_entry", "ai_credit_open_reserve", "ai_transfer_intent", "healing_llm_call",
-                "incident", "incident_attempt", "incident_label"]);
+            ["ai_credit_account", "ai_credit_entry", "ai_credit_open_reserve", "ai_transfer_intent", "healing_candidate",
+                "healing_llm_call", "incident", "incident_attempt", "incident_label"]);
         HealingSqlRules.FindViolations(files).ShouldBeEmpty();
     }
 
