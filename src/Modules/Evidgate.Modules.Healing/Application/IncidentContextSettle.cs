@@ -54,9 +54,10 @@ internal static class IncidentContextSettle
 /// Platform task that closes the context of incidents whose run is past its late window. It reads the organisations
 /// with pending incidents through the sweep role's definer and pages each one's pending runs by run id, so runs that
 /// are not due yet never hide the ones behind them. Each run is its own transaction: a crash loses nothing, and a run
-/// that cannot be settled holds back only itself. A run the freeze refuses is logged and does not fail the fire: the next
-/// fire is the retry, and failing would have the queue repeat the whole sweep for a run it can never close. Any other
-/// failure fails the fire after the remaining runs were tried.
+/// that cannot be settled holds back only itself. A run the freeze refuses twice in a row is closed without new links
+/// once its incidents are a day old; until then it is logged and does not fail the fire: the next fire is the retry,
+/// and failing would have the queue repeat the whole sweep for it. Any other failure fails the fire after the remaining
+/// runs were tried.
 /// </summary>
 internal sealed partial class IncidentContextSettleTaskHandler(
     IWorkerSchedDataSource sweep,
@@ -185,7 +186,7 @@ internal sealed partial class IncidentContextSettleTaskHandler(
         // A failed transaction rolls back, so the run's incidents stay pending and the next fire tries them again.
         catch (InvalidOperationException exception)
         {
-            // The freeze refuses a run this way and would again on a queue retry.
+            // A refused run that is still too young to close lands here, and a queue retry could not close it either.
             Fail(fire, organization, run.RunId, exception);
         }
         catch (Exception exception)
@@ -195,15 +196,50 @@ internal sealed partial class IncidentContextSettleTaskHandler(
         }
     }
 
+    // The freeze also refuses when a file changes between its read and its write, so one refusal is retried in a new
+    // transaction; only the second one counts.
     private async Task<int> SettleBatchAsync(
         Guid organization, PendingIncidentRun run, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SettleInTransactionAsync(organization, run, freezeRefused: false, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (EvidenceFreezeRefusedException)
+        {
+            // Retried below, after the rollback.
+        }
+
+        try
+        {
+            return await SettleInTransactionAsync(organization, run, freezeRefused: false, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (EvidenceFreezeRefusedException)
+        {
+            var closed = await SettleInTransactionAsync(organization, run, freezeRefused: true, cancellationToken)
+                .ConfigureAwait(false);
+            if (closed == 0)
+            {
+                throw;
+            }
+
+            LogClosedWithoutLinks(organization, run.RunId, closed);
+            return closed;
+        }
+    }
+
+    private async Task<int> SettleInTransactionAsync(
+        Guid organization, PendingIncidentRun run, bool freezeRefused, CancellationToken cancellationToken)
     {
         await using var tenant = await scopes
             .BeginAsync(organization, projectId: null, readOnlyTransaction: false, cancellationToken)
             .ConfigureAwait(false);
         await using var services = serviceScopes.CreateAsyncScope();
         var settled = await services.ServiceProvider.GetRequiredService<SettleRunIncidentsHandler>()
-            .Handle(new SettleRunIncidents(run.ProjectId, run.RunId, limits.Incidents), cancellationToken)
+            .Handle(
+                new SettleRunIncidents(run.ProjectId, run.RunId, limits.Incidents, freezeRefused), cancellationToken)
             .ConfigureAwait(false);
         if (settled > 0)
         {
@@ -259,4 +295,10 @@ internal sealed partial class IncidentContextSettleTaskHandler(
         Level = LogLevel.Warning,
         Message = "Incident context settle failed for organisation {Org}, run {Run} ({ExceptionType}, SQL state {SqlState}); it continues with the next")]
     private partial void LogRunFailed(Guid org, Guid run, string exceptionType, string? sqlState);
+
+    [LoggerMessage(
+        EventId = 8654,
+        Level = LogLevel.Warning,
+        Message = "The evidence freeze refuses run {Run} of organisation {Org}; {Closed} incident(s) were closed without new links")]
+    private partial void LogClosedWithoutLinks(Guid org, Guid run, int closed);
 }

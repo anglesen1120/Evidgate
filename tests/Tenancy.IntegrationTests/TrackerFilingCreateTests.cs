@@ -124,6 +124,28 @@ public sealed class TrackerFilingCreateTests : IClassFixture<TenancyHostPool>
             $"select count(*) from public.audit_log where org_id = '{world.Org:D}' and action = 'tracker.issue.created'")).ShouldBe(1);
     }
 
+    [Fact]
+    public async Task AutomatedFailure_KeepsTheLiveMessage_WhenARawReportEventArrivesAfterIt()
+    {
+        await using var world = await TrackerFilingWorld.StartAsync(_fixture, _hosts);
+        var (runId, executionKey, attemptNo) = await world.SeedFailedAttemptAsync("Checkout total is wrong", "Expected 10 got 9");
+        await world.ExecuteAsync($$$"""
+            insert into public.event
+              (id, org_id, run_id, event_id, producer_id, sequence, execution_key, attempt_no, type,
+               normalized_status, payload_hash, payload)
+            values ('{{{Guid.CreateVersion7()}}}', '{{{world.Org}}}', '{{{runId}}}', '{{{Guid.CreateVersion7()}}}',
+                    'shard-1', 2, '{{{executionKey}}}', {{{attemptNo}}}, 'test.finished', 'failed',
+                    'sha256:{{{new string('f', 64)}}}', '{"ext":{"schema":"playwright/1"}}'::jsonb)
+            """);
+        var connection = await world.ConnectWriteAsync(TrackerProvider.Linear);
+        await world.SeedSelectionAsync(connection);
+
+        var preview = await world.PreviewAttemptAsync(connection, runId, executionKey, attemptNo);
+
+        preview.Status.ShouldBe(HttpStatusCode.OK, preview.ErrorMessage);
+        preview.Text("description")!.ShouldContain("Expected 10 got 9");
+    }
+
     [Theory]
     [InlineData("jira_cloud")]
     [InlineData("linear")]

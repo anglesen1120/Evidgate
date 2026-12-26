@@ -490,6 +490,24 @@ entries:
     labels: [label, source]
     source: src/BuildingBlocks/Observability/EvidgateTelemetry.Incident.cs
 
+  - id: healing_candidate_minted_total
+    instrument: evidgate_healing_candidate_minted_total
+    meter: evidgate
+    kind: counter
+    unit: '{candidate}'
+    description: Locator candidates minted, counted once after the transaction commits, by the new locator's closed strategy (role, label, testid, text). Never a project id, an incident id or a locator value.
+    labels: [strategy]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Candidate.cs
+
+  - id: healing_candidate_rejected_total
+    instrument: evidgate_healing_candidate_rejected_total
+    meter: evidgate
+    kind: counter
+    unit: '{generation}'
+    description: Candidate generations that stopped with no further candidate, by a closed reason (the gate, the base script, the locator rules, the cap or the quota). Never an id, a locator value or page text.
+    labels: [reason]
+    source: src/BuildingBlocks/Observability/EvidgateTelemetry.Candidate.cs
+
   - id: notification_sent_total
     instrument: evidgate_notification_sent_total
     meter: evidgate

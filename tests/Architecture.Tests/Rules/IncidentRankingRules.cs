@@ -42,6 +42,8 @@ public static class IncidentRankingRules
         ContractPath, RankerPath, QueryPath,
         Healing + "/Infrastructure/Persistence/IncidentRetrievalStore.cs",
         Healing + "/HealingModule.cs",
+        // Keeps the returned incident ids beside a candidate as references; no gate or choice reads them.
+        Healing + "/Application/CandidatePreparation.cs",
     ];
 
     /// <summary>Ranking references in code outside the allow-list, one violation each.</summary>

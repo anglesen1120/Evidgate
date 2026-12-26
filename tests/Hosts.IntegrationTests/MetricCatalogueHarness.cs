@@ -224,6 +224,8 @@ internal sealed class MetricCatalogueHarness : IAsyncDisposable
             EvidgateTelemetry.RecordHealingLlmRefused("provider_disabled");
             EvidgateTelemetry.RecordIncidentCreated(1);
             EvidgateTelemetry.RecordIncidentLabeled("test_drift", "rule");
+            EvidgateTelemetry.RecordHealingCandidateMinted("role");
+            EvidgateTelemetry.RecordHealingCandidateRejected("no_base_script");
             EvidgateTelemetry.RecordNotificationSent("invite", "sent");
             EvidgateTelemetry.RecordNotificationDeadLetter();
             EvidgateTelemetry.RecordRetentionDeleted(1);

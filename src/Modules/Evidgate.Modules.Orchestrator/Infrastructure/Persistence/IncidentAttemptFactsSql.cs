@@ -1,13 +1,14 @@
 namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 
 /// <summary>
-/// One attempt's latest non-stale <c>test.finished</c> report plus the run's pinned revisions. Both text members come
-/// from that single row, so an error and a locator can never be paired across two reports.
+/// One attempt's latest non-stale <c>test.finished</c> report that carries an error or a locator (a raw report's event
+/// carries neither) plus the run's pinned revisions. Both text members come from that single row, so an error and a
+/// locator can never be paired across two reports.
 /// </summary>
 internal static class IncidentAttemptFactsSql
 {
     // The run's project is the scope check: an attempt of another project reads as absent. The event order matches
-    // FailureFactsSql so the capture reads the same report as the rest of the failure path.
+    // FailureFactsSql, which likewise skips a report without its value.
     internal const string Find = $"""
         select a.execution_key as "ExecutionKey",
                a.attempt_no as "AttemptNo",
@@ -23,6 +24,8 @@ internal static class IncidentAttemptFactsSql
                 from public.event e
                where e.org_id = a.org_id and e.run_id = a.run_id and e.execution_key = a.execution_key
                  and e.attempt_no = a.attempt_no and e.type = 'test.finished' and not e.stale
+                 and ({EventExtSql.Members} ->> 'error_summary' is not null
+                      or {EventExtSql.Members} ->> 'failed_locator' is not null)
                order by e.received_at desc, e.sequence desc
                limit 1
           ) f on true

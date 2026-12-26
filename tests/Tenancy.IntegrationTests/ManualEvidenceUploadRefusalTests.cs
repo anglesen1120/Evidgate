@@ -14,6 +14,25 @@ namespace Tenancy.IntegrationTests;
 public sealed class ManualEvidenceUploadRefusalTests(PostgresTenancyFixture fixture, TenancyHostPool hosts, SeaweedFsStore store)
     : IClassFixture<TenancyHostPool>, IClassFixture<SeaweedFsStore>
 {
+    /// <summary>Only the server writes a <c>patch</c>: a project row enabling it opens no manual-run upload.</summary>
+    [Fact]
+    public async Task Patch_IsNotAManualKind_EvenWithAnEnablingProjectRow()
+    {
+        await using var world = await ManualEvidenceUploadWorld.StartAsync(fixture, hosts, store);
+        await world.ExecuteAsync(
+            "insert into public.artifact_kind_policy "
+            + "(id, org_id, project_id, kind, max_bytes, media_types, default_sensitivity, capture_enabled) "
+            + $"values ('{Guid.CreateVersion7()}', '{world.Org}', '{world.Project}', 'patch', 65536, "
+            + "array['application/json'], 'normal', true)");
+
+        var mint = await world.MintAsync(world.RunId, world.RunCaseId, "patch", "application/json", "{}"u8.ToArray());
+
+        mint.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, mint.ErrorMessage);
+        mint.ErrorCode.ShouldBe("kind_unknown");
+        (await world.ScalarAsync<long>(
+            $"select count(*) from public.artifact where org_id = '{world.Org:D}' and kind = 'patch'")).ShouldBe(0);
+    }
+
     [Fact]
     public async Task MemberWithoutManualRunWrite_CannotMintOrComplete()
     {

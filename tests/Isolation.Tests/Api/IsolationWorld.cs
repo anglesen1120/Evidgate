@@ -103,6 +103,9 @@ public sealed class IsolationProject
     /// <summary>Incidents from the second run, ordered by id within their shared creation instant.</summary>
     public required IReadOnlyList<Guid> IncidentIds { get; init; }
 
+    /// <summary>Two healing candidates of the first incident.</summary>
+    public required IReadOnlyList<Guid> CandidateIds { get; init; }
+
     /// <summary>The project's waivers (<c>{w}</c> of <c>/v1/waivers/{w}/…</c>), in seeding order; at least two, so the list pages.</summary>
     public required IReadOnlyList<Guid> WaiverIds { get; init; }
 
@@ -1218,6 +1221,10 @@ public sealed class IsolationWorld
                 .ConfigureAwait(false);
             var roleProfileId = await RoleProfileReadSeed.SeedAsync(ownerConnectionString, org, project, admin.MembershipId, cancellationToken)
                 .ConfigureAwait(false);
+            var incidentIds = await IncidentReadSeed.SeedAsync(ownerConnectionString, org, project, runs[1], cancellationToken)
+                .ConfigureAwait(false);
+            var candidateIds = await CandidateReadSeed.SeedAsync(ownerConnectionString, org, project, incidentIds[0], approvedScript, cancellationToken)
+                .ConfigureAwait(false);
 
             return new IsolationProject
             {
@@ -1245,7 +1252,8 @@ public sealed class IsolationWorld
                 ReleaseIds = releases,
                 RunIds = runs,
                 CaseImportIds = await CaseImportReadSeed.SeedAsync(ownerConnectionString, org, project, cancellationToken).ConfigureAwait(false),
-                IncidentIds = await IncidentReadSeed.SeedAsync(ownerConnectionString, org, project, runs[1], cancellationToken).ConfigureAwait(false),
+                IncidentIds = incidentIds,
+                CandidateIds = candidateIds,
                 WaiverIds = waivers,
                 QuarantineIds = quarantines,
                 AuthoringNodeIds = authoringNodes,

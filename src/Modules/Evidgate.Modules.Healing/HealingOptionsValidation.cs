@@ -24,5 +24,6 @@ internal static class HealingOptionsValidation
         ArgumentNullException.ThrowIfNull(services);
 
         _ = services.GetRequiredService<IOptions<HealingProviderOptions>>().Value;
+        _ = services.GetRequiredService<IOptions<HealingOptions>>().Value;
     }
 }

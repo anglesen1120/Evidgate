@@ -59,7 +59,7 @@ internal static class ArtifactSensitivity
 /// compiler-generated backing fields, and the closed lists of <c>kind</c>/<c>sensitivity</c>/<c>scan_state</c>/<c>state</c>
 /// are enforced here as well as by the migration's CHECK constraints (C6).
 /// </summary>
-internal sealed class Artifact
+internal sealed partial class Artifact
 {
     /// <summary>Materialises one artifact (EF Core constructor binding, 00 §5.5 C4).</summary>
     public Artifact(
@@ -90,17 +90,17 @@ internal sealed class Artifact
     {
         var ensuredKind = ArtifactKind.Ensure(kind);
 
-        // A run-less row is a requirement input or a manual result file, never both; a run-bound row is neither.
+        // A run-less row is a requirement input, a healing patch or a manual result file; a run-bound row is not the last.
         var ownerOk = runId is null
             ? executionKey is null && attemptNo is null && attemptId is null
                 && (manualRunCaseId is null
-                    ? ArtifactKind.IsRequirement(ensuredKind)
+                    ? ArtifactKind.IsRequirement(ensuredKind) || ensuredKind == ArtifactKind.Patch
                     : ArtifactKind.IsManualEvidence(ensuredKind))
             : manualRunCaseId is null;
         if (!ownerOk || (manualRunId is null) != (manualRunCaseId is null))
         {
             throw new ArgumentException(
-                "a run-less artifact is a requirement input or a manual result file with no execution key, attempt number or attempt",
+                "a run-less artifact is a requirement input, a patch or a manual result file with no execution key, attempt number or attempt",
                 nameof(runId));
         }
 
@@ -399,8 +399,8 @@ internal sealed class Artifact
     public Guid ProjectId { get; }
 
     /// <summary>
-    /// The run the artifact was captured in, or null for a requirement-input artifact, which belongs to its
-    /// project and to no run. No foreign key yet (05.2.1-T1 creates <c>run</c>).
+    /// The run the artifact was captured in, or null for a requirement input, a patch or a manual result file, which
+    /// belong to their project and to no run.
     /// </summary>
     public Guid? RunId { get; }
 

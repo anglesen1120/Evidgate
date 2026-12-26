@@ -272,6 +272,8 @@ public static partial class IsolationRouteCases
             var ap = a.Projects[i];
             walks.Add(new(Get("/v1/projects/{p}/incidents"), $"org B project {bp.Slug} incidents", HealingTriageCaller(world),
                 $"/v1/projects/{bp.Id}/incidents?limit=1", "id", Fixed(bp.IncidentIds), TriageCallerOf(a, "A"), $"/v1/projects/{ap.Id}/incidents?limit=1"));
+            walks.Add(new(Get("/v1/projects/{p}/healing/candidates"), $"org B project {bp.Slug} healing candidates", HealingTriageCaller(world),
+                $"/v1/projects/{bp.Id}/healing/candidates?limit=1", "id", Fixed(bp.CandidateIds), TriageCallerOf(a, "A"), $"/v1/projects/{ap.Id}/healing/candidates?limit=1"));
             walks.Add(new(Get("/v1/projects/{p}/ingest-tokens"), $"org B project {bp.Slug} ingest tokens", bAdmin, $"/v1/projects/{bp.Id}/ingest-tokens?limit=1", "id",
                 Fixed([bp.ActiveTokenId, bp.RevokedTokenId]), aAdmin, $"/v1/projects/{ap.Id}/ingest-tokens?limit=1"));
             walks.Add(new(Get("/v1/projects/{p}/api-tokens"), $"org B project {bp.Slug} api tokens", bAdmin, $"/v1/projects/{bp.Id}/api-tokens?limit=1", "id",
@@ -1333,6 +1335,7 @@ public static partial class IsolationRouteCases
         ProjectCase("DELETE", "/v1/projects/{p}/deploy-targets/{t}", p => new(HttpMethod.Delete, $"/v1/projects/{p}/deploy-targets/{Guid.CreateVersion7()}", IfMatch: "\"1\"")),
 
         .. IncidentCases(),
+        .. HealingCandidateCases(),
         // ---- Healing switch (HealingEndpoints.cs; 08.6.3-T1) ----------------------------------------------------
         HealingSwitchReadCase(),
         HealingSwitchSetCase(),

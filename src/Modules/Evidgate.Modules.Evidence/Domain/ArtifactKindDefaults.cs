@@ -85,7 +85,7 @@ internal sealed record EffectiveKindPolicy(
 /// <item><term><c>screenshot</c></term><description>10 MiB, <c>image/png</c>, <c>image/jpeg</c></description></item>
 /// <item><term><c>raw_report</c></term><description>256 MiB, the XML family, <c>application/json</c>, <c>text/html</c>, <c>application/zip</c></description></item>
 /// <item><term><c>a11y_snapshot</c></term><description>256 KiB, <c>application/json</c>, always sensitive</description></item>
-/// <item><term><c>patch</c></term><description>64 KiB, <c>text/x-diff</c>, written by the server only</description></item>
+/// <item><term><c>patch</c></term><description>64 KiB, <c>application/json</c>, written by the server only</description></item>
 /// <item><term><c>requirement_document</c></term><description>25 MiB, DOCX, PDF</description></item>
 /// <item><term><c>requirement_image</c></term><description>10 MiB, <c>image/png</c>, <c>image/jpeg</c>, <c>image/webp</c></description></item>
 /// </list>
@@ -145,9 +145,6 @@ internal static class ArtifactKindDefaults
     /// <summary>The recorded video type (the only video container the sniffer recognises).</summary>
     private const string Mp4Type = "video/mp4";
 
-    /// <summary>The plain-text unified diff a server-written patch is.</summary>
-    private const string DiffType = "text/x-diff";
-
     /// <summary>A trace archive is one zip.</summary>
     private static readonly string[] TraceTypes = [ZipType];
 
@@ -163,8 +160,8 @@ internal static class ArtifactKindDefaults
     /// <summary>The one document type an accessibility outline may be.</summary>
     private static readonly string[] A11ySnapshotTypes = [JsonType];
 
-    /// <summary>The one type a patch may be.</summary>
-    private static readonly string[] PatchTypes = [DiffType];
+    /// <summary>The one type a patch may be: the closed healing patch document.</summary>
+    private static readonly string[] PatchTypes = [JsonType];
 
     /// <summary>The two document types a requirement document may be.</summary>
     private static readonly string[] RequirementDocumentTypes = [DocxType, PdfType];

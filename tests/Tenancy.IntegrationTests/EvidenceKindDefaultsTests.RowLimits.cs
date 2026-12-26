@@ -95,9 +95,9 @@ public sealed partial class EvidenceKindDefaultsTests
         await using var world = await StartAsync();
         var runId = await SeedRunAsync(world);
 
-        var withoutRow = await UploadUrlAsync(world, Body(runId, "patch", "text/x-diff", 1024), NewKey());
-        await InsertKindPolicyAsync(world, "patch", maxBytes: 65536, mediaTypes: ["text/x-diff"]);
-        var withRow = await UploadUrlAsync(world, Body(runId, "patch", "text/x-diff", 1024), NewKey());
+        var withoutRow = await UploadUrlAsync(world, Body(runId, "patch", JsonType, 1024), NewKey());
+        await InsertKindPolicyAsync(world, "patch", maxBytes: 65536, mediaTypes: [JsonType]);
+        var withRow = await UploadUrlAsync(world, Body(runId, "patch", JsonType, 1024), NewKey());
 
         foreach (var answer in new[] { withoutRow, withRow })
         {

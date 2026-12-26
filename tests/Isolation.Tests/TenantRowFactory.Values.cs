@@ -246,6 +246,13 @@ internal sealed partial class TenantRowFactory
             ("public.incident_label", "label_source") => "human",
             ("public.incident_label", "evidence_refs") => "[]", // the generic '{}' is not an array
             ("public.incident_attempt", "result") => "failed",
+            // healing_candidate checks these; its unique key holds candidate_hash, so each row gets a fresh one.
+            ("public.healing_candidate", "strategy") => "role",
+            ("public.healing_candidate", "uniqueness") => "proven",
+            ("public.healing_candidate", "rule_version") => "locator-rules-v1",
+            ("public.healing_candidate", "candidate_hash") => $"sha256:{Guid.NewGuid():N}{Guid.NewGuid():N}",
+            ("public.healing_candidate", "base_content_hash" or "context_hash") => "sha256:" + new string('a', 64),
+            ("public.healing_candidate", "confidence") => 0.5m,
             // event's execution_key is the 00 §7 sha256 hex (0034 CHECK ^[0-9a-f]{64}$), its type is the
             // envelope's dotted lower_snake shape and its payload_hash is the 00 §7 RFC 8785 content
             // address (0034 CHECK ^sha256:[0-9a-f]{64}$): the generic text rule satisfies none of the three.

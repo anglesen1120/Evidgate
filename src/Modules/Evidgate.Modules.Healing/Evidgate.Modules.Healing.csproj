@@ -17,6 +17,8 @@
     <ProjectReference Include="..\Evidgate.Modules.Orchestrator.Contracts\Evidgate.Modules.Orchestrator.Contracts.csproj" />
     <!-- The incident capture links the failing attempt's context artifacts through the evidence read contract. -->
     <ProjectReference Include="..\Evidgate.Modules.Evidence.Contracts\Evidgate.Modules.Evidence.Contracts.csproj" />
+    <!-- A locator repair starts from the script revision the failing run pinned. -->
+    <ProjectReference Include="..\Evidgate.Modules.Authoring.Contracts\Evidgate.Modules.Authoring.Contracts.csproj" />
     <!-- The stored failed-locator member is re-validated with the event format's own shape. -->
     <ProjectReference Include="..\Evidgate.Modules.Ingestion.Contracts\Evidgate.Modules.Ingestion.Contracts.csproj" />
     <!-- The credit writer records every entry in the usage ledger through its in-process contract. -->
