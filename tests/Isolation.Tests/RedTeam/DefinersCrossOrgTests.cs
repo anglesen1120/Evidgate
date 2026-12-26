@@ -34,7 +34,13 @@ public sealed class DefinersCrossOrgTests(RedTeamFixture red) : RedTeamTest(red)
 
         (await call.RunAsync(Red, Red.Attacker.Id)).ShouldBe(["error 23514"]);
         (await call.RunAsync(Red, Red.VictimOrg.Id)).ShouldBe(["error 23514"]);
-        (await call.RunAsync(Red, null, commit: false)).ShouldHaveSingleItem().ShouldNotStartWith("error");
+
+        // The control never writes a price: with no metric, a call outside a tenant passes the guard and the
+        // insert itself refuses it.
+        var unpriced = new DefinerCall(
+            "evidgate.usage_price_insert_global(@id, null, 0.01, 'USD', '1990-01-01Z', '1990-01-02Z', null, 'redteam')",
+            ("id", Guid.CreateVersion7()));
+        (await unpriced.RunAsync(Red, null)).ShouldBe(["error 23502"]);
     }
 
     [Fact, Attack(AttackClass.DefinerFunctions)]
