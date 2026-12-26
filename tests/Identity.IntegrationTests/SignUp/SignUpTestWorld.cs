@@ -112,16 +112,17 @@ internal sealed class SignUpTestWorld : IAsyncDisposable
     internal Task DeleteSwitchAsync() => ExecuteAsync("delete from public.sign_up_switch");
 
     /// <summary>
-    /// Makes every admission so far look two days old. The table is append-only even for its owner, so the guard
-    /// is lifted for this one statement of a private database.
+    /// Makes every admission so far look <paramref name="age"/> old. The table is append-only even for its owner,
+    /// so the guard is lifted for this one statement of a private database.
     /// </summary>
-    internal Task AgeAdmissionsAsync() =>
+    internal Task AgeAdmissionsAsync(TimeSpan age) =>
         ExecuteAsync(
             """
             alter table public.self_signup disable trigger self_signup_append_only;
-            update public.self_signup set created_at = now() - interval '2 days';
+            update public.self_signup set created_at = now() - @age;
             alter table public.self_signup enable trigger self_signup_append_only
-            """);
+            """,
+            ("age", age));
 
     /// <summary>The acceptance a start request carries for the terms; every member may be overridden.</summary>
     internal static object Terms(string version = "1.0", string? sha256 = null, string language = "vi") =>
@@ -196,6 +197,7 @@ internal sealed class SignUpTestWorld : IAsyncDisposable
               (select count(*) from public.membership), (select count(*) from public.membership_role),
               (select count(*) from public.self_signup), (select count(*) from public.legal_acceptance),
               (select count(*) from public.usage_plan_assignment), (select count(*) from public.session),
+              (select count(*) from public.ai_credit_account), (select count(*) from public.ai_credit_entry),
               (select count(*) from public.audit_log))
             """);
 

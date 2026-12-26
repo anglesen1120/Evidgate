@@ -18,19 +18,32 @@ internal sealed class SignUpPlanOptions
 }
 
 /// <inheritdoc />
-internal sealed class FreePlanAssigner(ITenantDb db, IOptions<SignUpPlanOptions> options) : IFreePlanAssigner
+internal sealed class FreePlanAssigner(ITenantDb db, IOptions<SignUpPlanOptions> options, IPlanAiCreditGrant credit)
+    : IFreePlanAssigner
 {
     /// <inheritdoc />
     public async Task<Guid?> AssignAsync(Guid organizationId, CancellationToken cancellationToken)
     {
         var row = await db.QuerySingleOrDefaultAsync<Assigned>(
-                "select outcome, plan_revision_id from evidgate.usage_plan_assign_sign_up(@org_id, @code, @id)",
+                "select outcome, plan_revision_id, ai_credit_limit_micro "
+                + "from evidgate.usage_plan_assign_sign_up(@org_id, @code, @id)",
                 new { org_id = organizationId, code = options.Value.FreePlanCode, id = Guid.CreateVersion7() },
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return row is { Outcome: "assigned" } ? row.PlanRevisionId : null;
+        if (row is not { Outcome: "assigned" })
+        {
+            return null;
+        }
+
+        // Without this the workspace holds no credit account and every generation is refused.
+        if (row.AiCreditLimitMicro is > 0 and { } allowance)
+        {
+            await credit.GrantAtSignUpAsync(organizationId, allowance, cancellationToken).ConfigureAwait(false);
+        }
+
+        return row.PlanRevisionId;
     }
 
-    private sealed record Assigned(string Outcome, Guid? PlanRevisionId);
+    private sealed record Assigned(string Outcome, Guid? PlanRevisionId, long? AiCreditLimitMicro);
 }

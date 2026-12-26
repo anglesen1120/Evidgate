@@ -36,6 +36,10 @@ public sealed class SignUpFirstAdminTests(DatabaseFixture fixture)
         var projects = await SendAsync(world, admin, HttpMethod.Get, $"/v1/orgs/{admin.Org}/projects");
         projects.Status.ShouldBe(HttpStatusCode.OK, projects.Body);
         projects.Body.ShouldContain(admin.Project.ToString());
+        var credit = await SendAsync(world, admin, HttpMethod.Get, $"/v1/orgs/{admin.Org}/ai-credit");
+        credit.Status.ShouldBe(HttpStatusCode.OK, credit.Body);
+        using var figures = JsonDocument.Parse(credit.Body);
+        figures.RootElement.GetProperty("balance_micro").GetInt64().ShouldBe(1000, "the free plan's AI credit");
     }
 
     [Fact]

@@ -171,6 +171,11 @@ public sealed class SignUpSwitchRouteTests(DatabaseFixture fixture)
             await ShouldRefuseAsync(response, HttpStatusCode.BadRequest, "request_invalid");
         }
 
+        using (var huge = await SetAsync(world, Body("open", 1, 1, new string('a', 20_000)), "\"0\""))
+        {
+            await ShouldRefuseAsync(huge, HttpStatusCode.RequestEntityTooLarge, "payload_too_large");
+        }
+
         await ShouldBeUnwrittenAsync(world);
     }
 

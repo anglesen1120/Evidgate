@@ -7,7 +7,7 @@ A person with a Google account and no invitation accepts the terms and the priva
 | Condition | How | If missing |
 |---|---|---|
 | Released documents | Add one entry per document and language to `src/Modules/Evidgate.Modules.Identity/SignUp/released-documents.json` (`document` `terms` or `privacy`, `version`, `language` `vi` or `en`, `sha256` of the approved file) and ship the image. Only a file that `docs/compliance/manifest.yaml` marks `approved` may be listed. A new version replaces the old one. | `403 sign_up_closed` |
-| Free plan | Publish a plan under the code `EVIDGATE__SIGNUP__FREEPLANCODE` (default `free`), see [plan assignment](plan-assignment.md). Changing the plan later does not move workspaces already made. | `403 sign_up_closed` |
+| Free plan | Publish a plan under the code `EVIDGATE__SIGNUP__FREEPLANCODE` (default `free`), see [plan assignment](plan-assignment.md). Changing the plan later does not move workspaces already made. Its AI credit limit is granted to each new workspace once, at sign-up (0 grants none); nothing refills it. | `403 sign_up_closed` |
 | Switch | Open it, section 2. No row means shut. | `403 sign_up_closed` |
 
 The shipped list is empty, so sign-up stays shut in every environment until counsel approves the documents.

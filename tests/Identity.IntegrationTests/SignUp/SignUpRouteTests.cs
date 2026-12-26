@@ -105,6 +105,7 @@ public sealed class SignUpRouteTests(DatabaseFixture fixture)
         }
 
         (await world.ScalarAsync<long>("select count(*) from public.self_signup")).ShouldBe(1);
+        (await world.ScalarAsync<long>("select count(*) from public.organization")).ShouldBe(1);
 
         world.Person("person-2", "person-2@example.test");
         using (var other = await world.SignUpAsync())
@@ -132,6 +133,7 @@ public sealed class SignUpRouteTests(DatabaseFixture fixture)
         await world.SetSwitchAsync(open: false);
         using (var shut = await world.StartAsync())
         {
+            LoginCompletionTestHost.StateCookies(shut).ShouldBeEmpty();
             await ShouldRefuseAsync(shut, HttpStatusCode.Forbidden, "sign_up_closed");
         }
 
@@ -139,21 +141,25 @@ public sealed class SignUpRouteTests(DatabaseFixture fixture)
         using (var half = await world.StartAsync(Body(privacy: false)))
         {
             await ShouldRefuseAsync(half, HttpStatusCode.UnprocessableEntity, "acceptance_required");
+            LoginCompletionTestHost.StateCookies(half).ShouldBeEmpty();
         }
 
         using (var old = await world.StartAsync(Body(version: "0.9")))
         {
             await ShouldRefuseAsync(old, HttpStatusCode.UnprocessableEntity, "acceptance_outdated");
+            LoginCompletionTestHost.StateCookies(old).ShouldBeEmpty();
         }
 
         using (var foreign = await world.StartAsync(origin: "https://attacker.example"))
         {
             await ShouldRefuseAsync(foreign, HttpStatusCode.Forbidden, "forbidden");
+            LoginCompletionTestHost.StateCookies(foreign).ShouldBeEmpty();
         }
 
         world.Documents.Documents = [];
         using var unreleased = await world.StartAsync();
         await ShouldRefuseAsync(unreleased, HttpStatusCode.Forbidden, "sign_up_closed");
+        LoginCompletionTestHost.StateCookies(unreleased).ShouldBeEmpty();
     }
 
     [Fact]

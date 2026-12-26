@@ -118,9 +118,11 @@ alter table public.legal_acceptance force row level security;
 drop policy if exists sign_up_switch_owner on public.sign_up_switch;
 create policy sign_up_switch_owner on public.sign_up_switch
   for all to evidgate_owner using (true) with check (true);
+-- FOR ALL although the app is only granted SELECT: the startup isolation self-check wants every command scoped.
 drop policy if exists self_signup_app_tenant on public.self_signup;
 create policy self_signup_app_tenant on public.self_signup
-  for select to evidgate_app using (org_id = evidgate.current_org_id());
+  for all to evidgate_app
+  using (org_id = evidgate.current_org_id()) with check (org_id = evidgate.current_org_id());
 drop policy if exists self_signup_owner on public.self_signup;
 create policy self_signup_owner on public.self_signup
   for all to evidgate_owner using (true) with check (true);
@@ -217,7 +219,7 @@ alter table public.usage_plan_assignment
 -- Binds a self-made organization to the newest revision of the plan named p_code and audits it as the person who
 -- signed up. 'no_plan' when no plan has the code. The caller names the code: the API passes the configured one.
 create or replace function evidgate.usage_plan_assign_sign_up(p_org_id uuid, p_code text, p_assignment_id uuid)
-  returns table (outcome text, plan_revision_id uuid)
+  returns table (outcome text, plan_revision_id uuid, ai_credit_limit_micro bigint)
   language plpgsql
   volatile
   security definer
@@ -246,7 +248,7 @@ create or replace function evidgate.usage_plan_assign_sign_up(p_org_id uuid, p_c
      order by r.seq desc
      limit 1;
     if v_revision.id is null then
-      return query select 'no_plan'::text, null::uuid;
+      return query select 'no_plan'::text, null::uuid, null::bigint;
       return;
     end if;
 
@@ -264,7 +266,7 @@ create or replace function evidgate.usage_plan_assign_sign_up(p_org_id uuid, p_c
         'ai_credit_limit_micro', v_revision.ai_credit_limit_micro::text)),
       null, null, null);
 
-    return query select 'assigned'::text, v_revision.id;
+    return query select 'assigned'::text, v_revision.id, v_revision.ai_credit_limit_micro;
   end
   $$;
 revoke all on function evidgate.usage_plan_assign_sign_up(uuid, text, uuid)

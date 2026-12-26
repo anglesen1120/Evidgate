@@ -47,6 +47,33 @@ public sealed partial class ReleasedDocumentsTests
         Should.Throw<InvalidOperationException>(() => ReleasedDocuments.Parse(stream));
     }
 
+    // %H% stands for a well-formed hash, so each file is refused for its one fault.
+    [Theory]
+    [InlineData("""{"document":"terms","version":"1","language":"vi","sha256":"%H%"},{"document":"terms","version":"1","language":"vi","sha256":"%H%"}""")]
+    [InlineData("""{"document":"terms","version":"1","language":"vi","sha256":"%H%"},{"document":"terms","version":"2","language":"en","sha256":"%H%"}""")]
+    [InlineData("""{"document":"cookies","version":"1","language":"vi","sha256":"%H%"}""")]
+    [InlineData("""{"document":"terms","version":"1","language":"fr","sha256":"%H%"}""")]
+    [InlineData("""{"document":"terms","version":"1 beta","language":"vi","sha256":"%H%"}""")]
+    public void AListThatDoesNotNameOneCurrentVersionPerDocument_StopsTheHost(string entries)
+    {
+        using var stream = Listing(entries);
+
+        Should.Throw<InvalidOperationException>(() => ReleasedDocuments.Parse(stream));
+    }
+
+    [Fact]
+    public void OneVersionInBothLanguages_IsRead()
+    {
+        using var stream = Listing(
+            """{"document":"terms","version":"1","language":"vi","sha256":"%H%"},{"document":"terms","version":"1","language":"en","sha256":"%H%"}""");
+
+        ReleasedDocuments.Parse(stream).Documents.Count.ShouldBe(2);
+    }
+
+    private static MemoryStream Listing(string entries) =>
+        new(Encoding.UTF8.GetBytes(
+            "{\"documents\":[" + entries.Replace("%H%", new string('a', 64), StringComparison.Ordinal) + "]}"));
+
     private static string RepositoryRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory);

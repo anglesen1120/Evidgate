@@ -55,7 +55,7 @@ public sealed class SignUpRefusalTests(DatabaseFixture fixture)
     }
 
     [Fact]
-    public async Task Callback_UnderTheDailyCeiling_DoesNotCountAdmissionsOfEarlierDays()
+    public async Task Callback_UnderTheDailyCeiling_CountsTheLast24HoursAndNoLonger()
     {
         await using var world = await CreateReadyAsync(fixture, maxPerDay: 1);
         using (var first = await world.SignUpAsync())
@@ -63,12 +63,48 @@ public sealed class SignUpRefusalTests(DatabaseFixture fixture)
             first.StatusCode.ShouldBe(HttpStatusCode.Found);
         }
 
-        await world.AgeAdmissionsAsync();
+        await world.AgeAdmissionsAsync(new TimeSpan(23, 59, 0));
         world.Person("person-2", "person-2@example.test");
+        using (var early = await world.SignUpAsync())
+        {
+            await ShouldRefuseAsync(early, HttpStatusCode.Conflict, "sign_up_full");
+        }
 
-        using var second = await world.SignUpAsync();
+        await world.AgeAdmissionsAsync(new TimeSpan(24, 1, 0));
 
-        second.StatusCode.ShouldBe(HttpStatusCode.Found, await second.Content.ReadAsStringAsync(Token));
+        using var later = await world.SignUpAsync();
+
+        later.StatusCode.ShouldBe(HttpStatusCode.Found, await later.Content.ReadAsStringAsync(Token));
         (await world.ScalarAsync<long>("select count(*) from public.self_signup")).ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(100, 0)]
+    public async Task Callback_AtAZeroCeiling_IsFullForTheFirstPerson(int maxTotal, int maxPerDay)
+    {
+        await using var world = await CreateReadyAsync(fixture);
+        await world.SetSwitchAsync(open: true, maxTotal, maxPerDay);
+        var rows = await world.RowsAsync();
+
+        using var response = await world.SignUpAsync();
+
+        await ShouldRefuseAsync(response, HttpStatusCode.Conflict, "sign_up_full");
+        (await world.RowsAsync()).ShouldBe(rows);
+    }
+
+    [Fact]
+    public async Task Callback_ForACompanyMember_MakesOneWorkspaceAndKeepsTheOldMembership()
+    {
+        await using var world = await CreateReadyAsync(fixture);
+        await LoginCompletionTestHost.EstablishMemberAsync(
+            world.Database, world.Host, world.Client, LoginCompletionTestHost.Google, "person-1");
+
+        using var response = await world.SignUpAsync();
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Found, await response.Content.ReadAsStringAsync(Token));
+        (await world.ScalarAsync<long>(
+            "select count(*) from public.membership m join public.self_signup s on s.user_id = m.user_id "
+            + "where m.status = 'active'")).ShouldBe(2);
     }
 }
