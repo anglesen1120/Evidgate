@@ -61,13 +61,13 @@ patch_sources() {
 # Runs the seed with the patched sources and keeps the output: the secret line goes to the
 # tokens file, every other line is shown.
 run_seed() {
-  local k="$1" out secret
+  local k="$1" out minted
   out="$(DOTNET_ENVIRONMENT=Development dotnet run --project "$SEED_DIR" -- seed-dev --with-token)" \
     || die "seed-dev failed for tenant $k"
-  secret="$(printf '%s\n' "$out" | sed -n 's/^EVIDGATE_DEV_TOKEN=//p')"
+  minted="$(printf '%s\n' "$out" | grep '^EVIDGATE_DEV_TOKEN=' | cut -d= -f2- || true)"
   printf '%s\n' "$out" | grep -v '^EVIDGATE_DEV_TOKEN=' || true
-  [ -n "$secret" ] || die "no ingest token was printed for tenant $k: a live token exists already (up.sh --reset gives a clean database)"
-  printf 'EVIDGATE_LOAD_TOKEN_%s=%s\n' "$k" "$secret" >>"$TOKENS_FILE"
+  [ -n "$minted" ] || die "no ingest token was printed for tenant $k: a live token exists already (up.sh --reset gives a clean database)"
+  printf 'EVIDGATE_LOAD_TOKEN_%s=%s\n' "$k" "$minted" >>"$TOKENS_FILE"
   SEED_OUT="$out"
 }
 

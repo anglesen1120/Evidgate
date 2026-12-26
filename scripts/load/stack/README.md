@@ -61,7 +61,7 @@ The harness's own `.mjs` scripts run on the host's Node.
 ```bash
 # 0. Copy the worktree (from the Mac). No .git needed; node_modules and bin/obj are rebuilt there.
 rsync -a --delete --exclude .git --exclude node_modules --exclude bin --exclude obj --exclude .local \
-  --exclude dist ./ taocon@192.168.100.32:~/evidgate-load/
+  --exclude dist --exclude "*.tsbuildinfo" ./ taocon@192.168.100.32:~/evidgate-load/
 
 # 1. On the host: generator build (once per copy).
 cd ~/evidgate-load
