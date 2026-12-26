@@ -89,7 +89,7 @@ public sealed class HostedRunSweepTests(PostgresTenancyFixture fixture, TenancyH
             ciApi.Services.GetRequiredService<ITenantDb>(),
             ciApi.Services.GetRequiredService<IAuditTrail>(),
             ciApi.Services.GetRequiredService<IOptions<JobLeaseOptions>>(),
-            ciApi.Services.GetRequiredService<IRunStateTransition>(),
+            ciApi.Services.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<ExpiredLeaseSweepOrgTaskHandler>.Instance);
         await orgSweep.HandleAsync(new ExpiredLeaseOrgPayload(taskCycle), hosted.Org, token);
     }
