@@ -3,6 +3,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideLayoutTestStubs } from '../../../shared/testing/layout.testing';
 import { RoleProfilesPage } from './role-profiles.page';
 import {
+  OFFERED_SEEDS,
   refusal,
   SEEDS,
   setupRoleProfiles,
@@ -36,8 +37,43 @@ describe('RoleProfilesPage', () => {
       expect(await harness.textOf(`[data-role-profile="${row.id}"]`)).toContain(row.name);
     }
     expect(await harness.count('[data-role-retired="true"]')).toBe(1);
-    expect(await harness.count('[data-role-seed]')).toBe(SEEDS.length);
+    expect(await harness.count('[data-role-seed]')).toBe(OFFERED_SEEDS.length);
     expect(await harness.count('[data-role-seeds] input, [data-role-seeds] textarea')).toBe(0);
+  });
+
+  it('hides the run-result templates until their screens open', async () => {
+    await mount();
+
+    expect(await harness.count('[data-role-seed-kind="release_summary"]')).toBe(0);
+    expect(await harness.count('[data-role-seed-kind="failure_triage"]')).toBe(0);
+    expect(await harness.count('[data-role-seed-kind="checklist"]')).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['releases', 'release_summary', 'Release summary', 'failure_triage'],
+    ['runs', 'failure_triage', 'Failure triage', 'release_summary'],
+  ])('offers the %s templates once that entry is open', async (entry, kind, name, other) => {
+    TestBed.resetTestingModule();
+    setup = setupRoleProfiles({ openEntries: [entry] });
+
+    await mount();
+
+    expect(await harness.textOf(`[data-role-seed-kind="${kind}"]`)).toContain(name);
+    expect(await harness.count(`[data-role-seed-kind="${other}"]`)).toBe(0);
+    expect(await harness.count('[data-role-seed]')).toBe(OFFERED_SEEDS.length + 1);
+  });
+
+  it('names the stored kinds of a profile whose kinds are not offered yet', async () => {
+    setup.data.list.mockResolvedValue({
+      items: [{ ...SUMMARIES[0], allowed_output_kinds: ['failure_triage', 'release_summary'] }],
+      next_cursor: null,
+    });
+
+    await mount();
+
+    const list = await harness.textOf('[data-role-list]');
+    expect(list).toContain('Failure triage, Release summary');
+    expect(list).not.toContain('_');
   });
 
   it('clones a seed into a new profile and opens it', async () => {
@@ -107,7 +143,7 @@ describe('RoleProfilesPage', () => {
 
     expect(await harness.count('[data-role-new]')).toBe(0);
     expect(await harness.count('[data-role-seed-clone]')).toBe(0);
-    expect(await harness.count('[data-role-seed]')).toBe(SEEDS.length);
+    expect(await harness.count('[data-role-seed]')).toBe(OFFERED_SEEDS.length);
   });
 
   it('shows the empty states of both lists', async () => {

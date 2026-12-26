@@ -9,6 +9,7 @@ internal static class AuthoringGenerationAcceptSql
     /// <summary>The generation row, locked until the transaction ends so two accepts of one generation queue.</summary>
     internal const string Lock = """
         select g.state as State,
+               g.action as Action,
                g.version as Version,
                g.output_refs::text as OutputRefs,
                g.accepted_refs::text as AcceptedRefs,
@@ -116,6 +117,9 @@ internal static class AuthoringGenerationAcceptSql
     {
         /// <summary>The row's state; only <c>succeeded</c> is accepted.</summary>
         public string State { get; init; } = string.Empty;
+
+        /// <summary>The row's action; a result text action has no drafts to accept.</summary>
+        public string Action { get; init; } = string.Empty;
 
         /// <summary>The row version the caller's <c>If-Match</c> names.</summary>
         public int Version { get; init; }

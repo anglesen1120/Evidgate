@@ -41,7 +41,10 @@ internal sealed record GenerationAsk(
     string? TargetLanguage = null,
     bool? ConfirmEdited = null,
     IReadOnlyList<Guid>? RequirementIds = null,
-    Guid? BugId = null)
+    Guid? BugId = null,
+    Guid? ReleaseId = null,
+    Guid? RunId = null,
+    int? EvidenceRevision = null)
 {
     /// <summary>The note is tenant text: it never appears in a diagnostic.</summary>
     public override string ToString() => $"GenerationAsk {{ ProjectId = {ProjectId}, Action = {Action} }}";
@@ -52,7 +55,8 @@ internal sealed record GenerationAsk(
 
     /// <summary>The kind of draft the run writes.</summary>
     internal string OutputKind =>
-        Action is GenerationActionSpec.TestCaseAction || ManualCaseIds is not null
+        GenerationActionSpec.IsResultTextKind(Action) ? Action!
+        : Action is GenerationActionSpec.TestCaseAction || ManualCaseIds is not null
             ? GenerationActionSpec.TestCaseAction
             : GenerationActionSpec.ChecklistAction;
 
@@ -104,6 +108,7 @@ internal sealed record GenerationQuote(GenerationRoute Route, string CacheKey, b
 internal sealed partial class GenerationPlanner(
     GenerationInputReader inputs,
     GenerationSourceReader sources,
+    ResultFactsReader results,
     GenerationRouting routing,
     IPlatformSettings platformSettings,
     GenerationCache cache,
@@ -145,6 +150,7 @@ internal sealed partial class GenerationPlanner(
         {
             GenerationActionSpec.ChecklistAction => ValidateChecklist(ask),
             GenerationActionSpec.TestCaseAction => ValidateTestCases(ask),
+            GenerationActionSpec.ReleaseSummaryAction or GenerationActionSpec.FailureTriageAction => ValidateResults(ask),
             _ => ValidateTargets(ask),
         };
         return target ?? ValidateProfileRef(ask) ?? ValidateRunNote(ask);
@@ -220,6 +226,11 @@ internal sealed partial class GenerationPlanner(
         ArgumentNullException.ThrowIfNull(ask);
 
         var baseSpec = GenerationActionSpec.For(ask.Action, ask.OutputKind)!;
+        if (baseSpec.IsResultText)
+        {
+            return await PrepareResultTextAsync(orgId, ask, baseSpec, cancellationToken).ConfigureAwait(false);
+        }
+
         if (await UnreadableSourceErrorAsync(ask, cancellationToken).ConfigureAwait(false) is { } unreadable)
         {
             return (null, unreadable);
@@ -246,23 +257,7 @@ internal sealed partial class GenerationPlanner(
         }
 
         var (profile, refusal) = await ResolveProfileAsync(orgId, ask, spec, cancellationToken).ConfigureAwait(false);
-        var note = PreparedNote(ask);
-        var profileText = profile is null ? null : GenerationEnvelopeBuilder.PromptText(profile.Document.ToJson());
-        var envelope = GenerationEnvelopeBuilder.Build(
-            source, GenerationEnvelopeBuilder.PromptText(settings.Settings.ToJson()), profileText, note);
-        if (!GenerationEnvelopeBuilder.Fits(envelope))
-        {
-            return (null, GenerationErrors.Invalid(spec.InputPath, "input_too_large", "the input exceeds the generation size limit"));
-        }
-
-        if (spec.IsTargeted && refusal is null && MaskedTarget(ask, source) is { } masked)
-        {
-            return (null, masked);
-        }
-
-        var (redactedNote, textRefusal) = refusal is null ? ScreenRoleText(profile, profileText, note) : (null, null);
-        var inputChars = envelope.Inputs.Sum(input => (long)input.Text.Length) + spec.Instructions.Length;
-        return (new PreparedGeneration(spec, source, settings, profile, redactedNote, refusal ?? textRefusal, inputChars), null);
+        return Complete(ask, spec, source, settings, profile, refusal);
     }
 
     // A translation takes no profile, and a request that names none runs on the platform prompt alone.
@@ -393,7 +388,8 @@ internal sealed partial class GenerationPlanner(
                 content,
                 source.ChecklistItemIds,
                 source.Targets,
-                settings.Settings.PriorityCriteria) is not null,
+                settings.Settings.PriorityCriteria,
+                source.Records) is not null,
             cancellationToken).ConfigureAwait(false);
 
         return new GenerationQuote(route, cacheKey, stored is not null);

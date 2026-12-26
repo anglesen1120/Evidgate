@@ -27,8 +27,9 @@ internal static class RoleProfileText
     /// <summary>The two locales a profile may ask a generation to write in.</summary>
     internal static readonly string[] SupportedLanguages = ["vi", "en"];
 
-    /// <summary>The two output kinds a profile may be selected for.</summary>
-    internal static readonly string[] SupportedOutputKinds = ["checklist", "test_case"];
+    /// <summary>The output kinds a profile may be selected for.</summary>
+    internal static readonly string[] SupportedOutputKinds =
+        ["checklist", "test_case", "release_summary", "failure_triage"];
 
     /// <summary>The stored form of one text field: NFC-normalised, then trimmed at both ends.</summary>
     /// <param name="value">The caller's text, or null for an absent member.</param>

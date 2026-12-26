@@ -3939,7 +3939,19 @@ export type GenerationRoleProfileRef = {
  * The body of `POST /v1/projects/{p}/authoring/generations` and of its `estimate` route. A member the chosen action does not read is 422 `request_invalid` with reason `not_supported`. `role_profile_ref` is optional (absent means the platform default prompt); `run_note` needs it and is refused on `translate`. Both are screened for secrets and redacted before use.
  */
 export type CreateGenerationRequest = {
-    action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+    action: 'checklist' | 'test_case' | 'rebuild' | 'translate' | 'release_summary' | 'failure_triage';
+    /**
+     * The release a release_summary reads.
+     */
+    release_id?: string;
+    /**
+     * The run a failure_triage reads.
+     */
+    run_id?: string;
+    /**
+     * The frozen evidence revision a failure_triage reads; absent means the newest one.
+     */
+    evidence_revision?: number;
     intake_id?: string;
     /**
      * Requirement versions a checklist run pins, beside or instead of an intake.
@@ -3991,7 +4003,7 @@ export type GenerationEstimateResponse = {
  */
 export type GenerationSummaryDto = {
     generation_id: string;
-    action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+    action: 'checklist' | 'test_case' | 'rebuild' | 'translate' | 'release_summary' | 'failure_triage';
     state: 'queued' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'canceled';
     outcome_code: 'ok' | 'timeout' | 'llm_schema_violation' | 'budget_exceeded' | 'error' | 'blocked_leak' | 'blocked_no_optin' | 'cache_hit' | 'blocked_kill_switch' | 'canceled' | null;
     model_tier: 'small' | 'large';
@@ -4031,7 +4043,7 @@ export type GenerationErrorDto = {
 export type GenerationDetailDto = {
     generation_id: string;
     version: number;
-    action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+    action: 'checklist' | 'test_case' | 'rebuild' | 'translate' | 'release_summary' | 'failure_triage';
     state: 'queued' | 'running' | 'succeeded' | 'failed' | 'blocked' | 'canceled';
     outcome_code: 'ok' | 'timeout' | 'llm_schema_violation' | 'budget_exceeded' | 'error' | 'blocked_leak' | 'blocked_no_optin' | 'cache_hit' | 'blocked_kill_switch' | 'canceled' | null;
     progress: GenerationProgressDto;
@@ -4066,6 +4078,106 @@ export type GenerationDetailDto = {
      * The tracker bug a regression run read; absent when none.
      */
     bug_id?: string;
+    result_text?: GenerationResultTextDto;
+};
+
+/**
+ * The stored text of a succeeded release_summary or failure_triage generation, absent otherwise. It is served only to a caller who may read the facts behind it (403 `forbidden` otherwise). `decision`, `completeness`, `missing_evidence` and `tests` come from the stored facts, never from the model's text. The text does not change when newer evidence arrives; `newer_evidence` says so.
+ */
+export type GenerationResultTextDto = {
+    kind: 'release_summary' | 'failure_triage';
+    /**
+     * Always true; the text is a suggestion written by a model, not a finding.
+     */
+    suggestion: boolean;
+    statements: Array<GenerationResultStatementDto>;
+    /**
+     * The numbered facts the model was given; a citation names one by `number`.
+     */
+    facts: Array<GenerationResultFactDto>;
+    /**
+     * The stored release decision the summary read; null for a triage.
+     */
+    decision: 'PASS' | 'FAIL' | 'INCONCLUSIVE' | null;
+    completeness: 'complete' | 'incomplete';
+    /**
+     * What the stored facts say is missing; empty when nothing is.
+     */
+    missing_evidence: Array<GenerationResultMissingEvidenceDto>;
+    tests: GenerationResultTestsDto;
+    /**
+     * True when the release has a newer decision or evidence, or the run a newer revision, than was read.
+     */
+    newer_evidence: boolean;
+};
+
+/**
+ * One cited statement of a result text.
+ */
+export type GenerationResultStatementDto = {
+    text: string;
+    citations: Array<number>;
+    /**
+     * A triage observation's suggested kind of cause; it classifies nothing.
+     */
+    hypothesis?: 'product' | 'test' | 'environment' | 'data' | 'unknown';
+    /**
+     * What a developer could look at next; triage only.
+     */
+    next_check?: string;
+};
+
+/**
+ * One numbered stored fact; which members are present depends on `type`.
+ */
+export type GenerationResultFactDto = {
+    number: number;
+    type: 'release' | 'component' | 'run' | 'failed_case';
+    component?: string;
+    status?: string;
+    decision?: 'PASS' | 'FAIL' | 'INCONCLUSIVE';
+    completeness?: 'complete' | 'incomplete';
+    reasons?: Array<string>;
+    missing?: Array<string>;
+    tests?: GenerationResultTestsDto;
+    components_total?: number;
+    components_listed?: number;
+    evidence_revision?: number;
+    failed_total?: number;
+    failed_listed?: number;
+    title?: string;
+    attempts?: number;
+    error_text?: string;
+    /**
+     * True when the error text was not sent because it could not be masked safely.
+     */
+    error_text_withheld?: boolean;
+};
+
+/**
+ * One gap in the stored evidence.
+ */
+export type GenerationResultMissingEvidenceDto = {
+    /**
+     * The release component, or null for the run or release as a whole.
+     */
+    component: string | null;
+    codes: Array<string>;
+};
+
+/**
+ * Test counts of the stored facts, by outcome.
+ */
+export type GenerationResultTestsDto = {
+    passed: number;
+    failed: number;
+    timed_out: number;
+    error: number;
+    blocked: number;
+    skipped: number;
+    flaky: number;
+    unknown: number;
+    no_result: number;
 };
 
 /**
@@ -5633,7 +5745,7 @@ export type AiCreditView = {
  * One generation action's provider-calling runs in the current UTC month and the credit they settled. `credits_micro` is null with `unavailable_reason` `unmetered_calls` when any counted run has no settled credit.
  */
 export type AiCreditActionUsageView = {
-    action: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+    action: 'checklist' | 'test_case' | 'rebuild' | 'translate' | 'release_summary' | 'failure_triage';
     /**
      * Runs of this month that placed a provider call.
      */
@@ -5678,7 +5790,7 @@ export type RoleProfileDocument = RoleProfileV1;
 export type RoleProfileSeed = {
     code: string;
     version: number;
-    output_kind: 'checklist' | 'test_case';
+    output_kind: 'checklist' | 'test_case' | 'release_summary' | 'failure_triage';
     locale: 'vi' | 'en';
 };
 
@@ -5721,7 +5833,7 @@ export type RoleProfileSummary = {
     name: string;
     description: string;
     language: 'vi' | 'en';
-    allowed_output_kinds: Array<'checklist' | 'test_case'>;
+    allowed_output_kinds: Array<'checklist' | 'test_case' | 'release_summary' | 'failure_triage'>;
     seed: RoleProfileSeed | null;
     created_at: string;
     updated_at: string;
@@ -5784,7 +5896,7 @@ export type RolePromptTemplate = {
     id: string;
     seed_code: string;
     seed_version: number;
-    output_kind: 'checklist' | 'test_case';
+    output_kind: 'checklist' | 'test_case' | 'release_summary' | 'failure_triage';
     locale: 'vi' | 'en';
     profile_defaults: RoleProfileDocument;
     content_hash: string;
@@ -7203,9 +7315,9 @@ export type RoleProfileV1 = {
      */
     style_instructions: string;
     /**
-     * The output kinds the profile may be selected for, stored sorted ordinal ('checklist' before 'test_case'). At least one; a duplicate is refused.
+     * The output kinds the profile may be selected for, stored sorted ordinal (for example 'checklist' before 'failure_triage' before 'test_case'). At least one; a duplicate is refused.
      */
-    allowed_output_kinds: Array<'checklist' | 'test_case'>;
+    allowed_output_kinds: Array<'checklist' | 'test_case' | 'release_summary' | 'failure_triage'>;
 };
 
 /**
@@ -7442,7 +7554,7 @@ export type RolePromptTemplateLocale = 'vi' | 'en';
 /**
  * Narrows the catalogue to one output kind.
  */
-export type RolePromptTemplateOutputKind = 'checklist' | 'test_case';
+export type RolePromptTemplateOutputKind = 'checklist' | 'test_case' | 'release_summary' | 'failure_triage';
 
 export type Limit = number;
 
@@ -7890,9 +8002,9 @@ export type AuthoringVersionCursor = string;
 export type GenerationId = string;
 
 /**
- * The action filter: `checklist`, `test_case`, `rebuild` or `translate`. Any other value is 422 `request_invalid` with `details[].path = /action` and `reason = invalid`.
+ * The action filter: `checklist`, `test_case`, `rebuild`, `translate`, `release_summary` or `failure_triage`. Any other value is 422 `request_invalid` with `details[].path = /action` and `reason = invalid`.
  */
-export type GenerationActionFilter = 'checklist' | 'test_case' | 'rebuild' | 'translate';
+export type GenerationActionFilter = 'checklist' | 'test_case' | 'rebuild' | 'translate' | 'release_summary' | 'failure_triage';
 
 /**
  * The state filter: `queued`, `running`, `succeeded`, `failed`, `blocked` or `canceled`. Any other value is 422 `request_invalid` with `details[].path = /state` and `reason = invalid`.
@@ -19113,9 +19225,9 @@ export type ListAuthoringGenerationsData = {
     };
     query?: {
         /**
-         * The action filter: `checklist`, `test_case`, `rebuild` or `translate`. Any other value is 422 `request_invalid` with `details[].path = /action` and `reason = invalid`.
+         * The action filter: `checklist`, `test_case`, `rebuild`, `translate`, `release_summary` or `failure_triage`. Any other value is 422 `request_invalid` with `details[].path = /action` and `reason = invalid`.
          */
-        action?: 'checklist' | 'test_case' | 'rebuild' | 'translate';
+        action?: 'checklist' | 'test_case' | 'rebuild' | 'translate' | 'release_summary' | 'failure_triage';
         /**
          * The state filter: `queued`, `running`, `succeeded`, `failed`, `blocked` or `canceled`. Any other value is 422 `request_invalid` with `details[].path = /state` and `reason = invalid`.
          */
@@ -24263,7 +24375,7 @@ export type ListRolePromptTemplatesData = {
         /**
          * Narrows the catalogue to one output kind.
          */
-        output_kind?: 'checklist' | 'test_case';
+        output_kind?: 'checklist' | 'test_case' | 'release_summary' | 'failure_triage';
         /**
          * Opaque keyset cursor from `next_cursor`; a value the endpoint did not issue is 422 `request_invalid` (00 §9.1).
          */

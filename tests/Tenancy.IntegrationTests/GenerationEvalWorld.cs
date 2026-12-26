@@ -379,20 +379,27 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
         return RoleProfileDocument.Parse(document.RootElement, "/content").Document!.ContentHash(false);
     }
 
+    /// <summary>The head version of one platform seed cell of the migrated database.</summary>
+    internal static async Task<(Guid Id, int Version)> PlatformSeedAsync(
+        PostgresTenancyFixture fixture, string database, string role, string outputKind, string locale)
+    {
+        var found = await fixture.ScalarAsync<string>(
+            database,
+            $"""
+             select concat_ws(' ', id, seed_version) from public.role_prompt_template
+              where seed_code = '{role}' and output_kind = '{outputKind}' and locale = '{locale}'
+              order by seed_version desc limit 1
+             """);
+        var parts = found.Split(' ');
+        return (Guid.Parse(parts[0]), int.Parse(parts[1], CultureInfo.InvariantCulture));
+    }
+
     // A role cell runs under the platform seed of the migrations; a requirement fixture under a neutral template.
     private async Task<(Guid Id, int Version)> SeedProfileAsync(EvalFixture fixture)
     {
         if (fixture.Role is { } role)
         {
-            var found = await _fixture.ScalarAsync<string>(
-                _database.Name,
-                $"""
-                 select concat_ws(' ', id, seed_version) from public.role_prompt_template
-                  where seed_code = '{role}' and output_kind = '{fixture.OutputKind}' and locale = '{fixture.Locale}'
-                  order by seed_version desc limit 1
-                 """);
-            var parts = found.Split(' ');
-            return (Guid.Parse(parts[0]), int.Parse(parts[1], CultureInfo.InvariantCulture));
+            return await PlatformSeedAsync(_fixture, _database.Name, role, fixture.OutputKind, fixture.Locale);
         }
 
         var template = Guid.CreateVersion7();

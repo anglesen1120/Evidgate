@@ -68,7 +68,10 @@ public sealed record GenerationProgressDto(string Stage, string? EtaClass);
 /// <param name="Stage">The stage the run reached when it failed.</param>
 public sealed record GenerationErrorDto(string? Code, bool Retryable, string? Stage);
 
-/// <summary>One generation with its provenance, progress and draft references; never requirement or model text.</summary>
+/// <summary>
+/// One generation with its provenance, progress and draft references. The only model text it carries is the checked
+/// result text of a succeeded release summary or failure triage.
+/// </summary>
 public sealed record GenerationDetailDto(
     Guid GenerationId,
     int Version,
@@ -95,7 +98,9 @@ public sealed record GenerationDetailDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<GenerationRequirementPinDto>? Requirements = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    Guid? BugId = null);
+    Guid? BugId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    GenerationResultTextDto? ResultText = null);
 
 /// <summary>One requirement version a generation pinned, in the label the answer names.</summary>
 /// <param name="Label">The label the model was given, from <c>R1</c>.</param>

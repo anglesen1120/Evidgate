@@ -29,7 +29,7 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
         _hosts = hosts;
     }
 
-    /// <summary>A migrated database lists the eight library seeds; an added template lists without its body.</summary>
+    /// <summary>A migrated database lists the library seeds; an added template lists without its body.</summary>
     [Fact]
     public async Task List_ShowsTheLibrarySeeds_ThenAnAddedSeedWithoutBody()
     {
@@ -82,7 +82,7 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
 
         var vi = await RoleProfileCalls.GetAsync(world, TemplatesUrl + "?locale=vi");
         vi.Status.ShouldBe(HttpStatusCode.OK, vi.ErrorMessage);
-        Codes(vi).ShouldBe(["ba", "ba", "qa", "qa", "zeta-vi-case", "zeta-vi-checklist"], ignoreOrder: true);
+        Codes(vi).ShouldBe(["ba", "ba", "dev", "pm", "qa", "qa", "zeta-vi-case", "zeta-vi-checklist"], ignoreOrder: true);
 
         var cases = await RoleProfileCalls.GetAsync(world, TemplatesUrl + "?output_kind=test_case");
         cases.Status.ShouldBe(HttpStatusCode.OK, cases.ErrorMessage);

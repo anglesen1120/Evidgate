@@ -94,6 +94,7 @@ All PRs above merged into wave branches that are ancestors of `0e6d8b86c`; "land
 | 13.2.2-T3 | L | 2 | G1 | #1523 `367294643` (0145) | Role-profile schema, six routes, SDK, `role-profile.v1.json`, immutability/isolation tests (equivalent names). |
 | 13.2.2-T6 | M | 1 | G1 | #1552 `c6e6391c2` | Role-profile screens: every reason en+vi, stale draft kept, selector states, e2e both widths + axe. |
 | 13.2.2-T7 | M | 1 | G1 | #1553 `e581e9aab` | `RolePromptEvaluationTests.SeedMatrixPassesRubric`/`ChangedPromptRerunsGate` exist by name; 8 role fixtures. |
+| 13.2.2-T8 | M | 1 | G2 | #1642 | Whole: `release_summary` and `failure_triage` through the generation pipeline (0213), PM and Dev seeds vi+en, evaluation fixtures; `AuthoringResultTextTests.cs`, `AuthoringResultTextOutputTests.cs`, `AuthoringGenerationEvaluationTests.cs`. No web screen and no real-model quality measurement: carried rows. |
 | 13.3.1-T3 | L | 2 | G1 | #1536 `f157291f7` + #1540 `9d42276a9` (0160) | Rebuild/translate/billing/kill-switch/profile actions; `AuthoringGenerationActionTests.*`. |
 | 13.3.1-T5 | M | 1 | G1 | #1553 `e581e9aab` | Generation eval gate: 20 requirement + 8 role fixtures, `gate.lock.json`, `ChangedPromptReruns`, `FailingFixtureBlocks`. |
 | 13.1.2-T2 | S | .5 | G1 | #1530 `849108db8` (0150) | Lineage table + merge/split in the apply transaction; `AuthoringLineageSchemaTests`, `AuthoringMergeSplitTests` (AC9/AC10/AC13). |

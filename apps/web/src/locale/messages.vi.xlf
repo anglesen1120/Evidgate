@@ -29278,6 +29278,22 @@
           <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="usage.credits.action-release-summary" datatype="html">
+        <source>Release summary</source>
+        <target>Tóm tắt bản phát hành</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="usage.credits.action-failure-triage" datatype="html">
+        <source>Failure triage</source>
+        <target>Phân tích sơ bộ lỗi</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/usage/usage-credits.copy.ts</context>
+          <context context-type="linenumber">50</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="authoring.generation.entry-link" datatype="html">
         <source>Generate tests</source>
         <target>Tạo kiểm thử</target>
@@ -31044,6 +31060,9 @@
       <trans-unit id="authoring.role-profiles.history-order" datatype="html"><source> Newest version first. Saved versions cannot be edited. </source><target>Phiên bản mới nhất ở trên. Không thể sửa phiên bản đã lưu.</target></trans-unit>
       <trans-unit id="authoring.role-profiles.history-tab" datatype="html"><source> Version history </source><target>Lịch sử phiên bản</target></trans-unit>
       <trans-unit id="authoring.role-profiles.instructions-hint" datatype="html"><source> How this role writes and what it puts first. Do not paste passwords, keys or tokens. </source><target>Vai trò này viết thế nào và ưu tiên điều gì. Không dán mật khẩu, khóa hoặc token.</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-closed" datatype="html"><source>(not available yet)</source><target>(chưa dùng được)</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-release-summary" datatype="html"><source>Release summary</source><target>Tóm tắt bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.role-profiles.kind-failure-triage" datatype="html"><source>Failure triage</source><target>Phân tích sơ bộ lỗi</target></trans-unit>
       <trans-unit id="authoring.role-profiles.kind-checklist" datatype="html"><source>Checklist</source><target>Danh sách kiểm tra</target></trans-unit>
       <trans-unit id="authoring.role-profiles.kind-test-case" datatype="html"><source>Test case</source><target>Ca kiểm thử</target></trans-unit>
       <trans-unit id="authoring.role-profiles.language-placeholder" datatype="html"><source>Choose a language</source><target>Chọn ngôn ngữ</target></trans-unit>

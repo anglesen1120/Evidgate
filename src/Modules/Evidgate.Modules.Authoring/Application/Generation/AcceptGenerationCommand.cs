@@ -222,6 +222,12 @@ internal static class AcceptGenerationErrors
         "a named draft cannot be published because it is no longer a draft",
         [new ErrorDetail("/refs/" + index.ToString(CultureInfo.InvariantCulture) + "/entity_id", "not_a_draft")]);
 
+    /// <summary>422 <c>request_invalid</c>: a release summary or failure triage is text and produced no draft.</summary>
+    internal static Error ResultText() => AuthoringErrors.Invalid(
+        "/refs",
+        "not_supported",
+        "a release summary or failure triage has no drafts to accept");
+
     /// <summary>422 <c>request_invalid</c>: a reference names an entity this generation did not produce.</summary>
     internal static Error ForeignRef(int index) => AuthoringErrors.Invalid(
         "/refs/" + index.ToString(CultureInfo.InvariantCulture) + "/entity_id",

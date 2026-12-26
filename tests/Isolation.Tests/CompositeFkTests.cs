@@ -110,13 +110,16 @@ public sealed class CompositeFkTests : HarnessTest
     /// equal the script it names in the same org, so a row pointing at another org's copy of any of them is refused
     /// before the composite key; the approval membership key is not named by the guard and is generated. The keys'
     /// composite shapes are still checked structurally, and the row's own schema tests exercise the guards.
+    /// <c>authoring_result_text_guard</c> (0213) demands a running run of the row's org, project and kind, which another
+    /// org's run never is.
     /// </summary>
     private static readonly HashSet<(string Table, string Constraint)> RowTriggerRefusedNotGeneratable =
         [("public.manual_result_artifact", "manual_result_artifact_artifact_fk"),
          ("public.script_revision", "script_revision_project_fk"),
          ("public.script_revision", "script_revision_script_fk"),
          ("public.script_revision", "script_revision_manual_case_fk"),
-         ("public.script_revision", "script_revision_test_case_fk")];
+         ("public.script_revision", "script_revision_test_case_fk"),
+         ("public.authoring_result_text", "authoring_result_text_generation_fk")];
 
     private readonly ITestOutputHelper _output;
 

@@ -45,6 +45,9 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="ConfirmEdited">A rebuild may replace a draft a person edited.</param>
 /// <param name="RequirementIds">The requirements a checklist is generated from, beside or instead of the intake.</param>
 /// <param name="BugId">The tracker bug a test-case run writes regression cases for.</param>
+/// <param name="ReleaseId">The release a release summary is written for.</param>
+/// <param name="RunId">The run a failure triage reads.</param>
+/// <param name="EvidenceRevision">The frozen revision of that run, or null for the newest.</param>
 internal sealed record StartGenerationCommand(
     Guid ProjectId,
     string? Action,
@@ -61,7 +64,10 @@ internal sealed record StartGenerationCommand(
     string? TargetLanguage = null,
     bool? ConfirmEdited = null,
     IReadOnlyList<Guid>? RequirementIds = null,
-    Guid? BugId = null) : ICommand<Result<GenerationCreateResponse>>
+    Guid? BugId = null,
+    Guid? ReleaseId = null,
+    Guid? RunId = null,
+    int? EvidenceRevision = null) : ICommand<Result<GenerationCreateResponse>>
 {
     /// <summary>The note is tenant text: it never appears in a diagnostic.</summary>
     public override string ToString() => $"StartGenerationCommand {{ ProjectId = {ProjectId}, Action = {Action} }}";
@@ -69,7 +75,8 @@ internal sealed record StartGenerationCommand(
     /// <summary>The members the create route shares with the estimate route.</summary>
     internal GenerationAsk Ask => new(
         ProjectId, Action, IntakeId, FeatureNodeId, RoleProfileId, RoleProfileVersionNo, RunNote, RoleProfileSource,
-        ChecklistItemIds, ManualCaseIds, TargetLanguage, ConfirmEdited, RequirementIds, BugId);
+        ChecklistItemIds, ManualCaseIds, TargetLanguage, ConfirmEdited, RequirementIds, BugId, ReleaseId, RunId,
+        EvidenceRevision);
 }
 
 /// <summary>The queued generation the start answers with.</summary>
@@ -177,7 +184,7 @@ internal sealed class StartGenerationCommandHandler(
             : null;
     }
 
-    private static string RequestHash(StartGenerationCommand command)
+    internal static string RequestHash(StartGenerationCommand command)
     {
         var canonical = new JsonObject
         {
@@ -224,7 +231,26 @@ internal sealed class StartGenerationCommandHandler(
             canonical["bug_id"] = bugId.ToString("D", CultureInfo.InvariantCulture);
         }
 
+        AddResultMembers(canonical, command);
         return CanonicalHash.Compute(canonical.ToJsonString());
+    }
+
+    private static void AddResultMembers(JsonObject canonical, StartGenerationCommand command)
+    {
+        if (command.ReleaseId is { } releaseId)
+        {
+            canonical["release_id"] = releaseId.ToString("D", CultureInfo.InvariantCulture);
+        }
+
+        if (command.RunId is { } runId)
+        {
+            canonical["run_id"] = runId.ToString("D", CultureInfo.InvariantCulture);
+        }
+
+        if (command.EvidenceRevision is { } revision)
+        {
+            canonical["evidence_revision"] = revision;
+        }
     }
 
     private static JsonArray Ids(IReadOnlyList<Guid> ids) =>

@@ -5203,6 +5203,46 @@
       "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:TranslateTestCase`: most output tokens of a test-case translation; unset keeps 32768. The token hold uses the same number. A non-positive value fails the route closed."
     },
     {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__RELEASESUMMARY",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:ReleaseSummary`: most output tokens of a release summary; unset keeps 4096. The token hold uses the same number. A non-positive value fails the route closed."
+    },
+    {
+      "key": "EVIDGATE__AUTHORING__GENERATION__ROUTING__MAXOUTPUTTOKENS__FAILURETRIAGE",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": {},
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "`EVIDGATE:Authoring:Generation:Routing:MaxOutputTokens:FailureTriage`: most output tokens of a failure triage; unset keeps 8192. The token hold uses the same number. A non-positive value fails the route closed."
+    },
+    {
       "key": "EVIDGATE__VIEWER__CONTENTORIGIN",
       "scope": "runtime",
       "consumers": ["api", "worker"],

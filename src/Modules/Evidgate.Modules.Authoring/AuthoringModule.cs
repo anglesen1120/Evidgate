@@ -120,9 +120,11 @@ internal static class AuthoringModule
         services.TryAddScoped<GenerationInputReader>();
         services.TryAddScoped<GenerationUseRecorder>();
         services.TryAddScoped<GenerationSourceReader>();
+        services.TryAddScoped<ResultFactsReader>();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddScoped<GenerationCache>();
         services.TryAddScoped<GenerationPlanner>();
+        services.TryAddScoped<ResultTextReader>();
 
         // The manual evidence upload owner: an upload to a run case asks this module whether the run is open, under the
         // run lock the close also takes, so an upload and a close serialize.
