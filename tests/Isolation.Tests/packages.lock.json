@@ -1027,6 +1027,28 @@
       "evidgate.modules.usage.contracts": {
         "type": "Project"
       },
+      "evidgate.worker": {
+        "type": "Project",
+        "dependencies": {
+          "Evidgate.BuildingBlocks.Observability": "[1.0.0, )",
+          "Evidgate.BuildingBlocks.Persistence": "[1.0.0, )",
+          "Evidgate.BuildingBlocks.Pipeline": "[1.0.0, )",
+          "Evidgate.BuildingBlocks.SharedKernel": "[1.0.0, )",
+          "Evidgate.Modules.Audit": "[1.0.0, )",
+          "Evidgate.Modules.Authoring": "[1.0.0, )",
+          "Evidgate.Modules.Catalog": "[1.0.0, )",
+          "Evidgate.Modules.Evidence": "[1.0.0, )",
+          "Evidgate.Modules.Healing": "[1.0.0, )",
+          "Evidgate.Modules.Identity": "[1.0.0, )",
+          "Evidgate.Modules.Ingestion": "[1.0.0, )",
+          "Evidgate.Modules.Notifications": "[1.0.0, )",
+          "Evidgate.Modules.Orchestrator": "[1.0.0, )",
+          "Evidgate.Modules.Policy": "[1.0.0, )",
+          "Evidgate.Modules.Tenancy": "[1.0.0, )",
+          "Evidgate.Modules.Usage": "[1.0.0, )",
+          "Mediator.Abstractions": "[3.0.2, )"
+        }
+      },
       "AWSSDK.S3": {
         "type": "CentralTransitive",
         "requested": "[4.1.4.3, )",

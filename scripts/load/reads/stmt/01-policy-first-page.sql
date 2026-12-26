@@ -1,0 +1,8 @@
+-- source: src/Modules/Evidgate.Modules.Policy/Application/Queries/ListPolicyRevisions.cs:124-131
+-- params: org_id:uuid project_id:uuid limit:integer
+select id, revision_no, hash, state, created_by, created_at, version
+  from public.policy_revision
+ where org_id = @org_id and project_id = @project_id
+ order by revision_no,
+          id
+ limit @limit

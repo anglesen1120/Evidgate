@@ -10,6 +10,6 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    projects: ['packages/*', 'fixtures/webhook-receiver'],
+    projects: ['packages/*', 'fixtures/webhook-receiver', 'scripts/load'],
   },
 });

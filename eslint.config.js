@@ -341,7 +341,7 @@ module.exports = tseslint.config(
     },
   },
   {
-    files: ['packages/**/*.{ts,tsx}', 'fixtures/webhook-receiver/**/*.ts'],
+    files: ['packages/**/*.{ts,tsx}', 'fixtures/webhook-receiver/**/*.ts', 'scripts/load/**/*.ts'],
     // 01.6.1-T1.2 / 01.6.1-T5.1: the same spec/config exclusion as the apps/web block above.
     // The fixture modules the specs share (`*.testing.ts`) are excluded from the emitting
     // project too, so the project service cannot open them — the block below types them
@@ -397,6 +397,7 @@ module.exports = tseslint.config(
       // their own entry: each package's tsconfig.spec.json includes them and its emitting
       // tsconfig.json excludes them.
       'packages/*/src/**/*.testing.ts',
+      'scripts/load/src/**/*.testing.ts',
     ],
     extends: [tseslint.configs.recommendedTypeChecked, ...angularTsRecommended],
     // 09.1.1-T1: a spec may declare its own TestBed host component, so the inline templates
@@ -410,6 +411,7 @@ module.exports = tseslint.config(
           './apps/web/projects/console/tsconfig.spec.json',
           './packages/*/tsconfig.spec.json',
           './fixtures/webhook-receiver/tsconfig.spec.json',
+          './scripts/load/tsconfig.spec.json',
         ],
         tsconfigRootDir: __dirname,
       },
