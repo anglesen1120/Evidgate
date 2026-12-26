@@ -29,7 +29,7 @@ public sealed class RolePromptTemplateTests : IClassFixture<TenancyHostPool>
         _hosts = hosts;
     }
 
-    /// <summary>A migrated database lists the eight library seeds; an added template lists without its body.</summary>
+    /// <summary>A migrated database lists the library seeds; an added template lists without its body.</summary>
     [Fact]
     public async Task List_ShowsTheLibrarySeeds_ThenAnAddedSeedWithoutBody()
     {
