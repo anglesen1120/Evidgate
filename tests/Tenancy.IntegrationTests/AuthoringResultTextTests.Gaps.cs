@@ -39,8 +39,13 @@ public sealed partial class AuthoringResultTextTests
         var result = await SummaryResultAsync(world);
 
         Components(result).ShouldBe(names.Take(40));
-        result.GetProperty("missing_evidence").EnumerateArray()
-            .Select(row => row.GetProperty("component").GetString()).ShouldBe(names);
+        var gaps = result.GetProperty("missing_evidence").EnumerateArray().ToList();
+        gaps.Select(row => row.GetProperty("component").GetString()).ShouldBe(names);
+        foreach (var row in gaps)
+        {
+            row.GetProperty("codes").EnumerateArray().Select(code => code.GetString()).ShouldBe(["component_missing"]);
+        }
+
         world.Sent.ShouldContain("component: " + names[39], Case.Sensitive);
         world.Sent.ShouldNotContain("component: " + names[40], Case.Sensitive);
     }

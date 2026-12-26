@@ -61,6 +61,8 @@ internal static class ResultTextDocuments
     // The components beyond what one summary lists: no fact of the model's, but still missing.
     private static List<GenerationResultMissingEvidenceDto> UnlistedGaps(JsonElement document) =>
         document.TryGetProperty("unlisted_gaps", out var gaps)
-            ? gaps.Deserialize<List<GenerationResultMissingEvidenceDto>>(Wire)!
+            // Stored as fact members (`missing`), which the public row calls `codes`.
+            ? [.. gaps.Deserialize<List<GenerationResultFactDto>>(Wire)!
+                .Select(gap => new GenerationResultMissingEvidenceDto(gap.Component, gap.Missing!))]
             : [];
 }

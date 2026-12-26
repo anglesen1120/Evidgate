@@ -289,7 +289,8 @@ public sealed partial class AuthoringResultTextTests(PostgresTenancyFixture fixt
             // A URL glued to the label of a secret, a lone carriage return, and URLs without a plain scheme.
             + " POST https://app.glued.example/login,password: " + glued
             + " https://app.glued.example/token\rpassword: " + returned
-            + """ {"url":"https:\/\/escaped.example\/reset"} //relative.example/x""");
+            + """ {"url":"https:\/\/escaped.example\/reset"} //relative.example/x"""
+            + """ {"src":"\/\/slashed.example\/x","log":"https:\\/\\/twice.example\\/y"}""");
         await ReleaseReportSeed.AddRevisionAsync(world.Run, world.Web.RunId);
 
         var created = await PostAsync(world, TriageBody(world.Web.RunId));
@@ -306,7 +307,7 @@ public sealed partial class AuthoringResultTextTests(PostgresTenancyFixture fixt
         foreach (var banned in new[]
         {
             bearer, password, email, glued, returned, "evil.example", "glued.example", "escaped.example",
-            "relative.example", "postgres://", "\u202E", "\u001b",
+            "relative.example", "slashed.example", "twice.example", "postgres://", "\u202E", "\u001b",
         })
         {
             world.Sent.Contains(banned, StringComparison.Ordinal).ShouldBeFalse(banned);
