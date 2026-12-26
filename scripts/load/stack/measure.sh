@@ -3,7 +3,7 @@ set -euo pipefail
 # One measured burst with everything recorded around it: host condition, table sizes, statement
 # statistics, the 1 s sampler, the generator result and the exact-count check.
 #   measure.sh <run-name> [events] [window]
-# Needs the stack up, seed.sh done and the tokens exported.
+# Needs the stack up, seed.sh done and the tokens exported; LOAD_FIXTURE picks another fixture.
 cd "$(dirname "$0")/../../.."
 name="${1:?usage: measure.sh <run-name> [events] [window]}"
 events="${2:-50000}"
@@ -26,7 +26,7 @@ bash "$stack/stats.sh" reset
 bash "$stack/sample.sh" start "$out/sampler"
 rc=0
 bash "$stack/node26.sh" node scripts/load/dist/main.js burst --host 127.0.0.1:8080 --synthetic-tenant \
-  --fixture "$LOAD_RUN_DIR/fixture.json" --events "$events" --window "$window" \
+  --fixture "${LOAD_FIXTURE:-$LOAD_RUN_DIR/fixture.json}" --events "$events" --window "$window" \
   --output "$out/result.json" || rc=$?
 host_condition after_burst >>"$out/host.txt"
 printf '==STEP %s burst rc=%s\n' "$name" "$rc"
