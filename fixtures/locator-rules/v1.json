@@ -266,6 +266,57 @@
       "refusal": "NoCloseNode"
     },
     {
+      "name": "added_noun_names_another_control",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Copy invoice"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Duplicate"], ["button", "Copy invoice link"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "article_grown_into_another_word",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Delete a customer account"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Delete all customer accounts"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "words_glued_to_an_old_word",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Confirm delivery address"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Confirm delivery address-and-pay"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
       "name": "added_negation",
       "old": {
         "strategy": "role",
@@ -696,15 +747,15 @@
       "outline": {
         "at_failure": true,
         "truncated": false,
-        "nodes": [["link", "Order history page"]]
+        "nodes": [["link", "Our order history"]]
       },
       "earlier_test_ids": [],
       "proposals": [
         {
           "strategy": "text",
-          "value": "Order history page",
+          "value": "Our order history",
           "proven": false,
-          "confidence": "0.310"
+          "confidence": "0.330"
         }
       ],
       "refusal": null
@@ -720,8 +771,8 @@
         "at_failure": true,
         "truncated": false,
         "nodes": [
-          ["link", "Order history page"],
-          ["heading", "Order history page"]
+          ["link", "Our order history"],
+          ["heading", "Our order history"]
         ]
       },
       "earlier_test_ids": [],

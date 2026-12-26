@@ -57,7 +57,7 @@ public sealed class LocatorRulesTests
         var text = LocatorRules.Propose(new LocatorRuleInput(
             new PatchLocator("text", null, null, "Order history", Exact: true),
             "click",
-            Page(new OutlineNode("link", "Order history page")),
+            Page(new OutlineNode("link", "Our order history")),
             ["history"]));
 
         label.Proposals.Select(proposal => proposal.New).ShouldBe(
@@ -69,9 +69,9 @@ public sealed class LocatorRulesTests
         label.Proposals.Select(proposal => proposal.UniquenessProven).ShouldBe([true, false, false]);
         text.Proposals.Select(proposal => proposal.New).ShouldBe(
         [
-            new PatchLocator("role", "link", "Order history page", null, Exact: true),
+            new PatchLocator("role", "link", "Our order history", null, Exact: true),
             new PatchLocator("testid", null, null, "history", Exact: false),
-            new PatchLocator("text", null, null, "Order history page", Exact: true),
+            new PatchLocator("text", null, null, "Our order history", Exact: true),
         ]);
         text.Proposals.Select(proposal => proposal.UniquenessProven).ShouldBe([true, false, false]);
     }

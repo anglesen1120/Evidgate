@@ -40,11 +40,10 @@ internal static class LocatorRules
 
     private static readonly string[] FormControls = [.. Fillable, .. Selectable, .. Checkable, "slider"];
 
-    // The only words a rename may add: none of them turns a control into its opposite or widens what it acts on.
+    // The only words a rename may add: determiners and "now". A noun could name another thing ("Copy invoice link").
     private static readonly HashSet<string> NeutralWords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "the", "a", "an", "this", "your", "my", "our", "now", "page", "button", "link", "field",
-        "này", "ngay", "trang", "nút",
+        "the", "a", "an", "this", "your", "my", "our", "now", "này", "ngay",
     };
 
     private static readonly Dictionary<string, string[]> RolesByAction = new(StringComparer.Ordinal)
@@ -233,17 +232,52 @@ internal static class LocatorRules
     private static bool SameTarget(OutlineNode left, OutlineNode right, bool byRole) =>
         left.Name == right.Name && (!byRole || left.Role == right.Role);
 
-    // Trigrams alone rate "Unsave order" or "Don't save order" close to "Save order": each old word must still start a
+    // Trigrams alone rate "Unsave order" or "Don't save order" close to "Save order": each old word must still be a
     // word of the new name, at most one word may be new and only a neutral one, and no digit or currency sign added.
     private static bool KeepsMeaning(string old, string name)
     {
         var before = old.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var after = name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         return after.Length <= before.Length + 1
-            && before.All(word => after.Any(next => next.StartsWith(word, StringComparison.OrdinalIgnoreCase)))
-            && after.All(next => NeutralWords.Contains(next)
-                || before.Any(word => next.StartsWith(word, StringComparison.OrdinalIgnoreCase)))
+            && before.All(word => after.Any(next => IsFormOf(next, word)))
+            && after.All(next => NeutralWords.Contains(next) || before.Any(word => IsFormOf(next, word)))
             && !name.Any(c => IsAmount(c) && name.AsSpan().Count(c) > old.AsSpan().Count(c));
+    }
+
+    // The same word, a short ending ("order", "orders") or an end mark. "a" is not "all", "address-and-pay" is new.
+    private static bool IsFormOf(string next, string word)
+    {
+        if (next.Equals(word, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var core = next.AsSpan().TrimEnd(".:*…!?");
+        if (!core.StartsWith(word, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var ending = core[word.Length..];
+        if (ending.IsEmpty)
+        {
+            return true;
+        }
+
+        if (word.Length < 3 || ending.Length > 3)
+        {
+            return false;
+        }
+
+        foreach (var letter in ending)
+        {
+            if (!char.IsLetter(letter))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool IsAmount(char c) =>
