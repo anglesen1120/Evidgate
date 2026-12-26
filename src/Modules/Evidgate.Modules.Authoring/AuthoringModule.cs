@@ -137,6 +137,8 @@ internal static class AuthoringModule
         // The release decision's manual evidence read: the revisions bound to a release and a selector's live cases.
         services.TryAddScoped<IManualEvidenceReader, ManualEvidenceReader>();
         services.TryAddScoped<IRunScriptPins, RunScriptPins>();
+        // The base a locator repair starts from: the approved revision a run pinned for one case.
+        services.TryAddScoped<IAuthoringRepairBaseReader, AuthoringRepairBaseReader>();
         services.TryAddScoped<ScriptStabilityEvaluator>();
 
         return services;

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.Pipeline.Tenancy;
@@ -26,6 +27,13 @@ internal sealed class HealingOptions
     /// <c>shadow</c> or <c>disabled</c> and answers 422 <c>mode_not_available</c> for <c>enabled</c>.
     /// </summary>
     public bool Apply { get; set; }
+
+    /// <summary>
+    /// How many hours a proposed candidate stays usable (<c>EVIDGATE__HEALING__CANDIDATEEXPIRYHOURS</c>). It is stored
+    /// as the candidate's <c>expires_at</c> when the candidate is minted; nothing here sweeps it.
+    /// </summary>
+    [Range(1, 720, ErrorMessage = "EVIDGATE__HEALING__CANDIDATEEXPIRYHOURS must be 1..720")]
+    public int CandidateExpiryHours { get; set; } = 72;
 }
 
 /// <summary>

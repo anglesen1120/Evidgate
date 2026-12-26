@@ -1503,6 +1503,7 @@ public sealed partial class TenantGucTests
             """,
             ("id", Guid.CreateVersion7()),
             ("org_id", orgId));
+        await SeedCandidateAsync(scope, orgId, projectId, incidentId, artifactId);
 
         await scope.CommitAsync();
     }

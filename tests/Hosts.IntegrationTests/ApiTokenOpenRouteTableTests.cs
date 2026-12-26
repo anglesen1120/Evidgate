@@ -47,6 +47,8 @@ public sealed class ApiTokenOpenRouteTableTests
         "GET /v1/projects/{p}/authoring/generations/{g}",
         "GET /v1/projects/{p}/authoring/intakes/{i}",
         "GET /v1/projects/{p}/generated-scripts/{s}/content",
+        "GET /v1/healing/candidates/{c}",
+        "GET /v1/projects/{p}/healing/candidates",
         "GET /v1/projects/{p}/hosted-origins",
         "GET /v1/projects/{p}/testability",
         "GET /v1/projects/{p}/tracker/issues/{operationId}",

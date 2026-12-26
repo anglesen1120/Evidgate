@@ -931,6 +931,26 @@
       "note": "the V1 healing mode clamp of 08.6.3-T1 (T33): off by default, so PUT /v1/healing/switch answers 422 `mode_not_available` for `enabled` at tenant, project and (operator) system scope and only `shadow`/`disabled` are accepted; 08.6.1 turns it on together with the apply routes. Read once per request through IOptionsMonitor; no environment sets it in V1."
     },
     {
+      "key": "EVIDGATE__HEALING__CANDIDATEEXPIRYHOURS",
+      "scope": "runtime",
+      "consumers": ["api", "worker"],
+      "type": "integer",
+      "requiredAtBoot": false,
+      "constraints": { "min": 1, "max": 720 },
+      "secret": false,
+      "required": {
+        "dev": false,
+        "staging": false,
+        "prod": false
+      },
+      "source": {
+        "dev": "default",
+        "staging": "default",
+        "prod": "default"
+      },
+      "note": "hours until a proposed healing candidate expires (default 72), stored as healing_candidate.expires_at when the worker mints it; no sweep reads it yet."
+    },
+    {
       "key": "EVIDGATE__CI__SIGNINGKEY",
       "scope": "runtime",
       "consumers": ["api", "migrator", "worker"],

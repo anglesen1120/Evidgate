@@ -44,6 +44,31 @@ public sealed partial class IncidentRecordingTests
     }
 
     [Fact]
+    public async Task Capture_Reads_The_Live_Report_When_A_Raw_Report_Event_Arrives_After_It()
+    {
+        await using var world = await StartAsync(1);
+        var attempt = await AttemptAsync(world, 0, 1, "failed");
+        await SeedProducerSlotAsync(world);
+        await InsertFinishedEventAsync(
+            world, 0, attempt, "Error: the save button is gone",
+            """{"strategy":"role","value":"button","name":"Save","action":"toBeVisible","match":"none"}""", 1);
+        await InsertFinishedEventAsync(world, 0, attempt, string.Empty, null, 2, rawReport: true);
+        await FreezeAsync(world, 1);
+        (await RecordAsync(world, 1)).ShouldBe(1);
+
+        var incidentId = await IncidentIdOfAttemptAsync(world, attempt);
+        (await CaptureAsync(world, incidentId)).ShouldBe(1);
+        using var doc = JsonDocument.Parse(await IncidentJsonAsync(world, incidentId));
+        var row = doc.RootElement;
+
+        row.GetProperty("error_text").GetString().ShouldBe("Error: the save button is gone");
+        row.GetProperty("locator_strategy").GetString().ShouldBe("role");
+        row.GetProperty("old_locator").GetString().ShouldBe("button");
+        row.GetProperty("old_locator_name").GetString().ShouldBe("Save");
+        Missing(row).ShouldNotContain("locator_absent");
+    }
+
+    [Fact]
     public async Task Capture_File_Selection_Links_One_Bound_Ready_Artifact_And_Codes_Each_Miss()
     {
         await using var world = await StartAsync(6);
@@ -125,7 +150,8 @@ public sealed partial class IncidentRecordingTests
     }
 
     private async Task InsertFinishedEventAsync(
-        World world, int executionIndex, Guid attemptId, string errorSummary, string? failedLocatorJson, long sequence)
+        World world, int executionIndex, Guid attemptId, string errorSummary, string? failedLocatorJson, long sequence,
+        bool rawReport = false)
     {
         var execution = world.Plan.Executions[executionIndex];
         var attemptNo = await fixture.ScalarAsync<int>(
@@ -142,8 +168,10 @@ public sealed partial class IncidentRecordingTests
             ext["failed_locator"] = member.RootElement.Clone();
         }
 
-        // Live ingestion stores the ext members themselves as the payload.
-        var payload = JsonSerializer.Serialize(ext);
+        // Live ingestion stores the ext members themselves as the payload; a raw report wraps them.
+        var payload = rawReport
+            ? JsonSerializer.Serialize(new Dictionary<string, object?> { ["ext"] = ext })
+            : JsonSerializer.Serialize(ext);
         await using var owner = await OwnerScopeAsync(world);
         (await owner.ExecuteAsync(
             """
