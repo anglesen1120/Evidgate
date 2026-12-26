@@ -1,4 +1,5 @@
 using Evidgate.BuildingBlocks.ObjectStorage;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Evidence.Application.Deletion;
@@ -168,6 +169,7 @@ public sealed class EvidenceRetentionCompositionTests(
         services.AddLogging();
         services.AddEvidgateTenancy();
         services.AddEvidgateTasks(config);
+        services.AddEvidgateOutbox();
         services.RemoveAll<IWorkerSchedDataSource>();
         services.AddSingleton<IWorkerSchedDataSource>(_ => new SweepRoleDataSource(_fixture, database));
         services.AddEvidgateObjectStorage();

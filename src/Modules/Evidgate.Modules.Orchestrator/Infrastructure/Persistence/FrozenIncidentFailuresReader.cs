@@ -48,10 +48,9 @@ internal sealed class FrozenIncidentFailuresReader(ITenantDb db, ITenantScopeAcc
         return new(header.ProjectId, attempts, frameworks);
     }
 
-    // Same boundary as the evaluator's FrozenEvidenceSql (created_at <= revision created_at, a transaction-start stamp):
-    // a late commit with an earlier stamp joins the revision, costing a retry row, never a second incident per key.
-    // Classify by the latest admitted attempt first, or a recovered execution would reopen.
-    private const string FailingRequiredAttempts = """
+    // Same boundary as the evaluator's FrozenEvidenceSql. Classify by the latest admitted attempt first, or a recovered
+    // execution would reopen.
+    private const string FailingRequiredAttempts = $$"""
         select execution_key as "ExecutionKey", id as "AttemptId", attempt_no as "AttemptNo",
                normalized_status as "Result", case_id as "CaseId", case_revision_id as "CaseRevisionId"
           from (
@@ -60,7 +59,8 @@ internal sealed class FrozenIncidentFailuresReader(ITenantDb db, ITenantScopeAcc
               from public.case_attempt a
               join public.planned_execution p on p.org_id=a.org_id and p.run_id=a.run_id and p.execution_key=a.execution_key
               join public.evidence_revision er on er.org_id=a.org_id and er.run_id=a.run_id and er.revision_no=@revision
-             where a.org_id=@org and a.run_id=@run and p.required and a.created_at<=er.created_at
+             where a.org_id=@org and a.run_id=@run and p.required
+               and {{FrozenAttemptMembership.Sql}}
           ) admitted
          where latest_status in ('failed','timed_out','error') and normalized_status in ('failed','timed_out','error')
          order by execution_key, attempt_no

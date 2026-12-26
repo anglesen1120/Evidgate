@@ -196,7 +196,8 @@ public sealed partial class ReportComparisonTests
     private static void ShouldReachReportsThroughTheRun(string plan)
     {
         var byRun = plan.Contains("raw_report_run_idx", StringComparison.Ordinal);
-        var byArtifact = plan.Contains("artifact_org_id_run_key", StringComparison.Ordinal)
+        var byArtifact = (plan.Contains("artifact_org_id_run_key", StringComparison.Ordinal)
+                || plan.Contains("artifact_run_attempt_page_idx", StringComparison.Ordinal))
             && plan.Contains("raw_report_artifact_idx", StringComparison.Ordinal);
         (byRun || byArtifact).ShouldBeTrue(plan);
 

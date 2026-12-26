@@ -9,7 +9,7 @@ namespace Evidgate.Modules.Evidence.Application.Deletion;
 
 internal sealed record PendingDeletionRow(Guid Id, string ObjectKey);
 
-internal sealed record MovedArtifactRow(Guid Id, Guid ProjectId);
+internal sealed record MovedArtifactRow(Guid Id, Guid ProjectId, Guid? RunId);
 
 /// <summary>What deleting one object did.</summary>
 internal enum ObjectRemoval

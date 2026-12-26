@@ -431,7 +431,7 @@ public sealed partial class EvidenceRawReportEnqueueTests
             .BeginAsync(world.Org, null, false, token);
 
         return await UnreadReports.ReadAsync(
-            services.ServiceProvider.GetRequiredService<ITenantDb>(), world.Org, null, runId, token);
+            services.ServiceProvider.GetRequiredService<ITenantDb>(), world.Org, null, runId, countedOnly: false, token);
     }
 
     private sealed class FixedResultRunner(ParseRunResult result) : IParseRunner
