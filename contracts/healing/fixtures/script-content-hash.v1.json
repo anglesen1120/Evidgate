@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "name": "ascii",
+      "content": "// evidgate.script: 0f1e2d3c-4b5a-4978-8a9b-0c1d2e3f4a5b\nconst total = \"42\";\n",
+      "content_hash": "sha256:a33a0544b8f2e004476eb1278abd9ca0b335cff97ab23dca884ce89e33190060"
+    },
+    {
+      "name": "vietnamese_and_emoji",
+      "content": "// Đặt hàng: kiểm tra tổng tiền 🛒✅\nconst note = \"Ghi chú đơn hàng\";\n",
+      "content_hash": "sha256:1e4566a2c59d1cf85a6fde142195ecaa224739b735c4ac9c1a25a86b69d5b508"
+    },
+    {
+      "name": "crlf",
+      "content": "// evidgate.script: x\r\nconst total = 1;\r\n",
+      "content_hash": "sha256:e69af28663d430783cfb9d5f9e097098a1b0a2fbc1a670b8b3c7bb30e46dfa0f"
+    }
+  ]
+}

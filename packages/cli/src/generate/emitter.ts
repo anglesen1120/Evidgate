@@ -3,7 +3,9 @@
 // string literal, so it can never become code, a comment or a second statement; the output
 // carries no timestamp, random value or environment-dependent ordering.
 import {
+  locatorExpression,
   locatorRefusal,
+  stringLiteral,
   UNBOUND_REASONS,
   unboundStepMessage,
   type UnboundReason,
@@ -21,8 +23,6 @@ const notApplicableReasons: Readonly<Partial<Record<StepReason, true>>> = {
   data_setup: true,
   assertion_on_absence: true,
 };
-
-const unicodeEscape = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 
 export interface EmitInput {
   readonly title: string;
@@ -42,22 +42,6 @@ function policy(message: string): CliError {
 
 function offOrigin(message: string): CliError {
   return new CliError(message, { code: 'origin_not_allowed' });
-}
-
-/**
- * A JavaScript string literal for an untrusted value. `JSON.stringify` handles quotes,
- * backslashes, control characters and lone surrogates; the remaining invisible code points
- * (line/paragraph separators and format characters such as bidi controls) are escaped as
- * UTF-16 units too, so the literal is one line and reads in a diff as it executes.
- */
-function literal(value: string): string {
-  return JSON.stringify(value).replace(unicodeEscape, (character) => {
-    let escaped = '';
-    for (let index = 0; index < character.length; index += 1) {
-      escaped += `\\u${character.charCodeAt(index).toString(16).padStart(4, '0')}`;
-    }
-    return escaped;
-  });
 }
 
 /** A relative URL path the emitted script may navigate to or assert: '' or '/...'. */
@@ -80,46 +64,35 @@ function refusalMessage(target: Locator): string {
   return 'a CSS locator selector is outside the locator policy';
 }
 
-function locatorExpression(target: Locator): string {
+function printedLocator(target: Locator): string {
   // The same rule the lint applies to the printed text, so a refusal happens before printing.
   if (locatorRefusal(target) !== undefined) {
     throw policy(refusalMessage(target));
   }
-  switch (target.strategy) {
-    case 'role':
-      return `page.getByRole(${literal(target.value)}, { name: ${literal(target.name)}, exact: true })`;
-    case 'label':
-      return `page.getByLabel(${literal(target.value)}, { exact: true })`;
-    case 'testid':
-      return `page.getByTestId(${literal(target.value)})`;
-    case 'text':
-      return `page.getByText(${literal(target.value)}, { exact: true })`;
-    case 'css':
-      return `page.locator(${literal(target.value)})`;
-  }
+  return locatorExpression(target);
 }
 
 function operationLine(operation: Operation, baseUrl: string): string {
   switch (operation.op) {
     case 'goto':
-      return `await page.goto(${literal(sameOriginPath(operation.path, baseUrl))});`;
+      return `await page.goto(${stringLiteral(sameOriginPath(operation.path, baseUrl))});`;
     case 'expectUrl':
-      return `await expect(page).toHaveURL(${literal(sameOriginPath(operation.path, baseUrl))});`;
+      return `await expect(page).toHaveURL(${stringLiteral(sameOriginPath(operation.path, baseUrl))});`;
     case 'click':
     case 'check':
     case 'uncheck':
     case 'hover':
-      return `await ${locatorExpression(operation.target)}.${operation.op}();`;
+      return `await ${printedLocator(operation.target)}.${operation.op}();`;
     case 'fill':
-      return `await ${locatorExpression(operation.target)}.fill(${literal(operation.value)});`;
+      return `await ${printedLocator(operation.target)}.fill(${stringLiteral(operation.value)});`;
     case 'select':
-      return `await ${locatorExpression(operation.target)}.selectOption(${literal(operation.value)});`;
+      return `await ${printedLocator(operation.target)}.selectOption(${stringLiteral(operation.value)});`;
     case 'expectVisible':
-      return `await expect(${locatorExpression(operation.target)}).toBeVisible();`;
+      return `await expect(${printedLocator(operation.target)}).toBeVisible();`;
     case 'expectHidden':
-      return `await expect(${locatorExpression(operation.target)}).toBeHidden();`;
+      return `await expect(${printedLocator(operation.target)}).toBeHidden();`;
     case 'expectValue':
-      return `await expect(${locatorExpression(operation.target)}).toHaveValue(${literal(operation.value)});`;
+      return `await expect(${printedLocator(operation.target)}).toHaveValue(${stringLiteral(operation.value)});`;
   }
 }
 
@@ -144,19 +117,24 @@ function stepLines(step: BoundStep, baseUrl: string, indent: string): string[] {
   }
   // An unbound step fails at its own position with only the step number and closed reason;
   // no skip/soft assertion, so later steps do not run and an incomplete script is RED.
-  return [`${indent}throw new Error(${literal(unboundStepMessage(step.no, reason))});`];
+  return [`${indent}throw new Error(${stringLiteral(unboundStepMessage(step.no, reason))});`];
 }
 
 export function emitScriptBody(input: EmitInput): string {
   if (input.baseUrl.length === 0) {
     throw malformed('the environment base URL is empty');
   }
-  const lines: string[] = [importLine, '', `test.use({ baseURL: ${literal(input.baseUrl)} });`, ''];
+  const lines: string[] = [
+    importLine,
+    '',
+    `test.use({ baseURL: ${stringLiteral(input.baseUrl)} });`,
+    '',
+  ];
   const details =
     input.annotationId === undefined
       ? ''
-      : `{ annotation: { type: "evidgate.id", description: ${literal(input.annotationId)} } }, `;
-  lines.push(`test(${literal(input.title)}, ${details}async ({ page }) => {`);
+      : `{ annotation: { type: "evidgate.id", description: ${stringLiteral(input.annotationId)} } }, `;
+  lines.push(`test(${stringLiteral(input.title)}, ${details}async ({ page }) => {`);
   // Exploration opens the base URL before step 1, so a spec starting with a click must too;
   // a leading goto of the base URL already does it and is not repeated.
   const first = input.steps[0];
@@ -164,9 +142,9 @@ export function emitScriptBody(input: EmitInput): string {
     first?.state === 'bound' &&
     first.operations[0]?.op === 'goto' &&
     first.operations[0].path === '';
-  if (!opensBase) lines.push(`  await page.goto(${literal(input.baseUrl)});`);
+  if (!opensBase) lines.push(`  await page.goto(${stringLiteral(input.baseUrl)});`);
   for (const step of input.steps) {
-    lines.push(`  await test.step(${literal(step.title)}, async () => {`);
+    lines.push(`  await test.step(${stringLiteral(step.title)}, async () => {`);
     lines.push(...stepLines(step, input.baseUrl, '    '));
     lines.push('  });');
   }
