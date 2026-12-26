@@ -5,7 +5,14 @@
   "description": "A proposed change of exactly one locator in one step of an approved script revision. It can name nothing else: no assertion, action, input value or skip. The stored file is the RFC 8785 canonical form, at most 65536 bytes.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "base_script_revision", "base_content_hash", "step_no", "old_locator", "new_locator"],
+  "required": [
+    "schema_version",
+    "base_script_revision",
+    "base_content_hash",
+    "step_no",
+    "old_locator",
+    "new_locator"
+  ],
   "properties": {
     "schema_version": { "const": 1 },
     "base_script_revision": {
@@ -31,7 +38,10 @@
       },
       "if": { "properties": { "strategy": { "const": "role" } } },
       "then": { "required": ["role", "name"], "not": { "required": ["value"] } },
-      "else": { "required": ["value"], "not": { "anyOf": [{ "required": ["role"] }, { "required": ["name"] }] } }
+      "else": {
+        "required": ["value"],
+        "not": { "anyOf": [{ "required": ["role"] }, { "required": ["name"] }] }
+      }
     }
   }
 }

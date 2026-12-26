@@ -15726,7 +15726,17 @@ components:
       description: One stored candidate state; blank, repeated or any other value is 422 `request_invalid`.
       schema:
         type: string
-        enum: [proposed, validated, approved, applied, rejected, insufficient_evidence, expired, revoked]
+        enum:
+          [
+            proposed,
+            validated,
+            approved,
+            applied,
+            rejected,
+            insufficient_evidence,
+            expired,
+            revoked,
+          ]
     IncidentExecutionKey:
       name: execution_key
       in: query
@@ -17247,7 +17257,17 @@ components:
           format: uuid
         state:
           type: string
-          enum: [proposed, validated, approved, applied, rejected, insufficient_evidence, expired, revoked]
+          enum:
+            [
+              proposed,
+              validated,
+              approved,
+              applied,
+              rejected,
+              insufficient_evidence,
+              expired,
+              revoked,
+            ]
         strategy:
           type: string
           enum: [role, label, testid, text]

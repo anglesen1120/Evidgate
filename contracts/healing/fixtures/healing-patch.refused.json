@@ -226,10 +226,7 @@
           "name": "Save the order",
           "exact": true
         },
-        "steps": [
-          1,
-          2
-        ]
+        "steps": [1, 2]
       }
     }
   ]

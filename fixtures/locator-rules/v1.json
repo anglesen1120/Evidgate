@@ -276,7 +276,10 @@
       "outline": {
         "at_failure": true,
         "truncated": false,
-        "nodes": [["button", "Duplicate"], ["button", "Copy invoice link"]]
+        "nodes": [
+          ["button", "Duplicate"],
+          ["button", "Copy invoice link"]
+        ]
       },
       "earlier_test_ids": [],
       "proposals": [],
@@ -361,7 +364,10 @@
       "outline": {
         "at_failure": true,
         "truncated": false,
-        "nodes": [["button", "Order"], ["button", "Cancel"]]
+        "nodes": [
+          ["button", "Order"],
+          ["button", "Cancel"]
+        ]
       },
       "earlier_test_ids": ["save-order"],
       "proposals": [],
