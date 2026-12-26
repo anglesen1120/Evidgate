@@ -85,6 +85,12 @@ Workers). When one org's backlog delays the others, lower `PERORGCONCURRENCY` or
 `PERORGCONCURRENCY`, a single Worker never reaches the per-org cap; the cap is reached only when several Workers
 claim at the same time.
 
+Measured with the defaults (one Worker image, one slot, a shared test host, 2026-12-26): a report of 100,000 mapped
+cases (8 MB) held the slot for 55 s, and 20 small reports of three organizations waited 29 to 64 s behind it,
+whichever organization they belonged to; after it they were served in turn. A 5 MB report (61,681 mapped cases) on an
+otherwise idle queue waited 1.7 s and took 35 s. One large report therefore delays other organizations by the length
+of one parse: run more than one slot or Worker where that matters.
+
 ## Fair claim and starvation bound
 
 Each claim pass returns one due row of the org served longest ago (never-served first, ties by oldest due row),
