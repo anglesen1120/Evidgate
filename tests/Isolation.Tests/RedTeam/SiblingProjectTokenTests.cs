@@ -148,7 +148,8 @@ public sealed partial class SiblingProjectTokenTests(RedTeamFixture red) : RedTe
         foreach (var route in routes)
         {
             var direct = await SendAsync(client, route.Build(sibling, sibling), sibling.Artifact);
-            var refused = route.HasProject
+            // This route answers a case outside the token's project as unknown instead of naming the scope.
+            var refused = route.HasProject && route.Key != "PATCH /v1/projects/{p}/cases/{c}"
                 ? direct.Status == HttpStatusCode.Forbidden && direct.Code == scopeCode
                 : byId.Contains(direct.Status);
             if (!refused)

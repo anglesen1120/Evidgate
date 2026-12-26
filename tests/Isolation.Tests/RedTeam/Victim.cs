@@ -172,7 +172,7 @@ public sealed partial class Victim
         }
     }
 
-    private static IEnumerable<Guid> UuidsIn(string text) => Uuid().Matches(text).Select(match => Guid.Parse(match.ValueSpan));
+    internal static IEnumerable<Guid> UuidsIn(string text) => Uuid().Matches(text).Select(match => Guid.Parse(match.ValueSpan));
 
     [GeneratedRegex(
         "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|(?<![0-9a-fA-F])[0-9a-fA-F]{32}(?![0-9a-fA-F])",

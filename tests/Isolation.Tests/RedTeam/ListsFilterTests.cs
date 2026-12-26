@@ -15,7 +15,8 @@ public sealed class ListsFilterTests(RedTeamFixture red) : RedTeamTest(red)
         ["usage summary project_id"] = ("/v1/orgs/{o}/usage/summary", "project_id", s => s.Project.Id),
         ["changes target_id"] = ("/v1/projects/{p}/authoring/changes", "target_id", s => s.Project.AuthoringItemId),
         ["changes ids"] = ("/v1/projects/{p}/authoring/changes", "ids", s => s.Id("change-1")),
-        ["versions entity_id"] = ("/v1/projects/{p}/authoring/versions", "entity_id", s => s.Project.AuthoringItemId),
+        ["versions entity_id"] = (
+            "/v1/projects/{p}/authoring/versions", "entity_kind=checklist_item&entity_id", s => s.Project.AuthoringItemId),
         ["manual cases item_id"] = ("/v1/projects/{p}/authoring/manual-cases", "item_id", s => s.Project.AuthoringItemId),
         ["tree node_id"] = ("/v1/projects/{p}/authoring/tree", "node_id", s => s.Project.AuthoringNodeIds[0]),
         ["generated scripts case"] = ("/v1/projects/{p}/generated-scripts", "case", s => s.Project.ManualRunApprovedCaseId),

@@ -243,6 +243,8 @@ public partial class RedTeamFixture : IAsyncLifetime
         NpgsqlConnection db, HashSet<Guid> attackerUuids, HashSet<Guid> homeUuids, CancellationToken cancellationToken)
     {
         var platform = await Victim.PlatformIdsAsync(db, cancellationToken).ConfigureAwait(false);
+        // Every signed address names the run's bucket, whose uuid belongs to no organization.
+        platform.UnionWith(Victim.UuidsIn(Store.BucketName));
         attackerUuids.UnionWith(platform);
         homeUuids.UnionWith(platform);
 

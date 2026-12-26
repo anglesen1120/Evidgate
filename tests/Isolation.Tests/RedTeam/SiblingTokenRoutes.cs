@@ -176,7 +176,8 @@ internal static class SiblingTokenRoutes
             ["name"] = "sibling mapping",
             ["case_id"] = D(t.Project.CaseIds[0]),
         }),
-        By("POST /v1/projects/{p}/suites", None, OwnAnswer.Reaches, body: _ =>
+        // These two bodies name no row of any project, so a mixed request would be a plain own one.
+        By("POST /v1/projects/{p}/suites", None, OwnAnswer.Reaches, realIds: false, body: _ =>
         {
             var slug = "sib-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12];
             return new JsonObject { ["name"] = slug, ["slug"] = slug };
@@ -227,7 +228,7 @@ internal static class SiblingTokenRoutes
         By("GET /v1/suite-revisions/{r}/execution-plan", t => [D(t.Project.SuiteRevisionIds[0])], OwnAnswer.Rows),
 
         // Last: its own-project push is a tree sync that marks the other cases missing.
-        By("POST /v1/projects/{p}/case-registrations", None, OwnAnswer.Reaches, body: _ => new JsonObject
+        By("POST /v1/projects/{p}/case-registrations", None, OwnAnswer.Reaches, realIds: false, body: _ => new JsonObject
         {
             ["commit_sha"] = "aaaaaaa1111111",
             ["files"] = new JsonArray(new JsonObject
