@@ -23,6 +23,13 @@ export class EditorHarness extends ComponentHarness {
   async value(id: string) {
     return (await this.locatorFor('#' + id)()).getProperty<string>('value');
   }
+  async focused(id: string) {
+    return (await this.locatorFor('#' + id)()).isFocused();
+  }
+  async hints() {
+    const hints = await this.locatorForAll('[data-expected-empty]')();
+    return Promise.all(hints.map((hint) => hint.text()));
+  }
   async invalid(id: string) {
     return (await (await this.locatorFor('#' + id)()).getAttribute('aria-invalid')) === 'true';
   }

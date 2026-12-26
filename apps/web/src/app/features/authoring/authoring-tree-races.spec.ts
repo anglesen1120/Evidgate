@@ -211,7 +211,8 @@ describe('authoring tree interrupted reads', () => {
     fixture.detectChanges();
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, AnnouncementHarness);
     const announcement = await (await harness.announcement()).text();
-    expect(announcement).toBe(`Could not load selected scope ${root.node_id}`);
+    expect(announcement).toBe('Could not load the selected scope');
+    expect(announcement).not.toContain(root.node_id);
     expect(announcement).not.toContain('all project roots');
   });
 });

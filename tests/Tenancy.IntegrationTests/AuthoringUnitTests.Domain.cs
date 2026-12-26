@@ -288,6 +288,17 @@ public sealed partial class AuthoringUnitTests
         AuthoringHashes.ContentHash(snapshot with { Position = 1 }).ShouldNotBe(contentHash);
     }
 
+    /// <summary>The web computes the same tag for reorder; its spec asserts this exact vector.</summary>
+    [Fact]
+    public void OrderHash_MatchesTheSharedWebVector()
+    {
+        var first = Guid.Parse("018f0000-0000-7000-8000-000000000101");
+        var second = Guid.Parse("018f0000-0000-7000-8000-000000000201");
+
+        AuthoringHashes.OrderHash([(second, 1), (first, 3)])
+            .ShouldBe("order:sha256:1b3788af94204dd7b19fc70951330c6d3b5a76bcb5d2031a992839a78f9057b8");
+    }
+
     [Fact]
     public void OrderHash_IsStable()
     {

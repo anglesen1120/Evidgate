@@ -92,7 +92,9 @@ for (const locale of ['vi'] as const satisfies readonly ShellLocale[]) {
     );
     await expect(page.locator('#case-title')).toBeVisible();
     await expect(page.locator('[data-editor-save]')).toBeDisabled();
-    await expect(page.locator('#case-write-reason')).toContainText('authoring:write');
+    await expect(page.locator('#case-write-reason')).toContainText(
+      'cần quyền soạn nội dung kiểm thử',
+    );
     expect(await writes(page)).toEqual([]);
 
     await page.goto(withVariants(localePath(locale, PENDING), [LIMITED_GRANTS]));

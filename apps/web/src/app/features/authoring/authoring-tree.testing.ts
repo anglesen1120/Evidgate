@@ -74,6 +74,15 @@ export class AuthoringPageHarness extends ComponentHarness {
     '[role="dialog"] app-copyable-identifier code',
   );
   readonly announcement = this.locatorFor('[data-authoring-announcement]');
+  readonly addModule = this.locatorForOptional('[data-tree-add-module]');
+  readonly nodeActions = this.locatorForAll('[data-node-actions]');
+  readonly emptyAction = this.locatorForOptional('[data-authoring-project-empty] button');
+  actionsFor(nodeId: string) {
+    return this.locatorFor(`[data-node-actions="${nodeId}"]`)();
+  }
+  menuItem(attribute: `data-node-${'add' | 'rename' | 'up' | 'down' | 'delete'}`) {
+    return this.documentRootLocatorFactory().locatorFor(`[${attribute}]`)();
+  }
   async text() {
     return (await this.host()).text();
   }

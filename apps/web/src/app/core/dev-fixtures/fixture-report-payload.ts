@@ -431,7 +431,7 @@ function execution(input: ReportPayloadInput, labels: ReportLabels): Record<stri
   };
 }
 
-function buildSection(
+export function buildSection(
   id: ReportSectionId,
   input: ReportPayloadInput,
   labels: ReportLabels,

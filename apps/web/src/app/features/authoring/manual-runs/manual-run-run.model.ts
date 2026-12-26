@@ -40,6 +40,8 @@ export interface RunState {
   readonly lost: boolean;
   readonly closedByOther: boolean;
   readonly announcement: ManualRunAnnouncement | null;
+  /** The caller's membership, as the server stamped it on a result recorded on this page. */
+  readonly ownMembershipId: string | null;
 }
 
 export const EMPTY_RUN_STATE: RunState = {
@@ -57,6 +59,7 @@ export const EMPTY_RUN_STATE: RunState = {
   lost: false,
   closedByOther: false,
   announcement: null,
+  ownMembershipId: null,
 };
 
 /** A fetch the case array came from: the cursor it used and the limit it asked for. */

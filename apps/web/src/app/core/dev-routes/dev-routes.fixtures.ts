@@ -407,6 +407,13 @@ export function devRoutes(): Routes {
                     },
                   ],
                 },
+                // The manual run screens with releases read as open, so their release picker shows.
+                {
+                  path: 'authoring',
+                  loadChildren: () =>
+                    // eslint-disable-next-line evidgate/no-feature-cross-import -- review-only file replacement; real authoring routes under their own guards.
+                    import('../../features/authoring/authoring-tree.routes').then((m) => m.routes),
+                },
                 {
                   path: 'runs',
                   data: { pageHeadingLevel: 1 },

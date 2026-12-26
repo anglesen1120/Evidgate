@@ -4893,6 +4893,7 @@
       <trans-unit id="authoring.import-export.reason.duplicate-key" datatype="html"><source>This file-local key is duplicated. All rows are retained; nothing was imported.</source><target>Khoá cục bộ trong tệp bị trùng. Giữ nguyên mọi dòng; chưa nhập dữ liệu nào.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.code-conflict" datatype="html"><source>The case code conflicts with the project's prefix or allowed number. Nothing was written.</source><target>Mã ca kiểm thử xung đột với tiền tố dự án hoặc số được phép. Không ghi dữ liệu nào.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.value-invalid" datatype="html"><source>This field does not meet the import contract.</source><target>Trường này không đáp ứng hợp đồng nhập.</target></trans-unit>
+      <trans-unit id="authoring.import-export.reason.not-applicable" datatype="html"><source>This kind of row has no such column. Leave the cell empty.</source><target>Loại dòng này không có cột đó. Hãy để trống ô.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.steps-invalid" datatype="html"><source>The paired action and expected-result steps do not meet the steps contract.</source><target>Các cặp bước hành động và kết quả mong đợi không đáp ứng hợp đồng bước kiểm thử.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.invalid-text" datatype="html"><source>This text does not meet the server's text requirements.</source><target>Văn bản này không đáp ứng yêu cầu văn bản của máy chủ.</target></trans-unit>
       <trans-unit id="authoring.import-export.reason.unsupported-format" datatype="html"><source>The file structure, CSV header or chosen format is not supported.</source><target>Cấu trúc tệp, tiêu đề CSV hoặc định dạng đã chọn không được hỗ trợ.</target></trans-unit>
@@ -4956,7 +4957,6 @@
       <trans-unit id="authoring.tree.loading" datatype="html"><source>Loading project hierarchy…</source><target>Đang tải phân cấp dự án…</target></trans-unit>
       <trans-unit id="authoring.tree.loading-children" datatype="html"><source>Loading child nodes…</source><target>Đang tải các nút con…</target></trans-unit>
       <trans-unit id="authoring.tree.empty" datatype="html"><source>This project has no authoring content yet</source><target>Dự án này chưa có nội dung biên soạn</target></trans-unit>
-      <trans-unit id="authoring.tree.empty-description" datatype="html"><source>Import a checklist and its manual cases to build the first branch of this tree.</source><target>Nhập checklist cùng các ca kiểm thử thủ công để tạo nhánh đầu tiên.</target></trans-unit>
       <trans-unit id="authoring.tree.empty-children" datatype="html"><source>No child nodes in this scope</source><target>Phạm vi này không có nút con</target></trans-unit>
       <trans-unit id="authoring.tree.refresh" datatype="html"><source>Refresh hierarchy</source><target>Làm mới phân cấp</target></trans-unit>
       <trans-unit id="authoring.tree.stale" datatype="html"><source>Hierarchy may be stale</source><target>Phân cấp có thể đã cũ</target></trans-unit>
@@ -4969,7 +4969,71 @@
       <trans-unit id="authoring.tree.select" datatype="html"><source>Select scope <x id="title" equiv-text="node.title"/></source><target>Chọn phạm vi <x id="title" equiv-text="node.title"/></target></trans-unit>
       <trans-unit id="authoring.tree.announce-selected" datatype="html"><source>Selected scope <x id="title" equiv-text="selected.title"/></source><target>Đã chọn phạm vi <x id="title" equiv-text="selected.title"/></target></trans-unit>
       <trans-unit id="authoring.tree.announce-roots" datatype="html"><source>Scope set to all project roots</source><target>Phạm vi được đặt về tất cả các nút gốc của dự án</target></trans-unit>
-      <trans-unit id="authoring.tree.announce-selection-failed" datatype="html"><source>Could not load selected scope <x id="nodeId" equiv-text="failed"/></source><target>Không thể tải phạm vi đã chọn <x id="nodeId" equiv-text="failed"/></target></trans-unit>
+      <trans-unit id="authoring.tree.announce-selection-failed" datatype="html"><source>Could not load the selected scope</source><target>Không thể tải phạm vi đã chọn</target></trans-unit>
+      <trans-unit id="authoring.tree.write.add-module" datatype="html"><source>Add module</source><target>Thêm mô-đun</target></trans-unit>
+      <trans-unit id="authoring.tree.write.add-feature" datatype="html"><source>Add feature</source><target>Thêm tính năng</target></trans-unit>
+      <trans-unit id="authoring.tree.write.add-category" datatype="html"><source>Add category</source><target>Thêm nhóm</target></trans-unit>
+      <trans-unit id="authoring.tree.write.add-sub-category" datatype="html"><source>Add sub-category</source><target>Thêm nhóm con</target></trans-unit>
+      <trans-unit id="authoring.tree.write.actions" datatype="html"><source>Actions for <x id="title" equiv-text="title"/></source><target>Thao tác cho <x id="title" equiv-text="title"/></target></trans-unit>
+      <trans-unit id="authoring.tree.write.rename" datatype="html"><source>Rename</source><target>Đổi tên</target></trans-unit>
+      <trans-unit id="authoring.tree.write.move-up" datatype="html"><source>Move up</source><target>Chuyển lên</target></trans-unit>
+      <trans-unit id="authoring.tree.write.move-down" datatype="html"><source>Move down</source><target>Chuyển xuống</target></trans-unit>
+      <trans-unit id="authoring.tree.write.delete" datatype="html"><source>Delete</source><target>Xóa</target></trans-unit>
+      <trans-unit id="authoring.tree.write.first-feature" datatype="html"><source>Create the first feature</source><target>Tạo tính năng đầu tiên</target></trans-unit>
+      <trans-unit id="authoring.tree.write.first-description" datatype="html"><source>A feature belongs to a module. Name both.</source><target>Mỗi tính năng thuộc một mô-đun. Hãy đặt tên cho cả hai.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.empty-writer" datatype="html"><source>Create a module and its first feature, then add requirements and test cases. To bring in a checklist, use Import and export.</source><target>Tạo một mô-đun cùng tính năng đầu tiên, rồi thêm yêu cầu và ca kiểm thử. Để nhập checklist có sẵn, dùng Nhập và xuất dữ liệu.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.empty-reader" datatype="html"><source>Someone with permission to edit this project can create the first feature.</source><target>Người có quyền chỉnh sửa dự án này có thể tạo tính năng đầu tiên.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.under" datatype="html"><source>Under <x id="title" equiv-text="title"/></source><target>Nằm dưới <x id="title" equiv-text="title"/></target></trans-unit>
+      <trans-unit id="authoring.tree.write.rename-title" datatype="html"><source>Rename <x id="title" equiv-text="title"/></source><target>Đổi tên <x id="title" equiv-text="title"/></target></trans-unit>
+      <trans-unit id="authoring.tree.write.delete-title" datatype="html"><source>Delete <x id="title" equiv-text="title"/>?</source><target>Xóa <x id="title" equiv-text="title"/>?</target></trans-unit>
+      <trans-unit id="authoring.tree.write.delete-body" datatype="html"><source>It is removed from the feature tree. A node with child nodes or checklist items cannot be deleted.</source><target>Nút này sẽ bị gỡ khỏi cây tính năng. Không thể xóa nút còn nút con hoặc mục checklist.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.name" datatype="html"><source>Name</source><target>Tên</target></trans-unit>
+      <trans-unit id="authoring.tree.write.module-name" datatype="html"><source>Module name</source><target>Tên mô-đun</target></trans-unit>
+      <trans-unit id="authoring.tree.write.feature-name" datatype="html"><source>Feature name</source><target>Tên tính năng</target></trans-unit>
+      <trans-unit id="authoring.tree.write.create" datatype="html"><source>Create</source><target>Tạo</target></trans-unit>
+      <trans-unit id="authoring.tree.write.save" datatype="html"><source>Save</source><target>Lưu</target></trans-unit>
+      <trans-unit id="authoring.tree.write.cancel" datatype="html"><source>Cancel</source><target>Hủy</target></trans-unit>
+      <trans-unit id="authoring.tree.write.saving" datatype="html"><source>Saving</source><target>Đang lưu</target></trans-unit>
+      <trans-unit id="authoring.tree.write.name-required" datatype="html"><source>Enter a name.</source><target>Hãy nhập tên.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.name-invalid" datatype="html"><source>Use a name of 1 to 200 characters.</source><target>Tên phải dài từ 1 đến 200 ký tự.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.gone" datatype="html"><source>This node no longer exists.</source><target>Nút này không còn tồn tại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.move-failed" datatype="html"><source>The node was not moved</source><target>Chưa chuyển được nút</target></trans-unit>
+      <trans-unit id="authoring.tree.write.retry" datatype="html"><source>Retry</source><target>Thử lại</target></trans-unit>
+      <trans-unit id="authoring.tree.write.level-incomplete" datatype="html"><source>Not every node at this level could be loaded, so nothing was moved.</source><target>Không tải được hết các nút ở cấp này nên chưa chuyển nút nào.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.module-kept" datatype="html"><source>Module <x id="title" equiv-text="title"/> was created. Trying again creates only the feature.</source><target>Đã tạo mô-đun <x id="title" equiv-text="title"/>. Lần thử lại chỉ tạo tính năng.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.created" datatype="html"><source>Created <x id="title" equiv-text="title"/>.</source><target>Đã tạo <x id="title" equiv-text="title"/>.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.renamed" datatype="html"><source>Renamed to <x id="title" equiv-text="title"/>.</source><target>Đã đổi tên thành <x id="title" equiv-text="title"/>.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.deleted" datatype="html"><source>Deleted <x id="title" equiv-text="title"/>.</source><target>Đã xóa <x id="title" equiv-text="title"/>.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.moved" datatype="html"><source>Moved <x id="title" equiv-text="title"/>. It is now <x id="position" equiv-text="position"/> of <x id="count" equiv-text="count"/>.</source><target>Đã chuyển <x id="title" equiv-text="title"/>. Hiện ở vị trí <x id="position" equiv-text="position"/> trên <x id="count" equiv-text="count"/>.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.parent-gone" datatype="html"><source>The parent node no longer exists.</source><target>Nút cha không còn tồn tại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.parent-kind" datatype="html"><source>This kind of node cannot go under that parent.</source><target>Loại nút này không thể nằm dưới nút cha đó.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.depth" datatype="html"><source>The tree cannot go deeper than four levels.</source><target>Cây không thể sâu quá bốn cấp.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.cycle" datatype="html"><source>A node cannot be placed under itself.</source><target>Không thể đặt một nút dưới chính nó.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.children-limit" datatype="html"><source>This level already holds the most nodes allowed.</source><target>Cấp này đã đạt số nút tối đa.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.position-taken" datatype="html"><source>Another node was added in the same place. Try again.</source><target>Một nút khác vừa được thêm vào đúng vị trí này. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.level-changed" datatype="html"><source>The nodes at this level changed. Try again.</source><target>Các nút ở cấp này đã thay đổi. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.has-children" datatype="html"><source>This node still has child nodes. Delete them first.</source><target>Nút này còn nút con. Hãy xóa chúng trước.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.has-items" datatype="html"><source>This node still has checklist items. Remove them first.</source><target>Nút này còn mục checklist. Hãy gỡ chúng trước.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.forbidden" datatype="html"><source>You do not have permission to change the feature tree.</source><target>Bạn không có quyền thay đổi cây tính năng.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.signed-out" datatype="html"><source>Your session ended. Sign in again.</source><target>Phiên của bạn đã kết thúc. Hãy đăng nhập lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.not-found" datatype="html"><source>This node no longer exists. The tree was reloaded.</source><target>Nút này không còn tồn tại. Cây đã được tải lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.stale" datatype="html"><source>The tree changed while you were working. It was reloaded; check it and try again.</source><target>Cây đã thay đổi trong lúc bạn thao tác. Cây đã được tải lại; hãy kiểm tra rồi thử lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.network" datatype="html"><source>The server could not be reached. Try again.</source><target>Không kết nối được máy chủ. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="authoring.requirements.page.generate" datatype="html"><source>Generate test cases</source><target>Tạo ca kiểm thử</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-none" datatype="html"><source>No feature chosen</source><target>Chưa chọn tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-choose" datatype="html"><source>Choose from feature tree</source><target>Chọn từ cây tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-change" datatype="html"><source>Change feature</source><target>Đổi tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-clear" datatype="html"><source>Remove feature</source><target>Bỏ tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-loading" datatype="html"><source>Loading the feature</source><target>Đang tải tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-gone" datatype="html"><source>The chosen feature is no longer in the tree.</source><target>Tính năng đã chọn không còn trong cây.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-failed" datatype="html"><source>The chosen feature could not be loaded.</source><target>Không tải được tính năng đã chọn.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-retry" datatype="html"><source>Try loading the feature again</source><target>Tải lại tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-title" datatype="html"><source>Choose a feature</source><target>Chọn tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-body" datatype="html"><source>Pick the part of the feature tree this requirement describes.</source><target>Chọn phần của cây tính năng mà yêu cầu này mô tả.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-empty-title" datatype="html"><source>No feature yet</source><target>Chưa có tính năng nào</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-empty-body" datatype="html"><source>Create the first feature, then come back to choose it.</source><target>Hãy tạo tính năng đầu tiên, rồi quay lại để chọn.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-empty-reader" datatype="html"><source>Someone who can edit the feature tree has to create one first.</source><target>Cần người có quyền sửa cây tính năng tạo tính năng trước.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-create-first" datatype="html"><source>Create the first feature</source><target>Tạo tính năng đầu tiên</target></trans-unit>
       <trans-unit id="authoring.ai-settings.description" datatype="html"><source>Description</source><target>Mô tả</target></trans-unit>
       <trans-unit id="authoring.ai-settings.environment" datatype="html"><source>Environment URL</source><target>URL môi trường</target></trans-unit>
       <trans-unit id="authoring.ai-settings.style" datatype="html"><source>Writing style</source><target>Phong cách viết</target></trans-unit>
@@ -5334,6 +5398,10 @@
         <source>Expected result</source>
         <target state="translated">Kết quả mong đợi</target>
       </trans-unit>
+      <trans-unit id="authoring.editor.expected-empty" datatype="html">
+        <source>No expected result yet</source>
+        <target state="translated">Chưa có kết quả mong đợi</target>
+      </trans-unit>
       <trans-unit id="authoring.editor.high" datatype="html">
         <source>High</source>
         <target state="translated">Cao</target>
@@ -5611,8 +5679,8 @@
         <target state="translated">Lý do cho phiên bản này</target>
       </trans-unit>
       <trans-unit id="authoring.editor.write-reason" datatype="html">
-        <source>Read-only: authoring:write permission is required to save or restore a case.</source>
-        <target state="translated">Chỉ đọc: cần quyền authoring:write để lưu hoặc khôi phục ca kiểm thử.</target>
+        <source>Read-only: saving or restoring a case needs permission to edit test content.</source>
+        <target state="translated">Chỉ đọc: cần quyền soạn nội dung kiểm thử để lưu hoặc khôi phục ca kiểm thử.</target>
       </trans-unit>
       <trans-unit id="authoring.editor.lifecycle" datatype="html">
         <source>Status</source>
@@ -7316,6 +7384,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/reports/report-view.copy.ts</context>
           <context context-type="linenumber">17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="shared.report-document.copy-id" datatype="html">
+        <source>Copy the ID of <x id="NAME" equiv-text="name"/></source>
+        <target>Sao chép mã của <x id="NAME" equiv-text="name"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/ui/report-document/report-document-table.component.ts</context>
+          <context context-type="linenumber">136</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.report-document.scope-feature-nodes" datatype="html">
@@ -9831,16 +9907,16 @@
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.feature" datatype="html">
-        <source>Feature node ID</source>
-        <target>ID nút tính năng</target>
+        <source>Feature</source>
+        <target>Tính năng</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.feature-hint" datatype="html">
-        <source>Paste the feature node&apos;s ID, or leave this empty.</source>
-        <target>Dán ID của nút tính năng, hoặc để trống.</target>
+        <source>The part of the feature tree this requirement describes. It can stay empty.</source>
+        <target>Phần của cây tính năng mà yêu cầu này mô tả. Có thể để trống.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">13</context>
@@ -9958,14 +10034,6 @@
           <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.editor.feature-choice" datatype="html">
-        <source>Feature node</source>
-        <target>Nút tính năng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">29</context>
-        </context-group>
-      </trans-unit>
 <trans-unit id="authoring.requirements.editor.choice-none" datatype="html">
         <source>None</source>
         <target>Không chọn</target>
@@ -9980,14 +10048,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">31</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="authoring.requirements.editor.feature-choices-failed" datatype="html">
-        <source>Feature nodes could not be listed. Enter an ID instead.</source>
-        <target>Không liệt kê được các nút tính năng. Hãy nhập ID.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.node-module" datatype="html">
@@ -10135,8 +10195,8 @@
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.error-missing-feature" datatype="html">
-        <source>No feature node with this ID is available in this project.</source>
-        <target>Không có nút tính năng nào với ID này trong dự án.</target>
+        <source>The chosen feature is no longer available in this project. Choose another one.</source>
+        <target>Tính năng đã chọn không còn trong dự án này. Hãy chọn tính năng khác.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">55</context>
@@ -28688,7 +28748,7 @@
       <trans-unit id="project.dashboard.ref" datatype="html"><source>Reference</source><target>Tham chiếu</target></trans-unit>
       <trans-unit id="project.dashboard.unavailable" datatype="html"><source>Unavailable</source><target>Không khả dụng</target></trans-unit>
       <trans-unit id="project.dashboard.view-run-subject" datatype="html"><source>View run <x id="subject" equiv-text="subject"/></source><target>Xem lượt chạy <x id="subject"/></target></trans-unit>
-      <trans-unit id="project.dashboard.runs" datatype="html"><source>Recent runs</source><target>Lượt chạy gần đây</target></trans-unit>
+      <trans-unit id="project.dashboard.runs" datatype="html"><source>Recent CI runs</source><target>Lượt chạy CI gần đây</target></trans-unit>
       <trans-unit id="project.dashboard.summary" datatype="html"><source>Run summary</source><target>Tổng quan lượt chạy</target></trans-unit>
       <trans-unit id="project.dashboard.collecting" datatype="html"><source>Still collecting</source><target>Đang thu thập</target></trans-unit>
       <trans-unit id="project.dashboard.pending" datatype="html"><source>Not evaluated</source><target>Chưa đánh giá</target></trans-unit>
@@ -28696,8 +28756,8 @@
       <trans-unit id="project.dashboard.view-runs" datatype="html"><source>View runs</source><target>Xem lượt chạy</target></trans-unit>
       <trans-unit id="project.dashboard.trend" datatype="html"><source>Decisions by day</source><target>Quyết định theo ngày</target></trans-unit>
       <trans-unit id="project.dashboard.trend-context" datatype="html"><source>Runs by creation date (UTC). Only dates with sampled runs are shown.</source><target>Lượt chạy theo ngày tạo (UTC). Chỉ hiển thị những ngày có lượt chạy trong mẫu.</target></trans-unit>
-      <trans-unit id="project.dashboard.empty-runs" datatype="html"><source>No runs yet. Evidence appears after a run is recorded.</source><target>Chưa có lượt chạy. Bằng chứng xuất hiện sau khi ghi nhận lượt chạy.</target></trans-unit>
-      <trans-unit id="project.dashboard.empty-trend" datatype="html"><source>No runs to chart. A decision appears after evaluation.</source><target>Chưa có lượt chạy để vẽ biểu đồ. Quyết định xuất hiện sau khi đánh giá.</target></trans-unit>
+      <trans-unit id="project.dashboard.empty-runs" datatype="html"><source>No CI runs yet. Evidence appears after a run is recorded.</source><target>Chưa có lượt chạy CI. Bằng chứng xuất hiện sau khi ghi nhận lượt chạy.</target></trans-unit>
+      <trans-unit id="project.dashboard.empty-trend" datatype="html"><source>No CI runs to chart. A decision appears after evaluation.</source><target>Chưa có lượt chạy CI để vẽ biểu đồ. Quyết định xuất hiện sau khi đánh giá.</target></trans-unit>
       <trans-unit id="project.dashboard.attention" datatype="html"><source>Needs attention</source><target>Cần chú ý</target></trans-unit>
       <trans-unit id="project.dashboard.failures" datatype="html"><source>New FAILs</source><target>FAIL mới</target></trans-unit>
       <trans-unit id="project.dashboard.failure-scope" datatype="html"><source>Sampled FAILs in the last 7 days; <x id="total" equiv-text="total"/> FAIL across the sample.</source><target>Lượt FAIL trong 7 ngày qua của mẫu này; cả mẫu có <x id="total"/> lượt FAIL.</target></trans-unit>
@@ -29891,8 +29951,8 @@
         <target>Chưa ước tính</target>
       </trans-unit>
       <trans-unit id="authoring.generation.summary-for-input" datatype="html">
-        <source>AI credits for the current input</source>
-        <target>Tín dụng AI cho đầu vào hiện tại</target>
+        <source>At most, in AI credits, for the current input</source>
+        <target>Tối đa (tín dụng AI) cho đầu vào hiện tại</target>
       </trans-unit>
       <trans-unit id="authoring.generation.summary-after-check" datatype="html">
         <source>Shown after the credit check</source>
@@ -30175,8 +30235,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.cost-label" datatype="html">
-        <source> Estimated AI credits </source>
-        <target> Tín dụng AI ước tính </target>
+        <source> Estimated AI credits, at most </source>
+        <target> Tín dụng AI ước tính, tối đa </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-facts.component.ts</context>
           <context context-type="linenumber">18,21</context>
@@ -30263,8 +30323,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.input-description" datatype="html">
-        <source> Paste the requirement text or attach a file. Your input stays here while you move between steps. </source>
-        <target> Dán văn bản yêu cầu hoặc đính kèm tệp. Đầu vào của bạn được giữ tại đây khi chuyển giữa các bước. </target>
+        <source> Paste the requirement text, attach a file or choose saved requirements. Your input stays here while you move between steps. </source>
+        <target> Dán văn bản yêu cầu, đính kèm tệp hoặc chọn yêu cầu đã lưu. Đầu vào của bạn được giữ tại đây khi chuyển giữa các bước. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation-input-stage.component.html</context>
           <context context-type="linenumber">15,18</context>
@@ -30927,8 +30987,8 @@
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.generation.unreviewed-description" datatype="html">
-        <source> Every AI action shows the estimate, balance, organization opt-in and authoring:generate before it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts until a person accepts them. </source>
-        <target> Mọi hành động AI đều hiển thị ước tính, số dư, chấp thuận của tổ chức và quyền authoring:generate trước khi chạy. Đề xuất danh sách kiểm tra đi qua thay đổi chờ áp dụng, còn ca kiểm thử đã tạo vẫn là bản nháp cho đến khi có người chấp nhận. </target>
+        <source> Every AI action shows the estimate, balance, organization opt-in and your permission to generate test cases before it runs. Checklist suggestions go through pending changes, and generated test cases stay drafts until a person accepts them. </source>
+        <target> Mọi hành động AI đều hiển thị ước tính, số dư, chấp thuận của tổ chức và quyền tạo ca kiểm thử của bạn trước khi chạy. Đề xuất danh sách kiểm tra đi qua thay đổi chờ áp dụng, còn ca kiểm thử đã tạo vẫn là bản nháp cho đến khi có người chấp nhận. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/generation/generation.page.html</context>
           <context context-type="linenumber">49,58</context>
@@ -30995,7 +31055,7 @@
       <trans-unit id="authoring.generation.profile-loading" datatype="html"><source>Loading role profiles</source><target>Đang tải hồ sơ vai trò</target></trans-unit>
       <trans-unit id="authoring.generation.profile-locked-narrow" datatype="html"><source>Choosing a role profile needs a larger screen.</source><target>Cần màn hình lớn hơn để chọn hồ sơ vai trò.</target></trans-unit>
       <trans-unit id="authoring.generation.profile-locked-opt-in" datatype="html"><source>AI is not enabled for this organization, so the role profile cannot be changed.</source><target>Tổ chức chưa bật AI nên không thể đổi hồ sơ vai trò.</target></trans-unit>
-      <trans-unit id="authoring.generation.profile-locked-permission" datatype="html"><source>You do not have permission to generate (authoring:generate), so the role profile cannot be chosen.</source><target>Bạn không có quyền tạo nội dung (authoring:generate) nên không thể chọn hồ sơ vai trò.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-locked-permission" datatype="html"><source>You do not have permission to generate test cases, so the role profile cannot be chosen.</source><target>Bạn không có quyền tạo ca kiểm thử nên không thể chọn hồ sơ vai trò.</target></trans-unit>
       <trans-unit id="authoring.generation.profile-manage" datatype="html"><source> Manage role profiles </source><target>Quản lý hồ sơ vai trò</target></trans-unit>
       <trans-unit id="authoring.generation.profile-newer" datatype="html"><source> Version <x id="INTERPOLATION" equiv-text="{{ version }}"/> is now the latest. This run keeps the version you chose until you choose again. </source><target>Phiên bản <x id="INTERPOLATION" equiv-text="{{ version }}"/> hiện là bản mới nhất. Lượt chạy này giữ phiên bản bạn đã chọn cho đến khi bạn chọn lại.</target></trans-unit>
       <trans-unit id="authoring.generation.profile-retired-mark" datatype="html"><source> — retired, not usable for new runs </source><target>— đã ngừng dùng, không dùng được cho lượt chạy mới</target></trans-unit>
@@ -31003,7 +31063,7 @@
       <trans-unit id="authoring.generation.profile-source-none" datatype="html"><source>No role profile (translation)</source><target>Không dùng hồ sơ vai trò (bản dịch)</target></trans-unit>
       <trans-unit id="authoring.generation.profile-source-seed" datatype="html"><source>Platform seed</source><target>Mẫu sẵn của nền tảng</target></trans-unit>
       <trans-unit id="authoring.generation.profile-title" datatype="html"><source> How the generator writes </source><target>Cách trình tạo viết nội dung</target></trans-unit>
-      <trans-unit id="authoring.generation.profile-unreadable" datatype="html"><source> Listing role profiles needs authoring:read. The platform default prompt is used. </source><target>Cần quyền authoring:read để xem danh sách hồ sơ vai trò. Prompt mặc định của nền tảng được dùng.</target></trans-unit>
+      <trans-unit id="authoring.generation.profile-unreadable" datatype="html"><source> You do not have permission to view test content, so role profiles cannot be listed. The platform default prompt is used. </source><target>Bạn không có quyền xem nội dung kiểm thử nên không thể liệt kê hồ sơ vai trò. Prompt mặc định của nền tảng được dùng.</target></trans-unit>
       <trans-unit id="authoring.generation.ref-pinned-version" datatype="html"><source>Pinned version</source><target>Phiên bản đã ghim</target></trans-unit>
       <trans-unit id="authoring.generation.ref-profile-id" datatype="html"><source>Profile ID</source><target>Mã hồ sơ</target></trans-unit>
       <trans-unit id="authoring.generation.run-note-characters" datatype="html"><source>characters</source><target>ký tự</target></trans-unit>
@@ -31516,7 +31576,6 @@
       <trans-unit id="authoring.manual-runs.case.position" datatype="html"><source>Case <x id="position" equiv-text="position"/> of <x id="total" equiv-text="total"/> · version <x id="version" equiv-text="version"/></source><target>Ca <x id="position" equiv-text="position"/>/<x id="total" equiv-text="total"/> · phiên bản <x id="version" equiv-text="version"/></target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.latest" datatype="html"><source>Latest result (earlier ones are kept)</source><target>Kết quả mới nhất (kết quả cũ vẫn được lưu)</target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.executed-by" datatype="html"><source>Recorded by</source><target>Người ghi</target></trans-unit>
-      <trans-unit id="authoring.manual-runs.result.executor-id" datatype="html"><source>Executor ID</source><target>Mã người thực hiện</target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.executed-at" datatype="html"><source>Recorded at</source><target>Ghi lúc</target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.note" datatype="html"><source>Note</source><target>Ghi chú</target></trans-unit>
       <trans-unit id="authoring.manual-runs.result.files" datatype="html"><source>Files</source><target>Tệp</target></trans-unit>
@@ -31616,7 +31675,6 @@
       <trans-unit id="authoring.manual-runs.release.bind" datatype="html"><source>Bind release</source><target>Gắn bản phát hành</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.binding" datatype="html"><source>Binding</source><target>Đang gắn</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.not-active" datatype="html"><source>This release is not active. Nothing changed.</source><target>Bản phát hành này chưa hoạt động. Không có gì thay đổi.</target></trans-unit>
-      <trans-unit id="authoring.manual-runs.release.missing" datatype="html"><source>No release with this ID. Nothing changed.</source><target>Không có bản phát hành nào mang mã này. Không có gì thay đổi.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.bind-refused" datatype="html"><source>The release was not bound.</source><target>Chưa gắn được bản phát hành.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.bind-unknown" datatype="html"><source>We don&apos;t know whether the release was bound.</source><target>Chưa rõ bản phát hành đã được gắn hay chưa.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.bound-done" datatype="html"><source>Release bound.</source><target>Đã gắn bản phát hành.</target></trans-unit>
@@ -31695,7 +31753,6 @@
       <trans-unit id="authoring.manual-runs.create.node-hint" datatype="html"><source>Choose one node. Its whole branch is taken.</source><target>Chọn một nút. Toàn bộ nhánh của nút được lấy.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.node-chosen" datatype="html"><source>Chosen node</source><target>Nút đã chọn</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.env-id" datatype="html"><source>Environment revision ID (optional)</source><target>Mã phiên bản môi trường (không bắt buộc)</target></trans-unit>
-      <trans-unit id="authoring.manual-runs.create.release-id" datatype="html"><source>Release ID (optional)</source><target>Mã bản phát hành (không bắt buộc)</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.empty-or-large" datatype="html"><source>No approved case in this selection, or more than 500. Nothing was created.</source><target>Lựa chọn không có ca đã duyệt, hoặc nhiều hơn 500 ca. Chưa tạo gì.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.release-not-active" datatype="html"><source>This release is not active. Choose an active release.</source><target>Bản phát hành này không còn hoạt động. Hãy chọn bản đang hoạt động.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.create.not-found" datatype="html"><source>Something you chose was not found. Nothing was created.</source><target>Không tìm thấy mục bạn đã chọn. Chưa tạo gì.</target></trans-unit>
@@ -31732,6 +31789,27 @@
       <trans-unit id="authoring.manual-runs.reference.hint" datatype="html"><source>Paste the ID, then check it.</source><target>Dán mã, rồi kiểm tra.</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.active" datatype="html"><source>Active</source><target>Đang hoạt động</target></trans-unit>
       <trans-unit id="authoring.manual-runs.release.draft" datatype="html"><source>Draft. A draft release cannot be bound.</source><target>Bản nháp. Không thể gắn bản phát hành nháp.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.release" datatype="html"><source>Release (optional)</source><target>Bản phát hành (không bắt buộc)</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.create.dismiss" datatype="html"><source>Dismiss</source><target>Ẩn thông báo</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.dialog-label" datatype="html"><source>Release</source><target>Bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.gone" datatype="html"><source>This release no longer exists. Nothing changed.</source><target>Bản phát hành này không còn tồn tại. Không có gì thay đổi.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.none" datatype="html"><source>No release</source><target>Không gắn bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.choose" datatype="html"><source>Choose a release</source><target>Chọn bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.loading" datatype="html"><source>Loading releases</source><target>Đang tải bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.empty" datatype="html"><source>This project has no active release. Only an active release can be attached to a run.</source><target>Dự án này chưa có bản phát hành đang hoạt động. Chỉ gắn được bản đang hoạt động vào lượt chạy.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.only-active" datatype="html"><source>Only active releases can be attached.</source><target>Chỉ gắn được bản phát hành đang hoạt động.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.one-draft" datatype="html"><source>1 draft release is not offered until it is activated.</source><target>1 bản phát hành nháp chưa được đưa vào danh sách cho đến khi được kích hoạt.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.drafts" datatype="html"><source><x id="count" equiv-text="count"/> draft releases are not offered until they are activated.</source><target><x id="count" equiv-text="count"/> bản phát hành nháp chưa được đưa vào danh sách cho đến khi được kích hoạt.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.more" datatype="html"><source>Load more releases</source><target>Tải thêm bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.stalled" datatype="html"><source>The release list did not advance. Reload it.</source><target>Danh sách bản phát hành không tiến thêm. Hãy tải lại.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.id-label" datatype="html"><source>Release ID</source><target>Mã bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.release-picker.copy-id" datatype="html"><source>Copy release ID</source><target>Sao chép mã bản phát hành</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.member" datatype="html"><source>Project member</source><target>Thành viên dự án</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.loading" datatype="html"><source>Loading name…</source><target>Đang tải tên…</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.failed" datatype="html"><source>Member names could not be loaded.</source><target>Không tải được tên thành viên.</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.id-label" datatype="html"><source>Recorder ID</source><target>Mã người ghi</target></trans-unit>
+      <trans-unit id="authoring.manual-runs.recorder.copy-id" datatype="html"><source>Copy recorder ID</source><target>Sao chép mã người ghi</target></trans-unit>
+      <trans-unit id="project.dashboard.manual-runs" datatype="html"><source>Latest manual runs</source><target>Lượt chạy thủ công gần nhất</target></trans-unit>
       <trans-unit id="authoring.reports.builder.scope-manual-run" datatype="html"><source>Manual run</source><target>Lượt chạy thủ công</target></trans-unit>
       <trans-unit id="authoring.reports.builder.scope-release" datatype="html">
         <source>Release</source>
@@ -33518,6 +33596,35 @@
       <trans-unit id="scripts.files.steps" datatype="html"><source>Steps <x id="steps" equiv-text="steps"/></source><target>Các bước <x id="steps" equiv-text="steps"/></target></trans-unit>
       <trans-unit id="scripts.files.outline-label" datatype="html"><source>Page outline, <x id="steps" equiv-text="steps"/></source><target>Cấu trúc trang, <x id="steps" equiv-text="steps"/></target></trans-unit>
       <trans-unit id="scripts.files.screenshot-alt" datatype="html"><source>Screenshot of the page, <x id="steps" equiv-text="steps"/></source><target>Ảnh chụp màn hình của trang, <x id="steps" equiv-text="steps"/></target></trans-unit>
+      <trans-unit id="authoring.generation.fact-permission-badge" datatype="html"><source>Allowed</source><target>Được phép</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-legend" datatype="html"><source> Saved requirements </source><target>Yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-help" datatype="html"><source> Choose up to <x id="INTERPOLATION" equiv-text="{{ max }}"/>. Each one is sent at its current version. </source><target>Chọn tối đa <x id="INTERPOLATION" equiv-text="{{ max }}"/> yêu cầu. Mỗi yêu cầu được gửi ở phiên bản hiện hành.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-link-loading" datatype="html"><source> Reading the linked requirement… </source><target>Đang đọc yêu cầu được liên kết…</target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-link-missing" datatype="html"><source> The linked requirement was not found. Nothing was chosen. </source><target>Không tìm thấy yêu cầu được liên kết. Chưa chọn yêu cầu nào.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-chosen-label" datatype="html"><source>Chosen requirements</source><target>Yêu cầu đã chọn</target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-version" datatype="html"><source> Version <x id="INTERPOLATION" equiv-text="{{ pick.versionNo }}"/> </source><target>Phiên bản <x id="INTERPOLATION" equiv-text="{{ pick.versionNo }}"/></target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-remove" datatype="html"><source> Remove </source><target>Bỏ chọn</target></trans-unit>
+      <trans-unit id="authoring.generation.requirement-remove-label" datatype="html"><source>Remove <x id="title" equiv-text="title"/></source><target>Bỏ chọn <x id="title" equiv-text="title"/></target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-count" datatype="html"><source> Chosen: <x id="INTERPOLATION" equiv-text="{{ flow.requirements().length }}"/> of at most <x id="INTERPOLATION_1" equiv-text="{{ max }}"/> requirements </source><target>Đã chọn: <x id="INTERPOLATION" equiv-text="{{ flow.requirements().length }}"/> trên tối đa <x id="INTERPOLATION_1" equiv-text="{{ max }}"/> yêu cầu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-hide" datatype="html"><source>Hide saved requirements</source><target>Ẩn yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-choose" datatype="html"><source>Choose saved requirements</source><target>Chọn yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-search" datatype="html"><source> Search saved requirements by title </source><target>Tìm yêu cầu đã lưu theo tiêu đề</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-empty-title" datatype="html"><source>No saved requirements</source><target>Chưa có yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-empty-description" datatype="html"><source>Create a requirement first, or paste its text above.</source><target>Hãy tạo yêu cầu trước, hoặc dán nội dung của yêu cầu ở trên.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-loading" datatype="html"><source>Loading saved requirements</source><target>Đang tải yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-list-label" datatype="html"><source>Saved requirements</source><target>Yêu cầu đã lưu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-no-match" datatype="html"><source> No loaded requirement matches the search. </source><target>Không có yêu cầu nào đã tải khớp với nội dung tìm.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-full" datatype="html"><source> The limit is reached. Remove one to choose another. </source><target>Đã đạt giới hạn. Bỏ một yêu cầu để chọn yêu cầu khác.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-partial" datatype="html"><source> Not every requirement is loaded yet; the search covers only the <x id="INTERPOLATION" equiv-text="{{ total() }}"/> loaded. </source><target>Chưa tải hết yêu cầu; việc tìm chỉ áp dụng cho <x id="INTERPOLATION" equiv-text="{{ total() }}"/> yêu cầu đã tải.</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-more" datatype="html"><source> Load more requirements </source><target>Tải thêm yêu cầu</target></trans-unit>
+      <trans-unit id="authoring.generation.requirements-capped" datatype="html"><source> The list stops at <x id="INTERPOLATION" equiv-text="{{ cap }}"/> requirements. Older ones cannot be chosen here. </source><target>Danh sách dừng ở <x id="INTERPOLATION" equiv-text="{{ cap }}"/> yêu cầu. Không thể chọn các yêu cầu cũ hơn tại đây.</target></trans-unit>
+      <trans-unit id="authoring.generation.moved-title" datatype="html"><source> Nothing was sent: the chosen requirements changed since you picked them. </source><target>Chưa gửi gì: các yêu cầu đã chọn đã thay đổi kể từ khi bạn chọn.</target></trans-unit>
+      <trans-unit id="authoring.generation.moved-gone" datatype="html"><source> version <x id="INTERPOLATION" equiv-text="{{ row.from }}"/> is no longer available. Remove it to continue. </source><target>phiên bản <x id="INTERPOLATION" equiv-text="{{ row.from }}"/> không còn dùng được. Hãy bỏ chọn để tiếp tục.</target></trans-unit>
+      <trans-unit id="authoring.generation.moved-versions" datatype="html"><source> version <x id="INTERPOLATION" equiv-text="{{ row.from }}"/> is now version <x id="INTERPOLATION_1" equiv-text="{{ row.to }}"/>. </source><target>phiên bản <x id="INTERPOLATION" equiv-text="{{ row.from }}"/> nay là phiên bản <x id="INTERPOLATION_1" equiv-text="{{ row.to }}"/>.</target></trans-unit>
+      <trans-unit id="authoring.generation.pins-title" datatype="html"><source> Made from these requirements </source><target>Được tạo từ các yêu cầu này</target></trans-unit>
+      <trans-unit id="authoring.generation.pins-loading" datatype="html"><source>Loading the title…</source><target>Đang tải tiêu đề…</target></trans-unit>
+      <trans-unit id="authoring.generation.pins-missing" datatype="html"><source> This requirement is no longer available </source><target>Yêu cầu này không còn dùng được</target></trans-unit>
+      <trans-unit id="authoring.generation.pins-unread" datatype="html"><source>Title not available</source><target>Không xem được tiêu đề</target></trans-unit>
     </body>
   </file>
 </xliff>

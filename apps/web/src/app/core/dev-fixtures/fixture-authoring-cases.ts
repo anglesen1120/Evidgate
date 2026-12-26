@@ -3,6 +3,7 @@ import type { ErrorEnvelope, ManualCaseListItemDto, ManualCaseListResponse } fro
 import roots from '../../../../../../fixtures/web-api/authoring-tree-roots/input.json';
 import refusal from '../../../../../../fixtures/web-api/authoring-tree-error/input.json';
 import type { FixtureEntry } from './fixture-catalog';
+import { GeneratedCaseRegistry, listItemOf } from './fixture-generated-cases';
 import { queryParameter } from './fixture-routes';
 
 const ROOT = '018f0000-0000-7000-8000-000000000101';
@@ -61,6 +62,8 @@ function matchesOrigin(index: number, source: string | null, owner: string | nul
 export class AuthoringCasesFixtureScenario {
   private read = false;
 
+  constructor(private readonly generated = new GeneratedCaseRegistry()) {}
+
   entry(request: HttpRequest<unknown>, variant: string): FixtureEntry {
     const query = (key: string) => queryParameter(request.urlWithParams, key);
     if (variant === 'stale' && this.read) return this.error('error');
@@ -78,20 +81,22 @@ export class AuthoringCasesFixtureScenario {
             };
           })
         : AUTHORING_CASES;
-    const filtered =
-      variant === 'empty'
+    const matches = (row: ManualCaseListItemDto) =>
+      (!query('node_id') || row.node_id === query('node_id')) &&
+      (!query('item_id') || row.checklist_item_id === query('item_id')) &&
+      (!query('state') || row.state === query('state')) &&
+      (!query('priority') || row.priority === query('priority')) &&
+      (!query('covered') || row.linked_live_count > 0 === (query('covered') === 'true')) &&
+      (!query('q') ||
+        row.title.toLocaleLowerCase().includes((query('q') ?? '').toLocaleLowerCase()));
+    const filtered = [
+      ...this.accepted(request).filter(matches),
+      ...(variant === 'empty'
         ? []
         : all.filter(
-            (row, index) =>
-              matchesOrigin(index, query('source'), query('owner')) &&
-              (!query('node_id') || row.node_id === query('node_id')) &&
-              (!query('item_id') || row.checklist_item_id === query('item_id')) &&
-              (!query('state') || row.state === query('state')) &&
-              (!query('priority') || row.priority === query('priority')) &&
-              (!query('covered') || row.linked_live_count > 0 === (query('covered') === 'true')) &&
-              (!query('q') ||
-                row.title.toLocaleLowerCase().includes((query('q') ?? '').toLocaleLowerCase())),
-          );
+            (row, index) => matchesOrigin(index, query('source'), query('owner')) && matches(row),
+          )),
+    ];
     const cursor = query('cursor');
     const offset = cursor?.startsWith('authoring-cases-')
       ? Number(cursor.slice('authoring-cases-'.length))
@@ -117,6 +122,14 @@ export class AuthoringCasesFixtureScenario {
         body,
       },
     };
+  }
+
+  /** Cases this session accepted from generation: AI made, and accepted by the reader. */
+  private accepted(request: HttpRequest<unknown>): ManualCaseListItemDto[] {
+    const project = /\/projects\/([^/]+)\//.exec(request.url)?.[1];
+    const source = queryParameter(request.urlWithParams, 'source');
+    if (project === undefined || (source && source !== 'ai')) return [];
+    return this.generated.inProject(project).map(listItemOf);
   }
 
   private error(variant: string): FixtureEntry {

@@ -106,6 +106,28 @@ describe('SharedReportPage', () => {
     expect(page.querySelector('[id^="report-download-"]')).toBeNull();
   });
 
+  it('Open_Scope_NamesEachEntryByTitleAndAddsNothingBeyondThePayload', async () => {
+    const shared = sharedReport();
+    const sections = shared.payload['sections'] as {
+      id: string;
+      data: { scope: { selected: { id: string; title: string }[] } };
+    }[];
+    const plan = sections.find((section) => section.id === 'test_plan')!.data;
+
+    await open('/shared/report#abc_123');
+
+    const section = page.querySelector('[data-report-section="test_plan"]');
+    const table = section?.querySelector('app-report-document-table');
+    const cells = [...(table?.querySelectorAll('tbody td bdi') ?? [])].map((cell) =>
+      cell.textContent?.trim(),
+    );
+    expect(cells).toEqual(plan.scope.selected.map((entry) => entry.title));
+    expect(table?.querySelectorAll('app-copy-value-button')).toHaveLength(cells.length);
+    for (const entry of plan.scope.selected) {
+      expect(table?.textContent).not.toContain(entry.id);
+    }
+  });
+
   it('Open_ManualRunReport_NamesTheScopeInsteadOfTheRawKind', async () => {
     readShared.mockResolvedValue(sharedReport({ scope_kind: 'manual_run' }));
 

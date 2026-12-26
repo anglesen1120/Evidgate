@@ -140,6 +140,21 @@ describe('RequirementsPage', () => {
     );
   });
 
+  it('links the selected requirement to generation only for a role that may generate', async () => {
+    const reader = await setup();
+    expect(reader.find('[data-generate]')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const { find, removed, fixture } = await setup(['authoring:generate']);
+
+    expect(find('[data-generate]')?.getAttribute('href')).toBe(
+      '/orgs/o1/projects/p1/generation?requirement=r1',
+    );
+    removed.set(true);
+    await fixture.whenStable();
+    expect(find('[data-generate]')).toBeNull();
+  });
+
   it('hides add child for a removed or unloaded requirement', async () => {
     const { base, removed, page } = await setup();
     removed.set(true);

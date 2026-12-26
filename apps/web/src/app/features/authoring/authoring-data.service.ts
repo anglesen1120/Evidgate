@@ -6,6 +6,7 @@ import type {
   MembershipView,
 } from '@evidgate/sdk';
 
+import { AuthoringNodeWritesService } from '../../core/data/authoring-node-writes.service';
 import { ApiRequestError, type ApiError } from '../../core/http/api-error';
 import {
   AuthoringReadsService,
@@ -65,6 +66,8 @@ const CURSOR_REPEATED: ApiError = {
 export class AuthoringDataService {
   private readonly reads = inject(AuthoringReadsService);
   private readonly members = inject(MembersDataService);
+  /** The feature tree's writes, reached through the same seam as its reads. */
+  readonly nodes = inject(AuthoringNodeWritesService);
 
   listTree(
     projectId: string,

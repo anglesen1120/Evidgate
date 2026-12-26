@@ -187,6 +187,11 @@ export function newRunPath(locale: ShellLocale, queries: readonly string[] = [])
   return manualPath(locale, '/new', queries);
 }
 
+/** The same screen at the address where releases are open, the only one that offers them. */
+export function withReleases(path: string): string {
+  return path.replace('/orgs/', '/dev/releases/orgs/');
+}
+
 export async function openList(
   page: Page,
   locale: ShellLocale,

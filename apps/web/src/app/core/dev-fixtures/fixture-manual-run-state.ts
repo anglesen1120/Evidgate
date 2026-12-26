@@ -2,6 +2,7 @@
 // idempotency table every write shares. Dev-only, like the rest of `core/dev-fixtures`.
 
 import type { ManualRunCloseDto } from '@evidgate/sdk';
+import { GeneratedCaseRegistry } from './fixture-generated-cases';
 import { seedRuns } from './fixture-manual-run-seed-runs';
 import {
   MANUAL_RUN_PROJECT,
@@ -49,6 +50,8 @@ export interface ManualRunState {
   clock: number;
   /** Counter for ids of created runs, results and artifacts. */
   counter: number;
+  /** Test cases this session accepted from generation. */
+  readonly generated: GeneratedCaseRegistry;
 }
 
 const CLOCK_BASE = Date.UTC(2026, 11, 24, 9, 0, 0);
@@ -121,7 +124,10 @@ export function closeRunState(state: ManualRunState, run: RunRecord): ManualRunC
   return receiptOf(state, run);
 }
 
-export function createManualRunState(projectId: string = MANUAL_RUN_PROJECT): ManualRunState {
+export function createManualRunState(
+  projectId: string = MANUAL_RUN_PROJECT,
+  generated = new GeneratedCaseRegistry(),
+): ManualRunState {
   const runs = seedRuns(projectId);
   const state: ManualRunState = {
     projectId,
@@ -132,6 +138,7 @@ export function createManualRunState(projectId: string = MANUAL_RUN_PROJECT): Ma
     summaryCalls: new Map(),
     clock: 0,
     counter: 0,
+    generated,
   };
   for (const run of runs) {
     for (const row of run.cases) {

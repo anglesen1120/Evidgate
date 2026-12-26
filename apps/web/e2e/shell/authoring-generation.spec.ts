@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoA11yViolations } from '../a11y/axe-scan';
 import { FIXTURE_REQUEST_LOG } from '../../src/app/core/dev-fixtures/fixture-request-log';
+import { requirementId } from '../../src/app/core/dev-fixtures/fixture-requirement-seed';
 import {
   localePath,
   ORG_ACME,
@@ -110,6 +111,24 @@ for (const locale of ['vi', 'en'] as const) {
     await expectNoA11yViolations(page, `${locale} generation accepted`);
   });
 }
+
+test('a saved requirement becomes accepted drafts and shows them as its coverage', async ({
+  page,
+}) => {
+  await page.goto(`${localePath('en', BASE)}?requirement=${requirementId(5)}`);
+  await expect(page.locator('[data-picked-requirement]')).toContainText('refund an order');
+  await expectNoA11yViolations(page, 'generation from a saved requirement');
+  await page.locator('app-generation-input-stage [role=combobox]').click();
+  await page.getByRole('option').first().click();
+  await reachConfirmation(page);
+  await page.locator('[data-preflight-confirm]').click();
+
+  await expect(page.locator('[data-draft]')).toHaveCount(2);
+  await acceptAll(page);
+  await page.locator(`[data-requirement-pin="${requirementId(5)}"] a`).click();
+  await page.getByRole('tab').last().click();
+  await expect(page.locator('[data-coverage-item-no-cases]')).toBeVisible();
+});
 
 test('vi: test cases from applied items to accepted drafts', async ({ page }) => {
   await open(page, 'vi', CASE_FLOW);

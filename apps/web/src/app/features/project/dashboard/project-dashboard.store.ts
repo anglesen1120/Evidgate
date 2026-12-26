@@ -1,6 +1,7 @@
 import { computed, inject, resource, type Signal } from '@angular/core';
 import { signalStore, withProps } from '@ngrx/signals';
 import { AiCreditDataService } from '../../../core/data/ai-credit-data.service';
+import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
 import { OnboardingDataService } from '../../../core/data/onboarding-data.service';
 import { ProjectDashboardDataService } from '../../../core/data/project-dashboard-data.service';
 import { SecretsDataService } from '../../../core/data/secrets-data.service';
@@ -15,6 +16,8 @@ export interface DashboardRead<T> {
   readonly error: Signal<ApiError | null>;
   readonly reload: () => void;
 }
+
+const LATEST_MANUAL_RUNS = 5;
 
 function widgetRead<T>(
   scope: () => string | undefined,
@@ -47,6 +50,7 @@ export const ProjectDashboardStore = signalStore(
     const credit = inject(AiCreditDataService);
     const secrets = inject(SecretsDataService);
     const onboarding = inject(OnboardingDataService);
+    const manualRuns = inject(ManualRunsDataService);
     const projectScope = (permission: string) => () =>
       session.currentOrg() && session.has(permission) ? session.currentProject()?.id : undefined;
     const orgScope = (permission: string) => () =>
@@ -60,6 +64,10 @@ export const ProjectDashboardStore = signalStore(
       tree: widgetRead(projectScope('authoring:read'), (id, signal) => data.tree(id, signal)),
       cases: widgetRead(projectScope('authoring:read'), (id, signal) => data.cases(id, signal)),
       changes: widgetRead(projectScope('authoring:read'), (id, signal) => data.changes(id, signal)),
+      /** The newest manual runs; the list answers newest first. */
+      manualRuns: widgetRead(projectScope('authoring:read'), (id, signal) =>
+        manualRuns.list(id, { limit: LATEST_MANUAL_RUNS }, signal),
+      ),
       usage: widgetRead(orgScope('usage:read'), (id, signal) => data.usage(id, signal)),
       credit: widgetRead(orgScope('usage:read'), (id, signal) => credit.read(id, signal)),
       // One page of the contract's maximum size: the list is oldest first, so the newest tokens

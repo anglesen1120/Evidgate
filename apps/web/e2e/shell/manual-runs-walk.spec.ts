@@ -7,10 +7,10 @@ import {
   installDownloads,
   installUploads,
   pngFile,
-  RELEASE,
   RUN,
   runPath,
   variant,
+  withReleases,
   WORDS,
 } from './manual-runs.support';
 import { seedStoredTheme } from './support';
@@ -111,12 +111,15 @@ test.describe('manual-run states at desktop, light, en', () => {
   test('a bind to a draft release is refused on the release field', async ({ page }) => {
     await seedStoredTheme(page, 'light');
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(runPath('en', RUN.open, WRITE));
+    // The picker offers active releases only; the refusal is the release turning draft after that.
+    const grants = [...WRITE, variant('bindManualRunRelease', 'release-not-active')];
+    await page.goto(withReleases(runPath('en', RUN.open, grants)));
     await page.locator('[data-change-release]').click();
     await expect(page.locator('[data-bind-dialog]')).toBeVisible();
-    await page.locator('#manual-run-bind-release').fill(RELEASE.draft);
-    // Send the bind before the field's blurred check settles, as a race with a release turning draft does.
-    await page.locator('[data-bind-confirm]').dispatchEvent('click');
+    await page.locator('#manual-run-bind-release').click();
+    await expect(page.getByRole('option', { name: /draft/ })).toHaveCount(0);
+    await page.getByRole('option', { name: /^Storefront release/ }).click();
+    await page.locator('[data-bind-confirm]').click();
     await expect(page.locator('[data-bind-dialog]')).toContainText(
       'This release is not active. Nothing changed.',
     );

@@ -342,7 +342,8 @@ describe('TimelineComponent', () => {
     const { harness } = await mount();
     await harness.click('[data-inspect-version="version-2"]');
     expect(await harness.disabled('[data-restore-open]')).toBe(true);
-    expect(await harness.text()).toContain('authoring:write');
+    expect(await harness.text()).toContain('permission to edit test content');
+    expect(await harness.text()).not.toContain('authoring:');
     expect(data.restoreVersion).not.toHaveBeenCalled();
   });
   it('a repeated cursor stops paging without duplicating rows', async () => {

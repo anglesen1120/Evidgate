@@ -234,25 +234,27 @@ export interface PinnedStep {
   readonly data: string | null;
 }
 
-/** The pinned case content the run renders (title, preconditions, steps, expected). */
+/** The pinned case content the run renders (title, preconditions and steps with their results). */
 export interface PinnedCase {
   readonly title: string;
   readonly code: string | null;
   readonly precondition: string | null;
   readonly description: string | null;
   readonly steps: readonly PinnedStep[];
-  readonly expected: string | null;
 }
 
 function textOf(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+/** `value` is the stored steps document, `{"steps":[…]}`, not the array itself. */
 function parseSteps(value: unknown): readonly PinnedStep[] {
-  if (!Array.isArray(value)) return [];
+  if (value === null || typeof value !== 'object') return [];
+  const list = (value as Readonly<Record<string, unknown>>)['steps'];
+  if (!Array.isArray(list)) return [];
   const steps: PinnedStep[] = [];
   let index = 0;
-  for (const entry of value) {
+  for (const entry of list as readonly unknown[]) {
     index += 1;
     if (entry === null || typeof entry !== 'object') continue;
     const record = entry as Readonly<Record<string, unknown>>;
@@ -267,15 +269,12 @@ function parseSteps(value: unknown): readonly PinnedStep[] {
 
 /** Parses the pinned case JSON; missing or malformed members become empty text, never an error. */
 export function parsePinnedCase(content: Readonly<Record<string, unknown>>): PinnedCase {
-  const steps = parseSteps(content['steps']);
-  const expectedMember = textOf(content['expected']);
   return {
     title: textOf(content['title']) ?? '',
     code: textOf(content['code']),
     precondition: textOf(content['precondition']),
     description: textOf(content['description']),
-    steps,
-    expected: expectedMember,
+    steps: parseSteps(content['steps']),
   };
 }
 

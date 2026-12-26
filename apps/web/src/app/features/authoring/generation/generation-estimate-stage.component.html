@@ -1,4 +1,28 @@
 <app-generation-role-profile [profilesRoute]="profilesRoute()" />
+@if (flow.moved().length > 0) {
+  <div hlmAlert class="min-w-0 wrap-anywhere" role="alert" data-requirements-moved>
+    <p hlmAlertDescription class="m-0 font-semibold" i18n="@@authoring.generation.moved-title">
+      Nothing was sent: the chosen requirements changed since you picked them.
+    </p>
+    <ul class="m-0 grid min-w-0 gap-(--eg-space-1) ps-(--eg-space-5)">
+      @for (row of flow.moved(); track row.id) {
+        <li [attr.data-moved]="row.id">
+          <bdi>{{ row.title }}</bdi
+          >:
+          @if (row.to === null) {
+            <ng-container i18n="@@authoring.generation.moved-gone">
+              version {{ row.from }} is no longer available. Remove it to continue.
+            </ng-container>
+          } @else {
+            <ng-container i18n="@@authoring.generation.moved-versions">
+              version {{ row.from }} is now version {{ row.to }}.
+            </ng-container>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+}
 @switch (view()) {
   @case ('preparing') {
     <section hlmCard class="min-w-0" aria-labelledby="generation-estimating-title">
@@ -32,6 +56,7 @@
         [usageRoute]="usageRoute()"
         [canRetry]="canAsk()"
         [unavailableAction]="unavailableAction()"
+        [subject]="blockedSubject()"
         (retry)="ask()"
       >
         @if (flow.estimateForInput()) {

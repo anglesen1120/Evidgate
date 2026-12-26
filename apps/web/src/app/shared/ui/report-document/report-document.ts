@@ -106,7 +106,10 @@ function mapTestPlan(data: JsonObject, language: ReportLanguage): ReportBlock[] 
   const scope = child(data, 'scope');
   const requirements = child(data, 'requirements');
   const priorities = child(data, 'priorities');
-  const selected = objects(scope, 'selected').map((s) => cells(s, 'id', 'title'));
+  const selected = objects(scope, 'selected').map((s) => ({
+    id: cell(s, 'id'),
+    title: s['title'] === undefined ? '' : cell(s, 'title'),
+  }));
   const requirementItems = objects(requirements, 'items').map((r) => [
     reportValue(language, 'kind', cell(r, 'kind')),
     cell(r, 'ref'),
@@ -121,7 +124,13 @@ function mapTestPlan(data: JsonObject, language: ReportLanguage): ReportBlock[] 
   return [
     heading(2, text(scope, 'label')),
     paragraph(text(scope, 'kind_label')),
-    table(headerRow(language, 'id', 'title'), selected),
+    {
+      ...table(
+        headerRow(language, 'title'),
+        selected.map((s) => [s.title === '' ? s.id : s.title]),
+      ),
+      copyIds: selected.map((s) => s.id),
+    },
     ...scopeNote(data),
     heading(2, text(requirements, 'label')),
     table(headerRow(language, 'kind', 'ref', 'title', 'version_no'), requirementItems),

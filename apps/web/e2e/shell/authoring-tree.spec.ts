@@ -128,7 +128,7 @@ for (const locale of LOCALES) {
     await expect(child).toHaveCount(0);
   });
 
-  test(`empty project offers import without table controls (${locale})`, async ({ page }) => {
+  test(`empty tree gives a reader no action (${locale})`, async ({ page }) => {
     await page.goto(
       withVariants(base, [
         '?fixture.variant.listAuthoringTree=empty&fixture.variant.listManualCases=empty',
@@ -138,8 +138,7 @@ for (const locale of LOCALES) {
     await expect(blank).toBeVisible();
     await expect(page.locator(PAGE + ' app-empty-pattern')).toHaveCount(1);
     await expect(page.locator('[data-case-filters], #authoring-case-page-size')).toHaveCount(0);
-    await blank.getByRole('button').click();
-    await expect(page).toHaveURL(/\/authoring\/import-export(?:[?#]|$)/);
+    await expect(blank.getByRole('button')).toHaveCount(0);
   });
 
   test(`tree loading, empty, unavailable, denied and missing states leave the case region alone (${locale})`, async ({

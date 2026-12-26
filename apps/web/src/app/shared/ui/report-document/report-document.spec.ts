@@ -41,7 +41,7 @@ describe('parseReportDocument sample snapshot', () => {
     expect(blocksOf(parseOk(basePayload()), 'test_plan')).toEqual([
       h2('Scope'),
       p('Release'),
-      t(['ID', 'Title'], [[SCOPE_ID, 'Release 1.0']]),
+      { ...t(['Title'], [['Release 1.0']]), copyIds: [SCOPE_ID] },
       h2('Requirements'),
       t(
         ['Kind', 'Reference', 'Title', 'Version'],
@@ -155,10 +155,20 @@ describe('parseReportDocument sample snapshot', () => {
     ]);
   });
 
+  it.each(['', undefined])('names a scope entry without a title by its id (title %j)', (title) => {
+    const payload = withChanges([
+      [['sections', 0, 'data', 'scope', 'selected'], [{ id: SCOPE_ID, title }]],
+    ]);
+    expect(blocksOf(parseOk(payload), 'test_plan')[2]).toEqual({
+      ...t(['Title'], [[SCOPE_ID]]),
+      copyIds: [SCOPE_ID],
+    });
+  });
+
   it('uses the report language for fixed headers and closed-set values', () => {
     const document = parseOk(withChanges([[['language'], 'vi']]));
     const plan = blocksOf(document, 'test_plan');
-    expect(plan[2]).toEqual(t(['Mã', 'Tiêu đề'], [[SCOPE_ID, 'Release 1.0']]));
+    expect(plan[2]).toEqual({ ...t(['Tiêu đề'], [['Release 1.0']]), copyIds: [SCOPE_ID] });
     expect(plan[4]).toEqual(
       t(
         ['Loại', 'Tham chiếu', 'Tiêu đề', 'Phiên bản'],

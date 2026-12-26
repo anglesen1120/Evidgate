@@ -35,12 +35,14 @@ export function failureOutcomeOfVariant(variant: string): ReportFailureOutcome |
   return null;
 }
 
-function scopeOf(value: unknown, details: ErrorEnvelopeDetail[]): ReportScopeKind | null {
+type ScopeKind = ReportScopeKind | 'manual_run';
+
+/** The state of one manual run of this project; undefined when the project has no such run. */
+export type RunStateOf = (runId: string) => 'open' | 'closed' | undefined;
+
+function scopeOf(value: unknown, details: ErrorEnvelopeDetail[]): ScopeKind | null {
   if (value === 'feature_nodes' || value === 'requirements' || value === 'release') return value;
-  if (value === 'manual_run') {
-    details.push({ path: '/scope_kind', reason: 'unsupported_scope' });
-    return null;
-  }
+  if (value === 'manual_run') return value;
   details.push({ path: '/scope_kind', reason: 'invalid_value' });
   return null;
 }
@@ -52,7 +54,18 @@ function languageOf(value: unknown, details: ErrorEnvelopeDetail[]): ReportLangu
 }
 
 /** The refusal of a selection the scope cannot resolve, in the server's order: count, then each id. */
-function scopeProblem(scopeKind: ReportScopeKind, ids: readonly string[]): string | null {
+function scopeProblem(
+  scopeKind: ScopeKind,
+  ids: readonly string[],
+  runStateOf: RunStateOf,
+): string | null {
+  if (scopeKind === 'manual_run') {
+    const [runId] = ids;
+    if (ids.length !== 1 || runId === undefined) return 'out_of_range';
+    const state = runStateOf(runId);
+    if (state === undefined) return 'unknown_selection';
+    return state === 'closed' ? null : 'run_not_closed';
+  }
   if (scopeKind === 'release') {
     if (ids.length !== 1) return 'out_of_range';
     if (ids[0] === REPORT_DRAFT_RELEASE_ID) return 'release_not_active';
@@ -67,8 +80,9 @@ function scopeProblem(scopeKind: ReportScopeKind, ids: readonly string[]): strin
 
 function selectionOf(
   value: unknown,
-  scopeKind: ReportScopeKind | null,
+  scopeKind: ScopeKind | null,
   details: ErrorEnvelopeDetail[],
+  runStateOf: RunStateOf,
 ): string[] | null {
   if (!Array.isArray(value)) {
     details.push({ path: '/selected_ids', reason: 'invalid_type' });
@@ -87,7 +101,7 @@ function selectionOf(
     details.push({ path: '/selected_ids', reason: 'duplicate' });
     return null;
   }
-  const problem = scopeKind === null ? null : scopeProblem(scopeKind, ids);
+  const problem = scopeKind === null ? null : scopeProblem(scopeKind, ids, runStateOf);
   if (problem !== null) {
     details.push({ path: '/selected_ids', reason: problem });
     return null;
@@ -97,7 +111,7 @@ function selectionOf(
 
 function sectionsOf(
   value: unknown,
-  scopeKind: ReportScopeKind | null,
+  scopeKind: ScopeKind | null,
   details: ErrorEnvelopeDetail[],
 ): ReportSectionId[] | null {
   if (!Array.isArray(value)) {
@@ -136,7 +150,10 @@ function freeText(value: unknown, field: string, details: ErrorEnvelopeDetail[])
   return value;
 }
 
-export function validateCreateReport(body: Record<string, unknown>): CreateValidation {
+export function validateCreateReport(
+  body: Record<string, unknown>,
+  runStateOf: RunStateOf = () => undefined,
+): CreateValidation {
   const details: ErrorEnvelopeDetail[] = [];
   for (const member of Object.keys(body)) {
     if (!KNOWN_MEMBERS.includes(member)) {
@@ -145,7 +162,7 @@ export function validateCreateReport(body: Record<string, unknown>): CreateValid
   }
   const scopeKind = scopeOf(body['scope_kind'], details);
   const language = languageOf(body['language'], details);
-  const selectedIds = selectionOf(body['selected_ids'], scopeKind, details);
+  const selectedIds = selectionOf(body['selected_ids'], scopeKind, details, runStateOf);
   const sections = sectionsOf(body['sections'], scopeKind, details);
   const strategy = freeText(body['strategy'], 'strategy', details);
   const environment = freeText(body['environment'], 'environment', details);

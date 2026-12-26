@@ -19,6 +19,10 @@ import { HlmIcon } from '@evidgate/ui/icon';
 import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
 import { RequestStateComponent } from '../../shared/ui/states/request-state.component';
 import { InlineFeedbackComponent } from '../../shared/ui/states/inline-feedback.component';
+import {
+  AuthoringNodeActionsComponent,
+  type ChosenNodeAction,
+} from './authoring-node-actions.component';
 import { AuthoringNodeDetailsComponent } from './authoring-node-details.component';
 import { AUTHORING_TREE_COPY, treeBrowseCappedHelp } from './authoring-tree.copy';
 import type { AuthoringNodePage } from './authoring.store';
@@ -32,6 +36,7 @@ import type { AuthoringNodePage } from './authoring.store';
     RequestStateComponent,
     InlineFeedbackComponent,
     AuthoringNodeDetailsComponent,
+    AuthoringNodeActionsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './authoring-tree-pane.component.html',
@@ -47,6 +52,10 @@ export class AuthoringTreePaneComponent {
   readonly roots = input.required<AuthoringNodePage>();
   readonly children = input<Readonly<Record<string, AuthoringNodePage>>>({});
   readonly selectedNodeId = input<string | null>(null);
+  /** Shows each row's write menu; off for readers and where the tree only picks a node. */
+  readonly canWrite = input(false);
+  readonly writing = input(false);
+  readonly nodeAction = output<ChosenNodeAction>();
   readonly selectNode = output<string>();
   readonly expand = output<string>();
   readonly loadMore = output<string | null>();
@@ -257,10 +266,15 @@ export class AuthoringTreePaneComponent {
     return null;
   }
 
-  private focusNode(id: string): void {
+  focusNode(id: string): void {
     const row = this.rowFor(id);
     const target = row?.querySelector<HTMLElement>('[data-disclosure], [data-scope]');
     target?.focus();
     target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  /** A moved row is re-inserted, which drops focus; its menu button takes it back. */
+  focusActions(id: string): void {
+    this.rowFor(id)?.querySelector<HTMLElement>('[data-node-actions]')?.focus();
   }
 }

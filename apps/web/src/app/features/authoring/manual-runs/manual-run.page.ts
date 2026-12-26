@@ -34,7 +34,8 @@ import { ManualRunFilesStore } from './manual-run-files.store';
 import { ManualRunHeaderComponent } from './manual-run-header.component';
 import { ManualRunLatestResultComponent } from './manual-run-latest-result.component';
 import type { UnsentWorkPage } from './manual-run-leave';
-import { announcementText, blockText, createdRunFrom } from './manual-run-page.text';
+import { CreatedNotice, endsArrival } from './manual-run-created-notice';
+import { announcementText, blockText } from './manual-run-page.text';
 import { ManualRunReceiptComponent } from './manual-run-receipt.component';
 import { ManualRunRecordPanelComponent } from './manual-run-record-panel.component';
 import { ManualRunResultBarComponent } from './manual-run-result-bar.component';
@@ -55,7 +56,6 @@ import {
   RUN_CASE_COPY,
   RUN_PAGE_COPY,
   RUN_RESULT_COPY,
-  startedText,
 } from './manual-run.copy';
 import {
   codePointLength,
@@ -64,6 +64,7 @@ import {
   type Intent,
   type ResultStatus,
 } from './manual-run.model';
+import { ManualRunPeople } from './manual-run-people.store';
 import { ManualRunStore } from './manual-run.store';
 import { ManualRunsRoute } from './manual-runs-route';
 import { FilingAvailabilityStore } from '../../../shared/tracker-filing/filing-availability.store';
@@ -108,6 +109,7 @@ interface Watched {
   providers: [
     FilingAvailabilityStore,
     ManualRunsRoute,
+    ManualRunPeople,
     ManualRunFilesStore,
     ManualRunStore,
     ManualRunCloseStore,
@@ -140,15 +142,8 @@ export class ManualRunPage implements UnsentWorkPage {
 
   protected readonly spoken = signal('');
   protected readonly dialog = signal<'close' | 'bind' | null>(null);
-  /** Read once: a later query change replaces the history entry's state. */
-  protected readonly created = signal(
-    createdRunFrom(this.document.defaultView?.history.state as unknown),
-  );
+  protected readonly created = new CreatedNotice(this.document.defaultView?.history);
   protected readonly caseOpen = computed(() => this.route.case() !== null);
-  protected readonly startedLine = computed(() => {
-    const run = this.created();
-    return run ? startedText(run.caseCount, run.retired, run.notApproved) : '';
-  });
   protected readonly positionMissing = computed(() => {
     const requested = this.route.case();
     return requested !== null && this.store.total() > 0 && requested > this.store.total();
@@ -288,6 +283,14 @@ export class ManualRunPage implements UnsentWorkPage {
     }
   }
 
+  /** Focus that stood on the line goes to the page title. */
+  protected dropCreated(): void {
+    if (!this.created.shown()) return;
+    const held = this.createdBanner()?.nativeElement.contains(this.document.activeElement);
+    this.created.drop();
+    if (held) this.after(() => this.host.nativeElement.querySelector('h1')?.focus());
+  }
+
   protected bindEnded(): void {
     this.dialog.set(null);
     this.returnFocus(() => this.header()?.focusReleaseButton());
@@ -403,9 +406,10 @@ export class ManualRunPage implements UnsentWorkPage {
     effect(() => {
       const announcement = this.store.announcement();
       if (!announcement) return;
-      untracked(() =>
-        this.spoken.set(announcementText(announcement, Object.values(this.files.byCase()).flat())),
-      );
+      untracked(() => {
+        this.spoken.set(announcementText(announcement, Object.values(this.files.byCase()).flat()));
+        if (endsArrival(announcement)) this.dropCreated();
+      });
     });
   }
 
@@ -442,14 +446,14 @@ export class ManualRunPage implements UnsentWorkPage {
 
   private followBanners(): void {
     this.focusWhen(
-      () => this.created() !== null && this.store.status() === 'ready',
+      () => this.created.shown() && this.store.status() === 'ready',
       () => this.createdBanner()?.nativeElement.focus(),
     );
     // Arriving lands on the page title; the case heading is for a case the tester picks.
     this.focusWhen(
       () =>
         this.store.status() === 'ready' &&
-        this.created() === null &&
+        !this.created.arrived &&
         !this.store.closedByOther() &&
         this.store.readOnlyReason() !== 'lost',
       () => this.host.nativeElement.querySelector('h1')?.focus(),

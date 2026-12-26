@@ -116,20 +116,23 @@ export function clearedField(errors: FieldErrors, field: keyof FieldErrors): Fie
   return next;
 }
 
-/** The state a reference check starts in for the entered id; `run` says whether to read it. */
+/** The state the environment check starts in for the entered id; `run` says whether to read it. */
 export function startRefCheck(
   rawId: string,
-  field: 'releaseId' | 'environmentId',
   errors: FieldErrors,
 ): { readonly run: boolean; readonly check: RefCheck; readonly fieldErrors: FieldErrors } {
   const id = rawId.trim();
   if (id === '') {
-    return { run: false, check: REF_IDLE, fieldErrors: clearedField(errors, field) };
+    return { run: false, check: REF_IDLE, fieldErrors: clearedField(errors, 'environmentId') };
   }
   if (!isUuid(id)) {
-    return { run: false, check: REF_IDLE, fieldErrors: { ...errors, [field]: 'format' } };
+    return { run: false, check: REF_IDLE, fieldErrors: { ...errors, environmentId: 'format' } };
   }
-  return { run: true, check: { kind: 'checking' }, fieldErrors: clearedField(errors, field) };
+  return {
+    run: true,
+    check: { kind: 'checking' },
+    fieldErrors: clearedField(errors, 'environmentId'),
+  };
 }
 
 /** A prefill read that was refused as hidden or unreadable shows as not found; else it failed. */
@@ -254,7 +257,6 @@ export interface CreateState {
   readonly submitState: 'idle' | 'sending' | 'unknown';
   readonly failure: CreateFailure | null;
   readonly mustCheckList: boolean;
-  readonly releaseCheck: RefCheck;
   readonly environmentCheck: RefCheck;
   readonly caseItems: readonly ManualCaseListItemDto[];
   readonly caseStatus: 'idle' | 'loading' | 'ready' | 'error';
@@ -278,7 +280,6 @@ export interface CreateIo {
   caseAbort: AbortController | null;
   caseCursor: string | null;
   caseTimer: ReturnType<typeof setTimeout> | null;
-  releaseAbort: AbortController | null;
   envAbort: AbortController | null;
   prefillAbort: AbortController | null;
 }
@@ -290,7 +291,6 @@ export function createCreateIo(): CreateIo {
     caseAbort: null,
     caseCursor: null,
     caseTimer: null,
-    releaseAbort: null,
     envAbort: null,
     prefillAbort: null,
   };
@@ -313,7 +313,6 @@ export const EMPTY_CREATE_STATE: CreateState = {
   submitState: 'idle',
   failure: null,
   mustCheckList: false,
-  releaseCheck: { kind: 'idle' },
   environmentCheck: { kind: 'idle' },
   caseItems: [],
   caseStatus: 'idle',

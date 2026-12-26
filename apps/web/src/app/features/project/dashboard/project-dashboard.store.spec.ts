@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Mock } from 'vitest';
 import { AiCreditDataService } from '../../../core/data/ai-credit-data.service';
+import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
 import { OnboardingDataService } from '../../../core/data/onboarding-data.service';
 import { ProjectDashboardDataService } from '../../../core/data/project-dashboard-data.service';
 import { SecretsDataService } from '../../../core/data/secrets-data.service';
@@ -40,6 +41,7 @@ describe('ProjectDashboardStore', () => {
   let credit: Mock;
   let tokens: Mock;
   let activation: Mock;
+  let manualRuns: Mock;
 
   beforeEach(() => {
     project.set({ id: 'p1' });
@@ -69,6 +71,7 @@ describe('ProjectDashboardStore', () => {
     credit = vi.fn(() => Promise.resolve({ unavailable_reason: 'no_ai_credit_account' }));
     tokens = vi.fn(empty);
     activation = vi.fn(() => Promise.resolve(null));
+    manualRuns = vi.fn(empty);
     TestBed.configureTestingModule({
       providers: [
         ProjectDashboardStore,
@@ -76,6 +79,7 @@ describe('ProjectDashboardStore', () => {
         { provide: AiCreditDataService, useValue: { read: credit } },
         { provide: SecretsDataService, useValue: { listIngestTokens: tokens } },
         { provide: OnboardingDataService, useValue: { readPolicyActivation: activation } },
+        { provide: ManualRunsDataService, useValue: { list: manualRuns } },
         {
           provide: SessionStore,
           useValue: {
@@ -166,6 +170,17 @@ describe('ProjectDashboardStore', () => {
     await settle();
     expect((tokens.mock.calls[0]?.[3] as AbortSignal).aborted).toBe(true);
     expect((activation.mock.calls[0]?.[1] as AbortSignal).aborted).toBe(true);
+  });
+
+  it('reads the five newest manual runs only with authoring:read', async () => {
+    permissions.set(new Set(['run:read']));
+    const store = TestBed.inject(ProjectDashboardStore);
+    await settle();
+    expect(manualRuns).not.toHaveBeenCalled();
+    expect(store.manualRuns.visible()).toBe(false);
+    permissions.set(new Set(['authoring:read']));
+    await settle();
+    expect(manualRuns).toHaveBeenCalledWith('p1', { limit: 5 }, expect.any(AbortSignal));
   });
 
   it('drops late data from an old project and hides a server-forbidden source', async () => {

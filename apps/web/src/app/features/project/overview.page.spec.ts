@@ -102,7 +102,7 @@ describe('ProjectOverviewPage dashboard', () => {
   it('distinguishes successful empty runs from unavailable usage and hides denied widgets', async () => {
     const { fixture } = mount([]);
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
-    expect(await harness.text()).toContain('No runs yet.');
+    expect(await harness.text()).toContain('No CI runs yet.');
     expect(await harness.text()).toContain('No usage metrics returned.');
     expect(await harness.text()).toContain('No data');
     expect(await harness.runViews()).toHaveLength(0);
@@ -123,7 +123,7 @@ describe('ProjectOverviewPage dashboard', () => {
     const { fixture } = mount([RUN], false);
     const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, OverviewHarness);
     expect(await (await harness.readings())[0]?.text()).toMatch(/oldest pages/i);
-    expect(await harness.text()).not.toContain('Recent runs');
+    expect(await harness.text()).not.toContain('Recent CI runs');
   });
 
   it.each<{ decision: Exclude<RunSummary['decision'], undefined>; count: string }>([

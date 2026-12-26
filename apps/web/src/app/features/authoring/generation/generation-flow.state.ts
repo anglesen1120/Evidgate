@@ -6,6 +6,7 @@ import type { ApiError } from '../../../core/http/api-error';
 import type { Blocking, DocumentSource, OutputKind } from './generation-models';
 import type { GenerationLocale } from './generation-messages';
 import type { ProfileCatalogue, ProfileChoice } from './generation-profile';
+import { NO_REQUIREMENT_PICKS } from './generation-requirements.feature';
 
 export interface FlowConfig {
   readonly projectId?: string;
@@ -91,6 +92,7 @@ export const CLEARED_PREP = {
 
 export const CLEARED_INPUT = {
   ...CLEARED_PREP,
+  ...NO_REQUIREMENT_PICKS,
   requirement: '',
   document: null,
   attachmentPending: false,

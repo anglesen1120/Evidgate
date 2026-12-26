@@ -14,6 +14,7 @@ export type ReportViewItem =
       readonly columns: readonly string[];
       readonly rows: readonly (readonly string[])[];
       readonly status?: ReportStatusColumn | undefined;
+      readonly copyIds?: readonly string[] | undefined;
     }
   | { readonly kind: 'none'; readonly text: string };
 
@@ -54,7 +55,7 @@ function tableItem(block: ReportTableBlock, context: Context): ReportViewItem {
     return { kind: 'none', text: prefix === null ? none : `${first}: ${none}` };
   }
   const caption = prefix === null ? context.heading : `${escapeFormatChars(prefix)}: ${first}`;
-  return { kind: 'table', caption, columns, rows, status: block.status };
+  return { kind: 'table', caption, columns, rows, status: block.status, copyIds: block.copyIds };
 }
 
 export function layoutItems(

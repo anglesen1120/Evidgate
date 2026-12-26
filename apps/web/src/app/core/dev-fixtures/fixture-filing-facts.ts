@@ -57,7 +57,7 @@ function manualSource(id: string, deps: FilingSourceDeps): SourceResolution {
       runName: facts.runName,
       buildLabel: facts.buildLabel,
       steps: facts.steps,
-      expected: facts.expected,
+      expected: null,
       actual: facts.note ?? 'The manual result was recorded as failed.',
       environment: `Manual run ${facts.runId}`,
     },

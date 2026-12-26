@@ -128,7 +128,7 @@ export class GenerationRoleProfileComponent {
   /** Why the controls cannot be used at all; `null` when they can. */
   protected readonly locked = computed(() => {
     if (!this.flow.canGenerate()) {
-      return $localize`:@@authoring.generation.profile-locked-permission:You do not have permission to generate (authoring:generate), so the role profile cannot be chosen.`;
+      return $localize`:@@authoring.generation.profile-locked-permission:You do not have permission to generate test cases, so the role profile cannot be chosen.`;
     }
     if (this.flow.narrow()) {
       return $localize`:@@authoring.generation.profile-locked-narrow:Choosing a role profile needs a larger screen.`;

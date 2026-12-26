@@ -9,6 +9,7 @@ import { HashChipComponent } from '../../../shared/ui/chips';
 import { CopyableIdentifierComponent } from '../../../shared/ui/values/copyable-identifier.component';
 import { GenerationFlowStore } from './generation-flow.store';
 import { UNAVAILABLE_TEXT } from './generation-messages';
+import { GenerationRequirementPinsComponent } from './generation-requirement-pins.component';
 import { profileSourceLabel } from './generation-profile';
 
 const REF_LABELS: Readonly<Record<string, string>> = {
@@ -52,7 +53,12 @@ function refFields(ref: Readonly<Record<string, unknown>>, unavailable: string, 
 
 @Component({
   selector: 'app-generation-provenance',
-  imports: [AbsoluteTimeComponent, CopyableIdentifierComponent, HashChipComponent],
+  imports: [
+    AbsoluteTimeComponent,
+    CopyableIdentifierComponent,
+    GenerationRequirementPinsComponent,
+    HashChipComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
@@ -65,6 +71,9 @@ function refFields(ref: Readonly<Record<string, unknown>>, unavailable: string, 
         Run record
       </h3>
       <app-copyable-identifier [value]="detail().generation_id" [label]="runLabel" />
+      @if (detail().requirements?.length) {
+        <app-generation-requirement-pins [pins]="detail().requirements ?? []" />
+      }
       <dl
         class="m-0 grid min-w-0 gap-(--eg-space-3) text-sm sm:grid-cols-2 lg:grid-cols-3 wrap-anywhere [&_dd]:m-0 [&_dt]:text-muted-foreground"
       >

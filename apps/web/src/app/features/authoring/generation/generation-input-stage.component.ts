@@ -4,9 +4,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   output,
   resource,
+  untracked,
 } from '@angular/core';
 import { HlmButton } from '@evidgate/ui/button';
 import { HlmCardImports } from '@evidgate/ui/card';
@@ -15,6 +17,7 @@ import { HlmLabel } from '@evidgate/ui/label';
 import { HlmSelectImports } from '@evidgate/ui/select';
 
 import { isApiRequestError } from '../../../core/http/api-error';
+import { SessionStore } from '../../../core/session/session.store';
 import { FieldFeedbackComponent } from '../../../shared/forms/field-feedback.component';
 import { FormErrorSummaryComponent } from '../../../shared/forms/form-error-summary.component';
 import { createFormFeedback } from '../../../shared/forms/form-feedback';
@@ -29,6 +32,7 @@ import { canRetry } from './generation-attachment-models';
 import { GenerationAttachmentStore } from './generation-attachment.store';
 import { GenerationFlowStore } from './generation-flow.store';
 import { blockingText } from './generation-messages';
+import { GenerationRequirementPickerComponent } from './generation-requirement-picker.component';
 
 @Component({
   selector: 'app-generation-input-stage',
@@ -42,6 +46,7 @@ import { blockingText } from './generation-messages';
     FormErrorSummaryComponent,
     RequestStateComponent,
     GenerationAttachmentComponent,
+    GenerationRequirementPickerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './generation-input-stage.component.html',
@@ -52,8 +57,11 @@ export class GenerationInputStageComponent {
   private readonly policy = inject(NarrowMutationPolicy);
   protected readonly flow = inject(GenerationFlowStore);
   private readonly attachment = inject(GenerationAttachmentStore);
+  private readonly session = inject(SessionStore);
 
   readonly estimateRequested = output<void>();
+
+  protected readonly canListRequirements = computed(() => this.session.has('authoring:read'));
 
   protected readonly editable = computed(
     () => this.flow.canGenerate() && !this.flow.narrow() && !this.flow.submitting(),
@@ -117,6 +125,7 @@ export class GenerationInputStageComponent {
       error: () =>
         this.flow.requirement().trim() === '' &&
         this.flow.document() === null &&
+        this.flow.requirements().length === 0 &&
         !this.flow.attachmentPending()
           ? blockingText('empty_requirement', this.flow.locale())
           : null,
@@ -137,7 +146,7 @@ export class GenerationInputStageComponent {
       id: 'generation-node',
       label: $localize`:@@authoring.generation.node-label:Feature node`,
       error: () =>
-        this.flow.featureNodeId() === null
+        this.flow.featureNodeId() === null || this.flow.blocking()?.kind === 'missing_feature_node'
           ? blockingText('missing_feature_node', this.flow.locale())
           : null,
     },
@@ -147,6 +156,14 @@ export class GenerationInputStageComponent {
   protected readonly nodeField = this.feedback.fields[2]!;
   protected readonly nodePlaceholder = $localize`:@@authoring.generation.node-placeholder:Select a feature node`;
   protected readonly emptyTreeTitle = $localize`:@@authoring.generation.node-empty:No feature node exists yet`;
+
+  constructor() {
+    // A node the server asked for is pointed out on its own control.
+    effect(() => {
+      if (this.flow.blocking()?.kind !== 'missing_feature_node') return;
+      if (this.flow.featureNodeId() !== null) untracked(() => this.nodeField.blur());
+    });
+  }
 
   protected type(event: Event): void {
     if (!(event.target instanceof HTMLTextAreaElement) || !this.editable()) return;

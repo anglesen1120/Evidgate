@@ -1,0 +1,251 @@
+<fieldset
+  class="m-0 grid min-w-0 gap-(--eg-space-3) border-0 p-0"
+  [attr.aria-describedby]="'generation-requirements-help'"
+  data-generation-requirements
+>
+  <legend class="p-0 text-sm font-medium" i18n="@@authoring.generation.requirements-legend">
+    Saved requirements
+  </legend>
+  <p
+    id="generation-requirements-help"
+    class="m-0 text-sm text-muted-foreground"
+    i18n="@@authoring.generation.requirements-help"
+  >
+    Choose up to {{ max }}. Each one is sent at its current version.
+  </p>
+
+  @if (flow.linked(); as link) {
+    @switch (link.status) {
+      @case ('loading') {
+        <p
+          class="m-0 text-sm"
+          role="status"
+          [attr.data-requirement-link]="'loading'"
+          i18n="@@authoring.generation.requirement-link-loading"
+        >
+          Reading the linked requirement…
+        </p>
+      }
+      @case ('missing') {
+        <div hlmAlert class="min-w-0" [attr.data-requirement-link]="'missing'">
+          <p hlmAlertDescription class="m-0">
+            <ng-container i18n="@@authoring.generation.requirement-link-missing">
+              The linked requirement was not found. Nothing was chosen.
+            </ng-container>
+          </p>
+        </div>
+      }
+      @case ('failed') {
+        <app-request-state
+          [attr.data-requirement-link]="'failed'"
+          [status]="'error'"
+          [error]="link.error"
+          [retryEligible]="linkWait.ready()"
+          (retry)="flow.linkRequirement(link.id)"
+        />
+      }
+    }
+  }
+
+  @if (flow.requirements().length > 0) {
+    <ul
+      class="m-0 grid min-w-0 list-none gap-(--eg-space-2) p-0"
+      i18n-aria-label="@@authoring.generation.requirements-chosen-label"
+      aria-label="Chosen requirements"
+    >
+      @for (pick of flow.requirements(); track pick.id; let index = $index) {
+        <li
+          class="flex min-w-0 flex-wrap items-center gap-(--eg-space-3) rounded-(--eg-radius-md) border border-border px-(--eg-space-3) py-(--eg-space-2)"
+          [attr.data-picked-requirement]="pick.id"
+        >
+          <span class="min-w-0 flex-1 basis-40 wrap-anywhere">
+            <bdi>{{ pick.title }}</bdi>
+            <span class="block text-sm text-muted-foreground">
+              <ng-container i18n="@@authoring.generation.requirement-version">
+                Version {{ pick.versionNo }}
+              </ng-container>
+            </span>
+          </span>
+          @if (editable()) {
+            <button
+              #removeButton
+              hlmBtn
+              type="button"
+              [variant]="'outline'"
+              class="min-h-(--eg-control-touch)"
+              data-requirement-remove
+              [attr.aria-label]="removeLabel(pick.title)"
+              (click)="remove(pick.id, index)"
+              i18n="@@authoring.generation.requirement-remove"
+            >
+              Remove
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <p class="m-0 text-sm" [attr.aria-live]="'polite'" data-requirement-count>
+    <ng-container i18n="@@authoring.generation.requirements-count">
+      Chosen: {{ flow.requirements().length }} of at most {{ max }} requirements
+    </ng-container>
+  </p>
+
+  @if (refusal(); as shown) {
+    <div hlmAlert class="min-w-0 wrap-anywhere" role="alert" data-requirement-refusal>
+      <p hlmAlertDescription class="m-0">{{ shown.sentence }}</p>
+      @if (shown.subject; as subject) {
+        <p hlmAlertDescription class="m-0">
+          <bdi>{{ subject }}</bdi>
+        </p>
+      }
+    </div>
+  }
+
+  @if (editable()) {
+    <button
+      #toggleButton
+      hlmBtn
+      type="button"
+      [variant]="'outline'"
+      class="h-auto min-h-(--eg-control-touch) max-w-full justify-self-start whitespace-normal"
+      data-requirement-toggle
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="'generation-requirement-panel'"
+      (click)="toggleList()"
+    >
+      @if (open()) {
+        <span i18n="@@authoring.generation.requirements-hide">Hide saved requirements</span>
+      } @else {
+        <span i18n="@@authoring.generation.requirements-choose">Choose saved requirements</span>
+      }
+    </button>
+    <div
+      id="generation-requirement-panel"
+      class="grid min-w-0 gap-(--eg-space-3)"
+      [hidden]="!open()"
+    >
+      @if (open()) {
+        <div class="grid min-w-0 gap-(--eg-space-2)">
+          <label
+            hlmLabel
+            for="generation-requirement-search"
+            i18n="@@authoring.generation.requirements-search"
+          >
+            Search saved requirements by title
+          </label>
+          <input
+            hlmInput
+            type="search"
+            id="generation-requirement-search"
+            class="min-h-(--eg-control-touch) w-full"
+            autocomplete="off"
+            [value]="term()"
+            (input)="search($event)"
+            (keydown.enter)="$event.preventDefault()"
+          />
+        </div>
+        <app-request-state
+          [status]="status()"
+          [error]="failure()"
+          [empty]="total() === 0 && !hasMore()"
+          i18n-emptyTitle="@@authoring.generation.requirements-empty-title"
+          emptyTitle="No saved requirements"
+          i18n-emptyDescription="@@authoring.generation.requirements-empty-description"
+          emptyDescription="Create a requirement first, or paste its text above."
+          i18n-loadingLabel="@@authoring.generation.requirements-loading"
+          loadingLabel="Loading saved requirements"
+          [retryEligible]="wait.ready()"
+          [retryBusy]="busy()"
+          (retry)="load()"
+        >
+          <ul
+            class="m-0 grid max-h-96 min-w-0 list-none gap-(--eg-space-2) overflow-y-auto p-0"
+            i18n-aria-label="@@authoring.generation.requirements-list-label"
+            aria-label="Saved requirements"
+          >
+            @for (row of matches(); track row.requirement_id) {
+              <li class="min-w-0 rounded-(--eg-radius-md) border border-border">
+                <label
+                  class="flex min-h-(--eg-control-touch) min-w-0 cursor-pointer items-center gap-(--eg-space-3) px-(--eg-space-3) py-(--eg-space-2)"
+                  [attr.for]="'generation-requirement-' + row.requirement_id"
+                >
+                  <hlm-checkbox
+                    [inputId]="'generation-requirement-' + row.requirement_id"
+                    [aria-labelledby]="'generation-requirement-title-' + row.requirement_id"
+                    [checked]="picked().has(row.requirement_id)"
+                    [disabled]="(full() && !picked().has(row.requirement_id)) || flow.submitting()"
+                    (checkedChange)="toggle(row)"
+                  />
+                  <span
+                    class="min-w-0 wrap-anywhere"
+                    [id]="'generation-requirement-title-' + row.requirement_id"
+                  >
+                    <bdi>{{ row.title }}</bdi>
+                    <span class="block text-sm text-muted-foreground">
+                      <ng-container i18n="@@authoring.generation.requirement-version">
+                        Version {{ row.head_version_no }}
+                      </ng-container>
+                    </span>
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+          @if (matches().length === 0) {
+            <p class="m-0 text-sm" role="status" data-requirement-no-match>
+              <ng-container i18n="@@authoring.generation.requirements-no-match">
+                No loaded requirement matches the search.
+              </ng-container>
+            </p>
+          }
+          @if (full()) {
+            <p class="m-0 text-sm" data-requirement-full>
+              <ng-container i18n="@@authoring.generation.requirements-full">
+                The limit is reached. Remove one to choose another.
+              </ng-container>
+            </p>
+          }
+          @if (hasMore()) {
+            <p class="m-0 text-sm text-muted-foreground" data-requirement-partial>
+              <ng-container i18n="@@authoring.generation.requirements-partial">
+                Not every requirement is loaded yet; the search covers only the
+                {{ total() }} loaded.
+              </ng-container>
+            </p>
+            <button
+              hlmBtn
+              type="button"
+              [variant]="'outline'"
+              class="min-h-(--eg-control-touch) justify-self-start"
+              data-requirement-more
+              [disabled]="busy() || !wait.ready()"
+              (click)="load()"
+              i18n="@@authoring.generation.requirements-more"
+            >
+              Load more requirements
+            </button>
+          }
+          @if (capped()) {
+            <p class="m-0 text-sm text-muted-foreground" data-requirement-capped>
+              <ng-container i18n="@@authoring.generation.requirements-capped">
+                The list stops at {{ cap }} requirements. Older ones cannot be chosen here.
+              </ng-container>
+            </p>
+          }
+          @if (status() === 'ready' && failure(); as refused) {
+            <app-request-state
+              data-requirement-more-error
+              [status]="'error'"
+              [error]="refused"
+              [retryEligible]="wait.ready()"
+              [retryBusy]="busy()"
+              (retry)="load()"
+            />
+          }
+        </app-request-state>
+      }
+    </div>
+  }
+</fieldset>
