@@ -86,10 +86,10 @@ public sealed partial class CandidateGenerationTests
     }
 
     [Fact]
-    public async Task context_artifact_no_longer_ready_blocks_generation_until_it_is()
+    public async Task context_artifact_not_ready_blocks_generation_until_it_is()
     {
         await using var world = await StartAsync();
-        var drift = await SeedAsync(world, new DriftSpec(LinkedTraceState: "rejected"));
+        var drift = await SeedAsync(world, new DriftSpec(LinkedTraceState: "pending_upload"));
 
         await GenerateAsync(world, drift);
 
