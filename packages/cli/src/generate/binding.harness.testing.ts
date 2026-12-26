@@ -3,6 +3,7 @@
 import type { Browser, Locator as PlaywrightLocator, Page } from '@playwright/test';
 
 import { bindSteps } from './binding.js';
+import type { StepCapture } from './capture.js';
 import { startFixtureApp, type FixtureRoute } from './fixtureApp.testing.js';
 import type { BoundStep, CaseStep, ExplorationCaps, ExplorationSession } from './types.js';
 
@@ -55,6 +56,7 @@ export interface BindOptions {
   readonly remaining?: number;
   readonly onCheckpoint?: () => void;
   readonly inspect?: (page: Page) => Promise<void>;
+  readonly capture?: StepCapture;
 }
 
 export async function bind(
@@ -70,7 +72,7 @@ export async function bind(
     const wrapped = options.wrap?.(page, () => session) ?? page;
     const session: PlainSession = new PlainSession(wrapped, app.origin, options.remaining);
     if (options.onCheckpoint !== undefined) session.onCheckpoint = options.onCheckpoint;
-    const bound = await bindSteps(session, steps, CAPS);
+    const bound = await bindSteps(session, steps, CAPS, options.capture);
     await options.inspect?.(page);
     return bound;
   } finally {

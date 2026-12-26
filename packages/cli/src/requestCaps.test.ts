@@ -2,6 +2,7 @@
 // it, a body exactly at the cap is sent, and the refusal text carries no body byte or token.
 import {
   completeArtifact,
+  createGeneratedScriptArtifactUploadUrl,
   createRun,
   createArtifactUploadUrl,
   exchangeCiToken,
@@ -119,6 +120,20 @@ const sends: Record<string, Send> = {
       },
       bodySerializer: () => body,
     }),
+  'POST /projects/{p}/generated-scripts/{s}/artifacts/upload-url': (client, body) =>
+    createGeneratedScriptArtifactUploadUrl({
+      client,
+      path: { p: 'p', s: uuid },
+      headers: { 'Idempotency-Key': 'k' },
+      body: {
+        kind: 'a11y_snapshot',
+        media_type: 'application/json',
+        bytes: 1,
+        sha256: 'sha256:x',
+        step_nos: [1],
+      },
+      bodySerializer: () => body,
+    }),
   'POST /projects/{p}/case-registrations': (client, body) =>
     registerCases({
       client,
@@ -136,6 +151,7 @@ const serverLimits: Record<string, number> = {
   'POST /runs/{r}/finalize': 8 * 1024,
   'POST /ci/token': 4096,
   'POST /artifacts/upload-url': 8 * 1024,
+  'POST /projects/{p}/generated-scripts/{s}/artifacts/upload-url': 8 * 1024,
   'POST /runs/{r}/events': 1_048_576,
   'POST /projects/{p}/generated-scripts/context': 4096,
   'POST /projects/{p}/generated-scripts': 1024 * 1024,

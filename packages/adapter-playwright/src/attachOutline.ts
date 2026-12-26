@@ -4,7 +4,7 @@
 import { rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 
-import { pageOutlineDocument } from './ariaSnapshot.js';
+import { pageSnapshotBlock } from './ariaOutline.js';
 import type { CliSharedModule } from './attachTypes.js';
 
 /** A larger markdown file is not read and nothing is sent for it. */
@@ -25,7 +25,9 @@ export async function writePageOutline(
       noFollow: true,
     });
     if (!read.ok) return undefined;
-    const document = pageOutlineDocument(Buffer.from(read.bytes).toString('utf8'), errorTexts, {
+    const block = pageSnapshotBlock(Buffer.from(read.bytes).toString('utf8'), errorTexts);
+    if (block === undefined) return undefined;
+    const document = cli.outlineDocument(block, {
       redact: cli.redact,
       canonicalize: cli.canonicalizeJson,
       mask: cli.redacted,

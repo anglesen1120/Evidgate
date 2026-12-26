@@ -37,6 +37,8 @@ export const requestBodyCaps: Readonly<Record<string, number>> = {
   'POST /runs/{r}/finalize': maxFinalizeBytes,
   'POST /ci/token': maxTokenExchangeBytes,
   'POST /artifacts/upload-url': maxUploadUrlBytes,
+  // The server reads this mint under the same cap as the run-artifact one.
+  'POST /projects/{p}/generated-scripts/{s}/artifacts/upload-url': maxUploadUrlBytes,
 };
 
 /** The serialized body the SDK is about to send, as the request interceptor sees it. */
