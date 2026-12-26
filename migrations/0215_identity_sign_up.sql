@@ -171,6 +171,10 @@ create or replace function evidgate.sign_up_admit(p_org_id uuid, p_user_id uuid)
     if p_org_id is null or p_org_id is distinct from evidgate.current_org_id() then
       raise exception 'a sign-up is admitted inside its own tenant transaction' using errcode = '23514';
     end if;
+    -- The caller sets its own tenant, so only a workspace nobody belongs to yet can be claimed.
+    if exists (select 1 from public.membership m where m.org_id = p_org_id) then
+      raise exception 'only a new workspace is admitted' using errcode = '23514';
+    end if;
 
     perform pg_catalog.pg_advisory_xact_lock(7427, pg_catalog.hashtext('platform'));
 
@@ -210,9 +214,8 @@ alter table public.usage_plan_assignment
     (source = 'operator' and grant_id is not null and operator_id is not null)
     or (source = 'sign_up' and grant_id is null and operator_id is null and seq = 1));
 
--- Binds a self-made organization to the newest revision of the plan named p_code. 'no_plan' when none exists.
--- The caller writes the audit rows in the same transaction.
--- lint: audit-deferred app-transaction-audit evidgate.usage_plan_assign_sign_up
+-- Binds a self-made organization to the newest revision of the plan named p_code and audits it as the person who
+-- signed up. 'no_plan' when no plan has the code. The caller names the code: the API passes the configured one.
 create or replace function evidgate.usage_plan_assign_sign_up(p_org_id uuid, p_code text, p_assignment_id uuid)
   returns table (outcome text, plan_revision_id uuid)
   language plpgsql
@@ -224,11 +227,13 @@ create or replace function evidgate.usage_plan_assign_sign_up(p_org_id uuid, p_c
   #variable_conflict use_column
   declare
     v_revision public.usage_plan_revision%rowtype;
+    v_user uuid;
   begin
     if p_org_id is null or p_org_id is distinct from evidgate.current_org_id() then
       raise exception 'a sign-up plan is assigned inside its own tenant transaction' using errcode = '23514';
     end if;
-    if not exists (select 1 from public.self_signup s where s.org_id = p_org_id)
+    select s.user_id into v_user from public.self_signup s where s.org_id = p_org_id;
+    if v_user is null
        or exists (select 1 from public.usage_plan_assignment a where a.org_id = p_org_id) then
       raise exception 'only a new self-made organization takes the sign-up plan' using errcode = '23514';
     end if;
@@ -250,6 +255,14 @@ create or replace function evidgate.usage_plan_assign_sign_up(p_org_id uuid, p_c
     values
       (p_assignment_id, p_org_id, 1, v_revision.id, v_revision.results_limit, v_revision.ai_credit_limit_micro,
        'self_sign_up', pg_catalog.sha256(pg_catalog.convert_to('self_sign_up:' || p_code, 'UTF8')), 'sign_up');
+
+    perform evidgate.audit_append_event(
+      'user', 'plan.assign', p_org_id, v_user, 'plan_assignment', p_assignment_id::text,
+      pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(
+        'plan_revision_id', v_revision.id::text,
+        'results_limit', v_revision.results_limit::text,
+        'ai_credit_limit_micro', v_revision.ai_credit_limit_micro::text)),
+      null, null, null);
 
     return query select 'assigned'::text, v_revision.id;
   end

@@ -125,6 +125,8 @@ public sealed class DefinersTenantScopedTests(RedTeamFixture red) : RedTeamTest(
             .ShouldHaveSingleItem().ShouldBe("already", reason);
         (await Call(Red.Attacker.Id, theirs).RunAsync(Red, Red.Attacker.Id, commit: false))
             .ShouldHaveSingleItem().ShouldBe("closed", reason);
+        // Its own tenant already has members, so it is nobody's new workspace.
+        (await Call(Red.VictimOrg.Id, theirs).RunAsync(Red, Red.VictimOrg.Id)).ShouldBe(["error 23514"]);
     }
 
     [Fact, Attack(AttackClass.DefinerFunctions)]

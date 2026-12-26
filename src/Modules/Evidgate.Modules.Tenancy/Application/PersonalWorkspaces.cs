@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
-using Evidgate.Modules.Identity.Contracts;
 using Evidgate.Modules.Tenancy.Contracts;
 using Evidgate.Modules.Tenancy.Domain;
 using Evidgate.Modules.Tenancy.Infrastructure.Persistence;
@@ -10,8 +9,7 @@ namespace Evidgate.Modules.Tenancy.Application;
 /// <inheritdoc />
 internal sealed class PersonalWorkspaces(
     ITenantDbContextFactory<TenancyDbContext> contexts,
-    ITenantScopeAccessor scopes,
-    IOrganizationSignInDefaults signInDefaults) : IPersonalWorkspaces
+    ITenantScopeAccessor scopes) : IPersonalWorkspaces
 {
     // Never derived from the person: a workspace name is shown to everyone later invited into it.
     private const string OrganizationName = "Workspace";
@@ -19,14 +17,16 @@ internal sealed class PersonalWorkspaces(
     private const string ProjectSlug = "first-project";
 
     /// <inheritdoc />
-    public async Task<PersonalWorkspace> CreateAsync(Guid organizationId, CancellationToken cancellationToken)
+    public async Task<PersonalWorkspace> CreateAsync(
+        Guid organizationId,
+        bool magicLinkEnabled,
+        CancellationToken cancellationToken)
     {
         if (organizationId != scopes.Require().OrgId)
         {
             throw new InvalidOperationException("a workspace is created inside its own tenant transaction");
         }
 
-        var magicLinkEnabled = await signInDefaults.MagicLinkEnabledAsync(cancellationToken).ConfigureAwait(false);
         var projectId = Guid.CreateVersion7();
 
         await using var context = contexts.Create();

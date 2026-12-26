@@ -86,7 +86,8 @@ public sealed class SignUpSwitchRouteTests(DatabaseFixture fixture)
             ("anonymous", []),
             ("tenant user", [("Cookie", SessionCookieNames.Session + "=" + admin.SessionCookie)]),
             ("API token", [("Authorization", "Bearer " + credentials.ApiToken)]),
-            ("CI token", [("Authorization", "Bearer " + credentials.IngestSecret)]),
+            ("ingest token", [("Authorization", "Bearer " + credentials.IngestSecret)]),
+            ("CI token", [("Authorization", "Bearer " + credentials.CiToken)]),
             ("hosted worker", [("Authorization", "Bearer " + workerToken)]),
         })
         {

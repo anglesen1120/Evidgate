@@ -62,6 +62,10 @@ internal sealed class SignUpProvisioner(
         var orgId = Guid.CreateVersion7();
 
         await using var request = services.CreateAsyncScope();
+        // Read before the transaction opens, so a sign-up never holds one pooled connection while asking for another.
+        var magicLinkEnabled = await request.ServiceProvider.GetRequiredService<IOrganizationSignInDefaults>()
+            .MagicLinkEnabledAsync(cancellationToken)
+            .ConfigureAwait(false);
         await using var tenant = await tenantScopes
             .BeginAsync(orgId, projectId: null, readOnlyTransaction: false, cancellationToken)
             .ConfigureAwait(false);
@@ -73,7 +77,7 @@ internal sealed class SignUpProvisioner(
         }
 
         var workspace = await request.ServiceProvider.GetRequiredService<IPersonalWorkspaces>()
-            .CreateAsync(orgId, cancellationToken)
+            .CreateAsync(orgId, magicLinkEnabled, cancellationToken)
             .ConfigureAwait(false);
 
         // Asked after the organization row exists; it holds the platform lock until this transaction ends.

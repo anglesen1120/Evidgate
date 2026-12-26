@@ -41,9 +41,11 @@ public sealed class SignUpRouteTests(DatabaseFixture fixture)
             "select o.slug || '|' || p.slug from public.organization o join public.project p on p.org_id = o.id "
             + "where o.id = @org",
             ("org", org))).ShouldMatch(@"\Aw-[0-9a-f]{20}\|first-project\z");
-        (await world.ScalarAsync<long>(
-            "select count(*) from public.membership where org_id = @org and user_id = @user",
-            ("org", org), ("user", user))).ShouldBeGreaterThan(0);
+        (await world.ScalarAsync<string>(
+            "select string_agg(r.code, ',' order by r.code) from public.membership m "
+            + "join public.membership_role mr on mr.membership_id = m.id join public.role r on r.id = mr.role_id "
+            + "where m.org_id = @org and m.user_id = @user",
+            ("org", org), ("user", user))).ShouldBe("release_approver,tenant_admin");
         (await world.ScalarAsync<string>(
             "select source from public.usage_plan_assignment where org_id = @org", ("org", org))).ShouldBe("sign_up");
         (await world.ScalarAsync<string>(
@@ -56,11 +58,35 @@ public sealed class SignUpRouteTests(DatabaseFixture fixture)
             "select string_agg(action, ',') from public.audit_log where org_id = @org", ("org", org));
         actions.ShouldContain("organization.sign_up");
         actions.ShouldContain("project.create");
+        (await world.ScalarAsync<long>(
+            "select count(*) from public.audit_log a join public.usage_plan_assignment p on p.id::text = a.object_id "
+            + "where a.org_id = @org and a.action = 'plan.assign' and a.actor_type = 'user' "
+            + "and a.metadata ->> 'plan_revision_id' = p.plan_revision_id::text",
+            ("org", org))).ShouldBe(1);
         actions.ShouldContain("auth.login");
 
         var rows = await world.RowsAsync();
         using var replay = await world.CallbackAsync(pending);
         await ShouldRefuseAsync(replay, HttpStatusCode.Unauthorized, "token_invalid");
+        (await world.RowsAsync()).ShouldBe(rows);
+    }
+
+    // The project is saved after the account and the organization, so this also proves those roll back.
+    [Fact]
+    public async Task Callback_WhenAWorkspaceSaveFails_AnswersUnavailableAndWritesNothing()
+    {
+        await using var world = await SignUpTestWorld.CreateReadyAsync(fixture);
+        var pending = await world.BeginAsync();
+        await world.ScalarAsync<object>(
+            "create function public.sign_up_fault() returns trigger language plpgsql as "
+            + "'begin raise exception ''injected fault''; end'; "
+            + "create trigger sign_up_fault before insert on public.project "
+            + "for each row execute function public.sign_up_fault()");
+        var rows = await world.RowsAsync();
+
+        using var response = await world.CallbackAsync(pending);
+
+        await ShouldRefuseAsync(response, HttpStatusCode.ServiceUnavailable, "unavailable");
         (await world.RowsAsync()).ShouldBe(rows);
     }
 
