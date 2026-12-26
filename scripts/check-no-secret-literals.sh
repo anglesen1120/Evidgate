@@ -64,9 +64,10 @@ RULE_IDS="pem-private-key aws-access-key-id github-token slack-token jwt connstr
 
 usage() {
   cat <<'EOF'
-usage: scripts/check-no-secret-literals.sh [--root <dir>] | --self-test
+usage: scripts/check-no-secret-literals.sh [--root <dir>] [--only <dir>]... | --self-test
 
   --root <dir>   scan <dir> instead of the repository root
+  --only <dir>   scan only the files below <dir>, relative to the root
   --self-test    build a throwaway tree, prove a clean tree passes, every rule
                  rejects a runtime-built dummy without printing it, and an
                  allowlist entry covers only its reviewed lines
@@ -104,6 +105,7 @@ in_scope() {
   case "$p" in
     src/*|tests/*|packages/*|apps/*|scripts/*|infra/*|.github/*|.husky/*) return 0 ;;
     fixtures/catalog/*|fixtures/catalog-push/*) return 0 ;;
+    fixtures/junit-pytest/*|fixtures/playwright-reporter/*|fixtures/evidgate-ci/*) return 0 ;;
   esac
   # A committed suite or case declaration is read by the catalog push, so a
   # value written into one is stored; they live in any directory.
@@ -458,6 +460,19 @@ allowlisted() {
 
 # --- scan --------------------------------------------------------------------
 
+# Directories named by --only; empty means every file in scope.
+ONLY_DIRS=()
+
+# selected <path> — is the path under one of the --only directories?
+selected() {
+  local dir
+  [ "${#ONLY_DIRS[@]}" -gt 0 ] || return 0
+  for dir in "${ONLY_DIRS[@]}"; do
+    case "$1" in "${dir%/}"/*) return 0 ;; esac
+  done
+  return 1
+}
+
 # collect_hits <root> <tmpdir> — print every internal hit record, unfiltered.
 collect_hits() {
   local root="$1" tmp="$2" rec kind p
@@ -473,9 +488,16 @@ collect_hits() {
     # (submodule) has no content to read.
     [ -f "$p" ] || continue
     in_scope "$p" "$kind" || continue
+    selected "$p" || continue
     printf '%s\0' "$p" >>"$all"
     if is_config_file "$p"; then printf '%s\0' "$p" >>"$cfg"; fi
   done < <(list_files "$root")
+
+  # A narrowed scan that matched nothing has proved nothing.
+  if [ "${#ONLY_DIRS[@]}" -gt 0 ] && [ ! -s "$all" ]; then
+    echo "check-no-secret-literals: --only matched no file under $root" >&2
+    exit 2
+  fi
 
   grep_lines "$all" candidates -E -i -e "$KEYWORD_RE" -e "$SHAPE_HINT_RE" >"$tmp/cand" || exit 2
   shape_rules "$tmp/cand"
@@ -752,6 +774,25 @@ EOF
   reject_case "$tmp" "src/aws2.ts" "$(printf 'const id = "%s";' "$aws")" \
     "other rule in an allowlisted file" aws-access-key-id "$aws" || return 1
 
+  # --only narrows the files and refuses a directory that holds none.
+  mkdir -p "$tmp/src/only"
+  printf 'const id = "%s";\n' "$aws" >"$tmp/src/only/id.ts"
+  ONLY_DIRS=(src/only)
+  expect_hit "$tmp" "file under the --only directory" aws-access-key-id "$aws" || return 1
+  ONLY_DIRS=(src/ok-only)
+  mkdir -p "$tmp/src/ok-only"
+  printf 'const n = 1;\n' >"$tmp/src/ok-only/ok.ts"
+  expect_clean "$tmp" "file outside the --only directory" || return 1
+  rm -rf "$tmp/src/only" "$tmp/src/ok-only"
+  ONLY_DIRS=(nowhere)
+  scan_tree "$tmp" 2>/dev/null
+  if [ "$SCAN_RC" -ne 2 ]; then
+    echo "self-test: FAILED — an --only that matches nothing did not fail (exit $SCAN_RC)" >&2
+    return 1
+  fi
+  ONLY_DIRS=()
+  echo "self-test: an --only that matches nothing fails the scan (exit 2)"
+
   # A wildcard rule is a configuration error.
   printf '%s\t%s\t%s\n' 'src/x.ts' '*' 'wildcard' >"$ALLOW_FILE"
   if load_allowlist 2>/dev/null; then
@@ -778,6 +819,11 @@ main() {
       --root=*)
         root="${1#--root=}"
         shift
+        ;;
+      --only)
+        [ $# -ge 2 ] && [ -n "$2" ] || { echo "check-no-secret-literals: --only needs a directory" >&2; usage >&2; exit 2; }
+        ONLY_DIRS+=("$2")
+        shift 2
         ;;
       --self-test)
         self=1
