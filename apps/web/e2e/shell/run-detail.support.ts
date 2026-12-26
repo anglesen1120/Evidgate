@@ -13,7 +13,12 @@ export const RUN_DETAIL_GRANT = '?fixture.variant.listPermissions=settings-polic
 
 /** The answers the latest-live-decision region can be asked for. */
 export type RunDecisionVariant =
-  'ok' | 'evaluated-fail-missing-shard' | 'evaluated-pass' | 'shadow-refused' | 'unavailable';
+  | 'ok'
+  | 'evaluated-fail-missing-shard'
+  | 'evaluated-pass'
+  | 'newer-evidence'
+  | 'shadow-refused'
+  | 'unavailable';
 
 /** The answers the attempts table can be asked for. */
 export type RunAttemptsVariant = 'ok' | 'empty' | 'unavailable';

@@ -120,7 +120,7 @@ export const gateCommand: CommandDefinition = {
       }
     }
     if (outcome.decision === null) {
-      io.stderr(prefixStderrLines(pendingLine(runId, waitMs)));
+      io.stderr(prefixStderrLines(pendingLine(runId, waitMs, outcome.newerEvidenceRevision)));
     }
     return exitCodeForDecision(outcome.decision);
   },
@@ -459,9 +459,11 @@ function isRefusedRedirect(error: unknown): boolean {
 }
 
 /** The pending note on stderr: no request was repeated without `--wait`, so say which. */
-function pendingLine(runId: string, waitMs: number): string {
+function pendingLine(runId: string, waitMs: number, newerRevision: number | undefined): string {
+  const why =
+    newerRevision === undefined ? '' : `: evidence revision ${newerRevision} is not evaluated yet`;
   if (waitMs <= 0) {
-    return `gate: run ${runId} has no decision yet (pending)\n`;
+    return `gate: run ${runId} has no decision yet (pending)${why}\n`;
   }
-  return `gate: run ${runId} is still pending after ${waitMs / 1000}s\n`;
+  return `gate: run ${runId} is still pending after ${waitMs / 1000}s${why}\n`;
 }

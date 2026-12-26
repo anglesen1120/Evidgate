@@ -69,7 +69,6 @@ export class ReleaseViewPage {
   private readonly context = viewChild(ReleaseEvidenceContextComponent);
 
   protected readonly copy = RELEASE_COPY;
-  protected readonly hasContext = hasContext;
   protected readonly releaseId = computed(() => this.params().get('releaseId'));
   /** The component filter lives in the address, so returning from a run keeps the same rows. */
   protected readonly filter = computed(() => this.query().get('component') ?? '');
@@ -99,6 +98,11 @@ export class ReleaseViewPage {
       default:
         return 'unavailable';
     }
+  });
+  /** One block holds the header button: a nested one is not projected into the actions slot. */
+  protected readonly offersContext = computed(() => {
+    const view = this.store.view();
+    return view ? hasContext(view) : false;
   });
   protected readonly releaseRetryReady = retryReady(this.store.releaseError);
   protected readonly decisionRetryReady = retryReady(this.store.decisionError);

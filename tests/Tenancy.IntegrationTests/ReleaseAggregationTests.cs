@@ -287,7 +287,7 @@ public sealed partial class ReleaseAggregationTests : IClassFixture<TenancyHostP
         return db.Statements;
     }
 
-    private static async Task<Guid?> AggregateAsync(RunCreationTests.World world, Guid release)
+    internal static async Task<Guid?> AggregateAsync(RunCreationTests.World world, Guid release)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scope = await OpenScope(world, cancellationToken);

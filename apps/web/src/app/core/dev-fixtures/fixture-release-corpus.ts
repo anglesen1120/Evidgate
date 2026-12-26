@@ -2,136 +2,31 @@
 //
 // Dev-only, like the rest of `core/dev-fixtures`: see the module comment of `fixture-toggles.ts`.
 
-import type {
-  ReleaseComponentDecision,
-  ReleaseComponentDetail,
-  ReleaseDecision,
-  ReleaseDetail,
-} from '@evidgate/sdk';
+import type { ReleaseComponentDetail } from '@evidgate/sdk';
+
+import { FRESHNESS_RELEASES } from './fixture-release-freshness';
+import {
+  API,
+  bind,
+  digest,
+  ENV,
+  evaluated,
+  missing,
+  pendingDecision,
+  release,
+  storedDecision,
+  WEB,
+  WORKER,
+  type ReleaseSpec,
+  type Verdict,
+} from './fixture-release-parts';
+
+export { pendingDecision, type ReleaseSpec };
 
 export const PROJECT = '018f0000-0000-7000-8000-00000000f805';
 export const ACTOR = 'user:018f0000-0000-7000-8000-000000000001';
-const ENV = '018f0000-0000-7000-8000-00000000e805';
-const POLICY = '018f0000-0000-7000-8000-00000000f901';
 const OTHER_POLICY = '018f0000-0000-7000-8000-00000000f902';
-
-const digest = (letter: string): string => `sha256:${letter.repeat(64)}`;
-
-type Verdict = 'PASS' | 'FAIL' | 'INCONCLUSIVE';
-type Reason = NonNullable<ReleaseDecision['reasons']>[number];
-type ComponentReason = ReleaseComponentDecision['reasons'][number];
-
-export interface ReleaseSpec {
-  readonly id: string;
-  readonly name: string;
-  readonly state: 'draft' | 'active';
-  readonly createdAt: string;
-  readonly components: readonly ReleaseComponentDetail[];
-  readonly boundRuns: ReleaseDetail['bound_runs'];
-  readonly decision: ReleaseDecision;
-}
-
-function component(key: string, letter: string, label?: string): ReleaseComponentDetail {
-  return {
-    component_key: key,
-    label: label ?? `${key}-1.4.0`,
-    digest: digest(letter),
-    environment_revision_id: ENV,
-  };
-}
-
-function evaluated(
-  key: string,
-  decision: Verdict,
-  reasons: ComponentReason[] = [],
-): ReleaseComponentDecision {
-  return {
-    component_id: key,
-    run_id: `run-${key}`,
-    evidence_revision: 3,
-    status: 'evaluated',
-    decision,
-    reasons,
-  };
-}
-
-/** A missing component: unbound has no run, a bound-but-undecided one keeps its run id. */
-function missing(key: string, runId: string | null = null): ReleaseComponentDecision {
-  return {
-    component_id: key,
-    run_id: runId,
-    evidence_revision: null,
-    status: 'missing',
-    decision: null,
-    reasons: [runId === null ? 'component_run_unbound' : 'component_not_evaluated'],
-  };
-}
-
-export function pendingDecision(id: string): ReleaseDecision {
-  return {
-    status: 'pending',
-    decision: null,
-    release_id: id,
-    id: null,
-    policy_revision_id: null,
-    completeness: null,
-    reasons: null,
-    components: null,
-    manual_inputs: null,
-    inputs_hash: null,
-    created_at: null,
-  };
-}
-
-interface StoredDecision {
-  readonly verdict: Verdict;
-  readonly completeness: 'complete' | 'incomplete';
-  readonly reasons: Reason[];
-  readonly components: ReleaseComponentDecision[];
-  readonly policy?: string;
-  readonly manualInputs?: ReleaseDecision['manual_inputs'];
-  readonly createdAt?: string;
-}
-
-function storedDecision(id: string, stored: StoredDecision): ReleaseDecision {
-  return {
-    status: 'aggregated',
-    decision: stored.verdict,
-    release_id: id,
-    id: `decision-${id}`,
-    policy_revision_id: stored.policy ?? POLICY,
-    completeness: stored.completeness,
-    reasons: stored.reasons,
-    components: stored.components,
-    manual_inputs: stored.manualInputs ?? [],
-    inputs_hash: `sha256:${'f0'.repeat(32)}`,
-    created_at: stored.createdAt ?? '2026-12-20T10:05:00Z',
-  };
-}
-
-function bind(
-  runId: string,
-  componentKey: string,
-  at = '2026-12-20T10:01:00Z',
-): ReleaseDetail['bound_runs'][number] {
-  return { run_id: runId, component_key: componentKey, bound_at: at };
-}
-
-function release(
-  id: string,
-  name: string,
-  state: 'draft' | 'active',
-  components: readonly ReleaseComponentDetail[],
-  boundRuns: ReleaseDetail['bound_runs'],
-  decision: ReleaseDecision,
-  createdAt = '2026-12-20T10:00:00Z',
-): ReleaseSpec {
-  return { id, name, state, createdAt, components, boundRuns, decision };
-}
-
-const WEB = component('web', 'a');
-const API = component('api', 'b');
-const WORKER = component('worker', 'c');
+const OTHER_POLICY_HASH = `sha256:${'9c2f'.repeat(16)}`;
 
 function largeRelease(id: string, verdict: Verdict): ReleaseSpec {
   const components: ReleaseComponentDetail[] = Array.from({ length: 100 }, (_, index) => {
@@ -346,7 +241,10 @@ const RAW_RELEASES: readonly ReleaseSpec[] = [
       verdict: 'FAIL',
       completeness: 'complete',
       reasons: ['mixed_policy_revisions', 'component_failed'],
-      components: [evaluated('web', 'FAIL', ['component_failed']), evaluated('api', 'PASS')],
+      components: [
+        evaluated('web', 'FAIL', ['component_failed']),
+        evaluated('api', 'PASS', [], { policy_hash: OTHER_POLICY_HASH }),
+      ],
       policy: OTHER_POLICY,
       manualInputs: [
         {
@@ -404,6 +302,6 @@ function alignRunIds(spec: ReleaseSpec): ReleaseSpec {
   return { ...spec, decision: { ...spec.decision, components } };
 }
 
-const RELEASES: readonly ReleaseSpec[] = RAW_RELEASES.map(alignRunIds);
+const RELEASES: readonly ReleaseSpec[] = [...RAW_RELEASES, ...FRESHNESS_RELEASES].map(alignRunIds);
 
 export const RELEASE_BY_ID = new Map(RELEASES.map((entry) => [entry.id, entry] as const));
