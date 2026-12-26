@@ -7,7 +7,8 @@ namespace Evidgate.GoldenHarness;
 /// Replays every fixture through the parser its <c>case.json</c> names and prints one
 /// verdict per case plus a summary. Exit codes: 0 when no case failed or errored, 1 when
 /// any case failed, errored or the fixture layout was refused, and 2 on a usage error.
-/// A pending parser is reported as <c>PENDING</c> and fails the run only under <c>--strict</c>.
+/// A pending parser is reported as <c>PENDING</c> and fails the run only under <c>--strict</c>;
+/// a case that names another runner is reported as <c>ELSEWHERE</c> and is that runner's to judge.
 /// </summary>
 public static class HarnessRunner
 {
@@ -51,6 +52,17 @@ public static class HarnessRunner
     private static CaseVerdict Evaluate(FixtureCase fixture, IParserRegistry registry)
     {
         var label = $"{fixture.Producer}/{fixture.Name}";
+
+        if (fixture.Meta.Runner is { } runner)
+        {
+            return registry.TryGet(fixture.Meta.ParserId, out _)
+                ? new CaseVerdict(
+                    label,
+                    Verdict.Error,
+                    [],
+                    $"parser '{fixture.Meta.ParserId}' is registered here, so the case cannot also name runner '{runner}'")
+                : new CaseVerdict(label, Verdict.Elsewhere, [], $"replayed by {runner}");
+        }
 
         if (!registry.TryGet(fixture.Meta.ParserId, out var parse))
         {
@@ -126,10 +138,10 @@ public static class HarnessRunner
             : Math.Max("fixture".Length, verdicts.Max(verdict => EscapeControls(verdict.Fixture).Length));
 
         var header = "fixture".PadRight(width);
-        output.WriteLine($"{header}  verdict  detail");
+        output.WriteLine($"{header}  verdict    detail");
         foreach (var verdict in verdicts)
         {
-            var row = $"{EscapeControls(verdict.Fixture).PadRight(width)}  {Word(verdict.Verdict),-7}";
+            var row = $"{EscapeControls(verdict.Fixture).PadRight(width)}  {Word(verdict.Verdict),-9}";
             if (!string.IsNullOrEmpty(verdict.Message))
             {
                 row = $"{row}  {EscapeControls(verdict.Message)}";
@@ -196,6 +208,7 @@ public static class HarnessRunner
         Verdict.Pass => "PASS",
         Verdict.Fail => "FAIL",
         Verdict.Pending => "PENDING",
+        Verdict.Elsewhere => "ELSEWHERE",
         Verdict.Error => "ERROR",
         _ => throw new ArgumentOutOfRangeException(nameof(verdict), verdict, "unknown verdict"),
     };
@@ -206,10 +219,11 @@ public static class HarnessRunner
         var failed = verdicts.Count(verdict => verdict.Verdict == Verdict.Fail);
         var pending = verdicts.Count(verdict => verdict.Verdict == Verdict.Pending);
         var errors = verdicts.Count(verdict => verdict.Verdict == Verdict.Error);
+        var elsewhere = verdicts.Count(verdict => verdict.Verdict == Verdict.Elsewhere);
 
         output.WriteLine(string.Create(
             CultureInfo.InvariantCulture,
-            $"Summary: {passed} passed, {failed} failed, {pending} pending, {errors} error; pending cases are not passes"));
+            $"Summary: {passed} passed, {failed} failed, {pending} pending, {errors} error, {elsewhere} elsewhere; pending cases are not passes"));
     }
 
     private static int ExitCode(List<CaseVerdict> verdicts, bool strict)

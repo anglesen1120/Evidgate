@@ -1,0 +1,6 @@
+{
+  "producer_id": "junit-pytest",
+  "parser_id": "junit-pytest",
+  "parser_version": "1.0.0",
+  "rationale": "The ci-pytest report with a DOCTYPE added: a document type declaration is refused."
+}

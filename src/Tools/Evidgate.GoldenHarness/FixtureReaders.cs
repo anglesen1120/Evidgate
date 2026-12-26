@@ -14,6 +14,12 @@ internal static class FixtureReaders
     internal const string CaseFileName = "case.json";
     internal const string ExpectedFileName = "expected.json";
 
+    /// <summary>The one runner outside this process that may own a case.</summary>
+    internal const string AdapterRunner = "adapter-playwright";
+
+    // Both files are hand-written and small; the bound keeps a stray artefact from being read whole.
+    internal const int MaxDocumentBytes = 1024 * 1024;
+
     private const string PendingStatus = "pending";
     private const string MalformedStatus = "malformed";
 
@@ -22,17 +28,29 @@ internal static class FixtureReaders
     private static readonly UTF8Encoding StrictUtf8 =
         new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
+    private static readonly JsonDocumentOptions NoDuplicates = new() { AllowDuplicateProperties = false };
+
     /// <summary>Reads <c>case.json</c> of one case directory.</summary>
     internal static CaseMeta ReadMeta(string fixture, string directory)
     {
         var json = ReadObject(fixture, directory, CaseFileName);
 
-        return new CaseMeta(
+        var meta = new CaseMeta(
             RequiredString(fixture, CaseFileName, json, "producer_id"),
             RequiredString(fixture, CaseFileName, json, "parser_id"),
             RequiredString(fixture, CaseFileName, json, "parser_version"),
             RequiredString(fixture, CaseFileName, json, "rationale"),
-            OptionalParserStatus(fixture, json));
+            OptionalWord(fixture, json, "parser_status", PendingStatus),
+            OptionalWord(fixture, json, "runner", AdapterRunner));
+
+        if (meta.ParserStatus is not null && meta.Runner is not null)
+        {
+            throw new FixtureLayoutException(
+                fixture,
+                $"'{CaseFileName}' declares both 'parser_status' and 'runner'; a case another runner owns is not pending");
+        }
+
+        return meta;
     }
 
     /// <summary>Reads <c>expected.json</c> of one case directory.</summary>
@@ -110,6 +128,14 @@ internal static class FixtureReaders
             throw new FixtureLayoutException(fixture, fileName + " is missing");
         }
 
+        var length = new FileInfo(path).Length;
+        if (length > MaxDocumentBytes)
+        {
+            throw new FixtureLayoutException(
+                fixture,
+                $"'{fileName}' is {length} bytes, over the {MaxDocumentBytes} byte bound");
+        }
+
         var bytes = File.ReadAllBytes(path);
         if (HasUtf8Bom(bytes))
         {
@@ -129,15 +155,9 @@ internal static class FixtureReaders
         JsonNode? node;
         try
         {
-            node = JsonNode.Parse(text);
-            if (node is not null)
-            {
-                // JsonNode.Parse builds objects lazily, so a duplicate member name only throws
-                // when the dictionary materializes; doing that inside the try keeps it here.
-                Materialize(node);
-            }
+            node = JsonNode.Parse(text, documentOptions: NoDuplicates);
         }
-        catch (Exception error) when (error is JsonException or InvalidOperationException or ArgumentException)
+        catch (JsonException error)
         {
             throw new FixtureLayoutException(fixture, $"'{fileName}' is not valid JSON: {error.Message}");
         }
@@ -176,55 +196,26 @@ internal static class FixtureReaders
             $"'{fileName}' field '{field}' must be a non-negative integer");
     }
 
-    private static string? OptionalParserStatus(string fixture, JsonObject json)
+    /// <summary>An optional member that may only hold <paramref name="word"/>.</summary>
+    private static string? OptionalWord(string fixture, JsonObject json, string field, string word)
     {
-        var node = json["parser_status"];
+        var node = json[field];
         if (node is null || node.GetValueKind() == JsonValueKind.Null)
         {
             return null;
         }
 
         if (node.GetValueKind() == JsonValueKind.String
-            && string.Equals(node.GetValue<string>(), PendingStatus, StringComparison.Ordinal))
+            && string.Equals(node.GetValue<string>(), word, StringComparison.Ordinal))
         {
-            return PendingStatus;
+            return word;
         }
 
-        // Only a declared status is accepted: a typo would otherwise silently change the
+        // Only the declared word is accepted: a typo would otherwise silently change the
         // verdict of the case, which is the one thing a golden fixture must never do.
         throw new FixtureLayoutException(
             fixture,
-            $"'{CaseFileName}' field 'parser_status', when present, must be \"{PendingStatus}\"");
-    }
-
-    private static void Materialize(JsonNode node)
-    {
-        switch (node)
-        {
-            case JsonObject jsonObject:
-                // Count forces the lazy member dictionary to materialize, and a duplicate
-                // member name throws there rather than at parse time.
-                _ = jsonObject.Count;
-                foreach (var member in jsonObject.ToArray())
-                {
-                    if (member.Value is not null)
-                    {
-                        Materialize(member.Value);
-                    }
-                }
-
-                break;
-            case JsonArray jsonArray:
-                foreach (var element in jsonArray.ToArray())
-                {
-                    if (element is not null)
-                    {
-                        Materialize(element);
-                    }
-                }
-
-                break;
-        }
+            $"'{CaseFileName}' field '{field}', when present, must be \"{word}\"");
     }
 
     private static bool HasUtf8Bom(ReadOnlySpan<byte> bytes) =>
