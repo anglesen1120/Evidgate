@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Evidgate.BuildingBlocks.SharedKernel.Secrets;
+using Evidgate.BuildingBlocks.SharedKernel.Security;
 using Evidgate.Modules.Identity.Options;
 using Microsoft.Extensions.Options;
 
@@ -100,21 +101,18 @@ internal sealed class CiAuthOptionsValidator : IValidateOptions<CiAuthOptions>
         }
 
         // A reused value makes a "rotation" leave the leaked key in service, or one leak open both uses.
-        if (Same(options.PreviousPepper, options.Pepper))
+        if (HmacKeyRing.SameKey(options.PreviousPepper, options.Pepper))
         {
-            failures.Add("EVIDGATE:Ci:PreviousPepper must differ from EVIDGATE:Ci:Pepper");
+            failures.Add($"EVIDGATE:Ci:{nameof(CiAuthOptions.PreviousPepper)} must differ from {nameof(CiAuthOptions.Pepper)}");
         }
 
-        if (Same(options.SigningKey, options.Pepper) || Same(options.SigningKey, options.PreviousPepper))
+        if (HmacKeyRing.SameKey(options.SigningKey, options.Pepper) || HmacKeyRing.SameKey(options.SigningKey, options.PreviousPepper))
         {
-            failures.Add("EVIDGATE:Ci:SigningKey must differ from both peppers");
+            failures.Add($"EVIDGATE:Ci:{nameof(CiAuthOptions.SigningKey)} must differ from both peppers");
         }
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
-
-    private static bool Same(string? first, string? second) =>
-        !string.IsNullOrWhiteSpace(first) && string.Equals(first.Trim(), second?.Trim(), StringComparison.Ordinal);
 
     private static void Check(List<string> failures, string property, string? value)
     {

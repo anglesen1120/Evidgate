@@ -95,6 +95,7 @@ public sealed class CiUnitTests
         validator.Validate(null, Options(signing: Key(1), pepper: Key(2), version: 2, previous: Key(3), previousVersion: 1)).Succeeded.ShouldBeTrue();
         validator.Validate(null, Options(pepper: Key(2), version: 2, previous: Key(2), previousVersion: 1)).Failed.ShouldBeTrue();
         validator.Validate(null, Options(signing: Key(2), pepper: Key(2))).Failed.ShouldBeTrue();
+        validator.Validate(null, Options(signing: Key(2).Insert(4, " "), pepper: Key(2))).Failed.ShouldBeTrue("same bytes");
         validator.Validate(null, Options(signing: Key(3), pepper: Key(2), version: 2, previous: Key(3), previousVersion: 1)).Failed.ShouldBeTrue();
     }
 
