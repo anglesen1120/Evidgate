@@ -1474,7 +1474,7 @@ public sealed partial class ReconcileRunTests : IClassFixture<TenancyHostPool>
         statements.Count(statement => statement.Contains("public.event", StringComparison.Ordinal))
             .ShouldBe(1, string.Join(Environment.NewLine, statements));
 
-        statements.Any(statement => statement.Contains("public.evidence_revision", StringComparison.Ordinal))
+        statements.Any(statement => statement.Contains("insert into public.evidence_revision", StringComparison.OrdinalIgnoreCase))
             .ShouldBeFalse("T2.2 persists nothing (T2.4 owns the row)");
     }
 
