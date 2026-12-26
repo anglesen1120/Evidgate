@@ -39,20 +39,18 @@ public sealed partial class CandidateGenerationTests
         await GenerateAsync(world, allowed);
 
         (await CandidatesAsync(world, allowed)).ShouldBe(1);
-        await SetSwitchAsync(world, "tenant", "disabled");
-        var blocked = await SeedAsync(world);
-        await GenerateAsync(world, blocked);
 
-        (await CandidatesAsync(world, blocked)).ShouldBe(0);
-        Stopped(world, blocked, "healing_disabled");
-        (await CountAsync(
-            world,
-            $"public.outbox where org_id = '{world.Org:D}' and task_type = 'healing.candidate_changed' "
-            + $"and payload->>'incident_id' = '{blocked.Incident:D}'")).ShouldBe(0);
-        (await CandidatesAsync(world, allowed)).ShouldBe(1);
-        world.Storage.Objects.Count.ShouldBe(1);
-        world.Retrieval.Calls.ShouldBe(1);
-        world.Outline.Calls.ShouldBe(1);
+        // The seeder fills one organisation once, so the tenant switch is tried in a second one.
+        await using var stopped = await StartAsync();
+        var blocked = await SeedAsync(stopped);
+        await SetSwitchAsync(stopped, "project", "shadow");
+        await SetSwitchAsync(stopped, "tenant", "disabled");
+        await GenerateAsync(stopped, blocked);
+
+        await NothingMintedAsync(stopped, blocked, "healing_disabled");
+        stopped.Storage.Objects.ShouldBeEmpty();
+        stopped.Retrieval.Calls.ShouldBe(0);
+        stopped.Outline.Calls.ShouldBe(0);
     }
 
     [Fact]
