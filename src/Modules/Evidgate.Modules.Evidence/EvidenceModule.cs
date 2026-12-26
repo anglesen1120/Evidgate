@@ -14,6 +14,7 @@ using Evidgate.Modules.Evidence.Application.Inputs;
 using Evidgate.Modules.Evidence.Application.ManualEvidence;
 using Evidgate.Modules.Evidence.Application.MemberUploads;
 using Evidgate.Modules.Evidence.Application.Intake;
+using Evidgate.Modules.Evidence.Application.Viewer;
 using Evidgate.Modules.Evidence.Infrastructure.Parsing.Runner;
 using Evidgate.Modules.Ingestion.Contracts;
 using FluentValidation;
@@ -50,8 +51,28 @@ internal static class EvidenceModule
         RegisterArtifactOutboxHandlers(services);
         RegisterParsePath(services);
         RegisterEvidenceReads(services);
+        RegisterViewer(services);
 
         return services;
+    }
+
+    /// <summary>
+    /// The report viewer. Both hosts bind and check the settings because the download command, registered in both,
+    /// issues the address; only the Api serves it.
+    /// </summary>
+    private static void RegisterViewer(IServiceCollection services)
+    {
+        services.AddOptions<ViewerOptions>().BindConfiguration(ViewerOptions.SectionName).ValidateOnStart();
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IPostConfigureOptions<ViewerOptions>, ViewerOptionsSecretPostConfigure>());
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IPostConfigureOptions<ViewerOptions>, ViewerAppOriginDefault>());
+        services.TryAddEnumerable(
+            ServiceDescriptor.Singleton<IValidateOptions<ViewerOptions>, ViewerOptionsValidator>());
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ViewerTokens>();
+        services.TryAddSingleton<ViewerAddresses>();
+        services.TryAddScoped<ViewerContentSource>();
     }
 
     /// <summary>The artifact pipeline: the write model, the two commands' validators and core, the object store,
