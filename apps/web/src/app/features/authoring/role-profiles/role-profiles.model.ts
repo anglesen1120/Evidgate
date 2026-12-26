@@ -8,7 +8,13 @@ export type ProfileLanguage = RoleProfileDocument['language'];
 export type ProfileTextField = 'name' | 'description' | 'style_instructions' | 'reason';
 export type ProfileField = ProfileTextField | 'language' | 'allowed_output_kinds';
 
-export const OUTPUT_KINDS: readonly OutputKind[] = ['checklist', 'test_case'];
+/** Every kind a profile may hold, so a draft never drops a stored one; the build offers fewer. */
+export const OUTPUT_KINDS: readonly OutputKind[] = [
+  'checklist',
+  'test_case',
+  'release_summary',
+  'failure_triage',
+];
 export const LANGUAGES: readonly ProfileLanguage[] = ['vi', 'en'];
 export const ROLE_PROFILE_PAGE_SIZE = 20;
 
@@ -31,6 +37,8 @@ export const FIELD_LABELS: Readonly<Record<ProfileField, string>> = {
 const KIND_LABELS: Readonly<Record<OutputKind, string>> = {
   checklist: $localize`:@@authoring.role-profiles.kind-checklist:Checklist`,
   test_case: $localize`:@@authoring.role-profiles.kind-test-case:Test case`,
+  release_summary: $localize`:@@authoring.role-profiles.kind-release-summary:Release summary`,
+  failure_triage: $localize`:@@authoring.role-profiles.kind-failure-triage:Failure triage`,
 };
 
 /** Endonyms, so they read the same in every locale. */

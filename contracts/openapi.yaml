@@ -25532,7 +25532,7 @@ components:
           type: [array, 'null']
           description: >-
             One entry per generation action for this UTC month, zero entries included, or null without an account.
-          maxItems: 4
+          maxItems: 6
           items:
             $ref: '#/components/schemas/AiCreditActionUsageView'
     AiCreditActionUsageView:
