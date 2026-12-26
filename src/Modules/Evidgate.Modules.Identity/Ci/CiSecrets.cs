@@ -99,8 +99,22 @@ internal sealed class CiAuthOptionsValidator : IValidateOptions<CiAuthOptions>
             failures.Add("EVIDGATE:Ci:PreviousPepperVersion must differ from PepperVersion");
         }
 
+        // A reused value makes a "rotation" leave the leaked key in service, or one leak open both uses.
+        if (Same(options.PreviousPepper, options.Pepper))
+        {
+            failures.Add("EVIDGATE:Ci:PreviousPepper must differ from EVIDGATE:Ci:Pepper");
+        }
+
+        if (Same(options.SigningKey, options.Pepper) || Same(options.SigningKey, options.PreviousPepper))
+        {
+            failures.Add("EVIDGATE:Ci:SigningKey must differ from both peppers");
+        }
+
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
+
+    private static bool Same(string? first, string? second) =>
+        !string.IsNullOrWhiteSpace(first) && string.Equals(first.Trim(), second?.Trim(), StringComparison.Ordinal);
 
     private static void Check(List<string> failures, string property, string? value)
     {
