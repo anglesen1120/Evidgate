@@ -309,7 +309,7 @@ public sealed class AuthoringGenerationGatewayTests
         await using var world = await AuthoringSeamWorld.StartAsync(
             _fixture,
             spy,
-            provider: HealingProviderSelection.Http,
+            provider: HealingProviderSelection.Anthropic,
             environmentName: Environments.Production,
             baseAddress: "https://llm.example.test/",
             configure: services =>
@@ -411,22 +411,21 @@ public sealed class AuthoringGenerationGatewayTests
     }
 
     [Fact]
-    public async Task InvokeAsync_BudgetNotProvisioned_MapsToOtherWithTheGatewayReason()
+    public async Task InvokeAsync_ProjectWithoutABudget_PlacesTheFirstCallUnderTheDefaultOne()
     {
         var spy = new AuthoringSpyProvider();
         await using var world = await AuthoringSeamWorld.StartAsync(
             _fixture,
             spy,
-            provider: HealingProviderSelection.Http,
+            provider: HealingProviderSelection.Anthropic,
             environmentName: Environments.Production,
             baseAddress: "https://llm.example.test/");
 
         var reply = await world.InvokeAsync(AuthoringSeamWorld.ChecklistCall(world.Project, "Open the cart"));
 
-        spy.Calls.ShouldBe(0);
-        reply.Refusal.ShouldBe(AuthoringLlmRefusal.Other);
-        reply.RefusalReason.ShouldBe(HealingLlmRefusals.BudgetNotProvisioned);
-        reply.CallId.ShouldBeNull();
+        spy.Calls.ShouldBe(1);
+        reply.Refusal.ShouldBeNull();
+        reply.CallId.ShouldNotBeNull();
     }
 
     [Fact]

@@ -26,6 +26,9 @@ public sealed class TaskHandlerAdapter<TPayload> : ITaskHandlerInvoker
     public bool RequiresTenant => _handler.RequiresTenant;
 
     /// <inheritdoc />
+    public TimeSpan MinimumLeaseRemaining => _handler.MinimumLeaseRemaining;
+
+    /// <inheritdoc />
     public ValueTask InvokeAsync(string payloadJson, ITenantScope? scope, CancellationToken cancellationToken) =>
         _handler.HandleAsync(TaskPayloadSerializer.Deserialize<TPayload>(payloadJson), scope, cancellationToken);
 }
@@ -52,6 +55,9 @@ public sealed class TransactionlessTaskHandlerAdapter<TPayload> : ITaskHandlerIn
 
     /// <inheritdoc />
     public bool RequiresTenant => _handler.RequiresTenant;
+
+    /// <inheritdoc />
+    public TimeSpan MinimumLeaseRemaining => _handler.MinimumLeaseRemaining;
 
     /// <inheritdoc />
     public bool OpensOwnTransactions => true;

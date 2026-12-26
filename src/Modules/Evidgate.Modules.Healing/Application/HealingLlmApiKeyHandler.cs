@@ -10,9 +10,6 @@ namespace Evidgate.Modules.Healing.Application;
 /// </summary>
 internal sealed class HealingLlmApiKeyHandler(ISecretProvider secrets, HealingProviderOptions options) : DelegatingHandler
 {
-    /// <summary>The scheme the key is presented under.</summary>
-    private const string Scheme = "Bearer";
-
     /// <summary>The key a call was admitted with, carried on its own request instead of the configured secret.</summary>
     internal static readonly HttpRequestOptionsKey<HealingProviderCredential> CredentialKey = new("evidgate.llm.credential");
 
@@ -76,7 +73,16 @@ internal sealed class HealingLlmApiKeyHandler(ISecretProvider secrets, HealingPr
             throw new HealingLlmNotSentException(fault);
         }
 
-        request.Headers.Authorization = new AuthenticationHeaderValue(Scheme, key!);
+        // One header, never both: a gateway that takes a bearer token and the provider's own API differ only here.
+        if (options.SendsBearer)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        }
+        else
+        {
+            request.Headers.Remove(HealingProviderOptions.ApiKeyHeaderName);
+            request.Headers.TryAddWithoutValidation(HealingProviderOptions.ApiKeyHeaderName, key);
+        }
 
         return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
     }

@@ -22,7 +22,7 @@ public sealed class AiCallAdmissionSettingsTests(PostgresTenancyFixture fixture)
         var protector = new TestPlatformSecretProtector();
         var environment = new CountingSecretStore("env-key");
         await using var world = await AiCallAdmissionTestSupport.StartHttpWorldAsync(
-            _fixture, protector, adapter, "model-a=1000", environment);
+            _fixture, protector, adapter, MessagesApiFixtures.PricedAt(("model-a", 1_000)), environment);
         await using var publisher = await AiSettingsPublisher.CreateAsync(world, protector);
         await publisher.CorruptPointerAsync(AiSettingsContract.Group);
         var tenant = world.Primary;
@@ -46,7 +46,7 @@ public sealed class AiCallAdmissionSettingsTests(PostgresTenancyFixture fixture)
         var protector = new TestPlatformSecretProtector();
         var environment = new CountingSecretStore("env-key");
         await using var world = await AiCallAdmissionTestSupport.StartHttpWorldAsync(
-            _fixture, protector, adapter, "model-a=1000", environment);
+            _fixture, protector, adapter, MessagesApiFixtures.PricedAt(("model-a", 1_000)), environment);
         await using var publisher = await AiSettingsPublisher.CreateAsync(world, protector);
         await publisher.PublishModelsAsync("model-a", "model-a", unreadableKey: true);
         var tenant = world.Primary;
@@ -70,7 +70,7 @@ public sealed class AiCallAdmissionSettingsTests(PostgresTenancyFixture fixture)
         var protector = new TestPlatformSecretProtector();
         var environment = new CountingSecretStore("env-key");
         await using var world = await AiCallAdmissionTestSupport.StartHttpWorldAsync(
-            _fixture, protector, adapter, "model-a=1000", environment);
+            _fixture, protector, adapter, MessagesApiFixtures.PricedAt(("model-a", 1_000)), environment);
         var tenant = world.Primary;
 
         var result = await world.InvokeAsync(

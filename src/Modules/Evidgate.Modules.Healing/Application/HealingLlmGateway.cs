@@ -17,7 +17,7 @@ internal static class HealingLlmRequestRules
 {
     /// <summary>
     /// The attempt budget of one gateway call: the first attempt plus exactly one retry of a schema violation (AC1). A
-    /// transport failure is not retried here — the typed client's bounded resilience policy owns that (AC2).
+    /// transport failure is not retried here: only the adapter resends, once, and only a refusal that names a wait.
     /// </summary>
     internal const int MaxAttempts = 2;
 
@@ -122,7 +122,7 @@ internal sealed record HealingLlmInvocation(HealingLlmResult Result, Guid CallId
 /// leaks until the period resets; such a leak over-counts, except that a cost above the hold that is never settled stays
 /// counted on the platform only as the hold. Real usage above
 /// an estimate is charged at settlement (the tenant's credit stays capped at its hold), so a call can overshoot a cap by
-/// its excess until the provider enforces an output ceiling. The reset belongs to the reset schedule.
+/// its excess. A priced model's call sends its output ceiling and holds its worst case. The reset belongs to the reset schedule.
 /// </para>
 /// </remarks>
 internal sealed partial class HealingLlmGateway(
@@ -141,6 +141,8 @@ internal sealed partial class HealingLlmGateway(
     IOptions<HealingProviderOptions> options,
     IOptions<HealingLlmOptions> llmOptions,
     IRedactionPipeline redaction,
+    ProviderAccountLatch accountLatch,
+    TimeProvider clock,
     ILogger<HealingLlmGateway> logger)
 {
     /// <summary>Places the call and records every attempt.</summary>
@@ -206,7 +208,9 @@ internal sealed partial class HealingLlmGateway(
             .ConfigureAwait(false);
     }
 
-    /// <summary>Runs the bounded attempts of a validated call under its credit reserve and collects their spend.</summary>
+    /// <summary>
+    /// Masks and sizes a validated call, then runs its bounded attempts under one credit reserve and collects their spend.
+    /// </summary>
     private async Task<Result<HealingLlmInvocation>> InvokeAttemptsAsync(
         Guid orgId,
         HealingLlmRequest request,
@@ -219,8 +223,16 @@ internal sealed partial class HealingLlmGateway(
         var totalTokens = 0L;
         var totalCost = 0m;
         HealingLlmInvocation? last = null;
-        var redacted = new RedactedPayload();
-        var credit = new CallCredit(orgId, request.ProjectId, callId, admission);
+
+        // Masked before the reserve, so the hold is sized from the very bytes that are sent.
+        var prompt = Mask(request);
+        var sized = Sized(admission, request, prompt);
+        var credit = new CallCredit(orgId, request.ProjectId, callId, sized)
+        {
+            HoldTokens = EstimatedTokens(request, prompt, sized),
+            SessionId = SessionIdOf(callId),
+            Deadline = clock.GetUtcNow() + llmOptions.Value.ExchangeTimeout,
+        };
         HealingLlmReservation? reservation = null;
 
         for (var attempt = 1; ; attempt++)
@@ -236,13 +248,20 @@ internal sealed partial class HealingLlmGateway(
                 reservation = reserved;
             }
 
-            var attemptResult = await RunAttemptAsync(orgId, request, attempt, check, reservation, credit, redacted, cancellationToken)
+            var attemptResult = await RunAttemptAsync(orgId, request, attempt, check, reservation, credit, prompt, cancellationToken)
                 .ConfigureAwait(false);
 
             // A revoke caught before the first send refuses the call; on a retry the recorded status answers.
             if (attempt == 1 && attemptResult.Status == HealingLlmStatuses.BlockedNoOptin)
             {
                 return Refuse(HealingLlmRefusals.ProviderNotApproved);
+            }
+
+            // The account, not the call, was refused: nothing was billed and no retry helps.
+            if (attemptResult.ProviderAccount)
+            {
+                await AlertProviderAccountAsync().ConfigureAwait(false);
+                return Refuse(HealingLlmRefusals.HealingUnavailable);
             }
 
             // A token total that two attempts could push past int is clamped instead of wrapping negative.
@@ -289,12 +308,20 @@ internal sealed partial class HealingLlmGateway(
         AnswerCheck check,
         HealingLlmReservation? reservation,
         CallCredit credit,
-        RedactedPayload redacted,
+        PreparedPrompt prompt,
         CancellationToken cancellationToken)
     {
-        var (result, outcome, notSent, proof) = await SendAsync(orgId, request, attempt, reservation, credit, redacted, cancellationToken)
+        var (result, notSent, proof) = await SendAsync(orgId, request, attempt, reservation, credit, prompt, cancellationToken)
             .ConfigureAwait(false);
-        credit.MeteredMicro = ReportsUsage(result) && result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : null;
+        Observe(result, credit.CallId);
+        if (result.Unbilled)
+        {
+            // Refused before the model ran: zero is what it cost, not a missing number.
+            result = result with { Tokens = 0, Cost = 0m };
+        }
+
+        credit.MeteredMicro = result.Unbilled ? 0
+            : ReportsUsage(result) && result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : null;
 
         var status = result.Status;
         var content = result.Content;
@@ -310,7 +337,7 @@ internal sealed partial class HealingLlmGateway(
 
         // The tenant pays for the status the caller will see, so this follows the schema check.
         credit.Add(CallCredit.AmountMicro(status, result.Cost, notSent, EstimateMicro(credit, reservation)));
-        if (!notSent)
+        if (!notSent && !result.Unbilled)
         {
             // Whatever the status, a sent request may be billed: the platform counts it even when the tenant pays nothing.
             credit.AddPlatform(result.Cost > 0m ? CreditMath.ToMicro(result.Cost) : EstimateMicro(credit, reservation));
@@ -323,37 +350,35 @@ internal sealed partial class HealingLlmGateway(
             result = result with { Tokens = reservation.Tokens, Cost = reservation.Cost };
         }
 
-        // One fresh call answers a schema violation; a second refusal is final and the caller sees no content.
-        var willRetry = status == HealingLlmStatuses.SchemaViolation && attempt < HealingLlmRequestRules.MaxAttempts;
-        var settled = await SettleAttemptAsync(orgId, request, attempt, status, result, reservation, willRetry, credit, outcome.Report, proof)
+        // One fresh call answers a schema violation; a second refusal is final and the caller sees no content. An answer
+        // the provider would repeat, or a repair with no time left to finish, is not paid for again.
+        var willRetry = status == HealingLlmStatuses.SchemaViolation
+            && attempt < HealingLlmRequestRules.MaxAttempts
+            && !result.Final
+            && credit.Deadline - clock.GetUtcNow() >= MinRepairTime;
+        var settled = await SettleAttemptAsync(orgId, request, attempt, status, result, reservation, willRetry, credit, prompt.Report, proof)
             .ConfigureAwait(false);
         return new AttemptOutcome(
-            status, content, result.Tokens, result.Cost, settled.CallId, settled.RetryPlanned, settled.RetryReservation, settled.RetryRefusal);
+            status, content, result.Tokens, result.Cost, result.ProviderAccount, settled.CallId, settled.RetryPlanned,
+            settled.RetryReservation, settled.RetryRefusal);
     }
 
     /// <summary>
-    /// Whether a returned result carries usage the ledger can take as real: a timeout, an error and a result with neither
-    /// tokens nor cost (absent, or replaced by the bounds check) do not.
+    /// Whether a returned result says what it cost: a reported usage or a refusal before the model ran. Otherwise a
+    /// timeout, an error and a result with neither tokens nor cost (absent, or replaced by the bounds check) do not.
     /// </summary>
     /// <param name="result">The result after the bounds check.</param>
     private static bool ReportsUsage(HealingLlmResult result) =>
-        result.Status != HealingLlmStatuses.Timeout
-        && result.Status != HealingLlmStatuses.Error
-        && (result.Tokens > 0 || result.Cost > 0m);
+        result.Unbilled
+        || result.Usage is not null
+        || (result.Status != HealingLlmStatuses.Timeout
+            && result.Status != HealingLlmStatuses.Error
+            && (result.Tokens > 0 || result.Cost > 0m));
 
     /// <summary>The destination the deployment runs: the name the tenant must have approved for the project.</summary>
     private string ProviderName =>
         options.Value.ProviderName
         ?? throw new InvalidOperationException("the healing LLM gateway ran without a selected provider");
-
-    /// <summary>The tokens to hold for one attempt: the prompt and schema estimate plus the output ceiling.</summary>
-    /// <param name="request">The call about to be placed.</param>
-    /// <param name="admission">What the call was admitted with, including its output ceiling.</param>
-    private int EstimatedTokens(HealingLlmRequest request, AiAdmission admission) =>
-        (int)Math.Min(
-            (((long)request.Payload.Length + (request.ResponseSchema?.Length ?? 0)) / 4) + 1
-                + (admission.MaxOutputTokens ?? llmOptions.Value.ReservedOutputTokens),
-            int.MaxValue);
 
     /// <summary>The refusal reason a budget verdict maps to, or null when the reservation was taken or is not needed.</summary>
     /// <param name="verdict">What the reservation came to.</param>

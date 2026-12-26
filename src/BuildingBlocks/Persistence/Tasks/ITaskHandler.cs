@@ -21,6 +21,14 @@ public interface ITaskHandler
     /// this with false.
     /// </summary>
     bool RequiresTenant => true;
+
+    /// <summary>
+    /// How much of the row's lease a run needs at its start. A batch is claimed under one lease, so a row that waits
+    /// behind slower ones may start with too little left for work that cannot be cut short (a provider call that may
+    /// already be billed). The consumer then gives such a row back with its attempt, unless it is first in its batch,
+    /// where waiting would only repeat the same claim. Zero, the default, never gives a row back.
+    /// </summary>
+    TimeSpan MinimumLeaseRemaining => TimeSpan.Zero;
 }
 
 /// <summary>
@@ -106,6 +114,9 @@ public interface ITaskHandlerInvoker
     /// When true the consumer opens no scope and calls <see cref="InvokeWithoutScopeAsync"/>.
     /// </summary>
     bool OpensOwnTransactions => false;
+
+    /// <summary>The wrapped handler's <see cref="ITaskHandler.MinimumLeaseRemaining"/>.</summary>
+    TimeSpan MinimumLeaseRemaining => TimeSpan.Zero;
 
     /// <summary>Binds <paramref name="payloadJson"/> to the handler's payload type and runs it.</summary>
     ValueTask InvokeAsync(string payloadJson, ITenantScope? scope, CancellationToken cancellationToken);

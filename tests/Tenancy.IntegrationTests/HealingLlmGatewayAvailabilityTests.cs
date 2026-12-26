@@ -99,6 +99,8 @@ public sealed class HealingLlmGatewayAvailabilityTests
             Options.Create(new HealingProviderOptions { Kind = HealingProviderKind.Mock, Provider = "mock" }),
             Options.Create(new HealingLlmOptions()),
             new RedactionPipeline(),
+            new ProviderAccountLatch(),
+            TimeProvider.System,
             NullLogger<HealingLlmGateway>.Instance);
 
     private static (ITenantDb Db, ITenantScopeAccessor Scopes) Database()

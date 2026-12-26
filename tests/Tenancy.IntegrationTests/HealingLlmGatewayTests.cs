@@ -11,7 +11,7 @@ namespace Tenancy.IntegrationTests;
 /// <summary>
 /// 08.5.1-T1 against a real PostgreSQL: the provider-adapter gateway records one <c>healing_llm_call</c> row per attempt
 /// inside the caller's tenant transaction, fails closed when the declared schema refuses the answer (AC1), aborts on the
-/// per-call time budget without retrying beyond the bounded policy (AC2), and attributes an authoring generation to its
+/// call's deadline without sending again, and attributes an authoring generation to its
 /// project alone (AC7). A provider report that breaks the ledger's own contract (a negative token count, a cost that does
 /// not fit <c>numeric(12,6)</c>, a status outside the closed vocabulary) is recorded as <c>error</c> with nothing spent
 /// instead of failing the INSERT, and the outcome reports the call's whole spend, not one attempt's. The provider itself
@@ -39,31 +39,21 @@ public sealed partial class HealingLlmGatewayTests
 
     public HealingLlmGatewayTests(PostgresTenancyFixture fixture) => _fixture = fixture;
 
-    // ------------------------------------------------------------------ AC2: the time budget
+    // ------------------------------------------------------------------ The time budget
 
     /// <summary>
-    /// AC2: a provider that never answers is aborted by the time budget and recorded <c>timeout</c>, on one attempt and no
-    /// more than the transport retries the options allow — none by default, because the provider call is a POST.
+    /// A provider that never answers is aborted by the call's deadline and recorded <c>timeout</c>, sent once: the
+    /// call may already be billed, so it is never sent again.
     /// </summary>
-    /// <param name="transportRetries">The <c>MaxTransportRetries</c> the case opts into.</param>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    public async Task InvokeHealingLlm_Timeout_Aborts(int transportRetries)
+    [Fact]
+    public async Task InvokeHealingLlm_Timeout_Aborts()
     {
-        // The default the pipeline reads: nothing is retried unless a host opts in, so the default budget is one call.
-        new HealingLlmOptions().MaxTransportRetries.ShouldBe(0);
-
         var handler = new HangingHandler();
 
         await using var world = await StartAsync(services =>
         {
-            // Tiny budgets so the case costs milliseconds instead of a minute; the composition under test is the module's.
-            services.Configure<HealingLlmOptions>(options =>
-            {
-                options.AttemptTimeout = TimeSpan.FromMilliseconds(100);
-                options.MaxTransportRetries = transportRetries;
-            });
+            // Short enough to keep the case fast, long enough for the reserve and consent statements before the send.
+            services.Configure<HealingLlmOptions>(options => options.ExchangeTimeout = TimeSpan.FromSeconds(3));
 
             UseHttpProvider(services, handler);
         });
@@ -82,9 +72,7 @@ public sealed partial class HealingLlmGatewayTests
         row.CandidateId.ShouldBeNull();
         invocation.CallId.ShouldBe(row.Id);
 
-        // AC2: the retry strategy exists only when a host opts into it, so the handler is reached exactly once plus
-        // MaxTransportRetries — the gateway, which sees one provider call, still records a single row.
-        handler.Calls.ShouldBe(1 + transportRetries);
+        handler.Calls.ShouldBe(1);
     }
 
     // ------------------------------------------------------------------ AC1: the declared schema
@@ -293,7 +281,7 @@ public sealed partial class HealingLlmGatewayTests
 
     /// <summary>
     /// The HTTP adapter maps a non-success status to <c>error</c> instead of throwing or re-asking by itself, so the
-    /// gateway records the attempt — once, since a POST is not retried unless the host opts in.
+    /// gateway records the attempt — once, since a server error may already have been billed.
     /// </summary>
     [Fact]
     public async Task InvokeHealingLlm_HttpProvider_ServerError_RecordsErrorRow()
@@ -338,7 +326,7 @@ public sealed partial class HealingLlmGatewayTests
 
         handler.Calls.ShouldBe(1);
         var requested = handler.Requests.ShouldHaveSingleItem();
-        requested.AbsolutePath.ShouldBe("/llm/generate");
+        requested.AbsolutePath.ShouldBe("/v1/messages");
         requested.ShouldNotBe(target);
 
         var row = (await ReadCallsAsync(world)).ShouldHaveSingleItem();

@@ -17,8 +17,9 @@ internal sealed partial class GenerationPlanner
     {
         var note = PreparedNote(ask);
         var profileText = profile is null ? null : GenerationEnvelopeBuilder.PromptText(profile.Document.ToJson());
-        if (!GenerationEnvelopeBuilder.Fits(GenerationEnvelopeBuilder.Build(
-                source, GenerationEnvelopeBuilder.PromptText(settings.Settings.ToJson()), profileText, note)))
+        var envelope = GenerationEnvelopeBuilder.Build(
+            source, GenerationEnvelopeBuilder.PromptText(settings.Settings.ToJson()), profileText, note);
+        if (!GenerationEnvelopeBuilder.Fits(envelope))
         {
             return (null, GenerationErrors.Invalid(spec.InputPath, "input_too_large", "the input exceeds the generation size limit"));
         }
@@ -29,6 +30,7 @@ internal sealed partial class GenerationPlanner
         }
 
         var (redactedNote, textRefusal) = refusal is null ? ScreenRoleText(profile, profileText, note) : (null, null);
-        return (new PreparedGeneration(spec, source, settings, profile, redactedNote, refusal ?? textRefusal), null);
+        var inputChars = envelope.Inputs.Sum(input => (long)input.Text.Length) + spec.Instructions.Length;
+        return (new PreparedGeneration(spec, source, settings, profile, redactedNote, refusal ?? textRefusal, inputChars), null);
     }
 }

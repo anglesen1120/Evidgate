@@ -296,6 +296,51 @@ public sealed class TaskConsumerTests
     }
 
     /// <summary>
+    /// Work that cannot be cut short starts only with enough lease left: behind the first row of a batch it is handed
+    /// back with its attempt instead. The first row always runs, so a requirement the window can never meet does not
+    /// starve the queue.
+    /// </summary>
+    /// <param name="needsSeconds">What the handler declares it needs; the whole lease here is 60 s.</param>
+    /// <param name="ran">How many of the two claimed rows run.</param>
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(60, 1)]
+    public async Task Consumer_Releases_A_Later_Row_That_Has_Too_Little_Lease_Left(int needsSeconds, int ran)
+    {
+        var database = await _fixture.CreateDatabaseAsync();
+        var owner = _fixture.OwnerConnectionString(database);
+        foreach (var (key, age) in new[] { ("lease-a", 2), ("lease-b", 1) })
+        {
+            await TaskSql.SeedTaskAsync(
+                owner,
+                Queue,
+                TaskHandlerTypes.Recording,
+                payload: $$"""{"value":"{{key}}"}""",
+                idempotencyKey: key,
+                availableAt: DateTime.UtcNow.AddSeconds(-age));
+        }
+
+        await using var host = TasksTestHost.Start(
+            _fixture,
+            database,
+            configuration: new Dictionary<string, string?>(StringComparer.Ordinal)
+            {
+                [TasksOptions.SectionName + ":VisibilityTimeoutSeconds"] = "60",
+                [TasksOptions.SectionName + ":BatchSize"] = "2",
+            });
+        host.Recorder.MinimumLeaseRemaining = TimeSpan.FromSeconds(needsSeconds);
+
+        var processed = await host.Consumer.PollOnceAsync(Queue, Token);
+
+        processed.ShouldBe(ran);
+        host.Recorder.TotalRuns.ShouldBe(ran);
+        (await TaskSql.ScalarAsync<string>(owner, "select state from public.task where idempotency_key = 'lease-b'"))
+            .ShouldBe(ran == 2 ? "done" : "queued");
+        (await TaskSql.ScalarAsync<int>(owner, "select attempts from public.task where idempotency_key = 'lease-b'"))
+            .ShouldBe(ran == 2 ? 1 : 0, "a released row keeps its attempt for the claim that starts it");
+    }
+
+    /// <summary>
     /// AC7 under a slow batch: a claim whose lease is already gone when its turn
     /// comes belongs to whoever reclaimed it, so this consumer must not run it — the
     /// completion's lease check would refuse the second `done`, but the handler would

@@ -223,6 +223,18 @@ internal static class MembershipReadSql
            and user_id = @user_id
         """;
 
+    /// <summary>
+    /// True when the user holds the org's one active membership. Two rows are enough to know there is more than one.
+    /// </summary>
+    internal const string OnlyActiveMember = """
+        select count(*) = 1 and coalesce(bool_and(user_id = @user_id), false)
+          from (select user_id
+                  from public.membership
+                 where org_id = @org_id
+                   and status = 'active'
+                 limit 2) as active_member
+        """;
+
     /// <summary>The role ids of one membership.</summary>
     internal const string RoleIdsOfMembership = """
         select role_id

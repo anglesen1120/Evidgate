@@ -71,10 +71,11 @@ internal static class HealingLlmTestSeams
 
     /// <summary>The catalog of a deployment that listed no model: every call holds the adapter's default.</summary>
     internal static AiModelCatalog Catalog() =>
-        new(Options.Create(new AiModelCatalogOptions()), Options.Create(new HealingLlmOptions()));
+        new(Options.Create(new AiModelCatalogOptions()), Options.Create(new HealingProviderOptions()));
 
     /// <summary>An admission under no ceiling with the configured key, so only the case under test can refuse.</summary>
-    internal static IAiCallAdmission Admission() => new OpenAdmission(Catalog().QuoteMicroOf(null));
+    internal static IAiCallAdmission Admission() =>
+        new OpenAdmission(AiCallAdmission.FlatAttemptMicro(new HealingLlmOptions()));
 
     private sealed class OpenAdmission(long attemptMicro) : IAiCallAdmission
     {

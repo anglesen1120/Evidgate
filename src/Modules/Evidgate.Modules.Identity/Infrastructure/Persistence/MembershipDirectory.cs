@@ -1,5 +1,6 @@
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Identity.Contracts;
+using Evidgate.Modules.Identity.Invites;
 
 namespace Evidgate.Modules.Identity.Infrastructure.Persistence;
 
@@ -71,6 +72,25 @@ internal sealed class MembershipDirectory(ITenantDb db) : IIdentityDirectory, IM
             cancellationToken).ConfigureAwait(false);
 
         return new MembershipSummary(row.Id, row.OrgId, row.UserId, row.Status, roleIds);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> IsSoleActiveMemberAsync(
+        Guid orgId,
+        Guid userId,
+        bool holdJoins,
+        CancellationToken cancellationToken)
+    {
+        if (holdJoins)
+        {
+            // Before the count, as its own statement: the count's snapshot then sees every join the lock waited out.
+            await SeatQuota.LockOrganizationAsync(db, orgId, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await db.ScalarAsync<bool>(
+            MembershipReadSql.OnlyActiveMember,
+            new { org_id = orgId, user_id = userId },
+            cancellationToken).ConfigureAwait(false);
     }
 }
 

@@ -3,7 +3,6 @@ using System.Net.Sockets;
 using System.Text;
 using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
-using Microsoft.Extensions.Options;
 using Shouldly;
 using Xunit;
 
@@ -35,7 +34,7 @@ public sealed class HealingLlmConnectorTests
         var blocked = IPAddress.Parse(address);
         var handler = HealingLlmConnector.CreateHandler(true, (_, _) => new ValueTask<IPAddress[]>([blocked]));
         using var client = new HttpClient(handler) { BaseAddress = new Uri($"https://{PublicHost}/v1/") };
-        var provider = new HttpHealingLlmProvider(client, Options.Create(new HealingLlmOptions()));
+        var provider = AnthropicTestSupport.Adapter(client);
 
         var refused = await Should.ThrowAsync<HealingLlmNotSentException>(
             () => provider.InvokeAsync(Request(), TestContext.Current.CancellationToken));
@@ -52,7 +51,7 @@ public sealed class HealingLlmConnectorTests
             true,
             (_, _) => new ValueTask<IPAddress[]>([IPAddress.Parse("8.8.8.8"), IPAddress.Parse("127.0.0.1")]));
         using var client = new HttpClient(handler) { BaseAddress = new Uri($"https://{PublicHost}/v1/") };
-        var provider = new HttpHealingLlmProvider(client, Options.Create(new HealingLlmOptions()));
+        var provider = AnthropicTestSupport.Adapter(client);
 
         await Should.ThrowAsync<HealingLlmNotSentException>(
             () => provider.InvokeAsync(Request(), TestContext.Current.CancellationToken));
@@ -61,13 +60,13 @@ public sealed class HealingLlmConnectorTests
     [Fact]
     public async Task A_Local_Listener_Reached_Through_The_Injected_Resolver_Accepts_Nothing_When_Refused()
     {
-        await using var provider = await LocalProvider.StartAsync("""{"content":"{}","tokens":1,"cost":0.01}""");
+        await using var provider = await LocalProvider.StartAsync(AnthropicTestSupport.Stream());
         // The name is public-looking; only the resolved address is loopback. Judging the name would let it connect.
         var handler = HealingLlmConnector.CreateHandler(
             true,
             (_, _) => new ValueTask<IPAddress[]>([IPAddress.Loopback]));
         using var client = new HttpClient(handler) { BaseAddress = new Uri($"https://{PublicHost}:{provider.Port}/v1/") };
-        var adapter = new HttpHealingLlmProvider(client, Options.Create(new HealingLlmOptions()));
+        var adapter = AnthropicTestSupport.Adapter(client);
 
         await Should.ThrowAsync<HealingLlmNotSentException>(
             () => adapter.InvokeAsync(Request(), TestContext.Current.CancellationToken));
@@ -79,13 +78,13 @@ public sealed class HealingLlmConnectorTests
     [Fact]
     public async Task Development_Reaches_A_Local_Stub()
     {
-        await using var provider = await LocalProvider.StartAsync("""{"content":"{}","tokens":1,"cost":0.01}""");
+        await using var provider = await LocalProvider.StartAsync(AnthropicTestSupport.Stream());
         var handler = HealingLlmConnector.CreateHandler(false, HealingLlmConnector.SystemResolver);
         using var client = new HttpClient(handler)
         {
             BaseAddress = new Uri($"http://127.0.0.1:{provider.Port}/v1/"),
         };
-        var adapter = new HttpHealingLlmProvider(client, Options.Create(new HealingLlmOptions()));
+        var adapter = AnthropicTestSupport.Adapter(client);
 
         var result = await adapter.InvokeAsync(Request(), TestContext.Current.CancellationToken);
 
@@ -96,7 +95,7 @@ public sealed class HealingLlmConnectorTests
     [Fact]
     public async Task A_Redirect_From_The_Provider_Is_Not_Followed()
     {
-        await using var target = await LocalProvider.StartAsync("""{"content":"{}","tokens":1,"cost":0.01}""");
+        await using var target = await LocalProvider.StartAsync(AnthropicTestSupport.Stream());
         await using var redirect = await LocalProvider.StartAsync(
             string.Empty,
             $"HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:{target.Port}/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
@@ -105,7 +104,7 @@ public sealed class HealingLlmConnectorTests
         {
             BaseAddress = new Uri($"http://127.0.0.1:{redirect.Port}/v1/"),
         };
-        var adapter = new HttpHealingLlmProvider(client, Options.Create(new HealingLlmOptions()));
+        var adapter = AnthropicTestSupport.Adapter(client);
 
         var result = await adapter.InvokeAsync(Request(), TestContext.Current.CancellationToken);
 
@@ -114,16 +113,7 @@ public sealed class HealingLlmConnectorTests
         target.Accepted.ShouldBe(0);
     }
 
-    private static HealingLlmRequest Request() =>
-        new(
-            Guid.NewGuid(),
-            HealingLlmPurposes.AuthoringGeneration,
-            null,
-            null,
-            "m",
-            "v1",
-            "{}",
-            null);
+    private static HealingLlmRequest Request() => AnthropicTestSupport.Request();
 
     private sealed class LocalProvider : IAsyncDisposable
     {
@@ -200,7 +190,7 @@ public sealed class HealingLlmConnectorTests
                     var buffer = new byte[8192];
                     _ = await stream.ReadAsync(buffer, _stopping.Token);
                     var payload = Encoding.UTF8.GetBytes(body);
-                    var response = rawResponse ?? $"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n{body}";
+                    var response = rawResponse ?? $"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n{body}";
                     await stream.WriteAsync(Encoding.UTF8.GetBytes(response), _stopping.Token);
                     await stream.FlushAsync(_stopping.Token);
                 }

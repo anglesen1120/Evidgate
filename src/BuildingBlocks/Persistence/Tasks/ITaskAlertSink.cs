@@ -48,6 +48,13 @@ public sealed record TaskDeadLetterAlert(
 public sealed record SpendThresholdAlert(DateOnly Day, long SpentMicro, long CapMicro, int ThresholdPercent);
 
 /// <summary>
+/// The AI provider refused the platform's key or has no credit left, so every AI call fails until an operator acts.
+/// It names no tenant and no key, and is sent once per process until a call succeeds again.
+/// </summary>
+/// <param name="At">When the refusal was seen.</param>
+public sealed record ProviderAccountAlert(DateTimeOffset At);
+
+/// <summary>
 /// The alert hook of 01.5.1 §7: notified once per `dead_letter` transition, by
 /// both the consumer's retry-cap path and the claimer's expired-lease path.
 /// 10.3.1-T5 and the 00 §11 SLIs consume it.
@@ -79,4 +86,9 @@ public interface ITaskAlertSink
     /// <param name="alert">The committed crossing.</param>
     /// <param name="cancellationToken">Bounded by the caller.</param>
     ValueTask NotifyAsync(SpendThresholdAlert alert, CancellationToken cancellationToken = default);
+
+    /// <summary>Reports that the provider refuses the platform's key or account; the same contract as the other alerts.</summary>
+    /// <param name="alert">The refusal that was seen.</param>
+    /// <param name="cancellationToken">Bounded by the caller.</param>
+    ValueTask NotifyAsync(ProviderAccountAlert alert, CancellationToken cancellationToken = default);
 }

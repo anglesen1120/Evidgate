@@ -8,7 +8,7 @@ namespace Evidgate.Modules.Healing.Application;
 /// </summary>
 internal static class HealingLlmEgress
 {
-    /// <summary>Whether <paramref name="uri"/> is the configured endpoint or a path under it (same scheme, host and port).</summary>
+    /// <summary>Whether <paramref name="uri"/> is the messages endpoint of the configured base address and nothing else.</summary>
     /// <param name="baseAddress">The validated base address.</param>
     /// <param name="uri">The request target.</param>
     internal static bool IsAllowed(Uri baseAddress, Uri? uri) =>
@@ -17,7 +17,8 @@ internal static class HealingLlmEgress
         && uri.Scheme.Equals(baseAddress.Scheme, StringComparison.OrdinalIgnoreCase)
         && uri.Host.Equals(baseAddress.Host, StringComparison.OrdinalIgnoreCase)
         && uri.Port == baseAddress.Port
-        && uri.AbsolutePath.StartsWith(baseAddress.AbsolutePath, StringComparison.Ordinal);
+        && uri.Query.Length == 0
+        && uri.AbsolutePath.Equals(baseAddress.AbsolutePath + HealingLlmHttpClients.MessagesPath, StringComparison.Ordinal);
 
     /// <summary>
     /// Whether the host of <paramref name="uri"/> is one a public provider cannot be: an unqualified name, or an IP literal
@@ -40,7 +41,7 @@ internal sealed class HealingLlmEgressHandler(HealingProviderOptions options) : 
         {
             // The message names the configuration key only: neither the target nor the payload may reach a log.
             throw new HealingLlmNotSentException(
-                $"the request target is not under {HealingProviderKeys.BaseAddress}, so it may not leave");
+                $"the request target is not the endpoint of {HealingProviderKeys.BaseAddress}, so it may not leave");
         }
 
         return base.SendAsync(request, cancellationToken);

@@ -5,7 +5,6 @@ using Evidgate.Modules.Healing.Application;
 using Evidgate.Modules.Healing.Contracts;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using Shouldly;
 using Xunit;
 
@@ -17,28 +16,16 @@ namespace Hosts.IntegrationTests;
 /// </summary>
 public sealed class HealingLlmEgressTests
 {
-    private static readonly Uri Base = new("https://api.provider.example/v1/");
+    private static readonly Uri Base = new("https://api.provider.example/inference/go/anthropic/");
 
     [Fact]
     public async Task The_Reserved_Output_Ceiling_Is_Sent_As_Max_Tokens()
     {
         var handler = new Capture();
         using var client = new HttpClient(handler) { BaseAddress = Base };
-        var provider = new HttpHealingLlmProvider(
-            client,
-            Options.Create(new HealingLlmOptions { ReservedOutputTokens = 77 }));
+        var provider = AnthropicTestSupport.Adapter(client, new HealingLlmOptions { ReservedOutputTokens = 77 });
 
-        var result = await provider.InvokeAsync(
-            new HealingLlmRequest(
-                Guid.NewGuid(),
-                HealingLlmPurposes.AuthoringGeneration,
-                null,
-                null,
-                "m",
-                "v1",
-                "{}",
-                null),
-            TestContext.Current.CancellationToken);
+        var result = await provider.InvokeAsync(AnthropicTestSupport.Request(), TestContext.Current.CancellationToken);
 
         result.Status.ShouldBe(HealingLlmStatuses.Ok);
         using var body = JsonDocument.Parse(handler.Body!);
@@ -46,19 +33,23 @@ public sealed class HealingLlmEgressTests
     }
 
     [Theory]
-    [InlineData("https://api.provider.example/v1/llm/generate", true)]
-    [InlineData("https://API.provider.example/v1/llm/generate", true)]
-    [InlineData("https://api.provider.example/v2/llm/generate", false)]
-    [InlineData("https://evil.example/v1/llm/generate", false)]
-    [InlineData("https://api.provider.example:8443/v1/llm/generate", false)]
-    [InlineData("http://api.provider.example/v1/llm/generate", false)]
+    [InlineData("https://api.provider.example/inference/go/anthropic/v1/messages", true)]
+    [InlineData("https://API.provider.example/inference/go/anthropic/v1/messages", true)]
+    [InlineData("https://api.provider.example/v1/messages", false)]
+    [InlineData("https://api.provider.example/inference/go/anthropic/v1/messages/batches", false)]
+    [InlineData("https://api.provider.example/inference/go/anthropic/v1/models", false)]
+    [InlineData("https://api.provider.example/inference/go/anthropic/v1/messages?beta=true", false)]
+    [InlineData("https://api.provider.example/inference/go/anthropic/../openai/v1/messages", false)]
+    [InlineData("https://evil.example/inference/go/anthropic/v1/messages", false)]
+    [InlineData("https://api.provider.example:8443/inference/go/anthropic/v1/messages", false)]
+    [InlineData("http://api.provider.example/inference/go/anthropic/v1/messages", false)]
     [InlineData("userinfo", false)]
     public async Task A_Request_Leaves_Only_For_The_Configured_Endpoint(string target, bool allowed)
     {
         // Assembled at run time so the file carries no URL with credentials in it.
         if (target == "userinfo")
         {
-            target = "https://" + "caller" + ":" + "secret" + "@api.provider.example/v1/llm/generate";
+            target = "https://" + "caller" + ":" + "secret" + "@api.provider.example/inference/go/anthropic/v1/messages";
         }
 
         var inner = new Capture();
@@ -129,7 +120,7 @@ public sealed class HealingLlmEgressTests
     {
         var options = new HealingProviderOptions
         {
-            Provider = "http",
+            Provider = "anthropic",
             BaseAddress = address,
             ApiKeySecret = SecretNames.HealingLlmApiKey,
             GlobalDailyCapMicro = "1000000",
@@ -159,7 +150,7 @@ public sealed class HealingLlmEgressTests
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent("""{"content":"{}","tokens":1,"cost":0.01}""", System.Text.Encoding.UTF8, "application/json"),
+                Content = new StringContent(AnthropicTestSupport.Stream(), System.Text.Encoding.UTF8, "text/event-stream"),
             };
         }
     }

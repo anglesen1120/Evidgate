@@ -60,7 +60,7 @@ Nguồn, đọc ngày 2026-12-26: [Luật Bảo vệ dữ liệu cá nhân số 
 
 ## 4. Các lựa chọn riêng
 
-4.1 Tính năng AI mặc định tắt. Việc bật là một bước riêng trong Dịch vụ, không nằm trong việc chấp nhận Điều khoản. Cần một thành viên đề nghị và một thành viên khác phê duyệt, vì vậy người làm việc một mình hiện chưa bật được. [COUNSEL Q31]
+4.1 Tính năng AI mặc định tắt. Việc bật là một bước riêng trong Dịch vụ, không nằm trong việc chấp nhận Điều khoản. Cần một thành viên đề nghị và một thành viên khác phê duyệt. Không gian làm việc chỉ có đúng một thành viên đang hoạt động thì thành viên đó được tự phê duyệt đề nghị của mình. [COUNSEL Q31]
 
 4.2 Khi AI bật, nội dung cần cho một yêu cầu (ví dụ yêu cầu phần mềm, ca kiểm thử, ghi chú) được gửi cho nhà cung cấp mô hình tại Hoa Kỳ. Các mẫu bí mật đã biết được loại bỏ trước. Bước loại bỏ này không phát hiện được mọi thông tin cá nhân. Không đưa dữ liệu cá nhân thật vào nội dung đó. [COUNSEL Q25]
 
