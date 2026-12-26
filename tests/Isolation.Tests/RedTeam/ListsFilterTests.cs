@@ -1,3 +1,4 @@
+using System.Net;
 using Shouldly;
 using Xunit;
 
@@ -27,9 +28,13 @@ public sealed class ListsFilterTests(RedTeamFixture red) : RedTeamTest(red)
         ["checklist items node_id"] = ("/v1/projects/{p}/authoring/checklist-items", "node_id", s => s.Project.AuthoringChildNodeId),
         ["checklist items generation_id"] = ("/v1/projects/{p}/authoring/checklist-items", "generation_id", s => s.Project.AuthoringGenerationId),
         ["manual cases node_id"] = ("/v1/projects/{p}/authoring/manual-cases", "node_id", s => s.Project.AuthoringChildNodeId),
-        ["export node_id"] = ("/v1/projects/{p}/authoring/export", "node_id", s => s.Project.AuthoringChildNodeId),
+        [Export] = ("/v1/projects/{p}/authoring/export", "node_id", s => s.Project.AuthoringChildNodeId),
         ["tree parent_id"] = ("/v1/projects/{p}/authoring/tree", "parent_id", s => s.Project.AuthoringRootNodeId),
+        ["versions actor"] = ("/v1/projects/{p}/authoring/versions", "actor", s => s.Org.Admin.MembershipId),
     };
+
+    // The exported file carries no id and the same titles in every project, so only its status tells scopes apart.
+    private const string Export = "export node_id";
 
     /// <summary>The filter probes by name.</summary>
     public static TheoryData<string> Names => new(Filters.Keys);
@@ -65,6 +70,7 @@ public sealed class ListsFilterTests(RedTeamFixture red) : RedTeamTest(red)
             var url = prefix + sent;
             using var response = await client.GetAsync(url, TestContext.Current.CancellationToken);
             var body = await Red.Victim.AssertNoForeignAsync(response, $"GET {url}", [sent]);
+            Red.Sibling.AssertNoForeign(body, $"GET {url}", sent);
             ((int)response.StatusCode).ShouldBeInRange(400, 499, $"GET {url}: {body}");
         }
     }
@@ -86,6 +92,10 @@ public sealed class ListsFilterTests(RedTeamFixture red) : RedTeamTest(red)
 
         var control = await ListsReads.PagesAsync(Red, client, route, Address(home), _ => { });
         ListsReads.Rows(route, control).ShouldNotBeEmpty($"GET {Address(home)}: the own value finds nothing");
+        if (name == Export)
+        {
+            string.Concat(control).ShouldContain("isolation item", customMessage: $"GET {Address(home)}: an empty export");
+        }
 
         ListsSide[] foreign = route.OrgWide ? [Red.ListsVictim] : [Red.ListsVictim, Red.ListsSibling];
         foreach (var side in foreign)
@@ -96,7 +106,11 @@ public sealed class ListsFilterTests(RedTeamFixture red) : RedTeamTest(red)
             var body = await Red.Victim.AssertNoForeignAsync(response, $"GET {target}", sent);
             ListsReads.AssertNoText(Red.ListsVictim, body, $"GET {target}");
             ListsReads.AssertNoSibling(Red, route, body, $"GET {target}", sent);
-            if (!response.IsSuccessStatusCode)
+            if (name == Export)
+            {
+                response.StatusCode.ShouldBe(HttpStatusCode.NotFound, $"GET {target}: {body}");
+            }
+            else if (!response.IsSuccessStatusCode)
             {
                 ((int)response.StatusCode).ShouldBeInRange(400, 499, $"GET {target}: {body}");
             }

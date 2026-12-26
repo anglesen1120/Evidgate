@@ -182,7 +182,7 @@ internal static class SiblingTokenRoutes
             var slug = "sib-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)[..12];
             return new JsonObject { ["name"] = slug, ["slug"] = slug };
         }),
-        By("PATCH /v1/projects/{p}/cases/{c}", t => [D(t.Project.CaseIds[0])], OwnAnswer.Reaches,
+        By("PATCH /v1/projects/{p}/cases/{c}", t => [D(t.Project.CaseIds[0])], OwnAnswer.Found,
             body: _ => new JsonObject { ["requirement_ref"] = "REQ-sibling" }),
         By("PATCH /v1/cases/{c}", t => [D(t.Project.CaseIds[0])], OwnAnswer.Reaches,
             body: _ => new JsonObject { ["name"] = "sibling probe" }, ifMatch: "\"1\""),
