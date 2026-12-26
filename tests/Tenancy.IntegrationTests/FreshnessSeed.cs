@@ -110,9 +110,13 @@ internal static class FreshnessSeed
         Action<HttpRequestHeaders>? caller = null) =>
         world.Client.SendAsync(HttpMethod.Get, $"/v1/runs/{run:D}/decision", caller ?? world.Admin);
 
-    internal static JsonElement Component(ApiAnswer answer, string key) =>
-        answer.Body.GetProperty("components").EnumerateArray()
+    internal static JsonElement Component(ApiAnswer answer, string key)
+    {
+        answer.Status.ShouldBe(HttpStatusCode.OK, answer.ErrorMessage);
+
+        return answer.Body.GetProperty("components").EnumerateArray()
             .Single(component => component.GetProperty("component_id").GetString() == key);
+    }
 
     /// <summary>The read-time members of one component; an absent member throws rather than reading as null.</summary>
     internal static ServedEvidence Served(ApiAnswer answer, string key)

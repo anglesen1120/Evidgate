@@ -61,8 +61,9 @@ public sealed class ReleaseFreshnessAccessTests : IClassFixture<TenancyHostPool>
     {
         await using var world = await RunCreationTests.StartAsync(_fixture, hosts: _hosts);
         var (release, run) = await JudgedReleaseAsync(world);
-        var without = Service(world, world.Project, "run:read");
-        var with = Service(world, world.Project, "run:read", "decision:read");
+        // Both claims are a CI producer's: a claim outside that role empties the whole token and would refuse either way.
+        var without = Service(world, world.Project, "run:create");
+        var with = Service(world, world.Project, "run:create", "decision:read");
 
         Served(await ReadReleaseAsync(world, release, with), "web").State.ShouldBe("current", "control");
         (await ReadRunAsync(world, run, with)).Status.ShouldBe(HttpStatusCode.OK, "control");
