@@ -47,7 +47,7 @@ import { EditorStore } from './editor.store';
             hlmBtn
             [variant]="'outline'"
             type="button"
-            class="min-h-(--eg-control-touch) justify-self-start whitespace-normal"
+            class="justify-self-start whitespace-normal"
             data-editor-refusal-dismiss
             (click)="dismiss()"
             i18n="@@authoring.editor.refusal-dismiss"
@@ -71,7 +71,7 @@ import { EditorStore } from './editor.store';
       #saveButton
       hlmBtn
       type="submit"
-      class="min-h-(--eg-control-touch) justify-self-start whitespace-normal"
+      class="justify-self-start whitespace-normal"
       data-editor-save
       [disabled]="blocked() && !store.saving() && !store.conflictOpen()"
       [attr.aria-disabled]="blocked()"

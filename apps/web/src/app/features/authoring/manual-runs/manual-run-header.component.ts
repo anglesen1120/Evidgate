@@ -48,7 +48,7 @@ import type { OutcomeCounts, RefCheck, RunHeader } from './manual-run.model';
               type="button"
               data-change-release
               [variant]="'outline'"
-              class="min-h-(--eg-control-touch) whitespace-normal"
+              class="whitespace-normal"
               (click)="bind.emit()"
             >
               {{ copy.changeRelease }}
@@ -59,7 +59,7 @@ import type { OutcomeCounts, RefCheck, RunHeader } from './manual-run.model';
             hlmBtn
             type="button"
             data-close-run
-            class="min-h-(--eg-control-touch) whitespace-normal aria-disabled:opacity-50"
+            class="whitespace-normal aria-disabled:opacity-50"
             [attr.aria-disabled]="closeBlocked() !== null"
             [attr.aria-describedby]="closeBlocked() !== null ? 'manual-run-close-blocked' : null"
             (click)="closeBlocked() === null && closeRun.emit()"

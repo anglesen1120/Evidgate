@@ -24,7 +24,7 @@ import { kindLabel, languageLabel } from './role-profiles.model';
           [attr.data-role-seed-kind]="seed.output_kind"
           [attr.data-role-seed-locale]="seed.locale"
         >
-          <h3 class="m-0 text-base font-semibold" [id]="'role-seed-' + seed.id">
+          <h3 class="eg-type-subsection-title" [id]="'role-seed-' + seed.id">
             <bdi>{{ escape(seed.profile_defaults.name) }}</bdi>
           </h3>
           <p class="m-0 flex flex-wrap gap-(--eg-space-2)">
@@ -57,7 +57,7 @@ import { kindLabel, languageLabel } from './role-profiles.model';
               hlmBtn
               type="button"
               [variant]="'outline'"
-              class="justify-self-start pointer-coarse:min-h-(--eg-control-touch)"
+              class="justify-self-start"
               data-role-seed-clone
               [id]="'role-seed-clone-' + seed.id"
               [disabled]="!canClone()"

@@ -49,7 +49,7 @@
                 hlmBtn
                 type="button"
                 [variant]="'outline'"
-                class="min-h-(--eg-control-touch) w-full whitespace-normal"
+                class="w-full whitespace-normal"
                 data-choose-import-file
                 [attr.aria-controls]="'authoring-import-file'"
                 [attr.aria-describedby]="'import-file-hint'"
@@ -165,7 +165,7 @@
                 [variant]="store.canConfirm() ? 'outline' : 'default'"
                 type="submit"
                 [attr.form]="'authoring-import-form'"
-                class="min-h-(--eg-control-touch) whitespace-normal"
+                class="whitespace-normal"
                 data-import-preview
                 [disabled]="
                   !store.work().file ||
@@ -181,7 +181,7 @@
                   hlmBtn
                   [variant]="'ghost'"
                   type="button"
-                  class="min-h-(--eg-control-touch) whitespace-normal"
+                  class="whitespace-normal"
                   (click)="store.cancel()"
                 >
                   {{ copy.cancelPreview }}
@@ -397,7 +397,7 @@
             @if (report(); as summary) {
               @if (!store.work().error) {
                 <dl
-                  class="m-0 grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-(--eg-radius-md) border border-border bg-border [&>div]:bg-card [&>div]:p-(--eg-space-3) [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:text-end [&_dd]:text-2xl [&_dd]:font-semibold [&_dd]:tabular-nums"
+                  class="m-0 grid min-w-0 grid-cols-2 gap-px overflow-hidden rounded-(--eg-radius-md) border border-border bg-border [&>div]:bg-card [&>div]:p-(--eg-space-3) [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:text-end [&_dd]:text-xl [&_dd]:font-semibold [&_dd]:tabular-nums"
                   data-import-outcome-totals
                 >
                   <div>
@@ -430,7 +430,7 @@
                   hlmBtn
                   [variant]="store.canConfirm() ? 'default' : 'outline'"
                   type="button"
-                  class="min-h-(--eg-control-touch) w-full whitespace-normal"
+                  class="w-full whitespace-normal"
                   data-import-confirm
                   [disabled]="!store.canConfirm()"
                   [attr.aria-describedby]="!store.canConfirm() ? 'import-confirm-hint' : null"

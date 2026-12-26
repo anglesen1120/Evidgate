@@ -48,7 +48,6 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-
             hlmBtn
             type="button"
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch)"
             data-cancel-keep
             (click)="close()"
             i18n="@@authoring.generation.cancel-keep"
@@ -59,7 +58,6 @@ import { NarrowMutationPolicy } from '../../../shared/ui/narrow/narrow-mutation-
             hlmBtn
             type="button"
             [variant]="'destructive'"
-            class="min-h-(--eg-control-touch)"
             data-cancel-confirm
             (click)="confirm()"
             i18n="@@authoring.generation.cancel-confirm"

@@ -37,9 +37,10 @@ import { RAIL_WINDOW, type RailRow } from './manual-run.model';
         <li class="min-w-0">
           <button
             hlmBtn
+            size="content"
             type="button"
             [variant]="'ghost'"
-            class="grid h-auto min-h-(--eg-control-touch) w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-(--eg-space-3) whitespace-normal py-(--eg-space-2) text-start aria-[current=true]:bg-(--eg-accent-soft) aria-disabled:opacity-50"
+            class="grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-(--eg-space-3) whitespace-normal py-(--eg-space-2) text-start aria-[current=true]:bg-(--eg-accent-soft) aria-disabled:opacity-50"
             [attr.data-row]="row.position"
             [attr.aria-current]="row.position === activePosition() ? 'true' : null"
             [attr.aria-disabled]="!row.loaded"

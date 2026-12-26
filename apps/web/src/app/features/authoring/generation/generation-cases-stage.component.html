@@ -36,6 +36,7 @@
     <app-request-state [status]="'loading'" />
   } @else if (drafts().length === 0) {
     <app-empty-pattern
+      [page]="true"
       i18n-title="@@authoring.generation.no-cases-title"
       title="No test cases"
       i18n-description="@@authoring.generation.no-cases-description"

@@ -62,14 +62,7 @@
         @if (flow.estimateForInput()) {
           <app-generation-facts />
         }
-        <button
-          hlmBtn
-          type="button"
-          [variant]="'outline'"
-          class="min-h-(--eg-control-touch)"
-          data-generation-back
-          (click)="back()"
-        >
+        <button hlmBtn type="button" [variant]="'outline'" data-generation-back (click)="back()">
           @if (testCases()) {
             <span i18n="@@authoring.generation.back-cases">Back to test cases</span>
           } @else {
@@ -135,7 +128,6 @@
                 hlmBtn
                 type="button"
                 [variant]="'outline'"
-                class="min-h-(--eg-control-touch)"
                 data-generation-back
                 [disabled]="flow.submitting()"
                 (click)="back()"
@@ -147,13 +139,7 @@
                 }
               </button>
               @if (flow.canConfirm()) {
-                <button
-                  hlmBtn
-                  type="button"
-                  class="min-h-(--eg-control-touch)"
-                  data-generation-generate
-                  (click)="openConfirm()"
-                >
+                <button hlmBtn type="button" data-generation-generate (click)="openConfirm()">
                   @if (testCases()) {
                     <span i18n="@@authoring.generation.generate-cases">Generate test cases</span>
                   } @else {
@@ -164,7 +150,6 @@
               <a
                 hlmBtn
                 [variant]="'outline'"
-                class="min-h-(--eg-control-touch)"
                 [routerLink]="manualRoute()"
                 data-generation-manual
                 i18n="@@authoring.generation.manual-authoring"
@@ -181,7 +166,7 @@
                 hlmBtn
                 type="button"
                 [variant]="'outline'"
-                class="min-h-(--eg-control-touch) justify-self-start"
+                class="justify-self-start"
                 data-generation-reestimate
                 (click)="ask()"
                 i18n="@@authoring.generation.estimate-again"
@@ -209,7 +194,6 @@
                 <button
                   hlmBtn
                   type="button"
-                  class="min-h-(--eg-control-touch)"
                   data-generation-reestimate
                   [disabled]="!canAsk()"
                   [attr.aria-describedby]="
@@ -225,7 +209,6 @@
                 hlmBtn
                 type="button"
                 [variant]="'outline'"
-                class="min-h-(--eg-control-touch)"
                 data-generation-back
                 (click)="back()"
               >

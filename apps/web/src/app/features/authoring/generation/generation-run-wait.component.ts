@@ -51,6 +51,7 @@ export function runPhase(
       }
       @default {
         <app-empty-pattern
+          [page]="true"
           i18n-title="@@authoring.generation.no-run-title"
           title="Nothing to review yet"
           i18n-description="@@authoring.generation.no-run-description"

@@ -94,8 +94,9 @@
       @if (canRead()) {
         <a
           hlmBtn
+          size="content"
           [variant]="'link'"
-          class="min-h-(--eg-control-touch) justify-self-start px-0"
+          class="justify-self-start px-0"
           [routerLink]="profilesRoute()"
           data-generation-profile-manage
           i18n="@@authoring.generation.profile-manage"

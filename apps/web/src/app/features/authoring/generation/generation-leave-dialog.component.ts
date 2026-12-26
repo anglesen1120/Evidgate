@@ -45,7 +45,6 @@ import { HlmDialogImports } from '@evidgate/ui/dialog';
             hlmBtn
             type="button"
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch)"
             data-leave-stay
             (click)="close(false)"
             i18n="@@authoring.generation.leave-stay"
@@ -56,7 +55,6 @@ import { HlmDialogImports } from '@evidgate/ui/dialog';
             hlmBtn
             type="button"
             [variant]="'destructive'"
-            class="min-h-(--eg-control-touch)"
             data-leave-confirm
             (click)="close(true)"
             i18n="@@authoring.generation.leave-confirm"

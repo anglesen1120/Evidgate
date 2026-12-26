@@ -180,7 +180,6 @@
             hlmBtn
             type="button"
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch)"
             data-attachment-cancel
             [disabled]="store.phase() === 'cancelling'"
             (click)="cancel()"
@@ -194,7 +193,6 @@
               hlmBtn
               type="button"
               [variant]="'outline'"
-              class="min-h-(--eg-control-touch)"
               data-attachment-retry
               (click)="retry()"
               i18n="@@authoring.generation.attachment-retry"
@@ -207,7 +205,6 @@
               hlmBtn
               type="button"
               [variant]="'outline'"
-              class="min-h-(--eg-control-touch)"
               data-attachment-record
               (click)="recordAgain()"
               i18n="@@authoring.generation.attachment-record"
@@ -220,7 +217,6 @@
               hlmBtn
               type="button"
               [variant]="'outline'"
-              class="min-h-(--eg-control-touch)"
               data-attachment-upload-again
               (click)="uploadAgain()"
               i18n="@@authoring.generation.attachment-upload-again"
@@ -232,7 +228,6 @@
             hlmBtn
             type="button"
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch)"
             data-attachment-choose
             [disabled]="allowed().length === 0"
             (click)="picker.click()"
@@ -248,7 +243,6 @@
               hlmBtn
               type="button"
               [variant]="'outline'"
-              class="min-h-(--eg-control-touch)"
               data-attachment-remove
               (click)="confirmingRemove.set(true)"
               i18n="@@authoring.generation.attachment-remove"
@@ -260,7 +254,6 @@
               hlmBtn
               type="button"
               [variant]="'outline'"
-              class="min-h-(--eg-control-touch)"
               data-attachment-remove-unavailable
               disabled
               [attr.aria-describedby]="'generation-attachment-empty'"

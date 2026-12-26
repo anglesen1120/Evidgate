@@ -106,7 +106,7 @@ function draftsText(count: number): string {
           type="button"
           data-more-releases
           [variant]="'outline'"
-          class="min-h-(--eg-control-touch) w-fit max-sm:w-full aria-disabled:opacity-50"
+          class="w-fit max-sm:w-full aria-disabled:opacity-50"
           [attr.aria-busy]="store.loadingMore()"
           [attr.aria-disabled]="store.loadingMore()"
           (click)="loadMore()"

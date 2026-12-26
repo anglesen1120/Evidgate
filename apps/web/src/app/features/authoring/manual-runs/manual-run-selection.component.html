@@ -42,7 +42,6 @@
           type="button"
           data-clear
           [variant]="'ghost'"
-          class="min-h-(--eg-control-touch)"
           [attr.aria-disabled]="locked() || picker.requirementSelection().length === 0"
           (click)="clearRequirements()"
         >
@@ -108,7 +107,7 @@
             type="button"
             data-root-more
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch) w-fit"
+            class="w-fit"
             [attr.aria-disabled]="rootBusy()"
             (click)="loadMore()"
           >

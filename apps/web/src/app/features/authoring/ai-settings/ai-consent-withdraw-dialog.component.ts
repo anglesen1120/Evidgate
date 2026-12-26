@@ -114,7 +114,7 @@ const REASON_LIMIT = 256;
             type="button"
             data-ai-consent-cancel
             [variant]="'outline'"
-            class="max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50"
+            class="aria-disabled:opacity-50"
             [attr.aria-disabled]="store.busy()"
             (click)="close()"
             i18n="@@authoring.ai-consent.withdraw-cancel"
@@ -127,7 +127,7 @@ const REASON_LIMIT = 256;
               type="button"
               data-ai-consent-confirm
               [variant]="'destructive'"
-              class="max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50"
+              class="aria-disabled:opacity-50"
               [attr.aria-disabled]="!available()"
               [attr.aria-busy]="store.busy()"
               (click)="submit()"

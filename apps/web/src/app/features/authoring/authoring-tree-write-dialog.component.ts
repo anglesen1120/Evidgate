@@ -128,7 +128,6 @@ function titleProblem(value: string): string | null {
               hlmBtn
               type="button"
               data-tree-write-cancel
-              class="pointer-coarse:min-h-(--eg-control-touch)"
               [variant]="'outline'"
               [disabled]="writes.busy()"
               (click)="cancel()"
@@ -138,7 +137,6 @@ function titleProblem(value: string): string | null {
             <button
               hlmBtn
               type="submit"
-              class="pointer-coarse:min-h-(--eg-control-touch)"
               data-tree-write-submit
               [variant]="deleting() ? 'destructive' : 'default'"
               [attr.aria-busy]="writes.busy()"

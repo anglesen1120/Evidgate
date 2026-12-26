@@ -33,8 +33,6 @@ const FOCUS_TARGETS = [
           hlmBtn
           type="button"
           [variant]="'outline'"
-          [size]="'sm'"
-          class="pointer-coarse:min-h-(--eg-control-touch)"
           data-role-scope-retry
           [attr.aria-disabled]="store.restoring() || null"
           [attr.aria-busy]="store.restoring()"

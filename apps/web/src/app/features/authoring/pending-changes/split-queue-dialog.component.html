@@ -15,7 +15,7 @@
       class="m-0 grid min-w-0 gap-(--eg-space-3) rounded-(--eg-radius-md) border border-border p-(--eg-space-3)"
       data-split-item
     >
-      <legend class="px-(--eg-space-1) text-base font-semibold">
+      <legend class="eg-type-subsection-title px-(--eg-space-1)">
         {{ copy.newItemLabel }} {{ index + 1 }}
       </legend>
       @if (field('split-title-' + item.key); as entry) {
@@ -99,7 +99,7 @@
           hlmBtn
           [variant]="'ghost'"
           type="button"
-          class="min-h-(--eg-control-touch) w-fit"
+          class="w-fit"
           data-split-remove
           [disabled]="busy()"
           (click)="remove(item.key)"
@@ -114,7 +114,7 @@
     hlmBtn
     [variant]="'outline'"
     type="button"
-    class="min-h-(--eg-control-touch) w-fit"
+    class="w-fit"
     data-split-add
     [disabled]="busy() || items().length >= maxItems"
     (click)="add()"
@@ -124,7 +124,7 @@
   </button>
   <fieldset class="m-0 grid min-w-0 gap-(--eg-space-3) border-0 p-0" data-split-cases>
     <legend
-      class="mb-(--eg-space-2) text-base font-semibold"
+      class="eg-type-subsection-title mb-(--eg-space-2)"
       i18n="@@authoring.pending-changes.split-cases"
     >
       Move cases
@@ -147,7 +147,7 @@
           hlmBtn
           [variant]="'outline'"
           type="button"
-          class="min-h-(--eg-control-touch) w-fit"
+          class="w-fit"
           (click)="loadCases()"
           i18n="@@authoring.pending-changes.split-cases-retry"
         >

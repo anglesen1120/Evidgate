@@ -59,7 +59,7 @@
       } @else {
         <div class="grid justify-items-start gap-(--eg-space-2) whitespace-nowrap">
           <h3
-            class="m-0 text-sm font-semibold tabular-nums"
+            class="eg-type-subsection-title tabular-nums"
             tabindex="-1"
             [attr.data-version-heading]="row.version_no"
             i18n="@@authoring.editor.version-number"
@@ -234,7 +234,7 @@
               hlmBtn
               [variant]="'outline'"
               type="button"
-              class="min-h-(--eg-control-touch) justify-self-start whitespace-normal"
+              class="justify-self-start whitespace-normal"
               data-restore-open
               [disabled]="blocked()"
               [attr.aria-describedby]="!editor.canWrite() ? 'case-restore-write-reason' : null"

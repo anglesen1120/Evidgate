@@ -11,13 +11,7 @@
   } @else if (pinned.error()) {
     <div class="target-failure" role="alert" data-pinned-failed>
       <p>{{ copy.failed }}</p>
-      <button
-        hlmBtn
-        type="button"
-        [variant]="'outline'"
-        class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-        (click)="pinned.reload()"
-      >
+      <button hlmBtn type="button" [variant]="'outline'" (click)="pinned.reload()">
         {{ copy.retry }}
       </button>
     </div>
@@ -33,14 +27,7 @@
       ></div>
     } @else if (pinned.value().nextCursor; as next) {
       <p class="target-note">{{ copy.notLoaded }}</p>
-      <button
-        hlmBtn
-        type="button"
-        [variant]="'outline'"
-        data-load-older
-        class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-        (click)="loadOlder(next)"
-      >
+      <button hlmBtn type="button" [variant]="'outline'" data-load-older (click)="loadOlder(next)">
         {{ copy.older }}
       </button>
     } @else {
@@ -56,13 +43,7 @@
   } @else if (current.error()) {
     <div class="target-failure" role="alert" data-current-failed>
       <p>{{ copy.failed }}</p>
-      <button
-        hlmBtn
-        type="button"
-        [variant]="'outline'"
-        class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-        (click)="current.reload()"
-      >
+      <button hlmBtn type="button" [variant]="'outline'" (click)="current.reload()">
         {{ copy.retry }}
       </button>
     </div>

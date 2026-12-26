@@ -59,7 +59,7 @@ interface LinkedRow {
     ManualRunRecorderComponent,
   ],
   template: `
-    <h3 id="manual-run-latest-title" tabindex="-1" class="m-0 text-base font-semibold outline-ring">
+    <h3 id="manual-run-latest-title" tabindex="-1" class="eg-type-subsection-title outline-ring">
       {{ copy.latest }}
     </h3>
     @if (result(); as current) {
@@ -115,7 +115,7 @@ interface LinkedRow {
                     type="button"
                     data-download
                     [variant]="'outline'"
-                    class="min-h-(--eg-control-touch) aria-disabled:opacity-50"
+                    class="aria-disabled:opacity-50"
                     [attr.aria-disabled]="downloading() === row.id"
                     [attr.aria-label]="downloadName(row.name)"
                     (click)="downloading() === row.id || download.emit(row.id)"
@@ -128,7 +128,6 @@ interface LinkedRow {
                     type="button"
                     data-refresh-case
                     [variant]="'outline'"
-                    class="min-h-(--eg-control-touch)"
                     (click)="refresh.emit()"
                   >
                     {{ fileCopy.refreshCase }}
@@ -146,7 +145,7 @@ interface LinkedRow {
               hlmBtn
               type="button"
               [variant]="'outline'"
-              class="mt-(--eg-space-2) min-h-(--eg-control-touch)"
+              class="mt-(--eg-space-2)"
               (click)="refresh.emit()"
             >
               {{ fileCopy.refreshCase }}

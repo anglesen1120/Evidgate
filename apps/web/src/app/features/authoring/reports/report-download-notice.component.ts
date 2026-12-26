@@ -60,8 +60,7 @@ function noticeFor({ format, error }: ReportDownloadFailure): Notice {
                   feedbackAction
                   hlmBtn
                   [variant]="'outline'"
-                  [size]="'sm'"
-                  class="h-auto min-h-(--eg-control-touch) whitespace-normal"
+                  class="whitespace-normal"
                   [routerLink]="link"
                   >{{ viewCopy.back }}</a
                 >
@@ -79,8 +78,7 @@ function noticeFor({ format, error }: ReportDownloadFailure): Notice {
                   feedbackAction
                   hlmBtn
                   [variant]="'outline'"
-                  [size]="'sm'"
-                  class="h-auto min-h-(--eg-control-touch) whitespace-normal"
+                  class="whitespace-normal"
                   type="button"
                   (click)="download(format)"
                 >

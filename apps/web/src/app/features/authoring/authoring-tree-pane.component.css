@@ -31,11 +31,13 @@ ul.indented {
   align-items: center;
   min-inline-size: 0;
 }
-.disclosure,
+.disclosure {
+  flex: none;
+}
 .leaf-space {
   flex: none;
-  inline-size: var(--eg-control-sm);
-  min-block-size: var(--eg-control-sm);
+  inline-size: var(--eg-control-md);
+  min-block-size: var(--eg-control-md);
 }
 .scope {
   justify-content: flex-start;
@@ -43,7 +45,6 @@ ul.indented {
   flex: 1 1 0;
   min-inline-size: var(--eg-control-sm);
   max-inline-size: 100%;
-  block-size: auto;
   min-block-size: var(--eg-control-sm);
   white-space: normal;
   text-align: start;
@@ -75,8 +76,6 @@ ul.indented {
   padding-block: var(--eg-space-3);
 }
 .more {
-  block-size: auto;
-  min-block-size: var(--eg-control-sm);
   white-space: normal;
   max-inline-size: 100%;
   margin-block-start: var(--eg-space-3);
@@ -88,14 +87,14 @@ button {
   .node-controls {
     gap: var(--eg-space-3);
   }
-  .disclosure,
-  .leaf-space {
-    inline-size: var(--eg-control-touch);
+  .scope {
+    min-inline-size: var(--eg-control-touch);
     min-block-size: var(--eg-control-touch);
   }
-  .scope,
-  .more {
-    min-inline-size: var(--eg-control-touch);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .leaf-space {
+    inline-size: var(--eg-control-touch);
     min-block-size: var(--eg-control-touch);
   }
 }

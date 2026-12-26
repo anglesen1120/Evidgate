@@ -58,7 +58,7 @@ interface TrayRow {
   selector: 'app-manual-run-file-tray',
   imports: [HlmButton],
   template: `
-    <h3 #heading tabindex="-1" id="manual-run-tray-title" class="m-0 text-base font-semibold">
+    <h3 #heading tabindex="-1" id="manual-run-tray-title" class="eg-type-subsection-title">
       {{ copy.tray }}
     </h3>
     <input
@@ -78,7 +78,7 @@ interface TrayRow {
         type="button"
         data-add-files
         [variant]="'outline'"
-        class="min-h-(--eg-control-touch) gap-(--eg-space-2) aria-disabled:opacity-50"
+        class="gap-(--eg-space-2) aria-disabled:opacity-50"
         [attr.aria-disabled]="disabled()"
         [attr.aria-keyshortcuts]="showKeys() ? 'A' : null"
         (click)="open()"
@@ -129,7 +129,7 @@ interface TrayRow {
                   type="button"
                   data-file-retry
                   [variant]="'outline'"
-                  class="min-h-(--eg-control-touch) aria-disabled:opacity-50"
+                  class="aria-disabled:opacity-50"
                   [attr.aria-disabled]="disabled()"
                   [attr.aria-label]="retryName(row.name)"
                   (click)="disabled() || retry.emit(row.file.localId)"
@@ -143,7 +143,7 @@ interface TrayRow {
                 type="button"
                 data-file-remove
                 [variant]="'ghost'"
-                class="min-h-(--eg-control-touch) aria-disabled:opacity-50"
+                class="aria-disabled:opacity-50"
                 [attr.aria-disabled]="disabled()"
                 [attr.aria-label]="row.uploading ? cancelName(row.name) : removeName(row.name)"
                 (click)="discard(row.file.localId, $index)"

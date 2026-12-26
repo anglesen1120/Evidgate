@@ -47,7 +47,6 @@ import { MANUAL_RUN_CASE_COPY, MANUAL_RUN_COPY, manualRunSelected } from './manu
           type="button"
           data-select-shown
           [variant]="'outline'"
-          class="min-h-(--eg-control-touch)"
           [attr.aria-disabled]="locked() || items().length === 0 || full()"
           (click)="selectAllShown()"
         >
@@ -58,7 +57,6 @@ import { MANUAL_RUN_CASE_COPY, MANUAL_RUN_COPY, manualRunSelected } from './manu
           type="button"
           data-clear
           [variant]="'ghost'"
-          class="min-h-(--eg-control-touch)"
           [attr.aria-disabled]="locked() || selected().length === 0"
           (click)="clearAll()"
         >
@@ -114,7 +112,7 @@ import { MANUAL_RUN_CASE_COPY, MANUAL_RUN_COPY, manualRunSelected } from './manu
         type="button"
         data-load-more
         [variant]="'outline'"
-        class="min-h-(--eg-control-touch) w-fit"
+        class="w-fit"
         [attr.aria-disabled]="busy()"
         (click)="more()"
       >

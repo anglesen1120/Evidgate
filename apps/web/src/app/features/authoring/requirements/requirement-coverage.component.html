@@ -1,6 +1,8 @@
 @if (coverage.refused()) {
   <section class="coverage" aria-labelledby="requirement-coverage-title">
-    <h2 id="requirement-coverage-title" class="coverage-title">{{ copy.title }}</h2>
+    <h2 id="requirement-coverage-title" class="coverage-title eg-type-section-title">
+      {{ copy.title }}
+    </h2>
     <div class="coverage-unknown" role="alert" data-coverage-unknown>
       <h3 class="coverage-unknown-title">{{ copy.unknownTitle }}</h3>
       <p>{{ copy.unknownBody }}</p>
@@ -9,7 +11,6 @@
         type="button"
         [variant]="'outline'"
         data-coverage-retry
-        class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         (click)="coverage.reload()"
       >
         {{ copy.retry }}
@@ -18,7 +19,9 @@
   </section>
 } @else if (coverage.view(); as view) {
   <section class="coverage" aria-labelledby="requirement-coverage-title">
-    <h2 id="requirement-coverage-title" class="coverage-title">{{ copy.title }}</h2>
+    <h2 id="requirement-coverage-title" class="coverage-title eg-type-section-title">
+      {{ copy.title }}
+    </h2>
     <p class="coverage-intro">{{ copy.intro }}</p>
 
     @if (coverage.readStale()) {
@@ -29,7 +32,6 @@
           type="button"
           [variant]="'outline'"
           data-coverage-retry
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
           (click)="coverage.reload()"
         >
           {{ copy.retry }}
@@ -74,7 +76,10 @@
     }
 
     <section class="coverage-results" aria-labelledby="requirement-coverage-results-title">
-      <h3 id="requirement-coverage-results-title" class="coverage-results-title">
+      <h3
+        id="requirement-coverage-results-title"
+        class="coverage-results-title eg-type-subsection-title"
+      >
         {{ copy.resultsTitle }}
       </h3>
       @if (view.linked_case_count === 0) {

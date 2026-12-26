@@ -98,7 +98,6 @@ import type { Blocking } from './generation-models';
             <button
               hlmBtn
               type="button"
-              class="min-h-(--eg-control-touch)"
               data-generation-unavailable-action
               disabled
               [attr.aria-describedby]="'generation-blocked-sentence'"
@@ -113,7 +112,6 @@ import type { Blocking } from './generation-models';
           <a
             hlmBtn
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch)"
             [routerLink]="manualRoute()"
             data-generation-manual
             i18n="@@authoring.generation.manual-authoring"
@@ -122,8 +120,8 @@ import type { Blocking } from './generation-models';
           @if (usageRoute(); as usage) {
             <a
               hlmBtn
+              size="content"
               [variant]="'link'"
-              class="min-h-(--eg-control-touch)"
               [routerLink]="usage"
               i18n="@@authoring.generation.usage-link"
               >Usage and AI credits</a
@@ -134,7 +132,6 @@ import type { Blocking } from './generation-models';
               hlmBtn
               type="button"
               [variant]="'outline'"
-              class="min-h-(--eg-control-touch)"
               data-generation-reestimate
               (click)="retry.emit()"
               i18n="@@authoring.generation.estimate-again"

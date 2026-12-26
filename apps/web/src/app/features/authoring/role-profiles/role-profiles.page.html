@@ -2,9 +2,10 @@
   @if (back(); as link) {
     <a
       hlmBtn
+      size="content"
       [variant]="'link'"
       [routerLink]="link"
-      class="justify-self-start px-0 pointer-coarse:min-h-(--eg-control-touch)"
+      class="justify-self-start px-0"
       data-role-back
       i18n="@@authoring.role-profiles.back-to-settings"
       >Back to AI settings</a
@@ -14,11 +15,7 @@
     <div appPageHeaderActions>
       @if (!narrow() && createLink(); as link) {
         @if (store.canWrite()) {
-          <a
-            hlmBtn
-            [routerLink]="link"
-            class="pointer-coarse:min-h-(--eg-control-touch)"
-            data-role-new
+          <a hlmBtn [routerLink]="link" data-role-new
             ><ng-container i18n="@@authoring.role-profiles.new">New profile</ng-container></a
           >
         } @else {
@@ -59,9 +56,10 @@
         <ng-template #nameCell let-row>
           <a
             hlmBtn
+            size="content"
             [variant]="'link'"
             [routerLink]="profileLink(row.id)"
-            class="h-auto max-w-full justify-start px-0 text-start whitespace-normal wrap-anywhere pointer-coarse:min-h-(--eg-control-touch)"
+            class="max-w-full justify-start px-0 text-start whitespace-normal wrap-anywhere"
             [attr.data-role-profile]="row.id"
             ><bdi>{{ escape(row.name) }}</bdi></a
           >

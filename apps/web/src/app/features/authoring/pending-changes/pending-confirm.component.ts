@@ -38,7 +38,7 @@ import { PENDING_UI } from './pending-changes.ui-copy';
         </header>
         <div class="grid min-w-0 gap-(--eg-space-4) p-(--eg-space-2)">
           <section class="grid min-w-0 gap-(--eg-space-3)">
-            <h3 class="m-0 text-lg font-semibold">{{ idsLabel() }}</h3>
+            <h3 class="eg-type-subsection-title">{{ idsLabel() }}</h3>
             @if (changes().length === 0) {
               @for (id of ids(); track id) {
                 <app-copyable-identifier [value]="id" [label]="valueLabel()" />
@@ -50,7 +50,7 @@ import { PENDING_UI } from './pending-changes.ui-copy';
                   class="grid min-w-0 gap-(--eg-space-2) rounded-(--eg-radius-md) bg-(--eg-surface-raised) p-(--eg-space-4) text-foreground"
                   data-pending-consent-operation
                 >
-                  <h4 class="m-0 text-base font-semibold">
+                  <h4 class="eg-type-subsection-title">
                     {{ $index + 1 }}. {{ operationLabel(change.change_type) }}
                   </h4>
                   <app-copyable-identifier [value]="change.change_id" [label]="ui.changeId" />
@@ -99,7 +99,6 @@ import { PENDING_UI } from './pending-changes.ui-copy';
             [variant]="'outline'"
             type="button"
             data-pending-cancel
-            class="min-h-(--eg-control-touch)"
             (click)="opened.set(false)"
           >
             {{ copy.cancel }}
@@ -109,7 +108,7 @@ import { PENDING_UI } from './pending-changes.ui-copy';
             [variant]="destructive() ? 'destructive' : 'default'"
             type="button"
             data-pending-confirm
-            class="min-h-(--eg-control-touch) whitespace-normal"
+            class="whitespace-normal"
             (click)="accept()"
           >
             {{ action() }}

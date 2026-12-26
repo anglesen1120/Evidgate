@@ -66,20 +66,13 @@
       }
 
       <footer hlmDialogFooter>
-        <button
-          hlmBtn
-          [variant]="'outline'"
-          type="button"
-          class="max-lg:min-h-(--eg-control-touch)"
-          (click)="close()"
-        >
+        <button hlmBtn [variant]="'outline'" type="button" (click)="close()">
           {{ copy.cancel }}
         </button>
         @if (history.canRestore() || history.restoring()) {
           <button
             hlmBtn
             type="button"
-            class="max-lg:min-h-(--eg-control-touch)"
             data-restore-confirm
             [disabled]="history.restoring()"
             [attr.aria-busy]="history.restoring() || null"

@@ -16,7 +16,6 @@
       type="button"
       data-clear
       [variant]="'ghost'"
-      [size]="'sm'"
       [attr.aria-disabled]="selected().length === 0"
       (click)="clear()"
     >
@@ -81,7 +80,6 @@
           type="button"
           data-root-more
           [variant]="'outline'"
-          [size]="'sm'"
           class="w-fit"
           [attr.aria-disabled]="rootBusy()"
           (click)="loadMore()"

@@ -51,7 +51,7 @@ import { RequestStateComponent } from '../../../shared/ui/states/request-state.c
               [variant]="'outline'"
               data-ai-template
               #opener
-              class="min-h-(--eg-control-touch) w-full whitespace-normal wrap-anywhere"
+              class="w-full whitespace-normal wrap-anywhere"
               [disabled]="desktopOnly() || readOnly() || busy()"
               [attr.aria-describedby]="
                 desktopOnly()

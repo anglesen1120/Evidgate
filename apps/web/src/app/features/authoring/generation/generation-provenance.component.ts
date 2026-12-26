@@ -65,7 +65,7 @@ function refFields(ref: Readonly<Record<string, unknown>>, unavailable: string, 
     <section aria-labelledby="generation-provenance-title" class="grid min-w-0 gap-(--eg-space-3)">
       <h3
         id="generation-provenance-title"
-        class="m-0 text-base font-semibold"
+        class="eg-type-subsection-title"
         i18n="@@authoring.generation.provenance-title"
       >
         Run record

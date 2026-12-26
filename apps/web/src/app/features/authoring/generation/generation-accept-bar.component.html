@@ -84,7 +84,6 @@
       <button
         hlmBtn
         [variant]="'outline'"
-        class="min-h-(--eg-control-touch)"
         type="button"
         data-select-all
         [disabled]="review.accepting() || selectedCount() === readyCount()"
@@ -96,7 +95,6 @@
       <button
         hlmBtn
         [variant]="'outline'"
-        class="min-h-(--eg-control-touch)"
         type="button"
         data-clear
         [disabled]="review.accepting() || selectedCount() === 0"
@@ -107,7 +105,7 @@
       </button>
       <button
         hlmBtn
-        class="min-h-(--eg-control-touch) max-w-full whitespace-normal"
+        class="max-w-full whitespace-normal"
         type="button"
         data-accept
         [disabled]="!review.canAccept()"

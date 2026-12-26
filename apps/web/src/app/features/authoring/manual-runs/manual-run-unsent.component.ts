@@ -11,7 +11,7 @@ import type { UnsentItem } from './manual-run.model';
 @Component({
   selector: 'app-manual-run-unsent',
   template: `
-    <h2 class="m-0 text-base font-semibold">{{ copy.title }}</h2>
+    <h2 class="eg-type-section-title">{{ copy.title }}</h2>
     <ul class="m-0 grid min-w-0 list-none gap-(--eg-space-3) p-0">
       @for (row of rows(); track row.item.runCaseId) {
         <li class="grid min-w-0 gap-(--eg-space-2)" data-unsent-case>

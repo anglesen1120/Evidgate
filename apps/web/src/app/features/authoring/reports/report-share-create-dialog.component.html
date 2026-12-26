@@ -99,7 +99,6 @@
             hlmBtn
             type="button"
             data-share-cancel
-            class="min-h-(--eg-control-touch)"
             [variant]="'outline'"
             [disabled]="store.creating()"
             (click)="close()"
@@ -110,7 +109,6 @@
             hlmBtn
             type="submit"
             data-share-submit
-            class="min-h-(--eg-control-touch)"
             [attr.aria-busy]="store.creating()"
             [attr.aria-disabled]="blocked()"
           >

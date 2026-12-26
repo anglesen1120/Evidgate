@@ -65,8 +65,12 @@ interface SummaryFigure {
             </dt>
             <dd class="m-0 grid min-w-0 gap-(--eg-space-2) wrap-anywhere">
               <strong
-                class="font-(family-name:--eg-font-display) font-bold tabular-nums"
-                [class]="figure.value === null ? 'text-lg' : 'text-2xl'"
+                class="tabular-nums"
+                [class]="
+                  figure.value === null
+                    ? 'text-sm text-muted-foreground'
+                    : 'font-(family-name:--eg-font-display) text-xl font-bold'
+                "
                 >{{ figure.value ?? figure.unavailableLabel }}</strong
               >
               @if (figure.detail) {

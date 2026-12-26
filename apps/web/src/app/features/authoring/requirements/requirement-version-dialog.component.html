@@ -40,7 +40,7 @@
     </dl>
 
     <section class="mt-4 grid gap-2" [attr.aria-label]="copy.body">
-      <h3 class="text-sm font-medium">{{ copy.body }}</h3>
+      <h3 class="eg-type-subsection-title">{{ copy.body }}</h3>
       @if (version().body) {
         <p class="text-sm whitespace-pre-wrap break-words">{{ version().body }}</p>
       } @else {
@@ -53,22 +53,11 @@
     }
 
     <footer hlmDialogFooter>
-      <button
-        hlmBtn
-        [variant]="'outline'"
-        type="button"
-        class="max-lg:min-h-(--eg-control-touch)"
-        (click)="close()"
-      >
+      <button hlmBtn [variant]="'outline'" type="button" (click)="close()">
         {{ copy.close }}
       </button>
       @if (history.canRestore()) {
-        <button
-          hlmBtn
-          type="button"
-          class="max-lg:min-h-(--eg-control-touch)"
-          (click)="startRestore()"
-        >
+        <button hlmBtn type="button" (click)="startRestore()">
           <hlm-icon name="lucideRotateCw" />
           {{ copy.restoreBody }}
         </button>

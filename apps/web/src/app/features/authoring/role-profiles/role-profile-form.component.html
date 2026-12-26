@@ -121,7 +121,7 @@
       [attr.aria-invalid]="entries['allowed_output_kinds']?.ariaInvalid()"
       [attr.aria-describedby]="entries['allowed_output_kinds']?.describedBy() ?? null"
     >
-      <legend class="m-0 mb-(--eg-space-2) text-sm font-semibold">
+      <legend class="eg-type-subsection-title mb-(--eg-space-2)">
         {{ labels.allowed_output_kinds }}
         <app-field-requirement [convention]="'mostly-optional'" [required]="true" />
       </legend>
@@ -254,7 +254,6 @@
       <button
         hlmBtn
         type="submit"
-        class="pointer-coarse:min-h-(--eg-control-touch)"
         data-role-save
         [disabled]="!store.canWrite()"
         [attr.aria-disabled]="

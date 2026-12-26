@@ -19,9 +19,6 @@
 }
 
 .requirement-editor__title {
-  margin: 0;
-  font-size: var(--eg-text-xl);
-  line-height: var(--eg-leading-xl);
   color: var(--eg-text);
   overflow-wrap: anywhere;
 }

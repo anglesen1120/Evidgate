@@ -23,7 +23,7 @@
         hlmBtn
         type="button"
         [variant]="'outline'"
-        class="min-h-(--eg-control-touch) justify-self-start"
+        class="justify-self-start"
         (click)="inputRequested.emit()"
       >
         <span i18n="@@authoring.generation.back-input">Back to input</span>
@@ -57,7 +57,7 @@
             hlmBtn
             type="button"
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch) justify-self-start"
+            class="justify-self-start"
             data-generation-refresh
             [disabled]="run.waiting()"
             (click)="run.refresh()"
@@ -101,7 +101,6 @@
             hlmBtn
             type="button"
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch)"
             data-generation-cancel
             [disabled]="run.canceling() || run.cancelWaiting()"
             [attr.aria-busy]="run.canceling()"
@@ -116,7 +115,7 @@
           <button
             hlmBtn
             type="button"
-            class="min-h-(--eg-control-touch) justify-self-start"
+            class="justify-self-start"
             data-generation-open-result
             (click)="detail.action === 'test_case' ? casesRequested.emit() : reviewRequested.emit()"
           >
