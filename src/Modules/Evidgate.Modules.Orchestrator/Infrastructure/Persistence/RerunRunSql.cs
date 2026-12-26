@@ -1,3 +1,5 @@
+using Evidgate.Modules.Orchestrator.Contracts;
+
 namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 
 /// <summary>
@@ -81,14 +83,14 @@ internal static class RerunRunSql
 
     /// <summary>
     /// The one set-based selection and insert of a failed-subset rerun: each parent planned execution whose latest
-    /// attempt admitted by the parent's source evidence revision (<c>created_at &lt;= evidence_revision.created_at</c>,
+    /// attempt admitted by the parent's source evidence revision (<see cref="FrozenAttemptMembership"/>,
     /// highest <c>attempt_no</c>, the evaluator's admission rule) is <c>failed</c>, <c>timed_out</c>, <c>error</c> or
     /// <c>blocked</c>. A planned key with no admitted attempt is not selected. <c>shard_id</c> and <c>required</c> are
     /// kept, and the distinct shard indexes are returned for slot registration.
     /// </summary>
-    internal const string InsertFailedSubsetExecutions = """
+    internal const string InsertFailedSubsetExecutions = $$"""
         with source as (
-            select er.id, er.created_at
+            select er.id, er.created_at, er.attempt_watermark
               from public.evidence_revision er
              where er.org_id = @org_id
                and er.run_id = @parent_run_id
@@ -102,14 +104,14 @@ internal static class RerunRunSql
                    pe.shard_id,
                    pe.required
               from public.planned_execution pe
-              join source s on true
+              join source er on true
               cross join lateral (
                   select a.normalized_status
                     from public.case_attempt a
                    where a.org_id = pe.org_id
                      and a.run_id = pe.run_id
                      and a.execution_key = pe.execution_key
-                     and a.created_at <= s.created_at
+                     and {{FrozenAttemptMembership.Sql}}
                    order by a.attempt_no desc
                    limit 1
               ) latest

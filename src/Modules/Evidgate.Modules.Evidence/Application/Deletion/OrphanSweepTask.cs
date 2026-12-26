@@ -1,6 +1,7 @@
 using Evidgate.BuildingBlocks.ObjectStorage;
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tasks;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Evidence.Domain;
@@ -32,6 +33,7 @@ internal sealed partial class OrphanSweepTaskHandler(
     OrphanSweepPage pages,
     ArtifactStoreCanary canary,
     ITaskQueueWriter tasks,
+    IOutboxWriter outbox,
     IOptions<OrphanSweepOptions> options,
     TimeProvider clock,
     ILogger<OrphanSweepTaskHandler> logger) : ITransactionlessTaskHandler<OrphanSweepPayload>
@@ -270,6 +272,17 @@ internal sealed partial class OrphanSweepTaskHandler(
                 cancellationToken).ConfigureAwait(false);
             await AuditRejectionsAsync(orgId, moved, ArtifactFailureCode.ObjectMissing, cancellationToken)
                 .ConfigureAwait(false);
+
+            // A revision may already count a file that is now gone; the next one leaves it out.
+            foreach (var row in moved)
+            {
+                if (row.RunId is { } runId)
+                {
+                    await LateArtifactTrigger.EnqueueAsync(outbox, runId, row.Id, withdrawn: true, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+            }
+
             await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
             EvidgateTelemetry.RecordSweepRepair(ArtifactFailureCode.ObjectMissing, moved.Count);
         }

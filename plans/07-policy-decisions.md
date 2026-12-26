@@ -69,7 +69,7 @@
 
 `release` and `release_component` belong to 05; 07 reads them through 05's exported view (00 §5.1).
 
-**Endpoints:** `GET /v1/runs/{r}/decision` (`decision:read`, 00 §9.3); `POST /v1/projects/{p}/policies` + `GET /v1/policies/{id}`/`.../revisions` (`policy:write`/`policy:read`, append-only, `If-Match` on drafts); `POST /v1/projects/{p}/policy-activation` (`release_approver`, sets mode, audited); `POST /v1/waivers` + `/approve` + `/revoke` (`release_approver`); `POST /v1/quarantine` + `DELETE /v1/quarantine/{q}` (`quarantine:write`, `test_maintainer`; `422 critical_case_not_quarantinable` on a critical-list case, T23); `GET /v1/releases/{id}/decision` (`decision:read`, see §13). No `/v1` re-evaluation endpoint (T26): late evidence triggers re-evaluation by outbox task (00 §5.3); manual re-evaluation is `POST /internal/operator/runs/{r}/evaluations` on the operator ingress, `platform_operator` only (00 §9.1).
+**Endpoints:** `GET /v1/runs/{r}/decision` (`decision:read`, 00 §9.3); `POST /v1/projects/{p}/policies` + `GET /v1/policies/{id}`/`.../revisions` (`policy:write`/`policy:read`, append-only, `If-Match` on drafts); `POST /v1/projects/{p}/policy-activation` (`release_approver`, sets mode, audited); `POST /v1/waivers` + `/approve` + `/revoke` (`release_approver`); `POST /v1/quarantine` + `DELETE /v1/quarantine/{q}` (`quarantine:write`, `test_maintainer`; `422 critical_case_not_quarantinable` on a critical-list case, T23); `GET /v1/releases/{id}/decision` (`decision:read`, see §13). No `/v1` re-evaluation endpoint (T26): late evidence triggers re-evaluation by outbox task (00 §5.3); manual re-evaluation is `POST /internal/operator/orgs/{o}/runs/{r}/evaluations` on the operator ingress, `platform_operator` only (00 §9.1).
 
 **Flow (worker):** reconcile freezes an evidence revision (05) → outbox row → the `task` queue delivers it to an `Evidgate.Worker` task handler (00 §5.3) → the handler resolves the exceptions snapshot (active waiver/quarantine ids, `exceptions_as_of`, `exceptions_hash`) and loads the pinned policy revision → the evaluator, a plain C# function over the three immutable inputs (T24), computes the decision → one INSERT guarded by the unique constraint → `evaluation.created` webhook. Shadow path: same evaluator, `mode = shadow` (never collides with the live row, T22), stored and compared, never delivered.
 
@@ -210,7 +210,7 @@
 #### Story 07.5.1 Late evidence and immutability — acceptance: in-window late evidence creates evaluation *n+1*; revision *n* remains identical and queryable; no code path mutates a used decision.
 | ID | Task | Size | Version | Milestone | Depends on |
 |---|---|---|---|---|---|
-| 07.5.1-T1 | Late-window handling + re-evaluation via outbox task (no `/v1` endpoint) + `POST /internal/operator/runs/{r}/evaluations` operator route (T26), immutability guard | M | V1 | G2 | 07.2.2-T1, 05.3.2-T3 |
+| 07.5.1-T1 | Late-window handling + re-evaluation via outbox task (no `/v1` endpoint) + `POST /internal/operator/orgs/{o}/runs/{r}/evaluations` operator route (T26), immutability guard | M | V1 | G2 | 07.2.2-T1, 05.3.2-T3 |
 | 07.5.1-T2 | Immutability suite (used decision + late evidence + re-evaluation) | S | V1 | G2 | 07.5.1-T1 |
 
 #### Story 07.5.2 Run decision API — acceptance: returns the exact revision with reasons, or `pending`, with `decision:read` enforced.

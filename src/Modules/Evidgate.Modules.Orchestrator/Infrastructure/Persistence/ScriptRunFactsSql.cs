@@ -1,14 +1,16 @@
+using Evidgate.Modules.Orchestrator.Contracts;
+
 namespace Evidgate.Modules.Orchestrator.Infrastructure.Persistence;
 
 /// <summary>
 /// The read of <c>IScriptRunFactsReader</c>: one statement for every asked run. A run's verdict counts come from the
-/// attempts admitted to its newest evidence revision (<c>created_at &lt;= that revision's created_at</c>, the
+/// attempts admitted to its newest evidence revision (<see cref="FrozenAttemptMembership"/>, the
 /// evaluator's admission rule), so a later attempt never changes them while a newer revision does. Organisation and
 /// project are predicates, so a run of another project matches nothing.
 /// </summary>
 internal static class ScriptRunFactsSql
 {
-    internal const string Facts = """
+    internal const string Facts = $$"""
         with wanted as (
           select w.run_id
             from jsonb_to_recordset(@run_ids::jsonb) as w(run_id uuid)
@@ -24,7 +26,7 @@ internal static class ScriptRunFactsSql
               on r.org_id = @org_id and r.project_id = @project_id and r.id = w.run_id
         ),
         newest as (
-          select distinct on (er.run_id) er.run_id, er.id, er.revision_no, er.created_at as admitted_at
+          select distinct on (er.run_id) er.run_id, er.id, er.revision_no
             from public.evidence_revision er
             join runs r on r.id = er.run_id and er.org_id = @org_id
            order by er.run_id, er.revision_no desc
@@ -43,8 +45,7 @@ internal static class ScriptRunFactsSql
                    when r.state in ('complete', 'incomplete') then fr.created_at
                  end as finished_at,
                  case when r.state in ('complete', 'incomplete') then n.id end as revision_id,
-                 case when r.state in ('complete', 'incomplete') then coalesce(n.revision_no, 0) else 0 end as revision_no,
-                 case when r.state in ('complete', 'incomplete') then n.admitted_at end as admitted_at
+                 case when r.state in ('complete', 'incomplete') then coalesce(n.revision_no, 0) else 0 end as revision_no
             from runs r
             left join newest n on n.run_id = r.id
             left join first_rev fr on fr.run_id = r.id
@@ -63,9 +64,10 @@ internal static class ScriptRunFactsSql
             left join lateral (
                   select a.normalized_status, a.attempt_no
                     from public.case_attempt a
-                   where f.admitted_at is not null
-                     and a.org_id = @org_id and a.run_id = f.id and a.execution_key = pe.execution_key
-                     and a.created_at <= f.admitted_at
+                    join public.evidence_revision er
+                      on er.org_id = a.org_id and er.run_id = a.run_id and er.id = f.revision_id
+                   where a.org_id = @org_id and a.run_id = f.id and a.execution_key = pe.execution_key
+                     and {{FrozenAttemptMembership.Sql}}
                    order by a.attempt_no desc
                    limit 1) latest on true
            where @test_case_id is not null

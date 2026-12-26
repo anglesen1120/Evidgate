@@ -23,7 +23,7 @@ namespace Tenancy.IntegrationTests;
 /// non-Docker tests never opens a Docker socket: xUnit initializes an assembly fixture even when
 /// the filter excludes every Docker test.
 /// </summary>
-public sealed class PostgresTenancyFixture : IAsyncLifetime
+public sealed partial class PostgresTenancyFixture : IAsyncLifetime
 {
     private const string DatabaseOwnerRole = "evidgate_owner";
 
@@ -102,6 +102,7 @@ public sealed class PostgresTenancyFixture : IAsyncLifetime
                 $"alter role evidgate_operator login password '{_operatorPassword}'",
                 // 0105 creates this role NOLOGIN, like the others: the bootstrap owns the credential.
                 $"alter role evidgate_platform_operator login password '{_platformOperatorPassword}'",
+                OperatorAuthLoginStatement,
             ]);
     }
 

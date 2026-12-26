@@ -79,7 +79,7 @@ internal static class ArtifactSweepSql
          where org_id = @org_id
            and state = 'pending_delete'
            and id = any(@ids)
-        returning id, project_id
+        returning id, project_id, run_id
         """;
 
     /// <summary>A completion holding the row is skipped, and one that committed first is re-read and excluded.</summary>
@@ -95,7 +95,7 @@ internal static class ArtifactSweepSql
                        order by created_at
                        limit @limit
                          for update skip locked)
-        returning id, project_id
+        returning id, project_id, run_id
         """;
 
     internal const string CountStaleUploads = """
@@ -172,6 +172,6 @@ internal static class ArtifactSweepSql
            and state = 'ready'
            and object_absent_at <= @first_seen_before
            and id = any(@ids)
-        returning id, project_id
+        returning id, project_id, run_id
         """;
 }

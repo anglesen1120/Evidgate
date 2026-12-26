@@ -175,7 +175,6 @@ Not counted: #1574 (13.10.2-T5/T7, migration `0176`) and the other open PRs.
 | 04.1.3-T2 | T2.2c batch write half (open) and T2.2b AC5 O(1) counts | #961, #989, #993 |
 | 04.1.3-T3 | AC6/AC8 reconcile peak-memory proof; 100k walk and p95 proof | #979, #1004 |
 | 04.2.2-T3 | T3.2 Pilot-0 hand-builder removal and sidecar parity | #963, #970, #982, #987 |
-| 07.5.1-T1 | T1.2 operator route blocked on platform-operator auth (02.8.1) | #996, #1002 |
 | 09.2.1-T6 | T6.1 revision/platform/level/purpose/rename-history columns | #897, #902 |
 | 09.3.1-T7 | T7.3 rerun and T7.4 reprocess with the AC5 e2e | #903 |
 | 10.3.1-T5 | ruleset, routing and staging-every-rule drill | #1044, #1059, #1061 |
@@ -468,6 +467,7 @@ The table rows above are the S655 partial parents still open (rows credited by t
 | 06.3.4, 06.3.3 | 06.3.4-T2 and the `viewer-app` half of 06.3.3-T1, S821, G2; recount at the wave gate | #1627 | A failed Playwright run's trace opens in the browser from the run page (`Open trace`, next to `Open report`), on its own origin with one host per trace (`EVIDGATE__VIEWER__TRACEORIGIN`, empty = off); `GET /v1/runs/{r}/artifacts` lists the files. Migration `0208`. Open: the S821 rows at the end of `docs/status-carried.md`. |
 | 08.4.1 | 08.4.1-T1.2–T1.5 and T2.4, S824 (every T1 and T2 sub-task has landed; T3 open); recount at the wave gate | #1629 | `packages/healing-validator` applies a locator repair to a generated script and accepts it only when nothing but that locator changed, also as the executable `evidgate-healing-validator` with published request and response schemas. Nothing calls it yet. No migration. Open: the S824 row at the end of `docs/status-carried.md`. |
 | 13.11.1 | 13.11.1-T3.1, T3.2, T3.4 and the server half of T3.3, G2 (guest teardown open); recount at the wave gate | #1630 | Evidgate's own hosted worker has a platform identity (operator create, list, revoke), leases a queued hosted job, keeps the lease and delivers events, artifacts and finalize with a job token bound to that job; migration `0209`. No executor exists and admission stays off. Open: the S818 rows in `docs/status-carried.md`. |
+| 06.5.1, 07.5.1 | 06.5.1-T3 and 07.5.1-T1.2, S822, G2; recount at the wave gate | #1631 | A stored file's identity cannot be changed once its upload finished (migration `0210`); a file that arrives inside the late window after a decision opens a new revision and leaves the old one unchanged; platform staff can ask for a new evaluation (`POST /internal/operator/orgs/{o}/runs/{r}/evaluations`). Open: the S822 rows at the end of `docs/status-carried.md`. |
 
 ## 3-4. Delivered waves
 

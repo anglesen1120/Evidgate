@@ -89,11 +89,19 @@ internal static class UnreadReports
         Guid orgId,
         Guid? projectId,
         Guid runId,
+        bool countedOnly,
         CancellationToken cancellationToken)
     {
         var rows = await db.QueryAsync<ScheduledReportRow>(
             ReportReadStateSql.SelectScheduledReports,
-            new { org_id = orgId, project_id = projectId, run_id = runId, max_rows = FreezeRequest.MaxReadyArtifacts + 1 },
+            new
+            {
+                org_id = orgId,
+                project_id = projectId,
+                run_id = runId,
+                max_rows = FreezeRequest.MaxReadyArtifacts + 1,
+                counted_only = countedOnly,
+            },
             cancellationToken).ConfigureAwait(false);
 
         // A truncated read could hide an unread report, so a run above the cap is refused as the freeze refuses it.
