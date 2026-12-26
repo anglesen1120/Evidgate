@@ -246,7 +246,8 @@ public sealed partial class CandidateGenerationTests
     [Fact]
     public async Task sql_like_name_stays_data_in_every_sink()
     {
-        const string Name = "Save order';--";
+        const string OldName = "Save order';--";
+        const string Name = "Save the order';--";
         var tags = new System.Collections.Concurrent.ConcurrentBag<string>();
         using var meters = new MeterListener
         {
@@ -267,7 +268,7 @@ public sealed partial class CandidateGenerationTests
         });
         meters.Start();
         await using var world = await StartAsync();
-        var drift = await SeedAsync(world);
+        var drift = await SeedAsync(world, new DriftSpec(OldName: OldName));
         world.Outline.Names = _ => [Name];
         var script = await ScriptContentAsync(world, drift);
 

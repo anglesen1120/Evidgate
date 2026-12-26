@@ -196,12 +196,12 @@ public sealed partial class CandidateGenerationTests(PostgresTenancyFixture fixt
     public async Task concurrent_mint_never_exceeds_three()
     {
         const int Tasks = 20;
-        const string Suffixes = "!.?:;,*+-=~^|<>()[]{}";
+        const string Endings = "abcdefghijklmnopqrst";
         await using var world = await StartAsync();
         var drift = await SeedAsync(world);
         // Every task has passed the read phase before the first one writes, and each proposes another name.
         var allRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        world.Outline.Names = call => [HealingCandidateSeeder.OldName + Suffixes[call - 1]];
+        world.Outline.Names = call => [HealingCandidateSeeder.OldName + Endings[call - 1]];
         world.Outline.OnRead = async call =>
         {
             if (call == Tasks)

@@ -9,6 +9,7 @@ namespace Tenancy.IntegrationTests;
 /// <param name="EarlierTestId">A test id the first step used in an earlier approved revision.</param>
 /// <param name="Locator">Whether the capture stored the locator that failed.</param>
 /// <param name="LinkedTraceState">The state of a trace artifact linked to the capture, or null for none.</param>
+/// <param name="OldName">The accessible name the script and the capture hold.</param>
 internal sealed record DriftSpec(
     string? Label = "test_drift",
     bool LabelBeforeContext = false,
@@ -17,7 +18,8 @@ internal sealed record DriftSpec(
     int StepsWithLocator = 1,
     string? EarlierTestId = null,
     bool Locator = true,
-    string? LinkedTraceState = null);
+    string? LinkedTraceState = null,
+    string OldName = HealingCandidateSeeder.OldName);
 
 /// <summary>The rows behind one seeded incident.</summary>
 internal sealed record DriftIncident(
@@ -89,7 +91,7 @@ internal static class HealingCandidateSeeder
 
         if (spec.Captured)
         {
-            await CaptureAsync(fixture, database, incident, linkedTrace, spec.Locator);
+            await CaptureAsync(fixture, database, incident, linkedTrace, spec);
         }
 
         if (!spec.LabelBeforeContext)
@@ -146,11 +148,11 @@ internal static class HealingCandidateSeeder
     }
 
     private static Task CaptureAsync(
-        PostgresTenancyFixture fixture, string database, Guid incident, Guid? linkedTrace, bool locator)
+        PostgresTenancyFixture fixture, string database, Guid incident, Guid? linkedTrace, DriftSpec spec)
     {
-        var fields = locator
-            ? "locator_strategy = 'role', old_locator = 'button', old_locator_name = '" + OldName
-                + "', locator_action = 'click', "
+        var fields = spec.Locator
+            ? "locator_strategy = 'role', old_locator = 'button', old_locator_name = " + Literal(spec.OldName)
+                + ", locator_action = 'click', "
             : string.Empty;
         var trace = linkedTrace is { } artifact ? $"trace_artifact_id = '{artifact:D}', " : string.Empty;
         return fixture.ExecuteAsync(
@@ -164,6 +166,8 @@ internal static class HealingCandidateSeeder
              where r.org_id = i.org_id and r.id = i.run_id and i.id = '{incident:D}'
             """);
     }
+
+    private static string Literal(string text) => $"'{text.Replace("'", "''", StringComparison.Ordinal)}'";
 
     private static async Task<(Guid Revision, string ContentHash)> SeedScriptAsync(
         PostgresTenancyFixture fixture,
@@ -183,7 +187,7 @@ internal static class HealingCandidateSeeder
         }
 
         var steps = Enumerable.Range(1, spec.StepsWithLocator)
-            .Select(step => $"({step}, 'role', 'button', '{OldName}')")
+            .Select(step => $"({step}, 'role', 'button', {Literal(spec.OldName)})")
             .ToArray();
         var (script, revision) = await SeedRevisionAsync(
             fixture, database, incident, manual, author, "interval '0'", steps);
