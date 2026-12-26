@@ -4,7 +4,7 @@
 **Legend:** ✅ enforced in code at the named place · ⚠️ enforced in one layer only, with no second line behind it.
 
 This page states the access rules as the code has them. Each rule names the class, function or migration that enforces it.
-The attack suite for these rules is `tests/Isolation.Tests` (folder `RedTeam`, being written).
+The attack suite for these rules is `tests/Isolation.Tests` (folder `RedTeam`).
 
 ## 1. Tenant isolation
 

@@ -2681,3 +2681,9 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 | Item | Blocker | Owner |
 |---|---|---|
 | The script lint accepts specs that do nothing or cannot load (08.4.1-T2, S781) | `lintScript` accepts a test with an empty body and text Playwright refuses to load (a line break before `=>`, U+200B between statements). `evidgate generate` never prints either; a repaired script could. Found by review, not reachable today. The reverse edge: `emitScriptBody` called directly with a step number outside 1–999999999 prints a message the lint refuses (`generate` limits it to 1–200). | receiver: 08.4.1-T1.4; check point: before the lint judges a patch |
+
+## Carried rows closed by S825 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| ASVS L2 gaps: 11.7.1-T1 | ASVS-GAP-18 (V8 8.2.2/8.2.3): object-level and field-level ownership and attribute rules are covered only indirectly by tenant scoping, and no decision record states the model (8.4.1 cross-tenant control is met by RLS and its gate). Source: `docs/security/asvs-l2-mapping.md` §4 (line 77). Recorded owner: solo founder (Tech Lead = QA/PO, O2, `plans/00-overview.md:531`). | receiver: 11.7.1-T1; hand-over Notes: none: receiving plan not edited by this task (out of scope); the gap table is the hand-over |
