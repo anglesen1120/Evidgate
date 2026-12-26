@@ -1,9 +1,9 @@
--- Row: batch claim sorts the whole queue without statistics on `task`. docs/status-carried.md:1346.
+-- Question: the batch claim can sort the whole queue without statistics on `task`; what does that cost?
 -- Source (stmt/07-task-claim-batch.sql): TaskQueueSql.ClaimBatch, TaskQueueSql.cs:190-237; parameters as
 --   TaskClaimer.cs:247-257 binds them. batch 50 and visibility 300 s are the TasksOptions defaults (:22, :34).
 --   `task` has no row security; the statement runs as evidgate_worker.
--- Size: 1,000 waiting rows [INFERENCE: a 50,000-event burst is about 100 batches] and 100,050, the row's own shape,
---   there beside 100,000 rows of another queue; 2 task types, and 10 to see whether the plan changes.
+-- Size: 1,000 waiting rows [INFERENCE: a 50,000-event burst is about 100 batches] and 100,050, the shape of the
+--   reported problem, beside 100,000 rows of another queue; 2 task types, and 10 to see whether the plan changes.
 -- States: "no statistics" = autovacuum off and the pg_statistic rows deleted; then ANALYZE; then VACUUM; "stale" =
 --   analyzed while the table held only other task types, then the burst arrives with no new ANALYZE.
 -- Verdict [INFERENCE]: close if the claim without statistics and with stale ones is <= 10 ms median at 1,000 and

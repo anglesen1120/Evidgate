@@ -1,5 +1,6 @@
 -- Sections of the per-run statistics dump. stats.sh runs each `-- @@ <name>` section on its
--- own and writes it to <name>.csv. The harness's own statements (the sampler, this dump) are
+-- own and writes it to <name>.csv. The harness's own statements (sampler, verify, size
+-- snapshots, this dump) run as the superuser, which the product never does, so that role is
 -- left out. pg_stat_statements timing covers the whole statement including lock waits, so an
 -- advisory-lock statement's mean and max ARE the time spent waiting for that lock.
 -- Statement classes are matched on the normalised text, where constants appear as $n.
@@ -15,8 +16,7 @@ copy (
     from pgss.pg_stat_statements s
     join pg_roles r on r.oid = s.userid
    where s.dbid = (select oid from pg_database where datname = 'evidgate')
-     and s.query not like '%json_build_object(%' and s.query not like '%pgss.pg_stat_statements%'
-     and s.query not like '%--tick-end--%'
+     and r.rolname <> 'postgres'
    order by s.total_exec_time desc
 ) to stdout with csv header;
 
@@ -38,7 +38,7 @@ copy (
            end as class, s.*
       from pgss.pg_stat_statements s
      where s.dbid = (select oid from pg_database where datname = 'evidgate')
-       and s.query not like '%json_build_object(%' and s.query not like '%pgss.pg_stat_statements%'
+       and s.userid <> (select oid from pg_roles where rolname = 'postgres')
   )
   select class, count(*) as statements, sum(calls) as calls,
          round((sum(total_exec_time) / nullif(sum(calls), 0))::numeric, 3) as mean_ms,

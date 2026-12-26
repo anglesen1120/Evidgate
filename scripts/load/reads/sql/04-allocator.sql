@@ -1,4 +1,4 @@
--- Row: allocator pool sizing, OI-13-108. docs/status-carried.md:155.
+-- Question: is the default connection pool large enough for the authoring code allocator?
 -- Source (stmt/04-*.sql): AuthoringCodeAllocator.cs (tenant setting :48, batch :401-408, reserve :417-425) and
 --   AuthoringSql.cs (counter and prefix statements). The pool itself is NOT a statement: no Maximum Pool Size is
 --   configured, so Npgsql's default of 100 per data source applies, and a create holds two connections.

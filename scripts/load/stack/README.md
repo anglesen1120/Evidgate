@@ -59,7 +59,7 @@ The harness's own `.mjs` scripts run on the host's Node.
 ```bash
 # 0. Copy the worktree (from the Mac). No .git needed; node_modules and bin/obj are rebuilt there.
 rsync -a --delete --exclude .git --exclude node_modules --exclude bin --exclude obj --exclude .local \
-  --exclude dist --exclude "*.tsbuildinfo" ./ taocon@192.168.100.32:~/evidgate-load/
+  --exclude dist --exclude "*.tsbuildinfo" ./ <user>@<load-host>:~/evidgate-load/
 
 # 1. On the host: generator build (once per copy).
 cd ~/evidgate-load
@@ -75,8 +75,8 @@ set -a; . "$LOAD_RUN_DIR/tokens.env"; set +a               # EVIDGATE_LOAD_TOKEN
 
 # 3. One measurement.
 R="$LOAD_RUN_DIR/results/run1"; mkdir -p "$R"
-scripts/load/stack/row-size.sh snapshot "$R/size-before.csv"
 scripts/load/stack/stats.sh reset
+scripts/load/stack/row-size.sh snapshot "$R/size-before.csv"
 scripts/load/stack/sample.sh start "$R/sampler"
 scripts/load/stack/node26.sh node scripts/load/dist/main.js burst --host 127.0.0.1:8080 --synthetic-tenant \
   --fixture "$LOAD_RUN_DIR/fixture.json" --events 50000 --window 60s --output "$R/result.json"
@@ -110,7 +110,7 @@ be restored on the host; this loses image parity), `seed.sh --burst-producers 4,
 `fixture.json` follows the generator contract. Burst tenant 1 has several producers, so its runs'
 rows are contended by its own producers; tenant 2 has one, so it is free. The quota tenant has a
 results counter with `used = quota_limit` (default 1000), so its next batch is refused with
-429 `quota_exceeded` (`UsageQuotaGateSql.cs:72`: `used + quantity > limit`). Burst tenants carry
+429 `quota_exceeded` (`UsageQuotaGateSql.cs:73`: `used + quantity > limit`). Burst tenants carry
 org and project counters with a limit of 100,000,000 so the quota gate runs its real
 `for update` row-lock path; a scope with no counter row would skip it. Counters are written as the
 superuser (`seed-limits.sql`): the application role cannot lower a limit by design. The assigned-plan
@@ -131,12 +131,12 @@ run pins no policy revision, its evaluation fails, and the task retries until it
 | Ingest POSTs per token per window          | 120 / 60 s                                          | `.../Application/IngestionRateLimits.cs:22` (env `EVIDGATE__INGESTION__RATELIMIT__PERMITLIMIT`, window `:37`) | 429 `rate_limited` before the body is read (`IngestionEndpoints.cs:228`); a token is the `jti` of one exchange (`TryRatePartition`, `:369`) |
 | Ingest POSTs per project per window        | 480 / 60 s                                          | `IngestionRateLimits.cs:30`                                                                                   | at batch size 500, 100 POSTs fit; batch size 100 would send 500 and be refused. Per process, fixed window                                   |
 | Distinct partitions                        | 10,000                                              | `IngestionRateLimits.cs:45`                                                                                   | not reached                                                                                                                                 |
-| Token exchange                             | 30 / 60 s per IP and token prefix                   | `Modules/Evidgate.Modules.Identity/Options/RateLimitOptions.cs:56`                                            | one exchange per producer; 4 + 1 producers fit                                                                                              |
+| Token exchange                             | 30 / 60 s per IP and token prefix                   | `Modules/Evidgate.Modules.Identity/Options/RateLimitOptions.cs:56`                                            | one exchange per tenant and command; 3 tenants fit                                                                                          |
 | Exchanged token lifetime                   | 60 min                                              | `.../Options/CiAuthOptions.cs:34`                                                                             | a run longer than an hour re-exchanges                                                                                                      |
 | Ingress reads (the verify and status GETs) | 6000 / 60 s per org                                 | `src/Evidgate.Api/Ingress/IngressOptions.cs:33`                                                               | not reached; event POSTs are not charged here                                                                                               |
 | Slow client floor                          | 240 B/s, keep-alive 130 s                           | `IngressOptions.cs:27`, `:24`                                                                                 | not reached on loopback                                                                                                                     |
 | Manifest                                   | 32 MiB, 150,000 executions                          | `Modules/Evidgate.Modules.Ingestion.Contracts/IngestionLimits.cs:21`, `:24`                                   | manifests per run stay below this                                                                                                           |
-| Results quota                              | per org / project counter, plan ceiling             | `Modules/Evidgate.Modules.Usage/Infrastructure/Persistence/UsageQuotaGateSql.cs:72`                           | burst tenants: 100,000,000; quota tenant: used up                                                                                           |
+| Results quota                              | per org / project counter, plan ceiling             | `Modules/Evidgate.Modules.Usage/Infrastructure/Persistence/UsageQuotaGateSql.cs:95`                           | burst tenants: 100,000,000; quota tenant: used up                                                                                           |
 | Audit lock wait                            | `lock_timeout` 2 s                                  | `src/BuildingBlocks/Persistence/Audit/AuditTrail.cs:263`                                                      | an audited command that waits longer than 2 s fails; an ordinary event batch does not take this lock (see below)                            |
 | Task queue                                 | poll 1 s, batch 50, 1 per queue, dispatch batch 200 | `src/BuildingBlocks/Persistence/Tasks/TasksOptions.cs:18`, `:22`, `:63`, `:71`                                | the drain time after the burst is bounded by these                                                                                          |
 | Parse concurrency                          | one parse slot per Worker                           | `.../TasksOptions.cs:63` (`DefaultQueueConcurrency`)                                                          | only report parsing, not the event path                                                                                                     |
@@ -176,7 +176,7 @@ no production figure here to match.
     `pg_stat_statements` timing includes lock waiting, so the audit lock statement's mean and max are
     the wait for that lock.
   - An ordinary event batch does not take the per-org audit lock: it suppresses audit entries
-    (`Modules/Evidgate.Modules.Ingestion/Application/IngestEventBatch.Commit.cs:205`) and
+    (`Modules/Evidgate.Modules.Ingestion/Application/Commands/IngestEventBatch.Commit.cs:217`) and
     `AuditTrail.FlushAsync` returns early without entries. The lock is taken by audited commands:
     `run.create` (`CreateRunCommandHandler.cs:53`), finalize
     (`FinalizeShardCommandHandler.cs:69`), cancel/rerun, the reconcile finisher, and the first-batch

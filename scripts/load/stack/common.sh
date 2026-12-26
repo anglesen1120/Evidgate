@@ -26,8 +26,14 @@ LG_DB=evidgate
 info() { evg_info "$@"; }
 die() { evg_die "$@"; }
 
-# The dev compose file plus the pg_stat_statements override; same project name, so the
-# dev lib's down helpers see the same containers.
+# Its own compose project, so its volumes are never the dev stack's: `down -v` here cannot
+# delete a developer's database. Container names stay the dev ones (the dev lib uses them).
+export COMPOSE_PROJECT_NAME=evidgate-load
+
+# Tenants and tokens live in the database; drop their records whenever its volume goes.
+lg_forget_seed() { rm -rf "$LG_RUN_DIR/fixture.d" "$LG_RUN_DIR/tokens.env" "$LG_RUN_DIR"/fixture*.json; }
+
+# The dev compose file plus the pg_stat_statements override.
 lg_compose() { docker compose -f "$EVG_COMPOSE_FILE" -f "$LG_COMPOSE_OVERRIDE" "$@"; }
 
 # psql as the superuser through the container's unix socket, which is trust inside the

@@ -5,7 +5,8 @@ set -euo pipefail
 #
 # It waits until the task and outbox queues are drained and every run of the result file has
 # its live evaluation, prints how long that took after the burst ended, then requires per run:
-#   accepted events (generator) = planned events = event rows = distinct (producer, sequence)
+#   events the generator got answered (accepted or duplicate) = planned events = event rows
+#   = distinct (producer, sequence) = distinct event_id; no more accepted than rows;
 #   event_batch receipts sum to the event rows, and results counted = plannedResults
 #   (case_attempt rows, each one distinct execution + attempt).
 # Any lost or doubled event, any dead-lettered task, or a run that never gets evaluated fails.
@@ -87,14 +88,15 @@ wait_drained() {
 
 # Compares one run's database row with the generator's own account of it.
 check_run() {
-  local tenant="$1" run="$2" planned_events="$3" accepted="$4" planned_results="$5" \
-    state="$6" events="$7" distinct_seq="$8" distinct_id="$9" receipts="${10}" dups="${11}" results="${12}" \
-    distinct_results="${13}" outcome="${14}"
+  local tenant="$1" run="$2" planned_events="$3" accepted="$4" answered_dup="$5" planned_results="$6" \
+    state="$7" events="$8" distinct_seq="$9" distinct_id="${10}" receipts="${11}" dups="${12}" results="${13}" \
+    distinct_results="${14}" outcome="${15}"
   printf 'run %s %s: planned %s accepted %s | event rows %s receipts %s duplicates %s | results %s planned %s | %s %s\n' \
     "$tenant" "$run" "$planned_events" "$accepted" "$events" "$receipts" "$dups" "$results" "$planned_results" \
     "$state" "$outcome"
-  [ "$accepted" = "$planned_events" ] || fail "$run: the generator got $accepted of $planned_events events accepted"
-  [ "$events" = "$accepted" ] || fail "$run: $events event rows for $accepted accepted events (lost or doubled)"
+  [ "$((accepted + answered_dup))" = "$planned_events" ] \
+    || fail "$run: the generator got $accepted accepted and $answered_dup duplicate of $planned_events events"
+  [ "$events" = "$planned_events" ] || fail "$run: $events event rows for $planned_events planned events (lost or doubled)"
   [ "$events" = "$distinct_seq" ] || fail "$run: event rows repeat a (producer, sequence): $events rows, $distinct_seq distinct"
   [ "$events" = "$distinct_id" ] || fail "$run: event rows repeat an event_id: $events rows, $distinct_id distinct"
   [ "$receipts" = "$events" ] || fail "$run: event_batch receipts sum to $receipts accepted, event rows are $events"
@@ -107,7 +109,8 @@ if ! wait_drained; then
   drained=false
 fi
 NOW_MS="$(node -p 'Date.now()')"
-printf 'drain: %s after burst end (%.1f s)\n' "$([ "$drained" = true ] && echo drained || echo 'NOT drained')" \
+# The three reads are 2 s apart, so this is when the drain was confirmed, not when it happened.
+printf 'drain: %s, confirmed %.1f s after burst end\n' "$([ "$drained" = true ] && echo drained || echo 'NOT drained')" \
   "$(awk -v a="$NOW_MS" -v b="$ENDED_MS" 'BEGIN { printf "%.1f", (a - b) / 1000 }')"
 lg_psql -At -F ' ' -c "select 'last non-schedule task finished', to_char(max(updated_at) at time zone 'UTC', 'HH24:MI:SS.MS')
   from public.task where state = 'done' and schedule_name is null" \
@@ -127,14 +130,21 @@ fi
 dead="$(lg_psql -At -c "select count(*) from public.task where state = 'dead_letter'")"
 [ "$dead" = 0 ] || fail "$dead task(s) dead-lettered"
 
-while IFS='|' read -r tenant run planned_events accepted planned_results; do
-  row="$(lg_psql -At -F '|' -c "$RUN_SQL" | grep "^$run|" || true)"
+# Read once, outside the loop: lg_psql is `docker exec -i` and would eat the loop's input.
+RUN_ROWS="$(lg_psql -At -F '|' -c "$RUN_SQL")"
+checked=0
+while IFS='|' read -r tenant run planned_events accepted answered_dup planned_results; do
+  checked=$((checked + 1))
+  row="$(grep "^$run|" <<<"$RUN_ROWS" || true)"
   [ -n "$row" ] || { fail "$run: no row in the database"; continue; }
   IFS='|' read -r _ state events distinct_seq distinct_id receipts dups results distinct_results outcome <<<"$row"
-  check_run "$tenant" "$run" "$planned_events" "$accepted" "$planned_results" "$state" "$events" "$distinct_seq" \
-    "$distinct_id" "$receipts" "$dups" "$results" "$distinct_results" "$outcome"
+  check_run "$tenant" "$run" "$planned_events" "$accepted" "$answered_dup" "$planned_results" "$state" "$events" \
+    "$distinct_seq" "$distinct_id" "$receipts" "$dups" "$results" "$distinct_results" "$outcome"
 done < <(jq -r '.tenants[] | .name as $t | .runs[] |
-  [$t, .runId, ([.producers[].events] | add), ([.producers[].accepted] | add), .plannedResults] | join("|")' "$RESULT")
+  [$t, .runId, ([.producers[].events] | add), ([.producers[].accepted] | add),
+   ([.producers[].duplicates // 0] | add), .plannedResults] | join("|")' "$RESULT")
+runs="$(wc -l <<<"$RUN_IDS" | tr -d ' ')"
+[ "$checked" = "$runs" ] || fail "checked $checked of the $runs runs in $RESULT"
 
 printf 'generator totals: planned %s accepted %s duplicates %s rejected %s\n' \
   "$(jq .plannedEvents "$RESULT")" "$(jq .accepted "$RESULT")" "$(jq .duplicates "$RESULT")" \

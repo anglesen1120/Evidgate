@@ -33,4 +33,8 @@ describe('packOneBatch', () => {
     expect(full.body.byteLength).toBe(1_048_576);
     await expect(packOneBatch(source, twoEventsOfBody(1_048_577))).rejects.toThrow(Refusal);
   });
+
+  it('refuses one event too large for any batch', async () => {
+    await expect(packOneBatch(source, [event(1, 1_048_576)])).rejects.toThrow(Refusal);
+  });
 });

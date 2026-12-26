@@ -1,12 +1,12 @@
--- Row: policy write/read path cost (P4, P5, S4). docs/status-carried.md:10.
+-- Question: what do the policy revision write and read paths cost, and does unbounded growth hurt?
 -- Source (stmt/01-*.sql): PolicyRevisionSql ReadByHashVisible/RevisionSlot/InsertRevision, PolicyRevisionReadSql.ById,
 --   the list pages. 64 KiB = PolicyEndpoints.MaxPolicyBytes (PolicyEndpoints.cs:29); page 200 = MaxLimit (:39).
 -- Size [INFERENCE]: 500 revisions of one project (more than one policy edit per working day for a year; O1 gives no
 --   figure), 3 neighbour tenants of the same size; bodies about 1 KiB, and one at the 64 KiB cap.
--- Verdict [INFERENCE: no read budget exists]: close S4 if every statement uses an index, warm median <= 10 ms and
---   max <= 100 ms at 500 revisions, and the table stays under 100 MB. Keep otherwise.
--- NOT measured here: P4 (the handler scanning the body twice) and P5 (the unpooled buffer) are CPU and memory in the
---   .NET process. The by-id read at the cap gives only the database share; do not close P4/P5 from this file.
+-- Verdict [INFERENCE: no read budget exists]: close the growth question if every statement uses an index, warm median
+--   <= 10 ms and max <= 100 ms at 500 revisions, and the table stays under 100 MB. Keep otherwise.
+-- NOT measured here: the handler scanning the body twice and the unpooled buffer are CPU and memory in the .NET
+--   process. The by-id read at the cap gives only the database share; do not close those from this file.
 select reads.tenant(t) from unnest(array['t0', 'n1', 'n2', 'n3']) as t \g /dev/null
 select greatest((500 * :scale)::int, 20) as revisions \gset
 insert into public.policy_revision (id, org_id, project_id, revision_no, hash, body, state, created_by)

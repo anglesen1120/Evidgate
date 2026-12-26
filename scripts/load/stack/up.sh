@@ -182,6 +182,7 @@ evg_stop_hosts
 export_s3_config
 if [ "$reset" = true ]; then
   COMPOSE_PROFILES=observability lg_compose down -v
+  lg_forget_seed
 fi
 lg_compose up -d --wait
 db_init

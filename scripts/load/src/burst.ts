@@ -126,6 +126,7 @@ async function finalizeRuns(
         producerId: producer.producerId,
         events,
         accepted: own.reduce((sum, { delivery }) => sum + delivery.accepted, 0),
+        duplicates: own.reduce((sum, { delivery }) => sum + delivery.duplicates, 0),
         finalizeStatus: complete ? await finalizeSlot(context, run, producer, events) : null,
       });
     }

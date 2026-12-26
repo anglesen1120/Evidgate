@@ -279,17 +279,41 @@ function sumWhere(activity, predicate) {
   return activity.filter(predicate).reduce((sum, row) => sum + Number(row.n), 0);
 }
 
-function toCsvRow(s) {
-  const act = s.pg.activity ?? [];
+// A failed query is no reading: its columns stay blank, never zero.
+function pgColumns(pg) {
+  if (pg.error !== undefined) return {};
+  const act = pg.activity ?? [];
   const role = (name) => sumWhere(act, (row) => row.role === name);
   const wait = (type) => sumWhere(act, (row) => row.wtype === type);
-  const tasks = s.pg.tasks ?? {};
-  const backlog = Object.entries(tasks)
-    .filter(([k]) => !k.endsWith('/dead_letter'))
-    .reduce((sum, [, n]) => sum + Number(n), 0);
-  const dead = Object.entries(tasks)
-    .filter(([k]) => k.endsWith('/dead_letter'))
-    .reduce((sum, [, n]) => sum + Number(n), 0);
+  const tasks = Object.entries(pg.tasks ?? {});
+  const countTasks = (isDead) =>
+    tasks
+      .filter(([k]) => k.endsWith('/dead_letter') === isDead)
+      .reduce((sum, [, n]) => sum + Number(n), 0);
+  return {
+    pg_conn_total: sumWhere(act, () => true),
+    pg_max_connections: pg.maxConnections,
+    pg_active: sumWhere(act, (row) => row.state === 'active'),
+    pg_idle_in_tx: sumWhere(act, (row) => row.state?.startsWith('idle in transaction')),
+    pg_wait_lock: wait('Lock'),
+    pg_wait_lwlock: wait('LWLock'),
+    pg_wait_io: wait('IO'),
+    pg_wait_client: wait('Client'),
+    conn_evidgate_app: role('evidgate_app'),
+    conn_evidgate_worker: role('evidgate_worker'),
+    conn_evidgate_worker_sched: role('evidgate_worker_sched'),
+    conn_evidgate_operator: role('evidgate_operator'),
+    conn_evidgate_operator_auth: role('evidgate_operator_auth'),
+    task_backlog: countTasks(false),
+    task_dead_letter: countTasks(true),
+    outbox_undispatched: pg.outboxUndispatched,
+    event_inserted: pg.inserted?.event,
+    case_attempt_inserted: pg.inserted?.case_attempt,
+    evaluation_inserted: pg.inserted?.evaluation,
+  };
+}
+
+function toCsvRow(s) {
   const values = {
     ts: s.ts,
     tick_ms: s.tickMs,
@@ -306,25 +330,7 @@ function toCsvRow(s) {
     worker_children_rss_kb: s.worker?.childrenRssKb,
     pg_container_mb: s.pgContainerMb,
     seaweed_container_mb: s.seaweedContainerMb,
-    pg_conn_total: sumWhere(act, () => true),
-    pg_max_connections: s.pg.maxConnections,
-    pg_active: sumWhere(act, (row) => row.state === 'active'),
-    pg_idle_in_tx: sumWhere(act, (row) => row.state?.startsWith('idle in transaction')),
-    pg_wait_lock: wait('Lock'),
-    pg_wait_lwlock: wait('LWLock'),
-    pg_wait_io: wait('IO'),
-    pg_wait_client: wait('Client'),
-    conn_evidgate_app: role('evidgate_app'),
-    conn_evidgate_worker: role('evidgate_worker'),
-    conn_evidgate_worker_sched: role('evidgate_worker_sched'),
-    conn_evidgate_operator: role('evidgate_operator'),
-    conn_evidgate_operator_auth: role('evidgate_operator_auth'),
-    task_backlog: backlog,
-    task_dead_letter: dead,
-    outbox_undispatched: s.pg.outboxUndispatched,
-    event_inserted: s.pg.inserted?.event,
-    case_attempt_inserted: s.pg.inserted?.case_attempt,
-    evaluation_inserted: s.pg.inserted?.evaluation,
+    ...pgColumns(s.pg),
     tp_threads: metricSum(s.runtime, 'dotnet_thread_pool_thread_count'),
     tp_queue: metricSum(s.runtime, 'dotnet_thread_pool_queue_length'),
     gc_gen2_collections: metricSum(s.runtime, 'dotnet_gc_collections_total', 'gen2'),

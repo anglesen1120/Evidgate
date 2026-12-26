@@ -17,7 +17,8 @@ for (let i = 0; i < process.argv.length - 2; i += 2) {
 }
 const base = args.url ?? 'http://127.0.0.1:10428';
 const service = args.service ?? 'evidgate-api';
-const limit = args.limit ?? '1000';
+// The store returns at most this many traces, so a full answer may be a truncated one.
+const limit = '1000';
 if (!args.start || !args.end) throw new Error('--start and --end (ISO times) are required');
 
 const CLASSES = [

@@ -32,6 +32,7 @@ if docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_
   die "container $EVG_PG_CONTAINER belongs to another stack; it was not stopped"
 fi
 COMPOSE_PROFILES=observability lg_compose down "${volumes[@]}"
+[ "${#volumes[@]}" -eq 0 ] || lg_forget_seed
 if [ "$purge" = true ]; then
   rm -rf "$LG_APP_DIR"
 fi

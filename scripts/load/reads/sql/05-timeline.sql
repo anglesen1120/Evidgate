@@ -1,7 +1,6 @@
--- Row: authoring-version timeline filters `source` and `actor` have no index. docs/status-carried.md:81.
+-- Question: the authoring-version timeline filters `source` and `actor` have no index; what do they cost?
 -- Source (stmt/05-*.sql): AuthoringVersionReadSql TimelinePage :75-89, EntityKindPage :98-113, EntityPage :119-134.
---   The row cites :72,95,116 (a few lines off; same three statements). First page cursor = the sentinel pair of
---   AuthoringVersionCursor.cs:50-54; take 201 = max page 200 plus one.
+--   First page cursor = the sentinel pair of AuthoringVersionCursor.cs:50-54; take 201 = max page 200 plus one.
 -- Size [INFERENCE]: 20,000 versions in a pilot project (1,500 cases and their items, about 10 versions each), 3
 --   neighbour tenants of the same size; sensitivity one project of 200,000. Sources manual 90 %, ai 9.9 %,
 --   import 0.1 %; a second actor 10 %, a third 0.1 %.

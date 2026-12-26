@@ -1,4 +1,4 @@
--- Row: ready-slot index, planner choice at 100k and build cost. docs/status-carried.md:904.
+-- Question: does the planner use the ready-slot index at 100k attempts, and what does building it cost?
 -- Source (stmt/06-*.sql): ListRunAttemptsSql FirstPage/NextPage (ListRunAttempts.cs:240-272), assembled as the C#
 --   interpolation does; index text from migrations/0113:37-39. take 201 = MaxLimit 200 plus one (:82, :119).
 -- Size: a pilot run of 1,500 executions (top of the O1 suite size) x 2 attempts [INFERENCE]; "100k" as one run of

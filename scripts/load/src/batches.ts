@@ -2,6 +2,7 @@
 // the body bytes and the idempotency key.
 import { maxBatchBytes, type SpoolEvent } from '@evidgate/cli/shared';
 
+import { OversizedEventError } from '../../../packages/cli/dist/batchErrors.js';
 import { maxBatchEvents } from '../../../packages/cli/dist/batchLimits.js';
 import { packBatches, type Batch } from '../../../packages/cli/dist/batchPack.js';
 
@@ -19,13 +20,19 @@ export async function packOneBatch(
   events: readonly SpoolEvent[],
 ): Promise<Batch> {
   let only: Batch | undefined;
-  for await (const batch of packBatches(asAsync(events), source)) {
-    if (only !== undefined) {
-      throw new Refusal(
-        `${events.length} events do not fit one batch of at most ${maxBatchEvents} events and ${maxBatchBytes} bytes`,
-      );
+  try {
+    for await (const batch of packBatches(asAsync(events), source)) {
+      if (only !== undefined) {
+        throw new Refusal(
+          `${events.length} events do not fit one batch of at most ${maxBatchEvents} events and ${maxBatchBytes} bytes`,
+        );
+      }
+      only = batch;
     }
-    only = batch;
+  } catch (error) {
+    // One event too large for any batch is the same refusal, not a failed step.
+    if (error instanceof OversizedEventError) throw new Refusal(error.message);
+    throw error;
   }
   if (only === undefined) {
     throw new Refusal('a batch needs at least one event');

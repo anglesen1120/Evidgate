@@ -35,27 +35,28 @@ generator() {
 solo() {
   local tenant="$1" name="$2"
   jq --arg t "$tenant" '{tenants: [.tenants[] | select(.name == $t)]}' "$LOAD_RUN_DIR/fixture.json" \
-    >"$LOAD_RUN_DIR/fixture-$name.json"
+    >"$LOAD_RUN_DIR/fixture-$name.json" || return
   LOAD_FIXTURE="$LOAD_RUN_DIR/fixture-$name.json" bash "$stack/measure.sh" "$name" 10000 12s
 }
 
 reads() (
   set -a
   # shellcheck disable=SC1091
-  . ./.env.dev
+  . ./.env.dev || exit
   set +a
   export EVIDGATE_READS_OUT="$results/reads"
   trap 'bash scripts/load/reads/run.sh down' EXIT
-  bash scripts/load/reads/run.sh up
+  bash scripts/load/reads/run.sh up || exit
   bash scripts/load/reads/run.sh run
 )
 
 traced() {
   local started ended
-  bash "$stack/up.sh" --observability
+  bash "$stack/up.sh" --observability || return
+  cp "$LOAD_RUN_DIR/effective-config.txt" "$results/effective-config-traced.txt" || return
   started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   generator burst --fixture "$LOAD_RUN_DIR/fixture.json" --events 10000 --window 12s \
-    --output "$results/traced.json"
+    --output "$results/traced.json" || return
   # The collector batches spans before it forwards them.
   sleep 20
   ended="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -63,6 +64,7 @@ traced() {
 }
 
 step up bash "$stack/up.sh" --reset
+cp "$LOAD_RUN_DIR/effective-config.txt" "$results/" 2>/dev/null || true
 step seed bash "$stack/seed.sh"
 load_tokens
 for run in run1 run2 run3; do
@@ -73,6 +75,5 @@ step free solo org-b free
 step refusals generator refusals --fixture "$LOAD_RUN_DIR/fixture.json" --output "$results/refusals.json"
 step reads reads
 step traced traced
-cp "$LOAD_RUN_DIR/effective-config.txt" "$results/" 2>/dev/null || true
 printf '==DONE failed=%s\n' "$failed"
 exit "$failed"

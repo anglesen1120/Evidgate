@@ -14,6 +14,7 @@ export interface ProducerRecord {
   readonly producerId: string;
   readonly events: number;
   readonly accepted: number;
+  readonly duplicates: number;
   readonly finalizeStatus: number | null;
 }
 

@@ -1,6 +1,6 @@
--- Row: GET /tree order tag and the unfiltered item list (OI-13-131). docs/status-carried.md:83.
+-- Question: what do the GET /tree order tag and the unfiltered item list cost?
 -- Source (stmt/03-*.sql): AuthoringNodeReadSql pages, Counts and SiblingVersions*; AuthoringChecklistReadSql.List.
---   The row cites NodeTreeQueries.cs:197 for the order read; it is now NodeTreeQueries.cs:177-180.
+--   The order read is NodeTreeQueries.cs:177-180.
 -- Size: 1,000 live siblings = NodeLimits.MaximumSiblingsPerGroup (NodeLimits.cs:32); pages 51 and 201 = default and
 --   max limit plus one (AuthoringEndpointSupport.cs:79,82). Items [INFERENCE]: 1,500 per project (one per automated
 --   test at the top of the O1 suite size); sensitivity 10,000. 3 neighbour tenants with 200 nodes and 1,500 items.

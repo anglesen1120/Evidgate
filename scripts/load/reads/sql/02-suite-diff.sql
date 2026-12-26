@@ -1,6 +1,5 @@
--- Row: suite diff loads unused member columns. docs/status-carried.md:176.
+-- Question: what do the member columns a suite diff loads but does not use cost?
 -- Source (stmt/02-suite-detail.sql): SuiteReadSql.RevisionDetail, run twice per GET /suite-revisions/{id}/diff.
---   The row cites SuiteReadSql.cs:112-114, which is stale: those lines are now another statement.
 --   s_02_suite_detail_slim is the same text without 'params' and 'ordinal' in the member object: measurement only.
 -- Size: 1,500 members = top of the pilot suite size (docs/decisions/O1-pilot-profile.md: 200-1,500 tests), edges on
 --   10 % of them [INFERENCE], params about 90 B [INFERENCE]; sensitivity: params near the 8 KiB column cap, and the
