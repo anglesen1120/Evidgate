@@ -17,6 +17,28 @@ internal sealed record IncidentContextSettlement(
 /// </summary>
 internal static class IncidentContextSettler
 {
+    /// <summary>The reason of a context closed although its run's evidence can never be frozen.</summary>
+    internal const string FreezeRefused = "freeze_refused";
+
+    /// <summary>
+    /// Closes a captured context of such a run: nothing new is linked, every captured reason stays, and a context that
+    /// still lacks a file also names the refusal.
+    /// </summary>
+    internal static IncidentContextSettlement SettleRefused(
+        IncidentContextFiles captured, IReadOnlyList<string> missing)
+    {
+        ArgumentNullException.ThrowIfNull(captured);
+        ArgumentNullException.ThrowIfNull(missing);
+        if (!captured.LacksAny)
+        {
+            return Settle(captured, missing, current: null);
+        }
+
+        List<string> remaining = [.. missing, FreezeRefused];
+        remaining.Sort(StringComparer.Ordinal);
+        return new(captured, remaining, IncidentContextState.Partial);
+    }
+
     internal static IncidentContextSettlement Settle(
         IncidentContextFiles captured, IReadOnlyList<string> missing, IncidentFileSelection? current)
     {

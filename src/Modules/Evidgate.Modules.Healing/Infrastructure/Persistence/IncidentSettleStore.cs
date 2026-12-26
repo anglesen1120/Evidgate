@@ -39,12 +39,14 @@ internal sealed class IncidentSettleStore(ITenantDb db, ITenantScopeAccessor sco
            and run_id = @run_id
            and context_state = 'pending'
            and (content_hash is not null or created_at <= now() - interval '1 hour')
+           and (not @refused_run_only or created_at <= now() - interval '24 hours')
          order by id
          limit @limit
            for update skip locked
         """;
 
     private const string Settle = """
+        with settled as (
         update public.incident i
            set context_state = s.state,
                context_settled_at = now(),
@@ -58,7 +60,12 @@ internal sealed class IncidentSettleStore(ITenantDb db, ITenantScopeAccessor sco
          where i.org_id = @org_id
            and i.id = s.incident_id
            and i.context_state = 'pending'
-        returning i.id
+        returning i.id)
+        select s.id as "Id",
+               exists (select 1 from public.incident_label l
+                        where l.org_id = @org_id and l.incident_id = s.id
+                          and l.superseded_by is null and l.label = 'test_drift') as "TestDrift"
+          from settled s
         """;
 
     private const string Read = $"""
@@ -77,16 +84,23 @@ internal sealed class IncidentSettleStore(ITenantDb db, ITenantScopeAccessor sco
 
     /// <inheritdoc />
     public Task<IReadOnlyList<IncidentContextRow>> LockPendingAsync(
-        Guid projectId, Guid runId, int limit, CancellationToken cancellationToken) =>
+        Guid projectId, Guid runId, int limit, bool refusedRunOnly, CancellationToken cancellationToken) =>
         db.QueryAsync<IncidentContextRow>(
             Lock,
-            new { org_id = scopes.Require().OrgId, project_id = projectId, run_id = runId, limit },
+            new
+            {
+                org_id = scopes.Require().OrgId,
+                project_id = projectId,
+                run_id = runId,
+                limit,
+                refused_run_only = refusedRunOnly,
+            },
             cancellationToken);
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<Guid>> SettleAsync(
+    public Task<IReadOnlyList<SettledIncident>> SettleAsync(
         IReadOnlyList<IncidentSettlementWrite> writes, CancellationToken cancellationToken) =>
-        db.QueryAsync<Guid>(
+        db.QueryAsync<SettledIncident>(
             Settle,
             new
             {
