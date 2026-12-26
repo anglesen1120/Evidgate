@@ -2684,7 +2684,7 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 
 ## Carried rows closed by S826 (moved verbatim from docs/status-carried.md)
 
-Each was measured at pilot size; the numbers and the reason to close are in `docs/load-tests/10.6.1-t1.md`, "Carried read measurements".
+Each was measured at pilot size; the numbers and the reason to close are in `docs/load-tests/10.6.1-t1.md`, "Carried read measurements". The allocator row closes on SQL-only transactions and pool arithmetic: pool acquire waits were not measured.
 
 | Item | Blocker | Owner |
 |---|---|---|
