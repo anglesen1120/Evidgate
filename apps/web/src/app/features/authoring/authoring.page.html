@@ -156,8 +156,53 @@
           />
         </app-field-hint>
         <p hlmCardDescription>{{ copy.hierarchyDescription }}</p>
+        @if (canWrite()) {
+          <button
+            #addModuleButton
+            hlmBtn
+            type="button"
+            data-tree-add-module
+            [variant]="'outline'"
+            [size]="'sm'"
+            class="h-auto w-fit max-w-full whitespace-normal pointer-coarse:min-h-(--eg-control-touch)"
+            (click)="addModule($event)"
+          >
+            {{ writeCopy.add.module }}
+          </button>
+        }
       </div>
       <div hlmCardContent>
+        @if (writes.activeBlocked(); as blocked) {
+          <app-inline-feedback
+            data-tree-move-blocked
+            [tone]="'warning'"
+            [title]="writeCopy.moveFailed"
+            [description]="blocked"
+          />
+        }
+        @if (moveFailure(); as failure) {
+          @if (failure.kind === 'rate_limited' || failure.kind === 'unavailable') {
+            <app-retry-after
+              data-tree-move-wait
+              [kind]="failure.kind"
+              [retryAfterSeconds]="failure.retryAfterSeconds"
+              [retryEligible]="writes.retryReady()"
+              [busy]="writes.busy()"
+              [code]="failure.code"
+              [requestId]="failure.requestId"
+              (retry)="retryMove()"
+            />
+          } @else {
+            <app-inline-feedback
+              data-tree-move-failure
+              [tone]="'destructive'"
+              [title]="writeCopy.moveFailed"
+              [description]="writeMessage(failure)"
+              [actionLabel]="failure.retryable ? writeCopy.retry : undefined"
+              (action)="retryMove()"
+            />
+          }
+        }
         @if (store.stale() && !denied()) {
           <app-inline-feedback
             data-authoring-stale
@@ -192,6 +237,9 @@
             [roots]="store.roots()"
             [children]="store.children()"
             [selectedNodeId]="store.selectedNodeId()"
+            [canWrite]="canWrite()"
+            [writing]="writes.busy()"
+            (nodeAction)="rowAction($event)"
             [expanded]="expanded()"
             (expandedChange)="expanded.set($event)"
             (selectNode)="select($event)"
@@ -262,15 +310,22 @@
             class="px-(--eg-space-5)"
             [bare]="true"
             [title]="copy.empty"
-            [description]="copy.emptyDescription"
-            [actionLabel]="importRoute() ? copy.importExport : undefined"
-            (action)="openImport()"
+            [description]="writer() ? writeCopy.emptyWriter : writeCopy.emptyReader"
+            [actionLabel]="canWrite() ? writeCopy.firstFeature : undefined"
+            (action)="createFirst()"
           />
+          @if (writer()) {
+            <app-desktop-required-notice class="px-(--eg-space-5) empty:hidden" />
+          }
         </app-authoring-case-table>
       }
     </div>
   </section>
 </div>
+
+@if (writes.activeEdit(); as edit) {
+  <app-authoring-tree-write-dialog [edit]="edit" (finished)="finished($event)" />
+}
 
 <!-- One polite region for settled reads, outside every busy subtree: a hidden or busy live
      region is never spoken. It carries the scope, not one line per node. -->

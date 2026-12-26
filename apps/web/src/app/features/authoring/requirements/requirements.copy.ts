@@ -6,6 +6,7 @@ export const REQUIREMENTS_COPY = {
   hierarchy: $localize`:@@authoring.requirements.tree.heading:Hierarchy of loaded requirements`,
   browse: $localize`:@@authoring.requirements.tree.browse:Browse requirements`,
   addChild: $localize`:@@authoring.requirements.page.add-child:Add child`,
+  generate: $localize`:@@authoring.requirements.page.generate:Generate test cases`,
   back: $localize`:@@authoring.requirements.page.back:Back to requirement list`,
   editor: $localize`:@@authoring.requirements.page.editor:Editor`,
   history: $localize`:@@authoring.requirements.page.history:History`,

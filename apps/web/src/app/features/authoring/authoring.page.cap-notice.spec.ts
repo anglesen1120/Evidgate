@@ -11,6 +11,7 @@ import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
 import { SessionStore } from '../../core/session/session.store';
 import { AuthoringDataService } from './authoring-data.service';
+import { AuthoringTreeWriteStore } from './authoring-tree-write.store';
 import { AuthoringPage } from './authoring.page';
 import { AuthoringStore, type AuthoringNodePage } from './authoring.store';
 import { AuthoringPageHarness } from './authoring-tree.testing';
@@ -94,6 +95,7 @@ describe('authoring page localized cap announcement', () => {
               loadMoreChildren: vi.fn().mockResolvedValue(true),
             },
           },
+          AuthoringTreeWriteStore,
         ],
       },
     });

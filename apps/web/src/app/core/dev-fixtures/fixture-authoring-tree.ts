@@ -1,6 +1,7 @@
 import type { HttpRequest } from '@angular/common/http';
-import type { AuthoringTreeResponse } from '@evidgate/sdk';
+import type { AuthoringTreeResponse, NodeDto } from '@evidgate/sdk';
 import type { FixtureEntry } from './fixture-catalog';
+import { AuthoringTreeFixtureNodes } from './fixture-authoring-tree-nodes';
 import { FIXTURE_CATALOG_AUTHORING_ROWS } from './fixture-catalog-authoring-rows';
 import { queryParameter } from './fixture-routes';
 
@@ -29,15 +30,32 @@ function addressedPage(id: string): FixtureEntry | undefined {
   });
 }
 
+/** Every node the corpus describes, for the first write of a review to start from. */
+function corpusNodes(): NodeDto[] {
+  const nodes = new Map<string, NodeDto>();
+  for (const row of rows) {
+    if (row.document.status !== 200) continue;
+    const body = row.document.body as AuthoringTreeResponse;
+    for (const node of [...(body.node ? [body.node] : []), ...body.items]) {
+      if (!nodes.has(node.node_id)) nodes.set(node.node_id, node);
+    }
+  }
+  return [...nodes.values()];
+}
+
 /** The browser reviews a failed refresh, not a fabricated GET conflict lifecycle. */
 export class AuthoringTreeFixtureScenario {
   private readRoots = false;
+  readonly nodes = new AuthoringTreeFixtureNodes(corpusNodes);
 
   entry(request: HttpRequest<unknown>, variant: string): FixtureEntry | undefined {
     const id =
       queryParameter(request.urlWithParams, 'node_id') ??
       queryParameter(request.urlWithParams, 'parent_id');
     const cursor = queryParameter(request.urlWithParams, 'cursor');
+    if (variant === 'empty' || (variant === 'ok' && this.nodes.held)) {
+      return this.nodes.read(variant, id) ?? variantEntry('not-found');
+    }
     if (variant === 'stale' && !id && !cursor) {
       const result = variantEntry(this.readRoots ? 'error' : 'ok');
       this.readRoots = true;
@@ -55,7 +73,10 @@ export class AuthoringTreeFixtureScenario {
     }
     if (!id) return variantEntry(variant === 'loading' ? 'loading' : 'ok');
     const addressed = addressedPage(id);
-    if (!addressed) return variantEntry('not-found');
+    if (!addressed) {
+      const known = new AuthoringTreeFixtureNodes(corpusNodes).read(variant, id);
+      return known ?? variantEntry('not-found');
+    }
     return variant === 'slow-children'
       ? { ...addressed, document: { ...addressed.document, latency_ms: 3000 } }
       : addressed;

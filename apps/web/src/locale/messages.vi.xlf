@@ -4956,7 +4956,6 @@
       <trans-unit id="authoring.tree.loading" datatype="html"><source>Loading project hierarchy…</source><target>Đang tải phân cấp dự án…</target></trans-unit>
       <trans-unit id="authoring.tree.loading-children" datatype="html"><source>Loading child nodes…</source><target>Đang tải các nút con…</target></trans-unit>
       <trans-unit id="authoring.tree.empty" datatype="html"><source>This project has no authoring content yet</source><target>Dự án này chưa có nội dung biên soạn</target></trans-unit>
-      <trans-unit id="authoring.tree.empty-description" datatype="html"><source>Import a checklist and its manual cases to build the first branch of this tree.</source><target>Nhập checklist cùng các ca kiểm thử thủ công để tạo nhánh đầu tiên.</target></trans-unit>
       <trans-unit id="authoring.tree.empty-children" datatype="html"><source>No child nodes in this scope</source><target>Phạm vi này không có nút con</target></trans-unit>
       <trans-unit id="authoring.tree.refresh" datatype="html"><source>Refresh hierarchy</source><target>Làm mới phân cấp</target></trans-unit>
       <trans-unit id="authoring.tree.stale" datatype="html"><source>Hierarchy may be stale</source><target>Phân cấp có thể đã cũ</target></trans-unit>
@@ -4969,7 +4968,71 @@
       <trans-unit id="authoring.tree.select" datatype="html"><source>Select scope <x id="title" equiv-text="node.title"/></source><target>Chọn phạm vi <x id="title" equiv-text="node.title"/></target></trans-unit>
       <trans-unit id="authoring.tree.announce-selected" datatype="html"><source>Selected scope <x id="title" equiv-text="selected.title"/></source><target>Đã chọn phạm vi <x id="title" equiv-text="selected.title"/></target></trans-unit>
       <trans-unit id="authoring.tree.announce-roots" datatype="html"><source>Scope set to all project roots</source><target>Phạm vi được đặt về tất cả các nút gốc của dự án</target></trans-unit>
-      <trans-unit id="authoring.tree.announce-selection-failed" datatype="html"><source>Could not load selected scope <x id="nodeId" equiv-text="failed"/></source><target>Không thể tải phạm vi đã chọn <x id="nodeId" equiv-text="failed"/></target></trans-unit>
+      <trans-unit id="authoring.tree.announce-selection-failed" datatype="html"><source>Could not load the selected scope</source><target>Không thể tải phạm vi đã chọn</target></trans-unit>
+      <trans-unit id="authoring.tree.write.add-module" datatype="html"><source>Add module</source><target>Thêm mô-đun</target></trans-unit>
+      <trans-unit id="authoring.tree.write.add-feature" datatype="html"><source>Add feature</source><target>Thêm tính năng</target></trans-unit>
+      <trans-unit id="authoring.tree.write.add-category" datatype="html"><source>Add category</source><target>Thêm nhóm</target></trans-unit>
+      <trans-unit id="authoring.tree.write.add-sub-category" datatype="html"><source>Add sub-category</source><target>Thêm nhóm con</target></trans-unit>
+      <trans-unit id="authoring.tree.write.actions" datatype="html"><source>Actions for <x id="title" equiv-text="title"/></source><target>Thao tác cho <x id="title" equiv-text="title"/></target></trans-unit>
+      <trans-unit id="authoring.tree.write.rename" datatype="html"><source>Rename</source><target>Đổi tên</target></trans-unit>
+      <trans-unit id="authoring.tree.write.move-up" datatype="html"><source>Move up</source><target>Chuyển lên</target></trans-unit>
+      <trans-unit id="authoring.tree.write.move-down" datatype="html"><source>Move down</source><target>Chuyển xuống</target></trans-unit>
+      <trans-unit id="authoring.tree.write.delete" datatype="html"><source>Delete</source><target>Xóa</target></trans-unit>
+      <trans-unit id="authoring.tree.write.first-feature" datatype="html"><source>Create the first feature</source><target>Tạo tính năng đầu tiên</target></trans-unit>
+      <trans-unit id="authoring.tree.write.first-description" datatype="html"><source>A feature belongs to a module. Name both.</source><target>Mỗi tính năng thuộc một mô-đun. Hãy đặt tên cho cả hai.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.empty-writer" datatype="html"><source>Create a module and its first feature, then add requirements and test cases. To bring in a checklist, use Import and export.</source><target>Tạo một mô-đun cùng tính năng đầu tiên, rồi thêm yêu cầu và ca kiểm thử. Để nhập checklist có sẵn, dùng Nhập và xuất.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.empty-reader" datatype="html"><source>Someone with permission to edit this project can create the first feature.</source><target>Người có quyền chỉnh sửa dự án này có thể tạo tính năng đầu tiên.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.under" datatype="html"><source>Under <x id="title" equiv-text="title"/></source><target>Nằm dưới <x id="title" equiv-text="title"/></target></trans-unit>
+      <trans-unit id="authoring.tree.write.rename-title" datatype="html"><source>Rename <x id="title" equiv-text="title"/></source><target>Đổi tên <x id="title" equiv-text="title"/></target></trans-unit>
+      <trans-unit id="authoring.tree.write.delete-title" datatype="html"><source>Delete <x id="title" equiv-text="title"/>?</source><target>Xóa <x id="title" equiv-text="title"/>?</target></trans-unit>
+      <trans-unit id="authoring.tree.write.delete-body" datatype="html"><source>It is removed from the feature tree. A node with child nodes or checklist items cannot be deleted.</source><target>Nút này sẽ bị gỡ khỏi cây tính năng. Không thể xóa nút còn nút con hoặc mục checklist.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.name" datatype="html"><source>Name</source><target>Tên</target></trans-unit>
+      <trans-unit id="authoring.tree.write.module-name" datatype="html"><source>Module name</source><target>Tên mô-đun</target></trans-unit>
+      <trans-unit id="authoring.tree.write.feature-name" datatype="html"><source>Feature name</source><target>Tên tính năng</target></trans-unit>
+      <trans-unit id="authoring.tree.write.create" datatype="html"><source>Create</source><target>Tạo</target></trans-unit>
+      <trans-unit id="authoring.tree.write.save" datatype="html"><source>Save</source><target>Lưu</target></trans-unit>
+      <trans-unit id="authoring.tree.write.cancel" datatype="html"><source>Cancel</source><target>Hủy</target></trans-unit>
+      <trans-unit id="authoring.tree.write.saving" datatype="html"><source>Saving</source><target>Đang lưu</target></trans-unit>
+      <trans-unit id="authoring.tree.write.name-required" datatype="html"><source>Enter a name.</source><target>Hãy nhập tên.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.name-invalid" datatype="html"><source>Use a name of 1 to 200 characters.</source><target>Tên phải dài từ 1 đến 200 ký tự.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.gone" datatype="html"><source>This node no longer exists.</source><target>Nút này không còn tồn tại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.move-failed" datatype="html"><source>The node was not moved</source><target>Chưa chuyển được nút</target></trans-unit>
+      <trans-unit id="authoring.tree.write.retry" datatype="html"><source>Retry</source><target>Thử lại</target></trans-unit>
+      <trans-unit id="authoring.tree.write.level-incomplete" datatype="html"><source>Not every node at this level could be loaded, so nothing was moved.</source><target>Không tải được hết các nút ở cấp này nên chưa chuyển nút nào.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.module-kept" datatype="html"><source>Module <x id="title" equiv-text="title"/> was created. Trying again creates only the feature.</source><target>Đã tạo mô-đun <x id="title" equiv-text="title"/>. Lần thử lại chỉ tạo tính năng.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.created" datatype="html"><source>Created <x id="title" equiv-text="title"/>.</source><target>Đã tạo <x id="title" equiv-text="title"/>.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.renamed" datatype="html"><source>Renamed to <x id="title" equiv-text="title"/>.</source><target>Đã đổi tên thành <x id="title" equiv-text="title"/>.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.deleted" datatype="html"><source>Deleted <x id="title" equiv-text="title"/>.</source><target>Đã xóa <x id="title" equiv-text="title"/>.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.moved" datatype="html"><source>Moved <x id="title" equiv-text="title"/>. It is now <x id="position" equiv-text="position"/> of <x id="count" equiv-text="count"/>.</source><target>Đã chuyển <x id="title" equiv-text="title"/>. Hiện ở vị trí <x id="position" equiv-text="position"/> trên <x id="count" equiv-text="count"/>.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.parent-gone" datatype="html"><source>The parent node no longer exists.</source><target>Nút cha không còn tồn tại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.parent-kind" datatype="html"><source>This kind of node cannot go under that parent.</source><target>Loại nút này không thể nằm dưới nút cha đó.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.depth" datatype="html"><source>The tree cannot go deeper than four levels.</source><target>Cây không thể sâu quá bốn cấp.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.cycle" datatype="html"><source>A node cannot be placed under itself.</source><target>Không thể đặt một nút dưới chính nó.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.children-limit" datatype="html"><source>This level already holds the most nodes allowed.</source><target>Cấp này đã đạt số nút tối đa.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.position-taken" datatype="html"><source>Another node was added in the same place. Try again.</source><target>Một nút khác vừa được thêm vào đúng vị trí này. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.level-changed" datatype="html"><source>The nodes at this level changed. Try again.</source><target>Các nút ở cấp này đã thay đổi. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.has-children" datatype="html"><source>This node still has child nodes. Delete them first.</source><target>Nút này còn nút con. Hãy xóa chúng trước.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.has-items" datatype="html"><source>This node still has checklist items. Remove them first.</source><target>Nút này còn mục checklist. Hãy gỡ chúng trước.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.forbidden" datatype="html"><source>You do not have permission to change the feature tree.</source><target>Bạn không có quyền thay đổi cây tính năng.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.signed-out" datatype="html"><source>Your session ended. Sign in again.</source><target>Phiên của bạn đã kết thúc. Hãy đăng nhập lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.not-found" datatype="html"><source>This node no longer exists. The tree was reloaded.</source><target>Nút này không còn tồn tại. Cây đã được tải lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.stale" datatype="html"><source>The tree changed while you were working. It was reloaded; check it and try again.</source><target>Cây đã thay đổi trong lúc bạn thao tác. Cây đã được tải lại; hãy kiểm tra rồi thử lại.</target></trans-unit>
+      <trans-unit id="authoring.tree.write.network" datatype="html"><source>The server could not be reached. Try again.</source><target>Không kết nối được máy chủ. Hãy thử lại.</target></trans-unit>
+      <trans-unit id="authoring.requirements.page.generate" datatype="html"><source>Generate test cases</source><target>Tạo ca kiểm thử</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-none" datatype="html"><source>No feature chosen</source><target>Chưa chọn tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-choose" datatype="html"><source>Choose from feature tree</source><target>Chọn từ cây tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-change" datatype="html"><source>Change feature</source><target>Đổi tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-clear" datatype="html"><source>Remove feature</source><target>Bỏ tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-loading" datatype="html"><source>Loading the feature</source><target>Đang tải tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-gone" datatype="html"><source>The chosen feature is no longer in the tree.</source><target>Tính năng đã chọn không còn trong cây.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-failed" datatype="html"><source>The chosen feature could not be loaded.</source><target>Không tải được tính năng đã chọn.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.feature-retry" datatype="html"><source>Try loading the feature again</source><target>Tải lại tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-title" datatype="html"><source>Choose a feature</source><target>Chọn tính năng</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-body" datatype="html"><source>Pick the part of the feature tree this requirement describes.</source><target>Chọn phần của cây tính năng mà yêu cầu này mô tả.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-empty-title" datatype="html"><source>No feature yet</source><target>Chưa có tính năng nào</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-empty-body" datatype="html"><source>Create the first feature, then come back to choose it.</source><target>Hãy tạo tính năng đầu tiên, rồi quay lại để chọn.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-empty-reader" datatype="html"><source>Someone who can edit the feature tree has to create one first.</source><target>Cần người có quyền sửa cây tính năng tạo tính năng trước.</target></trans-unit>
+      <trans-unit id="authoring.requirements.editor.picker-create-first" datatype="html"><source>Create the first feature</source><target>Tạo tính năng đầu tiên</target></trans-unit>
       <trans-unit id="authoring.ai-settings.description" datatype="html"><source>Description</source><target>Mô tả</target></trans-unit>
       <trans-unit id="authoring.ai-settings.environment" datatype="html"><source>Environment URL</source><target>URL môi trường</target></trans-unit>
       <trans-unit id="authoring.ai-settings.style" datatype="html"><source>Writing style</source><target>Phong cách viết</target></trans-unit>
@@ -9773,16 +9836,16 @@
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.feature" datatype="html">
-        <source>Feature node ID</source>
-        <target>ID nút tính năng</target>
+        <source>Feature</source>
+        <target>Tính năng</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.feature-hint" datatype="html">
-        <source>Paste the feature node&apos;s ID, or leave this empty.</source>
-        <target>Dán ID của nút tính năng, hoặc để trống.</target>
+        <source>The part of the feature tree this requirement describes. It can stay empty.</source>
+        <target>Phần của cây tính năng mà yêu cầu này mô tả. Có thể để trống.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">13</context>
@@ -9900,14 +9963,6 @@
           <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
-<trans-unit id="authoring.requirements.editor.feature-choice" datatype="html">
-        <source>Feature node</source>
-        <target>Nút tính năng</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">29</context>
-        </context-group>
-      </trans-unit>
 <trans-unit id="authoring.requirements.editor.choice-none" datatype="html">
         <source>None</source>
         <target>Không chọn</target>
@@ -9922,14 +9977,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">31</context>
-        </context-group>
-      </trans-unit>
-<trans-unit id="authoring.requirements.editor.feature-choices-failed" datatype="html">
-        <source>Feature nodes could not be listed. Enter an ID instead.</source>
-        <target>Không liệt kê được các nút tính năng. Hãy nhập ID.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
-          <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.node-module" datatype="html">
@@ -10077,8 +10124,8 @@
         </context-group>
       </trans-unit>
 <trans-unit id="authoring.requirements.editor.error-missing-feature" datatype="html">
-        <source>No feature node with this ID is available in this project.</source>
-        <target>Không có nút tính năng nào với ID này trong dự án.</target>
+        <source>The chosen feature is no longer available in this project. Choose another one.</source>
+        <target>Tính năng đã chọn không còn trong dự án này. Hãy chọn tính năng khác.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/requirements/requirements-editor.copy.ts</context>
           <context context-type="linenumber">55</context>

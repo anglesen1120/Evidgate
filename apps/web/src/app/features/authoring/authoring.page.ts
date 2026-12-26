@@ -1,9 +1,13 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   linkedSignal,
   LOCALE_ID,
   resource,
@@ -17,7 +21,10 @@ import { HlmCardImports } from '@evidgate/ui/card';
 import { combineLatest, distinctUntilChanged, map } from 'rxjs';
 import { SessionStore } from '../../core/session/session.store';
 import { RETAINED_ROWS_CAP } from '../../shared/keyset-retention';
+import { RetryAfterComponent } from '../../shared/ui/conflict/retry-after.component';
 import { FieldHintComponent } from '../../shared/ui/forms/field-hint.component';
+import { DesktopRequiredNoticeComponent } from '../../shared/ui/narrow/desktop-required-notice.component';
+import { NarrowMutationPolicy } from '../../shared/ui/narrow/narrow-mutation-policy';
 import {
   HeaderActionsDirective,
   PageHeaderComponent,
@@ -29,9 +36,13 @@ import { EmptyPatternComponent } from '../../shared/ui/states/empty-pattern.comp
 import { NumberValueComponent } from '../../shared/ui/values/number-value.component';
 import { ShellIconComponent } from '../../shell/layout/shell-icon.component';
 import type { NavIconName } from '../../shell/nav/nav.models';
+import type { ChosenNodeAction } from './authoring-node-actions.component';
 import { AuthoringNodeDetailsComponent } from './authoring-node-details.component';
 import { AuthoringTreePaneComponent } from './authoring-tree-pane.component';
 import { AuthoringCaseTableComponent } from './authoring-case-table.component';
+import { AuthoringTreeWriteDialogComponent } from './authoring-tree-write-dialog.component';
+import { TREE_WRITE_COPY, treeWriteMessage } from './authoring-tree-write.copy';
+import { AuthoringTreeWriteStore, type TreeChange } from './authoring-tree-write.store';
 import { AUTHORING_TREE_COPY, treeBrowseCappedHelp } from './authoring-tree.copy';
 import { AuthoringStore } from './authoring.store';
 import { MANUAL_RUN_COPY } from './manual-runs/manual-runs.copy';
@@ -56,8 +67,11 @@ import { REPORT_HISTORY_COPY } from './reports/report-history.copy';
     AuthoringNodeDetailsComponent,
     AuthoringTreePaneComponent,
     AuthoringCaseTableComponent,
+    AuthoringTreeWriteDialogComponent,
+    DesktopRequiredNoticeComponent,
+    RetryAfterComponent,
   ],
-  providers: [AuthoringStore],
+  providers: [AuthoringStore, AuthoringTreeWriteStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './authoring.page.html',
   styleUrl: './authoring.page.css',
@@ -65,11 +79,22 @@ import { REPORT_HISTORY_COPY } from './reports/report-history.copy';
 })
 export class AuthoringPage {
   protected readonly store = inject(AuthoringStore);
+  protected readonly writes = inject(AuthoringTreeWriteStore);
+  private readonly policy = inject(NarrowMutationPolicy);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly session = inject(SessionStore);
   private readonly locale = inject(LOCALE_ID);
   private readonly cap = inject(RETAINED_ROWS_CAP);
+  protected readonly writeCopy = TREE_WRITE_COPY;
+  protected readonly writeMessage = treeWriteMessage;
+  private readonly treePane = viewChild(AuthoringTreePaneComponent);
+  private readonly addModuleButton = viewChild<ElementRef<HTMLButtonElement>>('addModuleButton');
+  /** Where focus returns when a dialog closes without a change. */
+  private opener: HTMLElement | null = null;
 
   protected readonly ownsPageHeading = this.route.snapshot.data['pageHeadingLevel'] === 1;
   protected readonly copy = {
@@ -173,6 +198,12 @@ export class AuthoringPage {
       !this.store.selectedNodeId() &&
       this.cases()?.emptyProject() === true,
   );
+  protected readonly writer = computed(() => this.session.has('authoring:write') && !this.denied());
+  /** Tree writes are desktop actions, like every other authoring write. */
+  protected readonly canWrite = computed(() => this.writer() && this.policy.canMutate());
+  protected readonly moveFailure = computed(() =>
+    this.writes.activeEdit() ? null : this.writes.activeFailure(),
+  );
   protected readonly metrics = computed(() => {
     const metrics: { label: string; count: number; scope: string; icon: NavIconName }[] = [];
     if (this.denied() || this.projectEmpty()) return metrics;
@@ -203,9 +234,74 @@ export class AuthoringPage {
     return metrics;
   });
 
-  protected openImport(): void {
-    const route = this.importRoute();
-    if (route) void this.router.navigate(route);
+  protected addModule(event: Event): void {
+    this.opener = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+    this.writes.open({ type: 'create', parent: null });
+  }
+
+  protected createFirst(): void {
+    const active = this.document.activeElement;
+    this.opener = active instanceof HTMLElement ? active : null;
+    this.writes.open({ type: 'first' });
+  }
+
+  protected rowAction({ action, node, opener }: ChosenNodeAction): void {
+    this.opener = opener;
+    if (action === 'add') this.writes.open({ type: 'create', parent: node });
+    else if (action === 'rename' || action === 'delete') {
+      this.writes.open({ type: action, nodeId: node.node_id });
+    } else void this.moved(node.node_id, this.writes.move(node.node_id, action === 'up' ? -1 : 1));
+  }
+
+  protected retryMove(): void {
+    const nodeId = this.writes.lastMove()?.nodeId;
+    if (nodeId) void this.moved(nodeId, this.writes.retryMove());
+  }
+
+  private async moved(nodeId: string, move: Promise<TreeChange | null>): Promise<void> {
+    const change = await move;
+    if (change) this.finished(change);
+    else this.afterRender(() => this.treePane()?.focusActions(nodeId));
+  }
+
+  /** Opens the changed branch, gives focus to the row the change left, and says what happened. */
+  protected finished(change: TreeChange | null): void {
+    if (change === null) {
+      const opener = this.opener;
+      this.afterRender(() => opener?.isConnected && opener.focus());
+      return;
+    }
+    // A deleted selection was dropped by the write; the address has to follow it.
+    if (this.scope()?.nodeId && this.store.selectedNodeId() === null) this.select(null);
+    if (change.type === 'created' && change.parentId !== null) {
+      this.expanded.update((open) => new Set(open).add(change.parentId as string));
+    }
+    void this.announcer.announce(this.changeText(change));
+    this.afterRender(() => this.focusAfter(change));
+  }
+
+  private changeText(change: TreeChange): string {
+    switch (change.type) {
+      case 'created':
+        return this.writeCopy.created(change.title);
+      case 'renamed':
+        return this.writeCopy.renamed(change.title);
+      case 'deleted':
+        return this.writeCopy.deleted(change.title);
+      case 'moved':
+        return this.writeCopy.moved(change.title, change.position, change.count);
+    }
+  }
+
+  private focusAfter(change: TreeChange): void {
+    if (change.type === 'moved') this.treePane()?.focusActions(change.nodeId);
+    else if (change.type !== 'deleted') this.treePane()?.focusNode(change.nodeId);
+    else if (change.parentId) this.treePane()?.focusNode(change.parentId);
+    else this.addModuleButton()?.nativeElement.focus();
+  }
+
+  private afterRender(work: () => void): void {
+    afterNextRender(work, { injector: this.injector });
   }
   /**
    * One polite line per settled read: the scope now shown, then every cap notice on screen. A
@@ -221,9 +317,8 @@ export class AuthoringPage {
     computation: () => new Set<string>(),
   });
   private readonly scopeLine = computed(() => {
-    const failed = this.store.selectedNodeId();
-    if (this.store.selectionStatus() === 'error' && failed !== null) {
-      return $localize`:@@authoring.tree.announce-selection-failed:Could not load selected scope ${failed}:nodeId:`;
+    if (this.store.selectionStatus() === 'error' && this.store.selectedNodeId() !== null) {
+      return $localize`:@@authoring.tree.announce-selection-failed:Could not load the selected scope`;
     }
     const selected = this.store.selectedNode();
     if (selected !== null) {

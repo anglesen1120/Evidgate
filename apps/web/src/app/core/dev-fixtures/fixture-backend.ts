@@ -204,7 +204,7 @@ export class FixtureHttpBackend implements HttpBackend {
   }
 
   private authoringEntry(request: HttpRequest<unknown>, path: string): FixtureEntry | undefined {
-    if (request.method !== 'GET') return undefined;
+    if (request.method !== 'GET') return this.authoring.nodes.write(request, path, this.variant);
     if (/^\/projects\/[^/]+\/authoring\/tree$/.test(path)) {
       return this.authoring.entry(request, this.toggles.variantFor('listAuthoringTree'));
     }
