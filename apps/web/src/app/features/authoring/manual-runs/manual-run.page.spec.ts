@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { vi } from 'vitest';
 
+import { ManualRunCaseViewComponent } from './manual-run-case-view.component';
+import { caseViewOf } from './manual-run.model';
 import { SHORTCUT_STORAGE_KEY } from './manual-run-shortcuts';
 import {
   ALL,
@@ -13,6 +15,7 @@ import {
   press,
   query,
   RELEASE_ID,
+  row,
   saved,
   settle,
 } from './manual-run.page.test-support';
@@ -36,6 +39,28 @@ describe('ManualRunPage', () => {
     const runName = query(root, 'h1');
     expect(runName.textContent).toContain('Sprint');
     expect(runName.textContent).not.toContain('\u202E');
+  });
+
+  it('says a step has no expected result instead of leaving its heading empty', async () => {
+    const fixture = TestBed.createComponent(ManualRunCaseViewComponent);
+    const steps = [
+      { no: 1, action: 'Open', expected: '  ' },
+      { no: 2, action: 'Submit', expected: 'The overview opens' },
+    ];
+    fixture.componentRef.setInput(
+      'view',
+      caseViewOf({ ...row(2), content: { title: 'Sign in', steps: { steps } } }),
+    );
+    fixture.componentRef.setInput('position', 2);
+    fixture.componentRef.setInput('total', 3);
+    await fixture.whenStable();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const expected = [...root.querySelectorAll('dl > div:last-child dd')];
+    expect(expected.map((value) => value.textContent?.trim())).toEqual([
+      'No expected result yet',
+      'The overview opens',
+    ]);
   });
 
   it('says nothing about filing to a member who may not file', async () => {
