@@ -237,6 +237,9 @@ Search here before writing UI. Paths are under `apps/web/src/app/`; test hosts a
 | Compact list filters with an inline search, optional chips and a secondary filter popover | `app-filter-toolbar`, `hlm-popover` | `shared/ui/forms/`, `ui/popover/` |
 | Desktop-only mutation on a narrow viewport | `[appDesktopMutation]`, `app-desktop-required-notice` | `shared/ui/narrow/` |
 | Filing a failed result as a tracker issue (a store-injecting dialog and entry: they read `FilingAvailabilityStore`, which the hosting page provides) | `FilingDialog` with `openFilingDialog`, `app-filing-entry`, `app-manual-result-filing`, `app-attempt-filing` | `shared/tracker-filing/` |
+| The stored files of a run or of one attempt, with open and download per file (store-injecting, like the filing entry: it provides its own `RunFilesStore` and takes only ids) | `app-run-files` | `shared/run-files/` |
+| Opening or downloading a short-lived signed address (http and https only, tab opened during the press, no opener) | `OPEN_PENDING_TAB`, `OPEN_DOWNLOAD` | `shared/browser/signed-url.ts` |
+| Byte sizes | `formatBytes` | `shared/ui/values/format-bytes.ts` |
 | One-time credential or value reveal with copy and dismiss | `app-connect-step-reveal` | `shared/ui/reveal/` |
 | Advisory field or filter help beside its label | `app-field-hint` | `shared/ui/forms/` |
 | Field feedback, form error summary, required-field note and marker | `app-field-feedback`, `app-form-error-summary`, `app-form-required-note`, `app-field-requirement` | `shared/forms/` |

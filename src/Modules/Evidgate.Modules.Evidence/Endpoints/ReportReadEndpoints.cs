@@ -9,8 +9,8 @@ using Microsoft.AspNetCore.Http;
 namespace Evidgate.Modules.Evidence.Endpoints;
 
 /// <summary>
-/// The reads of a run's stored reports: the list and the comparison, with the page-size binding they share. Kept in
-/// their own file so the artifact endpoints stay inside the module's file-size bound.
+/// The reads of a run's stored reports: the list and the comparison, with the page-size binding every run list here
+/// shares. Kept in their own file so the artifact endpoints stay inside the module's file-size bound.
 /// </summary>
 internal static class ReportReadEndpoints
 {
@@ -39,7 +39,7 @@ internal static class ReportReadEndpoints
     {
         context.Response.Headers.CacheControl = EvidenceEndpoints.NoStore;
 
-        if (ReportLimitError(context.Request.Query["limit"], out var limit) is { } error)
+        if (PageLimitError(context.Request.Query["limit"], out var limit) is { } error)
         {
             return Result.Failure<ReportComparison>(error);
         }
@@ -57,7 +57,7 @@ internal static class ReportReadEndpoints
     {
         context.Response.Headers.CacheControl = EvidenceEndpoints.NoStore;
 
-        if (ReportLimitError(context.Request.Query["limit"], out var limit) is { } error)
+        if (PageLimitError(context.Request.Query["limit"], out var limit) is { } error)
         {
             return Result.Failure<RunReportPage>(error);
         }
@@ -68,14 +68,14 @@ internal static class ReportReadEndpoints
     }
 
     /// <summary>
-    /// The report reads' page size: absent or blank keeps the default. A value that is not the canonical decimal
+    /// A run list's page size: absent or blank keeps the default. A value that is not the canonical decimal
     /// spelling of an integer is the route's 400 (malformed), while a canonical integer outside 1–200 — a negative
     /// one included — is the list 422 with <c>details[].path</c> = <c>limit</c>, exactly as the evidence-revision
     /// list binds the same member.
     /// </summary>
     /// <param name="raw">The raw query value.</param>
     /// <param name="limit">The page size the query uses.</param>
-    private static Error? ReportLimitError(string? raw, out int limit)
+    internal static Error? PageLimitError(string? raw, out int limit)
     {
         limit = DefaultLimit;
 

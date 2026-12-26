@@ -13,6 +13,7 @@ import { ATTEMPT_ACTION } from '../ui/run/attempts/attempt-action';
 import { AttemptInspectorHandle } from '../ui/run/attempts/attempt-inspector.dialog';
 import { row } from '../ui/run/attempts/attempts-table.test-support';
 import { ATTEMPT_FILING_PROVIDER } from './attempt-filing.component';
+import { provideNoRunFiles } from '../testing/run-files.testing';
 
 async function settle(): Promise<void> {
   for (let turn = 0; turn < 4; turn += 1) {
@@ -43,6 +44,7 @@ function setup(provided: boolean, permissions = ['tracker:create_issue']) {
   });
   TestBed.configureTestingModule({
     providers: [
+      provideNoRunFiles(),
       provideZonelessChangeDetection(),
       provideRouter([]),
       provided ? ATTEMPT_FILING_PROVIDER : [],

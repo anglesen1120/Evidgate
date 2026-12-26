@@ -14,10 +14,10 @@ import {
 
 import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
 import { isApiRequestError, type ApiError } from '../../../core/http/api-error';
+import { OPEN_DOWNLOAD } from '../../../shared/browser/signed-url';
 import { sha256Of } from '../generation/generation-attachment-models';
 import {
   createFilesIo,
-  deliver,
   downloadProblemOf,
   EMPTY_FILES,
   isExpired,
@@ -51,6 +51,7 @@ export const ManualRunFilesStore = signalStore(
   withProps(() => ({
     data: inject(ManualRunsDataService),
     document: inject(DOCUMENT),
+    follow: inject(OPEN_DOWNLOAD),
     io: createFilesIo(),
   })),
   withMethods((store) => {
@@ -431,9 +432,9 @@ export const ManualRunFilesStore = signalStore(
         try {
           const answer = await store.data.getArtifactDownloadUrl(artifactId, signal);
           if (signal.aborted) return;
-          patchState(store, { downloading: null, downloadStarted: artifactId });
-          deliver(answer.download_url, store.document);
-          store.io.handlers?.onDownloadStarted();
+          const started = store.follow(answer.download_url);
+          patchState(store, { downloading: null, downloadStarted: started ? artifactId : null });
+          if (started) store.io.handlers?.onDownloadStarted();
         } catch (error) {
           if (signal.aborted) return;
           if (!isApiRequestError(error)) throw error;

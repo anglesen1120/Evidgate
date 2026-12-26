@@ -63,6 +63,7 @@ import {
   type FixtureEntry,
 } from './fixture-catalog';
 import { findRetentionFixture } from './fixture-retention';
+import { findRunArtifactsFixture } from './fixture-run-artifacts';
 import { findHealingSwitchFixture, seededHealingSwitches } from './fixture-healing-switch';
 import { RunCancelFixtureScenario } from './fixture-run-cancel';
 import { SampleRunFixtureScenario } from './fixture-onboarding-sample-run';
@@ -280,6 +281,8 @@ export class FixtureHttpBackend implements HttpBackend {
     if (support !== undefined) return support;
     const share = this.reportShares.entry(request, relativePath, this.variant);
     if (share !== undefined) return share;
+    const stored = findRunArtifactsFixture(request, relativePath, this.variant);
+    if (stored !== undefined) return stored;
     const compared = findOnboardingReportFixture(request, relativePath, this.variant);
     if (compared !== undefined) return compared;
     const sampled = this.sampleRun.entry(

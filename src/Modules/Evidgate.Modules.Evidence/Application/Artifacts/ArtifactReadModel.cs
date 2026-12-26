@@ -9,33 +9,24 @@ namespace Evidgate.Modules.Evidence.Application.Artifacts;
 internal static class ArtifactReadModel
 {
     /// <summary>
-    /// The shared column list. <c>effective_sensitivity</c> is <c>sensitive</c> when the project's policy now
+    /// The effective classification over <see cref="Source"/>: <c>sensitive</c> when the project's policy now
     /// classifies the kind sensitive (raising a policy gates the rows that already exist), when the row was minted
     /// sensitive, or when the scan has not proved it clean (<c>pending</c> is not yet scanned, <c>flagged</c> found
     /// a secret, and an unknown state fails closed). Published or not, the policy can only ever raise: lowering it
-    /// needs the audited override route and never rewrites a stored classification. A row being deleted or already
-    /// deleted gates the same three columns whatever permission the caller holds: its bytes are gone or going.
+    /// needs the audited override route and never rewrites a stored classification.
     /// </summary>
-    private const string Projection = """
-        select a.id,
-               a.org_id,
-               a.project_id,
-               a.run_id,
-               a.manual_run_case_id,
-               a.kind,
-               a.media_type,
-               a.state,
-               a.sensitivity as stored_sensitivity,
-               a.scan_state,
-               a.created_at,
-               case when a.scan_state <> 'clean'
-                      or a.sensitivity = 'sensitive'
-                      or kp.default_sensitivity = 'sensitive'
-                    then 'sensitive' else 'normal' end as effective_sensitivity,
-               gated.content_gated,
-               case when gated.content_gated then null else a.object_key end as object_key,
-               case when gated.content_gated then null else a.checksum end as checksum,
-               case when gated.content_gated then null else a.bytes end as bytes
+    internal const string EffectiveSensitivity = """
+        case when a.scan_state <> 'clean'
+               or a.sensitivity = 'sensitive'
+               or kp.default_sensitivity = 'sensitive'
+             then 'sensitive' else 'normal' end
+        """;
+
+    /// <summary>
+    /// The rows and the <c>gated.content_gated</c> verdict every read takes, bound by <c>@can_read_sensitive</c>. A
+    /// row being deleted or already deleted is gated whatever permission the caller holds: its bytes are gone or going.
+    /// </summary>
+    internal const string Source = """
           from public.artifact a
           join public.project p
             on p.org_id = a.org_id
@@ -52,6 +43,26 @@ internal static class ArtifactReadModel
                           or kp.default_sensitivity = 'sensitive')
                          and not @can_read_sensitive) as content_gated
           ) gated
+        """;
+
+    private const string Projection = $"""
+        select a.id,
+               a.org_id,
+               a.project_id,
+               a.run_id,
+               a.manual_run_case_id,
+               a.kind,
+               a.media_type,
+               a.state,
+               a.sensitivity as stored_sensitivity,
+               a.scan_state,
+               a.created_at,
+               {EffectiveSensitivity} as effective_sensitivity,
+               gated.content_gated,
+               case when gated.content_gated then null else a.object_key end as object_key,
+               case when gated.content_gated then null else a.checksum end as checksum,
+               case when gated.content_gated then null else a.bytes end as bytes
+        {Source}
         """;
 
     /// <summary>One artifact by id, as the tenant scope sees it (RLS already hides another org's row).</summary>

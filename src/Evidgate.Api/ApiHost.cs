@@ -244,9 +244,10 @@ public static partial class ApiHost
         app.UseMiddleware<EnvelopeExceptionMiddleware>();
         // Before any body is read: the route's limit, then the management/public listener split.
         app.UseMiddleware<ManagementPortMiddleware>();
-        // The report viewer's own host name ends here, before any route or credential of the application, and before
-        // the body limit: it reads no body, and its answer to an oversized one is the same bare 404.
+        // The viewer's own host names end here, before any route or credential of the application, and before the
+        // body limit: they read no body, and their answer to an oversized one is the same bare 404.
         app.UseMiddleware<ViewerContentMiddleware>();
+        app.UseMiddleware<TraceViewerMiddleware>();
         app.UseMiddleware<RequestBodyLimitMiddleware>();
         // Before any credential is looked up: the budgets of an address.
         app.UseMiddleware<AnonymousBudgetMiddleware>();
@@ -427,7 +428,13 @@ public static partial class ApiHost
         // Intake caps: an out-of-range limit must refuse the boot, never run loosened.
         app.Services.ValidateAuthoringOptions();
 
-        // A viewer origin that could reach the application, or has no key, must refuse the boot.
-        _ = app.Services.GetRequiredService<IOptions<ViewerOptions>>().Value;
+        // A viewer origin that could reach the application, or has no key or no viewer files, must refuse the boot.
+        if (app.Services.GetRequiredService<IOptions<ViewerOptions>>().Value.TraceUri is not null
+            && !TraceViewerFiles.Present)
+        {
+            throw new InvalidOperationException(
+                "EVIDGATE:Viewer:TraceOrigin is set but this build holds no trace viewer files; "
+                + "install the npm packages before building.");
+        }
     }
 }

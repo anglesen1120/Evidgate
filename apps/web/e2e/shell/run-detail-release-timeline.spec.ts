@@ -180,9 +180,11 @@ test('the unbound regions add no keyboard stops', async ({ page }) => {
   await page.keyboard.press('Tab');
   expect((await activeElement(page)).tag).toBe('body');
   await page.locator('[data-run-tab="evidence"]').click();
+  await expect(page.locator('[data-run-files] [data-row-id]')).toHaveCount(4);
   const producerStops = await tabThroughProducers(page);
+  // The run's files card follows the producers in page order.
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+  await expect(page.locator('[data-run-files] :focus')).toHaveCount(1);
   // Crossing browser chrome is platform-specific; verify reverse order inside the table itself.
   await producerStops.at(-1)!.focus();
   for (const stop of producerStops.slice(0, -1).reverse()) {

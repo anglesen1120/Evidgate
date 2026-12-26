@@ -140,6 +140,21 @@
                       [paging]="producerPaging()"
                       (pagingChange)="producerPaging.set($event)"
                     />
+                    <section
+                      hlmCard
+                      data-run-files
+                      aria-labelledby="run-files-title"
+                      class="min-w-0 max-w-full gap-(--eg-space-4) p-(--eg-space-5) shadow-none"
+                    >
+                      <h2
+                        hlmCardTitle
+                        [size]="'section'"
+                        id="run-files-title"
+                        class="m-0 border-b border-border pb-(--eg-space-4)"
+                        [textContent]="copy.files"
+                      ></h2>
+                      <app-run-files [runId]="run.run_id" />
+                    </section>
                   }
                   @case ('decision') {
                     <app-decision-view

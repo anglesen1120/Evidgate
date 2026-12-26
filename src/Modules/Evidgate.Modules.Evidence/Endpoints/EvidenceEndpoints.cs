@@ -55,6 +55,11 @@ public static class EvidenceEndpoints
             .Produces<DownloadUrlResponse>(StatusCodes.Status200OK)
             .WithSummary("Issue a short-lived presigned download URL for one artifact");
 
+        group.MapGet("/runs/{r:guid}/artifacts", RunArtifactEndpoints.ListRunArtifactsAsync)
+            .AllowApiToken()
+            .Produces<RunArtifactPage>(StatusCodes.Status200OK)
+            .WithSummary("List one run's stored files, newest first");
+
         group.MapGet("/runs/{r:guid}/reports", ReportReadEndpoints.ListRunReportsAsync)
             .AllowApiToken()
             .Produces<RunReportPage>(StatusCodes.Status200OK)
@@ -420,8 +425,10 @@ public sealed record ArtifactMetadataView(
 /// <param name="DownloadUrl">The presigned <c>GET</c> URL.</param>
 /// <param name="ExpiresAt">When the URL stops being valid.</param>
 /// <param name="ViewUrl">
-/// Where an HTML report opens in the browser, on the viewer origin, for about a minute; null when the artifact is
-/// not such a report or no viewer origin is configured. A bearer value like the download URL.
+/// Where the file opens in the browser: an HTML report on the content origin, or the trace viewer of a trace on its own
+/// per-trace host, opened in a tab (it cannot be framed) with the short-lived content address in its query. Null when
+/// the file may not open there, or the content origin (for a trace also the trace origin) is not configured. A bearer
+/// value like the download URL.
 /// </param>
 public sealed record DownloadUrlResponse(
     [property: JsonPropertyName("artifact_id")] Guid ArtifactId,

@@ -151,7 +151,7 @@ curl -fsS --max-time 5 "$API_URL/internal/health/ready" >/dev/null \
   || die "GET $API_URL/internal/health/ready is not healthy; start the stack with scripts/dev/up.sh --with-token"
 
 info "building packages (incremental tsc -b when a dist is missing)"
-if [ ! -f "$CLI_BIN" ] || [ ! -f "$ADAPTER_DIST/index.js" ] || [ ! -f "$ADAPTER_DIST/executionKey.js" ] || [ ! -f "$ROOT/packages/sdk/dist/src/index.js" ]; then
+if [ ! -f "$CLI_BIN" ] || [ ! -f "$ADAPTER_DIST/index.js" ] || [ ! -f "$ROOT/packages/variant/dist/index.js" ] || [ ! -f "$ROOT/packages/sdk/dist/src/index.js" ]; then
   ( cd "$ROOT" && "$TSC" -b )
 fi
 [ -f "$CLI_BIN" ] || die "the CLI build produced no $CLI_BIN"

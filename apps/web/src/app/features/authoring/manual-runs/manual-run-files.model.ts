@@ -169,22 +169,6 @@ export function downloadProblemOf(failure: ApiError): DownloadProblem {
   return { kind: 'failed', error: failure };
 }
 
-/**
- * Hands a presigned GET URL to the browser once, in a new tab without opener or referrer. The URL
- * is never fetched, stored, logged or put in the app address bar.
- */
-export function deliver(url: string, document: Document): void {
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.target = '_blank';
-  anchor.rel = 'noopener noreferrer';
-  anchor.referrerPolicy = 'no-referrer';
-  anchor.style.display = 'none';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-}
-
 /** One chosen file as its list item, plus the upload job when the file may be sent. */
 export function stagedFile(
   file: File,
