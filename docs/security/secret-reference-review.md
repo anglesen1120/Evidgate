@@ -11,7 +11,7 @@ Out of scope here (other tasks): CI and upload secret scanning, redaction at sou
 ## 1. Result in one screen
 
 - **The server never resolves a customer's `secret_ref`.** It stores the reference text, checks its shape, copies it into a job spec and hands it to the agent. The agent reads the value from its own environment variable or file (§2). There is no `secret_ref` table, no resolver and therefore no `secret_ref.resolved` event. [DECISION] AC3 is rewritten around the events that do exist (§5).
-- **Every server-held secret is stored as a keyed hash, a SHA-256 digest, a public key or Data Protection ciphertext.** No class stores a plaintext column (§3). The ciphertext classes (platform settings, tracker tokens, webhook signing secrets, sealed invite tokens) are recoverable by the server because it has to use them, all under one key ring (§3.9).
+- **Every server-held secret is stored as a keyed hash, a SHA-256 digest, a public key or Data Protection ciphertext.** No class stores a plaintext column (§3), with one exception: the Data Protection ring itself, whose keys sit unencrypted in `data_protection_key.key_xml` (F-7). The ciphertext classes (platform settings, tracker tokens, webhook signing secrets, sealed invite tokens) are recoverable by the server because it has to use them, all under one key ring (§3.9).
 - **Plaintext is returned exactly once** by the routes that mint a credential, never from an idempotency record, and never from a read route (§3, column "Enters").
 - **Nine findings** (§8). None is a confirmed plaintext leak. The weightiest are: the signing secret of a webhook endpoint can be neither rotated nor erased (F-3); the Data Protection ring sits unencrypted in the same database as the ciphertext it protects (F-7, owned by the key review); eight `tracker.connection.*` and the two `api_token.*` audit actions were written but missing from the audit catalogue (F-1, F-2; added in the same change as this review, rows 116-126).
 
@@ -67,7 +67,7 @@ The same AI key can also arrive as the environment secret `EVIDGATE__HEALING__LL
 | Enters | `POST /v1/projects/{p}/webhook-endpoints` (`WebhookEndpointRoutes.cs:29`), permission `webhook:write`. **Plaintext is returned once** in the 201 with `Cache-Control: no-store` (`RegisterWebhookEndpoint.cs:144`; `WebhookEndpointRoutes.cs:72`); the command is deliberately not idempotent so no record stores it (`RegisterWebhookEndpoint.cs:21`). List and get return `secret_hint` (`WebhookEndpointDtos.cs:9,20,44`), a 4-character derivative that is accepted. |
 | Dies | `DELETE .../webhook-endpoints/{e}` is a soft delete (`state='deleted'`, `deleted_at`, `WebhookEndpointSql.cs:74-79`); the table is immutable by trigger, so the ciphertext is never erased (`0131:122,155`). `secret_version` has no writer and there is no rotate route (F-3). A deleted endpoint never delivers. |
 | Audit | `webhook_endpoint.create\|update\|delete` (`RegisterWebhookEndpoint.cs:36`), catalogued at `audit-taxonomy.md:334-336`, note "never the URL or the signing secret" at `:380`. |
-| Leak sites | Delivery unseals at send time (`WebhookDeliveryHandler.cs:128`), a `CryptographicException` returns `SecretUnreadable` (`:132`) with no text. The signature header is a digest. Existing proof: `WebhookEndpointTests.cs:45-75` (list, read, ciphertext column, `audit_log`); logs, spans, outbox and error bodies are `[OPEN]` (O-1). |
+| Leak sites | Delivery unseals at send time (`WebhookDeliveryHandler.cs:128`), a `CryptographicException` returns `SecretUnreadable` (`:132`) with no text. The signature header is a digest. Existing proof: `WebhookEndpointTests.cs:45-75` (list, read, ciphertext column, `audit_log`) and the route-level canary suite (§6.1); the delivery path in the Worker is `[OPEN]` (O-1). |
 
 ### 3.4 Ingest tokens and API tokens (project machine credentials)
 
@@ -83,10 +83,10 @@ The same AI key can also arrive as the environment secret `EVIDGATE__HEALING__LL
 
 | Class | Lives | Enters | Dies | Audit | Leak sites |
 |---|---|---|---|---|---|
-| Browser session cookie | `session.cookie_hmac` + `pepper_version` (`0042:72-73`); cookie `__Host-` prefixed, value never stored | Login (`auth.login`, `IdentityAuditWriter.cs:89`) or dev sign-in `POST /v1/dev/session` (`DevSessionEndpoints.cs:93`, needs `DevLoginSecret`, constant-time compare, route unmapped while unset) | `POST /v1/logout`, `DELETE /v1/sessions/{s}`, `POST /v1/sessions/revoke-all` (`SessionEndpoints.cs:101-120`), admin revoke; idle 28 800 s, absolute 604 800 s (`SessionOptions.cs:71,78`); rows hard-deleted 30 days after the last deadline by `SessionCleanupTask` | Admin revoke only: `auth.session_revoke_admin` (taxonomy row 65; route `AdminSessionEndpoints.cs:22`). A member revoking their own session writes no row (accepted: own action). | Cookie value is a `__Host-` name; the redactor masks cookie headers (`LogRedactionPipelineTests.cs:63-76`) |
+| Browser session cookie | `session.cookie_hmac` + `pepper_version` (`0042:72-73`); cookie `__Host-` prefixed, value never stored | Login (`auth.login`, `IdentityAuditWriter.cs:89`) or dev sign-in `POST /v1/dev/session` (`DevSessionEndpoints.cs:93`, needs `DevLoginSecret`, constant-time compare, route unmapped while unset) | `POST /v1/auth/logout`, `DELETE /v1/auth/sessions/{s}`, `POST /v1/auth/sessions/revoke-all` (`SessionEndpoints.cs:101-120`), admin revoke; idle 28 800 s, absolute 604 800 s (`SessionOptions.cs:71,78`); rows hard-deleted 30 days after the last deadline by `SessionCleanupTask` | Admin revoke only: `auth.session_revoke_admin` (taxonomy row 65; route `AdminSessionEndpoints.cs:22`). A member revoking their own session writes no row (accepted: own action). | Cookie value is a `__Host-` name; the redactor masks cookie headers (`LogRedactionPipelineTests.cs:63-76`) |
 | Invite token (`evgi_`) | `membership.invite_token_hash`, `invite_secret_prefix`, `invite_pepper_version` (`0011:63-64`, `0043:90,132`) | `POST /v1/orgs/{o}/memberships` and `.../{m}/resend`, permission `membership:write`; plaintext in the response once, carried outside the command result so an idempotency replay returns `invite_token: null` (`InviteIssuedView.cs:7-26`) | `.../{m}/cancel-invite` (`MembershipEndpoints.cs:74`); 7 days default (`InviteLifetime.cs:16`) | `membership.invite`, `invite_resend`, `invite_cancel` (taxonomy rows 18-20) | Mail job payload is ids only (`InviteNotifications.cs:14,51-56`); the staged cookie is sealed (`InviteTokenCookie.cs`) |
 | Sealed invite token | `invite_mail_secret.sealed_token` under `Evidgate.Identity.InviteMailSecret.v1` + org + membership (`0166:157`; `InviteMailSecrets.cs:21,102`) | Written with the invite while mail is on | Deleted when its notification finishes (`InviteMailSecrets.cs:93-100`; `NotificationSendHandler.cs:170`) and by trigger when the invite leaves `pending` or its hash changes (`0166:191-204`) | None of its own | Opens to plaintext while the ring is intact (§3.9) |
-| Magic-link token | `magic_link.token_hmac`, `browser_hmac`, `email_hmac`, `pepper_version` (`0167:39-41,64`) | `POST /v1/auth/magic-link/request` (always 202) and `/verify` (`MagicLinkEndpoints.cs:61,68`); the link is mailed through an in-memory queue, never stored (`MagicLinkMailDispatcher.cs:9-14`) | Single use; 15-minute browser cookie (`MagicLinkCookie.cs:16`) | `auth.magic_link_requested` (taxonomy row 102) | Token travels in a POST body, not a URL |
+| Magic-link token | `magic_link_challenge.token_hmac`, `browser_hmac`, `pepper_version` (`0167:39-41`); `magic_link_throttle.email_hmac` (`0167:64`) | `POST /v1/auth/magic-link/request` (always 202) and `/verify` (`MagicLinkEndpoints.cs:61,68`); the link is mailed through an in-memory queue, never stored (`MagicLinkMailDispatcher.cs:9-14`) | Single use; 15-minute browser cookie (`MagicLinkCookie.cs:16`) | `auth.magic_link_requested` (taxonomy row 102) | Token travels in a POST body, not a URL |
 | Report share token | `test_report_share.token_hmac` + `pepper_version` (`0144:36-37`) | `POST /v1/projects/{p}/authoring/reports/{r}/shares`, permission `project:write`; plaintext once; default 30, maximum 90 days (`TestReportShareCommands.cs:50,53`) | `DELETE .../shares/{s}` (`AuthoringReportShareEndpoints.cs:50`) | `authoring.report.share.create\|revoke` (`TestReportShareCommands.cs:38,174`; rows 75-76), no token, prefix or hash | Public read takes the token in a header, not a URL (`SharedReportEndpoints.cs:25,62`); answers carry no-store, no-referrer (`ReportShareEndpointFilter.cs:9`) |
 
 ### 3.6 Agent and hosted-worker identity keys
@@ -105,7 +105,7 @@ The same AI key can also arrive as the environment secret `EVIDGATE__HEALING__LL
 
 ### 3.8 Rate-limit and replay keys (hashes of attacker-chosen input)
 
-`rate_limit.key_hash` (`0110:39`), `login_state_replay.state_hash` (`0100:49`), `tracker_oauth_state.state_hash` (`0139:151`), `ingestion_producer_slot.bound_token_jti` (`0029:61`). These hold digests or ids, not secrets.
+`rate_limit_window.key_hash` (`0110:39`), `login_state_replay.state_hash` (`0100:49`), `tracker_oauth_state.state_hash` (`0139:151`), `producer_slot.bound_token_jti` (`0029:61`). These hold digests or ids, not secrets.
 
 ### 3.9 Plaintext the server can recover on purpose
 
@@ -151,20 +151,29 @@ A completeness check ran over every `[AuditedAction("…")]` and `audit.Record("
 | Spans | Login, operator and tracker callbacks lose `url.query`/`url.full`/`http.url`; report viewer URLs are redacted by `ViewerTraceRedaction`. Share and invite tokens travel in a header or a body. | `LoginTraceRedaction.cs:31,51-66`; `ApiHost.cs:104-112` |
 | Metric labels | Labels come from route templates and fixed enums; the library histogram labels by template, not URL. | `ApiHost.cs:118-120`; `MetricCardinalityTests.cs` |
 | Outbox and task payloads | Invite mail payload is ids and version (`InviteNotifications.cs:51-56`); `task.last_error` masks secret-shaped text, first line only, 1 000 characters (`TaskErrorText.cs`); the platform-setting scan finds no marker in `outbox` (`AiSettingsSecretLeakTests.cs:57`). | cited |
-| Error `details` | Validation failures answer a JSON pointer and a code (`secret_value_detected`), never the text (`EnvironmentRevisionRules.cs:79`). A refused platform check answers `settings_check_failed` with the slot and a code (`AiSettingsGroups.cs:114-190`; `AiProviderKeyCheck.cs:19-24`: "nothing the provider answers is kept or repeated"). | cited |
+| Error `details` | Validation failures answer a JSON pointer and a code (`secret_value_detected`), never the text (`EnvironmentRevisionRules.cs:79`). A refused platform check answers `settings_check_failed` with the slot and a code (`AiSettingsGroups.cs:114-189`; `AiProviderKeyCheck.cs:19-24`: "nothing the provider answers is kept or repeated"). | cited |
 | Idempotency records | A mutation that returns a plaintext must not be `IIdempotentCommand`, or must keep the secret out of the stored result. Today: invite (carrier), service-identity rotate (`[JsonIgnore]`), the rest not idempotent. **No automated test fails if a new idempotent command returns a secret** (F-9). | `IdempotencyBehaviour.cs:104-110`; `InviteIssuedView.cs:12-21`; `RotateServiceIdentity.cs:36-41` |
 | Process memory and DTO printing | `ToString` of `HealingProviderCredential`, `TrackerToken`, `EnrolmentBundle`, `MintAgentTokenCommand`, `RotatedServiceIdentityResult` omit the value. | `AiSettingsContract.cs:32`; `ITrackerProviderClient.cs:15`; `ServiceIdentityDtos.cs:68-73`; `MintAgentToken.cs:24-25`; `RotateServiceIdentity.cs:45-60` |
 
 No confirmed plaintext leak site was found in the paths read. What is **not** proven is listed as `[OPEN]` in §7.
 
-### 6.1 Route-level canary proof that exists today
+### 6.1 Canary proof that exists today
+
+`tests/Hosts.IntegrationTests/SecretCanary/` boots one API host in the production composition, plants a synthetic value for each of 16 route-reachable classes (`CanaryModel.cs`, `CanaryClasses.Required`) and for the configurable environment secrets, then looks for it in every text, JSON and `bytea` column (audit and outbox included), logs, spans, metric tags, answer bodies and headers, and the organization audit feed (`SecretCanaryLeakTests.cs`). The one exemption is the answer that issues a generated secret.
+
+What it does not cover:
+
+- **Environment names it cannot plant**, each with its reason in `CanaryEnvironment.NotReachable`: the Entra and Jira client secrets (same code path as the Google and Linear ones), object store keys, the sweep and migrator connection strings, `EVIDGATE_DEV_TOKEN` and the dev-stack passwords and keys. The dev-login secret is configured and scanned, but no route uses it in that host.
+- **Worker-side paths**, since no Worker runs: webhook delivery, notification mail dispatch (the magic link goes to a fake mail seam), tracker token refresh and AI generation with the provider key.
+
+The older per-class tests assert narrower sets of surfaces:
 
 | Class | Surfaces asserted | Test |
 |---|---|---|
 | Platform settings | responses, every column, audit, outbox, logs, telemetry | `AiSettingsSecretLeakTests.cs:13,57,93`; `MailSettingsLeakTests.cs:16` |
 | Invite token | logs, traces, metrics, database scan | `InviteMailTests.Boundaries.cs:210-295` |
 | Magic link | tables, audit, logs, metric tags, traces | `MagicLinkHttpRedactionTests.cs:23-118` |
-| Tracker tokens | ciphertext columns, responses, list, logs, audit, redirect | `TrackerCallbackEndpointTests.cs:105-125`, `TrackerCallbackEndpointTests.World.cs:200-215`, `TrackerCallbackEndpointTests.Redirect.cs:45` |
+| Tracker tokens | ciphertext columns, responses, list, logs, audit, redirect | `TrackerCallbackEndpointTests.cs:105-125`, `TrackerCallbackEndpointTests.World.cs:199-212`, `TrackerCallbackEndpointTests.Redirect.cs:45` |
 | Report share | row, audit, error bodies | `ReportShareTests.Leakage.cs:13-40` |
 | Webhook | list, read, ciphertext column, audit | `WebhookEndpointTests.cs:45-75` |
 | Ingest and API tokens | list, row, audit | `CiAuthTests.IngestTokens.cs:17`, `ApiTokenTests.cs:43` |
@@ -174,7 +183,7 @@ No confirmed plaintext leak site was found in the paths read. What is **not** pr
 
 | Id | Item | Receiver |
 |---|---|---|
-| O-1 | A scan over every surface (all text and bytea columns, audit, outbox, logs, spans, error bodies) exists for platform settings only. Every other class asserts some surfaces (§6.1); the unasserted ones are unproven, not known leaks. | T2 test author |
+| O-1 | The canary suite (§6.1) scans the API routes. The Worker-side paths (webhook delivery, mail dispatch, tracker refresh, AI generation) and the environment names in `CanaryEnvironment.NotReachable` are unproven, not known leaks. | T2 test author |
 | O-2 | Whether a provider or Npgsql exception message can carry key text on the reader and check paths (`PlatformSettingsReader.cs:130-135`, `PlatformSettingsAdministration.cs:376-378`). | T2 test author |
 | O-3 | Leak-drill containment per class (§3 "Dies") and the cadence rows with `lastRotated: null`. | T2 runbook author; 10.7.1-T4.2 |
 | O-4 | The Data Protection ring and key lifecycle (F-7). | [encryption-key-review.md](encryption-key-review.md) §9; owner |

@@ -27,7 +27,7 @@ KEY() { echo "Idempotency-Key: $(uuidgen)"; }
 ### 3.1 Ingest token
 
 ```bash
-curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/ingest-tokens"
+curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/ingest-tokens"   # [NOT RUN]
 curl -sS -X DELETE "${AUTH[@]}" -H "$(KEY)" "$API/v1/ingest-tokens/<token-id>"
 curl -sS "${AUTH[@]}" -H 'content-type: application/json' -d '{"name":"<name>","scopes":["run:create","event:write"]}' "$API/v1/projects/$PROJECT/ingest-tokens"
 ```
@@ -39,7 +39,7 @@ curl -sS "${AUTH[@]}" -H 'content-type: application/json' -d '{"name":"<name>","
 ### 3.2 Project API token
 
 ```bash
-curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/api-tokens"
+curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/api-tokens"   # [NOT RUN]
 curl -sS -X DELETE "${AUTH[@]}" "$API/v1/api-tokens/<token-id>"
 ```
 
@@ -65,7 +65,7 @@ Stop AI calls altogether: [kill switch](kill-switch.md) `[NOT RUN]`.
 ### 3.5 Webhook signing secret
 
 ```bash
-curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/webhook-endpoints"
+curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/webhook-endpoints"   # [NOT RUN]
 curl -sS -X DELETE "${AUTH[@]}" "$API/v1/projects/$PROJECT/webhook-endpoints/<endpoint-id>"
 curl -sS "${AUTH[@]}" -H 'content-type: application/json' -d '{"url":"https://<receiver>","event_types":["evaluation.created"]}' "$API/v1/projects/$PROJECT/webhook-endpoints"
 ```
@@ -75,7 +75,7 @@ There is no rotate route. Delete (204), then register again: the new secret is r
 ### 3.6 Tracker tokens and tracker app secret
 
 ```bash
-curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/tracker-connections"
+curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/tracker-connections"   # [NOT RUN]
 curl -sS -X DELETE "${AUTH[@]}" -H "$(KEY)" "$API/v1/projects/$PROJECT/tracker-connections/<connection-id>"   # [NOT RUN]: no tracker app in the drill
 ```
 
@@ -84,7 +84,7 @@ Also revoke the app's access inside Jira or Linear. For a leaked app client secr
 ### 3.7 Sessions
 
 ```bash
-curl -sS "${AUTH[@]}" "$API/v1/auth/sessions"
+curl -sS "${AUTH[@]}" "$API/v1/auth/sessions"   # [NOT RUN]
 curl -sS -X DELETE "${AUTH[@]}" "$API/v1/auth/sessions/<session-id>"
 curl -sS "${AUTH[@]}" -H 'content-type: application/json' -d '{"keep_current":false}' "$API/v1/auth/sessions/revoke-all"
 curl -sS -X POST "${AUTH[@]}" "$API/v1/auth/logout"
@@ -92,6 +92,32 @@ curl -sS -X POST "${AUTH[@]}" "$API/v1/auth/users/<user-id>/sessions/revoke-all"
 ```
 
 Effect: immediate. A leaked session pepper (`EVIDGATE__SESSION__PEPPER`): set a new one, raise the version, set **no** previous pair and restart; every session ends.
+
+**A stolen user session:** ending it is not enough. As a member with `audit:read`, list what the account did since the leak, in each organization it belongs to:
+
+```bash
+curl -sS "${AUTH[@]}" "$API/v1/orgs/$ORG/audit?actor_type=user&from=<leak-time-ISO-8601>"   # [NOT RUN]
+```
+
+There is no actor filter: follow `cursor` to the last page and keep the entries whose `actor_id` is the account's user id. Revoke or undo what it created or changed, then review its other changes:
+
+| Audit action | Undo |
+|---|---|
+| `ingest_token.create`, `ingest_token.rotate` | §3.1 (both ids) |
+| `api_token.create` | §3.2 |
+| `webhook_endpoint.create`, `webhook_endpoint.update` | §3.5 |
+| `tracker.connection.*` | §3.6 |
+| `membership.invite`, `membership.invite_resend` | §3.8 |
+| `authoring.report.share.create` | §3.9 |
+| `service_identity.create`, `service_identity.rotate` | §3.10 |
+| `membership.role_grant` | the command below |
+| `role.create`, `role.update` | restore the role with `PATCH /v1/roles/<role-id>` or remove its grants `[NOT RUN]` |
+
+```bash
+curl -sS -X DELETE "${AUTH[@]}" -H "$(KEY)" "$API/v1/orgs/$ORG/memberships/<membership-id>/roles/<role-id>"   # [NOT RUN]
+```
+
+**A staff (operator) session:** the routes above do not cover it. As `evidgate_platform_operator`, disable the person with `evidgate.platform_operator_manage('disable', …)` ([disable and incident steps](operator-sign-in.md#disable-and-incident-steps)) `[NOT RUN]`; their open sessions end in the same transaction. Then another operator reviews what was published (`platform_setting.publish`, `GET /internal/operator/settings/<group>`) and the hosted workers (revoke with §3.10), and reads `public.platform_operator_audit` `[NOT RUN]`.
 
 ### 3.8 Pending invite
 
@@ -102,10 +128,19 @@ curl -sS -X POST "${AUTH[@]}" -H "$(KEY)" "$API/v1/orgs/$ORG/memberships/<member
 
 Cancel (204) ends the link; resend (202) issues a new one.
 
+**The link was already accepted:** cancel no longer applies. Find the member and its status, and remove it:
+
+```bash
+curl -sS "${AUTH[@]}" "$API/v1/orgs/$ORG/memberships"   # [NOT RUN]
+curl -sS -X DELETE "${AUTH[@]}" -H "$(KEY)" "$API/v1/orgs/$ORG/memberships/<membership-id>"   # [NOT RUN]
+```
+
+Removal (204) revokes that user's sessions in every organization in the same transaction. The last active `tenant_admin` cannot be removed (409 `last_admin`). Then run the stolen-session review in §3.7 for that user id.
+
 ### 3.9 Report share link
 
 ```bash
-curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/authoring/reports/<report-id>/shares"
+curl -sS "${AUTH[@]}" "$API/v1/projects/$PROJECT/authoring/reports/<report-id>/shares"   # [NOT RUN]
 curl -sS -X DELETE "${AUTH[@]}" "$API/v1/projects/$PROJECT/authoring/reports/<report-id>/shares/<share-id>"
 ```
 
@@ -114,7 +149,7 @@ Effect: 204; the link answers 404 at once. What was already read cannot be taken
 ### 3.10 Agent identity key
 
 ```bash
-curl -sS "${AUTH[@]}" "$API/v1/orgs/$ORG/service-identities"
+curl -sS "${AUTH[@]}" "$API/v1/orgs/$ORG/service-identities"   # [NOT RUN]
 curl -sS -X DELETE "${AUTH[@]}" "$API/v1/service-identities/<identity-id>"
 ```
 
@@ -128,7 +163,10 @@ Database credentials, object-store keys, sign-in client secrets, staff client se
 
 The Data Protection key ring is **plaintext** in the database (`public.data_protection_key`). Whoever holds a copy can open everything it seals and can forge login-state, link and antiforgery cookies until the ring is replaced. Session cookies cannot be forged from a copy: they are HMACs under a pepper that is not in the database. Token and share hashes are useless without their pepper.
 
-1. **List every sealed secret** (read-only, as `evidgate_owner`; the columns are the ciphertext set of `scripts/secret-columns-allow.txt`). No supported route lists these across tenants.
+Keep this order: what is registered or published before the ring is replaced is sealed under the leaked ring.
+
+1. **Rotate the database credentials** ([key rotation](key-rotation.md) §2.5) `[NOT RUN]`.
+2. **Revoke the old values.** First list every sealed secret (read-only, as `evidgate_owner`; the columns are the ciphertext set of `scripts/secret-columns-allow.txt`). No supported route lists these across tenants.
 
 ```sql
 set role evidgate_owner;
@@ -139,7 +177,7 @@ select 'platform_secret', group_name, slot, state from public.platform_secret_ve
 select 'invite_mail', org_id, membership_id, created_at from public.invite_mail_secret;
 ```
 
-2. **Rotate every listed value at its owner**, not only inside Evidgate: each webhook signing secret (§3.5, tell each receiver), each tracker token (revoke in Jira or Linear), the AI provider key, the mail key and each sign-in client secret (at the provider), and each pending invite (cancel, §3.8).
+Then revoke each listed value at its owner, and do **not** register or publish anything new yet: tell each webhook receiver to stop accepting the old secret, revoke each tracker token in Jira or Linear, revoke the AI provider key, the mail key and each sign-in client secret at the provider, and cancel each pending invite (§3.8).
 3. **Replace the ring:** as `evidgate_owner`, run the delete, keep `public.login_state_replay`, then restart **every** Api and Worker together.
 
 ```sql
@@ -147,18 +185,18 @@ set role evidgate_owner;
 delete from public.data_protection_key;
 ```
 
-4. **Recover what the delete breaks.** Nothing sealed under the old ring can be opened again:
+4. **Only now, once, under the new ring:** register webhooks, publish platform secrets, reconnect trackers and invite again. Nothing sealed under the old ring can be opened again:
 
 | Sealed value | What fails | Recovery |
 |---|---|---|
 | Platform secrets (AI, mail, sign-in) | calls, mail or that sign-in are refused, with no fall back to the environment value | publish each again `[NOT RUN]` |
-| Webhook secrets | deliveries fail with `secret_unreadable`; nothing unsigned is sent | delete and register each endpoint |
+| Webhook secrets | deliveries fail with `secret_unreadable`; nothing unsigned is sent | delete and register each endpoint (§3.5) |
 | Tracker tokens | the connection has no usable token | disconnect and connect again `[NOT RUN]` |
 | Pending tracker consent | the callback fails | start the consent again `[NOT RUN]` |
-| Pending invite mail | the mail has no link | resend or cancel and invite again |
+| Pending invite mail | the mail has no link | invite again |
 | Login, link, antiforgery cookies | fail once | the user starts again; sessions stay signed in |
 
-5. Rotate the database passwords ([key rotation](key-rotation.md) §2.5) `[NOT RUN]` and treat the personal data in the copy under [breach](breach.md).
+5. Treat the personal data in the copy under [breach](breach.md).
 
 ## 5. Purge copies
 
@@ -207,7 +245,7 @@ Stack: throwaway, on the LAN test host, PostgreSQL and SeaweedFS from `infra/com
 | 11:57:37 | previous CI pepper equal to current | start refused: `EVIDGATE:Ci:PreviousPepper must differ from EVIDGATE:Ci:Pepper` |
 | 11:57:49 | owner inventory queries | the live and the deleted webhook rows, both with ciphertext; no tracker, platform or invite-mail rows existed |
 
-Not exercised: the kill switch, the boot refusal of a signing key equal to a pepper, the end of agent and hosted tokens on a signing-key change (read from code), operator publish and staff routes, a real AI, mail, sign-in or tracker provider, webhook delivery and the other rows of the §4 table after the ring delete, log purge, database password change.
+Not exercised: the list requests marked `[NOT RUN]` in §3 (as written there), the audit listing, role revoke, member list and removal, operator disable and the staff review, the §4 order as a whole (the drill ran only the ring delete and restart), the kill switch, the boot refusal of a signing key equal to a pepper, the end of agent and hosted tokens on a signing-key change (read from code), operator publish and staff routes, a real AI, mail, sign-in or tracker provider, webhook delivery and the other rows of the §4 table after the ring delete, log purge, database password change.
 
 Defects and gaps found:
 
