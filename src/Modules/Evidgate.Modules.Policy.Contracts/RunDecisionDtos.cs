@@ -51,6 +51,12 @@ public sealed record Decision(
     [property: JsonPropertyName("run_state")] string? RunState)
 {
     /// <summary>
+    /// The newest frozen revision of the run when it is above <see cref="EvidenceRevision"/>, so this answer no longer
+    /// covers all the evidence; null otherwise, and null while pending.
+    /// </summary>
+    public int? NewerEvidenceRevision { get; init; }
+
+    /// <summary>
     /// A run with no <c>live</c> evaluation row yet: no verdict and no value invented in its place. The run page exists
     /// before a decision does, so <paramref name="url"/> is still carried, beside the run's own state.
     /// </summary>

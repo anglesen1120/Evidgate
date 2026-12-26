@@ -15,14 +15,14 @@ namespace Evidgate.Modules.Policy.Application.Queries;
 internal sealed record GetReleaseDecisionQuery(Guid ReleaseId) : IQuery<Result<ReleaseDecision>>;
 
 /// <summary>
-/// Handler of <see cref="GetReleaseDecisionQuery"/>: the newest stored aggregate, or the pending body while there is
-/// none. A pure read: it reads two things (the release's project through the Orchestrator contract, then one row of
-/// this module's table) and writes, enqueues and dispatches nothing. An unknown, another tenant's and a sibling
-/// project's release take one 404.
+/// Handler of <see cref="GetReleaseDecisionQuery"/>: the newest stored aggregate with what is true about its evidence
+/// now, or the pending body while there is none. A pure read: it writes, enqueues and dispatches nothing. An unknown,
+/// another tenant's and a sibling project's release take one 404.
 /// </summary>
 [Permission(Permissions.Decision.Read)]
 internal sealed class GetReleaseDecisionQueryHandler(
     ReleaseDecisionReader decisions,
+    ReleaseFreshness freshness,
     IRequestPrincipalAccessor principals,
     IRequestTenantContextAccessor tenant,
     IReleaseAggregationReader releases)
@@ -40,6 +40,8 @@ internal sealed class GetReleaseDecisionQueryHandler(
         }
 
         var stored = await decisions.FindLatestAsync(query.ReleaseId, cancellationToken).ConfigureAwait(false);
-        return Result.Success(stored ?? ReleaseDecision.Pending(query.ReleaseId));
+        return Result.Success(stored is null
+            ? ReleaseDecision.Pending(query.ReleaseId)
+            : await freshness.DescribeAsync(stored, cancellationToken).ConfigureAwait(false));
     }
 }

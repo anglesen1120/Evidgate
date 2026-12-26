@@ -8,11 +8,13 @@ public sealed partial class ReleaseAggregationTests
 {
     private const string EmptyJson = "{}";
 
+    private Task<Guid> PolicyAsync(RunCreationTests.World world, char fill) => PolicyAsync(_fixture, world, fill);
+
     /// <summary>One policy revision of the world's project, numbered after the ones it already holds.</summary>
-    private async Task<Guid> PolicyAsync(RunCreationTests.World world, char fill)
+    internal static async Task<Guid> PolicyAsync(PostgresTenancyFixture fixture, RunCreationTests.World world, char fill)
     {
         var id = Guid.CreateVersion7();
-        await _fixture.ExecuteAsync(
+        await fixture.ExecuteAsync(
             world.Database,
             $"""
             insert into public.policy_revision (id, org_id, project_id, revision_no, hash, body, created_by)

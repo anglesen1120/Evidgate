@@ -45,7 +45,8 @@ export function toDecisionCandidate(
       body.policy_hash === null &&
       body.manifest_hash === null &&
       body.evaluator_version === null &&
-      body.mode === null;
+      body.mode === null &&
+      (body.newer_evidence_revision ?? null) === null;
     return everyMemberNull ? { kind: 'pending' } : CONTRACT_DEFECT;
   }
   if (
@@ -79,6 +80,9 @@ export function toDecisionCandidate(
   if ((body.completeness === 'complete') !== (body.missing.length === 0)) {
     return CONTRACT_DEFECT;
   }
+  // A "newer" revision at or below the evaluated one contradicts the body.
+  const newer = body.newer_evidence_revision ?? null;
+  if (newer !== null && newer <= body.evidence_revision) return CONTRACT_DEFECT;
   return {
     kind: 'evaluated',
     decision: body.decision,
@@ -92,5 +96,6 @@ export function toDecisionCandidate(
     manifestHash: body.manifest_hash,
     evaluatorVersion: body.evaluator_version,
     mode: 'live',
+    ...(newer === null ? {} : { newerEvidenceRevision: newer }),
   };
 }

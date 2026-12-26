@@ -45,9 +45,10 @@ public sealed partial class RunDecisionApiTests
             .Where(row => row.Contains("planned_execution", StringComparison.Ordinal)
                 || row.Contains("public.manifest", StringComparison.Ordinal))
             .ToList();
-        emptyStatements.Count.ShouldBe(2, Join(emptyStatements));
+        emptyStatements.Count.ShouldBe(3, Join(emptyStatements));
         emptyStatements[0].ShouldContain("from public.run r");
         emptyStatements[1].ShouldContain("from public.evaluation e");
+        emptyStatements[2].ShouldContain("from public.evidence_revision er");
         leaks.ShouldBeEmpty();
         manyStatements.ShouldBe(emptyStatements, "the size of the plan never changes the statement set");
     }

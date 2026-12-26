@@ -4,6 +4,25 @@ export type Verdict = 'PASS' | 'FAIL' | 'INCONCLUSIVE';
 
 export type ReleaseReason = NonNullable<ReleaseDecision['reasons']>[number];
 
+type ServedComponent = NonNullable<ReleaseDecision['components']>[number];
+
+type ServedState = ServedComponent['evidence_state'];
+
+/**
+ * The server's closed word for whether a component's evidence still is the run's newest, or
+ * `unknown` when none of its words was served: that is never read as current.
+ */
+export type EvidenceState = ServedState | 'unknown';
+
+const SERVED_STATES: Readonly<Record<ServedState, true>> = {
+  current: true,
+  newer_evidence: true,
+  not_evaluated: true,
+  run_canceled: true,
+  predates_build: true,
+  no_run: true,
+};
+
 /**
  * The stored aggregate as the screen may show it. `contradicted` marks a stored PASS that the
  * served components do not back; it is never rendered as a pass, whatever the stored value says.
@@ -41,6 +60,15 @@ export interface ComponentEvaluationView {
   readonly evidenceRevision: number | null;
   readonly decision: Verdict | null;
   readonly reasons: readonly ReleaseReason[];
+  /** Completeness, outcome and policy hash of the evaluation the stored decision used. */
+  readonly completeness: ServedComponent['completeness'];
+  readonly outcome: ServedComponent['outcome'];
+  readonly policyHash: string | null;
+  readonly evidenceState: EvidenceState;
+  /** When the used evidence revision was frozen. */
+  readonly evidenceAt: string | null;
+  /** End of the window in which the run still accepts late results; null when none is open. */
+  readonly lateUntil: string | null;
 }
 
 export interface ComponentView {
@@ -129,15 +157,21 @@ export function rowOfSummary(summary: ReleaseSummary): ReleaseRow {
   };
 }
 
-function evaluationOf(
-  served: NonNullable<ReleaseDecision['components']>[number],
-): ComponentEvaluationView {
+function evaluationOf(served: ServedComponent): ComponentEvaluationView {
   return {
     status: served.status === 'evaluated' && served.decision !== null ? 'evaluated' : 'missing',
     runId: served.run_id,
     evidenceRevision: served.evidence_revision,
     decision: served.decision,
     reasons: served.reasons,
+    completeness: served.completeness,
+    outcome: served.outcome,
+    policyHash: served.policy_hash,
+    evidenceState: Object.hasOwn(SERVED_STATES, served.evidence_state)
+      ? served.evidence_state
+      : 'unknown',
+    evidenceAt: served.evidence_at,
+    lateUntil: served.late_until,
   };
 }
 
@@ -148,6 +182,12 @@ const UNCOVERED: ComponentEvaluationView = {
   evidenceRevision: null,
   decision: null,
   reasons: NO_REASONS,
+  completeness: null,
+  outcome: null,
+  policyHash: null,
+  evidenceState: 'no_run',
+  evidenceAt: null,
+  lateUntil: null,
 };
 
 const NOT_JUDGED: ComponentEvaluationView = { ...UNCOVERED, status: 'manual' };

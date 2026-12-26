@@ -46,6 +46,14 @@ async function openList(page: Page, ...variants: string[]): Promise<Locator> {
 
 const assessment = (page: Page) => page.locator('[data-summary="assessment"] [data-aggregate]');
 
+/** How many lines the text of an element is drawn on. */
+const textLines = (target: Locator) =>
+  target.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+
 const pageOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -286,6 +294,8 @@ test.describe('accessibility', () => {
     ['hidden decision', 's805-pass', [variant('getReleaseDecision', 'forbidden')]],
     ['label-only release', 's805-label', []],
     ['manual-only release', 's805-manual', []],
+    ['evidence states release', 's805-states', []],
+    ['open late window release', 's805-late-open', []],
   ] as const;
 
   for (const theme of ['light', 'dark'] as const) {
@@ -302,6 +312,126 @@ test.describe('accessibility', () => {
       }
     }
   }
+});
+
+test.describe('evidence freshness', () => {
+  test('words every evidence state and never draws a PASS on old evidence unqualified', async ({
+    page,
+  }) => {
+    const view = await openRelease(page, 's805-states');
+    for (const [component, state] of [
+      ['web', 'current'],
+      ['api', 'newer_evidence'],
+      ['worker', 'predates_build'],
+      ['mobile', 'run_canceled'],
+      ['search', 'not_evaluated'],
+      ['billing', 'no_run'],
+      ['ledger', 'not_evaluated'],
+    ] as const) {
+      await expect(
+        view.locator(`[data-row-id="${component}"] [data-evidence-state="${state}"]`),
+      ).toBeVisible();
+    }
+    for (const component of ['api', 'worker', 'search']) {
+      const row = view.locator(`[data-row-id="${component}"]`);
+      await expect(row.locator('[data-decision-qualified]')).toHaveText('Stored PASS');
+      await expect(row.locator('[data-decision-note]')).toHaveText('Evidence not current');
+      await expect(row.locator('app-decision-chip')).toHaveCount(0);
+    }
+    await expect(view.locator('[data-row-id="web"] app-decision-chip')).toBeVisible();
+    await expect(view.locator('[data-notice="not-current"]')).toContainText(': 5.');
+    await expect(view.locator('[data-summary="late-window"]')).toContainText('Open');
+    await expect(view.locator('[data-summary="late-window"] time')).toHaveAttribute(
+      'datetime',
+      '2027-01-02T10:00:00Z',
+    );
+  });
+
+  test('says no window is open and keeps a plain PASS on current evidence', async ({ page }) => {
+    const view = await openRelease(page, 's805-pass');
+    await expect(view.locator('[data-summary="late-window"]')).toContainText('None open');
+    await expect(view.locator('[data-summary="freshness"]')).toContainText(/ago.*UTC/s);
+    await expect(view.locator('[data-row-id] app-decision-chip')).toHaveCount(2);
+    await expect(view.locator('[data-notice="not-current"]')).toHaveCount(0);
+  });
+
+  test('gives no age and no window for a release that is not evaluated', async ({ page }) => {
+    const view = await openRelease(page, 's805-pending');
+    await expect(view.locator('[data-summary="freshness"]')).toContainText('Not evaluated');
+    await expect(view.locator('[data-summary="late-window"]')).toContainText('Not evaluated');
+  });
+
+  // A clipped last column would hide the qualification of the stored decision.
+  for (const [width, records] of [
+    [1440, 0],
+    [1280, 1],
+  ] as const) {
+    test(`${width}px: the matrix is never clipped`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const view = await openRelease(page, 's805-states');
+      await expect(view.locator('app-data-table-records')).toHaveCount(records);
+      await expect
+        .poll(() =>
+          view
+            .locator('app-data-table .scroll')
+            .evaluate((scroller) => scroller.scrollWidth - scroller.clientWidth),
+        )
+        .toBeLessThanOrEqual(0);
+    });
+  }
+
+  for (const locale of LOCALES) {
+    test(`${locale} 1440px: the matrix breaks no reason code and no column name`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(address(locale, 's805-states'));
+      const view = page.locator('app-release-view-page');
+      await expect(view).toHaveAttribute('data-decision-status', 'ready');
+      await expect(view.locator('app-data-table-records')).toHaveCount(0);
+      for (const code of await view.locator('[data-component-reason] code').all()) {
+        expect(await textLines(code)).toBe(1);
+      }
+      // Vietnamese column names hold spaces and may wrap between words.
+      if (locale === 'en') {
+        const component = view.getByRole('columnheader', { name: 'Component', exact: true });
+        expect(await textLines(component)).toBe(1);
+      }
+    });
+  }
+
+  for (const width of WIDTHS) {
+    test(`${width}px: the states release never scrolls sideways, text 200% too`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await openRelease(page, 's805-states');
+      expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+      await doubleTextSize(page);
+      await expect.poll(() => pageOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('the keyboard reaches each flagged run link and the shared policy hash', async ({
+    page,
+  }) => {
+    const view = await openRelease(page, 's805-states');
+    for (const component of ['api', 'worker', 'mobile', 'search', 'ledger']) {
+      await tabTo(page, view.locator(`article[data-component="${component}"] a`));
+    }
+    for (const button of await view.locator('[data-policy-hash]').getByRole('button').all()) {
+      await tabTo(page, button);
+    }
+  });
+
+  test('the keyboard reaches each differing policy hash', async ({ page }) => {
+    const view = await openRelease(page, 's805-mixed');
+    const hashes = view.locator('[data-policy-hash] li');
+    await expect(hashes).toHaveCount(2);
+    for (const hash of [hashes.first(), hashes.last()]) {
+      for (const button of await hash.getByRole('button').all()) await tabTo(page, button);
+    }
+  });
 });
 
 test.describe('keyboard only', () => {

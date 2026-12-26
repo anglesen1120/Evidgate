@@ -42,6 +42,7 @@ internal static class OrchestratorModule
         services.TryAddScoped<IReleaseBindingReader, ReleaseBindingReader>();
         services.TryAddScoped<IScriptEnvironmentReader, ScriptEnvironmentReader>();
         services.TryAddScoped<IReleaseAggregationReader, ReleaseAggregationReader>();
+        services.TryAddScoped<IEvidenceFreshnessReader, EvidenceFreshnessReader>();
         services.TryAddScoped<IReleaseTargetReader, ReleaseTargetReader>();
         services.TryAddScoped<IFailureFactsReader, FailureFactsReader>();
         services.TryAddScoped<IIncidentAttemptFacts, IncidentAttemptFactsReader>();
