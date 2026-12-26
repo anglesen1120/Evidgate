@@ -38,7 +38,6 @@ type Confirming = 'approve' | 'retire' | null;
         hlmBtn
         type="button"
         [attr.data-action]="'check'"
-        class="max-md:min-h-(--eg-control-touch)"
         [variant]="'outline'"
         [disabled]="pending() !== null"
         (click)="check.emit()"
@@ -51,7 +50,6 @@ type Confirming = 'approve' | 'retire' | null;
         hlmBtn
         type="button"
         [attr.data-action]="'retire'"
-        class="max-md:min-h-(--eg-control-touch)"
         [variant]="'destructive'"
         [disabled]="pending() !== null"
         (click)="ask('retire')"
@@ -64,7 +62,6 @@ type Confirming = 'approve' | 'retire' | null;
         hlmBtn
         type="button"
         [attr.data-action]="'activate'"
-        class="max-md:min-h-(--eg-control-touch)"
         [variant]="offersApprove() ? 'outline' : 'default'"
         [disabled]="pending() !== null"
         (click)="activate.emit()"
@@ -85,7 +82,6 @@ type Confirming = 'approve' | 'retire' | null;
         hlmBtn
         type="button"
         [attr.data-action]="'approve'"
-        class="max-md:min-h-(--eg-control-touch)"
         [disabled]="pending() !== null || !approvable()"
         [attr.aria-describedby]="approvable() ? null : 'script-approve-hint'"
         (click)="ask('approve')"
@@ -152,7 +148,6 @@ type Confirming = 'approve' | 'retire' | null;
               hlmBtn
               type="button"
               data-confirm-cancel
-              class="max-md:min-h-(--eg-control-touch)"
               [variant]="'outline'"
               (click)="confirming.set(null)"
             >
@@ -162,7 +157,6 @@ type Confirming = 'approve' | 'retire' | null;
               hlmBtn
               type="button"
               data-confirm-submit
-              class="max-md:min-h-(--eg-control-touch)"
               [variant]="kind === 'retire' ? 'destructive' : 'default'"
               [disabled]="kind === 'retire' && reason() === null"
               (click)="submit(kind)"

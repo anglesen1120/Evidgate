@@ -84,7 +84,7 @@ import { ImportStore } from './import.store';
             hlmBtn
             [variant]="'outline'"
             type="button"
-            class="min-h-(--eg-control-touch) w-fit whitespace-normal"
+            class="w-fit whitespace-normal"
             data-history-refresh
             [disabled]="store.history.isLoading() || !store.historyRetryReady()"
             (click)="store.refreshHistory()"

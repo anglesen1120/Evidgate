@@ -36,7 +36,7 @@ interface DownloadState {
       type="button"
       hlmBtn
       [variant]="'outline'"
-      class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+      class="max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
       [disabled]="!permitted()"
       [attr.aria-disabled]="!permitted() || busy() || waiting()"
       [attr.aria-busy]="busy()"

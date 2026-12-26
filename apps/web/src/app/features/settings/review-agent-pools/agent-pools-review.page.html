@@ -1,9 +1,6 @@
 <header class="grid min-w-0 gap-1 border-b border-border pb-4">
   <div class="flex min-w-0 items-center gap-3">
-    <span
-      aria-hidden="true"
-      class="grid size-11 shrink-0 place-items-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent)"
-      ><app-shell-icon name="server" /></span
+    <span aria-hidden="true" class="eg-title-icon"><app-shell-icon name="server" /></span
     ><app-page-header [title]="l.title" [description]="l.description" />
   </div>
   @if (showRecords()) {
@@ -25,7 +22,12 @@
       <app-loading-pattern [layout]="'cards'" [label]="note.title" />
     }
     @case ('empty') {
-      <app-empty-pattern [icon]="'navBot'" [title]="note.title" [description]="note.description" />
+      <app-empty-pattern
+        [page]="true"
+        [icon]="'navBot'"
+        [title]="note.title"
+        [description]="note.description"
+      />
     }
     @default {
       <app-inline-feedback
@@ -220,7 +222,7 @@
               </div>
             </dl>
             <section class="grid min-w-0 gap-2">
-              <h3 class="m-0 text-base font-semibold">{{ l.registered }}</h3>
+              <h3 class="eg-type-subsection-title">{{ l.registered }}</h3>
               <p class="m-0 text-xs text-muted-foreground">{{ l.agentHint }}</p>
               <div hlmTableContainer>
                 <table hlmTable class="block">
@@ -277,7 +279,7 @@
               </div>
             </section>
             <section class="grid gap-2">
-              <h3 class="m-0 text-base font-semibold">{{ l.scheduling }}</h3>
+              <h3 class="eg-type-subsection-title">{{ l.scheduling }}</h3>
               <div>
                 <app-status-pill [tone]="'info'" [label]="l.running" />
                 <code>{{ runningJob }}</code> · {{ l.epoch }} {{ model().epoch }}

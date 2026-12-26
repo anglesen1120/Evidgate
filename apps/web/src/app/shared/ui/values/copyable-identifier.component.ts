@@ -74,7 +74,7 @@ import { escapeFormatChars } from './ref-name-display';
             type="button"
             [attr.aria-haspopup]="'dialog'"
             [variant]="'ghost'"
-            [size]="'sm'"
+            [size]="compact() ? 'icon' : 'default'"
             [attr.aria-label]="showLabel()"
             [attr.title]="compact() ? showLabel() : null"
             [class.icon-action]="compact()"
@@ -171,8 +171,6 @@ import { escapeFormatChars } from './ref-name-display';
       flex: none;
     }
     .icon-action {
-      inline-size: var(--eg-control-sm);
-      padding: var(--eg-space-2);
       white-space: nowrap;
     }
     .action-icon {
@@ -182,6 +180,7 @@ import { escapeFormatChars } from './ref-name-display';
     .actions {
       flex: 0 1 auto;
       flex-wrap: wrap;
+      gap: var(--eg-space-3);
     }
     code {
       font-family: var(--eg-font-mono);
@@ -206,19 +205,12 @@ import { escapeFormatChars } from './ref-name-display';
       flex: 1 1 100%;
     }
     button {
-      block-size: auto;
-      min-block-size: var(--eg-control-sm);
       max-inline-size: 100%;
       white-space: normal;
     }
     @media (pointer: coarse) {
-      .identifier,
-      .actions {
+      .identifier {
         gap: var(--eg-space-3);
-      }
-      button {
-        min-block-size: var(--eg-control-touch);
-        min-inline-size: var(--eg-control-touch);
       }
     }
   `,

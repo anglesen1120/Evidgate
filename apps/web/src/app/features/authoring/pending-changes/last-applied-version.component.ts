@@ -55,7 +55,7 @@ const RECENT_LIMIT = 50;
         data-pending-last-version
         [attr.aria-label]="ui.latestVersion"
       >
-        <h2 class="m-0 text-base font-semibold">{{ ui.latestVersion }}</h2>
+        <h2 class="eg-type-section-title">{{ ui.latestVersion }}</h2>
         <p class="m-0 wrap-anywhere">
           <app-absolute-time [value]="latest.createdAt" />
           @if (latest.reason) {

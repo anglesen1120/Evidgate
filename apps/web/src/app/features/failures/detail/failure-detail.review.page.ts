@@ -72,10 +72,22 @@ export class FailureDetailReviewPage {
   protected readonly tiles = computed(
     () =>
       [
-        { label: c.completeness, value: c.incomplete, hint: c.collection, icon: 'lucideCircle' },
-        { label: c.outcome, value: c.failed, hint: c.ci, icon: 'lucideOctagonX' },
-        { label: c.rev, value: 'ev-3', hint: c.pinned, icon: 'lucideActivity' },
-        { label: c.incident, value: this.id(), hint: c.incidentScope, icon: 'lucideInfo' },
+        {
+          label: c.completeness,
+          value: c.incomplete,
+          words: true,
+          hint: c.collection,
+          icon: 'lucideCircle',
+        },
+        { label: c.outcome, value: c.failed, words: true, hint: c.ci, icon: 'lucideOctagonX' },
+        { label: c.rev, value: 'ev-3', words: false, hint: c.pinned, icon: 'lucideActivity' },
+        {
+          label: c.incident,
+          value: this.id(),
+          words: false,
+          hint: c.incidentScope,
+          icon: 'lucideInfo',
+        },
       ] as const,
   );
   protected readonly inbox = computed(() => ['/dev/failure-inbox', ...this.scope()]);

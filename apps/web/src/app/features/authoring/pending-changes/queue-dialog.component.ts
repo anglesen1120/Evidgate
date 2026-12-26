@@ -83,21 +83,14 @@ export const QUEUE_REASON_FIELD = 'queue-reason';
             </div>
           }
           <footer hlmDialogFooter class="border-t border-border pt-(--eg-space-4)">
-            <button
-              hlmBtn
-              hlmDialogClose
-              [variant]="'outline'"
-              type="button"
-              data-queue-cancel
-              class="min-h-(--eg-control-touch)"
-            >
+            <button hlmBtn hlmDialogClose [variant]="'outline'" type="button" data-queue-cancel>
               {{ copy.cancel }}
             </button>
             <button
               hlmBtn
               type="submit"
               data-queue-submit
-              class="min-h-(--eg-control-touch) whitespace-normal"
+              class="whitespace-normal"
               [disabled]="busy()"
             >
               {{ action() }}

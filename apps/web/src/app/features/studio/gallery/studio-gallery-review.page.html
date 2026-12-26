@@ -6,7 +6,7 @@
 </div>
 <div class="flex min-w-0 items-start gap-(--eg-space-4)">
   <app-page-header
-    class="min-w-0 flex-1 [&_h1]:text-(length:--eg-leading-md)"
+    class="min-w-0 flex-1"
     [title]="copy.title"
     [description]="showGallery() ? copy.facts(viewModel().templates.length) : undefined"
   >
@@ -31,10 +31,10 @@
 }
 @switch (state()) {
   @case ('404') {
-    <app-empty-pattern [title]="copy.missing" />
+    <app-empty-pattern [page]="true" [title]="copy.missing" />
   }
   @case ('record-unavailable') {
-    <app-empty-pattern [title]="copy.recordMissing" [description]="copy.missing" />
+    <app-empty-pattern [page]="true" [title]="copy.recordMissing" [description]="copy.missing" />
   }
   @case ('error') {
     <app-inline-feedback
@@ -108,6 +108,7 @@
             hlmBtn
             type="button"
             [variant]="'ghost'"
+            size="content"
             class="source"
             [attr.data-gallery-source]="source.id"
             [attr.aria-pressed]="store.source() === source.id"

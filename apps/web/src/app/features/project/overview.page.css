@@ -22,7 +22,6 @@
 }
 .widget-block h3 {
   margin: 0 0 var(--eg-space-2);
-  font-weight: 600;
 }
 .widget-block dl {
   margin: 0;
@@ -52,9 +51,7 @@
   margin-block: var(--eg-space-4) 0;
 }
 .widget-link {
-  min-height: var(--eg-control-touch);
   max-width: 100%;
-  height: auto;
   padding-inline: 0;
   white-space: normal;
 }
@@ -96,7 +93,6 @@
 .token-list h3 {
   margin: 0;
   min-width: 0;
-  font-weight: 600;
 }
 .token-list dl {
   display: grid;

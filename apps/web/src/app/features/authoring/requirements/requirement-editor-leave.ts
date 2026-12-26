@@ -27,7 +27,6 @@ export interface UnsavedRequirement {
       <button
         hlmBtn
         type="button"
-        class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         [variant]="'outline'"
         data-leave-cancel
         (click)="ref.close(false)"
@@ -38,7 +37,6 @@ export interface UnsavedRequirement {
       <button
         hlmBtn
         type="button"
-        class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         [variant]="'destructive'"
         data-leave-discard
         (click)="ref.close(true)"

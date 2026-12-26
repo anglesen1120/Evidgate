@@ -28,7 +28,8 @@
 
   .spartan-card-title {
     margin: 0;
-    font: var(--eg-weight-bold) var(--eg-text-md) / var(--eg-leading-md) var(--eg-font-display);
+    font: var(--eg-weight-semibold) var(--eg-title-section) / var(--eg-title-section-leading)
+      var(--eg-font-display);
   }
 
   .spartan-card-description {
@@ -72,9 +73,23 @@
   .eg-kpi-card > .spartan-card-content {
     margin-block: var(--eg-space-3) 0;
     padding: 0;
-    font: var(--eg-weight-bold) var(--eg-text-2xl) / var(--eg-leading-2xl) var(--eg-font-display);
-    letter-spacing: -0.05em;
+    font: var(--eg-weight-bold) var(--eg-text-xl) / var(--eg-leading-xl) var(--eg-font-display);
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Words where a figure would be: body text on the figure's own line, so cells stay level. */
+  .eg-kpi-card > .spartan-card-content.words {
+    color: var(--eg-text-muted);
+    font: var(--eg-weight-regular) var(--eg-text-sm) / var(--eg-leading-sm) var(--eg-font-body);
+    letter-spacing: normal;
+    white-space: nowrap;
+  }
+
+  .eg-kpi-card > .spartan-card-content.words::before {
+    content: '\200b';
+    font-size: var(--eg-text-xl);
+    line-height: var(--eg-leading-xl);
   }
 
   @media (max-width: 1023px) {
@@ -90,8 +105,16 @@
     margin: var(--eg-space-0);
     font-family: var(--eg-font-display);
     font-weight: var(--eg-weight-semibold);
-    font-size: var(--eg-text-lg);
-    line-height: var(--eg-leading-lg);
+  }
+
+  .eg-type-section-title {
+    font-size: var(--eg-title-section);
+    line-height: var(--eg-title-section-leading);
+  }
+
+  .eg-type-subsection-title {
+    font-size: var(--eg-title-subsection);
+    line-height: var(--eg-title-subsection-leading);
   }
 
   .eg-type-body,

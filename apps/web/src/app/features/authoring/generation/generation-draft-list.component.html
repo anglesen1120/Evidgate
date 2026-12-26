@@ -54,10 +54,7 @@
           </label>
         }
         <div class="grid min-w-0 flex-1 gap-(--eg-space-2)">
-          <h3
-            class="m-0 text-base font-medium wrap-anywhere"
-            [id]="'generation-title-' + draft.key"
-          >
+          <h3 class="eg-type-subsection-title wrap-anywhere" [id]="'generation-title-' + draft.key">
             @if (draft.code) {
               @if (draft.entityKind === 'manual_test_case' && caseRoute(); as route) {
                 <a
@@ -190,8 +187,7 @@
           <button
             hlmBtn
             [variant]="'outline'"
-            [size]="'sm'"
-            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+            class="max-w-full whitespace-normal"
             type="button"
             data-queue
             [attr.aria-describedby]="'generation-title-' + draft.key"
@@ -207,8 +203,9 @@
         <div>
           <a
             hlmBtn
+            size="content"
             [variant]="'link'"
-            class="h-auto min-h-(--eg-control-touch) max-w-full justify-start whitespace-normal px-0"
+            class="max-w-full justify-start whitespace-normal px-0"
             data-case-link
             [routerLink]="route.concat(draft.entityId)"
             [attr.aria-describedby]="'generation-title-' + draft.key"

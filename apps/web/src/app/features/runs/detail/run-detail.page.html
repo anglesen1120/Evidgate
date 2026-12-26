@@ -1,15 +1,13 @@
 <div class="mb-(--eg-space-4) flex min-w-0 items-start gap-(--eg-space-4)">
-  <span
-    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-  >
-    <app-shell-icon class="size-(--eg-space-6)" [name]="'run'" />
+  <span class="eg-title-icon">
+    <app-shell-icon [name]="'run'" />
   </span>
   <app-page-header class="min-w-0 flex-1" [title]="copy.title" [description]="subtitle()">
     <a
       hlmBtn
       appPageHeaderActions
       [variant]="'outline'"
-      class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) text-foreground visited:text-foreground hover:text-foreground"
+      class="text-foreground visited:text-foreground hover:text-foreground"
       routerLink=".."
       [queryParams]="{ tab: null, evidence_revision: null }"
       [queryParamsHandling]="'merge'"

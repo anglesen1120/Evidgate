@@ -69,7 +69,7 @@
           <dd><app-number-value [value]="receipt.versions.length" /></dd>
         </div>
       </dl>
-      <h3 class="m-0 text-lg font-semibold">{{ ui.appliedIds }}</h3>
+      <h3 class="eg-type-subsection-title">{{ ui.appliedIds }}</h3>
       @for (id of receipt.applied_change_ids; track id) {
         <app-copyable-identifier
           [value]="id"

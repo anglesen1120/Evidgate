@@ -53,7 +53,6 @@ import { GenerationFlowStore } from './generation-flow.store';
             hlmBtn
             type="button"
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch)"
             data-preflight-cancel
             (click)="close()"
             i18n="@@authoring.generation.preflight-cancel"
@@ -63,7 +62,6 @@ import { GenerationFlowStore } from './generation-flow.store';
           <button
             hlmBtn
             type="button"
-            class="min-h-(--eg-control-touch)"
             data-preflight-confirm
             [disabled]="!flow.canConfirm()"
             (click)="confirm()"

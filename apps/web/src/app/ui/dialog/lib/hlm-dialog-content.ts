@@ -66,7 +66,7 @@ type HlmDialogContentContext = {
       <button
         hlmBtn
         [variant]="'ghost'"
-        [size]="'icon-sm'"
+        [size]="'icon'"
         class="spartan-dialog-close"
         hlmDialogClose
       >

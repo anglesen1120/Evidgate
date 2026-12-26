@@ -226,7 +226,6 @@
         hlmBtn
         type="submit"
         data-create
-        class="min-h-(--eg-control-touch)"
         [attr.aria-busy]="store.pending()"
         [attr.aria-disabled]="store.pending() || store.waiting()"
       >
@@ -234,14 +233,7 @@
       </button>
     }
     @if (route.commands('reports'); as list) {
-      <a
-        hlmBtn
-        data-cancel
-        [variant]="'outline'"
-        [routerLink]="list"
-        class="min-h-(--eg-control-touch)"
-        >{{ copy.cancel }}</a
-      >
+      <a hlmBtn data-cancel [variant]="'outline'" [routerLink]="list">{{ copy.cancel }}</a>
     }
   </div>
 </form>

@@ -1,19 +1,17 @@
 @if (store.refused()) {
   <section class="links" aria-labelledby="requirement-links-title">
-    <h2 #linksHeading id="requirement-links-title" class="links-title" tabindex="-1">
+    <h2
+      #linksHeading
+      id="requirement-links-title"
+      class="links-title eg-type-section-title"
+      tabindex="-1"
+    >
       {{ copy.targetsTitle }}
     </h2>
     <div class="links-unknown" role="alert" data-links-unknown>
-      <h3 class="links-title">{{ copy.unknownResult }}</h3>
+      <h3 class="links-title eg-type-subsection-title">{{ copy.unknownResult }}</h3>
       <p>{{ copy.unknownBody }}</p>
-      <button
-        hlmBtn
-        type="button"
-        [variant]="'outline'"
-        data-links-retry
-        class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-        (click)="store.reload()"
-      >
+      <button hlmBtn type="button" [variant]="'outline'" data-links-retry (click)="store.reload()">
         {{ copy.retry }}
       </button>
     </div>
@@ -27,7 +25,12 @@
   >
     <section class="links" aria-labelledby="requirement-links-title">
       <header class="links-head">
-        <h2 #linksHeading id="requirement-links-title" class="links-title" tabindex="-1">
+        <h2
+          #linksHeading
+          id="requirement-links-title"
+          class="links-title eg-type-section-title"
+          tabindex="-1"
+        >
           {{ copy.targetsTitle }}
         </h2>
         @if (store.route.canWrite() && !editor.removed()) {
@@ -35,7 +38,6 @@
             hlmBtn
             type="button"
             data-link-add
-            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
             [disabled]="!store.canLink()"
             [hlmDialogTriggerFor]="linkDialog"
             (click)="openLink()"
@@ -118,7 +120,7 @@
         <p class="links-empty" data-no-stale-links>{{ copy.noStaleLinks }}</p>
       }
 
-      <h3 class="links-title links-title-cases">{{ copy.casesTitle }}</h3>
+      <h3 class="links-title links-title-cases eg-type-subsection-title">{{ copy.casesTitle }}</h3>
       @if (store.cases().length === 0) {
         <p class="links-empty" data-no-cases>{{ copy.noCases }}</p>
       } @else {
@@ -137,7 +139,6 @@
           type="button"
           [variant]="'outline'"
           data-cases-previous
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
           [disabled]="!store.hasPreviousCases()"
           (click)="store.previousCases()"
         >
@@ -148,7 +149,6 @@
           type="button"
           [variant]="'outline'"
           data-cases-next
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
           [disabled]="!store.hasNextCases()"
           (click)="store.nextCases()"
         >
@@ -199,9 +199,7 @@
               hlmBtn
               type="button"
               data-link-relink
-              class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
               [variant]="'outline'"
-              [size]="'sm'"
               [attr.aria-label]="copy.relinkNamed(targetName(row))"
               [hlmDialogTriggerFor]="reviewDialog"
               (click)="openReview(row, 'relink')"
@@ -213,9 +211,7 @@
                 hlmBtn
                 type="button"
                 data-link-dismiss
-                class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
                 [variant]="'outline'"
-                [size]="'sm'"
                 [attr.aria-label]="copy.dismissNamed(targetName(row))"
                 [hlmDialogTriggerFor]="reviewDialog"
                 (click)="openReview(row, 'dismiss')"
@@ -351,13 +347,7 @@
         </dd>
       </dl>
       <footer hlmDialogFooter>
-        <button
-          hlmBtn
-          type="button"
-          [variant]="'outline'"
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-          hlmDialogClose
-        >
+        <button hlmBtn type="button" [variant]="'outline'" hlmDialogClose>
           {{ copy.close }}
         </button>
       </footer>
@@ -415,13 +405,7 @@
         [canChange]="canUnlink()"
       />
       <footer hlmDialogFooter>
-        <button
-          hlmBtn
-          type="button"
-          [variant]="'outline'"
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-          hlmDialogClose
-        >
+        <button hlmBtn type="button" [variant]="'outline'" hlmDialogClose>
           {{ copy.close }}
         </button>
       </footer>
@@ -447,14 +431,7 @@
         <p hlmDialogDescription>{{ copy.unlinkBody }}</p>
       </header>
       <footer hlmDialogFooter>
-        <button
-          hlmBtn
-          type="button"
-          [variant]="'outline'"
-          data-unlink-cancel
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-          hlmDialogClose
-        >
+        <button hlmBtn type="button" [variant]="'outline'" data-unlink-cancel hlmDialogClose>
           {{ copy.cancel }}
         </button>
         <button
@@ -462,7 +439,6 @@
           type="button"
           [variant]="'destructive'"
           data-unlink-confirm
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
           (click)="unlink()"
         >
           {{ copy.unlinkConfirm }}

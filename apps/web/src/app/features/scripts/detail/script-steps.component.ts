@@ -34,7 +34,7 @@ type Cell = TemplateRef<DataTableCellContext<Step>>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-w-0 gap-(--eg-space-3)', 'data-steps': '' },
   template: `
-    <h3 class="m-0 text-base font-semibold">{{ copy.stepsHeading }}</h3>
+    <h3 class="eg-type-subsection-title">{{ copy.stepsHeading }}</h3>
     <p class="m-0 text-sm" data-script-testability>
       {{ copy.testability }}:
       <ng-container i18n="@@scripts.dialog.testability-counts"
@@ -60,7 +60,7 @@ type Cell = TemplateRef<DataTableCellContext<Step>>;
       />
     </div>
 
-    <h3 class="m-0 mt-(--eg-space-3) text-base font-semibold">{{ copy.lintHeading }}</h3>
+    <h3 class="eg-type-subsection-title pt-(--eg-space-3)">{{ copy.lintHeading }}</h3>
     <p class="m-0 max-w-prose text-sm text-muted-foreground">{{ copy.lintPolicy }}</p>
     <div class="grid justify-items-start gap-(--eg-space-1)" data-lint>
       <app-status-pill [tone]="lintBadge().tone" [label]="lintBadge().label" />

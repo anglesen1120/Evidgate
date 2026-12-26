@@ -61,14 +61,19 @@
   background: var(--eg-accent);
 }
 .metric strong {
-  font: bold var(--eg-text-2xl)/1.2 var(--eg-font-display);
+  font: bold var(--eg-text-xl) / var(--eg-leading-xl) var(--eg-font-display);
   font-variant-numeric: tabular-nums;
+}
+/* Words in place of a number keep the figure's line so the cards share one baseline. */
+.metric strong.words {
+  color: var(--eg-text-muted);
+  font: var(--eg-weight-regular) var(--eg-text-sm) / var(--eg-leading-xl) var(--eg-font-body);
+  white-space: nowrap;
 }
 .metric h2 {
   display: flex;
   align-items: center;
   gap: var(--eg-space-3);
-  font-size: var(--eg-text-sm);
 }
 .metric h2 hlm-icon {
   box-sizing: content-box;
@@ -80,14 +85,6 @@
 .metric:nth-child(3) h2 hlm-icon {
   background: var(--eg-accent-soft);
   color: var(--eg-accent);
-}
-h2,
-h3 {
-  margin: 0;
-  font: bold var(--eg-text-lg)/1.4 var(--eg-font-display);
-}
-h3 {
-  font-size: var(--eg-text-md);
 }
 p,
 dl,
@@ -138,9 +135,9 @@ bdi {
 }
 .filter-strip {
   display: flex;
-  gap: var(--eg-space-1);
+  flex-wrap: wrap;
+  gap: var(--eg-space-3);
   max-inline-size: 100%;
-  overflow-x: auto;
   padding: var(--eg-space-2);
 }
 .filter-strip [hlmBtn],
@@ -247,11 +244,8 @@ input {
   color: var(--eg-accent);
 }
 @media (pointer: coarse) {
-  [hlmBtn],
   .record-link {
     min-height: var(--eg-control-touch);
-  }
-  .record-link {
     display: inline-flex;
     align-items: center;
   }

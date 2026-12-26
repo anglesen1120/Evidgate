@@ -1,8 +1,5 @@
 <div class="flex min-w-0 items-start gap-(--eg-space-4)">
-  <span
-    aria-hidden="true"
-    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-  >
+  <span aria-hidden="true" class="eg-title-icon">
     <app-shell-icon [name]="'tree'" />
   </span>
   @if (ownsPageHeading) {
@@ -136,7 +133,7 @@
           {{ metric.label }}
         </dt>
         <dd class="m-0 grid gap-(--eg-space-2)">
-          <strong class="font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums"
+          <strong class="font-(family-name:--eg-font-display) text-xl font-bold tabular-nums"
             ><app-number-value [value]="metric.count"
           /></strong>
           <span class="text-xs wrap-anywhere text-muted-foreground">{{ metric.scope }}</span>
@@ -174,8 +171,7 @@
             type="button"
             data-tree-add-module
             [variant]="'outline'"
-            [size]="'sm'"
-            class="h-auto w-fit max-w-full whitespace-normal pointer-coarse:min-h-(--eg-control-touch)"
+            class="w-fit max-w-full whitespace-normal"
             (click)="addModule($event)"
           >
             {{ writeCopy.add.module }}
@@ -281,7 +277,13 @@
             <ol>
               <li>
                 @if (store.selectedNodeId()) {
-                  <button hlmBtn [variant]="'link'" type="button" (click)="select(null)">
+                  <button
+                    hlmBtn
+                    size="content"
+                    [variant]="'link'"
+                    type="button"
+                    (click)="select(null)"
+                  >
                     {{ copy.all }}
                   </button>
                 } @else {
@@ -297,7 +299,13 @@
                       <app-authoring-node-details [node]="selected" />
                     }
                   } @else {
-                    <button hlmBtn [variant]="'link'" type="button" (click)="select(entry.node_id)">
+                    <button
+                      hlmBtn
+                      size="content"
+                      [variant]="'link'"
+                      type="button"
+                      (click)="select(entry.node_id)"
+                    >
                       <bdi>{{ entry.title }}</bdi>
                     </button>
                   }

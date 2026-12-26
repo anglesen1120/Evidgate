@@ -147,7 +147,7 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
               type="button"
               data-tracker-connect
               [variant]="state() === 'needs_reauth' ? 'default' : 'outline'"
-              class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              class="max-w-full whitespace-normal"
               [attr.aria-disabled]="card().busy || !card().retryReady"
               (click)="connect.emit()"
             >
@@ -160,7 +160,7 @@ const PILLS: Readonly<Record<CardState, { readonly tone: StatusTone; readonly la
               type="button"
               data-tracker-disconnect
               [variant]="'ghost'"
-              class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              class="max-w-full whitespace-normal"
               (click)="disconnect.emit()"
             >
               {{ copy.disconnect }}

@@ -7,13 +7,11 @@
   }
 </div>
 <div class="flex min-w-0 items-start gap-(--eg-space-4)">
-  <span
-    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-  >
+  <span class="eg-title-icon">
     <app-shell-icon [name]="'folder'" />
   </span>
   <app-page-header
-    class="min-w-0 flex-1 [&_h1]:text-(length:--eg-leading-md)"
+    class="min-w-0 flex-1"
     [title]="c.title"
     [description]="
       hasDraft()
@@ -44,7 +42,7 @@
     <app-loading-pattern [layout]="'form'" [label]="c.loading" />
   }
   @case ('empty') {
-    <app-empty-pattern [icon]="'navSliders'" [title]="c.empty" />
+    <app-empty-pattern [page]="true" [icon]="'navSliders'" [title]="c.empty" />
   }
   @case ('404') {
     <app-not-found-pattern />
@@ -119,7 +117,7 @@
       <dl
         hlmCardFooter
         data-editor-metrics
-        class="m-0 grid grid-cols-1 gap-(--eg-space-4) border-t border-border sm:grid-cols-3 [&_dd]:m-0 [&_dd]:text-2xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:flex [&_dt]:items-center [&_dt]:gap-2 [&_dt]:text-sm [&_dt]:text-muted-foreground sm:[&>div+div]:border-s sm:[&>div+div]:border-border sm:[&>div+div]:ps-(--eg-space-4)"
+        class="m-0 grid grid-cols-1 gap-(--eg-space-4) border-t border-border sm:grid-cols-3 [&_dd]:m-0 [&_dd]:text-xl [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:flex [&_dt]:items-center [&_dt]:gap-2 [&_dt]:text-sm [&_dt]:text-muted-foreground sm:[&>div+div]:border-s sm:[&>div+div]:border-border sm:[&>div+div]:ps-(--eg-space-4)"
       >
         <div>
           <dt><app-shell-icon [name]="'layers'" />{{ c.variants }}</dt>

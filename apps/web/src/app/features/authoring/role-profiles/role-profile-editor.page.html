@@ -2,9 +2,10 @@
   @if (listLink(); as link) {
     <a
       hlmBtn
+      size="content"
       [variant]="'link'"
       [routerLink]="link"
-      class="justify-self-start px-0 pointer-coarse:min-h-(--eg-control-touch)"
+      class="justify-self-start px-0"
       data-role-back
       i18n="@@authoring.role-profiles.back-to-list"
       >Back to role profiles</a
@@ -72,7 +73,7 @@
       }
       @if (isNew()) {
         @if (narrow()) {
-          <h2 #readOnlyHeading tabindex="-1" class="m-0 text-base font-semibold">
+          <h2 #readOnlyHeading tabindex="-1" class="eg-type-section-title">
             <span i18n="@@authoring.role-profiles.narrow-new"
               >Creating a profile needs a wider screen. Anything typed is kept.</span
             >
@@ -155,7 +156,7 @@
                         hlmBtn
                         type="button"
                         [variant]="'outline'"
-                        class="justify-self-start pointer-coarse:min-h-(--eg-control-touch)"
+                        class="justify-self-start"
                         [attr.data-role-retire]="base.retired ? 'reactivate' : 'retire'"
                         [disabled]="store.contentDirty()"
                         [attr.aria-disabled]="
@@ -248,7 +249,6 @@
         hlmBtn
         type="button"
         [variant]="'outline'"
-        class="pointer-coarse:min-h-(--eg-control-touch)"
         data-role-retire-cancel
         (click)="confirming.set(null)"
         i18n="@@authoring.role-profiles.cancel"
@@ -259,7 +259,6 @@
         hlmBtn
         type="button"
         [variant]="confirming() ? 'destructive' : 'default'"
-        class="pointer-coarse:min-h-(--eg-control-touch)"
         data-role-retire-confirm
         (click)="confirmRetirement()"
       >

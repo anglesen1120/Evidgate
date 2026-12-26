@@ -24,13 +24,9 @@ import { TRACKER_INCOMPLETE_COPY } from './tracker-page.copy';
       </header>
       <div hlmCardContent class="grid gap-(--eg-space-5) p-(--eg-space-5) sm:p-(--eg-space-7)">
         <p class="m-0 text-sm text-muted-foreground">{{ copy.text }}</p>
-        <a
-          hlmBtn
-          [variant]="'outline'"
-          class="h-auto min-h-(--eg-control-touch) w-fit max-w-full whitespace-normal"
-          routerLink="/"
-          >{{ copy.link }}</a
-        >
+        <a hlmBtn [variant]="'outline'" class="w-fit max-w-full whitespace-normal" routerLink="/">{{
+          copy.link
+        }}</a>
       </div>
     </article>
   </main>`,

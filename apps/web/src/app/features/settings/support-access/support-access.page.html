@@ -50,7 +50,7 @@
             [attr.aria-labelledby]="'support-grant-' + grant.id"
           >
             <header class="flex min-w-0 flex-wrap items-center justify-between gap-3">
-              <h3 class="m-0 text-base font-semibold" [id]="'support-grant-' + grant.id">
+              <h3 class="eg-type-section-title" [id]="'support-grant-' + grant.id">
                 <span i18n="@@settings.support.request-from">Request from</span>&ngsp;
                 <app-absolute-time [value]="grant.created_at" />
               </h3>

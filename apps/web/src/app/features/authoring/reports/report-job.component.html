@@ -36,7 +36,6 @@
           hlmBtn
           type="button"
           data-check-again
-          class="min-h-(--eg-control-touch)"
           [attr.aria-disabled]="store.waiting()"
           (click)="checkAgain()"
         >
@@ -44,9 +43,7 @@
         </button>
       }
       @if (reportLink(); as link) {
-        <a hlmBtn data-open [routerLink]="link" class="min-h-(--eg-control-touch)">{{
-          copy.open
-        }}</a>
+        <a hlmBtn data-open [routerLink]="link">{{ copy.open }}</a>
         @if (route.canWrite()) {
           <button
             *appDesktopMutation
@@ -54,7 +51,6 @@
             type="button"
             data-another
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch)"
             (click)="startOver.emit()"
           >
             {{ copy.createAnother }}
@@ -68,7 +64,6 @@
             hlmBtn
             type="button"
             data-change
-            class="min-h-(--eg-control-touch)"
             (click)="changeSelection.emit()"
           >
             {{ copy.changeSelection }}
@@ -80,7 +75,6 @@
               hlmBtn
               type="button"
               data-try-again
-              class="min-h-(--eg-control-touch)"
               [attr.aria-busy]="retrying()"
               [attr.aria-disabled]="retrying()"
               (click)="retryDraft.emit()"
@@ -88,28 +82,16 @@
               {{ copy.tryAgain }}
             </button>
           } @else {
-            <button
-              *appDesktopMutation
-              hlmBtn
-              type="button"
-              data-new
-              class="min-h-(--eg-control-touch)"
-              (click)="startOver.emit()"
-            >
+            <button *appDesktopMutation hlmBtn type="button" data-new (click)="startOver.emit()">
               {{ copy.newReport }}
             </button>
           }
         }
       }
       @if (route.commands('reports'); as list) {
-        <a
-          hlmBtn
-          data-back
-          [variant]="'link'"
-          [routerLink]="list"
-          class="min-h-(--eg-control-touch)"
-          >{{ copy.back }}</a
-        >
+        <a hlmBtn size="content" data-back [variant]="'link'" [routerLink]="list">{{
+          copy.back
+        }}</a>
       }
     </div>
   </div>

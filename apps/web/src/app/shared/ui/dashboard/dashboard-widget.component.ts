@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { HlmCardImports } from '@evidgate/ui/card';
 import type { HlmIconName } from '@evidgate/ui/icon';
 import type { ApiError } from '../../../core/http/api-error';
@@ -11,11 +11,13 @@ import { LoadingPatternComponent } from '../states/loading-pattern.component';
   selector: 'app-dashboard-widget',
   imports: [HlmCardImports, EmptyPatternComponent, ErrorPatternComponent, LoadingPatternComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block min-w-0' },
+  // An empty widget is as tall as its message, not as its neighbour in the grid row.
+  host: { class: 'block min-w-0', '[class.self-start]': 'showsEmpty()' },
   template: `
     <section
       hlmCard
-      class="h-full min-w-0 gap-0 overflow-hidden py-0"
+      class="min-w-0 gap-0 overflow-hidden py-0"
+      [class.h-full]="!showsEmpty()"
       [attr.aria-label]="title()"
       [attr.aria-busy]="tableContent() ? null : loading()"
     >
@@ -23,7 +25,7 @@ import { LoadingPatternComponent } from '../states/loading-pattern.component';
         hlmCardHeader
         class="gap-(--eg-space-2) border-b border-border px-(--eg-space-5) py-(--eg-space-4)"
       >
-        <h2 #retryHeading hlmCardTitle [attr.tabindex]="-1" class="m-0 text-lg">{{ title() }}</h2>
+        <h2 #retryHeading hlmCardTitle [attr.tabindex]="-1" class="m-0">{{ title() }}</h2>
         @if (description()) {
           <p hlmCardDescription class="m-0">{{ description() }}</p>
         }
@@ -39,7 +41,7 @@ import { LoadingPatternComponent } from '../states/loading-pattern.component';
             [error]="failure"
             (retry)="retryWithFocus(retryHeading, retry)"
           />
-        } @else if (empty() && !loading()) {
+        } @else if (showsEmpty()) {
           <app-empty-pattern [bare]="true" [icon]="emptyIcon()" [title]="emptyTitle()" />
         } @else {
           <ng-content />
@@ -59,5 +61,6 @@ export class DashboardWidgetComponent {
   readonly emptyIcon = input<HlmIconName>('lucideInbox');
   readonly retry = output<void>();
 
+  protected readonly showsEmpty = computed(() => this.empty() && !this.loading() && !this.error());
   protected readonly retryWithFocus = retryWithDashboardFocus;
 }

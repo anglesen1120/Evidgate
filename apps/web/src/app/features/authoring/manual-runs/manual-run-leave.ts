@@ -20,21 +20,13 @@ export interface UnsentWorkPage {
       <p hlmDialogDescription>{{ copy.description }}</p>
     </header>
     <footer hlmDialogFooter>
-      <button
-        hlmBtn
-        type="button"
-        data-leave-stay
-        class="min-h-(--eg-control-touch)"
-        [variant]="'outline'"
-        (click)="ref.close(false)"
-      >
+      <button hlmBtn type="button" data-leave-stay [variant]="'outline'" (click)="ref.close(false)">
         {{ copy.stay }}
       </button>
       <button
         hlmBtn
         type="button"
         data-leave-discard
-        class="min-h-(--eg-control-touch)"
         [variant]="'destructive'"
         (click)="ref.close(true)"
       >

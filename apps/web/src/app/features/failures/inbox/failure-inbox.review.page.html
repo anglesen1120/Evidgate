@@ -1,11 +1,8 @@
 <div class="mx-auto grid max-w-[1440px] min-w-0 gap-4">
   <div class="flex items-start gap-3">
-    <span
-      class="mt-1 hidden size-12 shrink-0 items-center justify-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent-fg) sm:flex"
-      ><hlm-icon name="lucideActivity"
-    /></span>
+    <span class="eg-title-icon mt-1 hidden sm:grid"><hlm-icon name="lucideActivity" /></span>
     <app-page-header
-      class="min-w-0 flex-1 [&_h1]:text-2xl"
+      class="min-w-0 flex-1"
       [title]="c.title"
       [description]="
         store.showQueue()

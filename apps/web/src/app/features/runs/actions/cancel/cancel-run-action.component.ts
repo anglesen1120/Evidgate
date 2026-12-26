@@ -29,7 +29,6 @@ import { CancelRunStore } from './cancel-run.store';
         type="button"
         [variant]="'outline'"
         data-run-cancel-trigger
-        class="min-h-(--eg-control-touch)"
         [disabled]="denied()"
         [attr.aria-disabled]="!denied() && !store.canCancel() ? 'true' : null"
         [attr.aria-describedby]="

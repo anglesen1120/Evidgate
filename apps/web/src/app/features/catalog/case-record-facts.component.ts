@@ -12,7 +12,9 @@ import { CATALOG_RECORD } from './case-record.copy';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@for (group of groups(); track group.key) {
     @if (group.label) {
-      <h3 class="mt-(--eg-space-4) mb-(--eg-space-2) font-semibold">{{ group.label }}</h3>
+      <h3 class="eg-type-subsection-title mt-(--eg-space-4) mb-(--eg-space-2)">
+        {{ group.label }}
+      </h3>
     }
     <dl class="hlm-field-grid">
       @for (fact of group.facts; track fact.key) {

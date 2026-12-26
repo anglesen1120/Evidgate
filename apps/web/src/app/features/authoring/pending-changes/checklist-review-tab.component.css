@@ -96,8 +96,6 @@ app-request-state {
   gap: var(--eg-space-3);
 }
 .actions button {
-  block-size: auto;
-  min-block-size: var(--eg-control-touch);
   white-space: normal;
 }
 section:focus-visible {

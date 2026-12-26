@@ -70,18 +70,20 @@ import { AUTHORING_READ, IMPEX_COPY } from './import-export.copy';
         @if (fromRequirements() && session.has(readPermission)) {
           <a
             hlmBtn
+            size="content"
             [variant]="'link'"
             [routerLink]="['../requirements']"
             data-view-requirements
-            class="min-h-(--eg-control-touch) w-fit px-(--eg-space-0) whitespace-normal"
+            class="w-fit px-(--eg-space-0) whitespace-normal"
             >{{ copy.viewRequirements }}</a
           >
         }
         <a
           hlmBtn
+          size="content"
           [variant]="'link'"
           [routerLink]="['../']"
-          class="min-h-(--eg-control-touch) w-fit px-(--eg-space-0) whitespace-normal"
+          class="w-fit px-(--eg-space-0) whitespace-normal"
           >{{ copy.back }}</a
         >
       </div>

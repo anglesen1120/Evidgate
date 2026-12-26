@@ -133,7 +133,7 @@
               hlmBtn
               [variant]="'outline'"
               type="button"
-              class="min-h-(--eg-control-touch) whitespace-normal"
+              class="whitespace-normal"
               disabled
               [attr.aria-describedby]="'export-selection-reason'"
               data-export-selected
@@ -144,7 +144,7 @@
               hlmBtn
               [variant]="'outline'"
               type="button"
-              class="min-h-(--eg-control-touch) whitespace-normal"
+              class="whitespace-normal"
               disabled
               [attr.aria-describedby]="'export-selection-reason'"
               data-export-filtered
@@ -253,7 +253,7 @@
       <button
         hlmBtn
         type="button"
-        class="min-h-(--eg-control-touch) w-full whitespace-normal"
+        class="w-full whitespace-normal"
         data-export-download
         [disabled]="!store.canRead() || !store.query() || store.pending() || !store.retryReady()"
         [attr.aria-describedby]="store.unavailableReason() ? 'authoring-export-scope-help' : null"

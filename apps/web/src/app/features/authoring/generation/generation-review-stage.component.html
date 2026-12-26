@@ -19,7 +19,7 @@
   <a
     hlmBtn
     [variant]="'outline'"
-    class="mt-(--eg-space-2) h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+    class="mt-(--eg-space-2) max-w-full whitespace-normal"
     data-pending-changes
     [routerLink]="queueLink()"
     i18n="@@authoring.generation.review-pending"
@@ -46,6 +46,7 @@
   <app-request-state [status]="'loading'" />
 } @else if (drafts().length === 0) {
   <app-empty-pattern
+    [page]="true"
     i18n-title="@@authoring.generation.no-checklist-title"
     title="No checklist items"
     i18n-description="@@authoring.generation.no-checklist-description"

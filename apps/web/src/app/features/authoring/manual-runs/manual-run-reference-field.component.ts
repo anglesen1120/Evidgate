@@ -39,7 +39,7 @@ import { MANUAL_RUN_COPY, MANUAL_RUN_REFERENCE_COPY, referenceSentence } from '.
         type="button"
         data-check
         [variant]="'outline'"
-        class="min-h-(--eg-control-touch) max-sm:w-full"
+        class="max-sm:w-full"
         [attr.aria-disabled]="!value().trim() || check().kind === 'checking'"
         [attr.aria-label]="copy.check + ': ' + label()"
         (click)="request()"

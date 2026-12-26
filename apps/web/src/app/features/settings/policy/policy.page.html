@@ -6,10 +6,8 @@
   <div
     class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-(--eg-space-4) gap-y-(--eg-space-1)"
   >
-    <span
-      class="row-span-2 grid size-(--eg-space-10) place-items-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent)"
-    >
-      <app-shell-icon [name]="'tree'" class="size-(--eg-space-6)" />
+    <span class="row-span-2 eg-title-icon">
+      <app-shell-icon [name]="'tree'" />
     </span>
     <h2 hlmCardTitle [size]="'page'" #heading id="heading" tabindex="-1">
       {{ copy.title }}
@@ -61,19 +59,27 @@
     <span class="grid min-w-0 gap-1" data-overview-active>
       @let revisionNo = activeRevisionNo();
       @if (revisionNo !== undefined) {
-        <span class="eg-type-page-title"><app-number-value [value]="revisionNo" /></span>
+        <span class="font-(family-name:--eg-font-display) text-xl font-bold tabular-nums"
+          ><app-number-value [value]="revisionNo"
+        /></span>
       }
       <!-- Not compact: the actions wrap under the value, which a half-width cell would squeeze. -->
       <app-copyable-identifier [value]="current.policy_revision_id" [label]="copy.activeRevision" />
     </span>
   } @else {
-    <span class="eg-type-page-title" data-overview-active>{{ copy.unavailable }}</span>
+    <span class="font-(family-name:--eg-font-display) text-xl" data-overview-active>
+      <span class="font-(family-name:--eg-font-body) text-sm text-muted-foreground">{{
+        copy.unavailable
+      }}</span>
+    </span>
   }
 </ng-template>
 <ng-template #headValue>
   @if (head.value; as revision) {
     <span class="grid min-w-0 gap-1" data-overview-head>
-      <span class="eg-type-page-title"><app-number-value [value]="revision.revision_no" /></span>
+      <span class="font-(family-name:--eg-font-display) text-xl font-bold tabular-nums"
+        ><app-number-value [value]="revision.revision_no"
+      /></span>
       <app-copyable-identifier [value]="revision.id" [label]="copy.head" />
     </span>
   }

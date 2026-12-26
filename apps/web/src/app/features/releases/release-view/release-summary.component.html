@@ -1,15 +1,15 @@
 <div class="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,22ch),1fr))] gap-3">
   <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'assessment'">
-    <h2 class="m-0 text-sm font-semibold">{{ copy.assessment }}</h2>
+    <h2 class="eg-type-subsection-title">{{ copy.assessment }}</h2>
     @if (aggregate(); as value) {
       <app-release-aggregate [aggregate]="value" [compact]="false" />
     } @else {
-      <span class="text-muted-foreground">{{ fallback() }}</span>
+      <span class="leading-(--eg-leading-xl) text-muted-foreground">{{ fallback() }}</span>
     }
   </section>
   <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'bound'">
-    <h2 class="m-0 text-sm font-semibold">{{ copy.boundRuns }}</h2>
-    <p class="m-0 font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums">
+    <h2 class="eg-type-subsection-title">{{ copy.boundRuns }}</h2>
+    <p class="m-0 font-(family-name:--eg-font-display) text-xl font-bold tabular-nums">
       {{ view().boundComponents }} / {{ view().components.length }}
     </p>
     <p class="eg-type-caption m-0 text-muted-foreground">
@@ -17,46 +17,46 @@
     </p>
   </section>
   <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'completeness'">
-    <h2 class="m-0 text-sm font-semibold">{{ copy.completeness }}</h2>
+    <h2 class="eg-type-subsection-title">{{ copy.completeness }}</h2>
     @if (aggregate(); as value) {
       <app-release-completeness [aggregate]="value" />
       @if (value.kind === 'stored') {
         <p class="eg-type-caption m-0 text-muted-foreground">{{ copy.storedWithDecision }}</p>
       }
     } @else {
-      <span class="text-muted-foreground">{{ fallback() }}</span>
+      <span class="leading-(--eg-leading-xl) text-muted-foreground">{{ fallback() }}</span>
     }
   </section>
   <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'freshness'">
-    <h2 class="m-0 text-sm font-semibold">{{ copy.freshnessTile }}</h2>
+    <h2 class="eg-type-subsection-title">{{ copy.freshnessTile }}</h2>
     @if (aggregate(); as value) {
       @if (value.kind !== 'stored') {
-        <span class="text-muted-foreground">{{
+        <span class="leading-(--eg-leading-xl) text-muted-foreground">{{
           value.kind === 'pending' ? copy.notEvaluated : copy.noAccess
         }}</span>
       } @else if (oldest(); as evidence) {
-        <p class="m-0 font-(family-name:--eg-font-display) text-2xl font-bold tabular-nums">
+        <p class="m-0 font-(family-name:--eg-font-display) text-xl font-bold tabular-nums">
           {{ evidence.age }}
         </p>
         <p class="eg-type-caption m-0 text-muted-foreground">
           {{ copy.oldestFrozen }} <app-absolute-time [value]="evidence.at" />
         </p>
       } @else {
-        <p class="eg-type-caption m-0 text-muted-foreground">{{ copy.noEvidenceUsed }}</p>
+        <p class="m-0 leading-(--eg-leading-xl) text-muted-foreground">{{ copy.noEvidenceUsed }}</p>
       }
     } @else {
-      <span class="text-muted-foreground">{{ fallback() }}</span>
+      <span class="leading-(--eg-leading-xl) text-muted-foreground">{{ fallback() }}</span>
     }
   </section>
   <section hlmCard class="min-w-0 gap-2 p-4" [attr.data-summary]="'late-window'">
-    <h2 class="m-0 text-sm font-semibold">{{ copy.lateWindow }}</h2>
+    <h2 class="eg-type-subsection-title">{{ copy.lateWindow }}</h2>
     @if (aggregate(); as value) {
       @if (value.kind !== 'stored') {
-        <span class="text-muted-foreground">{{
+        <span class="leading-(--eg-leading-xl) text-muted-foreground">{{
           value.kind === 'pending' ? copy.notEvaluated : copy.noAccess
         }}</span>
       } @else {
-        <p class="m-0 font-(family-name:--eg-font-display) text-2xl font-bold">
+        <p class="m-0 leading-(--eg-leading-xl) text-muted-foreground">
           {{ lateUntil() ? copy.windowOpen : copy.windowNoneOpen }}
         </p>
         <p class="eg-type-caption m-0 text-muted-foreground">
@@ -68,7 +68,7 @@
         </p>
       }
     } @else {
-      <span class="text-muted-foreground">{{ fallback() }}</span>
+      <span class="leading-(--eg-leading-xl) text-muted-foreground">{{ fallback() }}</span>
     }
   </section>
 </div>
@@ -137,7 +137,7 @@
 
 @if (reasons().length > 0) {
   <section class="min-w-0" aria-labelledby="release-reasons" [attr.data-summary]="'reasons'">
-    <h2 id="release-reasons" class="m-0 text-sm font-semibold">{{ copy.reasons }}</h2>
+    <h2 id="release-reasons" class="eg-type-subsection-title">{{ copy.reasons }}</h2>
     <ul class="m-0 mt-1 grid list-none gap-1 p-0 text-sm">
       @for (code of reasons(); track code) {
         <li>

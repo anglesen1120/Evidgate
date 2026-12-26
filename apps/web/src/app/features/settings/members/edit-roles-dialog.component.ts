@@ -131,7 +131,7 @@ type Step = 'edit' | 'confirm' | 'discard';
                 <div data-members-applied-summary>
                   <p>{{ copy.partialCurrent }}</p>
                   <div>
-                    <h3>{{ copy.applied }}</h3>
+                    <h3 class="eg-type-subsection-title">{{ copy.applied }}</h3>
                     <ul>
                       @for (change of store.editApplied(); track operationKey(change)) {
                         <li data-members-applied-item>
@@ -142,7 +142,7 @@ type Step = 'edit' | 'confirm' | 'discard';
                     </ul>
                   </div>
                   <div>
-                    <h3>{{ copy.notApplied }}</h3>
+                    <h3 class="eg-type-subsection-title">{{ copy.notApplied }}</h3>
                     <ul>
                       @for (change of notApplied(); track operationKey(change)) {
                         <li data-members-not-applied-item>

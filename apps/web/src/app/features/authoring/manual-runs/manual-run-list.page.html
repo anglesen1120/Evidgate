@@ -1,9 +1,6 @@
 <header class="flex min-w-0 items-start gap-(--eg-space-4)">
-  <span
-    aria-hidden="true"
-    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-  >
-    <app-shell-icon [name]="'folder'" class="size-(--eg-space-6)" />
+  <span aria-hidden="true" class="eg-title-icon">
+    <app-shell-icon [name]="'folder'" />
   </span>
   <app-page-header
     class="min-w-0 flex-1"
@@ -17,7 +14,7 @@
           data-refresh
           type="button"
           [variant]="'outline'"
-          class="min-h-(--eg-control-touch) whitespace-normal"
+          class="whitespace-normal"
           [attr.aria-disabled]="store.loading() || !store.retryReady()"
           (click)="refresh()"
         >
@@ -29,7 +26,7 @@
             data-new-run
             [variant]="emptyOffersStart() ? 'outline' : 'default'"
             [routerLink]="link"
-            class="min-h-(--eg-control-touch) w-fit whitespace-normal"
+            class="w-fit whitespace-normal"
             >{{ listCopy.newRun }}</a
           >
         }

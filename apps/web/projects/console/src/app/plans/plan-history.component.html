@@ -8,7 +8,6 @@
       type="button"
       hlmBtn
       [variant]="'outline'"
-      [size]="'sm'"
       (click)="closed.emit()"
       i18n="@@console.plans.history-close"
     >
@@ -109,7 +108,6 @@
       type="button"
       hlmBtn
       [variant]="'outline'"
-      [size]="'sm'"
       [attr.aria-busy]="store.loading()"
       [attr.aria-disabled]="store.loading() || store.nextCursor() === null"
       (click)="store.older()"
@@ -128,7 +126,6 @@
         type="button"
         hlmBtn
         [variant]="'link'"
-        class="px-0"
         (click)="store.reload()"
         i18n="@@console.state.try-again"
       >

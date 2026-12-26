@@ -53,6 +53,18 @@
     --eg-leading-xl: 30px;
     --eg-leading-2xl: 36px;
 
+    /* One scale for headings; the page title shrinks on a phone. */
+    --eg-title-page: var(--eg-text-xl);
+    --eg-title-page-leading: var(--eg-leading-xl);
+    --eg-title-page-phone: 20px;
+    --eg-title-page-phone-leading: var(--eg-leading-lg);
+    --eg-title-section: var(--eg-text-md);
+    --eg-title-section-leading: var(--eg-leading-md);
+    --eg-title-subsection: var(--eg-text-sm);
+    --eg-title-subsection-leading: var(--eg-leading-sm);
+    --eg-title-icon: var(--eg-control-md);
+    --eg-title-glyph: var(--eg-space-6);
+
     --eg-weight-regular: 400;
     --eg-weight-medium: 500;
     --eg-weight-semibold: 600;
@@ -78,7 +90,6 @@
     --eg-radius-lg: 12px;
     --eg-radius-pill: 999px;
     --eg-border-width: 1px;
-    --eg-button-sm: 28px;
     --eg-control-sm: 32px;
     --eg-control-md: 36px;
     --eg-control-lg: 40px;

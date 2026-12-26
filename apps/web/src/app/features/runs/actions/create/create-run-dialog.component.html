@@ -14,7 +14,7 @@
     [showCloseButton]="!store.submitting()"
   >
     <header hlmDialogHeader>
-      <h2 hlmDialogTitle class="eg-type-subsection-title">{{ copy.title }}</h2>
+      <h2 hlmDialogTitle class="eg-type-section-title">{{ copy.title }}</h2>
       <p hlmDialogDescription class="m-0 max-w-prose">{{ copy.description }}</p>
     </header>
     <form
@@ -285,7 +285,6 @@
         [variant]="'outline'"
         type="button"
         data-run-create-dismiss
-        class="min-h-(--eg-control-touch)"
         [disabled]="store.submitting()"
         (click)="dismiss()"
       >
@@ -296,7 +295,6 @@
         type="submit"
         [attr.form]="'run-create-form'"
         data-run-create-submit
-        class="min-h-(--eg-control-touch)"
         [disabled]="locked() || !store.retryReady() || draft().purpose === 'replay'"
         [attr.aria-describedby]="!store.retryReady() ? 'run-create-retry' : null"
       >

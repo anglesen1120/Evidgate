@@ -58,14 +58,23 @@ export interface SettingsPageCount {
             @if (metric.content; as content) {
               <ng-container [ngTemplateOutlet]="content" />
             } @else if (typeof metric.value === 'string') {
-              <!-- A word such as "Organization" does not fit a half-width cell at the figure size. -->
-              <span
-                class="font-(family-name:--eg-font-display) text-lg font-bold wrap-anywhere @sm:text-2xl"
-                >{{ metric.value }}</span
-              >
+              @if (isWords(metric.value)) {
+                <!-- The figure-sized line keeps a word on the baseline of the numbers beside it. -->
+                <span class="font-(family-name:--eg-font-display) text-xl">
+                  <span
+                    class="font-(family-name:--eg-font-body) text-sm font-normal text-muted-foreground wrap-anywhere"
+                    >{{ metric.value }}</span
+                  >
+                </span>
+              } @else {
+                <span
+                  class="font-(family-name:--eg-font-display) text-xl font-bold wrap-anywhere"
+                  >{{ metric.value }}</span
+                >
+              }
             } @else {
               <app-number-value
-                class="font-(family-name:--eg-font-display) text-2xl font-bold"
+                class="font-(family-name:--eg-font-display) text-xl font-bold"
                 [value]="metric.value"
               />
             }
@@ -87,5 +96,7 @@ export interface SettingsPageCount {
 })
 export class SettingsPageCountsComponent {
   readonly metrics = input.required<readonly SettingsPageCount[]>();
+  /** A string without a digit (a scope such as "Organization") is a word, not a figure. */
+  protected readonly isWords = (value: string): boolean => !/\d/.test(value);
   protected readonly onThisPage = $localize`:@@settings.count-on-page:On this page`;
 }

@@ -35,7 +35,7 @@ import { RECORD_VIEW_COPY, recordView } from '../record-view/record-view';
  * columns cannot hold that (900px) the shared table turns into stacked records instead.
  */
 const IDENTIFIER_MIN =
-  'calc(var(--eg-text-xs) * 6.6 + var(--eg-control-sm) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)';
+  'calc(var(--eg-text-xs) * 6.6 + var(--eg-control-md) * 2 + var(--eg-space-2) * 2 + var(--eg-space-4) * 2)';
 
 @Component({
   selector: 'app-security-events-table',

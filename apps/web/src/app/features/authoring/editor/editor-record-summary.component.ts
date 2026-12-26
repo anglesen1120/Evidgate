@@ -56,8 +56,9 @@ import { changeKindLabel, sourceLabel } from './editor.model';
               <dd>
                 <a
                   hlmBtn
+                  size="content"
                   [variant]="'link'"
-                  class="h-auto p-0 max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+                  class="p-0"
                   [routerLink]="tree"
                   i18n="@@authoring.editor.feature-tree"
                   >Feature tree</a

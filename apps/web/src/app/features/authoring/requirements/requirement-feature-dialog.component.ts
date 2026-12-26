@@ -72,7 +72,6 @@ import { REQUIREMENTS_EDITOR_COPY as copy } from './requirements-editor.copy';
           <button
             hlmBtn
             type="button"
-            class="pointer-coarse:min-h-(--eg-control-touch)"
             data-feature-cancel
             [variant]="'outline'"
             (click)="closed.emit()"

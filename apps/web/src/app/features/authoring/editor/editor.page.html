@@ -1,10 +1,7 @@
 <div class="grid min-w-0 gap-(--eg-space-5)">
   @if (pageHeadingLevel === 1) {
     <div class="flex min-w-0 items-start gap-(--eg-space-4)">
-      <span
-        class="grid size-(--eg-space-10) shrink-0 place-items-center rounded-(--eg-radius-md) bg-(--eg-accent-soft) text-primary"
-        ><app-shell-icon [name]="'book'"
-      /></span>
+      <span class="eg-title-icon"><app-shell-icon [name]="'book'" /></span>
       <app-page-header
         class="min-w-0 flex-1 wrap-anywhere"
         [title]="title()"
@@ -27,7 +24,6 @@
         <a
           hlmBtn
           [variant]="'outline'"
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
           data-editor-tree-link
           [routerLink]="tree"
           i18n="@@authoring.editor.feature-tree"
@@ -36,7 +32,6 @@
         <a
           hlmBtn
           [variant]="'outline'"
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
           data-editor-pending-link
           [routerLink]="context.pendingLink()"
           i18n="@@authoring.editor.pending-changes"
@@ -245,7 +240,7 @@
                       aria-labelledby="case-steps-title"
                     >
                       <h3
-                        class="m-0 text-sm font-semibold"
+                        class="eg-type-subsection-title"
                         id="case-steps-title"
                         i18n="@@authoring.editor.steps-heading"
                       >
@@ -256,7 +251,7 @@
                           class="m-0 grid min-w-0 gap-(--eg-space-3) rounded-(--eg-radius-md) border border-border bg-muted p-(--eg-space-3) @container/step"
                         >
                           <legend
-                            class="px-(--eg-space-2) text-sm font-semibold"
+                            class="eg-type-subsection-title px-(--eg-space-2)"
                             i18n="@@authoring.editor.step-number"
                           >
                             Step {{ index + 1 }}
@@ -328,7 +323,7 @@
                               hlmBtn
                               [variant]="'outline'"
                               type="button"
-                              class="min-h-(--eg-control-touch) whitespace-normal"
+                              class="whitespace-normal"
                               [attr.data-step-up]="index"
                               [attr.aria-describedby]="lockReason()"
                               [disabled]="blocked() || index === 0"
@@ -341,7 +336,7 @@
                               hlmBtn
                               [variant]="'outline'"
                               type="button"
-                              class="min-h-(--eg-control-touch) whitespace-normal"
+                              class="whitespace-normal"
                               [attr.data-step-down]="index"
                               [attr.aria-describedby]="lockReason()"
                               [disabled]="blocked() || index === draft.steps.length - 1"
@@ -354,7 +349,7 @@
                               hlmBtn
                               [variant]="'ghost'"
                               type="button"
-                              class="min-h-(--eg-control-touch) whitespace-normal"
+                              class="whitespace-normal"
                               [attr.data-step-remove]="index"
                               [attr.aria-describedby]="lockReason()"
                               [disabled]="blocked() || draft.steps.length === 1"
@@ -370,7 +365,7 @@
                         hlmBtn
                         [variant]="'outline'"
                         type="button"
-                        class="min-h-(--eg-control-touch) whitespace-normal"
+                        class="whitespace-normal"
                         data-step-add
                         [attr.aria-describedby]="lockReason()"
                         [disabled]="blocked() || draft.steps.length >= 100"

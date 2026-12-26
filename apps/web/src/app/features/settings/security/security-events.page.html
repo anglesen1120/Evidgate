@@ -1,9 +1,7 @@
 <header class="grid min-w-0 items-center gap-x-4 gap-y-3 @xl:grid-cols-[minmax(0,1fr)_auto]">
   <div class="flex min-w-0 items-start gap-3">
-    <span
-      class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-    >
-      <app-shell-icon [name]="'shield-check'" class="size-6" />
+    <span class="eg-title-icon">
+      <app-shell-icon [name]="'shield-check'" />
     </span>
     @if (ownsPageHeading) {
       <app-page-header class="min-w-0" [title]="copy.title" [description]="subtitle()" />
@@ -22,7 +20,7 @@
         #inspect
         hlmBtn
         type="button"
-        class="max-w-full whitespace-normal pointer-coarse:min-h-(--eg-control-touch)"
+        class="max-w-full whitespace-normal"
         data-security-inspect
         [disabled]="!newest()"
         [attr.aria-describedby]="newest() ? null : 'security-inspect-reason'"
@@ -170,7 +168,7 @@
           hlmBtn
           [variant]="'outline'"
           type="submit"
-          class="whitespace-normal pointer-coarse:min-h-(--eg-control-touch)"
+          class="whitespace-normal"
           [disabled]="store.phase() === 'loading'"
           [attr.aria-busy]="store.phase() === 'loading'"
           data-security-apply
@@ -181,7 +179,7 @@
           hlmBtn
           [variant]="'outline'"
           type="button"
-          class="whitespace-normal pointer-coarse:min-h-(--eg-control-touch)"
+          class="whitespace-normal"
           [disabled]="store.phase() === 'loading'"
           [attr.aria-busy]="store.phase() === 'loading'"
           data-security-clear

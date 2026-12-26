@@ -53,14 +53,7 @@
 @if (needsReview()) {
   <div class="review-changed" data-review-changed>
     <p role="alert">{{ copy.changed }}</p>
-    <button
-      hlmBtn
-      type="button"
-      [variant]="'outline'"
-      data-review-again
-      class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-      (click)="reviewAgain()"
-    >
+    <button hlmBtn type="button" [variant]="'outline'" data-review-again (click)="reviewAgain()">
       {{ copy.review }}
     </button>
   </div>
@@ -79,7 +72,6 @@
     hlmBtn
     type="button"
     [variant]="'outline'"
-    class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
     [attr.aria-disabled]="busy() || null"
     hlmDialogClose
   >
@@ -91,7 +83,6 @@
       hlmBtn
       type="button"
       data-review-confirm
-      class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
       [disabled]="!canConfirm() && !busy()"
       [attr.aria-disabled]="busy() || null"
       [attr.aria-busy]="busy() || null"

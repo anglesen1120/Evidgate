@@ -1,12 +1,10 @@
 <div class="queue-page">
   <header class="flex min-w-0 items-start gap-3">
-    <span
-      class="grid size-11 shrink-0 place-items-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent-fg)"
-    >
+    <span class="eg-title-icon">
       <hlm-icon name="lucideActivity" />
     </span>
     <app-page-header
-      class="min-w-0 flex-1 [--eg-text-2xl:var(--eg-space-7)]"
+      class="min-w-0 flex-1"
       [title]="c.title"
       [description]="
         populated() ? context.project + ' · ' + c.waiting + ': ' + totals().all : c.subtitle
@@ -47,12 +45,14 @@
     }
     <div class="kpis">
       <section hlmCard class="metric">
-        <h2><hlm-icon name="lucideClock" />{{ c.waiting }}</h2>
+        <h2 class="eg-type-subsection-title"><hlm-icon name="lucideClock" />{{ c.waiting }}</h2>
         <strong>{{ totals().all }}</strong>
         <small>{{ c.median }}: {{ c.noDecisions }}</small>
       </section>
       <section hlmCard class="metric">
-        <h2><hlm-icon name="lucideCircleCheck" />{{ c.readyCount }}</h2>
+        <h2 class="eg-type-subsection-title">
+          <hlm-icon name="lucideCircleCheck" />{{ c.readyCount }}
+        </h2>
         <strong>{{ eligible().length }}</strong>
         <small>{{ c.validated }} · {{ c.sandbox }}</small>
         @if (totals().all) {
@@ -60,8 +60,8 @@
         }
       </section>
       <section hlmCard class="metric">
-        <h2><hlm-icon name="lucideActivity" />{{ c.rate }}</h2>
-        <strong>{{
+        <h2 class="eg-type-subsection-title"><hlm-icon name="lucideActivity" />{{ c.rate }}</h2>
+        <strong [class.words]="!totals().samples">{{
           totals().samples ? (totals().passed / totals().samples | percent) : c.noRate
         }}</strong
         ><small>{{ c.observed }}: {{ totals().passed }}/{{ totals().samples }}</small>
@@ -70,7 +70,7 @@
         }
       </section>
       <section hlmCard class="metric">
-        <h2><hlm-icon name="lucideClock" />{{ c.sla }}</h2>
+        <h2 class="eg-type-subsection-title"><hlm-icon name="lucideClock" />{{ c.sla }}</h2>
         <strong>{{ totals().sla }}</strong
         ><small>{{ c.slaNote }}</small>
       </section>
@@ -79,7 +79,7 @@
       <section hlmCard class="panel" aria-labelledby="candidate-queue-title">
         <header class="section">
           <div class="heading-line">
-            <h2 id="candidate-queue-title">
+            <h2 id="candidate-queue-title" class="eg-type-section-title">
               {{ c.queue }} <small>{{ totals().all }}</small>
             </h2>
             <button
@@ -98,7 +98,6 @@
                 <button
                   hlmBtn
                   type="button"
-                  [size]="'sm'"
                   data-filter
                   [variant]="filter === store.filter() ? 'secondary' : 'outline'"
                   [attr.aria-pressed]="filter === store.filter()"
@@ -161,10 +160,16 @@
         <app-loading-pattern [layout]="'cards'" [label]="c.loading" />
       }
       @case ('empty') {
-        <app-empty-pattern [icon]="'navQueue'" [title]="c.empty" [description]="c.emptyNote" />
+        <app-empty-pattern
+          [page]="true"
+          [icon]="'navQueue'"
+          [title]="c.empty"
+          [description]="c.emptyNote"
+        />
       }
       @case ('filtered') {
         <app-empty-pattern
+          [page]="true"
           [icon]="'navQueue'"
           [title]="c.filtered"
           [description]="c.filteredNote"
@@ -179,10 +184,11 @@
         <app-error-pattern (retry)="go('default')" />
       }
       @case ('disabled') {
-        <app-empty-pattern [title]="c.disabled" [description]="c.disabledNote" />
+        <app-empty-pattern [page]="true" [title]="c.disabled" [description]="c.disabledNote" />
       }
       @case ('unavailable') {
         <app-empty-pattern
+          [page]="true"
           [title]="c.unavailable"
           [description]="c.unavailableNote"
           [actionLabel]="c.retry"
@@ -191,6 +197,7 @@
       }
       @case ('412') {
         <app-empty-pattern
+          [page]="true"
           [title]="c.conflict"
           [description]="c.conflictNote"
           [actionLabel]="c.reload"
@@ -198,7 +205,7 @@
         />
       }
       @case ('reloaded') {
-        <app-empty-pattern [title]="c.reloaded" [description]="c.reloadedNote" />
+        <app-empty-pattern [page]="true" [title]="c.reloaded" [description]="c.reloadedNote" />
         <p class="identity">{{ context.replacementIdentity }}</p>
       }
       @default {
@@ -215,7 +222,7 @@
       state() === 'unavailable'
     ) {
       <aside hlmCard class="section">
-        <h2>{{ c.recorded }}</h2>
+        <h2 class="eg-type-section-title">{{ c.recorded }}</h2>
         <p class="failure">
           <strong>{{ c.original }} · {{ address.failureRef }}</strong
           ><br />{{ address.failure }}

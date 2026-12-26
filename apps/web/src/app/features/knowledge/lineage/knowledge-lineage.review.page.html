@@ -1,13 +1,11 @@
 @let s = state();
 @let hasRecord = !['404', 'loading', 'empty', '401', 'filtered'].includes(s);
 <header class="flex min-w-0 items-start gap-3">
-  <span
-    class="grid size-11 shrink-0 place-items-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent-fg)"
-  >
-    <hlm-icon name="lucideClock" class="size-5" />
+  <span class="eg-title-icon">
+    <hlm-icon name="lucideClock" />
   </span>
   <app-page-header
-    class="min-w-0 flex-1 [--eg-text-2xl:var(--eg-space-7)]"
+    class="min-w-0 flex-1"
     [title]="c.title"
     [description]="
       !hasRecord ? c.intro : s === 'ineligible' ? c.ineligible : record.id + ' · ' + c.asOf
@@ -31,11 +29,11 @@
 } @else if (s === 'loading') {
   <app-loading-pattern [label]="c.loading" />
 } @else if (s === 'empty') {
-  <app-empty-pattern [icon]="'navFile'" [title]="c.empty" />
+  <app-empty-pattern [page]="true" [icon]="'navFile'" [title]="c.empty" />
 } @else if (s === '401') {
   <app-inline-feedback [title]="c.session" />
 } @else if (s === 'filtered') {
-  <app-empty-pattern [icon]="'navFile'" [title]="c.filtered" /><a
+  <app-empty-pattern [page]="true" [icon]="'navFile'" [title]="c.filtered" /><a
     hlmBtn
     [variant]="'outline'"
     class="justify-self-start"

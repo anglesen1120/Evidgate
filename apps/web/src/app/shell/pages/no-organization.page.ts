@@ -37,13 +37,9 @@ import {
       <p hlmCardDescription class="max-w-prose text-sm">{{ explanation }}</p>
     </header>
     <div hlmCardContent>
-      <a
-        hlmBtn
-        [variant]="'outline'"
-        class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
-        routerLink="/"
-        >{{ action }}</a
-      >
+      <a hlmBtn [variant]="'outline'" class="max-w-full whitespace-normal" routerLink="/">{{
+        action
+      }}</a>
     </div>
   </section>`,
 })

@@ -1,5 +1,5 @@
 <section hlmCard class="grid gap-4 p-4" [attr.aria-labelledby]="'requirements-list-filters'">
-  <h2 hlmCardTitle id="requirements-list-filters" class="text-base">{{ copy.filters }}</h2>
+  <h2 hlmCardTitle id="requirements-list-filters">{{ copy.filters }}</h2>
   <p class="text-muted-foreground text-sm">
     {{ store.capped() ? copy.searchHintCapped : copy.searchHint }}
   </p>
@@ -43,7 +43,6 @@
       hlmBtn
       [variant]="'outline'"
       type="button"
-      class="max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
       [disabled]="!filtersActive() && !searchValue()"
       (click)="clearFilters()"
     >
@@ -65,7 +64,6 @@
         data-reload
         [variant]="'outline'"
         type="button"
-        class="max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         (click)="store.reload(); search.focus()"
       >
         {{ copy.reload }}

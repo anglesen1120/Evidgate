@@ -11,7 +11,7 @@ export const PINNED_MEMBERS = $localize`:@@suites.composition.members:Pinned mem
   host: { class: 'col-span-full block min-w-0' },
   template: `
     <dl
-      class="grid min-w-0 grid-cols-2 divide-border rounded-(--eg-radius-md) border border-border bg-card sm:grid-cols-4 sm:divide-x [&>div]:grid [&>div]:content-between [&>div]:gap-(--eg-space-2) [&>div]:p-(--eg-space-5) [&_dt]:flex [&_dt]:items-center [&_dt]:gap-(--eg-space-3) [&_dt]:text-xs [&_dd]:text-end [&_dd]:text-2xl [&_dd]:font-semibold [&_dd]:tabular-nums"
+      class="grid min-w-0 grid-cols-2 divide-border rounded-(--eg-radius-md) border border-border bg-card sm:grid-cols-4 sm:divide-x [&>div]:grid [&>div]:content-between [&>div]:gap-(--eg-space-2) [&>div]:p-(--eg-space-5) [&_dt]:flex [&_dt]:items-center [&_dt]:gap-(--eg-space-3) [&_dt]:text-xs [&_dd]:text-end [&_dd]:text-xl [&_dd]:font-semibold [&_dd]:tabular-nums"
     >
       <div>
         <dt><app-shell-icon name="list" />{{ members }}</dt>

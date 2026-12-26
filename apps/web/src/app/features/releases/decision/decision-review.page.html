@@ -1,12 +1,10 @@
 @let vm = view();
 <header class="flex min-w-0 items-start gap-3">
-  <span
-    class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-  >
+  <span class="eg-title-icon">
     <app-shell-icon name="shield-check" />
   </span>
   <app-page-header
-    class="min-w-0 grow [&_h1]:text-[length:var(--eg-space-7)]"
+    class="min-w-0 grow"
     [title]="copy.title"
     [description]="vm.live ? copy.runIdentity + ' · ' + copy.timestamp : copy.description"
   >
@@ -40,6 +38,7 @@
 }
 @if (!vm.live && vm.notice; as notice) {
   <app-empty-pattern
+    [page]="!vm.assessment"
     [title]="notice.title"
     [description]="notice.body"
     [actionLabel]="notice.action"
@@ -48,7 +47,7 @@
 }
 @if (vm.assessment; as assessment) {
   <section hlmCard class="gap-4 p-5">
-    <h2 class="text-xl font-semibold">{{ assessment.title }}</h2>
+    <h2 class="eg-type-section-title">{{ assessment.title }}</h2>
     <p class="text-muted-foreground">{{ copy.separate }}</p>
     <dl class="grid gap-4 sm:grid-cols-3 [&_dt]:mb-2 [&_dt]:font-semibold">
       <div>
@@ -130,7 +129,7 @@
     <div hlmCard class="gap-4 p-4">
       <dt><hlm-icon name="lucideClock" />{{ copy.policyRevision }}</dt>
       <dd>
-        <bdi class="font-(family-name:--eg-font-display) text-2xl font-bold">{{ facts.policy }}</bdi
+        <bdi class="font-(family-name:--eg-font-display) text-xl font-bold">{{ facts.policy }}</bdi
         ><small>{{ copy.evaluator }}</small>
       </dd>
     </div>
@@ -155,7 +154,7 @@
   }
   @if (vm.state === 'submitted') {
     <section hlmCard class="gap-3 p-5">
-      <h2 class="text-lg font-semibold">{{ copy.draft }}</h2>
+      <h2 class="eg-type-section-title">{{ copy.draft }}</h2>
       <dl class="grid gap-3 sm:grid-cols-3 [&_dt]:font-semibold">
         <div>
           <dt>{{ copy.caseLabel }}</dt>
@@ -184,7 +183,7 @@
   }
   <div #evidence tabindex="-1" class="grid min-w-0 items-start gap-4 lg:grid-cols-2">
     <section hlmCard class="min-w-0 gap-0 py-0">
-      <h2 class="m-0 border-b border-border px-5 py-4 text-lg font-semibold">
+      <h2 class="eg-type-section-title border-b border-border px-5 py-4">
         {{ copy.storedReasons }}
       </h2>
       <dl class="m-0 divide-y divide-border px-5">
@@ -197,7 +196,7 @@
       </dl>
     </section>
     <section hlmCard class="min-w-0 gap-0 py-0">
-      <h2 class="m-0 border-b border-border px-5 py-4 text-lg font-semibold">{{ copy.pinned }}</h2>
+      <h2 class="eg-type-section-title border-b border-border px-5 py-4">{{ copy.pinned }}</h2>
       <dl class="m-0 grid gap-3 p-5 sm:grid-cols-3">
         @for (fact of facts.inputs; track fact[0]) {
           @if (

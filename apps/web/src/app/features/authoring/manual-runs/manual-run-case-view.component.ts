@@ -19,7 +19,7 @@ import type { ManualRunCaseView } from './manual-run.model';
   imports: [LoadingPatternComponent],
   template: `
     <p class="m-0 text-sm text-muted-foreground" data-case-position>{{ positionText() }}</p>
-    <h2 #heading tabindex="-1" class="m-0 text-lg font-semibold wrap-anywhere" data-case-heading>
+    <h2 #heading tabindex="-1" class="eg-type-section-title wrap-anywhere" data-case-heading>
       @if (view(); as current) {
         <bdi dir="auto">{{ current.case.title || listCopy.untitled }}</bdi>
       } @else {
@@ -33,7 +33,7 @@ import type { ManualRunCaseView } from './manual-run.model';
         </p>
       }
       <section class="grid min-w-0 gap-(--eg-space-2)">
-        <h3 class="m-0 text-base font-semibold">{{ copy.preconditions }}</h3>
+        <h3 class="eg-type-subsection-title">{{ copy.preconditions }}</h3>
         @if (current.case.precondition; as precondition) {
           <p class="m-0 whitespace-pre-wrap wrap-anywhere" data-precondition>
             <bdi dir="auto">{{ precondition }}</bdi>
@@ -43,7 +43,7 @@ import type { ManualRunCaseView } from './manual-run.model';
         }
       </section>
       <section class="grid min-w-0 gap-(--eg-space-2)">
-        <h3 class="m-0 text-base font-semibold">{{ copy.steps }}</h3>
+        <h3 class="eg-type-subsection-title">{{ copy.steps }}</h3>
         @if (current.case.steps.length) {
           <ol class="m-0 grid min-w-0 gap-(--eg-space-3) ps-(--eg-space-7)">
             @for (step of current.case.steps; track $index) {

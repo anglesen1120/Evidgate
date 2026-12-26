@@ -64,7 +64,7 @@ const ADDRESS = /^[^\s@]+@[^\s@]+$/;
           hlmBtn
           [variant]="'outline'"
           type="button"
-          class="mail-back h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+          class="mail-back w-full whitespace-normal"
           [disabled]="disabled()"
           (click)="back()"
           i18n="@@auth.mail.back"
@@ -129,7 +129,7 @@ const ADDRESS = /^[^\s@]+@[^\s@]+$/;
             hlmBtn
             [variant]="'outline'"
             type="submit"
-            class="mail-submit h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+            class="mail-submit w-full whitespace-normal"
             [disabled]="disabled() || stage() === 'sending'"
             [attr.aria-busy]="stage() === 'sending'"
           >

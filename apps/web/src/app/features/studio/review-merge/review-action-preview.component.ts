@@ -29,7 +29,7 @@ const actions = {
         hlmDialogTrigger
         type="button"
         [variant]="primary() ? 'default' : 'outline'"
-        class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+        class="max-w-full whitespace-normal"
       >
         {{ action().label }} <span class="sr-only">{{ copy.preview }}</span>
       </button>

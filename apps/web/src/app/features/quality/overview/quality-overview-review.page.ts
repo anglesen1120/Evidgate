@@ -70,10 +70,15 @@ export class QualityOverviewReviewPage {
   protected readonly metrics = computed(() =>
     this.model().metrics.map((metric) => {
       if (this.state() === 'zero' && metric.key === 'incomplete') {
-        return { ...metric, value: this.copy.noData, description: this.copy.zero };
+        return { ...metric, value: this.copy.noData, words: true, description: this.copy.zero };
       }
       if (this.state() === 'unavailable' && (metric.key === 'p50' || metric.key === 'p95')) {
-        return { ...metric, value: this.copy.unavailable, description: this.copy.noPercentiles };
+        return {
+          ...metric,
+          value: this.copy.unavailable,
+          words: true,
+          description: this.copy.noPercentiles,
+        };
       }
       return metric;
     }),

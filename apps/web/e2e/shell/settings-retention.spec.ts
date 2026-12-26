@@ -149,7 +149,7 @@ for (const locale of LOCALES) {
           locale === 'vi' ? 'Lưu giữ dự án' : 'Project retention',
         );
         const size = await page.locator('[data-retention-save]').boundingBox();
-        expect(size?.height).toBe(32);
+        expect(size?.height).toBe(36);
         await enterDays(page, '#retention-artifact', '7');
         await tabTo(page, '[data-retention-save]');
         await page.keyboard.press('Enter');

@@ -1,5 +1,5 @@
 <section
-  class="grid min-w-0 gap-(--eg-space-5) text-sm text-muted-foreground wrap-anywhere [&_p]:m-0 [&_h4]:m-0 [&_h4]:text-sm [&_h4]:font-semibold [&_h4]:text-foreground [&_dl]:m-0 [&_dl]:grid [&_dl]:grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] [&_dl]:gap-(--eg-space-4) [&_dl>div]:min-w-0 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:m-0 [&_dd]:mt-(--eg-space-1) [&_dd]:text-foreground [&_code]:font-mono"
+  class="grid min-w-0 gap-(--eg-space-5) text-sm text-muted-foreground wrap-anywhere [&_p]:m-0 [&_h4]:text-foreground [&_dl]:m-0 [&_dl]:grid [&_dl]:grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] [&_dl]:gap-(--eg-space-4) [&_dl>div]:min-w-0 [&_dt]:text-xs [&_dt]:text-muted-foreground [&_dd]:m-0 [&_dd]:mt-(--eg-space-1) [&_dd]:text-foreground [&_code]:font-mono"
   data-testid="connect-ci-page"
   [attr.aria-busy]="busy()"
 >
@@ -39,7 +39,7 @@
       <!-- The press disabled the control it was made with, so this heading — outside both alerts —
            is where the visitor's place goes; the pattern's own title drops one level below it. -->
       <h4
-        class="connect__failure-heading m-0 text-lg text-foreground"
+        class="connect__failure-heading eg-type-subsection-title text-foreground"
         id="connect-failure-heading"
         tabindex="-1"
         #failureHeadingEl
@@ -89,8 +89,7 @@
         hlmBtn
         feedbackAction
         [variant]="'outline'"
-        [size]="'sm'"
-        class="h-auto max-w-full justify-self-start whitespace-normal wrap-anywhere aria-disabled:pointer-events-auto aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+        class="max-w-full justify-self-start whitespace-normal wrap-anywhere aria-disabled:pointer-events-auto aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
         type="button"
         [attr.aria-disabled]="busy() || refreshing() ? 'true' : null"
         [attr.aria-busy]="refreshing()"
@@ -198,7 +197,7 @@
         <button
           hlmBtn
           [variant]="'outline'"
-          class="h-auto max-w-full justify-self-start whitespace-normal wrap-anywhere"
+          class="max-w-full justify-self-start whitespace-normal wrap-anywhere"
           data-testid="connect-token-submit"
           type="submit"
           [disabled]="busy() || !tokenPermitted()"

@@ -84,7 +84,7 @@
       <div class="view-body">
         @if (blockedReason(row); as blocked) {
           <section class="grid gap-(--eg-space-2)">
-            <h3 class="m-0 text-base font-semibold" i18n="@@authoring.pending-changes.apply-checks">
+            <h3 class="eg-type-subsection-title" i18n="@@authoring.pending-changes.apply-checks">
               Apply checks
             </h3>
             <p class="warning-note">{{ blocked }}</p>
@@ -92,10 +92,7 @@
         }
         @if (store.preview(); as preview) {
           <section class="grid gap-(--eg-space-3)">
-            <h3
-              class="m-0 text-base font-semibold"
-              i18n="@@authoring.pending-changes.payload-preview"
-            >
+            <h3 class="eg-type-subsection-title" i18n="@@authoring.pending-changes.payload-preview">
               Change preview
             </h3>
             @for (line of preview.lines; track $index) {
@@ -122,7 +119,7 @@
             <p class="m-0 text-muted-foreground">{{ copy.impactUnavailable }}</p>
           </section>
         }
-        <h3 class="m-0 text-base font-semibold" i18n="@@authoring.pending-changes.summary-heading">
+        <h3 class="eg-type-subsection-title" i18n="@@authoring.pending-changes.summary-heading">
           Summary
         </h3>
         <div class="grid gap-(--eg-space-2)">
@@ -151,7 +148,7 @@
           </div>
         </dl>
         <h3
-          class="m-0 border-t border-border pt-(--eg-space-4) text-base font-semibold"
+          class="eg-type-subsection-title border-t border-border pt-(--eg-space-4)"
           i18n="@@authoring.pending-changes.history-heading"
         >
           History

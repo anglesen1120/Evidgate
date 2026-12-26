@@ -180,7 +180,7 @@ import {
       <div class="flex flex-wrap gap-(--eg-space-3) md:col-span-2">
         <button
           hlmBtn
-          class="h-auto max-w-full justify-self-start whitespace-normal wrap-anywhere"
+          class="max-w-full justify-self-start whitespace-normal wrap-anywhere"
           data-testid="onboarding-project-submit"
           type="submit"
           [disabled]="submitDisabled()"
@@ -208,7 +208,7 @@ import {
           <!-- Outside the alerts below: a refusal that replaced the submit hands focus here, and
                focusing an alert would read its body a second time. -->
           <h3
-            class="m-0 text-lg text-foreground"
+            class="eg-type-subsection-title text-foreground"
             id="onboarding-project-failure-heading"
             tabindex="-1"
             #failureHeadingEl

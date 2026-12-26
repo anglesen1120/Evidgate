@@ -57,7 +57,6 @@ import type { ClassValue } from 'clsx';
         *brnToastAction="let action; let toast = toast"
         [style]="toast.actionButtonStyle"
         hlmBtn
-        [size]="'sm'"
         (click)="action.onClick($event)"
       >
         {{ action.label }}
@@ -66,7 +65,6 @@ import type { ClassValue } from 'clsx';
         *brnToastCancelAction="let cancel; let toast = toast"
         [style]="toast.cancelButtonStyle"
         hlmBtn
-        [size]="'sm'"
         [variant]="'secondary'"
         (click)="cancel.onClick($event)"
       >

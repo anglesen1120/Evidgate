@@ -30,7 +30,7 @@ export interface PickerCheck {
                 type="button"
                 [variant]="'ghost'"
                 [size]="'icon'"
-                class="shrink-0 pointer-coarse:size-(--eg-control-touch)"
+                class="shrink-0"
                 [attr.data-expand]="item.id"
                 [attr.aria-expanded]="item.expanded"
                 [attr.aria-label]="item.expanded ? collapse(item.title) : expand(item.title)"
@@ -39,7 +39,10 @@ export interface PickerCheck {
                 <hlm-icon [name]="item.expanded ? 'lucideChevronDown' : 'lucideChevronRight'" />
               </button>
             } @else {
-              <span aria-hidden="true" class="w-(--eg-space-8) shrink-0"></span>
+              <span
+                aria-hidden="true"
+                class="w-(--eg-control-md) shrink-0 max-md:w-(--eg-control-touch) pointer-coarse:w-(--eg-control-touch)"
+              ></span>
             }
             <label
               class="flex min-h-(--eg-control-touch) min-w-0 flex-1 items-center gap-(--eg-space-3)"
@@ -81,7 +84,6 @@ export interface PickerCheck {
                   hlmBtn
                   type="button"
                   [variant]="'outline'"
-                  [size]="'sm'"
                   [attr.data-retry]="item.id"
                   (click)="retry.emit(item.id)"
                 >
@@ -93,7 +95,6 @@ export interface PickerCheck {
                 hlmBtn
                 type="button"
                 [variant]="'outline'"
-                [size]="'sm'"
                 class="ms-(--eg-space-8) mt-(--eg-space-1)"
                 [attr.data-more]="item.id"
                 (click)="more.emit(item.id)"

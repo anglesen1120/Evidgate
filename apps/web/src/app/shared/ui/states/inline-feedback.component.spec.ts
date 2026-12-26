@@ -104,8 +104,9 @@ describe('InlineFeedbackComponent', () => {
       .injector.get(HlmButton);
     expect(button.type).toBe('button');
     expect(renderedButton.variant()).toBe('outline');
-    expect(renderedButton.size()).toBe('sm');
-    expect(button.classList.contains('h-auto')).toBe(true);
+    expect(renderedButton.size()).toBe('default');
+    expect(button.classList.contains('spartan-button-size-default')).toBe(true);
+    expect(button.classList.contains('h-auto')).toBe(false);
     expect(button.classList.contains('max-w-full')).toBe(true);
     expect(button.classList.contains('whitespace-normal')).toBe(true);
     button.click();

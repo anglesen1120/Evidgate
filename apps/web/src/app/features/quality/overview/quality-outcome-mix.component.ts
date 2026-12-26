@@ -42,7 +42,7 @@ import type { QualityDayViewModel } from './quality-overview.fixture';
                 }
               }
             </svg>
-            <strong class="font-(family-name:--eg-font-display) text-2xl tabular-nums">{{
+            <strong class="font-(family-name:--eg-font-display) text-xl tabular-nums">{{
               mix.total | number
             }}</strong>
           </div>

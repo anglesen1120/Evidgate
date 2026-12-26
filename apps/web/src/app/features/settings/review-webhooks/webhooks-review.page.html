@@ -1,9 +1,6 @@
 <header class="grid min-w-0 gap-1 border-b border-border pb-4">
   <div class="flex min-w-0 items-center gap-3">
-    <span
-      aria-hidden="true"
-      class="grid size-11 shrink-0 place-items-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent)"
-      ><app-shell-icon name="plug" /></span
+    <span aria-hidden="true" class="eg-title-icon"><app-shell-icon name="plug" /></span
     ><app-page-header [title]="l.title" [description]="l.description" />
   </div>
   @if (showRecords()) {
@@ -25,7 +22,12 @@
       <app-loading-pattern [layout]="'cards'" [label]="note.title" />
     }
     @case ('empty') {
-      <app-empty-pattern [icon]="'navPlug'" [title]="note.title" [description]="note.description" />
+      <app-empty-pattern
+        [page]="true"
+        [icon]="'navPlug'"
+        [title]="note.title"
+        [description]="note.description"
+      />
     }
     @default {
       <app-inline-feedback

@@ -55,7 +55,6 @@ import { outcomeText, runErrorText, UNAVAILABLE_TEXT } from './generation-messag
         <button
           hlmBtn
           type="button"
-          class="min-h-(--eg-control-touch)"
           data-generation-retry
           (click)="retry.emit()"
           i18n="@@authoring.generation.retry-preflight"
@@ -66,7 +65,6 @@ import { outcomeText, runErrorText, UNAVAILABLE_TEXT } from './generation-messag
       <a
         hlmBtn
         [variant]="'outline'"
-        class="min-h-(--eg-control-touch)"
         [routerLink]="manualRoute()"
         data-generation-manual
         i18n="@@authoring.generation.manual-authoring"

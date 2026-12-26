@@ -95,7 +95,7 @@ function failureText(failure: Exclude<TrackerWithdrawFailure, { kind: 'throttled
             type="button"
             data-tracker-cancel
             [variant]="'outline'"
-            class="max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50"
+            class="aria-disabled:opacity-50"
             [attr.aria-disabled]="store.withdrawing()"
             (click)="close()"
           >
@@ -107,7 +107,7 @@ function failureText(failure: Exclude<TrackerWithdrawFailure, { kind: 'throttled
             type="button"
             data-tracker-confirm
             [variant]="'destructive'"
-            class="max-md:min-h-(--eg-control-touch) aria-disabled:opacity-50"
+            class="aria-disabled:opacity-50"
             [attr.aria-describedby]="viewport.canMutate() ? null : 'tracker-withdraw-narrow'"
             [attr.aria-disabled]="
               store.withdrawing() || !store.withdrawRetryReady() || !viewport.canMutate()

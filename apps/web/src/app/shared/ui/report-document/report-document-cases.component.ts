@@ -30,9 +30,8 @@ const PAGE_SIZE = 20;
       <button
         hlmBtn
         [variant]="'outline'"
-        [size]="'sm'"
         type="button"
-        class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal"
+        class="w-fit whitespace-normal"
         data-report-expand
         [attr.lang]="locale"
         (click)="toggleAll()"
@@ -41,7 +40,7 @@ const PAGE_SIZE = 20;
       </button>
     }
     @for (group of visible(); track group.key) {
-      <h3 class="m-0 font-(family-name:--eg-font-display) text-base wrap-anywhere">
+      <h3 class="eg-type-subsection-title wrap-anywhere">
         <bdi>{{ group.title }}</bdi>
       </h3>
       @if (group.path; as path) {
@@ -55,8 +54,9 @@ const PAGE_SIZE = 20;
             <button
               hlmBtn
               [variant]="'ghost'"
+              size="content"
               type="button"
-              class="h-auto min-h-(--eg-control-touch) max-w-full justify-start text-start whitespace-normal wrap-anywhere"
+              class="max-w-full justify-start text-start whitespace-normal wrap-anywhere"
               data-report-case
               [attr.aria-expanded]="opened().has(testCase.key)"
               [attr.aria-controls]="

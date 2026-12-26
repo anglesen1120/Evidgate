@@ -1,5 +1,5 @@
 <main
-  class="gallery grid gap-4 p-3 sm:p-6 wrap-anywhere [&>section>h2]:m-0 [&>section>h2]:mb-3 [&>section>h2]:text-xl [&_.evaluation-grid_h3]:m-0 [&_.evaluation-grid_h3]:mb-2 [&_.evaluation-grid_h3]:text-lg [&>section>p]:m-0 [&>section>p]:mb-3 [&>section>p]:text-muted-foreground"
+  class="gallery grid gap-4 p-3 sm:p-6 wrap-anywhere [&>section>h2]:m-0 [&>section>h2]:mb-3 [&_.evaluation-grid_h3]:m-0 [&_.evaluation-grid_h3]:mb-2 [&>section>p]:m-0 [&>section>p]:mb-3 [&>section>p]:text-muted-foreground"
 >
   <app-page-header
     class="block min-w-0"
@@ -68,9 +68,7 @@
     </section>
   }
   <hlm-toaster />
-  <div
-    class="grid min-w-0 gap-(--eg-space-6) [&>section>h2]:m-0 [&>section>h2]:mb-3 [&>section>h2]:text-xl"
-  >
+  <div class="grid min-w-0 gap-(--eg-space-6) [&>section>h2]:m-0 [&>section>h2]:mb-3">
     <h2 class="eg-type-section-title m-0">{{ galleryTitle }}</h2>
     <p class="m-0 text-(--eg-text-muted)">{{ galleryIntroduction }}</p>
 
@@ -78,7 +76,11 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-evaluations'"
     >
-      <h2 id="gallery-evaluations" i18n="@@shared.gallery.evaluations">
+      <h2
+        class="eg-type-section-title"
+        id="gallery-evaluations"
+        i18n="@@shared.gallery.evaluations"
+      >
         Independent evaluation fields
       </h2>
       <p i18n="@@shared.gallery.invariant">
@@ -87,7 +89,9 @@
       </p>
       <div class="evaluation-grid grid gap-3 md:grid-cols-2">
         <article hlmCard class="min-w-0 p-3">
-          <h3 i18n="@@shared.gallery.evaluation-pending">Incomplete evidence, pending decision</h3>
+          <h3 class="eg-type-subsection-title" i18n="@@shared.gallery.evaluation-pending">
+            Incomplete evidence, pending decision
+          </h3>
           <div
             class="specimens flex flex-wrap items-start gap-3 [&>*]:min-w-0 [&>*]:max-w-full"
             [attr.data-demo]="'evaluation-pending'"
@@ -98,7 +102,9 @@
           </div>
         </article>
         <article hlmCard class="min-w-0 p-3">
-          <h3 i18n="@@shared.gallery.evaluation-fail">Complete evidence, failed evaluation</h3>
+          <h3 class="eg-type-subsection-title" i18n="@@shared.gallery.evaluation-fail">
+            Complete evidence, failed evaluation
+          </h3>
           <div
             class="specimens flex flex-wrap items-start gap-3 [&>*]:min-w-0 [&>*]:max-w-full"
             [attr.data-demo]="'evaluation-fail'"
@@ -115,7 +121,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-evidence'"
     >
-      <h2 id="gallery-evidence" i18n="@@shared.gallery.evidence">Evidence completeness</h2>
+      <h2 class="eg-type-section-title" id="gallery-evidence" i18n="@@shared.gallery.evidence">
+        Evidence completeness
+      </h2>
       <div class="specimens flex flex-wrap items-start gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         <app-evidence-badge [completeness]="'complete'" />
         <app-evidence-badge [completeness]="'incomplete'" />
@@ -132,7 +140,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-outcomes'"
     >
-      <h2 id="gallery-outcomes" i18n="@@shared.gallery.outcomes">Test outcomes</h2>
+      <h2 class="eg-type-section-title" id="gallery-outcomes" i18n="@@shared.gallery.outcomes">
+        Test outcomes
+      </h2>
       <div class="specimens flex flex-wrap items-start gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         <app-outcome-pill [outcome]="'all_passed'" />
         <app-outcome-pill [outcome]="'has_failures'" />
@@ -145,7 +155,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-decisions'"
     >
-      <h2 id="gallery-decisions" i18n="@@shared.gallery.decisions">Release decisions</h2>
+      <h2 class="eg-type-section-title" id="gallery-decisions" i18n="@@shared.gallery.decisions">
+        Release decisions
+      </h2>
       <div class="specimens flex flex-wrap items-start gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         <app-decision-chip [decision]="'PASS'" [attr.data-demo]="'decision-pass'" />
         <app-decision-chip [decision]="'FAIL'" />
@@ -158,7 +170,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-status'"
     >
-      <h2 id="gallery-status" i18n="@@shared.gallery.status">Generic status tones</h2>
+      <h2 class="eg-type-section-title" id="gallery-status" i18n="@@shared.gallery.status">
+        Generic status tones
+      </h2>
       <div class="specimens flex flex-wrap items-start gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         @for (sample of statusSamples; track sample.tone) {
           <app-status-pill
@@ -175,7 +189,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-runs'"
     >
-      <h2 id="gallery-runs" i18n="@@shared.gallery.runs">Run lifecycle</h2>
+      <h2 class="eg-type-section-title" id="gallery-runs" i18n="@@shared.gallery.runs">
+        Run lifecycle
+      </h2>
       <div class="specimens flex flex-wrap items-start gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         @for (state of runStates; track state) {
           <app-run-state-pill [state]="state" />
@@ -188,7 +204,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-hashes'"
     >
-      <h2 id="gallery-hashes" i18n="@@shared.gallery.hashes">Evidence hashes</h2>
+      <h2 class="eg-type-section-title" id="gallery-hashes" i18n="@@shared.gallery.hashes">
+        Evidence hashes
+      </h2>
       <div class="specimens flex flex-wrap items-start gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         <app-hash-chip [value]="'a1b2c3'" />
         <app-hash-chip [value]="longHash" />
@@ -201,7 +219,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-revisions'"
     >
-      <h2 id="gallery-revisions" i18n="@@shared.gallery.revisions">Immutable revisions</h2>
+      <h2 class="eg-type-section-title" id="gallery-revisions" i18n="@@shared.gallery.revisions">
+        Immutable revisions
+      </h2>
       <div class="specimens flex flex-wrap items-start gap-3 [&>*]:min-w-0 [&>*]:max-w-full">
         <app-revision-chip [revision]="0" />
         <app-revision-chip [revision]="42" />
@@ -213,7 +233,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-reasons'"
     >
-      <h2 id="gallery-reasons" i18n="@@shared.gallery.reasons">Missing evidence reasons</h2>
+      <h2 class="eg-type-section-title" id="gallery-reasons" i18n="@@shared.gallery.reasons">
+        Missing evidence reasons
+      </h2>
       <app-missing-reason-list [reasons]="reasons" />
       <app-missing-reason-list />
     </section>
@@ -222,7 +244,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-waivers'"
     >
-      <h2 id="gallery-waivers" i18n="@@shared.gallery.waivers">Waiver metadata</h2>
+      <h2 class="eg-type-section-title" id="gallery-waivers" i18n="@@shared.gallery.waivers">
+        Waiver metadata
+      </h2>
       <div class="stack grid gap-4">
         <app-waiver-banner
           [approver]="'Mai Nguyen'"
@@ -247,7 +271,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-labels'"
     >
-      <h2 id="gallery-labels" i18n="@@shared.gallery.labels">Case labels and healing provenance</h2>
+      <h2 class="eg-type-section-title" id="gallery-labels" i18n="@@shared.gallery.labels">
+        Case labels and healing provenance
+      </h2>
       <div class="stack grid gap-4">
         <app-label-chip [kind]="'flaky'" [originalFailure]="originalFailure" />
         <app-label-chip
@@ -270,7 +296,11 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-request-patterns'"
     >
-      <h2 id="gallery-request-patterns" i18n="@@shared.gallery.request-patterns">
+      <h2
+        class="eg-type-section-title"
+        id="gallery-request-patterns"
+        i18n="@@shared.gallery.request-patterns"
+      >
         Request state replacements
       </h2>
       <div class="stack grid gap-4">
@@ -296,7 +326,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-conflict'"
     >
-      <h2 id="gallery-conflict" i18n="@@shared.gallery.conflict">412 conflict comparison</h2>
+      <h2 class="eg-type-section-title" id="gallery-conflict" i18n="@@shared.gallery.conflict">
+        412 conflict comparison
+      </h2>
       <p i18n="@@shared.gallery.conflict-explanation">
         The draft stays local. Reload current compares a loaded example, not a live request.
       </p>
@@ -325,7 +357,13 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-retry-after'"
     >
-      <h2 id="gallery-retry-after" i18n="@@shared.gallery.retry-after">Retry eligibility</h2>
+      <h2
+        class="eg-type-section-title"
+        id="gallery-retry-after"
+        i18n="@@shared.gallery.retry-after"
+      >
+        Retry eligibility
+      </h2>
       <div class="stack grid gap-4">
         <app-retry-after
           [retryAfterSeconds]="30"
@@ -358,7 +396,11 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-request-host'"
     >
-      <h2 id="gallery-request-host" i18n="@@shared.gallery.request-host">
+      <h2
+        class="eg-type-section-title"
+        id="gallery-request-host"
+        i18n="@@shared.gallery.request-host"
+      >
         Route-level request host
       </h2>
       <app-request-state
@@ -380,7 +422,7 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-reveal'"
     >
-      <h2 [id]="'gallery-reveal'">{{ revealHeading }}</h2>
+      <h2 class="eg-type-section-title" [id]="'gallery-reveal'">{{ revealHeading }}</h2>
       @if (reveal.current(); as entry) {
         <app-connect-step-reveal
           [heading]="revealHeading"
@@ -408,7 +450,9 @@
       class="min-w-0 border-0 border-t border-solid border-border py-4"
       [attr.aria-labelledby]="'gallery-tables'"
     >
-      <h2 id="gallery-tables" i18n="@@shared.gallery.tables">Read-only data tables</h2>
+      <h2 class="eg-type-section-title" id="gallery-tables" i18n="@@shared.gallery.tables">
+        Read-only data tables
+      </h2>
       <div class="stack grid gap-4">
         <app-data-table
           [columns]="tableColumns"

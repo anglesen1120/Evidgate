@@ -59,8 +59,8 @@ app-request-state,
   font-weight: var(--eg-weight-bold);
 }
 .scope-counts dd {
-  font-size: var(--eg-text-2xl);
-  line-height: var(--eg-leading-2xl);
+  font-size: var(--eg-text-xl);
+  line-height: var(--eg-leading-xl);
   font-variant-numeric: tabular-nums;
 }
 .scope-counts .scope-hint {
@@ -131,8 +131,6 @@ app-request-state,
   gap: var(--eg-space-3);
 }
 .actions button {
-  block-size: auto;
-  min-block-size: var(--eg-control-touch);
   white-space: normal;
 }
 .field {

@@ -4,7 +4,7 @@
     <p class="eyeline">
       <hlm-icon name="lucideInfo" />{{ c.detail }} · <bdi>{{ row.id }}</bdi>
     </p>
-    <h2 id="queue-detail-heading">{{ row.title }}</h2>
+    <h2 id="queue-detail-heading" class="eg-type-section-title">{{ row.title }}</h2>
     <p class="identity">{{ row.id === 'cand-73' ? context.addressIdentity : row.hash }}</p>
     <div class="failure">
       <strong
@@ -22,7 +22,7 @@
   </header>
   @if (row.id === 'cand-73') {
     <section class="section divider">
-      <h3>{{ c.change }}</h3>
+      <h3 class="eg-type-subsection-title">{{ c.change }}</h3>
       <dl class="locator-diff">
         <dt>− {{ c.before }}</dt>
         <dd>
@@ -57,7 +57,7 @@
     </section>
   }
   <section class="section divider">
-    <h3><hlm-icon name="lucideActivity" /> {{ c.shadow }}</h3>
+    <h3 class="eg-type-subsection-title"><hlm-icon name="lucideActivity" /> {{ c.shadow }}</h3>
     @if (row.samples !== null) {
       <p class="actions">
         <strong>{{ row.samples.passed }}/{{ row.samples.total }}</strong
@@ -110,11 +110,11 @@
   </section>
   @if (row.id === 'cand-73') {
     <section class="section divider">
-      <h3>{{ c.safety }}</h3>
+      <h3 class="eg-type-subsection-title">{{ c.safety }}</h3>
       <p>
         <hlm-icon name="lucideCheck" /> {{ c.preserved }} · <bdi>{{ context.incident }}</bdi>
       </p>
-      <h3>{{ c.history }}</h3>
+      <h3 class="eg-type-subsection-title">{{ c.history }}</h3>
       <dl class="timeline">
         <dt>{{ c.original }}</dt>
         <dd><app-absolute-time [value]="context.failureAt" /></dd>

@@ -57,7 +57,7 @@ import { trackerPageCommands } from './tracker-page-commands';
             <p class="m-0 text-sm text-muted-foreground" data-filing-no-connection>
               @if (integrations(); as link) {
                 {{ copy.noConnection }}
-                <a hlmBtn [variant]="'link'" class="h-auto p-0" [routerLink]="link">{{
+                <a hlmBtn [variant]="'link'" size="content" class="p-0" [routerLink]="link">{{
                   copy.openIntegrations
                 }}</a>
               } @else {
@@ -76,7 +76,6 @@ import { trackerPageCommands } from './tracker-page-commands';
               data-file-bug
               [attr.aria-haspopup]="'dialog'"
               [variant]="'outline'"
-              class="max-md:min-h-(--eg-control-touch)"
               (click)="file.emit(opener)"
             >
               {{ copy.title }}

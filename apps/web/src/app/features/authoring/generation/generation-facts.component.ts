@@ -21,7 +21,15 @@ import { DEFAULT_PROFILE_LABEL, profileLabel } from './generation-profile';
         <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.generation.cost-label">
           Estimated AI credits, at most
         </p>
-        <p class="m-0 text-2xl font-semibold" data-estimate-cost>{{ cost() }}</p>
+        <p
+          class="m-0"
+          [class]="
+            flow.costMicro() === null ? 'text-sm text-muted-foreground' : 'text-xl font-semibold'
+          "
+          data-estimate-cost
+        >
+          {{ cost() }}
+        </p>
       </div>
       <div
         class="grid content-start gap-(--eg-space-1) rounded-md bg-muted p-(--eg-space-4)"
@@ -30,7 +38,16 @@ import { DEFAULT_PROFILE_LABEL, profileLabel } from './generation-profile';
         <p class="m-0 text-sm text-muted-foreground" i18n="@@authoring.generation.scope-balance">
           AI credit balance
         </p>
-        <p class="m-0 text-2xl font-semibold">{{ balance() }}</p>
+        <p
+          class="m-0"
+          [class]="
+            (flow.estimateForInput()?.credits_available_micro ?? null) === null
+              ? 'text-sm text-muted-foreground'
+              : 'text-xl font-semibold'
+          "
+        >
+          {{ balance() }}
+        </p>
       </div>
     </div>
     @if (flow.cacheHit()) {

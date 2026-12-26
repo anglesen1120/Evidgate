@@ -29,7 +29,7 @@ const READS_AT_ONCE = 5;
   template: `
     <h4
       id="generation-pins-title"
-      class="m-0 text-sm font-semibold"
+      class="eg-type-subsection-title"
       i18n="@@authoring.generation.pins-title"
     >
       Made from these requirements

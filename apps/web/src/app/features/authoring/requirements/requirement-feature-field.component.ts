@@ -68,7 +68,7 @@ import { REQUIREMENTS_EDITOR_COPY as copy } from './requirements-editor.copy';
           #chooseButton
           hlmBtn
           type="button"
-          class="h-auto max-w-full whitespace-normal max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+          class="max-w-full whitespace-normal"
           data-feature-choose
           [variant]="'outline'"
           [id]="field().id"
@@ -82,7 +82,7 @@ import { REQUIREMENTS_EDITOR_COPY as copy } from './requirements-editor.copy';
           <button
             hlmBtn
             type="button"
-            class="h-auto max-w-full whitespace-normal max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+            class="max-w-full whitespace-normal"
             data-feature-clear
             [variant]="'ghost'"
             (click)="choose('')"
@@ -95,7 +95,6 @@ import { REQUIREMENTS_EDITOR_COPY as copy } from './requirements-editor.copy';
         <button
           hlmBtn
           type="button"
-          class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
           data-feature-retry
           [variant]="'ghost'"
           [attr.aria-disabled]="retryReady() ? null : true"

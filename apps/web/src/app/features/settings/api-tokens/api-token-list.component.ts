@@ -119,8 +119,8 @@ import { API_TOKENS_COPY } from './api-tokens.copy';
                         hlmBtn
                         hlmDialogTrigger
                         [variant]="'link'"
-                        [size]="'sm'"
-                        class="h-auto max-w-full justify-start px-0 text-start whitespace-normal"
+                        size="content"
+                        class="max-w-full justify-start px-0 text-start whitespace-normal"
                         type="button"
                         data-api-inspect
                         [attr.aria-label]="inspectLabel(row.name)"
@@ -181,7 +181,6 @@ import { API_TOKENS_COPY } from './api-tokens.copy';
                     }
                     @if (canWrite() && row.status !== 'revoked') {
                       <button
-                        class="max-md:size-(--eg-control-touch)"
                         appRowAction
                         [icon]="'lucideX'"
                         [tone]="'danger'"

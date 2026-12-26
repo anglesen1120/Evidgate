@@ -15,7 +15,7 @@ import { REPORT_DOWNLOAD_COPY, REPORT_FORMATS } from './report-view.copy';
         hlmBtn
         [variant]="'outline'"
         type="button"
-        class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal aria-disabled:cursor-default aria-disabled:text-muted-foreground"
+        class="w-fit whitespace-normal aria-disabled:cursor-default aria-disabled:text-muted-foreground"
         [id]="'report-download-' + format"
         [attr.aria-disabled]="store.guarded(format) || null"
         [attr.aria-busy]="store.busy() === format || null"

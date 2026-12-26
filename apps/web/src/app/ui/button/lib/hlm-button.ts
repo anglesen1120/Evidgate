@@ -19,6 +19,7 @@ export const buttonVariants = cva(
       },
       size: {
         default: 'spartan-button-size-default',
+        content: 'spartan-button-size-content',
         xs: 'spartan-button-size-xs',
         sm: 'spartan-button-size-sm',
         lg: 'spartan-button-size-lg',

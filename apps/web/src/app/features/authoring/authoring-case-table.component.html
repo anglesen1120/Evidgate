@@ -10,6 +10,7 @@
     @for (state of states; track state) {
       <button
         hlmBtn
+        size="content"
         type="button"
         [variant]="'ghost'"
         [attr.aria-pressed]="draft().state === state"

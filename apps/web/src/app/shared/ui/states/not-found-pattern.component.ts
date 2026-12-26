@@ -14,11 +14,7 @@ import { HlmIcon } from '@evidgate/ui/icon';
       role="status"
     >
       <hlm-icon [name]="'lucideInfo'" class="size-(--eg-space-7) text-(--eg-accent)" />
-      <h2
-        hlmCardTitle
-        class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg"
-        [textContent]="heading"
-      ></h2>
+      <h2 hlmCardTitle class="state-panel__title m-0" [textContent]="heading"></h2>
       <p
         hlmCardDescription
         class="state-panel__description m-0 max-w-prose text-sm"

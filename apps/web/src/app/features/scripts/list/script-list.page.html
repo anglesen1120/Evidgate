@@ -1,14 +1,17 @@
 <header class="flex min-w-0 items-start gap-3">
-  <span
-    class="grid size-12 shrink-0 place-items-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent)"
-  >
+  <span class="eg-title-icon">
     <app-shell-icon name="code" />
   </span>
   <app-page-header class="min-w-0 grow" [title]="copy.title" [description]="copy.description" />
 </header>
 
 @if (forbidden()) {
-  <app-empty-pattern data-scripts-forbidden [icon]="'lucideOctagonX'" [title]="copy.forbidden" />
+  <app-empty-pattern
+    [page]="true"
+    data-scripts-forbidden
+    [icon]="'lucideOctagonX'"
+    [title]="copy.forbidden"
+  />
 } @else {
   <app-script-testability
     [testability]="store.testability()"
@@ -21,7 +24,7 @@
     aria-labelledby="script-inventory-title"
   >
     <div class="min-w-0">
-      <h2 id="script-inventory-title" class="m-0 text-base font-semibold">{{ copy.inventory }}</h2>
+      <h2 id="script-inventory-title" class="eg-type-section-title">{{ copy.inventory }}</h2>
       <p class="m-0 mt-(--eg-space-1) text-sm text-muted-foreground">{{ copy.inventoryHelp }}</p>
     </div>
     <app-script-filters
@@ -115,7 +118,8 @@
     <a
       hlmBtn
       [variant]="'link'"
-      class="h-auto max-w-full justify-start p-0 text-start font-mono text-xs font-semibold whitespace-normal underline wrap-anywhere pointer-coarse:min-h-(--eg-control-touch)"
+      size="content"
+      class="max-w-full justify-start p-0 text-start font-mono text-xs font-semibold whitespace-normal underline wrap-anywhere"
       [routerLink]="[]"
       [queryParams]="{ script: row.script_id }"
       [queryParamsHandling]="'merge'"
@@ -144,7 +148,8 @@
     <a
       hlmBtn
       [variant]="'link'"
-      class="h-auto max-w-full justify-start p-0 text-start whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+      size="content"
+      class="max-w-full justify-start p-0 text-start whitespace-normal underline"
       [routerLink]="[
         '/orgs',
         orgId(),
@@ -163,8 +168,8 @@
         type="button"
         data-only-case
         [variant]="'link'"
-        [size]="'sm'"
-        class="h-auto px-0 text-xs whitespace-normal underline pointer-coarse:min-h-(--eg-control-touch)"
+        size="content"
+        class="p-0 text-xs whitespace-normal underline"
         (click)="applyFilters({ caseId: row.manual_case.id })"
       >
         {{ copy.onlyThisCase }}

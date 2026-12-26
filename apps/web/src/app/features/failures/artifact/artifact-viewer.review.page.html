@@ -4,14 +4,11 @@
     ? snapshot().record
     : null;
 <div class="flex min-w-0 items-start gap-3">
-  <span
-    aria-hidden="true"
-    class="hidden size-12 shrink-0 items-center justify-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent-fg) sm:flex"
-  >
+  <span aria-hidden="true" class="eg-title-icon hidden sm:grid">
     <hlm-icon name="lucideMaximize2" />
   </span>
   <app-page-header
-    class="min-w-0 flex-1 [&_h1]:text-2xl"
+    class="min-w-0 flex-1"
     [title]="isStudio() ? c.sandbox : c.title"
     [description]="
       isStudio()
@@ -47,13 +44,18 @@
 } @else if (s === 'loading') {
   <app-loading-pattern [label]="c.loading" />
 } @else if (s === 'empty') {
-  <app-empty-pattern [icon]="'lucidePaperclip'" [title]="c.empty" [description]="c.noOutcome" />
+  <app-empty-pattern
+    [page]="true"
+    [icon]="'lucidePaperclip'"
+    [title]="c.empty"
+    [description]="c.noOutcome"
+  />
 } @else if (s === '401') {
   <app-inline-feedback [title]="c.expired" [description]="c.closed" />
 } @else if (snapshot().record; as record) {
   @switch (s) {
     @case ('filtered') {
-      <app-empty-pattern [icon]="'lucidePaperclip'" [title]="c.filtered" /><a
+      <app-empty-pattern [page]="true" [icon]="'lucidePaperclip'" [title]="c.filtered" /><a
         hlmBtn
         [variant]="'outline'"
         [routerLink]="[]"

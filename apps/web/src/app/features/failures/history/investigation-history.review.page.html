@@ -2,14 +2,11 @@
   valid() &&
   !['401', '403', '404', 'empty', 'retention', 'error', 'loading', '429'].includes(state());
 <div class="flex min-w-0 items-start gap-3">
-  <span
-    aria-hidden="true"
-    class="hidden size-12 shrink-0 items-center justify-center rounded-lg bg-(--eg-accent-soft) text-(--eg-accent-fg) sm:flex"
-  >
+  <span aria-hidden="true" class="eg-title-icon hidden sm:grid">
     <hlm-icon name="lucideClock" />
   </span>
   <app-page-header
-    class="min-w-0 flex-1 [&_h1]:text-2xl"
+    class="min-w-0 flex-1"
     [title]="c.history"
     [description]="
       hasSnapshot && state() !== '412' && state() !== 'nomatch' ? text.snapshot : c.intro
@@ -30,7 +27,7 @@
     <app-loading-pattern [label]="c.loading" />
   }
   @case ('401') {
-    <app-empty-pattern [title]="c.expired" [description]="c.expiredBody" />
+    <app-empty-pattern [page]="true" [title]="c.expired" [description]="c.expiredBody" />
   }
   @case ('404') {
     <app-not-found-pattern />
@@ -48,7 +45,12 @@
     />
   }
   @case ('empty') {
-    <app-empty-pattern [icon]="'lucideClock'" [title]="c.empty" [description]="c.emptyBody" />
+    <app-empty-pattern
+      [page]="true"
+      [icon]="'lucideClock'"
+      [title]="c.empty"
+      [description]="c.emptyBody"
+    />
   }
   @case ('403') {
     <app-inline-feedback [tone]="'destructive'" [title]="c.forbidden" [description]="c.access" />
@@ -64,6 +66,7 @@
   }
   @case ('nomatch') {
     <app-empty-pattern
+      [page]="true"
       [icon]="'lucideClock'"
       [title]="c.nomatch"
       [actionLabel]="c.clear"
@@ -71,11 +74,15 @@
     />
   }
   @case ('retention') {
-    <app-empty-pattern [title]="c.retention" [description]="c.retentionBody" />
+    <app-empty-pattern [page]="true" [title]="c.retention" [description]="c.retentionBody" />
   }
   @default {
     @if (!valid()) {
-      <app-empty-pattern [title]="c.missingId" [description]="id() + ' · ' + revision()" />
+      <app-empty-pattern
+        [page]="true"
+        [title]="c.missingId"
+        [description]="id() + ' · ' + revision()"
+      />
     } @else if (id() === a.id) {
       <section hlmCard class="grid gap-3 p-(--eg-space-6)">
         <h2 hlmCardTitle [size]="'section'">{{ text.addressHeading }}</h2>
@@ -93,6 +100,7 @@
       </section>
     } @else if (id() === 'case-search-4') {
       <app-empty-pattern
+        [page]="true"
         [icon]="'lucideClock'"
         [title]="id() + ' · ' + c.search"
         [description]="c.noAttempts"
@@ -102,7 +110,7 @@
         @for (tile of tiles(); track tile.label) {
           <section hlmCard class="eg-kpi-card min-w-0">
             <h2 hlmCardTitle><hlm-icon class="size-4" [name]="tile.icon" />{{ tile.label }}</h2>
-            <strong hlmCardContent>{{ tile.value }}</strong>
+            <strong hlmCardContent [class.words]="tile.words">{{ tile.value }}</strong>
             <p class="m-0 text-xs text-muted-foreground">{{ tile.hint }}</p>
           </section>
         }

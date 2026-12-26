@@ -1,7 +1,7 @@
 <section hlmCard class="min-w-0 gap-0 py-0" aria-labelledby="inbox-queue-title">
   <header class="grid gap-2 border-b border-border p-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 id="inbox-queue-title" class="m-0 text-lg font-bold">{{ c.queue }}</h2>
+      <h2 id="inbox-queue-title" class="eg-type-section-title">{{ c.queue }}</h2>
       <button
         *appDesktopMutation
         hlmBtn
@@ -30,13 +30,12 @@
       <div
         role="group"
         [attr.aria-label]="c.status"
-        class="flex max-w-full flex-nowrap gap-1 overflow-x-auto p-1"
+        class="flex max-w-full flex-wrap gap-(--eg-space-3) p-1"
       >
         @for (status of statuses; track status) {
           @let active = (store.query().get('status') || 'all') === status;
           <button
             hlmBtn
-            [size]="'sm'"
             [variant]="active ? 'secondary' : 'outline'"
             type="button"
             class="shrink-0 whitespace-nowrap"
@@ -104,9 +103,10 @@
         hlmBtn
         type="button"
         [variant]="'link'"
+        size="content"
         [attr.aria-pressed]="current"
         [attr.aria-label]="c.preview + ': ' + row.title"
-        class="h-auto max-w-full justify-start p-0 text-start font-semibold whitespace-normal aria-pressed:bg-(--eg-accent-soft) aria-pressed:text-(--eg-accent-fg)"
+        class="max-w-full justify-start p-0 text-start font-semibold whitespace-normal aria-pressed:bg-(--eg-accent-soft) aria-pressed:text-(--eg-accent-fg)"
         (click)="store.pick(row.id)"
       >
         {{ row.title }}
@@ -155,11 +155,10 @@
     class="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3"
   >
     <span class="text-xs text-muted-foreground tabular-nums">{{ range() }}</span>
-    <div class="flex gap-1">
+    <div class="flex flex-wrap gap-(--eg-space-3)">
       <button
         hlmBtn
         type="button"
-        [size]="'sm'"
         [variant]="'outline'"
         [disabled]="store.page() === 0"
         (click)="store.paginate(false)"
@@ -169,7 +168,6 @@
       <button
         hlmBtn
         type="button"
-        [size]="'sm'"
         [variant]="'outline'"
         [disabled]="store.page() !== 0 || store.matches().length <= 3"
         (click)="store.paginate(true)"

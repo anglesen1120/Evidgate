@@ -19,7 +19,7 @@ export interface VersionDiffRow {
   template: `
     @for (row of rows(); track row.key) {
       <section class="grid min-w-0 gap-(--eg-space-3)" [attr.data-diff-row]="row.key">
-        <h4 class="m-0 font-semibold wrap-anywhere">{{ row.label }}</h4>
+        <h4 class="eg-type-subsection-title wrap-anywhere">{{ row.label }}</h4>
         <div class="grid min-w-0 gap-(--eg-space-4) @min-[34rem]/diff:grid-cols-2">
           <div class="min-w-0 rounded-(--eg-radius-md) bg-muted p-(--eg-space-4)">
             <p class="m-0 mb-2 text-sm font-semibold" [class.text-destructive]="row.changed">

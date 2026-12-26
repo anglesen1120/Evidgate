@@ -35,7 +35,6 @@ const COPY = {
           type="button"
           data-recorder-retry
           [variant]="'outline'"
-          class="min-h-(--eg-control-touch)"
           [disabled]="!people.retryReady()"
           (click)="people.retry()"
         >

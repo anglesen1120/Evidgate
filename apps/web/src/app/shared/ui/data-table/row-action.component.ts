@@ -17,7 +17,7 @@ import { openFullValuePopover } from '@evidgate/ui/utils';
 import { BrnButton } from '@spartan-ng/brain/button';
 import { escapeFormatChars } from '../values/ref-name-display';
 
-const ROW_ACTION_CLASSES = buttonVariants({ variant: 'ghost', size: 'icon-sm' });
+const ROW_ACTION_CLASSES = buttonVariants({ variant: 'ghost', size: 'icon' });
 
 @Component({
   selector: 'button[appRowAction], a[appRowAction]',

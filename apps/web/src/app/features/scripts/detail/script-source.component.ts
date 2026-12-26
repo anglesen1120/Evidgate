@@ -26,14 +26,14 @@ import { SCRIPT_DIALOG_COPY, SCRIPT_OUTCOME_COPY } from '../view/script-copy';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'grid min-w-0 gap-(--eg-space-3)', 'data-source': '' },
   template: `
-    <h3 class="m-0 text-base font-semibold">{{ copy.sourceHeading }}</h3>
+    <h3 class="eg-type-subsection-title">{{ copy.sourceHeading }}</h3>
     <p class="m-0 max-w-prose text-sm text-muted-foreground">{{ copy.sourceHelp }}</p>
     <button
       #toggleButton
       hlmBtn
       type="button"
       data-source-toggle
-      class="justify-self-start max-md:min-h-(--eg-control-touch)"
+      class="justify-self-start"
       [variant]="'outline'"
       [attr.aria-expanded]="status() === 'shown'"
       [attr.aria-busy]="status() === 'loading'"

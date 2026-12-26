@@ -63,7 +63,7 @@
             <a
               hlmBtn
               [variant]="'outline'"
-              class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              class="max-w-full whitespace-normal"
               [routerLink]="link"
               data-testid="onboarding-sample-open-runs"
               >{{ copy.openRuns }}</a
@@ -92,7 +92,7 @@
             <a
               hlmBtn
               [variant]="'outline'"
-              class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal"
+              class="max-w-full whitespace-normal"
               [routerLink]="link"
               data-testid="onboarding-sample-open-run"
               >{{ copy.openRun }}</a
@@ -135,7 +135,7 @@
             type="button"
             hlmBtn
             [variant]="'outline'"
-            class="h-auto min-h-(--eg-control-touch) max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+            class="max-w-full whitespace-normal aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
             [attr.aria-disabled]="store.waiting() || checking()"
             [attr.aria-busy]="checking()"
             [attr.aria-describedby]="
@@ -184,7 +184,7 @@
           </p>
         </header>
         <div class="grid min-w-0 gap-(--eg-space-2)" data-testid="onboarding-sample-requirements">
-          <h4 class="m-0 text-sm font-semibold">{{ copy.needsTitle }}</h4>
+          <h4 class="eg-type-subsection-title">{{ copy.needsTitle }}</h4>
           <ul class="m-0 grid min-w-0 list-disc gap-(--eg-space-2) ps-(--eg-space-5) wrap-anywhere">
             <li>{{ copy.needsRuntime }}</li>
             <li>{{ copy.needsInstall }}</li>

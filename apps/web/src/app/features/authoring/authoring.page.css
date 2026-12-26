@@ -38,8 +38,6 @@
   max-inline-size: 100%;
 }
 .breadcrumb button {
-  block-size: auto;
-  min-block-size: var(--eg-control-sm);
   max-inline-size: 100%;
   min-inline-size: 0;
   white-space: normal;
@@ -101,7 +99,6 @@ button {
 }
 @media (pointer: coarse) {
   .breadcrumb button {
-    min-block-size: var(--eg-control-touch);
     min-inline-size: var(--eg-control-touch);
   }
 }

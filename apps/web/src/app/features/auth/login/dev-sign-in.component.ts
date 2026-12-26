@@ -23,7 +23,7 @@ type SignInState = 'idle' | 'submitting' | 'wrong-secret' | 'unavailable' | 'fai
     <details #disclosure (toggle)="expanded.set(disclosure.open)">
       <summary
         id="dev-sign-in-heading"
-        class="min-h-(--eg-control-touch) cursor-pointer content-center rounded-(--eg-radius-sm) text-sm font-(weight:--eg-weight-semibold) text-foreground wrap-anywhere hover:text-primary hover:underline focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-offset-(--eg-focus-offset) focus-visible:outline-ring active:text-primary"
+        class="min-h-(--eg-control-touch) cursor-pointer content-center rounded-(--eg-radius-sm) eg-type-subsection-title text-foreground wrap-anywhere hover:text-primary hover:underline focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-offset-(--eg-focus-offset) focus-visible:outline-ring active:text-primary"
       >
         {{ heading }}
       </summary>
@@ -60,7 +60,7 @@ type SignInState = 'idle' | 'submitting' | 'wrong-secret' | 'unavailable' | 'fai
           <button
             hlmBtn
             [variant]="'outline'"
-            class="h-auto whitespace-normal"
+            class="whitespace-normal"
             type="submit"
             [disabled]="state() === 'submitting'"
           >

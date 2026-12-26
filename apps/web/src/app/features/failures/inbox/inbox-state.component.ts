@@ -50,10 +50,16 @@ const descriptions: Partial<Record<InboxState, readonly [string, string]>> = {
         <app-loading-pattern [layout]="'cards'" [label]="c.loading" />
       }
       @case ('empty') {
-        <app-empty-pattern [icon]="'navInbox'" [title]="c.empty" [description]="c.emptyText" />
+        <app-empty-pattern
+          [page]="true"
+          [icon]="'navInbox'"
+          [title]="c.empty"
+          [description]="c.emptyText"
+        />
       }
       @case ('nomatch') {
         <app-empty-pattern
+          [page]="true"
           [icon]="'navInbox'"
           [title]="c.noMatch"
           [description]="c.noMatchText"
@@ -81,7 +87,7 @@ const descriptions: Partial<Record<InboxState, readonly [string, string]>> = {
       }
       @case ('snapshot') {
         <section hlmCard class="grid gap-2 p-4" role="status">
-          <h2 class="m-0 text-lg">{{ c.snapshot }}</h2>
+          <h2 class="eg-type-section-title">{{ c.snapshot }}</h2>
           @for (row of captures; track row.id) {
             <p class="m-0">
               {{ row.id }} · <app-absolute-time [value]="row.captured" /> ·
@@ -93,7 +99,7 @@ const descriptions: Partial<Record<InboxState, readonly [string, string]>> = {
       @default {
         @if (notice(); as message) {
           <section hlmCard class="grid justify-items-start gap-2 p-4" role="status">
-            <h2 class="m-0 flex items-center gap-2 text-lg font-bold">
+            <h2 class="eg-type-section-title flex items-center gap-2">
               <hlm-icon
                 [name]="
                   store.state() === 'submitting' || store.state() === 'collect'

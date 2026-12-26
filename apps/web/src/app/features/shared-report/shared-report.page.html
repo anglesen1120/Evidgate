@@ -18,7 +18,7 @@
     data-shared-theme
     [variant]="'ghost'"
     [size]="'icon'"
-    class="size-(--eg-control-touch) text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
+    class="text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
     [attr.aria-label]="darkLabel"
     [hlmTooltip]="darkLabel"
     [attr.aria-pressed]="isDark()"
@@ -42,6 +42,7 @@
     [error]="store.error()"
     [empty]="store.unavailable()"
     [emptyIcon]="'lucideInfo'"
+    [emptyPage]="true"
     [emptyTitle]="copy.unavailableTitle"
     [emptyDescription]="copy.unavailableHint"
     [retryEligible]="store.retryEligible()"

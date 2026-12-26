@@ -31,7 +31,7 @@ import type { RefCheck, RunHeader } from './manual-run.model';
   ],
   template: `
     <section hlmCard class="grid min-w-0 gap-(--eg-space-4) p-(--eg-space-5)">
-      <h2 #heading tabindex="-1" class="m-0 text-lg font-semibold" data-receipt-heading>
+      <h2 #heading tabindex="-1" class="eg-type-section-title" data-receipt-heading>
         {{ copy.title }}
       </h2>
       <dl class="m-0 grid min-w-0 gap-(--eg-space-3) sm:grid-cols-2">
@@ -86,7 +86,7 @@ import type { RefCheck, RunHeader } from './manual-run.model';
           <a
             hlmBtn
             data-report-link
-            class="min-h-(--eg-control-touch) max-md:hidden"
+            class="max-md:hidden"
             [routerLink]="commands"
             [queryParams]="reportQuery()"
           >

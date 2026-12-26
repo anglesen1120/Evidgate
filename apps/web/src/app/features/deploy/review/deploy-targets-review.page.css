@@ -63,11 +63,3 @@
     font-size: var(--eg-text-xs);
   }
 }
-
-@media (pointer: coarse) {
-  .record-dialog button[hlmBtn],
-  .target-directory button[hlmBtn] {
-    min-inline-size: var(--eg-control-touch);
-    min-block-size: var(--eg-control-touch);
-  }
-}

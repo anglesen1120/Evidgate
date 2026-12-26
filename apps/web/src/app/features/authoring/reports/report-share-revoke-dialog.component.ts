@@ -64,7 +64,6 @@ import { ReportShareStore } from './report-share.store';
             hlmBtn
             type="button"
             data-share-keep
-            class="min-h-(--eg-control-touch)"
             [variant]="'outline'"
             [disabled]="store.revoking()"
             (click)="close()"
@@ -75,7 +74,6 @@ import { ReportShareStore } from './report-share.store';
             hlmBtn
             type="button"
             data-share-confirm
-            class="min-h-(--eg-control-touch)"
             [variant]="'destructive'"
             [attr.aria-busy]="store.revoking()"
             [attr.aria-disabled]="blocked()"

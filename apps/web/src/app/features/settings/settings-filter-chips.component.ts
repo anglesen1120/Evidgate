@@ -24,9 +24,9 @@ export interface SettingsFilterChip<K extends string = string> {
         <button
           hlmBtn
           [variant]="'ghost'"
-          [size]="'sm'"
+          size="content"
           type="button"
-          class="gap-(--eg-space-2) aria-pressed:bg-card aria-pressed:text-(--eg-accent) pointer-coarse:min-h-(--eg-control-touch) focus-visible:-outline-offset-2"
+          class="gap-(--eg-space-2) aria-pressed:bg-card aria-pressed:text-(--eg-accent) focus-visible:-outline-offset-2"
           [attr.aria-pressed]="selected() === chip.key"
           [attr.data-filter-chip]="chip.key"
           (click)="picked.emit(chip.key)"

@@ -40,7 +40,7 @@ const RESULTS: readonly { readonly status: ResultStatus; readonly key: string }[
             hlmBtn
             type="button"
             [variant]="'outline'"
-            class="min-h-(--eg-control-touch) justify-center gap-(--eg-space-2) whitespace-normal aria-disabled:opacity-50"
+            class="justify-center gap-(--eg-space-2) whitespace-normal aria-disabled:opacity-50"
             [attr.data-result]="result.status"
             [attr.aria-disabled]="!canRecord()"
             [attr.aria-describedby]="blockedReason() ? 'manual-run-blocked' : null"
@@ -75,7 +75,7 @@ const RESULTS: readonly { readonly status: ResultStatus; readonly key: string }[
         type="button"
         data-previous
         [variant]="'ghost'"
-        class="min-h-(--eg-control-touch) gap-(--eg-space-2) aria-disabled:opacity-50"
+        class="gap-(--eg-space-2) aria-disabled:opacity-50"
         [attr.aria-disabled]="!hasPrevious()"
         [attr.aria-keyshortcuts]="showKeys() ? keys.previous : null"
         (click)="hasPrevious() && previous.emit()"
@@ -94,7 +94,7 @@ const RESULTS: readonly { readonly status: ResultStatus; readonly key: string }[
         type="button"
         data-next
         [variant]="'ghost'"
-        class="min-h-(--eg-control-touch) gap-(--eg-space-2) aria-disabled:opacity-50"
+        class="gap-(--eg-space-2) aria-disabled:opacity-50"
         [attr.aria-disabled]="!hasNext()"
         [attr.aria-keyshortcuts]="showKeys() ? keys.next : null"
         (click)="hasNext() && next.emit()"
@@ -113,7 +113,7 @@ const RESULTS: readonly { readonly status: ResultStatus; readonly key: string }[
         type="button"
         data-next-open
         [variant]="'ghost'"
-        class="min-h-(--eg-control-touch) gap-(--eg-space-2) whitespace-normal"
+        class="gap-(--eg-space-2) whitespace-normal"
         [attr.aria-keyshortcuts]="showKeys() ? keys.nextOpen : null"
         (click)="nextOpen.emit()"
       >

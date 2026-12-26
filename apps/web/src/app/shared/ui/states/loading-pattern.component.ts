@@ -80,7 +80,7 @@ const summaryCards = [0, 1, 2, 3] as const;
           aria-hidden="true"
         ></span>
       }
-      <h2 hlmCardTitle class="state-panel__title m-0 font-(family-name:--eg-font-display) text-lg">
+      <h2 hlmCardTitle class="state-panel__title m-0">
         @if (label(); as suppliedLabel) {
           {{ suppliedLabel }}
         } @else {

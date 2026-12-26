@@ -31,11 +31,10 @@ import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
       <ng-content select="[filterSearch]" />
       <button
         hlmBtn
-        [size]="'icon-sm'"
+        [size]="'icon'"
         [variant]="'ghost'"
         type="submit"
         data-filter-search
-        class="max-md:size-(--eg-control-touch) pointer-coarse:size-(--eg-control-touch)"
         [attr.aria-label]="applyLabel()"
         [attr.aria-busy]="busy()"
         [attr.aria-disabled]="busy()"
@@ -57,10 +56,9 @@ import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
           <ng-container [ngTemplateOutlet]="secondary()" />
           <button
             hlmBtn
-            [size]="'sm'"
             type="submit"
             data-filter-apply
-            class="justify-self-end max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+            class="justify-self-end"
             [attr.aria-busy]="busy()"
             [attr.aria-disabled]="busy()"
           >
@@ -74,9 +72,7 @@ import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
         hlmBtn
         type="button"
         [variant]="'ghost'"
-        [size]="'sm'"
         data-filter-clear
-        class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         [attr.aria-busy]="busy()"
         [attr.aria-disabled]="busy()"
         (click)="!busy() && clearFromToolbar()"

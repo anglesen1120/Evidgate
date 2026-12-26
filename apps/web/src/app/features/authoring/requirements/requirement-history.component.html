@@ -1,5 +1,5 @@
 <section hlmCard class="grid gap-4 p-4" [attr.aria-labelledby]="'requirement-history-title'">
-  <h2 hlmCardTitle id="requirement-history-title" class="text-base">{{ copy.title }}</h2>
+  <h2 hlmCardTitle id="requirement-history-title">{{ copy.title }}</h2>
   <p class="text-muted-foreground text-sm">{{ copy.caption }}</p>
 
   @if (history.restoredVersionNo(); as no) {

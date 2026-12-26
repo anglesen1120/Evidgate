@@ -1,6 +1,11 @@
 <section class="requirement-editor" [attr.aria-labelledby]="headingId">
   <header class="requirement-editor__header">
-    <h2 #heading [id]="headingId" class="requirement-editor__title" tabindex="-1">
+    <h2
+      #heading
+      [id]="headingId"
+      class="requirement-editor__title eg-type-section-title"
+      tabindex="-1"
+    >
       {{ requirementId() ? (view()?.title ?? untitled) : copy.newHeading }}
     </h2>
     @if (!writer()) {
@@ -226,7 +231,6 @@
             <button
               hlmBtn
               type="button"
-              class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
               [variant]="'outline'"
               (click)="cancel()"
               [disabled]="editor.busy()"
@@ -237,7 +241,6 @@
               #saveButton
               hlmBtn
               type="submit"
-              class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
               [disabled]="!canSave()"
               [attr.aria-busy]="editor.busy()"
             >
@@ -284,18 +287,12 @@
           <p role="alert">{{ copy.confirmReplaceBody }}</p>
         }
         <footer hlmDialogFooter>
-          <button
-            hlmBtn
-            type="button"
-            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-            (click)="keepDraft()"
-          >
+          <button hlmBtn type="button" (click)="keepDraft()">
             {{ copy.keepEditing }}
           </button>
           <button
             hlmBtn
             type="button"
-            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
             [variant]="'outline'"
             (click)="latestOpen.set(true)"
             [disabled]="!conflict.current"
@@ -305,7 +302,6 @@
           <button
             hlmBtn
             type="button"
-            class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
             [variant]="'destructive'"
             (click)="confirmOpen.set(true)"
             [disabled]="!conflict.current"
@@ -313,13 +309,7 @@
             {{ copy.replaceDraft }}
           </button>
           @if (confirmOpen()) {
-            <button
-              hlmBtn
-              type="button"
-              class="max-lg:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
-              [variant]="'destructive'"
-              (click)="replaceDraft()"
-            >
+            <button hlmBtn type="button" [variant]="'destructive'" (click)="replaceDraft()">
               {{ copy.confirmReplace }}
             </button>
           }

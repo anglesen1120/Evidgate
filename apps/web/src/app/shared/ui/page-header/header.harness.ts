@@ -55,7 +55,6 @@ export class HeaderHarness extends ComponentHarness {
       action !== null &&
       (await action.hasClass('eg-header-action')) &&
       (await action.hasClass('box-border')) &&
-      (await action.hasClass('h-auto!')) &&
       (await action.hasClass('whitespace-normal!'))
     );
   }

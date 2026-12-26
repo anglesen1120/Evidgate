@@ -1,6 +1,6 @@
 <h3
   #heading
-  class="m-0 text-base font-semibold focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
+  class="eg-type-subsection-title focus-visible:outline-[length:var(--eg-focus-width)] focus-visible:outline-solid focus-visible:outline-ring focus-visible:outline-offset-[var(--eg-focus-offset)]"
   tabindex="-1"
 >
   {{ copy.heading }}
@@ -38,7 +38,7 @@
     <ol class="m-0 grid min-w-0 list-none gap-(--eg-space-4) p-0">
       @for (page of pages; track page.key) {
         <li class="grid min-w-0 gap-(--eg-space-2)" data-script-page>
-          <h4 class="m-0 text-sm font-semibold break-words">{{ stepsLabel(page.stepNos) }}</h4>
+          <h4 class="eg-type-subsection-title break-words">{{ stepsLabel(page.stepNos) }}</h4>
           <ul class="m-0 grid min-w-0 list-none gap-(--eg-space-2) p-0">
             @for (file of page.files; track file.artifact_id) {
               <li
@@ -61,9 +61,8 @@
                         #showButton
                         hlmBtn
                         [variant]="'outline'"
-                        [size]="'sm'"
                         type="button"
-                        class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+                        class="aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
                         data-file-show
                         [attr.aria-expanded]="!!row(file)?.shown"
                         [attr.aria-disabled]="row(file)?.busy || !store.actionsReady()"
@@ -76,9 +75,8 @@
                       <button
                         hlmBtn
                         [variant]="'outline'"
-                        [size]="'sm'"
                         type="button"
-                        class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+                        class="aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
                         data-file-download
                         [attr.aria-disabled]="row(file)?.busy || !store.actionsReady()"
                         [attr.aria-busy]="!!row(file)?.busy && row(file)?.action === 'download'"
@@ -165,9 +163,8 @@
                       <button
                         hlmBtn
                         [variant]="'outline'"
-                        [size]="'sm'"
                         type="button"
-                        class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+                        class="aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
                         data-file-check-again
                         [attr.aria-busy]="store.loading()"
                         [attr.aria-disabled]="store.loading() || !store.listReady()"

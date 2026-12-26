@@ -27,11 +27,11 @@ export interface CreditSummaryItem {
           [attr.data-credit-fact]="item.id"
         >
           <dt class="text-sm text-muted-foreground">{{ item.label }}</dt>
-          <dd class="m-0 text-lg font-semibold">
+          <dd class="m-0 text-xl font-semibold">
             @if (item.micro !== null) {
               <app-number-value [value]="decimal(item.micro)" />
             } @else {
-              {{ item.text }}
+              <span class="text-sm font-normal text-muted-foreground">{{ item.text }}</span>
             }
           </dd>
         </div>

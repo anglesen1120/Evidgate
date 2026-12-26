@@ -24,7 +24,7 @@ import { isArtifactUnavailable, isIdempotencyConflict, type Intent } from './man
   selector: 'app-manual-run-record-panel',
   imports: [HlmButton, HlmInput, HlmLabel, InlineFeedbackComponent, RetryAfterComponent],
   template: `
-    <h3 class="m-0 text-base font-semibold" id="manual-run-record-title">
+    <h3 class="eg-type-subsection-title" id="manual-run-record-title">
       {{ hasLatest() ? copy.correct : copy.record }}
     </h3>
     @if (hasLatest()) {
@@ -80,7 +80,6 @@ import { isArtifactUnavailable, isIdempotencyConflict, type Intent } from './man
                     hlmBtn
                     type="button"
                     data-retry-result
-                    class="min-h-(--eg-control-touch)"
                     (click)="retry.emit()"
                   >
                     {{ retryLabel }}
@@ -91,7 +90,6 @@ import { isArtifactUnavailable, isIdempotencyConflict, type Intent } from './man
                   type="button"
                   data-reread
                   [variant]="'outline'"
-                  class="min-h-(--eg-control-touch)"
                   (click)="reread.emit()"
                 >
                   {{ copy.reread }}
@@ -112,7 +110,7 @@ import { isArtifactUnavailable, isIdempotencyConflict, type Intent } from './man
                   type="button"
                   data-reread
                   [variant]="'outline'"
-                  class="mt-(--eg-space-2) min-h-(--eg-control-touch)"
+                  class="mt-(--eg-space-2)"
                   (click)="reread.emit()"
                 >
                   {{ copy.reread }}

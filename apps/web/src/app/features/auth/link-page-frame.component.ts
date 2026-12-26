@@ -54,11 +54,8 @@ import type { LinkPageFlow } from './link-page-flow';
           hlmCardHeader
           class="grid-cols-[auto_minmax(0,1fr)] items-center gap-(--eg-space-4) border-0 border-b-(length:--eg-border-width) border-solid border-border p-(--eg-space-5) min-[421px]:p-(--eg-space-7)"
         >
-          <span
-            aria-hidden="true"
-            class="grid size-(--eg-space-10) place-items-center rounded-(--eg-radius-md) bg-(--eg-accent-soft) text-primary"
-          >
-            <app-shell-icon class="size-(--eg-space-7)" [name]="icon()" />
+          <span aria-hidden="true" class="eg-title-icon">
+            <app-shell-icon [name]="icon()" />
           </span>
           <div class="min-w-0">
             <h1 #pageHeading hlmCardTitle [size]="'page'" id="link-page-heading" tabindex="-1">
@@ -94,7 +91,7 @@ import type { LinkPageFlow } from './link-page-flow';
             <button
               hlmBtn
               type="button"
-              class="continue h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+              class="continue w-full whitespace-normal"
               [disabled]="leaving"
               (click)="link().continueToWorkspace()"
               i18n="@@auth.link.continue"
@@ -105,7 +102,7 @@ import type { LinkPageFlow } from './link-page-flow';
               hlmBtn
               [variant]="'outline'"
               type="button"
-              class="sign-out h-auto w-full whitespace-normal max-md:min-h-(--eg-control-touch)"
+              class="sign-out w-full whitespace-normal"
               [disabled]="leaving"
               [attr.aria-busy]="leaving"
               (click)="focusHeading(); link().signOut()"

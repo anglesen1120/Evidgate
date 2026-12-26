@@ -34,12 +34,10 @@ two decimals. Exit status is 1 for any failed pair, missing/invalid colour, unre
 malformed supported block, duplicate declaration or unequal dark declaration maps; otherwise 0.
 It is intentionally a checker for this file's flat token blocks, not a general CSS cascade parser.
 
-Ordinary text requires 4.5:1. Non-text control boundaries and focus require 3:1. The only separate
-large-text check is `text / bg` for the v2 page-header display title at a computed size of at least
-24px: its `clamp(22px, 2vw, 28px)` reaches 24px at a viewport width of 1200px
-(v2 CSS lines 613–615). Below that width its existing ordinary-text 4.5:1 check still applies.
-The 22px `--eg-text-xl` KPI values use weight 600, not bold 700 (lines 1308–1313 and 3357–3362),
-so they are **not** granted the ≥18.66px bold-text exception. No text pair is tested only at 3:1.
+Ordinary text requires 4.5:1. Non-text control boundaries and focus require 3:1. The script also
+lists a large-text `text / bg` row from the earlier fluid page title; the title is now 22px (20px on
+a phone), and the same pair is held to the ordinary 4.5:1 above. The 22px `--eg-text-xl` KPI values
+are **not** granted the large-text exception. No text pair is tested only at 3:1.
 
 Alpha `--eg-scrim: #10202b99` is an overlay, not a foreground/background text pair. Its composited
 appearance depends on the backdrop and is excluded, not treated as opaque or awarded a text PASS.
@@ -98,9 +96,23 @@ These values are shared by both themes. Fonts are self-hosted from `apps/web/src
 (SIL OFL 1.1, ADR-0002): Manrope variable (display 600/700), Inter variable (body 400/500/600) and
 JetBrains Mono variable (mono 400/500), the last two as `latin`, `latin-ext` and `vietnamese`
 `.woff2` subsets with `font-display: swap`. Headings balance text; `h2`–`h3` track at `-0.02em`.
-Page `h1` and `.eg-type-page-title` share the bold display face, `tracking-tight`, and a fluid
-`clamp(var(--eg-text-xl), 2vw, var(--eg-text-2xl))` size with `--eg-leading-2xl` line height.
+Page `h1` and `.eg-type-page-title` share the bold display face, `tracking-tight`, and the
+`--eg-title-page` size; at ≤767px they use `--eg-title-page-phone`. Section titles (`hlmCardTitle`,
+`app-section-header`, `.eg-type-section-title`) and sub-section titles
+(`.eg-type-subsection-title`) are semibold in the display face.
 `table`, `time` and `.tabular-nums` use `font-variant-numeric: tabular-nums`.
+
+| Heading token           | Value                 | Line-height token               | Value             |
+| ----------------------- | --------------------- | ------------------------------- | ----------------- |
+| `--eg-title-page`       | `--eg-text-xl` (22px) | `--eg-title-page-leading`       | `--eg-leading-xl` |
+| `--eg-title-page-phone` | `20px`                | `--eg-title-page-phone-leading` | `--eg-leading-lg` |
+| `--eg-title-section`    | `--eg-text-md` (16px) | `--eg-title-section-leading`    | `--eg-leading-md` |
+| `--eg-title-subsection` | `--eg-text-sm` (14px) | `--eg-title-subsection-leading` | `--eg-leading-sm` |
+
+The tile beside a page title (`.eg-title-icon`) is `--eg-title-icon` (36px) with an
+`--eg-title-glyph` (20px) glyph. A key figure is 22px; a phrase in its place ("No data") is 14px,
+regular and muted, on the same baseline. An empty state inside a card is a 14px message with a 20px
+glyph; only one that is the whole page (`.state-panel--page`) has a section title.
 
 | Token                  | Value                                                                        |
 | ---------------------- | ---------------------------------------------------------------------------- |
@@ -203,9 +215,10 @@ rule (like `--eg-scrim`).
 | `--eg-focus-width`   | `2px`          |
 | `--eg-focus-offset`  | `2px`          |
 
-On desktop fine pointers, default Helm buttons are at least 32px tall (`--eg-control-sm`), with
-4px × 10px padding and a 13px (`--eg-text-button`), medium (500) label. Small inline, banner
-and table actions are 28px (`--eg-button-sm`); icon targets are 24/28/32/40px for xs/sm/default/lg.
+On desktop fine pointers every Helm button has one size: at least 36px tall (`--eg-control-md`), with
+4px × 10px padding and a 13px (`--eg-text-button`), medium (500) label; an icon button is 36×36px.
+Buttons in a row sit 8px apart. The `link` variant keeps 32px. The `content` size is for controls
+that are not buttons in this sense (tree rows, chips, card-like tiles), sized by what they hold.
 Use a localized accessible name and a tooltip for icon-only actions. Multiline labels may grow.
 At ≤767px **or** on a coarse pointer, the button target is at least 44×44px. See [layout.md](layout.md)
 for the 360px no-horizontal-scroll requirement.

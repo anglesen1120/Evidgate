@@ -4,9 +4,7 @@
   aria-labelledby="onboarding-title"
 >
   <header class="flex min-w-0 items-start gap-(--eg-space-4)">
-    <span
-      class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-    >
+    <span class="eg-title-icon">
       <app-shell-icon [name]="'folder'" />
     </span>
     <app-page-header
@@ -58,12 +56,7 @@
         >
           <div class="grid min-w-0 gap-(--eg-space-1)">
             <div class="flex min-w-0 flex-wrap items-baseline justify-between gap-x-(--eg-space-3)">
-              <h2
-                hlmCardTitle
-                [size]="sectionHeadingSize"
-                id="onboarding-progress-title"
-                class="m-0 text-sm font-semibold"
-              >
+              <h2 hlmCardTitle size="subsection" id="onboarding-progress-title">
                 {{ progressLabel }}
               </h2>
               <p
@@ -133,7 +126,7 @@
           #stepToggle
           [variant]="outlineVariant"
           type="button"
-          class="h-auto w-full justify-between gap-(--eg-space-3) whitespace-normal text-start"
+          class="w-full justify-between gap-(--eg-space-3) whitespace-normal text-start"
           data-testid="onboarding-step-toggle"
           [class.eg-wide-only-hidden]="!viewport.narrow()"
           [attr.aria-expanded]="stepsExpanded()"
@@ -173,7 +166,8 @@
                   #stepButton
                   [variant]="outlineVariant"
                   type="button"
-                  class="group grid h-auto w-full grid-cols-[auto_minmax(0,1fr)] content-center items-center justify-start gap-x-(--eg-space-3) rounded-(--eg-radius-md) border-b-2 px-(--eg-space-3) py-(--eg-space-2) text-start whitespace-nowrap focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset) aria-[current=step]:border-b-primary aria-[current=step]:bg-(--eg-accent-soft) aria-[current=step]:text-foreground aria-[disabled=true]:cursor-not-allowed"
+                  class="group grid w-full grid-cols-[auto_minmax(0,1fr)] content-center items-center justify-start gap-x-(--eg-space-3) rounded-(--eg-radius-md) border-b-2 px-(--eg-space-3) py-(--eg-space-2) text-start whitespace-nowrap focus-visible:outline-solid focus-visible:outline-(length:--eg-focus-width) focus-visible:outline-ring focus-visible:outline-offset-(--eg-focus-offset) aria-[current=step]:border-b-primary aria-[current=step]:bg-(--eg-accent-soft) aria-[current=step]:text-foreground aria-[disabled=true]:cursor-not-allowed"
+                  size="content"
                   [attr.data-testid]="'onboarding-select-step-' + step.number"
                   [attr.aria-current]="store.viewStep() === step.number ? 'step' : null"
                   [attr.aria-disabled]="!canSelect(step.number)"
@@ -353,7 +347,7 @@
                 <a
                   hlmBtn
                   [variant]="outlineVariant"
-                  class="h-auto max-w-full whitespace-normal"
+                  class="max-w-full whitespace-normal"
                   [attr.data-testid]="'onboarding-open-' + extra.entry"
                   [routerLink]="extra.link"
                 >
@@ -362,7 +356,7 @@
               }
               <a
                 hlmBtn
-                class="h-auto max-w-full whitespace-normal"
+                class="max-w-full whitespace-normal"
                 data-testid="onboarding-complete"
                 [routerLink]="link"
               >
@@ -396,7 +390,7 @@
           <a
             hlmBtn
             [variant]="outlineVariant"
-            class="h-auto max-w-full justify-self-start whitespace-normal"
+            class="max-w-full justify-self-start whitespace-normal"
             data-testid="onboarding-project-overview"
             [routerLink]="link"
           >

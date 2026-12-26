@@ -1,6 +1,6 @@
 <a
   hlmBtn
-  class="skip-link fixed start-(--eg-space-3) top-(--eg-space-3) z-(--eg-z-dialog) min-h-(--eg-control-touch) max-w-[calc(100%-var(--eg-space-5))] -translate-y-[200%] transition-none! focus:translate-y-0"
+  class="skip-link fixed start-(--eg-space-3) top-(--eg-space-3) z-(--eg-z-dialog) max-w-[calc(100%-var(--eg-space-5))] -translate-y-[200%] transition-none! focus:translate-y-0"
   href="#main-content"
   [attr.inert]="drawerOpen() ? '' : null"
   (click)="skipToMain($event)"
@@ -47,7 +47,7 @@
           hlmBtn
           [variant]="'ghost'"
           [size]="'icon'"
-          class="icon-button close-button absolute end-(--eg-space-3) top-(--eg-space-3) min-h-(--eg-control-touch) min-w-(--eg-control-touch)"
+          class="icon-button close-button absolute end-(--eg-space-3) top-(--eg-space-3)"
           [attr.aria-label]="closeLabel"
           (click)="closeDrawer()"
         >
@@ -60,13 +60,13 @@
         [attr.aria-label]="brandLinkLabel"
       >
         <span
-          class="grid size-(--eg-control-sm) shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"
+          class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"
         >
-          <app-shell-icon class="size-(--eg-space-7)" [name]="'logo'" />
+          <app-shell-icon class="size-(--eg-space-6)" [name]="'logo'" />
         </span>
         <span class="min-w-0 group-[.rail]/shell:hidden">
           <strong
-            class="block font-(family-name:--eg-font-display) text-xl tracking-tight"
+            class="block font-(family-name:--eg-font-display) text-lg tracking-tight"
             i18n="@@shell.layout.brand"
             >Evidgate</strong
           >&ngsp;<small
@@ -125,7 +125,7 @@
         hlmBtn
         [variant]="'ghost'"
         [size]="'icon'"
-        class="icon-button nav-toggle min-h-(--eg-control-touch) min-w-(--eg-control-touch)"
+        class="icon-button nav-toggle"
         [attr.aria-controls]="'shell-navigation'"
         [attr.aria-expanded]="mobile() ? drawerOpen() : !collapsed()"
         [attr.aria-label]="mobile() ? openLabel : collapsed() ? expandLabel : collapseLabel"
@@ -170,7 +170,7 @@
           hlmBtn
           [variant]="'ghost'"
           [size]="'icon'"
-          class="icon-button theme-toggle min-h-(--eg-control-touch) min-w-(--eg-control-touch) text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
+          class="icon-button theme-toggle text-muted-foreground aria-pressed:bg-secondary aria-pressed:text-foreground"
           [attr.aria-label]="darkLabel"
           [attr.aria-pressed]="dark()"
           (click)="toggleTheme()"

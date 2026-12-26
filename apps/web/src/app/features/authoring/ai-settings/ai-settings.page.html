@@ -1,10 +1,7 @@
 <div class="grid min-w-0 gap-(--eg-space-4)">
   <div class="flex min-w-0 flex-wrap items-start gap-(--eg-space-4)">
-    <span
-      aria-hidden="true"
-      class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-    >
-      <app-shell-icon [name]="'settings'" class="size-(--eg-space-6)" />
+    <span aria-hidden="true" class="eg-title-icon">
+      <app-shell-icon [name]="'settings'" />
     </span>
     @if (pageHeadingLevel === 1) {
       <app-page-header class="min-w-0 flex-1" [title]="title" [description]="description" />
@@ -33,7 +30,7 @@
       hlmBtn
       [variant]="'outline'"
       [routerLink]="link"
-      class="justify-self-start pointer-coarse:min-h-(--eg-control-touch)"
+      class="justify-self-start"
       data-ai-role-profiles
       i18n="@@authoring.ai-settings.role-profiles-link"
       >Role profiles</a
@@ -218,7 +215,7 @@
                               "
                             >
                               <legend
-                                class="m-0 text-sm font-semibold"
+                                class="eg-type-subsection-title"
                                 i18n="@@authoring.ai-settings.languages"
                               >
                                 Output languages
@@ -317,7 +314,7 @@
                               <button
                                 hlmBtn
                                 type="submit"
-                                class="min-h-[var(--eg-control-touch)] whitespace-normal"
+                                class="whitespace-normal"
                                 data-ai-save
                                 [disabled]="blocked()"
                                 [attr.aria-describedby]="

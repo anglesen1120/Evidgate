@@ -29,9 +29,7 @@ import { HlmButton } from '@evidgate/ui/button';
         brnPopoverTrigger
         type="button"
         [variant]="'outline'"
-        [size]="'sm'"
         [disabled]="disabled()"
-        class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
         (click)="trigger.focus()"
       >
         {{ label() }}

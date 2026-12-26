@@ -6,10 +6,7 @@
     [attr.aria-busy]="store.status() === 'idle' || store.status() === 'loading'"
     class="col-span-full mb-(--eg-space-3) flex min-w-0 items-start gap-(--eg-space-4)"
   >
-    <span
-      aria-hidden="true"
-      class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-solid border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-    >
+    <span aria-hidden="true" class="eg-title-icon">
       <app-shell-icon [name]="'list'" />
     </span>
     <div class="grid min-w-0 gap-(--eg-space-2)">

@@ -32,11 +32,8 @@ import { ShellIconComponent } from '../../../shell/layout/shell-icon.component';
           hlmCardHeader
           class="grid-cols-[auto_minmax(0,1fr)] items-center gap-(--eg-space-4) border-0 border-b border-solid border-border p-(--eg-space-5) sm:p-(--eg-space-7)"
         >
-          <span
-            aria-hidden="true"
-            class="grid size-(--eg-space-10) place-items-center rounded-(--eg-radius-md) bg-(--eg-accent-soft) text-primary"
-          >
-            <app-shell-icon class="size-(--eg-space-7)" [name]="'shield'" />
+          <span aria-hidden="true" class="eg-title-icon">
+            <app-shell-icon [name]="'shield'" />
           </span>
           <div class="min-w-0">
             <h1 hlmCardTitle [size]="pageHeadingSize" id="auth-callback-heading">{{ heading }}</h1>

@@ -117,7 +117,7 @@ export type CloseDialogResult =
                 type="button"
                 data-close-retry
                 [variant]="'outline'"
-                class="mt-(--eg-space-2) min-h-(--eg-control-touch)"
+                class="mt-(--eg-space-2)"
                 (click)="confirm()"
               >
                 {{ retryLabel }}
@@ -130,7 +130,7 @@ export type CloseDialogResult =
             hlmBtn
             type="button"
             data-close-cancel
-            class="min-h-(--eg-control-touch) aria-disabled:opacity-50"
+            class="aria-disabled:opacity-50"
             [variant]="'outline'"
             [attr.aria-disabled]="sending()"
             (click)="close()"
@@ -141,7 +141,7 @@ export type CloseDialogResult =
             hlmBtn
             type="button"
             data-close-confirm
-            class="min-h-(--eg-control-touch) aria-disabled:opacity-50"
+            class="aria-disabled:opacity-50"
             [variant]="'destructive'"
             [attr.aria-busy]="sending()"
             [attr.aria-disabled]="!store.canConfirm()"

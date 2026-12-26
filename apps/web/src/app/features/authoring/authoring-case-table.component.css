@@ -101,10 +101,14 @@ hlm-select-item {
 hlm-select-trigger,
 input,
 button:not([appRowAction]) {
-  min-block-size: var(--eg-control-md);
   inline-size: 100%;
   max-inline-size: 100%;
   min-inline-size: 0;
+}
+hlm-select-trigger,
+input,
+button:not([hlmBtn]) {
+  min-block-size: var(--eg-control-md);
 }
 .actions,
 .table-toolbar {
@@ -117,8 +121,6 @@ button:not([appRowAction]) {
 .actions button {
   inline-size: auto;
   white-space: normal;
-  block-size: auto;
-  padding-block: var(--eg-space-2);
 }
 .table-toolbar {
   padding-inline: var(--eg-space-4);
@@ -154,7 +156,7 @@ button:not([appRowAction]) {
     block-size: var(--eg-control-touch);
   }
   /* Matches the specificity of the desktop height above, which would otherwise win. */
-  button:not([appRowAction]) {
+  button:not([hlmBtn]) {
     min-block-size: var(--eg-control-touch);
   }
 }

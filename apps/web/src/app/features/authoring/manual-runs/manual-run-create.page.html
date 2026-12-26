@@ -1,9 +1,6 @@
 <header class="flex min-w-0 items-start gap-(--eg-space-4)">
-  <span
-    aria-hidden="true"
-    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-  >
-    <app-shell-icon [name]="'folder'" class="size-(--eg-space-6)" />
+  <span aria-hidden="true" class="eg-title-icon">
+    <app-shell-icon [name]="'folder'" />
   </span>
   <app-page-header class="min-w-0" [title]="copy.title" />
 </header>
@@ -168,7 +165,6 @@
           type="submit"
           id="manual-run-unknown-retry"
           [variant]="'outline'"
-          class="min-h-(--eg-control-touch)"
         >
           {{ shared.retry }}
         </button>
@@ -191,21 +187,16 @@
         type="submit"
         data-start
         (mousedown)="$event.preventDefault()"
-        class="min-h-(--eg-control-touch) max-sm:w-full"
+        class="max-sm:w-full"
         [attr.aria-busy]="store.busy()"
         [attr.aria-disabled]="store.busy()"
       >
         {{ store.busy() ? copy.starting : copy.submit }}
       </button>
       @if (route.commands('manual-runs'); as list) {
-        <a
-          hlmBtn
-          data-cancel
-          [variant]="'outline'"
-          [routerLink]="list"
-          class="min-h-(--eg-control-touch) max-sm:w-full"
-          >{{ copy.cancel }}</a
-        >
+        <a hlmBtn data-cancel [variant]="'outline'" [routerLink]="list" class="max-sm:w-full">{{
+          copy.cancel
+        }}</a>
       }
     </div>
   </form>

@@ -7,11 +7,8 @@
 <div
   class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-(--eg-space-4) md:items-center"
 >
-  <span
-    class="grid size-(--eg-space-10) place-items-center rounded-md bg-(--eg-accent-soft) text-(--eg-accent)"
-    data-usage-title-tile
-  >
-    <app-shell-icon [name]="'grid'" class="size-(--eg-space-6)" />
+  <span class="eg-title-icon" data-usage-title-tile>
+    <app-shell-icon [name]="'grid'" />
   </span>
   <app-page-header [title]="copy.title" [description]="copy.description">
     @if (store.permitted()) {
@@ -23,7 +20,7 @@
           data-usage-refresh
           type="button"
           [variant]="'outline'"
-          class="min-h-(--eg-control-touch) whitespace-normal"
+          class="whitespace-normal"
           [disabled]="!store.retryReady()"
           [attr.aria-disabled]="store.retryReady() && store.loading()"
           [attr.aria-busy]="store.loading()"

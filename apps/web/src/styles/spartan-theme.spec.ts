@@ -151,14 +151,27 @@ describe('Spartan theme contract', () => {
     expect(expanded.get('background')).toBe('var(--eg-surface-raised)');
   });
 
-  it('gives semantic h1 and nested page titles the same responsive display type', () => {
-    const styles = source('app-base.css');
+  it('gives semantic h1 and nested page titles one size, smaller on a phone', () => {
+    const phone: postcss.AtRule[] = [];
+    const desktop = postcss.parse(source('app-base.css'));
+    desktop.walkAtRules('media', (rule) => {
+      if (rule.params === '(max-width: 767px)') phone.push(rule);
+    });
+    expect(phone).toHaveLength(1);
+    const narrow = phone.map((rule) => rule.toString()).join('');
+    phone.forEach((rule) => rule.remove());
     for (const selector of ['h1', '.eg-type-page-title']) {
-      const heading = declarations(styles, selector);
+      const heading = declarations(desktop.toString(), selector);
       expect(heading.get('font-family')).toBe('var(--eg-font-display)');
-      expect(heading.get('font-size')).toBe('clamp(var(--eg-text-xl), 2vw, var(--eg-text-2xl))');
-      expect(heading.get('line-height')).toBe('var(--eg-leading-2xl)');
+      expect(heading.get('font-size')).toBe('var(--eg-title-page)');
+      expect(heading.get('line-height')).toBe('var(--eg-title-page-leading)');
+      const small = declarations(narrow, selector);
+      expect(small.get('font-size')).toBe('var(--eg-title-page-phone)');
+      expect(small.get('line-height')).toBe('var(--eg-title-page-phone-leading)');
     }
+    expect(rootTokens.get('--eg-title-page')).toBe('var(--eg-text-xl)');
+    expect(rootTokens.get('--eg-text-xl')).toBe('22px');
+    expect(rootTokens.get('--eg-title-page-phone')).toBe('20px');
   });
 
   it.each([

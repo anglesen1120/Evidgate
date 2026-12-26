@@ -79,7 +79,7 @@ const COPY = {
             hlmBtn
             type="button"
             data-bind-cancel
-            class="min-h-(--eg-control-touch) aria-disabled:opacity-50"
+            class="aria-disabled:opacity-50"
             [variant]="'outline'"
             [attr.aria-disabled]="busy()"
             (click)="close()"
@@ -90,7 +90,7 @@ const COPY = {
             hlmBtn
             type="button"
             data-bind-confirm
-            class="min-h-(--eg-control-touch) aria-disabled:opacity-50"
+            class="aria-disabled:opacity-50"
             [attr.aria-busy]="busy()"
             [attr.aria-disabled]="blocked()"
             (click)="bind()"

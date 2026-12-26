@@ -65,7 +65,6 @@ import { AUTHORING_TREE_COPY } from './authoring-tree.copy';
                   [value]="node().node_id"
                   [label]="copy.nodeId"
                   [truncate]="false"
-                  [copySize]="'lg'"
                 />
               </dd>
             </div>

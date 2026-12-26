@@ -50,7 +50,6 @@ import { IMPEX_COPY } from './import-export.copy';
             [variant]="'outline'"
             type="button"
             data-export-cancel
-            class="min-h-(--eg-control-touch)"
             (click)="opened.set(false)"
           >
             {{ copy.cancel }}
@@ -59,7 +58,7 @@ import { IMPEX_COPY } from './import-export.copy';
             hlmBtn
             type="button"
             data-export-confirm
-            class="min-h-(--eg-control-touch) whitespace-normal"
+            class="whitespace-normal"
             (click)="accept()"
           >
             {{ copy.download }}

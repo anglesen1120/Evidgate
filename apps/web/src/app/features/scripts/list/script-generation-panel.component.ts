@@ -15,7 +15,7 @@ import { GENERATION_COPY, SCRIPT_COMMANDS } from '../view/script-copy';
     'data-generation-panel': '',
   },
   template: `
-    <h2 class="m-0 text-base font-semibold">{{ copy.title }}</h2>
+    <h2 class="eg-type-section-title">{{ copy.title }}</h2>
     <p class="m-0 mt-(--eg-space-2) max-w-prose text-sm">{{ copy.intro }}</p>
     <p class="m-0 mt-(--eg-space-2) text-sm text-muted-foreground">
       {{ copy.projectId }}: <code class="wrap-anywhere">{{ projectId() }}</code>
@@ -37,7 +37,7 @@ import { GENERATION_COPY, SCRIPT_COMMANDS } from '../view/script-copy';
       <a
         hlmBtn
         [variant]="'outline'"
-        class="mt-(--eg-space-4) max-md:min-h-(--eg-control-touch)"
+        class="mt-(--eg-space-4)"
         [routerLink]="['/orgs', orgId(), 'projects', projectId(), 'catalog']"
         >{{ copy.catalog }}</a
       >

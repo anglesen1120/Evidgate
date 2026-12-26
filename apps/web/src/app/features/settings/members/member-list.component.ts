@@ -67,7 +67,8 @@ import { MEMBERS_COPY, memberStatusLabel } from './members.copy';
             type="button"
             data-member-view
             [attr.aria-haspopup]="'dialog'"
-            class="h-auto max-w-full justify-start px-0 py-1 text-start font-semibold pointer-coarse:min-h-(--eg-control-touch)"
+            size="content"
+            class="max-w-full justify-start px-0 py-1 text-start font-semibold"
             (click)="openView(member)"
           >
             <span class="sr-only" i18n="@@settings.members.view">View member</span>
@@ -110,6 +111,7 @@ import { MEMBERS_COPY, memberStatusLabel } from './members.copy';
               type="button"
               class="shrink-0"
               [attr.aria-label]="moreRoles(member)"
+              size="content"
               data-members-more-roles
             >
               +{{ member.roles.length - 2 }}

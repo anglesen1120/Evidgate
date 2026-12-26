@@ -9,7 +9,7 @@
         <h3
           #heading
           tabindex="-1"
-          class="m-0 text-base font-semibold"
+          class="eg-type-subsection-title"
           [id]="headingId"
           [attr.aria-level]="headingLevel()"
         >
@@ -22,9 +22,7 @@
           hlmBtn
           type="button"
           data-open-bugs-link
-          class="pointer-coarse:min-h-(--eg-control-touch)"
           [variant]="'outline'"
-          [size]="'sm'"
           (click)="openPicker()"
         >
           {{ copy.linkBug }}
@@ -73,7 +71,8 @@
                     hlmBtn
                     target="_blank"
                     [attr.rel]="'noopener noreferrer'"
-                    class="h-auto px-0 pointer-coarse:min-h-(--eg-control-touch)"
+                    size="content"
+                    class="p-0"
                     [variant]="'link'"
                     [href]="url"
                     [attr.aria-label]="row.openName"
@@ -86,9 +85,8 @@
                 <button
                   hlmBtn
                   type="button"
-                  class="shrink-0 pointer-coarse:min-h-(--eg-control-touch)"
+                  class="shrink-0"
                   [variant]="'ghost'"
-                  [size]="'sm'"
                   [attr.data-unlink]="row.link.link_id"
                   [attr.aria-label]="row.unlinkName"
                   (click)="ask(row.link)"
@@ -145,7 +143,6 @@
           hlmBtn
           type="button"
           data-bug-keep
-          class="min-h-(--eg-control-touch)"
           [variant]="'outline'"
           [disabled]="ui().unlinking"
           (click)="bugs().cancelUnlink()"
@@ -156,7 +153,6 @@
           hlmBtn
           type="button"
           data-bug-confirm
-          class="min-h-(--eg-control-touch)"
           [variant]="'destructive'"
           [attr.aria-busy]="ui().unlinking"
           [attr.aria-disabled]="ui().unlinking"

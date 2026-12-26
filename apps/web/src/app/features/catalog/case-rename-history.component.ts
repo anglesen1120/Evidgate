@@ -22,7 +22,7 @@ import { CATALOG_RECORD } from './case-record.copy';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
-    <h3 class="mb-(--eg-space-2) font-semibold">{{ copy.renames }}</h3>
+    <h3 class="eg-type-subsection-title mb-(--eg-space-2)">{{ copy.renames }}</h3>
     @if (history.isLoading()) {
       <p class="m-0 text-muted-foreground" role="status">{{ copy.renamesLoading }}</p>
     } @else if (history.error()) {

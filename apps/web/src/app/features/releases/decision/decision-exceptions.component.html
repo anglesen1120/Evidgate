@@ -2,7 +2,7 @@
 <section hlmCard class="min-w-0 gap-0 py-0">
   <header class="grid gap-1 border-b border-border px-5 py-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 tabindex="-1" class="m-0 text-lg font-semibold">{{ copy.queue }}</h2>
+      <h2 tabindex="-1" class="eg-type-section-title">{{ copy.queue }}</h2>
       <span class="text-xs text-muted-foreground">{{ copy.runScope }}</span>
     </div>
     <p class="m-0 text-xs text-muted-foreground">{{ copy.queueHelp }}</p>
@@ -116,11 +116,7 @@
 </ng-template>
 
 <hlm-dialog [autoFocus]="'[data-slot=dialog-title]'" (closed)="restoreFocusAfterReflow()">
-  <hlm-dialog-content
-    *hlmDialogPortal
-    [size]="'lg'"
-    class="[&_.spartan-dialog-close]:min-h-(--eg-control-touch) [&_.spartan-dialog-close]:min-w-(--eg-control-touch)"
-  >
+  <hlm-dialog-content *hlmDialogPortal [size]="'lg'">
     @if (current(); as record) {
       <header hlmDialogHeader class="grid gap-2">
         <h2 hlmDialogTitle tabindex="-1">{{ copy.details }}</h2>
@@ -139,7 +135,7 @@
         </p>
       </header>
       <div data-detail class="grid min-h-0 content-start gap-4 overflow-y-auto overscroll-contain">
-        <h3 class="font-semibold">{{ copy.reasonScope }}</h3>
+        <h3 class="eg-type-subsection-title">{{ copy.reasonScope }}</h3>
         <dl class="hlm-field-grid [&_dd]:font-medium">
           <div>
             <dt>{{ copy.kind }}</dt>
@@ -181,7 +177,7 @@
         </dl>
         @if (record.id === 'w-28') {
           <section class="grid gap-2 border-t pt-4">
-            <h3 class="font-semibold">{{ copy.history }}</h3>
+            <h3 class="eg-type-subsection-title">{{ copy.history }}</h3>
             <dl class="hlm-field-grid">
               <div class="hlm-field-wide">
                 <dt>{{ copy.requestedBy }}</dt>
@@ -196,14 +192,7 @@
         <span class="me-auto self-center text-xs text-muted-foreground">
           {{ copy.readonly }} · {{ copy.caseScoped }}
         </span>
-        <button
-          hlmBtn
-          hlmDialogClose
-          data-close
-          [variant]="'outline'"
-          type="button"
-          class="min-h-(--eg-control-touch)"
-        >
+        <button hlmBtn hlmDialogClose data-close [variant]="'outline'" type="button">
           {{ copy.close }}
         </button>
       </footer>
@@ -212,7 +201,7 @@
 </hlm-dialog>
 @if (vm.state === 'q-removed' || vm.state === 'q-expired' || vm.state === 'removed404') {
   <section hlmCard class="mt-4 items-start gap-3 p-5">
-    <h2 class="text-lg font-semibold">{{ copy.caseQuarantine }}</h2>
+    <h2 class="eg-type-section-title">{{ copy.caseQuarantine }}</h2>
     <p>{{ copy.addHelp }}</p>
     <app-decision-preview *appDesktopMutation [action]="'add'" />
   </section>

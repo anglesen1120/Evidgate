@@ -76,7 +76,7 @@ const COUNT_KEYS = ['total', 'passed', 'failed', 'blocked', 'skipped', 'not_exec
           type="button"
           data-summary-refresh
           [variant]="'outline'"
-          class="min-h-(--eg-control-touch) aria-disabled:opacity-50"
+          class="aria-disabled:opacity-50"
           [attr.aria-disabled]="status() === 'loading'"
           (click)="status() !== 'loading' && refresh.emit()"
         >
@@ -84,11 +84,11 @@ const COUNT_KEYS = ['total', 'passed', 'failed', 'blocked', 'skipped', 'not_exec
         </button>
       </div>
       <section class="grid min-w-0 gap-(--eg-space-2)">
-        <h2 class="m-0 text-base font-semibold">{{ copy.totals }}</h2>
+        <h2 class="eg-type-section-title">{{ copy.totals }}</h2>
         <app-manual-run-counts [counts]="current.counts" [layout]="'grid'" [showTotal]="true" />
       </section>
       <section class="grid min-w-0 gap-(--eg-space-2)" data-summary-nodes>
-        <h2 class="m-0 text-base font-semibold">{{ copy.byNode }}</h2>
+        <h2 class="eg-type-section-title">{{ copy.byNode }}</h2>
         @if (nodeRows().length) {
           <div hlmCard class="min-w-0 gap-0 p-0">
             <app-data-table
@@ -105,7 +105,7 @@ const COUNT_KEYS = ['total', 'passed', 'failed', 'blocked', 'skipped', 'not_exec
         }
       </section>
       <section class="grid min-w-0 gap-(--eg-space-2)" data-summary-requirements>
-        <h2 class="m-0 text-base font-semibold">{{ copy.byRequirement }}</h2>
+        <h2 class="eg-type-section-title">{{ copy.byRequirement }}</h2>
         @if (requirementRows().length) {
           <div hlmCard class="min-w-0 gap-0 p-0">
             <app-data-table

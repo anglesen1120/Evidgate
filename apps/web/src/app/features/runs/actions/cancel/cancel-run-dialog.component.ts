@@ -118,7 +118,6 @@ import { CancelRunStore } from './cancel-run.store';
               type="button"
               [variant]="'outline'"
               data-run-cancel-keep
-              class="min-h-(--eg-control-touch)"
               [disabled]="store.phase() === 'submitting'"
               (click)="close()"
             >
@@ -129,7 +128,6 @@ import { CancelRunStore } from './cancel-run.store';
               type="submit"
               [variant]="'destructive'"
               data-run-cancel-confirm
-              class="min-h-(--eg-control-touch)"
               [disabled]="!store.canCancel() || store.error() !== null"
             >
               {{ store.phase() === 'submitting' ? copy.submitting : copy.confirm }}

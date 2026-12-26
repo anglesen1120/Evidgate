@@ -10,13 +10,11 @@
   >
 </div>
 <div class="flex min-w-0 items-start gap-(--eg-space-4)">
-  <span
-    class="grid size-(--eg-space-9) shrink-0 place-items-center rounded-(--eg-radius-md) border border-border bg-(--eg-accent-soft) text-primary md:size-(--eg-space-10)"
-  >
+  <span class="eg-title-icon">
     <app-shell-icon [name]="'tree'" />
   </span>
   <app-page-header
-    class="min-w-0 flex-1 [&_h1]:text-(length:--eg-leading-md)"
+    class="min-w-0 flex-1"
     [title]="vm.record === 'studio' ? copy.title : copy.candidateTitle"
     [description]="headerFacts()"
   >
@@ -33,10 +31,10 @@
     <app-loading-pattern [layout]="'cards'" [label]="copy.loading" />
   }
   @case ('empty') {
-    <app-empty-pattern [icon]="'lucideGitMerge'" [title]="copy.empty" />
+    <app-empty-pattern [page]="true" [icon]="'lucideGitMerge'" [title]="copy.empty" />
   }
   @case ('404') {
-    <app-empty-pattern [title]="copy.notFound" />
+    <app-empty-pattern [page]="true" [title]="copy.notFound" />
   }
   @case ('401') {
     <app-inline-feedback [tone]="'destructive'" [title]="copy.expired" />

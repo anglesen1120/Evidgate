@@ -22,7 +22,7 @@ import { HlmIcon, type HlmIconName } from '@evidgate/ui/icon';
           [class.header-title-with-icon]="icon()"
         >
           @if (icon(); as name) {
-            <hlm-icon [name]="name" class="size-(--eg-control-sm)" />
+            <span class="eg-title-icon"><hlm-icon [name]="name" /></span>
           }
           {{ title() }}
         </h1>

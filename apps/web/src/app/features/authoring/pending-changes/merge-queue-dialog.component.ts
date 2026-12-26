@@ -55,7 +55,7 @@ export interface PendingMerge {
           class="m-0 grid min-w-0 gap-(--eg-space-1) border-0 p-0"
           [attr.aria-describedby]="field.describedBy()"
         >
-          <legend class="mb-(--eg-space-2) text-base font-semibold">{{ field.label }}</legend>
+          <legend class="eg-type-subsection-title mb-(--eg-space-2)">{{ field.label }}</legend>
           @for (option of options(); track option.id; let index = $index) {
             <div class="flex min-h-(--eg-control-touch) min-w-0 items-center gap-(--eg-space-3)">
               <hlm-checkbox
@@ -88,7 +88,7 @@ export interface PendingMerge {
               hlmBtn
               [variant]="'outline'"
               type="button"
-              class="min-h-(--eg-control-touch) w-fit"
+              class="w-fit"
               data-merge-more
               [disabled]="loading()"
               (click)="load()"
@@ -100,7 +100,7 @@ export interface PendingMerge {
         </fieldset>
       }
       <fieldset class="m-0 grid min-w-0 gap-(--eg-space-1) border-0 p-0" data-merge-survivor>
-        <legend class="mb-(--eg-space-2) text-base font-semibold">{{ copy.survivorLabel }}</legend>
+        <legend class="eg-type-subsection-title mb-(--eg-space-2)">{{ copy.survivorLabel }}</legend>
         <p
           class="m-0 text-sm text-muted-foreground"
           i18n="@@authoring.pending-changes.survivor-help"

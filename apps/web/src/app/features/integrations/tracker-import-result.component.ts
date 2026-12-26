@@ -22,7 +22,7 @@ import { importVerdict, TrackerImportStore } from './tracker-import.store';
   host: { class: 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--eg-space-3)' },
   template: `
     @let copy = store.copy().result;
-    <h4 #heading tabindex="-1" class="m-0 text-sm font-semibold wrap-anywhere">{{ copy.title }}</h4>
+    <h4 #heading tabindex="-1" class="eg-type-subsection-title wrap-anywhere">{{ copy.title }}</h4>
     @if (verdict(); as verdict) {
       <app-inline-feedback
         data-verdict
@@ -46,7 +46,7 @@ import { importVerdict, TrackerImportStore } from './tracker-import.store';
         hlmBtn
         data-continue
         type="button"
-        class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal"
+        class="w-fit whitespace-normal"
         [attr.aria-disabled]="store.blocked()"
         (click)="continueImport()"
       >
@@ -59,7 +59,7 @@ import { importVerdict, TrackerImportStore } from './tracker-import.store';
         data-start-again
         type="button"
         [variant]="'outline'"
-        class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal"
+        class="w-fit whitespace-normal"
         [attr.aria-disabled]="store.blocked()"
         (click)="startAgain()"
       >

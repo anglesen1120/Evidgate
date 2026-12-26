@@ -66,7 +66,7 @@ let nextFormId = 0;
         data-open-import
         type="button"
         [variant]="'outline'"
-        class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal"
+        class="w-fit whitespace-normal"
         (click)="openForm()"
       >
         {{ copy.importFrom }}
@@ -185,7 +185,7 @@ let nextFormId = 0;
               data-preview
               type="submit"
               [variant]="'outline'"
-              class="h-auto min-h-(--eg-control-touch) w-fit whitespace-normal"
+              class="w-fit whitespace-normal"
               [attr.aria-disabled]="store.blocked()"
             >
               {{

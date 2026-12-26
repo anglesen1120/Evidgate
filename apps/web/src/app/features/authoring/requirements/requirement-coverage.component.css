@@ -5,10 +5,6 @@
 }
 
 .coverage-title {
-  margin: 0;
-  font-family: var(--eg-font-display);
-  font-size: var(--eg-text-xl);
-  font-weight: 600;
   color: var(--eg-text);
 }
 
@@ -68,7 +64,7 @@
 
 .coverage-item dd {
   margin: 0;
-  font-size: var(--eg-text-lg);
+  font-size: var(--eg-text-xl);
   font-weight: 600;
   color: var(--eg-text);
 }
@@ -79,8 +75,5 @@
 }
 
 .coverage-results-title {
-  margin: 0;
-  font-size: var(--eg-text-md);
-  font-weight: 600;
   color: var(--eg-text);
 }
