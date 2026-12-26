@@ -17,18 +17,27 @@ public sealed class PermissionAttribute : Attribute
     public static bool IsValid(string? permission) =>
         permission is not null && Shape.IsMatch(permission);
 
-    public PermissionAttribute(string permission)
-    {
-        if (!IsValid(permission))
-        {
-            throw new ArgumentException(
-                $"Invalid permission '{permission}'; expected lower-snake resource:action such as \"run:create\".",
-                nameof(permission));
-        }
+    private string? _memberAlternative;
 
-        Permission = permission;
-    }
+    public PermissionAttribute(string permission) => Permission = Require(permission);
 
     /// <summary>Permission string in <c>resource:action</c> form, e.g. <c>"run:create"</c>.</summary>
     public string Permission { get; }
+
+    /// <summary>
+    /// A second permission that also admits a member who does not hold <see cref="Permission"/>. Members only: a
+    /// machine or operator credential is judged on <see cref="Permission"/> alone.
+    /// </summary>
+    public string? MemberAlternative
+    {
+        get => _memberAlternative;
+        set => _memberAlternative = Require(value);
+    }
+
+    private static string Require(string? permission) =>
+        IsValid(permission)
+            ? permission!
+            : throw new ArgumentException(
+                $"Invalid permission '{permission}'; expected lower-snake resource:action such as \"run:create\".",
+                nameof(permission));
 }

@@ -12,7 +12,8 @@ namespace Evidgate.Modules.Healing.Endpoints;
 /// <summary>
 /// The AI opt-in routes of an org: the request, the four decisions and the read. Delegates only bind parameters and
 /// read bodies under the route caps; authorization is the handlers' <c>[Permission]</c> (<c>healing:configure</c> on
-/// the mutations, <c>healing:triage</c> on the read) and the error envelope is the host's.
+/// the mutations, <c>healing:triage</c> or a member's <c>healing:configure</c> on the read) and the error envelope is
+/// the host's.
 /// </summary>
 internal static class HealingOptInEndpoints
 {

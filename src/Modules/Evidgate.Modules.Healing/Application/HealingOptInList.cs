@@ -1,9 +1,11 @@
 using Evidgate.BuildingBlocks.Observability;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Authorization;
 using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
+using Evidgate.Modules.Identity.Contracts;
 using Mediator;
 
 namespace Evidgate.Modules.Healing.Application;
@@ -16,14 +18,17 @@ internal sealed record ListHealingOptInsQuery(Guid OrgId, string? Cursor, int Li
     : IQuery<Result<HealingOptInPage>>;
 
 /// <summary>
-/// Handler of <see cref="ListHealingOptInsQuery"/>: <c>healing:triage</c> reads, keyset-ordered on
-/// <c>(requested_at, id)</c> descending. A requested row past its window is shown as expired by this read without
-/// ever being written; RLS leaves another tenant's rows invisible, and an org mismatch is 404.
+/// Handler of <see cref="ListHealingOptInsQuery"/>: <c>healing:triage</c> reads, and so does a member with
+/// <c>healing:configure</c>, who decides on these rows. Keyset-ordered on <c>(requested_at, id)</c> descending. A
+/// requested row past its window is shown as expired by this read without ever being written; RLS leaves another
+/// tenant's rows invisible, and an org mismatch is 404.
 /// </summary>
-[Permission(Permissions.Healing.Triage)]
+[Permission(Permissions.Healing.Triage, MemberAlternative = Permissions.Healing.Configure)]
 internal sealed class ListHealingOptInsQueryHandler(
     HealingOptInStore store,
     ITenantScopeAccessor scopes,
+    IRequestPrincipalAccessor principals,
+    IMembership memberships,
     TimeProvider clock)
     : IQueryHandler<ListHealingOptInsQuery, Result<HealingOptInPage>>
 {
@@ -59,8 +64,15 @@ internal sealed class ListHealingOptInsQueryHandler(
         var page = hasMore ? rows.Take(query.Limit).ToList() : [.. rows];
         var now = clock.GetUtcNow();
 
+        // A service identity reads this list too and can never consent, so it is never offered the sole path.
+        var (actor, notMember) = HealingOptInGuard.Member(principals);
+        var sole = notMember is null
+            && await memberships.IsSoleActiveMemberAsync(query.OrgId, actor, holdJoins: false, cancellationToken)
+                .ConfigureAwait(false);
+
         return Result.Success(new HealingOptInPage(
             [.. page.Select(row => HealingOptInView.Of(row, now))],
-            hasMore ? KeysetCursor.EncodeDescending(page[^1].RequestedAt, page[^1].Id) : null));
+            hasMore ? KeysetCursor.EncodeDescending(page[^1].RequestedAt, page[^1].Id) : null,
+            sole));
     }
 }

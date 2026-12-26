@@ -86,9 +86,16 @@ public sealed partial class HealingOptInEndpointTests
     private async Task<Guid> SeedMemberAsync(string database, Guid org, string role)
     {
         var user = Guid.CreateVersion7();
+        await _fixture.ExecuteAsync(database, ActiveMemberSql(org, user, role));
+        await AssertRoleSeededAsync(_fixture, database, org, user, role);
+        return user;
+    }
+
+    private static string ActiveMemberSql(Guid org, Guid user, string role)
+    {
         var membership = Guid.CreateVersion7();
         var email = $"{role}-{user:N}@example.test";
-        await _fixture.ExecuteAsync(database, $"""
+        return $"""
             insert into public."user" (id, email) values ('{user:D}', '{email}');
             insert into public.membership (id, org_id, user_id, invited_email, status)
             values ('{membership:D}', '{org:D}', '{user:D}', '{email}', 'active');
@@ -96,9 +103,7 @@ public sealed partial class HealingOptInEndpointTests
             select gen_random_uuid(), '{org:D}', '{membership:D}', r.id
               from public.role r
              where r.code = '{role}' and r.org_id is null;
-            """);
-        await AssertRoleSeededAsync(_fixture, database, org, user, role);
-        return user;
+            """;
     }
 
     private static Action<HttpRequestHeaders> As(Guid user, Guid org) =>

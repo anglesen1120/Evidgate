@@ -17,6 +17,11 @@ internal static class HealingOptInErrors
     internal static Error ApproverMustDiffer { get; } =
         Error.Denied("approver_must_differ", "the person who requested the consent cannot approve it");
 
+    /// <summary>400: the sole-member flag claims something false when the approver is not the requester.</summary>
+    internal static Error SoleFlagNotApplicable { get; } = Error.BadRequest(
+        "sole_member_acknowledged applies only to a member approving their own request",
+        [new ErrorDetail("sole_member_acknowledged", "not_applicable")]);
+
     /// <summary>409: a requested or active consent already holds the provider.</summary>
     internal static Error AlreadyRequested { get; } = Error.Conflict(
         "optin_already_requested",
