@@ -34,8 +34,13 @@ async function refusals(context: BrowserContext): Promise<string[]> {
 /** Every view of the viewer that loads something of its own. */
 async function walk(page: Page, url: string, shot?: string): Promise<void> {
   await page.goto(url);
-  await page.getByText(/toHaveText/).first().click();
-  const heading = page.frameLocator('iframe.snapshot-visible').getByRole('heading', { name: 'total 40' });
+  await page
+    .getByText(/toHaveText/)
+    .first()
+    .click();
+  const heading = page
+    .frameLocator('iframe.snapshot-visible')
+    .getByRole('heading', { name: 'total 40' });
   await expect(heading).toBeVisible({ timeout: 15_000 });
   await expect(heading).toHaveCSS('color', 'rgb(0, 128, 0)');
 
@@ -56,15 +61,24 @@ async function walk(page: Page, url: string, shot?: string): Promise<void> {
 
   const [popout] = await Promise.all([
     page.waitForEvent('popup'),
-    page.getByRole('button', { name: /new tab/i }).or(page.getByTitle(/new tab/i)).first().click(),
+    page
+      .getByRole('button', { name: /new tab/i })
+      .or(page.getByTitle(/new tab/i))
+      .first()
+      .click(),
   ]);
-  await expect(popout.frameLocator('iframe').getByRole('heading', { name: 'total 40' })).toBeVisible({
+  await expect(
+    popout.frameLocator('iframe').getByRole('heading', { name: 'total 40' }),
+  ).toBeVisible({
     timeout: 15_000,
   });
   await popout.close();
 }
 
-test('RealTrace_OpenedByItsAddress_DrawsEveryViewAndLoadsNothingElse', async ({ page, context }) => {
+test('RealTrace_OpenedByItsAddress_DrawsEveryViewAndLoadsNothingElse', async ({
+  page,
+  context,
+}) => {
   const refused = await refusals(context);
   hosts.reads.length = 0;
 

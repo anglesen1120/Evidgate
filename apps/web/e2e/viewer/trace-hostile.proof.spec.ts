@@ -27,7 +27,11 @@ test.beforeAll(async () => {
     ['META', { 'http-equiv': 'refresh', content: `0;url=${at('refresh')}` }],
     ['IFRAME', { src: at('frame'), srcdoc: `<script>${call('srcdoc')}</script>` }],
     ['OBJECT', { data: at('object') }],
-    ['FORM', { action: at('submit'), method: 'post' }, ['BUTTON', { type: 'submit', id: 'send' }, 'send']],
+    [
+      'FORM',
+      { action: at('submit'), method: 'post' },
+      ['BUTTON', { type: 'submit', id: 'send' }, 'send'],
+    ],
     ['A', { href: at('top'), target: '_top', id: 'top' }, 'top link'],
     ['A', { href: at('blank'), target: '_blank', id: 'blank' }, 'new tab link'],
     ['A', { href: at('self'), id: 'self' }, 'same frame link'],
@@ -52,7 +56,10 @@ async function open(page: Page): Promise<Opened> {
   const address = hosts.open(origin, hostile);
   hosts.hits.length = 0;
   await page.goto(address);
-  await page.getByText(/setContent|Set content/i).first().click();
+  await page
+    .getByText(/setContent|Set content/i)
+    .first()
+    .click();
   const frame = page.locator('iframe.snapshot-visible');
   await expect(frame.contentFrame().getByRole('heading', { name: 'hostile page' })).toBeVisible();
   const snapshot = (await (await frame.elementHandle())!.contentFrame())!;
@@ -77,7 +84,11 @@ test('Hostile_ScriptsAndHandlers_NeverRun', async ({ page }) => {
 
   expect(await reached(page)).toEqual([]);
   expect(await pwned(page, snapshot)).toEqual([undefined, undefined]);
-  expect(await snapshot.evaluate(() => document.querySelectorAll('script[src], [onerror], [onload]').length)).toBe(0);
+  expect(
+    await snapshot.evaluate(
+      () => document.querySelectorAll('script[src], [onerror], [onload]').length,
+    ),
+  ).toBe(0);
 });
 
 test('Hostile_RemoteImageStyleFrameAndObject_LoadNothingFromOutside', async ({ page }) => {
@@ -146,14 +157,19 @@ test('Hostile_SnapshotInItsOwnTab_StaysSealed', async ({ page, context }) => {
 
   const [popout] = await Promise.all([
     page.waitForEvent('popup'),
-    page.getByTitle(/new tab/i).first().click(),
+    page
+      .getByTitle(/new tab/i)
+      .first()
+      .click(),
   ]);
   const frame = popout.locator('iframe');
   await expect(frame.contentFrame().getByRole('heading', { name: 'hostile page' })).toBeVisible();
   const snapshot = (await (await frame.elementHandle())!.contentFrame())!;
   const address = popout.url();
   for (const id of ['top', 'blank', 'send', 'js', 'self']) {
-    await snapshot.evaluate((target) => document.getElementById(target)?.click(), id).catch(() => undefined);
+    await snapshot
+      .evaluate((target) => document.getElementById(target)?.click(), id)
+      .catch(() => undefined);
   }
 
   expect(await reached(popout)).toEqual([]);
@@ -187,8 +203,12 @@ async function marks(page: Page): Promise<unknown> {
     local: localStorage.getItem('mark'),
     session: sessionStorage.getItem('mark'),
     caches: (await caches.keys()).filter((name) => name === 'mark'),
-    databases: (await indexedDB.databases()).map((database) => database.name).filter((name) => name === 'mark'),
-    workers: (await navigator.serviceWorker.getRegistrations()).map((registration) => registration.scope),
+    databases: (await indexedDB.databases())
+      .map((database) => database.name)
+      .filter((name) => name === 'mark'),
+    workers: (await navigator.serviceWorker.getRegistrations()).map(
+      (registration) => registration.scope,
+    ),
     controller: new URL(navigator.serviceWorker.controller!.scriptURL).origin,
   }));
 }
@@ -196,7 +216,10 @@ async function marks(page: Page): Promise<unknown> {
 async function view(context: BrowserContext, origin: string, trace: Buffer): Promise<Page> {
   const page = await context.newPage();
   await page.goto(hosts.open(origin, trace));
-  await page.getByText(/toHaveText/).first().click();
+  await page
+    .getByText(/toHaveText/)
+    .first()
+    .click();
   await expect(
     page.frameLocator('iframe.snapshot-visible').getByRole('heading', { name: 'total 40' }),
   ).toBeVisible();
@@ -220,7 +243,9 @@ test('SecondTrace_InTheSameBrowser_CannotReadTheFirst', async ({ context }) => {
     controller: second,
   });
   // The second viewer cannot even ask the first name for anything.
-  await expect(other.evaluate((origin) => fetch(`${origin}/index.html`, { mode: 'no-cors' }), first)).rejects.toThrow();
+  await expect(
+    other.evaluate((origin) => fetch(`${origin}/index.html`, { mode: 'no-cors' }), first),
+  ).rejects.toThrow();
   // The control: the first name still holds what was put there.
   expect(await marks(one)).toEqual({
     local: 'first trace',

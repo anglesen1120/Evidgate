@@ -13,7 +13,10 @@ const pinned = JSON.parse(readFileSync(resolve(__dirname, 'trace-response.json')
 };
 
 /** The viewer of the pinned package, the folder the API embeds. */
-const VIEWER = join(dirname(require.resolve('playwright-core/package.json')), 'lib/vite/traceViewer');
+const VIEWER = join(
+  dirname(require.resolve('playwright-core/package.json')),
+  'lib/vite/traceViewer',
+);
 
 const BASE = 'traces.localhost';
 
@@ -68,7 +71,10 @@ export async function startTraceHosts(): Promise<TraceHosts> {
       notFound(response);
       return;
     }
-    const policy = pinned.headers['Content-Security-Policy']!.replace('{content_origin}', contentOrigin);
+    const policy = pinned.headers['Content-Security-Policy']!.replace(
+      '{content_origin}',
+      contentOrigin,
+    );
     response.writeHead(200, {
       ...pinned.headers,
       'Content-Security-Policy': hosts.policy(policy),
@@ -179,7 +185,9 @@ interface Zip {
  * recorder strips scripts and handlers when it records, so only a hand-written file says what the viewer itself does.
  */
 export async function craftedTrace(body: unknown[]): Promise<Buffer> {
-  const { yazl } = require('playwright-core/lib/utilsBundle') as { yazl: { ZipFile: new () => Zip } };
+  const { yazl } = require('playwright-core/lib/utilsBundle') as {
+    yazl: { ZipFile: new () => Zip };
+  };
   const viewport = { width: 1280, height: 720 };
   const events = [
     {
@@ -193,7 +201,14 @@ export async function craftedTrace(body: unknown[]): Promise<Buffer> {
       monotonicTime: 1,
       sdkLanguage: 'javascript',
     },
-    { type: 'before', callId: 'call@1', startTime: 2, class: 'Frame', method: 'setContent', params: {} },
+    {
+      type: 'before',
+      callId: 'call@1',
+      startTime: 2,
+      class: 'Frame',
+      method: 'setContent',
+      params: {},
+    },
     {
       type: 'frame-snapshot',
       snapshot: {
@@ -213,7 +228,10 @@ export async function craftedTrace(body: unknown[]): Promise<Buffer> {
     { type: 'after', callId: 'call@1', endTime: 4 },
   ];
   const zip = new yazl.ZipFile();
-  zip.addBuffer(Buffer.from(events.map((event) => JSON.stringify(event)).join('\n')), 'trace.trace');
+  zip.addBuffer(
+    Buffer.from(events.map((event) => JSON.stringify(event)).join('\n')),
+    'trace.trace',
+  );
   zip.addBuffer(Buffer.alloc(0), 'trace.network');
   zip.end();
   const chunks: Buffer[] = [];
