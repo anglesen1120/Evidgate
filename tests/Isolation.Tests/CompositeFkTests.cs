@@ -324,6 +324,9 @@ public sealed class CompositeFkTests : HarnessTest
             // A script pin shares its project id with the run and revision keys; moving the project breaks them too.
             ("public.script_run_pin", "script_run_pin_project_fk") =>
                 [corrupted, "script_run_pin_run_fk", "script_run_pin_revision_fk"],
+            // A candidate's incident, base revision and patch keys carry project_id; moving the project breaks them too.
+            ("public.healing_candidate", "healing_candidate_project_fk") =>
+                [corrupted, "healing_candidate_incident_fk", "healing_candidate_base_revision_fk", "healing_candidate_patch_artifact_fk"],
             // A script run evidence row shares its project id with the pin key; moving the project breaks it too.
             ("public.generated_script_run", "generated_script_run_project_fk") =>
                 [corrupted, "generated_script_run_pin_fk"],

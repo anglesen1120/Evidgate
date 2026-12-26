@@ -87,8 +87,9 @@ public sealed partial class HealingLlmSchemaTests
 
     public HealingLlmSchemaTests(PostgresTenancyFixture fixture) => _fixture = fixture;
 
-    /// <summary>Two migrated tenants, each with one project, and the ids that address them.</summary>
-    private sealed record World(string Database, Guid OrgA, Guid OrgB, Guid ProjectA, Guid ProjectB);
+    /// <summary>Two migrated tenants, each with one project and one incident, and the ids that address them.</summary>
+    private sealed record World(
+        string Database, Guid OrgA, Guid OrgB, Guid ProjectA, Guid ProjectB, Guid IncidentA, Guid IncidentB);
 
     private async Task<World> SeedTenantsAsync()
     {
@@ -98,7 +99,9 @@ public sealed partial class HealingLlmSchemaTests
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7());
+            Guid.CreateVersion7(),
+            Guid.Empty,
+            Guid.Empty);
 
         // The organization row's own id IS the tenant (TL T4), so the seed writes the root row with the
         // org id the rest of the test uses — the same write-through-owner path the other schema suites take.
@@ -123,7 +126,13 @@ public sealed partial class HealingLlmSchemaTests
         }
 
         await owner.CommitAsync();
-        return world;
+
+        // A non-authoring row names a real incident (0207), so each tenant gets one of its own.
+        return world with
+        {
+            IncidentA = await HealingLlmParentSeeder.SeedIncidentAsync(_fixture, database, world.OrgA, world.ProjectA),
+            IncidentB = await HealingLlmParentSeeder.SeedIncidentAsync(_fixture, database, world.OrgB, world.ProjectB),
+        };
     }
 
     // ------------------------------------------------------------------ one parameter set per row shape

@@ -2719,6 +2719,8 @@ export const revokeHealingCandidate = <ThrowOnError extends boolean = false>(opt
 
 /**
  * Shadow (V1) and proposed (V2) candidates with validation evidence (08)
+ *
+ * A user session only: a project API token is refused.
  */
 export const listHealingCandidates = <ThrowOnError extends boolean = false>(options: Options<ListHealingCandidatesData, ThrowOnError>): RequestResult<ListHealingCandidatesResponses, ListHealingCandidatesErrors, ThrowOnError> => (options.client ?? client).get<ListHealingCandidatesResponses, ListHealingCandidatesErrors, ThrowOnError>({
     security: [{
@@ -2732,6 +2734,8 @@ export const listHealingCandidates = <ThrowOnError extends boolean = false>(opti
 
 /**
  * Read a healing candidate with validation evidence (08)
+ *
+ * A user session only: a project API token is refused.
  */
 export const getHealingCandidate = <ThrowOnError extends boolean = false>(options: Options<GetHealingCandidateData, ThrowOnError>): RequestResult<GetHealingCandidateResponses, GetHealingCandidateErrors, ThrowOnError> => (options.client ?? client).get<GetHealingCandidateResponses, GetHealingCandidateErrors, ThrowOnError>({
     security: [{

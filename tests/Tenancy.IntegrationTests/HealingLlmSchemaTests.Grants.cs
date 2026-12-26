@@ -64,7 +64,7 @@ public sealed partial class HealingLlmSchemaTests
                     InsertCallSql,
                     CallParameters(
                         Guid.CreateVersion7(), world.OrgA, world.ProjectA, "triage_hypothesis",
-                        Guid.CreateVersion7(), attempt: 2)))
+                        world.IncidentA, attempt: 2)))
                 .ShouldBe(1, "select + a column-level insert is the recorder's whole grant");
             await recorder.CommitAsync();
         }
@@ -256,7 +256,7 @@ public sealed partial class HealingLlmSchemaTests
                     InsertCallSql,
                     CallParameters(
                         Guid.CreateVersion7(), world.OrgA, world.ProjectA, "triage_hypothesis",
-                        Guid.CreateVersion7()))).ShouldBe(1);
+                        world.IncidentA))).ShouldBe(1);
             await scope.CommitAsync();
         }
 
@@ -266,7 +266,7 @@ public sealed partial class HealingLlmSchemaTests
                     InsertCallSql,
                     CallParameters(
                         Guid.CreateVersion7(), world.OrgB, world.ProjectB, "candidate_generation",
-                        Guid.CreateVersion7()))).ShouldBe(1);
+                        world.IncidentB))).ShouldBe(1);
             await scope.CommitAsync();
         }
 

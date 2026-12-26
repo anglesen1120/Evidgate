@@ -150,13 +150,19 @@ public sealed partial class HealingLlmSchemaTests
                 $"{BudgetTable} needs the CHECK '{check}'");
         }
 
-        // 0054 defers incident_id/candidate_id: their tables do not exist yet, so the only foreign key
-        // is the project one (the deferral is recorded in the migration's header).
-        callConstraints.ShouldNotContain(
-            constraint => constraint.StartsWith("f:", StringComparison.Ordinal)
-                && (constraint.Contains("incident", StringComparison.Ordinal)
-                    || constraint.Contains("candidate", StringComparison.Ordinal)),
-            "0054 defers the incident/candidate FKs to the migration that creates those tables");
+        // 0054 deferred these two keys to the migration that creates the candidate table (0207); both carry org_id.
+        foreach (var (key, columns, parent) in new[]
+        {
+            ("healing_llm_call_incident_fk", "(org_id, incident_id)", "incident(org_id, id)"),
+            ("healing_llm_call_candidate_fk", "(org_id, candidate_id)", "healing_candidate(org_id, id)"),
+        })
+        {
+            callConstraints.ShouldContain(
+                constraint => constraint.StartsWith($"f:{key}:", StringComparison.Ordinal)
+                    && constraint.Contains(columns, StringComparison.Ordinal)
+                    && constraint.Contains(parent, StringComparison.Ordinal),
+                $"{CallTable} needs {key} as a tenant-composite foreign key");
+        }
 
         var callIndexes = await _fixture.IndexesAsync(database, CallTable);
         callIndexes.ShouldContain(
@@ -252,7 +258,7 @@ public sealed partial class HealingLlmSchemaTests
                         InsertCallSql,
                         CallParameters(
                             Guid.CreateVersion7(), world.OrgA, world.ProjectA, "triage_hypothesis",
-                            Guid.CreateVersion7(), status: status)))
+                            world.IncidentA, status: status)))
                     .ShouldBe(1, status);
             }
 

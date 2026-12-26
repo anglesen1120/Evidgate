@@ -30,6 +30,7 @@ public static class HealingEndpoints
 
         var group = routes.MapGroup("/v1").WithTags("healing");
         group.MapIncidentEndpoints();
+        group.MapHealingCandidateEndpoints();
         group.MapHealingOptInEndpoints();
         group.MapAiCreditEndpoints();
 

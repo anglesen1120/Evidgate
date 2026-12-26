@@ -16,7 +16,7 @@
       ]
     },
     "a11y_snapshot": { "max_bytes": 262144, "media_types": ["application/json"] },
-    "patch": { "max_bytes": 65536, "media_types": ["text/x-diff"] },
+    "patch": { "max_bytes": 65536, "media_types": ["application/json"] },
     "requirement_document": {
       "max_bytes": 26214400,
       "media_types": [

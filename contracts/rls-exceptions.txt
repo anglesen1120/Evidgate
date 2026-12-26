@@ -71,5 +71,5 @@ public.task             mechanism # org_id is nullable for platform tasks; the c
 public.ai_spend_global  platform  # the AI spend held per UTC day across every org: no org_id, owner-only policy, moved only by the `evidgate.ai_credit_entry_spend` definer trigger
 public.email_suppression platform # platform-wide suppressed addresses (0170): no org_id and only a keyed HMAC of the address; no runtime-role table grant, reached through evidgate_resolve.email_is_suppressed and email_suppression_record, lifted by the owner-only evidgate.email_suppression_lift
 public.mail_diagnostic platform # operator mail test sends (0177): no org_id and no address, key or provider text; no runtime-role table grant, written by evidgate.mail_diagnostic_request, read and finished by the app role and viewed by the operator through definers
-public.hosted_worker platform # hosted workers (0207): no org_id and no table privilege for any runtime role; reached only through the `evidgate` and `evidgate_resolve` functions of 0207
-public.hosted_worker_token_issue platform # spent hosted worker assertion ids (0207): no org_id; written only by `evidgate.spend_hosted_worker_assertion`
+public.hosted_worker platform # hosted workers (0208): no org_id and no table privilege for any runtime role; reached only through the `evidgate` and `evidgate_resolve` functions of 0207
+public.hosted_worker_token_issue platform # spent hosted worker assertion ids (0208): no org_id; written only by `evidgate.spend_hosted_worker_assertion`

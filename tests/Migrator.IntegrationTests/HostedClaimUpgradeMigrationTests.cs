@@ -5,14 +5,14 @@ using Xunit;
 namespace Migrator.IntegrationTests;
 
 /// <summary>
-/// <c>0207_orchestration_hosted_claim.sql</c> applied onto a database where an agent holds a live lease: the row is
+/// <c>0208_orchestration_hosted_claim.sql</c> applied onto a database where an agent holds a live lease: the row is
 /// kept, the statements an older API instance runs still heartbeat, claim and complete, and nothing hosted appears.
 /// </summary>
 [Collection(MigratorPostgresSuite.Name)]
 [Trait("Category", "Docker")]
 public sealed class HostedClaimUpgradeMigrationTests(PostgresMigratorFixture fixture, ITestOutputHelper output)
 {
-    private const string ClaimFile = "0207_orchestration_hosted_claim.sql";
+    private const string ClaimFile = "0208_orchestration_hosted_claim.sql";
 
     [Fact]
     public async Task Migration_LiveAgentLease_KeepsHeartbeatingAndAnAgentStillClaims()

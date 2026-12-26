@@ -536,7 +536,7 @@ Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified
 | `evidgate.purge_expired_agent_token_issue(integer)` | `evidgate_worker_sched` | Cross-tenant delete of at most 10000 spent assertion ids more than 24 hours past expiry; returns the count. | None: a housekeeping delete of rows that can no longer be replayed. |
 
 
-## 22. Hosted worker (migration `0207`)
+## 22. Hosted worker (migration `0208`)
 
 Owner-owned `SECURITY DEFINER` with `search_path = ''`, every relation qualified, `PUBLIC` revoked. A hosted worker belongs to no organization, so these run with no tenant scope; `public.hosted_worker` and `public.hosted_worker_token_issue` carry no runtime role privilege.
 

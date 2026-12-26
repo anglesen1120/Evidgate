@@ -68,7 +68,7 @@ public sealed class EvidenceKindDefaultsContractTests
         var row = new KindPolicyRow(1024, ["text/plain", "application/json"], CaptureEnabled: true, "normal");
 
         var outline = ArtifactKindDefaults.Resolve("a11y_snapshot", row).ShouldNotBeNull();
-        var patch = ArtifactKindDefaults.Resolve("patch", row with { MediaTypes = ["text/x-diff"] }).ShouldNotBeNull();
+        var patch = ArtifactKindDefaults.Resolve("patch", row with { MediaTypes = ["application/json"] }).ShouldNotBeNull();
 
         outline.DefaultSensitivity.ShouldBe(ArtifactSensitivity.Sensitive);
         outline.MediaTypes.ShouldBe(["application/json"]);

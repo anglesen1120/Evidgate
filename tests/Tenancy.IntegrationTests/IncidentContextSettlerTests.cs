@@ -134,6 +134,29 @@ public sealed class IncidentContextSettlerTests
     }
 
     [Fact]
+    public void SettleRefused_LackingFile_KeepsEveryReasonAndNamesTheRefusal()
+    {
+        var captured = new IncidentContextFiles(FoundTrace, null, null);
+
+        var settled = IncidentContextSettler.SettleRefused(captured, ["locator_absent", "dom_late", "a11y_pending"]);
+
+        settled.Files.ShouldBe(captured);
+        settled.State.ShouldBe(IncidentContextState.Partial);
+        settled.Missing.ShouldBe(["a11y_pending", "dom_late", "freeze_refused", "locator_absent"]);
+    }
+
+    [Fact]
+    public void SettleRefused_AllFilesLinked_AddsNoReason()
+    {
+        var captured = new IncidentContextFiles(FoundTrace, FoundDom, FoundA11y);
+
+        var settled = IncidentContextSettler.SettleRefused(captured, []);
+
+        settled.State.ShouldBe(IncidentContextState.Complete);
+        settled.Missing.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Settle_Reasons_AreSortedOrdinally()
     {
         var settled = IncidentContextSettler.Settle(

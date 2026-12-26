@@ -968,6 +968,8 @@ internal static class RouteRequests
         // mandatory Idempotency-Key of 00 §9.1). The matrices only assert the authz outcome.
         Add("GET", "/v1/projects/{p}/incidents", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/incidents"));
         Add("GET", "/v1/incidents/{i}", _ => new(HttpMethod.Get, $"/v1/incidents/{Guid.CreateVersion7()}"));
+        Add("GET", "/v1/projects/{p}/healing/candidates", ctx => new(HttpMethod.Get, $"/v1/projects/{ctx.ProjectId}/healing/candidates"));
+        Add("GET", "/v1/healing/candidates/{c}", _ => new(HttpMethod.Get, $"/v1/healing/candidates/{Guid.CreateVersion7()}"));
         Add("GET", "/v1/healing/switch", _ => new(HttpMethod.Get, "/v1/healing/switch"));
         Add("PUT", "/v1/healing/switch", _ => new(HttpMethod.Put, "/v1/healing/switch",
             new JsonObject { ["scope"] = "tenant", ["mode"] = "shadow" }, IdempotencyKey: Key()));

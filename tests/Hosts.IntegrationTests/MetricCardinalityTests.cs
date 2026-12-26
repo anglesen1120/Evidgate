@@ -76,6 +76,7 @@ public sealed class MetricCardinalityTests
         "template",
         "result",
         "revision_state",
+        "strategy",
         "signal",
         "label",
         "source",

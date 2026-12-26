@@ -116,7 +116,7 @@ public sealed partial class HealingLlmSchemaTests
                 InsertCallSql,
                 CallParameters(
                     Guid.CreateVersion7(), world.OrgB, world.ProjectA, "triage_hypothesis",
-                    Guid.CreateVersion7()));
+                    world.IncidentB));
 
             error.SqlState.ShouldBe(PostgresErrorCodes.ForeignKeyViolation);
             error.ConstraintName.ShouldBe("healing_llm_call_project_fk");

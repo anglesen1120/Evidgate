@@ -33,6 +33,7 @@ public static class ObjectStorageServiceCollectionExtensions
         services.TryAddSingleton<S3ObjectStorage>();
         services.TryAddSingleton<IObjectStorage>(provider => provider.GetRequiredService<S3ObjectStorage>());
         services.TryAddSingleton<IObjectStorageListing>(provider => provider.GetRequiredService<S3ObjectStorage>());
+        services.TryAddSingleton<IObjectStorageWriter>(provider => provider.GetRequiredService<S3ObjectStorage>());
         services.TryAddSingleton<IObjectStorageStreaming>(provider => provider.GetRequiredService<S3ObjectStorage>());
 
         return services;
