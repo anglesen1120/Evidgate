@@ -506,6 +506,28 @@ public sealed class IsolationWorld
         return new IsolationWorld(acme, acme2, roles);
     }
 
+    /// <summary>Registers test cases through the public case-identity service; no route creates a case.</summary>
+    internal static async Task RegisterFilesAsync(
+        IServiceProvider services,
+        Guid org,
+        Guid project,
+        string commitSha,
+        IReadOnlyList<SourceFile> files,
+        CancellationToken cancellationToken)
+    {
+        await using var scoped = services.CreateAsyncScope();
+        await using var scope = await scoped.ServiceProvider.GetRequiredService<ITenantScopeFactory>()
+            .BeginAsync(org, null, false, cancellationToken).ConfigureAwait(false);
+        var outcome = await scoped.ServiceProvider.GetRequiredService<ICaseIdentityService>()
+            .RegisterDiscoveredAsync(project, commitSha, files, cancellationToken).ConfigureAwait(false);
+        if (!outcome.Succeeded)
+        {
+            throw new InvalidOperationException($"seed: case registration in project {project} failed: {outcome.Failure}");
+        }
+
+        await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>The seeding steps; every refused call fails the fixture with the route and the body.</summary>
     private sealed class Seeder(HttpClient client, IServiceProvider services, string ownerConnectionString, CancellationToken cancellationToken)
     {
@@ -1451,19 +1473,7 @@ public sealed class IsolationWorld
                 "playwright",
                 "typescript")).ToArray();
 
-            await using (var scoped = services.CreateAsyncScope())
-            {
-                await using var scope = await scoped.ServiceProvider.GetRequiredService<ITenantScopeFactory>()
-                    .BeginAsync(org, null, false, cancellationToken).ConfigureAwait(false);
-                var outcome = await scoped.ServiceProvider.GetRequiredService<ICaseIdentityService>()
-                    .RegisterDiscoveredAsync(project, commitSha, files, cancellationToken).ConfigureAwait(false);
-                if (!outcome.Succeeded)
-                {
-                    throw new InvalidOperationException($"seed: case registration in project {project} failed: {outcome.Failure}");
-                }
-
-                await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
-            }
+            await RegisterFilesAsync(services, org, project, commitSha, files, cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>

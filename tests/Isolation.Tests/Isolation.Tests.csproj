@@ -40,6 +40,8 @@
     <!-- 13.1.1-T2: the authoring tree is org- and project-scoped, so its isolation route cases
          seed through this module's public contracts exactly as the catalog ones do. -->
     <ProjectReference Include="..\..\src\Modules\Evidgate.Modules.Authoring.Contracts\Evidgate.Modules.Authoring.Contracts.csproj" />
+    <!-- The red-team suite attacks queued work through the Worker's own composition. -->
+    <ProjectReference Include="..\..\src\Evidgate.Worker\Evidgate.Worker.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\ContainerImages.cs" Link="ContainerImages.cs" />
@@ -60,5 +62,10 @@
     <Compile Include="..\Shared\HarnessTest.cs" Link="Shared/HarnessTest.cs" />
     <Compile Include="..\Shared\NoForwardedProxy.cs" Link="NoForwardedProxy.cs" />
     <Compile Include="..\Shared\NoHealingProvider.cs" Link="NoHealingProvider.cs" />
+    <!-- The red-team world stores real objects and locates the Worker's parse child. -->
+    <Compile Include="..\Shared\SeaweedFsStore.cs" Link="SeaweedFsStore.cs" />
+    <Compile Include="..\Shared\TransientS3Retry.cs" Link="TransientS3Retry.cs" />
+    <Compile Include="..\Shared\ParseChildAssembly.cs" Link="ParseChildAssembly.cs" />
+    <Compile Include="..\Shared\RepositoryPaths.cs" Link="RepositoryPaths.cs" />
   </ItemGroup>
 </Project>
