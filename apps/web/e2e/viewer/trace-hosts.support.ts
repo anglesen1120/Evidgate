@@ -1,7 +1,14 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import {
+  createServer,
+  type IncomingHttpHeaders,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from 'node:http';
+import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
@@ -38,6 +45,8 @@ export interface TraceHosts {
   collector: string;
   /** Requests the collector received. */
   hits: string[];
+  /** The same requests with the headers they came with, for the proofs that read what a request carried. */
+  requests: { hit: string; headers: IncomingHttpHeaders }[];
   /** Reads of a trace the content host answered, as `method range`. */
   reads: string[];
   /** Puts a trace on the content host and returns the address the viewer of `origin` is opened at. */
@@ -59,6 +68,7 @@ function notFound(response: ServerResponse): void {
 
 export async function startTraceHosts(): Promise<TraceHosts> {
   const hits: string[] = [];
+  const requests: TraceHosts['requests'] = [];
   const reads: string[] = [];
   const traces = new Map<string, { body: Buffer; viewer: string }>();
   let contentOrigin = '';
@@ -106,6 +116,7 @@ export async function startTraceHosts(): Promise<TraceHosts> {
   const collector = createServer((request, response) => {
     if (request.url !== '/favicon.ico') {
       hits.push(`${request.method} ${request.url}`);
+      requests.push({ hit: hits[hits.length - 1]!, headers: request.headers });
     }
     response.writeHead(200, { 'access-control-allow-origin': '*', 'content-type': 'text/html' });
     response.end('<h1>collector</h1>');
@@ -120,6 +131,7 @@ export async function startTraceHosts(): Promise<TraceHosts> {
     content: contentOrigin,
     collector: `http://localhost:${collectorPort}`,
     hits,
+    requests,
     reads,
     open: (origin, trace) => {
       const path = `/${randomBytes(16).toString('hex')}`;
@@ -184,8 +196,11 @@ interface Zip {
  * A trace an uploader wrote by hand, not by Playwright's recorder: one action whose snapshot is the given body. The
  * recorder strips scripts and handlers when it records, so only a hand-written file says what the viewer itself does.
  */
-export async function craftedTrace(body: unknown[]): Promise<Buffer> {
-  const { yazl } = require('playwright-core/lib/utilsBundle') as {
+export async function craftedTrace(
+  body: unknown[],
+  frameUrl = 'http://shop.test/',
+): Promise<Buffer> {
+  const { yazl } = createRequire(__filename)('playwright-core/lib/utilsBundle') as {
     yazl: { ZipFile: new () => Zip };
   };
   const viewport = { width: 1280, height: 720 };
@@ -216,7 +231,7 @@ export async function craftedTrace(body: unknown[]): Promise<Buffer> {
         phase: 'after',
         pageId: 'page@1',
         frameId: 'frame@1',
-        frameUrl: 'http://shop.test/',
+        frameUrl,
         html: ['HTML', {}, ['HEAD', {}], ['BODY', {}, ...body]],
         viewport,
         timestamp: 3,

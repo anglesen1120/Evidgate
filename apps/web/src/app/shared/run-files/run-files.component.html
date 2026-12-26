@@ -3,7 +3,7 @@
 @if (!store.hasPage()) {
   @if (store.loadError(); as failure) {
     @if (failure.kind === 'forbidden') {
-      <app-forbidden-pattern />
+      <app-forbidden-pattern [headingLevel]="headingLevel()" />
     } @else {
       <app-error-pattern
         [bare]="true"
@@ -19,6 +19,7 @@
 } @else if (!store.files().length && store.pageNumber() === 1 && !store.loadError()) {
   <app-empty-pattern
     [bare]="true"
+    [headingLevel]="headingLevel()"
     [title]="copy.empty"
     [description]="oneAttempt() ? copy.emptyAttempt : copy.emptyRun"
   />
@@ -106,22 +107,28 @@
     @if (file.unavailable_reason !== null) {
       <p class="m-0 text-muted-foreground" data-file-reason>{{ reason(file) }}</p>
     } @else {
+      <!-- One press at a time per row: both buttons are off, the pressed one says it is working. -->
+      @let blocked = file.content_gated || !!row?.busy || !store.actionsReady();
       <div>
         <div class="inline-flex max-w-full flex-wrap gap-(--eg-space-3)">
           @if (file.view) {
-            @let openLabel = file.view === 'report' ? copy.openReport : copy.openTrace;
+            @let opening = !!row?.busy && row.action === 'view';
+            @let openLabel =
+              opening
+                ? copy.preparingAction
+                : file.view === 'report'
+                  ? copy.openReport
+                  : copy.openTrace;
             <button
               hlmBtn
               type="button"
               [variant]="'outline'"
               [size]="'sm'"
-              class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default"
+              class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
               data-file-view
               [disabled]="file.content_gated"
-              [attr.aria-disabled]="
-                file.content_gated || (row?.busy && row.action === 'view') || !store.actionsReady()
-              "
-              [attr.aria-busy]="!!row?.busy && row.action === 'view'"
+              [attr.aria-disabled]="blocked"
+              [attr.aria-busy]="opening"
               [attr.aria-label]="actionName(openLabel, file)"
               [attr.aria-describedby]="file.content_gated ? gatedId : null"
               (click)="store.request(file, 'view')"
@@ -129,25 +136,23 @@
               {{ openLabel }}
             </button>
           }
+          @let downloading = !!row?.busy && row.action === 'download';
+          @let downloadLabel = downloading ? copy.preparingAction : copy.download;
           <button
             hlmBtn
             type="button"
             [variant]="'outline'"
             [size]="'sm'"
-            class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default"
+            class="max-md:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch) aria-disabled:cursor-default aria-disabled:bg-muted aria-disabled:text-muted-foreground"
             data-file-download
             [disabled]="file.content_gated"
-            [attr.aria-disabled]="
-              file.content_gated ||
-              (row?.busy && row.action === 'download') ||
-              !store.actionsReady()
-            "
-            [attr.aria-busy]="!!row?.busy && row.action === 'download'"
-            [attr.aria-label]="actionName(copy.download, file)"
+            [attr.aria-disabled]="blocked"
+            [attr.aria-busy]="downloading"
+            [attr.aria-label]="actionName(downloadLabel, file)"
             [attr.aria-describedby]="file.content_gated ? gatedId : null"
             (click)="store.request(file, 'download')"
           >
-            {{ copy.download }}
+            {{ downloadLabel }}
           </button>
         </div>
       </div>
@@ -176,14 +181,19 @@
         }
       }
       @if (row?.error; as failure) {
-        <app-error-pattern
-          data-file-error
-          [bare]="true"
-          [headingLevel]="headingLevel()"
-          [error]="failure"
-          [retryDisabled]="!store.actionsReady()"
-          (retry)="store.retry(file)"
-        />
+        <div>
+          <!-- Shrinks to its words and follows the cell's alignment, as the buttons do. -->
+          <div class="inline-block max-w-full">
+            <app-error-pattern
+              data-file-error
+              [compact]="true"
+              [headingLevel]="headingLevel()"
+              [error]="failure"
+              [retryDisabled]="!store.actionsReady()"
+              (retry)="store.retry(file)"
+            />
+          </div>
+        </div>
       }
     }
   </div>

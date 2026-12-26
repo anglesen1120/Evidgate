@@ -2753,7 +2753,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/states/error-pattern.component.ts</context>
-          <context context-type="linenumber">126,128</context>
+          <context context-type="linenumber">137,139</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.refusal-dismiss" datatype="html">
@@ -14768,7 +14768,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/states/forbidden-pattern.component.ts</context>
-          <context context-type="linenumber">33</context>
+          <context context-type="linenumber">53</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shell/pages/forbidden.page.ts</context>
@@ -44184,7 +44184,7 @@
         <source> Attempt <x id="INTERPOLATION" equiv-text="{{ file.attempt_no }}"/> </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.component.html</context>
-          <context context-type="linenumber">87,89</context>
+          <context context-type="linenumber">88,90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.kind.trace" datatype="html">
@@ -44349,7 +44349,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.empty-run" datatype="html">
-        <source>Files appear here once a runner or a report upload stores them for this run.</source>
+        <source>Files that a runner or a report upload stores for this run show when you open this view again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
           <context context-type="linenumber">55</context>
@@ -44455,7 +44455,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.gated" datatype="html">
-        <source>Sensitive file: opening or downloading it needs the artifact:read_sensitive permission.</source>
+        <source>This needs the artifact:read_sensitive permission.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
           <context context-type="linenumber">69</context>
@@ -44489,53 +44489,60 @@
           <context context-type="linenumber">73</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="shared.run-files.preparing-action" datatype="html">
+        <source>Preparing…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="shared.run-files.opened" datatype="html">
         <source>Opened in a new tab.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
-          <context context-type="linenumber">74</context>
+          <context context-type="linenumber">75</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.downloaded" datatype="html">
         <source>Download started. If nothing was downloaded, allow pop-ups for this site and try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
-          <context context-type="linenumber">75</context>
+          <context context-type="linenumber">76</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.unopenable" datatype="html">
         <source>This file cannot be opened in the browser.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
-          <context context-type="linenumber">76</context>
+          <context context-type="linenumber">77</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.unopenable-hint" datatype="html">
         <source>You can still download it.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.download-failed" datatype="html">
         <source>The file was not downloaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
-          <context context-type="linenumber">78</context>
+          <context context-type="linenumber">79</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.blocked" datatype="html">
         <source>The browser blocked the new tab.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.blocked-hint" datatype="html">
         <source>Allow pop-ups for this site and try again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/run-files/run-files.copy.ts</context>
-          <context context-type="linenumber">80</context>
+          <context context-type="linenumber">81</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.run-files.unresolved" datatype="html">
@@ -49062,42 +49069,42 @@
         <source> Retry </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/states/error-pattern.component.ts</context>
-          <context context-type="linenumber">139,146</context>
+          <context context-type="linenumber">151,158</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.states.error.network" datatype="html">
         <source>Network unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/states/error-pattern.component.ts</context>
-          <context context-type="linenumber">168</context>
+          <context context-type="linenumber">182</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.states.error.timeout" datatype="html">
         <source>Request timed out</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/states/error-pattern.component.ts</context>
-          <context context-type="linenumber">170</context>
+          <context context-type="linenumber">184</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.states.error.unavailable" datatype="html">
         <source>Service unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/states/error-pattern.component.ts</context>
-          <context context-type="linenumber">172</context>
+          <context context-type="linenumber">186</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.states.error.heading" datatype="html">
         <source>Something went wrong</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/states/error-pattern.component.ts</context>
-          <context context-type="linenumber">174</context>
+          <context context-type="linenumber">188</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.states.forbidden.description" datatype="html">
         <source> Ask a project administrator for access to this workspace. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/ui/states/forbidden-pattern.component.ts</context>
-          <context context-type="linenumber">27,33</context>
+          <context context-type="linenumber">45,51</context>
         </context-group>
       </trans-unit>
       <trans-unit id="shared.states.not-found.description" datatype="html">

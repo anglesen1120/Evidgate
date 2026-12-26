@@ -108,13 +108,16 @@ export class RunFilesComponent {
       id: 'size',
       header: this.copy.size,
       role: 'number',
+      // Keeps the two-word Vietnamese header on one line.
+      width: { min: 'calc(12ch + var(--eg-space-4) * 2)' },
       cell: (file) => this.size(file),
     },
     {
       id: 'access',
       header: this.copy.access,
       role: 'actions',
-      width: { min: 'calc(24ch + var(--eg-space-4) * 2)' },
+      // Room for the two buttons side by side and for the permission sentence in two lines.
+      width: { min: 'calc(32ch + var(--eg-space-4) * 2)' },
       cell: (file) => this.reason(file),
       cellTemplate: this.accessCell(),
     },

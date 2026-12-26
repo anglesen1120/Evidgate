@@ -3484,14 +3484,17 @@ export type ArtifactMetadataView = {
 };
 
 /**
- * The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is never rendered inline. `view_url` is the only way a stored file opens as a page, and only on the separate viewer origin.
+ * The `200` answer of `GET /v1/artifacts/{a}/download-url`. `download_url` is a bearer credential: it is returned once and never logged or audited. Following it saves the object (`Content-Disposition: attachment`); it is never rendered inline. `view_url` is the only way a stored file opens as a page, and only on the separate origins of the viewer: never on the application or API origin.
  */
 export type DownloadUrlResponse = {
     artifact_id: string;
     download_url: string;
     expires_at: string;
     /**
-     * Where an HTML report opens in the browser: a `ready` artifact of kind `raw_report` with media type `text/html` that the secret scan has not flagged, on a deployment with a viewer origin; otherwise `null`. The address is a bearer credential: it opens this one file, as often as asked, for 60 seconds, to whoever holds it, and is never logged or audited. The report's scripts run in a sandboxed opaque origin and may load or call nothing, and the page is the stored file behind a fixed script that stands in for web storage; `download_url` answers the stored bytes unchanged.
+     * Where the file opens in the browser, for a `ready` artifact that the secret scan has not flagged; `null` for every other file.
+     * An HTML report (kind `raw_report`, media type `text/html`) has the address of the report on the content origin; `null` when the deployment has no content origin. The report's scripts run in a sandboxed opaque origin and may load or call nothing, and the page is the stored file behind a fixed script that stands in for web storage.
+     * A Playwright trace (kind `trace`, media type `application/zip`) has the address of the trace viewer on a host of this one trace below the trace origin; `null` when the deployment has no content origin or no trace origin. It is opened in a tab of its own and cannot be framed. Its query carries the short-lived content address of the stored `trace.zip`, which only that viewer host may read from a script.
+     * Either address is a bearer credential: the content address in it serves this one file, as often as asked, for 60 seconds, to whoever holds it, and it is never logged or audited. `download_url` answers the stored bytes unchanged.
      */
     view_url?: string | null;
 };

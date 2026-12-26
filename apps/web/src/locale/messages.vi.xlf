@@ -33115,7 +33115,7 @@
       <trans-unit id="shared.run-files.caption" datatype="html"><source>Stored files</source><target>Các tệp đã lưu</target></trans-unit>
       <trans-unit id="shared.run-files.loading" datatype="html"><source>Loading files</source><target>Đang tải danh sách tệp</target></trans-unit>
       <trans-unit id="shared.run-files.empty" datatype="html"><source>No files stored</source><target>Chưa lưu tệp nào</target></trans-unit>
-      <trans-unit id="shared.run-files.empty-run" datatype="html"><source>Files appear here once a runner or a report upload stores them for this run.</source><target>Tệp sẽ xuất hiện ở đây khi runner hoặc lần tải báo cáo lưu tệp cho lượt chạy này.</target></trans-unit>
+      <trans-unit id="shared.run-files.empty-run" datatype="html"><source>Files that a runner or a report upload stores for this run show when you open this view again.</source><target>Tệp mà runner hoặc lần tải báo cáo lưu cho lượt chạy này sẽ hiện khi bạn mở lại mục này.</target></trans-unit>
       <trans-unit id="shared.run-files.empty-attempt" datatype="html"><source>No file was stored for this attempt.</source><target>Không có tệp nào được lưu cho lần thử này.</target></trans-unit>
       <trans-unit id="shared.run-files.column.file" datatype="html"><source>File</source><target>Tệp</target></trans-unit>
       <trans-unit id="shared.run-files.column.attempt" datatype="html"><source>Attempt</source><target>Lần thử</target></trans-unit>
@@ -33128,11 +33128,12 @@
       <trans-unit id="shared.run-files.size-withheld" datatype="html"><source>Withheld</source><target>Được giữ kín</target></trans-unit>
       <trans-unit id="shared.run-files.size-missing" datatype="html"><source>Not provided</source><target>Không được cung cấp</target></trans-unit>
       <trans-unit id="shared.run-files.reason.unknown" datatype="html"><source>Not available.</source><target>Không dùng được.</target></trans-unit>
-      <trans-unit id="shared.run-files.gated" datatype="html"><source>Sensitive file: opening or downloading it needs the artifact:read_sensitive permission.</source><target>Tệp nhạy cảm: cần quyền artifact:read_sensitive để mở hoặc tải xuống.</target></trans-unit>
+      <trans-unit id="shared.run-files.gated" datatype="html"><source>This needs the artifact:read_sensitive permission.</source><target>Bạn cần quyền artifact:read_sensitive.</target></trans-unit>
       <trans-unit id="shared.run-files.open-report" datatype="html"><source>Open report</source><target>Mở báo cáo</target></trans-unit>
       <trans-unit id="shared.run-files.open-trace" datatype="html"><source>Open trace</source><target>Mở trace</target></trans-unit>
       <trans-unit id="shared.run-files.download" datatype="html"><source>Download</source><target>Tải xuống</target></trans-unit>
       <trans-unit id="shared.run-files.preparing" datatype="html"><source>Preparing the file…</source><target>Đang chuẩn bị tệp…</target></trans-unit>
+      <trans-unit id="shared.run-files.preparing-action" datatype="html"><source>Preparing…</source><target>Đang chuẩn bị…</target></trans-unit>
       <trans-unit id="shared.run-files.opened" datatype="html"><source>Opened in a new tab.</source><target>Đã mở trong thẻ mới.</target></trans-unit>
       <trans-unit id="shared.run-files.downloaded" datatype="html"><source>Download started. If nothing was downloaded, allow pop-ups for this site and try again.</source><target>Đã bắt đầu tải xuống. Nếu chưa có gì được tải, hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.</target></trans-unit>
       <trans-unit id="shared.run-files.unopenable" datatype="html"><source>This file cannot be opened in the browser.</source><target>Không mở được tệp này trong trình duyệt.</target></trans-unit>

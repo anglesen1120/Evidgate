@@ -93,9 +93,22 @@ No CSP directive that the three engines enforce covers **WebRTC** either, so a h
 out through a connection attempt to a STUN server. The bound is the same: its own report and its own address.
 
 A trace is data that the viewer draws. A hostile one can draw anything **inside its own snapshot pane**, a form that
-looks like a sign-in page included; the form cannot be sent, its scripts and handlers do not run and it loads nothing
-from elsewhere. It can offer attachments to download, with any name. It cannot reach the application, the API, or
-another trace's storage.
+looks like a sign-in page included; the form cannot be sent and its scripts and handlers do not run. Apart from the
+media elements below, the snapshot loads nothing from elsewhere. It can offer attachments to download, with any name. It
+cannot reach the application, the API, or another trace's storage. The viewer's own panels turn web addresses from the
+trace (attachment names, the base URL) into links that open a new tab without opener or referrer and leave the viewer
+when clicked.
+
+**In Firefox a hostile snapshot can reach a server of its author's choosing**, through a `video`, `audio` or `source`
+element: Firefox does not route a media request through the viewer's Service Worker, and the snapshot policy of the
+pinned viewer names no media source. An absolute address is requested as written. A `blob:` address is rewritten by the
+viewer to `https://pw-blob--<name>`, where the trace chooses the end of the name, and Firefox connects to it. A relative
+address stays on the viewer. Chrome and WebKit send none of these.
+
+What was measured on such a request: its `Referer` is the viewer's origin, `<32 hex of the artifact id>.<trace host>`
+with the port, and nothing after it (no path, query or token). So that server learns which trace was opened, when, and
+the reader's address and browser. The artifact id gives no access: every read needs a token from `download-url`. The
+gap closes only with a newer viewer; `e2e/viewer/trace-media.proof.spec.ts` fails when it does.
 
 ## 7. Checks
 

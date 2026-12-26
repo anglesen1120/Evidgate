@@ -21,6 +21,22 @@ export class RunFilesHarness extends ComponentHarness {
     return Promise.all(buttons.map((button) => button.getProperty<boolean>('disabled')));
   }
 
+  /** `aria-disabled` and `aria-busy` of each button, in order. */
+  async buttonStates(row: number): Promise<{ off: boolean; busy: boolean }[]> {
+    const buttons = await this.buttons(row);
+    return Promise.all(
+      buttons.map(async (button) => ({
+        off: (await button.getAttribute('aria-disabled')) === 'true',
+        busy: (await button.getAttribute('aria-busy')) === 'true',
+      })),
+    );
+  }
+
+  async emptyHeadingLevel(): Promise<string> {
+    const heading = await this.locatorFor('.state-panel__title')();
+    return (await heading.getProperty<string>('tagName')).toLowerCase();
+  }
+
   async press(row: number, label: string): Promise<void> {
     for (const button of await this.buttons(row)) {
       if ((await button.text()) === label) return button.click();

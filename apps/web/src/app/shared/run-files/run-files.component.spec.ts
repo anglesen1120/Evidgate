@@ -151,6 +151,58 @@ describe('RunFilesComponent', () => {
     expect(await harness.html()).not.toContain('viewer.example.test');
   });
 
+  it.each([
+    ['Open trace', 'Download', 0],
+    ['Download', 'Open trace', 1],
+  ] as const)(
+    'turns both buttons off while %s is pending, so %s does nothing',
+    async (pressed, other, pressedIndex) => {
+      let resolve!: (value: DownloadUrlResponse) => void;
+      getDownloadUrl.mockReturnValue(new Promise((done) => (resolve = done)));
+      const { fixture, harness } = await show({ items: [file()] });
+      await harness.press(0, pressed);
+
+      expect(await harness.buttonStates(0)).toEqual(
+        [0, 1].map((index) => ({ off: true, busy: index === pressedIndex })),
+      );
+      expect((await harness.actions(0))[pressedIndex]).toBe('Preparing…');
+      await harness.press(0, other);
+      expect(getDownloadUrl).toHaveBeenCalledOnce();
+      expect(download).not.toHaveBeenCalled();
+      expect(openWindow).toHaveBeenCalledTimes(pressed === 'Open trace' ? 1 : 0);
+
+      resolve(answer());
+      await fixture.whenStable();
+      expect(await harness.actions(0)).toEqual(['Open trace', 'Download']);
+      expect(await harness.buttonStates(0)).toEqual([
+        { off: false, busy: false },
+        { off: false, busy: false },
+      ]);
+    },
+  );
+
+  it.each([
+    [undefined, 'h3'],
+    [4, 'h4'],
+  ] as const)(
+    'heads the empty and refused states at the level the host gave (%s)',
+    async (level, tag) => {
+      for (const forbidden of [false, true]) {
+        if (forbidden) {
+          listRunArtifacts.mockRejectedValue(new ApiRequestError(apiError('forbidden', 403).error));
+        } else {
+          listRunArtifacts.mockResolvedValue({ items: [], next_cursor: null });
+        }
+        const fixture = TestBed.createComponent(RunFilesComponent);
+        fixture.componentRef.setInput('runId', 'run-1');
+        if (level) fixture.componentRef.setInput('headingLevel', level);
+        const harness = await TestbedHarnessEnvironment.harnessForFixture(fixture, RunFilesHarness);
+        expect(await harness.emptyHeadingLevel()).toBe(tag);
+        fixture.destroy();
+      }
+    },
+  );
+
   it.each([null, 'javascript:alert(1)'])(
     'closes the tab instead of navigating to %s, and keeps the download',
     async (view) => {

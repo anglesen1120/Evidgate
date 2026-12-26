@@ -583,18 +583,18 @@ The contract gaps behind the artifact, producer and revision facts are already n
 
 ### Artifacts list and artifact detail
 
-No route lists the artifacts of a run or revision (`/v1/artifacts/{a}` reads one known id), so the whole block is absent. PR #1326 recorded the same omission.
+`GET /v1/runs/{r}/artifacts` lists a run's files (not a revision's), and the Files card at the end of the Evidence tab shows them as a table. Every element and state is classed in `S821-run-files-fidelity.md`; D821 below is its decision (D821, 00 §15 row 2026-12-26 "Playwright trace viewer and the files of a run"). The shots in this table are from before the card.
 
 | Mockup element | State | Live app | Class | Reference | Prototype shot | App shot |
 |---|---|---|---|---|---|---|
-| "Artifacts" card title + count badge | default | Absent | tracked | 09.4.1-T5 | P/default | B/05-default |
-| "Availability" filter | default, filtered | Absent | tracked | 09.4.1-T5 | P/default, P/filtered | B/05-default |
-| Artifact rows: radio, name, id, status chip (Ready, Upload pending, Restricted, Scan pending, Rejected, Pending deletion) | default | Absent | tracked | 09.4.1-T5 | P/default | B/05-default |
-| "Only ready artifacts have viewer access." | default | Absent | tracked | 09.4.1-T5 | P/default | B/05-default |
-| Artifact detail: eyebrow, title, status | default | Absent | tracked | 09.4.1-T5 | P/default | B/05-default |
-| Facts: artifact id, media type, size, checksum, wire state, revision | default | Absent | tracked | 09.4.1-T5 | P/default | B/05-default |
+| "Artifacts" card title + count badge | default | "Files" card; no total, the pager states the range | deviation | D821; keyset page | P/default | B/05-default |
+| "Availability" filter | default, filtered | Absent: the route takes no filter | tracked | 09.4.1-T5 | P/default, P/filtered | B/05-default |
+| Artifact rows: radio, name, id, status chip (Ready, Upload pending, Restricted, Scan pending, Rejected, Pending deletion) | default | Table rows: kind, id, state pill; no name or radio; a sensitive file has a pill and a reason, not a "Restricted" state | deviation | D821 | P/default | B/05-default |
+| "Only ready artifacts have viewer access." | default | A reason on each row that offers no action | deviation | D821 | P/default | B/05-default |
+| Artifact detail: eyebrow, title, status | default | The row's cells; no detail pane | deviation | D821 | P/default | B/05-default |
+| Facts: artifact id, media type, size, checksum, wire state, revision | default | Id, media type, size, state; no checksum; attempt instead of revision | deviation | D821 | P/default | B/05-default |
 | Capture provenance note | default | Absent | tracked | 09.4.1-T5 | P/default | B/05-default |
-| "Open isolated viewer" button | default | Absent | tracked | 09.4.1-T5 (evidence viewer spec 09.8.1-T3.2) | P/default | B/05-default |
+| "Open isolated viewer" button | default | "Open trace" / "Open report" row button; screenshot and video viewer absent | tracked | 09.4.1-T5 (evidence viewer spec 09.8.1-T3.2) | P/default | B/05-default |
 
 ### Missing evidence
 
@@ -654,7 +654,7 @@ No route lists the artifacts of a run or revision (`/v1/artifacts/{a}` reads one
 |---|---|---|---|---|---|---|
 | "Loading evidence panel" + line | loading | Loading pattern "Loading evidence revisions" | match | | P/loading | A/05-evidence-loading-en-light-1440 |
 | "No evidence records … not a passing result" | empty | "No frozen evidence revision yet … No evidence verdict is inferred." | match | | P/empty | A/05-evidence-empty-en-light-1440 |
-| "No results match these filters" + Clear | filtered | No artifact filter exists | tracked | 09.4.1-T5 | P/filtered | B/05-default |
+| "No results match these filters" + Clear | filtered | The files card has no filter | tracked | 09.4.1-T5 | P/filtered | B/05-default |
 | Error title, request id, Retry | error | Error pattern with request id and retry | match | | P/error | A/05-evidence-error-503-en-light-1440 |
 | "Not authorized" | 403 | "Not authorized" pattern (the first load read "Something went wrong" before) | fixed here | `evidence-panel.first-load.spec.ts` | P/403 | A/05-evidence-forbidden-403-en-light-1440 |
 | "Not found" | 404 | "Not found" pattern (the first load read "Something went wrong" before) | fixed here | `evidence-panel.first-load.spec.ts` | P/404 | A/05-evidence-not-found-404-en-light-1440 |
@@ -668,8 +668,8 @@ No route lists the artifacts of a run or revision (`/v1/artifacts/{a}` reads one
 | "Pending evaluation", Pending chip | pending | "No live evaluation recorded"; Pending chip in the header | match | | P/pending | A/05-evidence-pending-en-light-1440 |
 | Additional missing reasons | reasons | All eight codes, each with its explanation | match | | P/reasons | A/05-evidence-all-reasons-en-light-1440 |
 | "Late / after cancel" | after | Informational events + after-cancel chip | match | | P/after | A/05-evidence-late-events-en-light-1440 |
-| "No artifacts in this revision" | no-artifacts | No artifact list | tracked | 09.4.1-T5 | P/no-artifacts | B/05-default |
-| "Video deleted" | deleted | No artifact list | tracked | 09.4.1-T5 | P/deleted | B/05-default |
+| "No artifacts in this revision" | no-artifacts | Files card "No files stored" (run-wide) | deviation | D821 | P/no-artifacts | B/05-default |
+| "Video deleted" | deleted | "Deleted" state and reason on the file's row | deviation | D821 | P/deleted | B/05-default |
 | "No prior green profile" | no-profile | No profile facts | tracked | 13.6.1-T2 | P/no-profile | B/05-default |
 | "Profile capture unavailable" | capture | No profile facts | tracked | 13.6.1-T2 | P/capture | B/05-default |
 | "Case or script link unavailable" | links | No links from this tab | tracked | 09.4.1-T5 | P/links | B/05-default |
@@ -695,7 +695,7 @@ No route lists the artifacts of a run or revision (`/v1/artifacts/{a}` reads one
 | 401 | not rendered: the session layer redirects before this screen |
 | 409, 412 | not rendered: the screen has no write |
 | polling | not rendered: no evidence read polls; the run store reads once per load |
-| artifact states (filtered, no artifacts, deleted, viewer) | not rendered: no route lists artifacts |
+| artifact states (no artifacts, deleted, viewer) | Files card: shots listed in `S821-run-files-fidelity.md`; filtered: the card has no filter |
 | full-value dialog | not rendered: the screen shows no truncated identifier with a dialog |
 
 #### Changed keyboard-walk assertions

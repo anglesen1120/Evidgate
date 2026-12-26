@@ -7,8 +7,8 @@ namespace Evidgate.Modules.Evidence.Infrastructure.Persistence;
 /// sensitivity and gating rule of <see cref="ArtifactReadModel"/>.
 /// </summary>
 /// <remarks>
-/// <c>artifact_run_page_idx</c> serves the order, so a page reads its own rows. No statement selects a checksum or an
-/// object key.
+/// <c>artifact_run_page_idx</c> serves the pages over the whole run and <c>artifact_run_attempt_page_idx</c> the pages
+/// of one attempt, both in order, so a page reads its own rows. No statement selects a checksum or an object key.
 /// </remarks>
 internal static class RunArtifactListSql
 {
