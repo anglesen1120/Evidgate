@@ -39,8 +39,8 @@ public sealed class ExecutionKeyTests
     }
 
     /// <summary>
-    /// <c>fixtures/execution-key/vectors.json</c> is the one corpus both runtimes read; the reporter asserts it in
-    /// <c>packages/adapter-playwright/src/executionKey.test.ts</c>.
+    /// <c>fixtures/execution-key/vectors.json</c> is the one corpus both runtimes read; the client side asserts it in
+    /// <c>packages/variant/src/executionKey.test.ts</c>.
     /// </summary>
     public static TheoryData<string> VectorNames
     {

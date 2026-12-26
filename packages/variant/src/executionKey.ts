@@ -3,7 +3,8 @@
 // once, in the server's `ExecutionKey` (Orchestrator/Domain/ExecutionKey.cs); this is its port,
 // pinned to it by fixtures/execution-key/vectors.json, which both runtimes assert. The server
 // derives the key itself and refuses any other, so a wrong value here is an ingest refusal,
-// never a silently accepted identity.
+// never a silently accepted identity. `caseId` is the case's `evidgate.id` (the execution
+// plan's `annotation_id`), not the server's internal case id.
 import { createHash } from 'node:crypto';
 
 export function computeExecutionKey(

@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { EventEnvelope } from './envelope.js';
 import { fakeSuite, fakeTest as resolvableTest } from './identity-resolve.testing.js';
-import { computeExecutionKey } from './executionKey.js';
+import { computeExecutionKey } from '@evidgate/variant';
 import { PLACEHOLDER_EXECUTION_KEY, type IdentityResolver } from './identity.js';
 import { EvidgateReporter, type EvidgateReporterOptions } from './reporter.js';
 

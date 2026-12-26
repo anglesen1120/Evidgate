@@ -7,7 +7,9 @@ import { defaultTargetEnv } from '../manifestEmit.js';
 import { parseShardCount, type ShardCount } from '../manifestShards.js';
 import { parseShardMaxDurationFlag } from '../run/shardLimit.js';
 
-import { flagValue, uuidPattern } from './eventsSendArgs.js';
+import { flagValue, requiredFlag, uuidPattern } from './eventsSendArgs.js';
+import { usageError } from './eventsSendErrors.js';
+import { flagSwitch } from './runsFinalize.js';
 
 import type { ParsedValues } from './index.js';
 
@@ -15,6 +17,8 @@ import type { ParsedValues } from './index.js';
 export const targetEnvPattern = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 /** `manifest.v1` caps `matrix.target_envs` at 32 entries. */
 const maxTargetEnvs = 32;
+/** `shard_plan.shards[].producer_hint` words: lowercase, digits and `-`, at most 64 characters. */
+const producerKindPattern = /^[a-z][a-z0-9-]{0,63}$/;
 
 export interface BuildFlags {
   readonly targetEnvs: readonly string[];
@@ -22,18 +26,43 @@ export interface BuildFlags {
   readonly shards: ShardCount;
   /** `shard_plan.shard_max_duration`, in whole seconds; absent means no limit. */
   readonly shardMaxDuration?: number;
+  /** `shard_plan.shards[].producer_hint`, from `--producer-kind`; absent writes no hint. */
+  readonly producerHint?: string;
 }
 
-/** Reads and validates the three optional flags; repetition of a single-value flag is refused. */
+/** Where the executions come from: the local list report, or every member of the plan. */
+export type BuildSource = { readonly listPath: string } | { readonly allMembers: true };
+
+/** Exactly one of `--playwright-list` and `--all-members`; anything else is a `usage` error. */
+export function readBuildSource(values: ParsedValues): BuildSource {
+  const allMembers = flagSwitch(values, 'all-members');
+  if (allMembers === (values['playwright-list'] !== undefined)) {
+    throw usageError('give exactly one of --playwright-list and --all-members');
+  }
+  return allMembers ? { allMembers } : { listPath: requiredFlag(values, 'playwright-list') };
+}
+
+/** Reads and validates the optional flags; repetition of a single-value flag is refused. */
 export function readBuildFlags(values: ParsedValues): BuildFlags {
   const environmentRevisionId = readEnvironmentRevisionId(values);
   const shardMaxDuration = readShardMaxDuration(values);
+  const producerHint = readProducerKind(values);
   return {
     targetEnvs: readTargetEnvs(values),
     shards: readShardCount(values),
     ...(environmentRevisionId === undefined ? {} : { environmentRevisionId }),
     ...(shardMaxDuration === undefined ? {} : { shardMaxDuration }),
+    ...(producerHint === undefined ? {} : { producerHint }),
   };
+}
+
+/** `--producer-kind`; the value is a short word, so a refusal never has to echo it. */
+function readProducerKind(values: ParsedValues): string | undefined {
+  const raw = flagValue(values, 'producer-kind');
+  if (raw !== undefined && !producerKindPattern.test(raw)) {
+    throw usageError('--producer-kind must match ^[a-z][a-z0-9-]{0,63}$');
+  }
+  return raw;
 }
 
 /** `--target-env` is meant to repeat, so every entry is kept in flag order. */
