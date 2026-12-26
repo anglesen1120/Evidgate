@@ -74,6 +74,8 @@ public static class OperatorEndpoints
 
         // Asking for a new evaluation of one run's frozen evidence.
         app.MapReevaluationOperatorEndpoints();
+        // Evidgate's own hosted workers: create, list, revoke.
+        app.MapHostedWorkerOperatorEndpoints();
 
         // Grant requests, and the tenant reads a tenant-approved grant opens.
         app.MapSupportOperatorEndpoints();

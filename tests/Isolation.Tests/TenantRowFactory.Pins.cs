@@ -13,6 +13,8 @@ internal sealed partial class TenantRowFactory
             or ("public.incident_label", "incident_label_created_by_fk")
             // An agent job (the default executor) must name its pool although the column is nullable (0204).
             or ("public.job", "job_pool_fk")
+            // An agent job's lease names its service identity although a hosted lease leaves the column null (0209).
+            or ("public.job_lease", "job_lease_identity_fk")
             // A candidate id requires its incident (0054 CHECK), and the corrupt row's own-org incident must already
             // exist when the candidate moves, so every generated call names one.
             or ("public.healing_llm_call", "healing_llm_call_incident_fk")

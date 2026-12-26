@@ -48,6 +48,14 @@ internal static class JobRules
     /// <summary>The audit reason of a job set aside because no producer slot exists for its shard.</summary>
     internal const string SlotMissing = "slot_missing";
 
+    /// <summary>The audit reason of a hosted job set aside because a site it may reach was removed.</summary>
+    internal const string OriginRemoved = "origin_removed";
+
+    /// <summary>The audit reason of a hosted job set aside because its script was retired or is not the pinned one.</summary>
+    internal const string ScriptRetired = "script_retired";
+
+    internal static Error NotAHostedWorker { get; } = Error.Forbidden("only a hosted worker may use this route");
+
     /// <summary>The clause's wire name: the closed vocabulary an unschedulable job's audit reason uses.</summary>
     internal static string ClauseName(CapabilityClause clause) => clause switch
     {

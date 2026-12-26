@@ -1,3 +1,5 @@
+using Evidgate.BuildingBlocks.Pipeline.Agents;
+
 namespace Evidgate.BuildingBlocks.Pipeline.Authorization;
 
 /// <summary>
@@ -33,6 +35,16 @@ public enum PrincipalKind
     /// agent token's claims, never a CI producer's.
     /// </summary>
     Agent,
+
+    /// <summary>
+    /// Evidgate's own hosted worker between jobs: it belongs to no organization and may only ask for a hosted job.
+    /// </summary>
+    HostedWorker,
+
+    /// <summary>
+    /// A hosted worker acting on the one job it claimed: bound to that job, its lease epoch and its organization.
+    /// </summary>
+    HostedJob,
 }
 
 /// <summary>
@@ -85,6 +97,9 @@ public interface IRequestPrincipal
 
     /// <summary>The one agent pool of a <see cref="PrincipalKind.Agent"/>; null for every other kind.</summary>
     Guid? PoolId => null;
+
+    /// <summary>What a <see cref="PrincipalKind.HostedJob"/> is confined to; null for every other kind.</summary>
+    HostedJobBinding? HostedJob => null;
 }
 
 /// <summary>
@@ -105,9 +120,11 @@ public sealed class RequestPrincipal : IRequestPrincipal
         string? verifiedEmail = null,
         string? credentialId = null,
         Guid? tokenCreatorMembershipId = null,
-        Guid? poolId = null)
+        Guid? poolId = null,
+        HostedJobBinding? hostedJob = null)
     {
         PoolId = poolId;
+        HostedJob = hostedJob;
         Kind = kind;
         UserId = userId;
         ProjectScope = projectScope;
@@ -170,6 +187,42 @@ public sealed class RequestPrincipal : IRequestPrincipal
             poolId: poolId);
     }
 
+    /// <summary>A hosted worker whose identity was proven.</summary>
+    /// <param name="workerId">The platform's worker; audit rows key on it.</param>
+    /// <param name="permissions">The worker token's claims.</param>
+    public static RequestPrincipal HostedWorker(Guid workerId, IReadOnlyCollection<string> permissions)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+
+        return new RequestPrincipal(
+            PrincipalKind.HostedWorker,
+            userId: null,
+            projectScope: null,
+            permissions,
+            credentialId: workerId.ToString("D"));
+    }
+
+    /// <summary>A hosted worker's job token: the worker, confined to one job of one project.</summary>
+    /// <param name="workerId">The platform's worker.</param>
+    /// <param name="binding">The job the token was issued for.</param>
+    /// <param name="permissions">The job token's claims.</param>
+    public static RequestPrincipal ForHostedJob(
+        Guid workerId,
+        HostedJobBinding binding,
+        IReadOnlyCollection<string> permissions)
+    {
+        ArgumentNullException.ThrowIfNull(binding);
+        ArgumentNullException.ThrowIfNull(permissions);
+
+        return new RequestPrincipal(
+            PrincipalKind.HostedJob,
+            userId: null,
+            binding.ProjectId,
+            permissions,
+            credentialId: workerId.ToString("D"),
+            hostedJob: binding);
+    }
+
     /// <summary>
     /// An Evidgate staff caller. 02.8.1 replaces this with the grant-carrying
     /// operator principal; until then the evaluator denies the kind outright.
@@ -200,4 +253,7 @@ public sealed class RequestPrincipal : IRequestPrincipal
 
     /// <inheritdoc />
     public Guid? PoolId { get; }
+
+    /// <inheritdoc />
+    public HostedJobBinding? HostedJob { get; }
 }

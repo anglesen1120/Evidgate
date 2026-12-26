@@ -10,8 +10,8 @@ namespace Evidgate.Modules.Identity.Agents;
 internal sealed record VerifiedAssertion(string Id, DateTimeOffset ExpiresAt);
 
 /// <summary>
-/// The agent's proof of possession: an ES256 JWT it signs itself, naming its identity as issuer and subject, for a
-/// fixed audience, with a random <c>jti</c> and at most 60 seconds of life. The algorithm is pinned here and never
+/// A machine's proof of possession (an agent's, or the hosted worker's): an ES256 JWT it signs itself, naming its
+/// identity as issuer and subject, for the exchange's fixed audience, with a random <c>jti</c> and at most 60 seconds of life. The algorithm is pinned here and never
 /// taken from the token, and no key is read from the token's header.
 /// </summary>
 internal static class AgentAssertion
@@ -53,11 +53,13 @@ internal static class AgentAssertion
     /// <param name="identityId">The identity it claims to be from.</param>
     /// <param name="publicKey">That identity's stored SubjectPublicKeyInfo.</param>
     /// <param name="now">The request's clock.</param>
+    /// <param name="audience">The one exchange the assertion must be made for.</param>
     public static async ValueTask<VerifiedAssertion?> VerifyAsync(
         string assertion,
         Guid identityId,
         byte[] publicKey,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        string audience = Audience)
     {
         var subject = identityId.ToString("D");
         if (Read(assertion) is not { } jwt || ClaimsOf(jwt, subject, now) is not { } verified)
@@ -71,7 +73,7 @@ internal static class AgentAssertion
         var result = await Handler.ValidateTokenAsync(jwt, new TokenValidationParameters
         {
             ValidIssuer = subject,
-            ValidAudience = Audience,
+            ValidAudience = audience,
             // Not cached: the provider would outlive the key object disposed here.
             IssuerSigningKey = new ECDsaSecurityKey(key)
             {

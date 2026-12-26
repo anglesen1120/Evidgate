@@ -104,12 +104,18 @@ internal sealed partial class IngestEventBatchHandler
         // Lock order, which a claim, a cancel and this handler all keep: run row (the scope read before this),
         // job row (shared here), lease (re-read after the lock), producer slot (bound below). A claim takes the
         // job row exclusively before adding a lease, so the live epoch cannot be superseded until this commits.
-        if (batch.IdentityId is { } locker && job is not null)
+        if (batch.Holder is { } locker && job is not null)
         {
             job = await jobs.LockAsync(locker, command.RunId, job.JobId, cancellationToken).ConfigureAwait(false);
             if (job is null)
             {
                 return Result.Failure<AgentJob?>(AgentJobErrors.NotFound);
+            }
+
+            // The lease can end between the unlocked read and the lock.
+            if (RefusesStale(locker, job))
+            {
+                return Result.Failure<AgentJob?>(AgentJobErrors.StaleLease);
             }
         }
 
@@ -174,7 +180,7 @@ internal sealed partial class IngestEventBatchHandler
         var capabilityId = default(Guid?);
         if (FirstSendCarrier(batch.Events[0]) is { } carrier)
         {
-            if (batch.IdentityId is not null)
+            if (batch.Holder is not null)
             {
                 return Error.Denied(
                     ApiErrorCode.PermissionDenied,

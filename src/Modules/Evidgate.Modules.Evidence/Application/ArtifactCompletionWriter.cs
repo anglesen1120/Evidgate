@@ -30,7 +30,7 @@ namespace Evidgate.Modules.Evidence.Application;
 /// <param name="RouteProjectId">The project the route names, when it names one; the row must belong to it.</param>
 /// <param name="ManualRunId">The manual run the route names; a manual-result row must belong to it.</param>
 /// <param name="ManualRunCaseId">The run case of that run the file must belong to.</param>
-/// <param name="AgentIdentityId">The agent's service identity, when the caller is an agent; null otherwise.</param>
+/// <param name="Holder">The job-lease holder, when the caller is an agent or a hosted worker; null otherwise.</param>
 internal sealed record ArtifactCompletionWrite(
     Guid ArtifactId,
     ArtifactCompletionVerdict Verdict,
@@ -39,7 +39,7 @@ internal sealed record ArtifactCompletionWrite(
     Guid? RouteProjectId = null,
     Guid? ManualRunId = null,
     Guid? ManualRunCaseId = null,
-    Guid? AgentIdentityId = null);
+    JobHolder? Holder = null);
 
 /// <summary>
 /// The outcome of one completion commit: the answer to render and whether the row already held a stored outcome
@@ -146,9 +146,9 @@ internal sealed class ArtifactCompletionWriter(
 
         var row = await rows.SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
 
-        if (write.AgentIdentityId is { } identityId)
+        if (write.Holder is { } holder)
         {
-            return await AdmitAgentAsync(row, identityId, cancellationToken).ConfigureAwait(false);
+            return await AdmitAgentAsync(row, holder, cancellationToken).ConfigureAwait(false);
         }
 
         // The verifier already refused another token or member, another row shape and another project; the row is
@@ -173,14 +173,14 @@ internal sealed class ArtifactCompletionWriter(
     /// </summary>
     private async ValueTask<Result<Artifact>> AdmitAgentAsync(
         Artifact? row,
-        Guid identityId,
+        JobHolder holder,
         CancellationToken cancellationToken)
     {
         if (row is null
             || !ArtifactRow.Matches(row.RunId, row.ManualRunCaseId, ArtifactCompletionRow.RunBound)
             || row.RunId is not { } runId
             || string.IsNullOrEmpty(row.ExecutionKey)
-            || !string.Equals(row.OwnerCredentialId, identityId.ToString("D"), StringComparison.Ordinal))
+            || !string.Equals(row.OwnerCredentialId, holder.CredentialId.ToString("D"), StringComparison.Ordinal))
         {
             return Result.Failure<Artifact>(AgentJobErrors.NotFound);
         }
@@ -197,7 +197,7 @@ internal sealed class ArtifactCompletionWriter(
             return Result.Failure<Artifact>(AgentJobErrors.NotFound);
         }
 
-        var job = await jobs.FindByShardAsync(identityId, runId, shard, cancellationToken).ConfigureAwait(false);
+        var job = await jobs.FindByShardAsync(holder, runId, shard, cancellationToken).ConfigureAwait(false);
         if (job is null)
         {
             return Result.Failure<Artifact>(AgentJobErrors.NotFound);
@@ -205,7 +205,7 @@ internal sealed class ArtifactCompletionWriter(
 
         // Lock order: the job row, then its lease re-read after the share lock (IAgentJobAccess.LockAsync); a claim
         // takes the job exclusively, so the lease cannot be superseded before this transaction commits.
-        var locked = await jobs.LockAsync(identityId, runId, job.JobId, cancellationToken).ConfigureAwait(false);
+        var locked = await jobs.LockAsync(holder, runId, job.JobId, cancellationToken).ConfigureAwait(false);
         if (locked is null)
         {
             return Result.Failure<Artifact>(AgentJobErrors.NotFound);

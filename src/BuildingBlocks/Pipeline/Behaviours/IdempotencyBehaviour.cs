@@ -1,11 +1,13 @@
 using Evidgate.BuildingBlocks.Canonicalization;
 using Evidgate.BuildingBlocks.Persistence.Audit;
+using Evidgate.BuildingBlocks.Pipeline.Authorization;
 using System.Text.Json;
 using Evidgate.BuildingBlocks.Persistence.Idempotency;
 using Evidgate.BuildingBlocks.SharedKernel.Api;
 using Evidgate.BuildingBlocks.SharedKernel.Messaging;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Mediator;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Evidgate.BuildingBlocks.Pipeline.Behaviours;
 
@@ -32,9 +34,6 @@ public sealed class IdempotencyBehaviour<TMessage, TResponse>(
     : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {
-    /// <summary>00 §7 / the <c>idempotency_record</c> key column: a longer key is a client error, not a 22001.</summary>
-    private const int MaxKeyLength = 128;
-
     /// <inheritdoc />
     public async ValueTask<TResponse> Handle(
         TMessage message,
@@ -59,13 +58,9 @@ public sealed class IdempotencyBehaviour<TMessage, TResponse>(
 
         var key = idempotent.IdempotencyKey;
 
-        if (string.IsNullOrWhiteSpace(key) || key.Length > MaxKeyLength)
+        if (IdempotencyKeyRules.Refusal(key) is { } refusal)
         {
-            // The detail path is the header's pointer in the error envelope's vocabulary, so it carries the leading
-            // slash every other detail path does (`/If-Match`, `/reason`); 13.1.1-AC18 names the shape it has to match.
-            return ResultFactory.Failure<TResponse>(Error.BadRequest(
-                $"Idempotency-Key must be 1..{MaxKeyLength} characters",
-                [new ErrorDetail("/Idempotency-Key", string.IsNullOrWhiteSpace(key) ? "required" : "too_long")]));
+            return ResultFactory.Failure<TResponse>(refusal);
         }
 
         var operation = idempotent.Operation;
@@ -92,7 +87,7 @@ public sealed class IdempotencyBehaviour<TMessage, TResponse>(
         IdempotencyBeginResult begin;
         try
         {
-            begin = await store.TryBeginAsync(operation, key, requestJson, cancellationToken).ConfigureAwait(false);
+            begin = await store.TryBeginAsync(operation, key, BoundToJob(requestJson), cancellationToken).ConfigureAwait(false);
         }
         catch (JsonCanonicalizationException)
         {
@@ -146,4 +141,10 @@ public sealed class IdempotencyBehaviour<TMessage, TResponse>(
     /// a blocking API (VSTHRD103) with an async alternative that would only add a stream.
     /// </summary>
     private static string SerializeCommand(TMessage message) => JsonSerializer.Serialize(message);
+
+    // A job token is one job's: a stored answer is not another job's to read, though one worker holds both.
+    private string BoundToJob(string requestJson) =>
+        services.GetService<IRequestPrincipalAccessor>()?.Current?.HostedJob is { } job
+            ? $"{{\"hosted_job\":\"{job.JobId:D}/{job.Epoch}\",\"command\":{requestJson}}}"
+            : requestJson;
 }

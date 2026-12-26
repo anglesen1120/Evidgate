@@ -158,6 +158,8 @@ const EXPECTED = [
   ['/service-identities/{s}', 'delete', 'service_identity:write', 'v1'],
   ['/service-identities/{s}/rotate', 'post', 'service_identity:write', 'v1'],
   ['/agents/token', 'post', 'none', 'v1'],
+  // Evidgate's own hosted worker: no tenant, its own token exchange.
+  ['/hosted-workers/token', 'post', 'none', 'v1'],
   // 07.6.3: outbound webhook endpoints and their delivery log — the writes carry `webhook:write`,
   // the reads `webhook:read`; the signing secret is returned once by the create and never read again.
   ['/projects/{p}/webhook-endpoints', 'post', 'webhook:write', 'v1'],
@@ -234,6 +236,7 @@ const EXPECTED = [
   ['/orgs/{o}/agent-pools/{pool}', 'get', 'agent_pool:read', 'v1'],
   ['/orgs/{o}/agent-pools/{pool}', 'patch', 'agent_pool:write', 'v1'],
   ['/agents/jobs/claim', 'post', 'job:claim', 'v2'],
+  ['/hosted-workers/jobs/claim', 'post', 'job:claim', 'v2'],
   ['/jobs/{j}/heartbeat', 'post', 'job:execute', 'v2'],
   ['/healing/candidates/{c}/approve', 'post', 'healing:approve', 'v2'],
   ['/healing/candidates/{c}/revoke', 'post', 'healing:revoke', 'v2'],
@@ -505,6 +508,7 @@ const IDEM_EXEMPT = new Set([
   'post /orgs/{o}/service-identities',
   'delete /service-identities/{s}',
   'post /agents/token',
+  'post /hosted-workers/token',
   'delete /auth/sessions/{s}',
   'post /auth/sessions/revoke-all',
   'post /auth/users/{u}/sessions/revoke-all',

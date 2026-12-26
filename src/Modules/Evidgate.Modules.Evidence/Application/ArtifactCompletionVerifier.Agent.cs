@@ -7,8 +7,8 @@ using Evidgate.Modules.Evidence.Domain;
 namespace Evidgate.Modules.Evidence.Application;
 
 /// <summary>
-/// The agent half and the shared storage tail of the completion verifier: an agent completes only a run-bound
-/// artifact it minted through a job of the artifact's run and shard whose lease is current and unexpired.
+/// The lease-holder half and the shared storage tail of the completion verifier: an agent or a hosted worker completes
+/// only a run-bound artifact it minted through a job of the artifact's run and shard whose lease is current.
 /// </summary>
 internal sealed partial class ArtifactCompletionVerifier
 {
@@ -19,7 +19,7 @@ internal sealed partial class ArtifactCompletionVerifier
     /// </summary>
     private async ValueTask<Result<ArtifactCompletionVerdict>> VerifyAgentAsync(
         Guid artifactId,
-        Guid identityId,
+        JobHolder holder,
         IRequestPrincipal principal,
         CancellationToken cancellationToken)
     {
@@ -44,8 +44,8 @@ internal sealed partial class ArtifactCompletionVerifier
                     .ConfigureAwait(false)
                 : null;
 
-            job = facts is not null && AgentOwns(facts, identityId)
-                ? await JobAsync(facts, identityId, cancellationToken).ConfigureAwait(false)
+            job = facts is not null && AgentOwns(facts, holder)
+                ? await JobAsync(facts, holder, cancellationToken).ConfigureAwait(false)
                 : null;
         }
 
@@ -59,7 +59,7 @@ internal sealed partial class ArtifactCompletionVerifier
         if (facts is null
             || job is null
             || !ArtifactRow.Matches(facts.RunId, facts.ManualRunCaseId, ArtifactCompletionRow.RunBound)
-            || !AgentOwns(facts, identityId)
+            || !AgentOwns(facts, holder)
             || job.ProjectId != facts.ProjectId)
         {
             return Result.Failure<ArtifactCompletionVerdict>(AgentJobErrors.NotFound);
@@ -75,16 +75,16 @@ internal sealed partial class ArtifactCompletionVerifier
             .ConfigureAwait(false);
     }
 
-    /// <summary>True when the row's owner is exactly this agent's service identity.</summary>
-    private static bool AgentOwns(ArtifactFacts facts, Guid identityId) =>
+    /// <summary>True when the row's owner is exactly this holder's credential.</summary>
+    private static bool AgentOwns(ArtifactFacts facts, JobHolder holder) =>
         facts.OwnerCredentialId is { } owner
-        && string.Equals(owner, identityId.ToString("D"), StringComparison.Ordinal);
+        && string.Equals(owner, holder.CredentialId.ToString("D"), StringComparison.Ordinal);
 
     /// <summary>
     /// The job the identity holds or held in this run's shard of the artifact's execution key, or null when the row
     /// is not run-bound or its key has no planned shard.
     /// </summary>
-    private ValueTask<AgentJob?> JobAsync(ArtifactFacts facts, Guid identityId, CancellationToken cancellationToken)
+    private ValueTask<AgentJob?> JobAsync(ArtifactFacts facts, JobHolder holder, CancellationToken cancellationToken)
     {
         if (!ArtifactRow.Matches(facts.RunId, facts.ManualRunCaseId, ArtifactCompletionRow.RunBound)
             || facts.RunId is not { } runId
@@ -93,7 +93,7 @@ internal sealed partial class ArtifactCompletionVerifier
             return ValueTask.FromResult<AgentJob?>(null);
         }
 
-        return jobs.FindByShardAsync(identityId, runId, facts.ShardId, cancellationToken);
+        return jobs.FindByShardAsync(holder, runId, facts.ShardId, cancellationToken);
     }
 
     /// <summary>

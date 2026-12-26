@@ -59,7 +59,7 @@ public sealed class AuthoringGeneratedScriptContractTests
 
         spec.Operation(Revision, "get")["x-permission"]?.GetValue<string>().ShouldBe("authoring:read");
         spec.ParameterRefs(Revision, "get").ShouldContain("GeneratedScriptId");
-        spec.ResponseKeys(Revision, "get").ShouldBe(["200", "401", "403", "404", "429", "503"]);
+        spec.ResponseKeys(Revision, "get").ShouldBe(["200", "401", "403", "404", "409", "429", "503"]);
         var revision200 = spec.Operation(Revision, "get")["responses"]!["200"]!;
         revision200["headers"]!["Cache-Control"]!["schema"]!["enum"]![0]!.GetValue<string>().ShouldBe("no-store");
         revision200["content"]!["application/json"]!["schema"]!["$ref"]!.GetValue<string>()

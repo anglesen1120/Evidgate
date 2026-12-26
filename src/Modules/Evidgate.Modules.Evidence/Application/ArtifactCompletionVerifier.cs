@@ -178,9 +178,9 @@ internal sealed partial class ArtifactCompletionVerifier(
         var context = tenant.Require();
 
         // An agent carries no project and no lease of its own; its job decides both, so the agent gate runs first.
-        if (AgentCaller.IdentityId(principal) is { } identityId)
+        if (JobHolder.From(principal) is { } holder)
         {
-            return await VerifyAgentAsync(artifactId, identityId, principal, cancellationToken).ConfigureAwait(false);
+            return await VerifyAgentAsync(artifactId, holder, principal, cancellationToken).ConfigureAwait(false);
         }
 
         // The producer route names no project, so the project comes from the credential (T1 decision 10): an

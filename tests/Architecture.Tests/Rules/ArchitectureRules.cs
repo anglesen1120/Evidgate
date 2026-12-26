@@ -154,6 +154,10 @@ public static class ArchitectureRules
         // A tenant-scoped operator read publishes the org and project the support grant names,
         // only after the grant lookup admitted the request.
         "Evidgate.Api.OperatorIngress.OperatorGrantFilter",
+
+        // The hosted worker has no org: its claim publishes the org of a job the definer function named,
+        // never one from the request.
+        "Evidgate.Modules.Orchestrator.Application.Hosted.HostedClaimDispatcher",
     };
 
     /// <summary>
