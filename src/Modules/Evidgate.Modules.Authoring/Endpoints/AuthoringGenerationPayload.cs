@@ -15,6 +15,7 @@ internal static class AuthoringGenerationPayload
     [
         "action", "intake_id", "checklist_item_ids", "manual_case_ids", "feature_node_id",
         "target_language", "confirm_edited", "role_profile_ref", "run_note", "requirement_ids", "bug_id",
+        "release_id", "run_id", "evidence_revision",
     ];
 
     private static readonly string[] ProfileRefMembers = ["profile_id", "version_no", "source"];
@@ -68,7 +69,7 @@ internal static class AuthoringGenerationPayload
             return Shape(projectId, idempotencyKey, error);
         }
 
-        var command = new StartGenerationCommand(
+        var (command, resultError) = WithResultMembers(body, new StartGenerationCommand(
             projectId,
             action,
             intakeId,
@@ -83,11 +84,26 @@ internal static class AuthoringGenerationPayload
             TargetLanguage: targetLanguage,
             ConfirmEdited: confirmEdited,
             RequirementIds: requirementIds,
-            BugId: bugId);
+            BugId: bugId));
 
-        return OtherActionMember(command) is { } unsupported
+        return (resultError ?? OtherActionMember(command)) is { } unsupported
             ? Shape(projectId, idempotencyKey, unsupported)
             : command;
+    }
+
+    // The members only the result text actions read.
+    private static (StartGenerationCommand Command, Error? Error) WithResultMembers(
+        JsonElement body,
+        StartGenerationCommand command)
+    {
+        Guid? releaseId = null;
+        Guid? runId = null;
+        int? evidenceRevision = null;
+        var error = ReadGuid(body, "release_id", out releaseId)
+            ?? ReadGuid(body, "run_id", out runId)
+            ?? ReadInt(body, "evidence_revision", out evidenceRevision);
+
+        return (command with { ReleaseId = releaseId, RunId = runId, EvidenceRevision = evidenceRevision }, error);
     }
 
     // A served action refuses the members it does not read; an unknown action is answered by the handler.
@@ -106,12 +122,18 @@ internal static class AuthoringGenerationPayload
         }
 
         var targeted = action is GenerationActionSpec.RebuildAction or GenerationActionSpec.TranslateAction;
+        var results = GenerationActionSpec.IsResultTextKind(action);
         (string Path, bool Sent, bool Read)[] members =
         [
             ("/intake_id", command.IntakeId is not null, action is GenerationActionSpec.ChecklistAction),
-            ("/checklist_item_ids", command.ChecklistItemIds is not null, action is not GenerationActionSpec.ChecklistAction),
+            ("/feature_node_id", command.FeatureNodeId is not null, !results),
+            ("/checklist_item_ids", command.ChecklistItemIds is not null,
+                !results && action is not GenerationActionSpec.ChecklistAction),
             ("/manual_case_ids", command.ManualCaseIds is not null, targeted),
-            ("/target_language", command.TargetLanguage is not null, action is GenerationActionSpec.TranslateAction),
+            ("/release_id", command.ReleaseId is not null, action is GenerationActionSpec.ReleaseSummaryAction),
+            ("/run_id", command.RunId is not null, action is GenerationActionSpec.FailureTriageAction),
+            ("/evidence_revision", command.EvidenceRevision is not null, action is GenerationActionSpec.FailureTriageAction),
+            ("/target_language", command.TargetLanguage is not null, results || action is GenerationActionSpec.TranslateAction),
             ("/confirm_edited", command.ConfirmEdited is not null, action is GenerationActionSpec.RebuildAction),
             ("/requirement_ids", command.RequirementIds is not null, action is GenerationActionSpec.ChecklistAction),
             ("/bug_id", command.BugId is not null, action is GenerationActionSpec.TestCaseAction),
@@ -178,6 +200,23 @@ internal static class AuthoringGenerationPayload
         }
 
         value = parsed;
+        return null;
+    }
+
+    private static Error? ReadInt(JsonElement root, string name, out int? value)
+    {
+        value = null;
+        if (!root.TryGetProperty(name, out var element) || element.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt32(out var number) || number < 1)
+        {
+            return GenerationErrors.Invalid("/" + name, "invalid", $"\"{name}\" must be a positive integer");
+        }
+
+        value = number;
         return null;
     }
 

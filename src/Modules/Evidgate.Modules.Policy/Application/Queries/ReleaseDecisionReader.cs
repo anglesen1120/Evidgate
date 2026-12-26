@@ -24,6 +24,15 @@ internal sealed class ReleaseDecisionReader(ITenantDb db, ITenantScopeAccessor s
             new { org_id = scopes.Require().OrgId, release_id = releaseId, project_id = projectId },
             cancellationToken);
 
+    /// <inheritdoc />
+    public ValueTask<ReleaseDecision?> FindAsync(
+        Guid releaseId, Guid projectId, Guid decisionId, CancellationToken cancellationToken) =>
+        ReadAsync(
+            ReleaseDecisionSql.ByIdOfProject,
+            releaseId,
+            new { org_id = scopes.Require().OrgId, release_id = releaseId, project_id = projectId, decision_id = decisionId },
+            cancellationToken);
+
     /// <summary>The newest stored decision of a release whose project the caller already proved, or null.</summary>
     /// <param name="releaseId">The release.</param>
     /// <param name="cancellationToken">Cancellation.</param>

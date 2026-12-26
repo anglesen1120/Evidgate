@@ -38,7 +38,7 @@ internal static class IncidentContextBuilder
 
         var codes = new List<string>();
         var report = new IncidentRedactionReport();
-        var cleaned = IncidentErrorText.Clean(facts.ErrorSummary);
+        var cleaned = UntrustedErrorText.Clean(facts.ErrorSummary);
         var (errorText, truncated, firstLine) = BuildError(cleaned, redaction, report, codes);
         var parsed = IncidentFailedLocatorRules.Parse(facts.FailedLocatorJson);
         var storedLocator = BuildLocator(parsed, redaction, report, codes);
@@ -130,10 +130,10 @@ internal static class IncidentContextBuilder
             return null;
         }
 
-        var value = IncidentErrorText.TruncateRunes(valueOutcome.Text, IncidentErrorText.MaxLocatorValueChars);
+        var value = UntrustedErrorText.TruncateRunes(valueOutcome.Text, IncidentErrorText.MaxLocatorValueChars);
         var name = nameOutcome is null
             ? null
-            : IncidentErrorText.TruncateRunes(nameOutcome.Text, IncidentErrorText.MaxLocatorNameChars);
+            : UntrustedErrorText.TruncateRunes(nameOutcome.Text, IncidentErrorText.MaxLocatorNameChars);
         return new FailedLocator(valid.Strategy, value, name, valid.Action, valid.Match);
     }
 }

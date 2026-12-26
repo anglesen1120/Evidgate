@@ -48,6 +48,7 @@ internal static class OrchestratorModule
         services.TryAddScoped<IIncidentAttemptFacts, IncidentAttemptFactsReader>();
         services.TryAddScoped<IReleaseComponentSetReader, ReleaseComponentSetReader>();
         services.TryAddScoped<IReleaseRunResultReader, ReleaseRunResultReader>();
+        services.TryAddScoped<IRunResultFactsReader, RunResultFactsReader>();
         services.TryAddScoped<IScriptRunFactsReader, ScriptRunFactsReader>();
 
         // The release read's binding section: insertion order over the binding key, so no query here can become a

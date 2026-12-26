@@ -4,6 +4,7 @@ using Corvus.Json;
 using Corvus.Json.Validator;
 using Evidgate.BuildingBlocks.SharedKernel.Serialization;
 using Evidgate.Modules.Healing.Domain;
+using Evidgate.Modules.Ingestion.Contracts;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -98,7 +99,7 @@ internal static class IncidentSnapshotDocument
         // A marker can be longer than what it replaced, so the contract's cap is applied again.
         return outcome.Text.Length <= MaxNameRunes
             ? outcome.Text
-            : IncidentErrorText.TruncateRunes(outcome.Text, MaxNameRunes);
+            : UntrustedErrorText.TruncateRunes(outcome.Text, MaxNameRunes);
     }
 
     private static IncidentSnapshotNode Node(JsonElement element, string? name) =>

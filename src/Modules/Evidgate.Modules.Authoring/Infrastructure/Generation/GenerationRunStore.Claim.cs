@@ -191,7 +191,8 @@ internal sealed partial class GenerationRunStore
                     content,
                     source.ChecklistItemIds,
                     source.Targets,
-                    settings.PriorityCriteria) is not null,
+                    settings.PriorityCriteria,
+                    source.Records) is not null,
                 cancellationToken).ConfigureAwait(false);
 
         return (new RunWork(row, spec, source, envelope, cached, settings.PriorityCriteria), null);
@@ -234,7 +235,11 @@ internal sealed partial class GenerationRunStore
     {
         var refs = ParseInputRefs(row.InputRefs);
         GenerationSource? source = null;
-        if (spec.IsTargeted)
+        if (spec.IsResultText)
+        {
+            source = await results.PinnedAsync(orgId, row.ProjectId, refs, cancellationToken).ConfigureAwait(false);
+        }
+        else if (spec.IsTargeted)
         {
             if (refs.Targets(spec.Action) is { } targets)
             {
