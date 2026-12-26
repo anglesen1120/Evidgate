@@ -1,0 +1,647 @@
+{
+  "rule_version": "locator-rules-v1",
+  "cases": [
+    {
+      "name": "small_rename",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["heading", "Order"],
+          ["button", "Cancel"],
+          ["button", "Save the order"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "proven": true,
+          "confidence": "0.667"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "same_name_new_role",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["link", "Save order"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "role",
+          "role": "link",
+          "name": "Save order",
+          "proven": true,
+          "confidence": "0.950"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "page_at_end_is_not_proven",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": false,
+        "truncated": false,
+        "nodes": [["button", "Save the order"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "proven": false,
+          "confidence": "0.300"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "page_at_end_same_name",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": false,
+        "truncated": false,
+        "nodes": [["link", "Save order"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "role",
+          "role": "link",
+          "name": "Save order",
+          "proven": false,
+          "confidence": "0.450"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "unmapped_action_keeps_the_old_role",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "toBeVisible",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["link", "Save order"],
+          ["button", "Save the order"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "role",
+          "role": "button",
+          "name": "Save the order",
+          "proven": true,
+          "confidence": "0.667"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "element_removed",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["heading", "Order"],
+          ["button", "Cancel"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "two_buttons_of_the_same_name",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["button", "Save the order"],
+          ["button", "Save the order"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "AmbiguousNodes"
+    },
+    {
+      "name": "two_equally_close_controls",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["link", "Save order"],
+          ["tab", "Save order"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "AmbiguousNodes"
+    },
+    {
+      "name": "price_and_confirm_buttons",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["button", "Pay $12.00"],
+          ["button", "Pay now"],
+          ["button", "Confirm order"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "save_order_and_pay",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Save order and pay"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "adds_a_digit",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Save order 2"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "adds_a_currency_sign",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Save order $"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "opposite_word",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Unsave order"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "two_more_words",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save the current order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Save the current order and pay"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "login_page",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["heading", "Sign in"],
+          ["textbox", "Email"],
+          ["textbox", "Password"],
+          ["button", "Sign in"],
+          ["link", "Forgot password?"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "error_page",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["heading", "Something went wrong"],
+          ["button", "Try again"],
+          ["link", "Back to home"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "role_does_not_fit_the_action",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "fill",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Save the order"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "old_locator_still_there",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["button", "Save order"],
+          ["button", "Save the order"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "OldLocatorPresent"
+    },
+    {
+      "name": "outline_cut",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": true,
+        "nodes": [["button", "Save the order"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "OutlineTruncated"
+    },
+    {
+      "name": "no_outline",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": null,
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "OutlineUnavailable"
+    },
+    {
+      "name": "no_outline_with_an_earlier_test_id",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": null,
+      "earlier_test_ids": ["save-order", "save-order"],
+      "proposals": [
+        {
+          "strategy": "testid",
+          "value": "save-order",
+          "proven": false,
+          "confidence": "0.500"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "two_different_earlier_test_ids",
+      "old": {
+        "strategy": "role",
+        "role": "button",
+        "name": "Save order"
+      },
+      "action": "click",
+      "outline": null,
+      "earlier_test_ids": ["save-order", "order-save"],
+      "proposals": [],
+      "refusal": "OutlineUnavailable"
+    },
+    {
+      "name": "earlier_test_id_is_the_failed_one",
+      "old": {
+        "strategy": "testid",
+        "value": "save"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Save"]]
+      },
+      "earlier_test_ids": ["save"],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "earlier_test_id_replaces_the_failed_one",
+      "old": {
+        "strategy": "testid",
+        "value": "save"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Save"]]
+      },
+      "earlier_test_ids": ["save", "save-order"],
+      "proposals": [
+        {
+          "strategy": "testid",
+          "value": "save-order",
+          "proven": false,
+          "confidence": "0.500"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "css_has_no_name_to_be_close_to",
+      "old": {
+        "strategy": "css",
+        "value": "#save-order"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["button", "Save order"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "NoCloseNode"
+    },
+    {
+      "name": "label_renamed",
+      "old": {
+        "strategy": "label",
+        "value": "Order note"
+      },
+      "action": "fill",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["textbox", "Order notes"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "role",
+          "role": "textbox",
+          "name": "Order notes",
+          "proven": true,
+          "confidence": "0.889"
+        },
+        {
+          "strategy": "label",
+          "value": "Order notes",
+          "proven": true,
+          "confidence": "0.889"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "label_clicked",
+      "old": {
+        "strategy": "label",
+        "value": "Send receipts"
+      },
+      "action": "click",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["checkbox", "Send receipt"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "label",
+          "value": "Send receipt",
+          "proven": true,
+          "confidence": "0.909"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "label_name_also_on_a_heading",
+      "old": {
+        "strategy": "label",
+        "value": "Order note"
+      },
+      "action": "fill",
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["heading", "Order notes"],
+          ["textbox", "Order notes"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "role",
+          "role": "textbox",
+          "name": "Order notes",
+          "proven": true,
+          "confidence": "0.889"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "label_without_an_action_proposes_no_role",
+      "old": {
+        "strategy": "label",
+        "value": "Order note"
+      },
+      "action": null,
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["textbox", "Order notes"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "label",
+          "value": "Order notes",
+          "proven": true,
+          "confidence": "0.889"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "text_renamed",
+      "old": {
+        "strategy": "text",
+        "value": "Order history"
+      },
+      "action": null,
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [["link", "Order history page"]]
+      },
+      "earlier_test_ids": [],
+      "proposals": [
+        {
+          "strategy": "text",
+          "value": "Order history page",
+          "proven": true,
+          "confidence": "0.688"
+        }
+      ],
+      "refusal": null
+    },
+    {
+      "name": "text_on_two_elements",
+      "old": {
+        "strategy": "text",
+        "value": "Order history"
+      },
+      "action": null,
+      "outline": {
+        "at_failure": true,
+        "truncated": false,
+        "nodes": [
+          ["link", "Order history page"],
+          ["heading", "Order history page"]
+        ]
+      },
+      "earlier_test_ids": [],
+      "proposals": [],
+      "refusal": "AmbiguousNodes"
+    }
+  ]
+}
