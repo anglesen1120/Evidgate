@@ -67,6 +67,7 @@ import { findRunArtifactsFixture } from './fixture-run-artifacts';
 import { findHealingSwitchFixture, seededHealingSwitches } from './fixture-healing-switch';
 import { HealingOptInFixtureScenario } from './fixture-healing-optin';
 import { RunCancelFixtureScenario } from './fixture-run-cancel';
+import { GenerationFixtureScenario } from './fixture-generation-scenario';
 import { SampleRunFixtureScenario } from './fixture-onboarding-sample-run';
 import {
   apiRelativePath,
@@ -104,12 +105,15 @@ import {
 import { RequirementsFixtureScenario } from './fixture-requirements';
 import { RequirementCoverageFixtureScenario } from './fixture-requirement-coverage';
 import { ReportsFixtureScenario } from './fixture-reports';
+import { manualRunReleaseList } from './fixture-manual-run-releases';
 import { ManualRunsFixtureScenario, manualRunPermissions } from './fixture-manual-run-scenario';
 import { TrackerFixtureScenario } from './fixture-tracker';
 import { SupportGrantsFixtureScenario } from './fixture-support';
 import { ReportSharesFixtureScenario } from './fixture-report-shares';
 import { ReleasesFixtureScenario } from './fixture-releases';
 import { GeneratedScriptsFixtureScenario } from './fixture-generated-scripts';
+import { GeneratedCaseRegistry } from './fixture-generated-cases';
+import { findXlsxFixture } from './fixture-xlsx';
 
 import {
   FIXTURE_CORPUS_HINT,
@@ -152,7 +156,8 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly runCancellation = new RunCancelFixtureScenario();
   private readonly sampleRun = new SampleRunFixtureScenario();
   private readonly authoring = new AuthoringTreeFixtureScenario();
-  private readonly authoringCases = new AuthoringCasesFixtureScenario();
+  private readonly acceptedCases = new GeneratedCaseRegistry();
+  private readonly authoringCases = new AuthoringCasesFixtureScenario(this.acceptedCases);
   private readonly authoringItems = new AuthoringItemsFixtureScenario();
   private readonly aiSettings = new AiSettingsFixtureScenario();
   private readonly roleProfiles = new RoleProfileFixtureScenario();
@@ -162,7 +167,15 @@ export class FixtureHttpBackend implements HttpBackend {
   private readonly requirementCoverage = new RequirementCoverageFixtureScenario((project, id) =>
     this.requirements.head(project, id),
   );
-  private readonly reports = new ReportsFixtureScenario();
+  private readonly generation = new GenerationFixtureScenario(
+    (project, id) => this.requirements.head(project, id),
+    (...linked) => this.requirementCoverage.linkGenerated(...linked),
+    this.acceptedCases,
+    (node) => this.authoring.nodes.titleOf(node),
+  );
+  private readonly reports = new ReportsFixtureScenario((project, run) =>
+    this.manualRuns.reportSource(project, run),
+  );
   private readonly tracker = new TrackerFixtureScenario((id) => this.manualRuns.resultFacts(id));
   private readonly supportGrants = new SupportGrantsFixtureScenario();
   private readonly reportShares = new ReportSharesFixtureScenario((project, report) =>
@@ -170,7 +183,7 @@ export class FixtureHttpBackend implements HttpBackend {
   );
   private readonly cursorPaging = new CursorPagingFixtureScenario();
   private readonly caseMappings = new CaseMappingsFixtureScenario();
-  private readonly manualRuns = new ManualRunsFixtureScenario();
+  private readonly manualRuns = new ManualRunsFixtureScenario(this.acceptedCases);
   private readonly releases = new ReleasesFixtureScenario();
   private readonly generatedScripts = new GeneratedScriptsFixtureScenario();
 
@@ -201,7 +214,7 @@ export class FixtureHttpBackend implements HttpBackend {
   }
 
   private authoringEntry(request: HttpRequest<unknown>, path: string): FixtureEntry | undefined {
-    if (request.method !== 'GET') return undefined;
+    if (request.method !== 'GET') return this.authoring.nodes.write(request, path, this.variant);
     if (/^\/projects\/[^/]+\/authoring\/tree$/.test(path)) {
       return this.authoring.entry(request, this.toggles.variantFor('listAuthoringTree'));
     }
@@ -221,20 +234,6 @@ export class FixtureHttpBackend implements HttpBackend {
     return undefined;
   }
 
-  private xlsxEntry(request: HttpRequest<unknown>, relativePath: string): FixtureEntry | undefined {
-    if (queryParameter(request.urlWithParams, 'format') !== 'xlsx') return undefined;
-    const importing =
-      request.method === 'POST' && /^\/projects\/[^/]+\/authoring\/import$/.test(relativePath);
-    const exporting =
-      request.method === 'GET' && /^\/projects\/[^/]+\/authoring\/export$/.test(relativePath);
-    const operation = importing ? 'importAuthoring' : exporting ? 'exportAuthoring' : null;
-    if (!operation) return undefined;
-    const variant = this.toggles.variantFor(operation);
-    if (variant !== 'ok' && variant !== 'xlsx') return undefined;
-    const confirmed = importing && queryParameter(request.urlWithParams, 'dry_run') === 'false';
-    return findFixtureEntry(operation, confirmed ? 'xlsx-confirmed' : 'xlsx');
-  }
-
   private requestEntry(
     request: HttpRequest<unknown>,
     relativePath: string,
@@ -246,12 +245,16 @@ export class FixtureHttpBackend implements HttpBackend {
       request.urlWithParams,
     );
     if (dashboard !== undefined) return dashboard;
+    const manualReleases = manualRunReleaseList(request, relativePath, this.variant);
+    if (manualReleases !== undefined) return manualReleases;
     const releases = this.releases.entry(request, relativePath, this.variant);
     if (releases !== undefined) return releases;
     const generatedScripts = this.generatedScripts.entry(request, relativePath, this.variant);
     if (generatedScripts !== undefined) return generatedScripts;
     const manualRun = this.manualRuns.entry(request, relativePath, this.variant);
     if (manualRun !== undefined) return manualRun;
+    const generation = this.generation.entry(request, relativePath, this.variant);
+    if (generation !== undefined) return generation;
     const capped = findBrowseCapFixture(
       request.method,
       relativePath,
@@ -365,7 +368,7 @@ export class FixtureHttpBackend implements HttpBackend {
       const bulk = findBulkCaseListFixture(this.toggles.variantFor('listCases'));
       if (bulk !== undefined) return bulk;
     }
-    const workbook = this.xlsxEntry(request, relativePath);
+    const workbook = findXlsxFixture(request, relativePath, this.variant);
     if (workbook) return workbook;
     if (
       request.method === 'POST' &&

@@ -65,9 +65,19 @@ import type { ManualRunCaseView } from './manual-run.model';
                   </div>
                   <div class="min-w-0">
                     <dt class="text-sm text-muted-foreground">{{ copy.expected }}</dt>
-                    <dd class="m-0 whitespace-pre-wrap wrap-anywhere">
-                      <bdi dir="auto">{{ step.expected }}</bdi>
-                    </dd>
+                    @if (step.expected.trim()) {
+                      <dd class="m-0 whitespace-pre-wrap wrap-anywhere">
+                        <bdi dir="auto">{{ step.expected }}</bdi>
+                      </dd>
+                    } @else {
+                      <dd
+                        class="m-0 text-muted-foreground"
+                        data-expected-empty
+                        i18n="@@authoring.editor.expected-empty"
+                      >
+                        No expected result yet
+                      </dd>
+                    }
                   </div>
                 </dl>
               </li>
@@ -77,14 +87,6 @@ import type { ManualRunCaseView } from './manual-run.model';
           <p class="m-0 text-muted-foreground">{{ copy.noSteps }}</p>
         }
       </section>
-      @if (current.case.expected; as expected) {
-        <section class="grid min-w-0 gap-(--eg-space-2)">
-          <h3 class="m-0 text-base font-semibold">{{ copy.expected }}</h3>
-          <p class="m-0 whitespace-pre-wrap wrap-anywhere">
-            <bdi dir="auto">{{ expected }}</bdi>
-          </p>
-        </section>
-      }
     } @else {
       <app-loading-pattern [busy]="true" [label]="copy.loading" [announceProgress]="false" />
     }

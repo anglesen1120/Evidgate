@@ -230,7 +230,8 @@ describe('EditorPage', () => {
     writable.set(false);
     const { harness } = await mount();
     expect(await harness.disabled('[data-editor-save]')).toBe(true);
-    expect(await harness.text()).toContain('authoring:write');
+    expect(await harness.text()).toContain('permission to edit test content');
+    expect(await harness.text()).not.toContain('authoring:');
     expect(data.updateCase).not.toHaveBeenCalled();
   });
   it('sends the read ETag and leaves an empty reason out of the save', async () => {

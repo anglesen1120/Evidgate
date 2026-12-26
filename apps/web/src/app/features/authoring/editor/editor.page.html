@@ -273,13 +273,26 @@
                                     >{{ field.label }}
                                     <app-field-requirement [required]="field.required" />
                                   </label>
-                                  <p
-                                    class="eg-type-caption text-muted-foreground tabular-nums"
+                                  <div
+                                    class="eg-type-caption text-muted-foreground"
                                     [id]="'case-step-' + index + '-' + field.key + '-hint'"
-                                    i18n="@@authoring.editor.step-character-count"
                                   >
-                                    {{ count(step[field.key] ?? '') }} / 2000 characters
-                                  </p>
+                                    <p
+                                      class="m-0 tabular-nums"
+                                      i18n="@@authoring.editor.step-character-count"
+                                    >
+                                      {{ count(step[field.key] ?? '') }} / 2000 characters
+                                    </p>
+                                    @if (field.key === 'expected' && !step.expected.trim()) {
+                                      <p
+                                        class="m-0"
+                                        data-expected-empty
+                                        i18n="@@authoring.editor.expected-empty"
+                                      >
+                                        No expected result yet
+                                      </p>
+                                    }
+                                  </div>
                                 </div>
                                 <textarea
                                   hlmInput

@@ -39,12 +39,6 @@ export async function fillCreate(page: Page, mode: number): Promise<void> {
   }
 }
 
-export async function checkReference(page: Page, field: string, id: string): Promise<void> {
-  await page.locator(field).fill(id);
-  await page.locator(field).blur();
-  await expect(page.locator('[data-check-result]').first()).toBeVisible();
-}
-
 export function releasePath(id: string): string {
   return `${PROJECT_PATH}/authoring/reports/new?manual_run_id=${id}`;
 }
@@ -113,10 +107,11 @@ export const createState = (
   queries: readonly string[],
   ready: string,
   drive?: (page: Page) => Promise<void>,
+  at: (path: string) => string = (path) => path,
 ): State => ({
   id,
   open: async (page) => {
-    await page.goto(newRunPath('en', queries));
+    await page.goto(at(newRunPath('en', queries)));
     await expect(page.locator('#manual-run-name, app-forbidden-pattern').first()).toBeVisible();
     if (drive !== undefined) await drive(page);
     await expect(page.locator(ready).first()).toBeVisible();

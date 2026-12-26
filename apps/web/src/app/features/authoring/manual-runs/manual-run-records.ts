@@ -80,6 +80,7 @@ function applySaved(host: RecordHost, view: ManualRunCaseView, result: ManualRes
   const header = host.header();
   host.patch({
     cases,
+    ownMembershipId: result.executed_by,
     ...(header === null ? {} : { header: { ...header, counts } }),
   });
   host.setDraft(view.runCaseId, null);

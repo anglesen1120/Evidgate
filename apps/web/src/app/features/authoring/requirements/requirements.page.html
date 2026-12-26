@@ -139,6 +139,25 @@
                     >
                   }
                 }
+                @if (canGenerate() && editor.base() && !editor.removed()) {
+                  @if (route.scope(); as scope) {
+                    <a
+                      hlmBtn
+                      data-generate
+                      [variant]="'outline'"
+                      [routerLink]="[
+                        '/orgs',
+                        scope.orgId,
+                        'projects',
+                        scope.projectId,
+                        'generation',
+                      ]"
+                      [queryParams]="{ requirement: route.requirementId() }"
+                      class="whitespace-normal max-xl:min-h-(--eg-control-touch) pointer-coarse:min-h-(--eg-control-touch)"
+                      >{{ copy.generate }}</a
+                    >
+                  }
+                }
                 @if (canStartRun() && editor.base() && !editor.removed()) {
                   @if (route.commands('manual-runs', 'new'); as runLink) {
                     <a

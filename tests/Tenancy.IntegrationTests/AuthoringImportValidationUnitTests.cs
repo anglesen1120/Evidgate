@@ -186,13 +186,13 @@ public sealed class AuthoringImportValidationUnitTests
             ImportSample.Item(8, "i8", "n3", "cart", steps: ImportSample.Steps));
 
         issues.ShouldContain(issue => issue.Index == 1 && issue.Path == "/title" && issue.Reason == "value_invalid");
-        issues.ShouldContain(issue => issue.Index == 2 && issue.Path == "/description" && issue.Reason == "value_invalid");
+        issues.ShouldContain(issue => issue.Index == 2 && issue.Path == "/description" && issue.Reason == "not_applicable");
         issues.ShouldContain(issue => issue.Index == 3 && issue.Path == "/node_kind" && issue.Reason == "value_invalid");
         issues.ShouldContain(issue => issue.Index == 4 && issue.Path == "/priority" && issue.Reason == "value_invalid");
         issues.ShouldContain(issue => issue.Index == 5 && issue.Path == "/state" && issue.Reason == "value_invalid");
         issues.ShouldContain(issue => issue.Index == 6 && issue.Path == "/position" && issue.Reason == "value_invalid");
         issues.ShouldContain(issue => issue.Index == 7 && issue.Path == "/title" && issue.Reason == "value_invalid");
-        issues.ShouldContain(issue => issue.Index == 8 && issue.Path == "/steps" && issue.Reason == "value_invalid");
+        issues.ShouldContain(issue => issue.Index == 8 && issue.Path == "/steps" && issue.Reason == "not_applicable");
     }
 
     /// <summary>A steps cell that is not JSON, or that the schema refuses, is <c>steps_invalid</c> — one issue, one pointer.</summary>

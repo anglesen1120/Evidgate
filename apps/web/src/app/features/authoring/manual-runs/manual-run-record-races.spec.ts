@@ -26,7 +26,7 @@ function row(position: number, latestResult: ManualResultDto | null = null): Man
     authoring_version_id: 'av1',
     version_no: 1,
     position,
-    content: { title: `Case ${position}` },
+    content: { title: `Case ${position}`, steps: { steps: [] } },
     latest_result: latestResult,
   };
 }

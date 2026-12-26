@@ -24,6 +24,7 @@ export const RUN_PAGE_COPY = {
   environmentId: $localize`:@@authoring.manual-runs.run.environment-id:Environment revision ID`,
   notSet: $localize`:@@authoring.manual-runs.run.not-set:Not set`,
   startedTitle: $localize`:@@authoring.manual-runs.create.started-title:Run started`,
+  dismissCreated: $localize`:@@authoring.manual-runs.create.dismiss:Dismiss`,
   lostRight: $localize`:@@authoring.manual-runs.run.lost-right:Your role can no longer change this run.`,
   copyNote: $localize`:@@authoring.manual-runs.run.copy-note:Copy your note before leaving.`,
   conflictClosed: $localize`:@@authoring.manual-runs.conflict.closed:Someone closed this run. Your result was not saved.`,
@@ -86,7 +87,6 @@ export function casePosition(position: number, total: number, version: number): 
 export const RUN_RESULT_COPY = {
   latest: $localize`:@@authoring.manual-runs.result.latest:Latest result (earlier ones are kept)`,
   executor: $localize`:@@authoring.manual-runs.result.executed-by:Recorded by`,
-  executorId: $localize`:@@authoring.manual-runs.result.executor-id:Executor ID`,
   executedAt: $localize`:@@authoring.manual-runs.result.executed-at:Recorded at`,
   note: $localize`:@@authoring.manual-runs.result.note:Note`,
   files: $localize`:@@authoring.manual-runs.result.files:Files`,
@@ -251,7 +251,6 @@ export const RUN_BIND_COPY = {
   binding: $localize`:@@authoring.manual-runs.release.binding:Binding`,
   cancel: $localize`:@@authoring.manual-runs.close.cancel:Cancel`,
   notActive: $localize`:@@authoring.manual-runs.release.not-active:This release is not active. Nothing changed.`,
-  notFound: $localize`:@@authoring.manual-runs.release.missing:No release with this ID. Nothing changed.`,
   refused: $localize`:@@authoring.manual-runs.release.bind-refused:The release was not bound.`,
   unknown: $localize`:@@authoring.manual-runs.release.bind-unknown:We don't know whether the release was bound.`,
   done: $localize`:@@authoring.manual-runs.release.bound-done:Release bound.`,

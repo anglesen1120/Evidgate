@@ -8,6 +8,7 @@ import { BehaviorSubject } from 'rxjs';
 import type { ApiError } from '../../core/http/api-error';
 import { provideLayoutTestStubs } from '../../shared/testing/layout.testing';
 import { SessionStore } from '../../core/session/session.store';
+import { AuthoringTreeWriteStore } from './authoring-tree-write.store';
 import { AuthoringDataService } from './authoring-data.service';
 import { AuthoringPage } from './authoring.page';
 import { AuthoringStore, type AuthoringNodePage } from './authoring.store';
@@ -119,7 +120,7 @@ describe('AuthoringPage', () => {
       ],
     });
     TestBed.overrideComponent(AuthoringPage, {
-      set: { providers: [{ provide: AuthoringStore, useValue: store }] },
+      set: { providers: [{ provide: AuthoringStore, useValue: store }, AuthoringTreeWriteStore] },
     });
   });
 
@@ -159,6 +160,23 @@ describe('AuthoringPage', () => {
     expect(host(fixture).querySelector('[data-authoring-metrics]')?.textContent).toContain(
       'Direct checklist items',
     );
+  });
+
+  it.each([
+    { granted: 'authoring:read', hrefs: ['/orgs/org/projects/project/authoring/requirements'] },
+    { granted: 'none', hrefs: [] },
+  ])('links the requirement list by the $granted grant', async ({ granted, hrefs }) => {
+    TestBed.overrideProvider(SessionStore, {
+      useValue: { has: (code: string) => code === granted },
+    });
+    const { fixture } = await render();
+
+    expect(
+      Array.from(
+        host(fixture).querySelectorAll('app-page-header [data-authoring-requirements]'),
+        (link) => link.getAttribute('href'),
+      ),
+    ).toEqual(hrefs);
   });
 
   it('opens details from the current breadcrumb even when the deep-linked node is collapsed', async () => {
@@ -273,18 +291,7 @@ describe('AuthoringPage', () => {
     expect(await harness.empty()).not.toBeNull();
     expect(host(fixture).querySelectorAll('app-empty-pattern')).toHaveLength(1);
     expect(host(fixture).querySelector('form.filters, .pagination')).toBeNull();
-    const action = host(fixture).querySelector<HTMLButtonElement>('app-empty-pattern button');
-    expect(action?.textContent).toContain('Import and export');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    action?.click();
-    expect(navigate).toHaveBeenCalledWith([
-      '/orgs',
-      'org',
-      'projects',
-      'project',
-      'authoring',
-      'import-export',
-    ]);
+    expect(host(fixture).querySelector('app-empty-pattern button')).toBeNull();
     status.set('error');
     error.set({ ...failure, kind: 'forbidden', status: 403, retryable: false });
     fixture.detectChanges();

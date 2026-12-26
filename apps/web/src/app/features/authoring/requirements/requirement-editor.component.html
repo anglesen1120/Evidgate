@@ -100,22 +100,17 @@
           (valueChange)="changeText('parent_requirement_id', $event)"
         />
 
-        <div class="requirement-editor__field">
-          @if (featuresFailed()) {
-            <p class="requirement-editor__help" role="status">{{ copy.featureChoicesFailed }}</p>
-          }
-          <app-requirement-reference-field
+        @if (route.scope(); as scope) {
+          <app-requirement-feature-field
+            class="requirement-editor__field"
             [field]="fields.feature_node_id"
-            [label]="copy.featureChoiceLabel"
-            [idLabel]="copy.featureLabel"
-            [hint]="copy.featureHint"
-            [choices]="features()"
+            [scope]="scope"
             [value]="editor.draft()?.feature_node_id ?? ''"
             [readonly]="!editor.editable()"
             [resetKey]="requirementId()"
             (valueChange)="changeText('feature_node_id', $event)"
           />
-        </div>
+        }
 
         <div class="requirement-editor__field">
           <app-field-hint

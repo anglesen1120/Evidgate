@@ -4,7 +4,6 @@ import { vi } from 'vitest';
 
 import { AuthoringReadsService } from '../../../core/data/authoring-reads.service';
 import { ManualRunsDataService } from '../../../core/data/manual-runs-data.service';
-import { ReleasesDataService } from '../../../core/data/releases-data.service';
 import { RequirementsDataService } from '../../../core/data/requirements-data.service';
 import { SessionStore } from '../../../core/session/session.store';
 import { ManualRunCreateStore } from './manual-run-create.store';
@@ -26,7 +25,6 @@ function setup() {
     providers: [
       ManualRunCreateStore,
       { provide: ManualRunsDataService, useValue: data },
-      { provide: ReleasesDataService, useValue: { get: vi.fn() } },
       { provide: RequirementsDataService, useValue: { getRequirement: vi.fn() } },
       { provide: AuthoringReadsService, useValue: reads },
       { provide: SessionStore, useValue: { onSessionEnd: () => () => undefined } },

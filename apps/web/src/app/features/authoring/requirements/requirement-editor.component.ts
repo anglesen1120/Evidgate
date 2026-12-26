@@ -12,7 +12,6 @@ import {
   inject,
   Injector,
   input,
-  resource,
   signal,
   untracked,
   viewChild,
@@ -34,15 +33,15 @@ import { FieldHintComponent } from '../../../shared/ui/forms/field-hint.componen
 import { NarrowMutationPolicy } from '../../../shared/ui/narrow';
 import { RequestStateComponent } from '../../../shared/ui/states/request-state.component';
 import { RetryAfterComponent } from '../../../shared/ui/conflict/retry-after.component';
-import { AuthoringDataService } from '../authoring-data.service';
 import { REQUIREMENT_KIND_LABELS, REQUIREMENTS_COPY } from './requirements.copy';
 import { REQUIREMENT_KINDS, type RequirementKind, requirementDraft } from './requirements.model';
 import { RequirementsRoute } from './requirements-route';
 import { RequirementsStore } from './requirements.store';
 import { RequirementEditorStore } from './requirement-editor.store';
-import { featureChoices, parentChoices } from './requirement-editor-choices';
+import { parentChoices } from './requirement-editor-choices';
 import { RequirementLeaveState } from './requirement-editor-leave';
 import { addContractLimits, requirementFieldMessage } from './requirement-editor-validation';
+import { RequirementFeatureFieldComponent } from './requirement-feature-field.component';
 import { RequirementReferenceFieldComponent } from './requirement-reference-field.component';
 import {
   createRequirementForm,
@@ -88,6 +87,7 @@ function fieldLookup(fields: readonly FieldFeedback[]): Record<RequirementField,
     RequestStateComponent,
     RetryAfterComponent,
     RequirementReferenceFieldComponent,
+    RequirementFeatureFieldComponent,
   ],
   templateUrl: './requirement-editor.component.html',
   styleUrl: './requirement-editor.component.css',
@@ -97,7 +97,6 @@ export class RequirementEditorComponent {
   protected readonly editor = inject(RequirementEditorStore);
   protected readonly route = inject(RequirementsRoute);
   private readonly list = inject(RequirementsStore);
-  private readonly authoring = inject(AuthoringDataService);
   private readonly viewport = inject(NarrowMutationPolicy);
   private readonly router = inject(Router);
   private readonly leave = inject(RequirementLeaveState);
@@ -170,15 +169,6 @@ export class RequirementEditorComponent {
   protected readonly parents = computed(() =>
     parentChoices(this.list.rows(), this.requirementId()),
   );
-  private readonly featureNodes = resource({
-    params: () => (this.writer() ? this.route.scope()?.projectId : undefined),
-    loader: ({ params, abortSignal }) => featureChoices(this.authoring, params, abortSignal),
-  });
-  protected readonly features = computed(() =>
-    this.featureNodes.hasValue() ? this.featureNodes.value() : [],
-  );
-  protected readonly featuresFailed = computed(() => this.featureNodes.status() === 'error');
-
   constructor() {
     addContractLimits(this.form);
     // One instance serves every requirement, so what was said about the last one is dropped.

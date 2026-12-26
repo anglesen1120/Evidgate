@@ -11,6 +11,8 @@ import {
   openRun,
   pressKey,
   RUN,
+  runPath,
+  withReleases,
   STATUS,
   variant,
   WORDS,
@@ -38,7 +40,7 @@ test.describe('a reader without manual_run:write', () => {
       await expect(page.locator('[data-new-run]')).toHaveCount(0);
       if (locale === 'en') await expect(page.getByText(words.readOnly)).toBeVisible();
 
-      await openRun(page, locale, RUN.open, [grant('read')], 1);
+      await page.goto(withReleases(runPath(locale, RUN.open, [grant('read')], 1)));
       await expect(page.locator('[data-read-only]')).toContainText(words.readOnly);
       await expect(page.locator('[data-case-heading]')).toContainText(
         'Sign in with the invited account',
@@ -245,7 +247,7 @@ test.describe('a closed run', () => {
     test(`${locale}: an unbound closed run disables every write and survives a reload`, async ({
       page,
     }) => {
-      await openRun(page, locale, RUN.closed);
+      await page.goto(withReleases(runPath(locale, RUN.closed, [grant('write')])));
       await expectClosedAndReadOnly(page, locale);
       await page.reload();
       await expect(page.locator('[data-case-heading]')).toBeVisible();
@@ -258,7 +260,7 @@ test.describe('a closed run', () => {
     page,
   }) => {
     const words = WORDS.en;
-    await openRun(page, 'en', RUN.closedBound);
+    await page.goto(withReleases(runPath('en', RUN.closedBound, [grant('write')])));
     await expect(page.locator('[data-receipt-separate]')).toContainText(words.boundSeparate);
     await expectClosedAndReadOnly(page, 'en');
     await page.reload();

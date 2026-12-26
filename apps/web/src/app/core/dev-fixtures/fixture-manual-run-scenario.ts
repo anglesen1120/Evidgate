@@ -7,7 +7,9 @@
 
 import type { HttpRequest } from '@angular/common/http';
 import permissions from '../../../../../../contracts/permissions.json';
-import { findFixtureEntryById, type FixtureEntry } from './fixture-catalog';
+import { findFixtureEntry, findFixtureEntryById, type FixtureEntry } from './fixture-catalog';
+import { GeneratedCaseRegistry } from './fixture-generated-cases';
+import { runReportSource, type RunReportSource } from './fixture-run-report';
 import type { ManualRunSummaryDto, ManualRunCaseDto } from '@evidgate/sdk';
 import { commonRefusal, refuse, reply, type VariantFor } from './fixture-manual-run-answers';
 import { handleComplete, handleDownload, handleUploadUrl } from './fixture-manual-run-files';
@@ -44,6 +46,13 @@ const DEFAULT_LIMIT = 50;
 const EXTRA_LIST_ROWS = 32;
 const EXTRA_LIST_BASE = Date.UTC(2026, 10, 1, 8, 0, 0);
 
+/** The codes of the corpus's default session, which a member who also runs tests holds. */
+function defaultGrantCodes(): readonly string[] {
+  const body = findFixtureEntry('listPermissions', DEFAULT_FIXTURE_VARIANT)?.document.body;
+  const { items } = body as { readonly items: ReadonlyArray<{ readonly code: string }> };
+  return items.map((row) => row.code);
+}
+
 /** The review sessions of the manual-run screens, each a slice of the permission catalog. */
 export function manualRunPermissions(variant: string): FixtureEntry | undefined {
   const read = ['authoring:read', 'artifact:read', 'project:read', 'organization:read', 'run:read'];
@@ -51,13 +60,15 @@ export function manualRunPermissions(variant: string): FixtureEntry | undefined 
   const codes =
     variant === 'manual-run-write'
       ? write
-      : variant === 'manual-run-file'
-        ? [...write, 'tracker:create_issue']
-        : variant === 'manual-run-read'
-          ? read
-          : variant === 'manual-run-no-read'
-            ? ['project:read', 'organization:read']
-            : null;
+      : variant === 'manual-run-author'
+        ? [...write, ...defaultGrantCodes()]
+        : variant === 'manual-run-file'
+          ? [...write, 'tracker:create_issue']
+          : variant === 'manual-run-read'
+            ? read
+            : variant === 'manual-run-no-read'
+              ? ['project:read', 'organization:read']
+              : null;
   if (codes === null) return undefined;
   return {
     name: variant,
@@ -76,7 +87,17 @@ export function manualRunPermissions(variant: string): FixtureEntry | undefined 
 }
 
 export class ManualRunsFixtureScenario {
-  private readonly state: ManualRunState = createManualRunState();
+  private readonly state: ManualRunState;
+
+  constructor(generated = new GeneratedCaseRegistry()) {
+    this.state = createManualRunState(undefined, generated);
+  }
+
+  /** The run a report may be made from, when this scenario holds it in that project. */
+  reportSource(project: string, runId: string): RunReportSource | undefined {
+    const run = this.run(runId);
+    return run?.projectId === project ? runReportSource(run, this.state.generated) : undefined;
+  }
 
   entry(
     request: HttpRequest<unknown>,

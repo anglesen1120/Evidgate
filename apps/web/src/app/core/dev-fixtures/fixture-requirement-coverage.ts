@@ -87,6 +87,8 @@ function linkAt(head: RequirementDetailDto, version: number, to: Partial<Link>):
 
 export class RequirementCoverageFixtureScenario {
   private readonly linked = new Map<string, Link[]>();
+  /** Items a generation run made in this page session; a link may name them too. */
+  private readonly generated = new Set<string>();
   private readonly reviews = new RequirementReviewFixtures();
   private refreshReads = 0;
 
@@ -94,6 +96,18 @@ export class RequirementCoverageFixtureScenario {
 
   constructor(head: Head) {
     this.head = head;
+  }
+
+  /** Links accepted checklist items to a requirement version their run was made from. */
+  linkGenerated(project: string, id: string, version: number, items: readonly string[]): void {
+    const head = this.head(project, id);
+    if (head === undefined) return;
+    const links = this.links(project, id, head);
+    for (const item of items) this.generated.add(item);
+    const added = items
+      .filter((item) => !links.some((link) => link.checklist_item_id === item))
+      .map((item) => linkAt(head, version, { checklist_item_id: item }));
+    this.linked.set(this.key(project, id), [...links, ...added]);
   }
 
   entry(
@@ -336,7 +350,9 @@ export class RequirementCoverageFixtureScenario {
     const direct =
       typeof body['manual_test_case_id'] === 'string' ? body['manual_test_case_id'] : null;
     const known =
-      item !== null ? ITEMS.includes(item) : CATALOG.some((row) => row.case_id === direct);
+      item !== null
+        ? ITEMS.includes(item) || this.generated.has(item)
+        : CATALOG.some((row) => row.case_id === direct);
     if ((item === null) === (direct === null) || !known) {
       return findFixtureEntry('createRequirementLink', 'target-invalid');
     }

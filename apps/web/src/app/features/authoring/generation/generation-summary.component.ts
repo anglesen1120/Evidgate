@@ -177,7 +177,7 @@ export class GenerationSummaryComponent {
       detail:
         micro === null
           ? this.afterCheck
-          : $localize`:@@authoring.generation.summary-for-input:AI credits for the current input`,
+          : $localize`:@@authoring.generation.summary-for-input:At most, in AI credits, for the current input`,
     };
   }
 }

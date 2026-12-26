@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { AiCreditDataService } from '../../core/data/ai-credit-data.service';
+import { ManualRunsDataService } from '../../core/data/manual-runs-data.service';
 import { OnboardingDataService } from '../../core/data/onboarding-data.service';
 import { SecretsDataService } from '../../core/data/secrets-data.service';
 import { ProjectDashboardDataService } from '../../core/data/project-dashboard-data.service';
@@ -40,6 +41,7 @@ describe('Shell page heading roles', () => {
         { provide: AiCreditDataService, useValue: {} },
         { provide: SecretsDataService, useValue: {} },
         { provide: OnboardingDataService, useValue: {} },
+        { provide: ManualRunsDataService, useValue: {} },
         { provide: NavViewService, useValue: { groups: signal([]) } },
       ],
     });

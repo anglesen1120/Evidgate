@@ -19,7 +19,6 @@ export const AUTHORING_TREE_COPY = {
   loadingChildren: $localize`:@@authoring.tree.loading-children:Loading child nodes…`,
   empty: $localize`:@@authoring.tree.empty:This project has no authoring content yet`,
   noRoots: $localize`:@@authoring.tree.no-roots:No hierarchy nodes in this project`,
-  emptyDescription: $localize`:@@authoring.tree.empty-description:Import a checklist and its manual cases to build the first branch of this tree.`,
   emptyChildren: $localize`:@@authoring.tree.empty-children:No child nodes in this scope`,
   refresh: $localize`:@@authoring.tree.refresh:Refresh hierarchy`,
   stale: $localize`:@@authoring.tree.stale:Hierarchy may be stale`,

@@ -1,6 +1,8 @@
 // Run factories of the manual-run fixture scenario: the open, closed, bound, large, markup and
 // linked sample runs. Dev-only, like the rest of `core/dev-fixtures`.
 
+import type { ManualRunCaseContent } from '@evidgate/sdk';
+
 import {
   MANUAL_ENV_REVISION,
   MANUAL_RELEASE_ACTIVE,
@@ -20,6 +22,7 @@ import {
   SEED_EVIDENCE_REVISION,
   SEED_HASH,
   at,
+  contentOf,
   file,
   seedPoolCases,
   seedResultFor,
@@ -35,7 +38,6 @@ function openRun(projectId: string): RunRecord {
       title: 'Sign in with the invited account',
       precondition: 'The invite mail was opened',
       steps: stepsFor(1),
-      expected: 'The dashboard shows',
     },
     { title: 'Add a second address to the address book' },
     { title: 'Apply a fixed-value coupon at checkout' },
@@ -370,12 +372,12 @@ export function seedRuns(projectId: string = MANUAL_RUN_PROJECT): RunRecord[] {
 }
 
 /** Pinned case content for a case the create action took from the approved pool. */
-export function poolCaseContent(caseId: string, position: number): Record<string, unknown> {
-  return {
-    code: `MR-${String(position).padStart(3, '0')}`,
-    title: `Approved case ${position} for selection ${caseId.slice(-4)}`,
-    precondition: 'The project is open',
-    steps: stepsFor(position),
-    expected: 'The result matches the expectation',
-  };
+export function poolCaseContent(caseId: string, position: number): ManualRunCaseContent {
+  return contentOf(
+    {
+      title: `Approved case ${position} for selection ${caseId.slice(-4)}`,
+      precondition: 'The project is open',
+    },
+    position,
+  );
 }

@@ -1,12 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { CopyValueButtonComponent } from '../../../shared/ui/values/copy-value-button.component';
 import { escapeFormatChars } from '../../../shared/ui/values/ref-name-display';
 import { MANUAL_RUN_COPY } from './manual-runs.copy';
 import { RUN_RELEASE_COPY } from './manual-run.copy';
 import type { RefCheck } from './manual-run.model';
 
-/** The bound release as far as the viewer's role can read it. */
+const COPY = {
+  idLabel: $localize`:@@authoring.manual-runs.release-picker.id-label:Release ID`,
+  copyId: $localize`:@@authoring.manual-runs.release-picker.copy-id:Copy release ID`,
+};
+
+/** The bound release as far as the viewer's role can read it; its id is only ever copied. */
 @Component({
   selector: 'app-manual-run-release-view',
+  imports: [CopyValueButtonComponent],
   template: `
     @if (!releaseId()) {
       <span [attr.data-release]="'unbound'">{{ words.releaseUnbound }}</span>
@@ -35,10 +42,16 @@ import type { RefCheck } from './manual-run.model';
           <span [attr.data-release]="'checking'">{{ copy.checking }}</span>
         }
       }
+      <app-copy-value-button
+        [value]="releaseId() ?? ''"
+        [label]="idLabel"
+        [copyLabel]="copyIdLabel"
+        [iconOnly]="true"
+      />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'min-w-0 wrap-anywhere' },
+  host: { class: 'inline-flex min-w-0 flex-wrap items-center gap-(--eg-space-2) wrap-anywhere' },
 })
 export class ManualRunReleaseViewComponent {
   readonly releaseId = input.required<string | null>();
@@ -46,5 +59,7 @@ export class ManualRunReleaseViewComponent {
 
   protected readonly words = MANUAL_RUN_COPY;
   protected readonly copy = RUN_RELEASE_COPY;
+  protected readonly idLabel = COPY.idLabel;
+  protected readonly copyIdLabel = COPY.copyId;
   protected readonly name = computed(() => escapeFormatChars(this.release().label ?? ''));
 }

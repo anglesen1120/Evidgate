@@ -79,7 +79,7 @@ export const MANUAL_RUN_CREATE_COPY = {
   nodeHint: $localize`:@@authoring.manual-runs.create.node-hint:Choose one node. Its whole branch is taken.`,
   nodeChosen: $localize`:@@authoring.manual-runs.create.node-chosen:Chosen node`,
   environmentId: $localize`:@@authoring.manual-runs.create.env-id:Environment revision ID (optional)`,
-  releaseId: $localize`:@@authoring.manual-runs.create.release-id:Release ID (optional)`,
+  release: $localize`:@@authoring.manual-runs.create.release:Release (optional)`,
   emptyOrLarge: $localize`:@@authoring.manual-runs.create.empty-or-large:No approved case in this selection, or more than 500. Nothing was created.`,
   releaseNotActive: $localize`:@@authoring.manual-runs.create.release-not-active:This release is not active. Choose an active release.`,
   notFound: $localize`:@@authoring.manual-runs.create.not-found:Something you chose was not found. Nothing was created.`,

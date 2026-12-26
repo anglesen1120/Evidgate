@@ -273,7 +273,9 @@ describe('GenerationRoleProfileComponent', () => {
     await render({ permissions: ['authoring:read'], canGenerate: false });
     expect(trigger().disabled).toBe(true);
     expect(note().disabled).toBe(true);
-    expect(find('[data-generation-profile-locked]')?.textContent).toContain('authoring:generate');
+    expect(find('[data-generation-profile-locked]')?.textContent).toContain(
+      'permission to generate test cases',
+    );
   });
 
   it('keeps only the default without permission to read profiles', async () => {

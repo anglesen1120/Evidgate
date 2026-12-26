@@ -4,7 +4,7 @@
 //
 // Dev-only, like the rest of `core/dev-fixtures`: see the module comment of `fixture-toggles.ts`.
 
-import type { ManualRunCaseDto } from '@evidgate/sdk';
+import type { ManualRunCaseContent, ManualRunCaseDto } from '@evidgate/sdk';
 import type {
   ManualOutcomeCountsDto,
   ManualResultDto,
@@ -14,7 +14,8 @@ import type {
 
 /** The project every seeded run belongs to (the Storefront fixture project). */
 export const MANUAL_RUN_PROJECT = '018f0000-0000-7000-8000-000000000011';
-export const MANUAL_RUN_EXECUTOR = '018f0000-0000-7000-8000-0000000000e1';
+/** The owner membership of `memberships-list`, so a recorded result names a listed member. */
+export const MANUAL_RUN_EXECUTOR = '018f0000-0000-7000-8000-0000000000c1';
 export const MANUAL_ENV_REVISION = '018f0000-0000-7000-8000-0000000000c1';
 export const MANUAL_RELEASE_ACTIVE = '018f0000-0000-7000-8000-000000000091';
 export const MANUAL_RELEASE_DRAFT = '018f0000-0000-7000-8000-0000000000d1';
@@ -65,7 +66,6 @@ export interface CaseSeed {
     readonly expected: string;
     readonly data?: string;
   }[];
-  readonly expected?: string;
 }
 
 export interface FileSeed {
@@ -90,7 +90,7 @@ export interface RunCase {
   readonly authoringVersionId: string;
   readonly versionNo: number;
   readonly position: number;
-  readonly content: Record<string, unknown>;
+  readonly content: ManualRunCaseContent;
   result: ManualResultDto | null;
   /** Every appended result, oldest first; `result` is the last one. */
   readonly history: ManualResultDto[];
@@ -114,13 +114,18 @@ export interface RunRecord {
 const BASE = Date.UTC(2026, 11, 1, 8, 0, 0);
 export const at = (minutes: number): string => new Date(BASE + minutes * 60_000).toISOString();
 
-function contentOf(seed: CaseSeed, position: number): Record<string, unknown> {
+/** The stored `manual_test_case` content as the server serves it; a case has at least one step. */
+export function contentOf(seed: CaseSeed, position: number): ManualRunCaseContent {
+  const steps = seed.steps ?? stepsFor(position);
   return {
+    checklist_item_id: syntheticId('018f0000-0000-7000-8700', seed.title, position),
     code: seed.code ?? `MR-${String(position).padStart(3, '0')}`,
     title: seed.title,
-    ...(seed.precondition === undefined ? {} : { precondition: seed.precondition }),
-    steps: (seed.steps ?? []).map((step, index) => ({ no: index + 1, ...step })),
-    ...(seed.expected === undefined ? {} : { expected: seed.expected }),
+    description: null,
+    precondition: seed.precondition ?? null,
+    steps: { steps: steps.map((step, index) => ({ no: index + 1, ...step })) },
+    priority: 'medium',
+    state: 'approved',
   };
 }
 

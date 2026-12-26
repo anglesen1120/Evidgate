@@ -43,6 +43,7 @@ import { ReportDocumentTableComponent } from './report-document-table.component'
             [columns]="item.columns"
             [rows]="item.rows"
             [status]="item.status"
+            [copyIds]="item.copyIds"
           />
         }
         @case ('none') {

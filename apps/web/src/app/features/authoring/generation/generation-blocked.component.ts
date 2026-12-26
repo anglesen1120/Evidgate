@@ -63,6 +63,11 @@ import type { Blocking } from './generation-models';
         >
           <hlm-icon [name]="'lucideTriangleAlert'" />
           <p hlmAlertDescription class="m-0" id="generation-blocked-sentence">{{ sentence() }}</p>
+          @if (subject(); as name) {
+            <p hlmAlertDescription class="m-0" data-generation-blocked-subject>
+              <bdi>{{ name }}</bdi>
+            </p>
+          }
           @if (reason(); as text) {
             <p hlmAlertDescription class="m-0">{{ text }}</p>
           }
@@ -153,6 +158,8 @@ export class GenerationBlockedComponent {
   readonly manualRoute = input.required<readonly string[]>();
   readonly usageRoute = input<readonly string[] | null>(null);
   readonly canRetry = input(false);
+  /** Names the chosen item a refusal points at. */
+  readonly subject = input<string | null>(null);
   /** The generate action this state withholds, shown disabled. */
   readonly unavailableAction = input<'checklist' | 'test_case' | null>(null);
   readonly retry = output<void>();

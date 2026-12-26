@@ -89,9 +89,7 @@ for (const locale of LOCALES) {
             await expect(page.locator('[data-authoring-project-empty]')).toBeVisible();
             await expect(authoring.locator('app-empty-pattern')).toHaveCount(1);
             await expect(page.locator('[data-case-filters], .pagination')).toHaveCount(0);
-            await expect(page.locator('[data-authoring-project-empty] button')).toHaveText(
-              locale === 'vi' ? 'Nhập và xuất dữ liệu' : 'Import and export',
-            );
+            await expect(page.locator('[data-authoring-project-empty] button')).toHaveCount(0);
           } else {
             await expect(
               page

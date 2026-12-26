@@ -45,6 +45,8 @@ function input(overrides: Partial<GenerationInput> = {}): GenerationInput {
     featureNodeId: 'node-1',
     outputKind: 'checklist',
     selectedItemIds: [],
+    requirementIds: [],
+    goneRequirementIndex: null,
     document: null,
     attachmentPending: false,
     roleProfile: null,
@@ -284,6 +286,20 @@ describe('generation models', () => {
     expect(contentSignature({ ...base, roleProfile, runNote: 'note' })).toBe(
       contentSignature(base),
     );
+  });
+
+  it.each([
+    ['/requirement_ids', 'required', 'requirements_required', undefined],
+    ['/requirement_ids', 'too_many_items', 'requirements_too_many', undefined],
+    ['/requirement_ids/3', 'duplicate', 'requirements_duplicate', 3],
+    ['/requirement_ids/0', 'requirement_not_found', 'requirement_not_found', 0],
+    ['/bug_id', 'mixed_sources', 'mixed_sources', undefined],
+    ['/feature_node_id', 'required', 'missing_feature_node', undefined],
+  ])('names the source refusal at %s (%s)', (path, reason, kind, index) => {
+    const blocking = blockingOf(apiError({ details: [{ path, reason }] }));
+
+    expect(blocking.kind).toBe(kind);
+    expect(blocking.requirementIndex).toBe(index);
   });
 
   it('keeps an unknown reason at the run note path tied to the note', () => {

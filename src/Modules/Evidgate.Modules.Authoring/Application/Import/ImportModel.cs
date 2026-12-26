@@ -64,7 +64,7 @@ internal sealed record ImportRow(
 /// <summary>One refusal found while reading or validating a file: becomes one <c>details[]</c> entry (00 §9.2, AC13/AC16).</summary>
 /// <param name="Index">The 1-based data-row position, or null for a file-level reason (zip caps, unsupported format).</param>
 /// <param name="Path">A fixed member pointer such as <c>/title</c> or <c>/key</c>; never a cell value (S3).</param>
-/// <param name="Reason">AC13 reasons (<c>unknown_parent</c>, <c>orphan_row</c>, <c>duplicate_key</c>, <c>code_conflict</c>, <c>unsupported_format</c>, <c>value_invalid</c>, <c>steps_invalid</c>) or AC16 reasons (<c>zip_size_exceeded</c>, <c>zip_entries_exceeded</c>, <c>zip_ratio_exceeded</c>, <c>dtd_prohibited</c>, <c>macro_prohibited</c>) or <c>invalid_text</c>.</param>
+/// <param name="Reason">AC13 reasons (<c>unknown_parent</c>, <c>orphan_row</c>, <c>duplicate_key</c>, <c>code_conflict</c>, <c>unsupported_format</c>, <c>value_invalid</c>, <c>not_applicable</c> (the row kind has no such column), <c>steps_invalid</c>) or AC16 reasons (<c>zip_size_exceeded</c>, <c>zip_entries_exceeded</c>, <c>zip_ratio_exceeded</c>, <c>dtd_prohibited</c>, <c>macro_prohibited</c>) or <c>invalid_text</c>.</param>
 /// <remarks>
 /// <see cref="Index"/> is the 1-based data row for CSV, XLSX and JSON. For Markdown it is the 1-based source line of the
 /// construct that was refused (a row's own report index stays its ordinal).

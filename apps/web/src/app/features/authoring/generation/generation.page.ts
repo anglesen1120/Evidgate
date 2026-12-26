@@ -119,6 +119,7 @@ export class GenerationPage {
         projectId: params.map((param) => param.get('projectId')).find(Boolean) ?? '',
         runId: query.get('run'),
         nodeId: query.get('node'),
+        requirementId: query.get('requirement'),
       })),
     ),
     { requireSync: true },
@@ -127,6 +128,7 @@ export class GenerationPage {
   protected readonly projectId = computed(() => this.scope().projectId);
   private readonly runId = computed(() => this.scope().runId);
   private readonly nodeId = computed(() => this.scope().nodeId);
+  private readonly requirementId = computed(() => this.scope().requirementId);
 
   protected readonly title = $localize`:@@authoring.generation.title:Generate tests`;
   protected readonly description = $localize`:@@authoring.generation.description:Turn a requirement into a reviewed checklist, then into test case drafts.`;
@@ -236,6 +238,14 @@ export class GenerationPage {
       if (detail === null || projectId === null || runId === null) return;
       untracked(() => this.review.setRun(projectId, runId, detail, etag));
     });
+    // A link from a requirement page arrives with that requirement chosen.
+    const canReadRequirements = computed(() => this.session.has('authoring:read'));
+    effect(() => {
+      this.projectId();
+      const requirement = this.requirementId();
+      if (requirement === null || !canReadRequirements()) return;
+      untracked(() => void this.flow.linkRequirement(requirement));
+    });
   }
 
   /** The next edit or step ends the news that a file was cancelled or removed. */
@@ -309,7 +319,12 @@ export class GenerationPage {
     if (!this.policy.allowsMutation()) return;
     if (!this.flow.canCreate() && !this.flow.confirm()) return;
     const receipt = await this.flow.submit();
-    if (receipt === null) return;
+    if (receipt === null) {
+      // A requirement moved to a newer version: show the cost of that one before a new press.
+      const moved = this.flow.moved();
+      if (moved.length > 0 && moved.every((row) => row.to !== null)) await this.estimate();
+      return;
+    }
     await this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { run: receipt.generation_id },
@@ -320,7 +335,10 @@ export class GenerationPage {
 
   /** A retry is a new preflight; without the typed input the user starts from its own step. */
   protected retry(): void {
-    const typed = this.flow.requirement().trim() !== '' || this.flow.document() !== null;
+    const typed =
+      this.flow.requirement().trim() !== '' ||
+      this.flow.document() !== null ||
+      this.flow.requirements().length > 0;
     if (typed || this.flow.selectedItemIds().length > 0) {
       void this.estimate();
       return;

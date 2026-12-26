@@ -204,7 +204,9 @@ for (const locale of LOCALES) {
     }) => {
       await page.goto(path(locale, CASE, false));
       await expect(page.locator('[data-editor-save]')).toBeDisabled();
-      await expect(page.locator('#case-write-reason')).toContainText('authoring:write');
+      await expect(page.locator('#case-write-reason')).toContainText(
+        /permission to edit test content|cần quyền soạn nội dung kiểm thử/,
+      );
       for (const control of [
         '#case-priority',
         '[data-step-up="1"]',
@@ -213,7 +215,9 @@ for (const locale of LOCALES) {
         '[data-step-add]',
       ]) {
         await expect(page.locator(control)).toBeDisabled();
-        await expect(page.locator(control)).toHaveAccessibleDescription(/authoring:write/);
+        await expect(page.locator(control)).toHaveAccessibleDescription(
+          /permission to edit test content|cần quyền soạn nội dung kiểm thử/,
+        );
       }
       await page.locator('[data-editor-timeline-tab]').click();
       await page.locator('[data-inspect-version]').first().click();

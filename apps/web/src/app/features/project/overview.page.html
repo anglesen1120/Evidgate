@@ -53,7 +53,23 @@
         }
       </section>
     }
+    <ng-template #manualRuns>
+      <app-dashboard-widget
+        data-dashboard-manual-runs
+        [title]="copy.manualRuns"
+        [loading]="store.manualRuns.loading()"
+        [error]="store.manualRuns.error()"
+        (retry)="store.manualRuns.reload()"
+      >
+        @if (manualRunsLink(); as link) {
+          <app-dashboard-manual-runs [rows]="store.manualRuns.value()?.items ?? []" [link]="link" />
+        }
+      </app-dashboard-widget>
+    </ng-template>
     <div class="dashboard-grid">
+      @if (manualRunsPlace() === 'first') {
+        <ng-container [ngTemplateOutlet]="manualRuns" />
+      }
       @if (store.runs.visible() && store.decisionsVisible()) {
         <app-dashboard-widget
           data-dashboard-trend
@@ -134,6 +150,9 @@
             [runLink]="runLink()"
           />
         </app-dashboard-widget>
+      }
+      @if (manualRunsPlace() === 'after-runs') {
+        <ng-container [ngTemplateOutlet]="manualRuns" />
       }
       @if (authoringVisible()) {
         <app-dashboard-widget data-dashboard-authoring [title]="copy.authoring">

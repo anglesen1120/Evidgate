@@ -305,7 +305,10 @@ export class RequirementsFixtureScenario {
       kind: kindOf(body['kind']) ?? head.kind,
       title: textOf(body['title']) ?? head.title,
       external_ref: nullableText(body['external_ref']) ?? head.external_ref,
-      feature_node_id: nullableText(body['feature_node_id']) ?? head.feature_node_id,
+      feature_node_id:
+        'feature_node_id' in body
+          ? (nullableText(body['feature_node_id']) ?? null)
+          : head.feature_node_id,
       parent_requirement_id:
         'parent_requirement_id' in body
           ? (nullableText(body['parent_requirement_id']) ?? null)

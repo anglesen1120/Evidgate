@@ -6,7 +6,12 @@
   <ng-container
     *ngTemplateOutlet="
       branch;
-      context: { $implicit: roots().items, depth: 0, ancestors: noAncestors }
+      context: {
+        $implicit: roots().items,
+        depth: 0,
+        ancestors: noAncestors,
+        more: roots().nextCursor !== null,
+      }
     "
   />
 </ul>
@@ -34,8 +39,8 @@
   </button>
 }
 
-<ng-template #branch let-items let-depth="depth" let-ancestors="ancestors">
-  @for (node of items; track node.node_id) {
+<ng-template #branch let-items let-depth="depth" let-ancestors="ancestors" let-more="more">
+  @for (node of items; track node.node_id; let first = $first, last = $last) {
     @if (!ancestors.has(node.node_id)) {
       <li>
         <div
@@ -80,6 +85,15 @@
               }
             </button>
             <app-authoring-node-details [node]="node" />
+            @if (canWrite()) {
+              <app-authoring-node-actions
+                [node]="node"
+                [first]="first"
+                [last]="last && !more"
+                [busy]="writing()"
+                (requested)="nodeAction.emit($event)"
+              />
+            }
           </div>
         </div>
         @if (canExpand(node)) {
@@ -123,6 +137,7 @@
                       $implicit: page?.items ?? [],
                       depth: depth + 1,
                       ancestors: chain(ancestors, node.node_id),
+                      more: !!page?.nextCursor,
                     }
                   "
                 />

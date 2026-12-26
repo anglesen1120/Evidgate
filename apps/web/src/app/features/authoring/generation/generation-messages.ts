@@ -6,6 +6,7 @@ import type { GenerationDetailDto } from '@evidgate/sdk';
 
 import { AUTHORING_INTAKE_TEXT } from '../authoring-intake-messages';
 import type { BlockingKind } from './generation-models';
+import { REQUIREMENT_TEXT } from './generation-requirement-messages';
 import { SELECTION_TEXT } from './generation-selection-messages';
 
 export type GenerationLocale = 'vi' | 'en';
@@ -172,9 +173,10 @@ export const BLOCKING_TEXT: Readonly<Record<BlockingKind, Localized>> = {
     en: 'This view is read-only. Open a wider screen to edit or apply changes.',
   },
   empty_requirement: {
-    vi: 'Thêm văn bản yêu cầu hoặc tài liệu DOCX/PDF.',
-    en: 'Add requirement text or a DOCX/PDF document.',
+    vi: 'Thêm văn bản yêu cầu, tài liệu DOCX/PDF hoặc yêu cầu đã lưu.',
+    en: 'Add requirement text, a DOCX/PDF document or a saved requirement.',
   },
+  ...REQUIREMENT_TEXT,
   attachment_pending: {
     vi: 'Tệp đính kèm chưa sẵn sàng. Chờ tải lên và kiểm tra xong, hoặc gỡ tệp.',
     en: 'The attachment is not ready yet. Wait for the upload and check to finish, or remove it.',

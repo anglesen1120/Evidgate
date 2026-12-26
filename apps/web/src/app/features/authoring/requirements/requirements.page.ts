@@ -84,6 +84,7 @@ export class RequirementsPage {
   protected readonly copy = REQUIREMENTS_COPY;
   protected readonly startRunLabel = MANUAL_RUN_COPY.startManualRun;
   protected readonly canStartRun = computed(() => this.session.has('manual_run:write'));
+  protected readonly canGenerate = computed(() => this.session.has('authoring:generate'));
   protected readonly ownsPageHeading = this.activated.snapshot.data['pageHeadingLevel'] === 1;
   protected readonly views: readonly { value: RequirementBrowseView; label: string }[] = [
     { value: 'list', label: REQUIREMENTS_COPY.viewList },
