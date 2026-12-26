@@ -2,18 +2,17 @@ using System.Globalization;
 using Evidgate.GoldenHarness;
 using Shouldly;
 using Xunit;
+using static GoldenHarness.UnitTests.TempCorpus;
 
 namespace GoldenHarness.UnitTests;
 
 /// <summary>
-/// The seeded pytest cases driven through the real mapper table the console tool runs with. This is the
+/// The committed corpus driven through the real mapper table the console tool runs with. This is the
 /// corpus-level proof that the checked-in expectations are what the production mapping code produces, not what a
 /// test helper claims.
 /// </summary>
 public sealed class GoldenParsersTests
 {
-    private static readonly string SeededFixtures = LocateFixturesRoot();
-
     [Fact]
     public void Registry_Registers_The_Pytest_Dialect()
     {
@@ -22,31 +21,31 @@ public sealed class GoldenParsersTests
     }
 
     [Fact]
-    public void Seeded_Pytest_Cases_Pass_Through_The_Real_Mapper()
+    public void Corpus_Under_Strict_Passes_With_Nothing_Pending()
     {
-        var (exitCode, output) = Run("--fixtures", SeededFixtures, "--producer", GoldenParsers.PytestParserId, "--strict");
+        var (exitCode, output) = Run("--fixtures", SeededFixtures, "--strict");
 
-        exitCode.ShouldBe(0);
-        RowFor(output, "junit-pytest/happy").ShouldContain("PASS");
-        RowFor(output, "junit-pytest/truncated").ShouldContain("PASS");
-        RowFor(output, "junit-pytest/truncated").ShouldContain("declared malformed");
-        output.ShouldContain("2 passed");
-        output.ShouldContain("0 failed");
+        exitCode.ShouldBe(0, output);
+        foreach (var name in new[] { "happy", "ci-pytest", "ci-xunit", "ci-unicode" })
+        {
+            RowFor(output, "junit-pytest/" + name).ShouldContain("PASS");
+        }
+
+        RowFor(output, "playwright-reporter/ci-run").ShouldContain("ELSEWHERE");
+        RowFor(output, "playwright-reporter/ci-shards").ShouldContain("ELSEWHERE");
         output.ShouldContain("0 pending");
-        output.ShouldContain("0 error");
     }
 
-    [Fact]
-    public void Whole_Seeded_Corpus_Leaves_Only_Unlanded_Parsers_Pending()
+    [Theory]
+    [InlineData("truncated")]
+    [InlineData("ci-malformed")]
+    [InlineData("ci-doctype")]
+    public void Refused_Report_Passes_Only_As_Declared_Malformed(string name)
     {
-        var (exitCode, output) = Run("--fixtures", SeededFixtures);
+        var (exitCode, output) = Run("--fixtures", SeededFixtures, "--producer", GoldenParsers.PytestParserId);
 
-        exitCode.ShouldBe(0);
-        RowFor(output, "junit-pytest/happy").ShouldContain("PASS");
-        RowFor(output, "playwright-reporter/skeleton").ShouldContain("PENDING");
-        output.ShouldContain("2 passed");
-        output.ShouldContain("0 failed");
-        output.ShouldContain("0 error");
+        exitCode.ShouldBe(0, output);
+        RowFor(output, "junit-pytest/" + name).ShouldContain("declared malformed; parser refused the report");
     }
 
     private static (int ExitCode, string Output) Run(params string[] args)
@@ -61,20 +60,4 @@ public sealed class GoldenParsersTests
             line.StartsWith(fixture, StringComparison.Ordinal)
             && line.Length > fixture.Length
             && line[fixture.Length] == ' ');
-
-    private static string LocateFixturesRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Evidgate.slnx")))
-            {
-                return Path.Combine(directory.FullName, "fixtures");
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException($"Evidgate.slnx not found above '{AppContext.BaseDirectory}'");
-    }
 }

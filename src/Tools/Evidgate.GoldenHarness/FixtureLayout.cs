@@ -4,7 +4,7 @@ namespace Evidgate.GoldenHarness;
 /// The layout contract: <c>fixtures/&lt;producer&gt;/&lt;case&gt;/</c> holds <c>case.json</c>,
 /// <c>expected.json</c> and at least one report file, while the older <c>meta.json</c> corpus
 /// and the protocol <c>contracts</c> namespace are skipped so neither corpus reads the other.
-/// A symbolic link is refused rather than followed, so a case only ever reads its own bytes.
+/// A symbolic link at any depth is refused rather than followed, so a case only ever reads its own bytes.
 /// </summary>
 public static class FixtureLayout
 {
@@ -192,15 +192,23 @@ public static class FixtureLayout
     private static List<string> CaseEntries(string directory, string fixture)
     {
         var names = new List<string>();
-        foreach (var path in Directory.EnumerateFileSystemEntries(directory))
+        var pending = new Stack<string>();
+        pending.Push(directory);
+        while (pending.TryPop(out var current))
         {
-            var isDirectory = Directory.Exists(path);
-            RefuseLink(isDirectory ? new DirectoryInfo(path) : new FileInfo(path), fixture);
-
-            var name = Path.GetFileName(path);
-            if (!isDirectory && !ReservedFileNames.Contains(name))
+            foreach (var path in Directory.EnumerateFileSystemEntries(current))
             {
-                names.Add(name);
+                var isDirectory = Directory.Exists(path);
+                RefuseLink(isDirectory ? new DirectoryInfo(path) : new FileInfo(path), fixture);
+
+                if (isDirectory)
+                {
+                    pending.Push(path);
+                }
+                else if (current == directory && !ReservedFileNames.Contains(Path.GetFileName(path)))
+                {
+                    names.Add(Path.GetFileName(path));
+                }
             }
         }
 

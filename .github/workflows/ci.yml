@@ -395,6 +395,37 @@ jobs:
           --stage check-ci-recipe
           --stage image-pins
 
+  # The golden corpus: every report format against its recorded cases, with the
+  # network cut off. It needs the Release harness and the npm workspaces, and
+  # fails when either runner or the corpus scan fails.
+  conformance:
+    name: 'verify (conformance)'
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: 'Install npm workspaces (locked)'
+        run: npm ci --ignore-scripts
+      - name: 'Restore, build, conformance — verify.sh stages in order'
+        run: >-
+          ./scripts/verify.sh
+          --stage restore
+          --stage build
+          --stage conformance
+
   # 10.2.1-T1 (AC1, AC5): the three service images build for the runner's platform
   # on the digest-pinned bases; the Migrator image brings a throwaway PostgreSQL to
   # head and the Api image reports ready against it.

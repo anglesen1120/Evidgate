@@ -68,7 +68,7 @@ Fixture review checklist (per 00 §5.7 S3): synthetic ids/emails only; provenanc
 
 ## `<producer>/<case>/` golden corpus (04.6.1-T1)
 
-Every producer format the ingestion path parses gets a case directory holding the original report plus the normalised events it must produce. `src/Tools/Evidgate.GoldenHarness` replays each case through that producer's in-process parser and diffs produced against expected; the console tool registers only the producers whose mapper has landed (`GoldenParsers`), so a case whose parser is still missing reports `PENDING`.
+Every producer format the ingestion path parses gets a case directory holding the original input plus the normalised events it must produce. Each case has one owner, named in its `case.json`: `src/Tools/Evidgate.GoldenHarness` replays a report file through that producer's in-process parser (`GoldenParsers`), and a case with `"runner": "adapter-playwright"` is replayed by `packages/adapter-playwright/src/conformance.test.ts`, which runs the case's recorded Playwright project through the real reporter. The harness still checks the layout of an adapter-owned case. A case whose parser is missing and not landed yet says `parser_status: "pending"` and reports `PENDING`.
 
 This is _not_ the `<domain>/<name>/` corpus above: the harness treats a directory holding `case.json` or `expected.json` as a case, and a directory holding `meta.json` belongs to the older corpus and is skipped together with everything below it. The producer directory name is the parser registry key (`report_parser.parser_id`).
 
@@ -76,12 +76,13 @@ This is _not_ the `<domain>/<name>/` corpus above: the harness treats a director
 
 ```text
 fixtures/<producer>/<case>/
-  report.<ext>        # one or more original report files; any name but case.json, expected.json or README.md
+  report.<ext>        # one or more original input files (a report, or the adapter's Playwright project);
+                      # any name but case.json, expected.json or README.md
   case.json           # metadata
   expected.json       # RFC 8785 canonical bytes (no trailing newline)
 ```
 
-A case directory holds no `meta.json` and no file named `input.*`: `meta.json` would make the harness skip the directory as the older corpus, and `input.*` would make the other loaders read it as a `<domain>/<name>/` fixture. Every entry of a case is checked, and a symbolic link is refused rather than followed: a linked case directory, `case.json`, `expected.json`, a report file, `README.md` or a nested directory fails the scan as an `ERROR` naming the fixture and the link, so the entries directly inside a case cannot escape the corpus (links buried deeper inside a nested directory are not yet inspected). The canonical `expected.json` files are excluded from prettier by the existing `**/fixtures/**/expected.json` rule in `.prettierignore`.
+A case directory holds no `meta.json` and no file named `input.*`: `meta.json` would make the harness skip the directory as the older corpus, and `input.*` would make the other loaders read it as a `<domain>/<name>/` fixture. Every entry of a case is checked, and a symbolic link is refused rather than followed: a linked case directory, `case.json`, `expected.json`, a report file, `README.md`, a nested directory or anything below one fails the scan as an `ERROR` naming the fixture and the link, so a case cannot escape the corpus. `case.json` and `expected.json` are read up to 1 MiB. The canonical `expected.json` files are excluded from prettier by the existing `**/fixtures/**/expected.json` rule in `.prettierignore`.
 
 ### `case.json`
 
@@ -90,6 +91,8 @@ A case directory holds no `meta.json` and no file named `input.*`: `meta.json` w
 - `parser_version` — the parser version the expectation was captured against.
 - `rationale` — one sentence on what the case exists to catch.
 - `parser_status` — optional; the value `pending` marks a case whose parser has not landed.
+- `runner` — optional; `adapter-playwright` hands the case to the adapter's runner. A case cannot also declare `parser_status` or name a parser the harness has registered.
+- `shards` — optional, adapter cases only; the number of `--shard` runs (default 1). They run last first, each as its own producer (`shard-<n>`), and `events[]` carries the sequence each producer assigned.
 
 ### `expected.json`
 
@@ -100,6 +103,7 @@ A case directory holds no `meta.json` and no file named `input.*`: `meta.json` w
 - `PASS` — the parser's events equal `expected.json`.
 - `FAIL` — they differ; each difference names the fixture, the event index, the field and the reason (`count_mismatch`, `unmapped_case`, `status_mismatch`, `extra_event`, `missing_event`, `field_mismatch`, `malformed`).
 - `PENDING` — `parser_status: "pending"` and the parser id is not registered. Not a pass: the summary counts it separately, and `--strict` makes it exit 1.
+- `ELSEWHERE` — the layout is sound and another runner replays the case. Counted separately; not a failure under `--strict`.
 - `ERROR` — an unregistered parser id without `pending`, a layout violation (missing `case.json`, `expected.json` or report file, malformed JSON, duplicate member, BOM, an entry that is a symbolic link, or a malformed expectation that still counts or lists events), or a parser that throws anything except `ParseRefusedException`. Each names the fixture.
 - A registered parser that throws `ParseRefusedException` is the one exception treated as a declared refusal: `PASS` when the case declares a malformed report with `declared_count: 0` and no events, which is how `truncated/` passes, and `FAIL` (reason `malformed`) otherwise. Any other exception is `ERROR` with its type and message, even on a case that declares a malformed report, so a mapper bug cannot pass as the expected refusal.
 - Every value a verdict prints — fixture name, parser id, event field — has control characters escaped as `\uXXXX`, so an embedded newline or terminal escape sequence cannot add a row or repaint the terminal; the counts are computed from the cases, never from the printed text.
@@ -112,19 +116,21 @@ Exit codes: `0` nothing failed, `1` any `FAIL`, `ERROR` or (under `--strict`) `P
 dotnet run --project src/Tools/Evidgate.GoldenHarness -- --fixtures fixtures
 dotnet run --project src/Tools/Evidgate.GoldenHarness -- --fixtures fixtures --producer junit-pytest
 dotnet run --project src/Tools/Evidgate.GoldenHarness -- --fixtures fixtures --strict
+npm run build && npx vitest run packages/adapter-playwright/src/conformance.test.ts
 ```
 
 ### Seeded cases
 
-The pytest cases are **verified**: `junit-pytest` is registered against the real mapper (version `1.0.0`), so they
-must `PASS`. The Playwright case is still **pending, not verified**: no Playwright mapper is registered yet, so it
-documents the expected event-level output without proving an adapter.
+Cases named `ci-*` are recorded from real runs of this repository; `fixtures/evidgate-ci/` holds the test sources and the refresh script. The others are synthetic.
 
 - `junit-pytest/happy/` — pytest `junitxml`: one pass, one failure and one skip, `declared_count: 3`; raw statuses are the producer's own words (`passed`, `failure`, `skipped`).
 - `junit-pytest/truncated/` — a document cut off inside a testcase stays honest: `raw_report_status: "malformed"`, zero events.
-- `playwright-reporter/skeleton/` — the Playwright JSON reporter's suite/spec/test/result nesting with one passing test.
+- `junit-pytest/ci-pytest/`, `ci-unicode/`, `ci-xunit/` — pytest with an expected failure; names with an emoji and both spellings of an accented letter; an xUnit v3 report that repeats the class in the test name.
+- `junit-pytest/ci-doctype/`, `ci-malformed/` — the pytest report with a document type declaration, and cut mid-document: both refused.
+- `playwright-reporter/ci-run/` — one live run: pass, failure that stays failed after a retry, skip, and a pass on retry.
+- `playwright-reporter/ci-shards/` — three shards, run last first.
 
-All synthetic (00 §5.7 S3): no real customer data.
+No real customer data (00 §5.7 S3): the recorded cases hold this repository's own test names only.
 
 ## `web-api/` — the dev fixture backend corpus (09.1.1-T12)
 

@@ -1,0 +1,7 @@
+{
+  "producer_id": "playwright-reporter",
+  "parser_id": "playwright-reporter",
+  "parser_version": "playwright/1",
+  "runner": "adapter-playwright",
+  "rationale": "A live pinned-Playwright run through the reporter: pass, failure retried, skip, and a test that passes on retry."
+}

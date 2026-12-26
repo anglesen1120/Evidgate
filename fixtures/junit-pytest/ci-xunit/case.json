@@ -1,0 +1,6 @@
+{
+  "producer_id": "junit-pytest",
+  "parser_id": "junit-pytest",
+  "parser_version": "1.0.0",
+  "rationale": "Recorded xUnit v3 JUnit report of one test class of this repository: the name repeats the class."
+}

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Evidgate.GoldenHarness;
 using Shouldly;
 using Xunit;
+using static GoldenHarness.UnitTests.TempCorpus;
 
 namespace GoldenHarness.UnitTests;
 
@@ -15,8 +16,6 @@ public sealed partial class RunnerTests : IDisposable
 {
     private const string Producer = "temp-producer";
     private const string ParserId = "temp-parser";
-
-    private static readonly string SeededFixtures = LocateFixturesRoot();
 
     private readonly string _root = Path.Combine(
         Path.GetTempPath(),
@@ -33,12 +32,10 @@ public sealed partial class RunnerTests : IDisposable
     }
 
     [Fact]
-    public void Run_Seeded_Corpus_With_No_Parsers_Reports_Landed_Producers_As_Errors_And_The_Rest_Pending()
+    public void Run_Seeded_Corpus_With_No_Parsers_Reports_Unregistered_Cases_As_Errors()
     {
-        // The seeded corpus is the checked-in golden set, so once a producer's parser has landed its cases carry
-        // a real status and an empty registry can no longer call them pending. That is the runner's own rule: a
-        // case whose parser is missing while the case is not marked pending is an error, and only a producer that
-        // has not landed yet stays pending.
+        // The seeded corpus is the checked-in golden set: a case whose parser is missing while the case is
+        // neither pending nor owned by another runner is an error.
         var (exitCode, output) = Run("--fixtures", SeededFixtures);
 
         exitCode.ShouldBe(1);
@@ -47,15 +44,14 @@ public sealed partial class RunnerTests : IDisposable
 
         RowFor(output, "junit-pytest/happy").ShouldContain("ERROR");
         RowFor(output, "junit-pytest/truncated").ShouldContain("ERROR");
-        RowFor(output, "playwright-reporter/skeleton").ShouldContain("PENDING");
+        RowFor(output, "playwright-reporter/ci-run").ShouldContain("ELSEWHERE");
 
         output.ShouldContain("parser 'junit-pytest' is not registered and the case is not marked pending");
-        output.ShouldContain("parser 'playwright-reporter' has not landed yet");
         output.ShouldNotContain(" PASS ");
         output.ShouldContain("0 passed");
         output.ShouldContain("0 failed");
-        output.ShouldContain("1 pending");
-        output.ShouldContain("2 error");
+        output.ShouldContain("0 pending");
+        output.ShouldContain("2 elsewhere");
     }
 
     [Fact]
@@ -295,34 +291,6 @@ public sealed partial class RunnerTests : IDisposable
         }
 
         return directory;
-    }
-
-    private void CopySeededCase(string producer, string name)
-    {
-        var source = Path.Combine(SeededFixtures, producer, name);
-        var target = Path.Combine(_root, producer, name);
-        Directory.CreateDirectory(target);
-
-        foreach (var file in Directory.EnumerateFiles(source))
-        {
-            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
-        }
-    }
-
-    private static string LocateFixturesRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "Evidgate.slnx")))
-            {
-                return Path.Combine(directory.FullName, "fixtures");
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException($"Evidgate.slnx not found above '{AppContext.BaseDirectory}'");
     }
 }
 
