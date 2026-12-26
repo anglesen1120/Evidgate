@@ -202,12 +202,13 @@ no production figure here to match.
 
 Waits (three consecutive reads) for: no queued, retrying or active task that is due, no undispatched
 outbox row, and for every run in `result.json` the run in `complete` or `incomplete` with a live
-evaluation of its latest evidence revision. Prints the drain time after `endedAt` (wall clock and the
-last task's finish). Then, per run, requires accepted events (generator) = planned events = `event`
+evaluation of its latest evidence revision. Prints the last task's finish time, which is the drain
+figure, and when the drain was confirmed (three reads 2 s apart, so later). Then, per run of every
+tenant, requires accepted plus answered duplicate events (generator) = planned events = `event`
 rows = distinct `(producer_id, sequence)` = distinct `event_id`, the `event_batch` receipts summing to
 the event rows, and `case_attempt` rows (distinct execution and attempt) = `plannedResults`. Exit 0
-passed, 1 a check failed (lost or doubled event, dead-lettered task, missing row), 2 not drained within
-`--timeout-seconds` (900).
+passed, 1 a check failed (lost or doubled event, dead-lettered task, missing row, or a run of the result
+file left unchecked), 2 not drained within `--timeout-seconds` (900).
 
 ## Known duplication
 

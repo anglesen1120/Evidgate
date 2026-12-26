@@ -5,7 +5,7 @@
 // that lock. Run it for a separate, traced burst: tracing adds overhead to the run it watches.
 //
 // usage: node spans-report.mjs --start <ISO> --end <ISO> [--url http://127.0.0.1:10428]
-//   [--service evidgate-api] [--limit 1000] [--out spans.json]
+//   [--service evidgate-api] [--out spans.json]
 // The store answers at most 1000 traces; a window that fills the limit is refused as truncated.
 // It also prints the span names and tag keys it found, because the statement text tag name
 // (db.query.text or db.statement) is read from what the store holds, not assumed.
