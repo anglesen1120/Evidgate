@@ -142,6 +142,7 @@ public sealed partial class EvidenceArtifactSchemaTests
                 "object_key", "media_type", "bytes", "checksum", "sensitivity", "scan_state", "state",
                 "expires_at", "failure_code", "file_name", "version", "created_at", "updated_at",
                 "owner_credential_id", "object_absent_at", "manual_run_id", "manual_run_case_id",
+                "generated_script_id", "script_step_nos",
             ],
             ignoreOrder: true);
         artifact.FindProperty(nameof(Artifact.Version)).ShouldNotBeNull().IsConcurrencyToken.ShouldBeTrue();
