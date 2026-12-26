@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "authoring-generation-result-facts.v1.json",
+  "title": "Result text input facts v1",
+  "description": "The numbered records a release_summary or failure_triage generation sends to the model and stores beside the text; record i (from 1) is `fact:i`, sent as one `member: value` line per member. This is the complete member list: every value comes from a stored row (release decision, frozen evidence revision, planned execution, attempt, test case name), and no URL, environment value, person name, e-mail address, id or artifact byte is a member. `title` and `error_text` are customer text: control and bidirectional characters removed, URLs and e-mail addresses replaced, secrets redacted, `title` cut at 200 and `error_text` at 1000 characters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["records"],
+  "properties": {
+    "records": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 48,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/release" },
+          { "$ref": "#/$defs/component" },
+          { "$ref": "#/$defs/run" },
+          { "$ref": "#/$defs/failed_case" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "codes": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" }
+    },
+    "count": { "type": "integer", "minimum": 0 },
+    "tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passed", "failed", "timed_out", "error", "blocked", "skipped", "flaky", "unknown", "no_result"],
+      "properties": {
+        "passed": { "$ref": "#/$defs/count" },
+        "failed": { "$ref": "#/$defs/count" },
+        "timed_out": { "$ref": "#/$defs/count" },
+        "error": { "$ref": "#/$defs/count" },
+        "blocked": { "$ref": "#/$defs/count" },
+        "skipped": { "$ref": "#/$defs/count" },
+        "flaky": { "$ref": "#/$defs/count" },
+        "unknown": { "$ref": "#/$defs/count" },
+        "no_result": { "$ref": "#/$defs/count" }
+      }
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "decision", "completeness", "reasons", "components_total", "components_listed", "tests"],
+      "properties": {
+        "type": { "const": "release" },
+        "decision": { "type": "string", "enum": ["PASS", "FAIL", "INCONCLUSIVE"] },
+        "completeness": { "type": "string", "enum": ["complete", "incomplete"] },
+        "reasons": { "$ref": "#/$defs/codes" },
+        "components_total": { "$ref": "#/$defs/count" },
+        "components_listed": { "$ref": "#/$defs/count" },
+        "tests": { "$ref": "#/$defs/tests" }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "component", "status", "reasons", "missing"],
+      "properties": {
+        "type": { "const": "component" },
+        "component": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "status": { "type": "string", "enum": ["evaluated", "missing"] },
+        "decision": { "type": "string", "enum": ["PASS", "FAIL", "INCONCLUSIVE"] },
+        "completeness": { "type": "string", "enum": ["complete", "incomplete"] },
+        "reasons": { "$ref": "#/$defs/codes" },
+        "missing": { "$ref": "#/$defs/codes" },
+        "tests": { "$ref": "#/$defs/tests" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "evidence_revision", "completeness", "missing", "tests", "failed_total", "failed_listed"],
+      "properties": {
+        "type": { "const": "run" },
+        "evidence_revision": { "type": "integer", "minimum": 1 },
+        "completeness": { "type": "string", "enum": ["complete", "incomplete"] },
+        "missing": { "$ref": "#/$defs/codes" },
+        "tests": { "$ref": "#/$defs/tests" },
+        "failed_total": { "$ref": "#/$defs/count" },
+        "failed_listed": { "type": "integer", "minimum": 0, "maximum": 20 }
+      }
+    },
+    "failed_case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "title", "status", "attempts"],
+      "properties": {
+        "type": { "const": "failed_case" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "status": { "type": "string", "enum": ["failed", "timed_out", "error"] },
+        "attempts": { "type": "integer", "minimum": 1 },
+        "error_text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "error_text_withheld": { "const": true }
+      }
+    }
+  }
+}

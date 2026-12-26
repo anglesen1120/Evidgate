@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "authoring-generation-failure-triage.v1.json",
+  "title": "Generated failure triage v1",
+  "description": "The only output a failure_triage generation accepts from a model: 1..12 observations, each citing one or more of the numbered facts the server sent (authoring-generation-result-facts.v1.json). `hypothesis` and `next_check` are a suggestion to a developer: they never become a healing classification, an incident field or an attempt outcome. Unknown members are refused at both levels. The server also refuses the whole answer when a citation names no sent fact or when a number written in digits in `text` or `next_check` does not occur in a cited fact.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["statements"],
+  "properties": {
+    "statements": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": { "$ref": "#/$defs/statement" }
+    }
+  },
+  "$defs": {
+    "statement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "citations", "hypothesis", "next_check"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "\\S" },
+        "citations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 1, "maximum": 64 }
+        },
+        "hypothesis": { "type": "string", "enum": ["product", "test", "environment", "data", "unknown"] },
+        "next_check": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "\\S" }
+      }
+    }
+  }
+}

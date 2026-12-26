@@ -56,10 +56,16 @@ internal sealed class GenerationOutputLimits
     /// <summary>At most ten translated cases.</summary>
     public int TranslateTestCase { get; set; } = 32_768;
 
+    /// <summary>Twelve short statements about a release.</summary>
+    public int ReleaseSummary { get; set; } = 4_096;
+
+    /// <summary>Twelve observations about failed tests, each with its next check.</summary>
+    public int FailureTriage { get; set; } = 8_192;
+
     /// <summary>True when every ceiling is a positive number.</summary>
     internal bool AllPositive =>
         Checklist > 0 && TestCase > 0 && RebuildChecklist > 0 && RebuildTestCase > 0
-        && TranslateChecklist > 0 && TranslateTestCase > 0;
+        && TranslateChecklist > 0 && TranslateTestCase > 0 && ReleaseSummary > 0 && FailureTriage > 0;
 
     /// <summary>The ceiling of <paramref name="spec"/>.</summary>
     /// <param name="spec">The action the run places.</param>
@@ -71,6 +77,8 @@ internal sealed class GenerationOutputLimits
         (GenerationActionSpec.RebuildAction, _) => RebuildTestCase,
         (GenerationActionSpec.TranslateAction, GenerationActionSpec.ChecklistAction) => TranslateChecklist,
         (GenerationActionSpec.TranslateAction, _) => TranslateTestCase,
+        (GenerationActionSpec.ReleaseSummaryAction, _) => ReleaseSummary,
+        (GenerationActionSpec.FailureTriageAction, _) => FailureTriage,
         _ => throw new ArgumentOutOfRangeException(nameof(spec), spec.Action, "no output ceiling for this action"),
     };
 }

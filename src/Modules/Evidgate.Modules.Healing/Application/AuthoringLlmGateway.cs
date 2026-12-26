@@ -38,6 +38,14 @@ internal sealed class AuthoringLlmGateway(
         () => ReadResource(SchemaPrefix + "test-cases" + TranslationSuffix),
         LazyThreadSafetyMode.ExecutionAndPublication);
 
+    private static readonly Lazy<string> ReleaseSummarySchema = new(
+        () => ReadResource(SchemaPrefix + "release-summary.v1.json"),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private static readonly Lazy<string> FailureTriageSchema = new(
+        () => ReadResource(SchemaPrefix + "failure-triage.v1.json"),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
     private static readonly Lazy<string> ChecklistSchema = new(
         () => ReadResource(ChecklistSchemaKey),
         LazyThreadSafetyMode.ExecutionAndPublication);
@@ -231,6 +239,8 @@ internal sealed class AuthoringLlmGateway(
         AuthoringOutputSchema.TestCasesV1 => TestCasesSchema.Value,
         AuthoringOutputSchema.ChecklistTranslationV1 => ChecklistTranslationSchema.Value,
         AuthoringOutputSchema.TestCasesTranslationV1 => TestCasesTranslationSchema.Value,
+        AuthoringOutputSchema.ReleaseSummaryV1 => ReleaseSummarySchema.Value,
+        AuthoringOutputSchema.FailureTriageV1 => FailureTriageSchema.Value,
         _ => throw new ArgumentOutOfRangeException(
             nameof(schema),
             schema,

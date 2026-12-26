@@ -298,6 +298,14 @@ internal sealed partial class GenerationRunStore
         IReadOnlyList<Guid> RequirementVersionIds,
         Guid? BugId)
     {
+        public Guid? ReleaseId { get; init; }
+
+        public Guid? DecisionId { get; init; }
+
+        public Guid? RunId { get; init; }
+
+        public int? EvidenceRevision { get; init; }
+
         public GenerationTargetRequest? Targets(string action) => TargetKind is { } kind && TargetIds.Count > 0
             ? new GenerationTargetRequest(action, kind, TargetIds, ConfirmEdited, TargetLanguage)
             : null;
@@ -334,7 +342,16 @@ internal sealed partial class GenerationRunStore
                 root.TryGetProperty("confirm_edited", out var confirm) && confirm.ValueKind == JsonValueKind.True,
                 root.TryGetProperty("target_language", out var language) ? language.GetString() : null,
                 Guids(root, "requirement_version_ids"),
-                root.TryGetProperty("bug_id", out var bugElement) ? ReadGuid(bugElement) : null);
+                root.TryGetProperty("bug_id", out var bugElement) ? ReadGuid(bugElement) : null)
+            {
+                ReleaseId = root.TryGetProperty("release_id", out var release) ? ReadGuid(release) : null,
+                DecisionId = root.TryGetProperty("decision_id", out var decision) ? ReadGuid(decision) : null,
+                RunId = root.TryGetProperty("run_id", out var run) ? ReadGuid(run) : null,
+                EvidenceRevision = root.TryGetProperty("evidence_revision", out var revision)
+                    && revision.ValueKind == JsonValueKind.Number && revision.TryGetInt32(out var number)
+                        ? number
+                        : null,
+            };
         }
         catch (JsonException)
         {

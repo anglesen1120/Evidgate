@@ -10,7 +10,7 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 /// <param name="PromptVersion">The version of <paramref name="Instructions"/>.</param>
 /// <param name="Instructions">Fixed text, never tenant content.</param>
 /// <param name="InputPath">The request member an oversize input is reported at.</param>
-internal sealed record GenerationActionSpec(
+internal sealed partial record GenerationActionSpec(
     string Action,
     string OutputKind,
     string OutputSchemaVersion,
@@ -234,7 +234,7 @@ internal sealed record GenerationActionSpec(
     internal static IReadOnlyList<GenerationActionSpec> All =>
     [
         Checklist, ChecklistFromRequirements, TestCase, RegressionCase,
-        RebuildChecklist, RebuildCases, TranslateChecklist, TranslateCases,
+        RebuildChecklist, RebuildCases, TranslateChecklist, TranslateCases, ReleaseSummary, FailureTriage,
     ];
 
     /// <summary>True for an action that starts from existing drafts or rows rather than proposing new ones.</summary>
@@ -243,7 +243,8 @@ internal sealed record GenerationActionSpec(
     /// <summary>True when <paramref name="action"/> is one of the served actions.</summary>
     /// <param name="action">The action name.</param>
     internal static bool IsServed(string? action) =>
-        action is ChecklistAction or TestCaseAction or RebuildAction or TranslateAction;
+        action is ChecklistAction or TestCaseAction or RebuildAction or TranslateAction
+            or ReleaseSummaryAction or FailureTriageAction;
 
     /// <summary>The spec of a served action for an output kind, or null for any other pair.</summary>
     /// <param name="action">The action name.</param>
@@ -256,6 +257,8 @@ internal sealed record GenerationActionSpec(
         (RebuildAction, TestCaseAction) => RebuildCases,
         (TranslateAction, ChecklistAction) => TranslateChecklist,
         (TranslateAction, TestCaseAction) => TranslateCases,
+        (ReleaseSummaryAction, ReleaseSummaryAction) => ReleaseSummary,
+        (FailureTriageAction, FailureTriageAction) => FailureTriage,
         _ => null,
     };
 }

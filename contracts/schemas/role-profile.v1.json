@@ -32,8 +32,8 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "type": "string", "enum": ["checklist", "test_case"] },
-      "description": "The output kinds the profile may be selected for, stored sorted ordinal ('checklist' before 'test_case'). At least one; a duplicate is refused."
+      "items": { "type": "string", "enum": ["checklist", "test_case", "release_summary", "failure_triage"] },
+      "description": "The output kinds the profile may be selected for, stored sorted ordinal (for example 'checklist' before 'failure_triage' before 'test_case'). At least one; a duplicate is refused."
     }
   }
 }

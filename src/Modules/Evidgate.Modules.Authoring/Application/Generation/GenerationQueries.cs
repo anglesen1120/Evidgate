@@ -39,7 +39,8 @@ internal sealed record ListGenerationsQuery(
 internal static class GenerationVocabulary
 {
     /// <summary>The actions the table accepts.</summary>
-    internal static readonly string[] Actions = ["checklist", "test_case", "rebuild", "translate"];
+    internal static readonly string[] Actions =
+        ["checklist", "test_case", "rebuild", "translate", "release_summary", "failure_triage"];
 
     /// <summary>The states the table accepts.</summary>
     internal static readonly string[] States = ["queued", "running", "succeeded", "failed", "blocked", "canceled"];
