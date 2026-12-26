@@ -21,6 +21,7 @@ src
 contracts/*
 !contracts/openapi.yaml
 !contracts/schemas/ai-settings.v1.json
+!contracts/schemas/role-profile.v1.json
 migrations
 infra/docker
 node_modules
