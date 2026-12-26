@@ -3252,28 +3252,28 @@
         <source>Generate tests</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring.page.html</context>
-          <context context-type="linenumber">54,61</context>
+          <context context-type="linenumber">54,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.tree.announce-selection-failed" datatype="html">
         <source>Could not load the selected scope</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring.page.ts</context>
-          <context context-type="linenumber">321</context>
+          <context context-type="linenumber">327</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.tree.announce-selected" datatype="html">
         <source>Selected scope <x id="title" equiv-text="selected.title"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring.page.ts</context>
-          <context context-type="linenumber">325</context>
+          <context context-type="linenumber">331</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.tree.announce-roots" datatype="html">
         <source>Scope set to all project roots</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/authoring.page.ts</context>
-          <context context-type="linenumber">329</context>
+          <context context-type="linenumber">335</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.narrow-draft" datatype="html">
@@ -3302,15 +3302,15 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">214</context>
+          <context context-type="linenumber">217</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">247</context>
+          <context context-type="linenumber">250</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">351</context>
+          <context context-type="linenumber">355</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/pending-changes/split-queue-dialog.component.html</context>
@@ -3325,7 +3325,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">228</context>
+          <context context-type="linenumber">231</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.not-set" datatype="html">
@@ -3568,126 +3568,123 @@
         <source>Expected result</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">60</context>
+          <context context-type="linenumber">61</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.test-data" datatype="html">
         <source>Test data</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">63</context>
+          <context context-type="linenumber">64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.critical" datatype="html">
         <source>Critical</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">66</context>
+          <context context-type="linenumber">67</context>
         </context-group>
-      </trans-unit>
-      <trans-unit id="authoring.editor.expected-empty" datatype="html">
-        <source>No expected result yet</source>
       </trans-unit>
       <trans-unit id="authoring.editor.high" datatype="html">
         <source>High</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">67</context>
+          <context context-type="linenumber">68</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.medium" datatype="html">
         <source>Medium</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">68</context>
+          <context context-type="linenumber">69</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.low" datatype="html">
         <source>Low</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">69</context>
+          <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.write-reason" datatype="html">
         <source>Read-only: saving or restoring a case needs permission to edit test content.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">71</context>
+          <context context-type="linenumber">72</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.source-manual" datatype="html">
         <source>Manual</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">77</context>
+          <context context-type="linenumber">78</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.source-ai" datatype="html">
         <source>AI</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">79</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.source-import" datatype="html">
         <source>Import</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">81</context>
+          <context context-type="linenumber">82</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">97</context>
+          <context context-type="linenumber">98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.change-create" datatype="html">
         <source>Created</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">89</context>
+          <context context-type="linenumber">90</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.change-update" datatype="html">
         <source>Updated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">91</context>
+          <context context-type="linenumber">92</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.change-delete" datatype="html">
         <source>Deleted</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">93</context>
+          <context context-type="linenumber">94</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.change-restore" datatype="html">
         <source>Restored</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">95</context>
+          <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.required-error" datatype="html">
         <source>Enter a value for this required field.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">151</context>
+          <context context-type="linenumber">152</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.length-error" datatype="html">
         <source>Shorten this field to the character limit shown below.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">153</context>
+          <context context-type="linenumber">154</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.server-field-error" datatype="html">
         <source>The server refused this field. Review its value before saving again.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.model.ts</context>
-          <context context-type="linenumber">156</context>
+          <context context-type="linenumber">157</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.pending-changes" datatype="html">
@@ -3786,109 +3783,116 @@
         <source> <x id="INTERPOLATION" equiv-text="{{ count(step[field.key] ?? &apos;&apos;) }}"/> / 2000 characters </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">281,282</context>
+          <context context-type="linenumber">284,285</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="authoring.editor.expected-empty" datatype="html">
+        <source> No expected result yet </source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
+          <context context-type="linenumber">292,294</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.move-up" datatype="html">
         <source> Move up </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">325,327</context>
+          <context context-type="linenumber">338,340</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.move-down" datatype="html">
         <source> Move down </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">338,340</context>
+          <context context-type="linenumber">351,353</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.remove-step" datatype="html">
         <source> Remove step </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">351,354</context>
+          <context context-type="linenumber">364,367</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.add-step" datatype="html">
         <source> Add step </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">367,370</context>
+          <context context-type="linenumber">380,383</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-limits" datatype="html">
         <source> Keep 1–100 steps. Use Move up and Move down to change execution order with the keyboard. </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">373,376</context>
+          <context context-type="linenumber">386,389</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.readonly-heading" datatype="html">
         <source> Read-only case draft </source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">406,409</context>
+          <context context-type="linenumber">419,422</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.saving" datatype="html">
         <source>Saving case…</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">445,448</context>
+          <context context-type="linenumber">458,461</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.saved" datatype="html">
         <source>A new case version was saved.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">448,451</context>
+          <context context-type="linenumber">461,464</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.unchanged" datatype="html">
         <source>No changes; the existing version is unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.html</context>
-          <context context-type="linenumber">452,459</context>
+          <context context-type="linenumber">465,472</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.scope-lost-title" datatype="html">
         <source>The project of this case could not be opened again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">139</context>
+          <context context-type="linenumber">142</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.scope-lost-text" datatype="html">
         <source>Nothing can be saved until it opens. Your draft is kept.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">140</context>
+          <context context-type="linenumber">143</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.scope-retry" datatype="html">
         <source>Try again</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">141</context>
+          <context context-type="linenumber">144</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.page-title" datatype="html">
         <source>Case editor</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">149</context>
+          <context context-type="linenumber">152</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">150</context>
+          <context context-type="linenumber">153</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.version-column" datatype="html">
         <source>Version</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">155</context>
+          <context context-type="linenumber">158</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/timeline.component.ts</context>
@@ -3899,42 +3903,42 @@
         <source>Edit an existing manual case. Saving appends a version; past versions remain unchanged.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">156</context>
+          <context context-type="linenumber">159</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.case-content" datatype="html">
         <source>Case content</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">158</context>
+          <context context-type="linenumber">161</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-field" datatype="html">
         <source>Step <x id="step" equiv-text="index + 1"/> · <x id="field" equiv-text="field.label"/></source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">220</context>
+          <context context-type="linenumber">223</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.steps" datatype="html">
         <source>Steps</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">253</context>
+          <context context-type="linenumber">256</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-moved" datatype="html">
         <source>Step moved to position <x id="position" equiv-text="index + 1"/>.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">369</context>
+          <context context-type="linenumber">373</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.step-removed" datatype="html">
         <source>Step removed. The remaining steps have been renumbered.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/authoring/editor/editor.page.ts</context>
-          <context context-type="linenumber">387</context>
+          <context context-type="linenumber">391</context>
         </context-group>
       </trans-unit>
       <trans-unit id="authoring.editor.timeline-heading" datatype="html">
@@ -27136,7 +27140,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.runs" datatype="html">
-        <source>Recent runs</source>
+        <source>Recent CI runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
           <context context-type="linenumber">4</context>
@@ -27199,14 +27203,14 @@
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.empty-runs" datatype="html">
-        <source>No runs yet. Evidence appears after a run is recorded.</source>
+        <source>No CI runs yet. Evidence appears after a run is recorded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.empty-trend" datatype="html">
-        <source>No runs to chart. A decision appears after evaluation.</source>
+        <source>No CI runs to chart. A decision appears after evaluation.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/dashboard/dashboard.copy.ts</context>
           <context context-type="linenumber">15</context>
@@ -27580,119 +27584,119 @@
         <source>Only the first <x id="total" equiv-text="total"/> tokens (oldest first) were considered, so newer tokens may be missing.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">159</context>
+          <context context-type="linenumber">167</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.tokens-newest" datatype="html">
         <source>Showing the <x id="shown" equiv-text="shown"/> newest of <x id="total" equiv-text="total"/> tokens.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">162</context>
+          <context context-type="linenumber">170</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.credit-no-cap" datatype="html">
         <source><x id="available" equiv-text="available"/> credits available · <x id="used" equiv-text="used"/> used this month · No monthly ceiling</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">200</context>
+          <context context-type="linenumber">208</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.credit-used" datatype="html">
         <source><x id="available" equiv-text="available"/> credits available · <x id="used" equiv-text="used"/> of <x id="cap" equiv-text="localizedCredit(cap, this.locale)"/> used this month</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">201</context>
+          <context context-type="linenumber">209</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.register-recent" datatype="html">
         <source>Showing the <x id="count" equiv-text="count"/> most recent runs in the sample.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">208</context>
+          <context context-type="linenumber">216</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.register-loaded" datatype="html">
         <source>Showing <x id="count" equiv-text="count"/> runs from the oldest loaded pages.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">209</context>
+          <context context-type="linenumber">217</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.loaded-runs" datatype="html">
         <source>Loaded runs (not the latest)</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">213</context>
+          <context context-type="linenumber">221</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-partial" datatype="html">
         <source>Oldest pages only; newer runs are not loaded.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">223</context>
+          <context context-type="linenumber">231</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-latest" datatype="html">
         <source>Latest <x id="total" equiv-text="total"/> runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">225</context>
+          <context context-type="linenumber">233</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-loaded" datatype="html">
         <source>Loaded sample</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">226</context>
+          <context context-type="linenumber">234</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-fraction" datatype="html">
         <source><x id="count" equiv-text="count"/> / <x id="total" equiv-text="total"/> runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">241</context>
+          <context context-type="linenumber">249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.sample-of" datatype="html">
         <source>Of <x id="total" equiv-text="total"/> runs</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">250</context>
+          <context context-type="linenumber">258</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.failure-scope" datatype="html">
         <source>Sampled FAILs in the last 7 days; <x id="total" equiv-text="total"/> FAIL across the sample.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">281</context>
+          <context context-type="linenumber">289</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.quota-no-limit" datatype="html">
         <source><x id="used" equiv-text="used"/> results used · Limit unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">332</context>
+          <context context-type="linenumber">340</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.quota-used" datatype="html">
         <source><x id="used" equiv-text="used"/> of <x id="limit" equiv-text="limit"/> results used</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">334</context>
+          <context context-type="linenumber">342</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.ai-no-limit" datatype="html">
         <source><x id="used" equiv-text="used"/> tokens used · Limit unavailable</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">341</context>
+          <context context-type="linenumber">349</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.dashboard.ai-used" datatype="html">
         <source><x id="used" equiv-text="used"/> of <x id="limit" equiv-text="limit"/> tokens used</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/features/project/overview.page.ts</context>
-          <context context-type="linenumber">343</context>
+          <context context-type="linenumber">351</context>
         </context-group>
       </trans-unit>
       <trans-unit id="review.quality.flaky" datatype="html">
