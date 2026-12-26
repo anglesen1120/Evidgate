@@ -1,10 +1,12 @@
+using Evidgate.BuildingBlocks.Persistence.Outbox;
 using Evidgate.BuildingBlocks.Persistence.Tenancy;
 using Evidgate.Modules.Healing.Application;
 
 namespace Evidgate.Modules.Healing.Infrastructure.Persistence;
 
 /// <summary><see cref="IIncidentLabelStore"/> over the worker's tenant transaction.</summary>
-internal sealed class IncidentLabelStore(ITenantDb db, ITenantScopeAccessor scopes) : IIncidentLabelStore
+internal sealed class IncidentLabelStore(ITenantDb db, ITenantScopeAccessor scopes, IOutboxWriter outbox)
+    : IIncidentLabelStore
 {
     // The tenant scope's org and the payload's project and run are the scope check; RLS hides other orgs. No key update
     // lets a concurrent label insert (which holds only the foreign key's key-share lock) finish, so its unique index
@@ -77,15 +79,18 @@ internal sealed class IncidentLabelStore(ITenantDb db, ITenantScopeAccessor scop
             cancellationToken);
 
     /// <inheritdoc />
-    public Task<int> InsertAsync(Guid incidentId, IncidentLabelWrite write, CancellationToken cancellationToken)
+    public async Task<int> InsertAsync(
+        Guid projectId, Guid incidentId, IncidentLabelWrite write, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(write);
-        return db.ExecuteAsync(
+        var labelId = Guid.CreateVersion7();
+        var orgId = scopes.Require().OrgId;
+        var inserted = await db.ExecuteAsync(
             Insert,
             new
             {
-                id = Guid.CreateVersion7(),
-                org_id = scopes.Require().OrgId,
+                id = labelId,
+                org_id = orgId,
                 incident_id = incidentId,
                 label = write.Label,
                 label_source = write.LabelSource,
@@ -95,7 +100,20 @@ internal sealed class IncidentLabelStore(ITenantDb db, ITenantScopeAccessor scop
                 reason = write.Reason,
                 created_by = write.CreatedBy,
             },
-            cancellationToken);
+            cancellationToken).ConfigureAwait(false);
+        if (inserted == 1)
+        {
+            // Ids only: the consumer reads the current label itself, so a later label cannot be read out of date.
+            await outbox.EnqueueAsync(
+                IncidentTasks.IncidentLabeled,
+                IncidentTasks.ToJson(new GenerateCandidatesPayload(orgId, projectId, incidentId)),
+                "incident",
+                incidentId,
+                $"healing:incident:{incidentId:D}:labeled:{labelId:D}",
+                cancellationToken).ConfigureAwait(false);
+        }
+
+        return inserted;
     }
 
     /// <inheritdoc />

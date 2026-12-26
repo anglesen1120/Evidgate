@@ -436,7 +436,7 @@ export type Incident = {
     a11y_artifact_id?: string | null;
     trace_artifact_id?: string | null;
     /**
-     * Sorted codes of what the capture could not provide, or null when no context was captured: `error_text_absent`, `error_text_refused`, `locator_absent`, `locator_dropped`, `locator_refused`, and one `<kind>_<state>` per evidence kind (`trace`, `dom`, `a11y`) whose state is `late`, `pending`, `rejected`, `deleted`, `other_attempt` or `absent`.
+     * Sorted codes of what the capture could not provide, or null when no context was captured: `error_text_absent`, `error_text_refused`, `locator_absent`, `locator_dropped`, `locator_refused`, `freeze_refused` (the run's evidence can never be frozen, so the context was closed after 24 hours with a file still lacking), and one `<kind>_<state>` per evidence kind (`trace`, `dom`, `a11y`) whose state is `late`, `pending`, `rejected`, `deleted`, `other_attempt` or `absent`.
      */
     context_missing?: Array<string> | null;
 };
@@ -446,6 +446,51 @@ export type Incident = {
  */
 export type IncidentPage = {
     items: Array<IncidentListItem>;
+    next_cursor: string | null;
+};
+
+/**
+ * One locator of a healing patch (`contracts/healing/healing-patch.v1.json`); `role` carries `role` and `name`, every other strategy `value`.
+ */
+export type HealingPatchLocator = {
+    strategy: 'role' | 'label' | 'testid' | 'text' | 'css';
+    role?: string;
+    name?: string;
+    value?: string;
+    exact: boolean;
+};
+
+/**
+ * One proposed locator change. It never carries the page outline it was made from or the script text.
+ */
+export type HealingCandidate = {
+    id: string;
+    project_id: string;
+    incident_id: string;
+    state: 'proposed' | 'validated' | 'approved' | 'applied' | 'rejected' | 'insufficient_evidence' | 'expired' | 'revoked';
+    strategy: 'role' | 'label' | 'testid' | 'text';
+    candidate_hash: string;
+    base_script_revision: string;
+    base_content_hash: string;
+    context_hash: string;
+    rule_version: string;
+    step_no: number;
+    old_locator: HealingPatchLocator;
+    new_locator: HealingPatchLocator;
+    patch_artifact_id: string;
+    uniqueness: 'proven' | 'not_proven';
+    confidence: number;
+    retrieval_refs: Array<string>;
+    expires_at: string;
+    created_at: string;
+    version: number;
+};
+
+/**
+ * 00 §9.1 cursor page of candidates, newest first (`created_at` desc, `id` asc); `next_cursor` is null on the last page.
+ */
+export type HealingCandidatePage = {
+    items: Array<HealingCandidate>;
     next_cursor: string | null;
 };
 
@@ -7307,6 +7352,11 @@ export type IncidentId = string;
  * One of `open`, `triaged`, `closed`; blank, repeated or any other value is 422 `request_invalid`.
  */
 export type IncidentStateFilter = 'open' | 'triaged' | 'closed';
+
+/**
+ * One stored candidate state; blank, repeated or any other value is 422 `request_invalid`.
+ */
+export type HealingCandidateStateFilter = 'proposed' | 'validated' | 'approved' | 'applied' | 'rejected' | 'insufficient_evidence' | 'expired' | 'revoked';
 
 /**
  * Exact execution key, 64 lowercase hex; blank, repeated or any other value is 422 `request_invalid`.
@@ -16965,6 +17015,10 @@ export type ListHealingCandidatesData = {
     };
     query?: {
         /**
+         * One stored candidate state; blank, repeated or any other value is 422 `request_invalid`.
+         */
+        state?: 'proposed' | 'validated' | 'approved' | 'applied' | 'rejected' | 'insufficient_evidence' | 'expired' | 'revoked';
+        /**
          * Opaque cursor from `next_cursor`; ordering `(created_at, id)` (00 §9.1).
          */
         cursor?: string;
@@ -16987,6 +17041,10 @@ export type ListHealingCandidatesErrors = {
      */
     404: ErrorEnvelope;
     /**
+     * 422 schema/manifest invalid — per-item causes in `error.details[]` (00 §9.2). A body the schema accepts but a published cap refuses is `cap_exceeded`: one detail with `reason: cap_exceeded`, `path` naming the cap (`manifest_executions`, `manifest_variants`, `report_cases`), and `limit`/`actual` when the server measured a value.
+     */
+    422: ErrorEnvelope;
+    /**
      * 429 — `rate_limited` (bursts) or `quota_exceeded` (tenant/project limit); always `Retry-After` (00 §9.2)
      */
     429: ErrorEnvelope;
@@ -17000,9 +17058,9 @@ export type ListHealingCandidatesError = ListHealingCandidatesErrors[keyof ListH
 
 export type ListHealingCandidatesResponses = {
     /**
-     * Page of healing candidates
+     * Page of healing candidates, newest first
      */
-    200: CursorList;
+    200: HealingCandidatePage;
 };
 
 export type ListHealingCandidatesResponse = ListHealingCandidatesResponses[keyof ListHealingCandidatesResponses];
@@ -17045,8 +17103,10 @@ export type GetHealingCandidateResponses = {
     /**
      * Healing candidate detail
      */
-    200: unknown;
+    200: HealingCandidate;
 };
+
+export type GetHealingCandidateResponse = GetHealingCandidateResponses[keyof GetHealingCandidateResponses];
 
 export type RejectHealingCandidateData = {
     body: {

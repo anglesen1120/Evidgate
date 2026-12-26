@@ -66,6 +66,10 @@ internal static class ArtifactCapturePolicy
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The effective cap and the project's rejection switch.</returns>
     /// <exception cref="InvalidOperationException">The kind has neither a policy row nor a default, or its capture switch is off.</exception>
+    /// <remarks>
+    /// A <c>patch</c> is capture-off for every upload (only the server writes it), yet a stored one is still read in the
+    /// background, so its capture switch never refuses a read; its cap and the project's rejection switch still apply.
+    /// </remarks>
     public static async Task<ArtifactCaptureSettings> ResolveAsync(
         EvidenceDbContext context,
         Guid projectId,
@@ -85,7 +89,7 @@ internal static class ArtifactCapturePolicy
                 ? null
                 : new KindPolicyRow(row.MaxBytes, row.MediaTypes, row.CaptureEnabled, row.DefaultSensitivity));
 
-        return resolved is { CaptureEnabled: true } policy
+        return resolved is { } policy && (policy.CaptureEnabled || kind == ArtifactKind.Patch)
             ? new ArtifactCaptureSettings(policy.MaxBytes, row?.RejectOnSecret ?? false)
             : throw new InvalidOperationException(
                 "the artifact's kind has no effective capture policy, so there is no byte cap for a background read");

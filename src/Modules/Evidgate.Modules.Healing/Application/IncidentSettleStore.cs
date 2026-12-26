@@ -33,6 +33,9 @@ internal sealed record IncidentContextRow(
 /// <summary>What one incident is closed with; a null settlement closes an uncaptured one as partial.</summary>
 internal sealed record IncidentSettlementWrite(Guid IncidentId, IncidentContextSettlement? Settlement);
 
+/// <summary>One incident the settle wrote, and whether its current label asks for a locator proposal.</summary>
+internal sealed record SettledIncident(Guid Id, bool TestDrift);
+
 /// <summary>The persistence seam of the context settle and the evidence gate, inside the caller's tenant scope.</summary>
 internal interface IIncidentSettleStore
 {
@@ -41,13 +44,14 @@ internal interface IIncidentSettleStore
 
     /// <summary>
     /// Locks the run's pending incidents, skipping rows another worker holds. An uncaptured one is returned only once it
-    /// is old enough that its capture cannot merely be queued.
+    /// is old enough that its capture cannot merely be queued; <paramref name="refusedRunOnly"/> returns only those old
+    /// enough to be closed without their run's freeze.
     /// </summary>
     Task<IReadOnlyList<IncidentContextRow>> LockPendingAsync(
-        Guid projectId, Guid runId, int limit, CancellationToken cancellationToken);
+        Guid projectId, Guid runId, int limit, bool refusedRunOnly, CancellationToken cancellationToken);
 
-    /// <summary>Settles the still-pending ones in one statement and returns the ids it wrote.</summary>
-    Task<IReadOnlyList<Guid>> SettleAsync(
+    /// <summary>Settles the still-pending ones in one statement and returns those it wrote.</summary>
+    Task<IReadOnlyList<SettledIncident>> SettleAsync(
         IReadOnlyList<IncidentSettlementWrite> writes, CancellationToken cancellationToken);
 
     /// <summary>The incident of the project, or null when the scope sees none.</summary>

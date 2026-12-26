@@ -8669,28 +8669,33 @@ paths:
       operationId: listHealingCandidates
       tags: [healing]
       summary: Shadow (V1) and proposed (V2) candidates with validation evidence (08)
+      description: >-
+        A user session only: a project API token is refused.
       x-permission: healing:triage
       x-version: v1
       parameters:
         - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/HealingCandidateStateFilter'
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
         '200':
-          description: Page of healing candidates
+          description: Page of healing candidates, newest first
           headers:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CursorList'
+                $ref: '#/components/schemas/HealingCandidatePage'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
@@ -8700,6 +8705,8 @@ paths:
       operationId: getHealingCandidate
       tags: [healing]
       summary: Read a healing candidate with validation evidence (08)
+      description: >-
+        A user session only: a project API token is refused.
       x-permission: healing:triage
       x-version: v1
       parameters:
@@ -8710,6 +8717,10 @@ paths:
           headers:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealingCandidate'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -15708,6 +15719,24 @@ components:
       schema:
         type: string
         enum: [open, triaged, closed]
+    HealingCandidateStateFilter:
+      name: state
+      in: query
+      required: false
+      description: One stored candidate state; blank, repeated or any other value is 422 `request_invalid`.
+      schema:
+        type: string
+        enum:
+          [
+            proposed,
+            validated,
+            approved,
+            applied,
+            rejected,
+            insufficient_evidence,
+            expired,
+            revoked,
+          ]
     IncidentExecutionKey:
       name: execution_key
       in: query
@@ -17158,8 +17187,10 @@ components:
           description: >-
             Sorted codes of what the capture could not provide, or null when no context was captured:
             `error_text_absent`, `error_text_refused`, `locator_absent`, `locator_dropped`,
-            `locator_refused`, and one `<kind>_<state>` per evidence kind (`trace`, `dom`, `a11y`) whose
-            state is `late`, `pending`, `rejected`, `deleted`, `other_attempt` or `absent`.
+            `locator_refused`, `freeze_refused` (the run's evidence can never be frozen, so the context was
+            closed after 24 hours with a file still lacking), and one `<kind>_<state>` per evidence kind
+            (`trace`, `dom`, `a11y`) whose state is `late`, `pending`, `rejected`, `deleted`, `other_attempt`
+            or `absent`.
     IncidentPage:
       type: object
       additionalProperties: false
@@ -17170,6 +17201,132 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/IncidentListItem'
+        next_cursor:
+          type: [string, 'null']
+    HealingPatchLocator:
+      type: object
+      additionalProperties: false
+      description: One locator of a healing patch (`contracts/healing/healing-patch.v1.json`); `role` carries `role` and `name`, every other strategy `value`.
+      required: [strategy, exact]
+      properties:
+        strategy:
+          type: string
+          enum: [role, label, testid, text, css]
+        role:
+          type: string
+        name:
+          type: string
+        value:
+          type: string
+        exact:
+          type: boolean
+    HealingCandidate:
+      type: object
+      additionalProperties: false
+      description: One proposed locator change. It never carries the page outline it was made from or the script text.
+      required:
+        - id
+        - project_id
+        - incident_id
+        - state
+        - strategy
+        - candidate_hash
+        - base_script_revision
+        - base_content_hash
+        - context_hash
+        - rule_version
+        - step_no
+        - old_locator
+        - new_locator
+        - patch_artifact_id
+        - uniqueness
+        - confidence
+        - retrieval_refs
+        - expires_at
+        - created_at
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        incident_id:
+          type: string
+          format: uuid
+        state:
+          type: string
+          enum:
+            [
+              proposed,
+              validated,
+              approved,
+              applied,
+              rejected,
+              insufficient_evidence,
+              expired,
+              revoked,
+            ]
+        strategy:
+          type: string
+          enum: [role, label, testid, text]
+        candidate_hash:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+        base_script_revision:
+          type: string
+          format: uuid
+        base_content_hash:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+        context_hash:
+          type: string
+          pattern: '^sha256:[0-9a-f]{64}$'
+        rule_version:
+          type: string
+        step_no:
+          type: integer
+          minimum: 1
+          maximum: 200
+        old_locator:
+          $ref: '#/components/schemas/HealingPatchLocator'
+        new_locator:
+          $ref: '#/components/schemas/HealingPatchLocator'
+        patch_artifact_id:
+          type: string
+          format: uuid
+        uniqueness:
+          type: string
+          enum: [proven, not_proven]
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        retrieval_refs:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        version:
+          type: integer
+    HealingCandidatePage:
+      type: object
+      additionalProperties: false
+      description: 00 §9.1 cursor page of candidates, newest first (`created_at` desc, `id` asc); `next_cursor` is null on the last page.
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealingCandidate'
         next_cursor:
           type: [string, 'null']
     RunStateDto:

@@ -43,13 +43,16 @@ internal static class HealingModule
         // The V1 clamp: `Healing:Apply` (absent or false in every shipped configuration, because V1 runs shadow
         // healing) is the only thing that lets `enabled` be set. A section of its own, like the Identity module's
         // `Identity:CustomRoles`.
-        services.Configure<HealingOptions>(configuration.GetSection(HealingOptions.SectionName));
+        services.AddOptions<HealingOptions>()
+            .Bind(configuration.GetSection(HealingOptions.SectionName))
+            .ValidateDataAnnotations();
         services.TryAddSingleton<IHealingApplyPolicy, HealingApplyPolicy>();
 
         services.AddEvidgateDbContext<HealingDbContext>(typeof(HealingDbContext).Assembly);
         AddIncidentPipeline(services);
         services.TryAddScoped<HealingSwitchStore>();
         services.TryAddScoped<IncidentReadStore>();
+        services.TryAddScoped<HealingCandidateReadStore>();
         services.TryAddScoped<HealingOptInStore>();
 
         // The one writer of an AI credit balance: entry, account and usage ledger row in the caller's transaction.
@@ -78,7 +81,7 @@ internal static class HealingModule
 
     /// <summary>
     /// An incident's life: recorded from a frozen revision, captured, labelled by rule, its context settled, and read
-    /// back as an earlier similar one. Nothing calls the retrieval until candidate generation reads it.
+    /// back as an earlier similar one. Candidate generation reads the retrieval and keeps what it finds beside a candidate.
     /// </summary>
     private static void AddIncidentPipeline(IServiceCollection services)
     {
@@ -114,6 +117,20 @@ internal static class HealingModule
         services.AddTransactionlessTaskHandler<IncidentCreatedPayload, IncidentCreatedTaskHandler>();
         // A capture that stored a context enqueues the incident's first rule label on a task of its own.
         services.AddTaskHandler<EvaluateIncidentRulesPayload, EvaluateIncidentRulesTaskHandler>();
+        AddCandidateGeneration(services);
+    }
+
+    /// <summary>A label written by any path asks for the incident's locator candidates on a task of its own.</summary>
+    private static void AddCandidateGeneration(IServiceCollection services)
+    {
+        services.TryAddScoped<ICandidateWriteStore, CandidateWriteStore>();
+        services.TryAddScoped<CandidatePreparer>();
+        services.TryAddScoped<CandidateMinter>();
+        // The permit-all default: nothing limits healing per organization yet.
+        services.TryAddScoped<IHealingQuota, UnlimitedHealingQuota>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddOutboxSubscription(IncidentTasks.IncidentLabeled, IncidentTasks.GenerateCandidates);
+        services.AddTransactionlessTaskHandler<GenerateCandidatesPayload, GenerateCandidatesTaskHandler>();
     }
 
     /// <summary>

@@ -2644,6 +2644,16 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 | pytest mapper version not bumped for root refusal | S264 (#545, ef2d8e9a) makes the pytest mapper refuse a non-JUnit root as malformed while PytestVersion stays 1.0.0 (a bump needs a report_parser seed migration), so a row stored before it cannot be told apart from one after it. No such row is reachable: the raw_report enqueuer runs only with EVIDGATE__PARSE__OUTOFPROCESS on, default off in every environment (infra/config-matrix.json) | receiver: 04.4.2-T1.2 (bump plus seed migration before the flag is on in any shared environment) |
 | With default settings an uploaded JUnit/pytest report is stored and never read, so its run has no results (S815) | `EVIDGATE__PARSE__OUTOFPROCESS` is off by default and `ArtifactCompletionWriter` queues the parse only when it is on: the gate answers `INCONCLUSIVE` (`artifact_missing`, `missing_result`). Pre-existing; seen on the S815 LAN chain, PASS with it on. | coordinator: lane S819, before the pilot |
 
+## Carried rows closed by S817 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| healing_llm_call incident/candidate FKs owed (S145) | `healing_llm_call.incident_id` and `candidate_id` (migration 0054, 08.5.1-T1.1) are plain nullable uuid columns with no foreign key because the `incident` and `healing_candidate` tables do not exist yet. The migration that creates each table (08.2.x incident, 08.3.1 healing_candidate) must add the composite FKs `(org_id, incident_id)` and `(org_id, candidate_id)` and validate existing rows. Source: plan 08.5.1 §4, Notes of S145. |
+| No `incident.labeled` event is written (08.2.2-T2.3, S796) | A rule label writes its row, state change and audit row, but no outbox row. 08.3.1 generation is meant to listen to that event; nothing consumes it today, so it was not added. | receiver: 08.3.1-T1 |
+| A run the freeze refuses keeps its incidents unsettled (08.1.2-T5, S801) | The settle binds late files through the run freeze. A run the freeze always refuses (integrity error, more than 50,000 ready files) stays `pending`: it is logged and tried again every five minutes, and nothing closes it. | receiver: 08.3.1-T1 (decide whether such an incident is settled without new links) |
+| The patch upload floor also stops background reads of a patch (08.1.2-T2, S816) | `ArtifactKindDefaults` resolves `patch` as capture off for every reader, so `ArtifactCapturePolicy` would throw for a stored patch and its secret scan would dead-letter. No server writer of `patch` exists; only a row uploaded under an enabling policy before this change is affected. | receiver: the task that writes patches (08.3.1) |
+| A raw report gives no error text and can hide the live one (found by S816's delta review, 08.1.2-T2) | The raw-report writers store no `error_summary` and no `failed_locator` (`EventExt` in `ParseRawReportTask.Events.cs` and `ReprocessReportTask.Events.cs`). Both failure readers take the latest non-stale `test.finished` row, so a report for the same execution and attempt 1 parsed after the live event leaves the incident and the tracker draft without either value. Read from code, not reproduced. | receiver: 08.3.1 |
+
 ## Carried rows closed by S820 (moved verbatim from docs/status-carried.md)
 
 | Item | Blocker | Owner |

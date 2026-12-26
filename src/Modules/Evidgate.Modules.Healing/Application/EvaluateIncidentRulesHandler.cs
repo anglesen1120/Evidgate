@@ -16,9 +16,10 @@ internal sealed record EvaluateIncidentRules(Guid ProjectId, Guid RunId, Guid In
 
 /// <summary>
 /// The <c>evaluate_incident_rules</c> handler: inside the worker's tenant transaction it locks a captured incident,
-/// applies the fixed rule table to its stored error class and locator action, and appends the label, moves the state
-/// to <c>triaged</c> and audits in that transaction. A rule never replaces a label, so an incident that already has
-/// a current label is left alone. The evidence pointers are ids and rule names only, never failure text.
+/// applies the fixed rule table to its stored error class and locator action, and appends the label (with its outbox
+/// event), moves the state to <c>triaged</c> and audits in that transaction. A rule never replaces a label, so an
+/// incident that already has a current label is left alone. The evidence pointers are ids and rule names only, never
+/// failure text.
 /// </summary>
 internal sealed class EvaluateIncidentRulesHandler(
     IIncidentLabelStore store,
@@ -60,7 +61,7 @@ internal sealed class EvaluateIncidentRulesHandler(
 
         var verdict = IncidentTriageRules.Evaluate(target.ErrorClass, target.LocatorAction);
         var inserted = await store
-            .InsertAsync(target.Id, RuleWrite(target, verdict), cancellationToken)
+            .InsertAsync(command.ProjectId, target.Id, RuleWrite(target, verdict), cancellationToken)
             .ConfigureAwait(false);
         if (inserted == 0)
         {

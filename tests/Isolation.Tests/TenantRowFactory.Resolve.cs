@@ -358,6 +358,7 @@ internal sealed partial class TenantRowFactory
         }
 
         ApplyAiCreditRules(table, values);
+        ApplyHealingCallRules(table, values);
 
         // A live connection holds an access token (0139 CHECK) and the column is nullable, so the generator, which fills
         // only NOT NULL members, leaves it for this rule.

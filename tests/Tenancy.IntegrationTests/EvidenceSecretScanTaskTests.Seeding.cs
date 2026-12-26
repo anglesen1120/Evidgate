@@ -37,7 +37,7 @@ public sealed partial class EvidenceSecretScanTaskTests
     {
         var artifactId = Guid.CreateVersion7();
         var owner = projectId ?? world.Project;
-        var input = kind is ArtifactKind.RequirementDocument or ArtifactKind.RequirementImage;
+        var input = kind is ArtifactKind.RequirementDocument or ArtifactKind.RequirementImage or ArtifactKind.Patch;
         var key = input
             ? ArtifactKeyMinter.Input(world.Org, owner, artifactId)
             : MintedKey(world, owner, artifactId);
