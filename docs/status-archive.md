@@ -2633,3 +2633,9 @@ Narrowed by S808, the rows stay in `docs/status-carried.md`; their earlier text:
 |---|---|---|
 | The server cannot tell a local run (13.5.2-T1, S764) | Run create has no origin member and `evidgate run` sends no ref, so a local run looks like any run without a ref; `origin=local` exists only in the command's output. | receiver: 13.9.1-T2 / 05.2.2-T2 |
 | The generated-script metric cannot be computed from server data (13.5.1-T4.2, S786) | `OI-13-515` counts greens after merge on a PR with exactly the generated commit and divides by scripts that reached `pr_state = open`; the server holds approved hash, build and run outcome but no PR or merge fact | receiver: 13.9.1-T2 |
+
+## Carried rows closed by S821 (moved verbatim from docs/status-carried.md)
+
+| Item | Blocker | Owner |
+|---|---|---|
+| No screen opens a report (S813) | `download-url` answers `view_url` for an HTML report, but the web app has no button for it. The link must carry `rel="noopener"`. | receiver: the G2 lane of 06.3.4-T2 / the `viewer-app` half of 06.3.3-T1, which also adds the button on the run detail report list |
