@@ -1,7 +1,8 @@
-// `evidgate manifests build` — maps a Playwright list report onto one suite revision's execution
-// plan and writes the manifest `manifests upload` accepts. The flags and the report are validated
-// before `getToken()`, so a bad flag or a malformed report makes no request; the shard count
-// against the execution count and the report-to-plan mapping are checked after the plan read.
+// `evidgate manifests build` — maps a Playwright list report (or, with `--all-members`, every plan
+// member) onto one suite revision's execution plan and writes the manifest `manifests upload`
+// accepts. The flags and the report are validated before `getToken()`, so a bad flag or a
+// malformed report makes no request; the shard count against the execution count and the
+// plan's variants or report mapping are checked after the plan read.
 import { lstat, open, unlink, type FileHandle } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
 
@@ -41,25 +42,29 @@ import { bodyTooLargeReason } from '../validateErrors.js';
 import { manifestParams } from '../variantHash.js';
 
 import { requiredFlag, uuidPattern } from './eventsSendArgs.js';
-import { readBuildFlags } from './manifestsBuildArgs.js';
+import { allMemberExecutions, reportKeys, type ReportKeys } from './manifestsBuildAllMembers.js';
+import { readBuildFlags, readBuildSource } from './manifestsBuildArgs.js';
 
 import type { ListedTest } from '../playwrightList.js';
 import type { CommandDefinition } from './index.js';
 
 export const manifestsBuildCommand: CommandDefinition = {
   name: 'manifests build',
-  summary: 'build a run manifest from a suite revision and a Playwright list report',
+  summary:
+    'build a run manifest from a suite revision and a Playwright list report or every member',
   requireToken: true,
-  // `--target-env` is the one repeated option; the other two are declared `multiple: true`
-  // so a repetition is observable and refused instead of silently taking the last value.
+  // `--target-env` is the one repeated option; the other `multiple: true` ones are declared so
+  // a repetition is observable and refused instead of silently taking the last value.
   options: {
     'suite-revision': { type: 'string' },
     'playwright-list': { type: 'string' },
+    'all-members': { type: 'boolean', multiple: true },
     out: { type: 'string' },
     'target-env': { type: 'string', multiple: true },
     'environment-revision-id': { type: 'string', multiple: true },
     shards: { type: 'string', multiple: true },
     'shard-max-duration': { type: 'string', multiple: true },
+    'producer-kind': { type: 'string', multiple: true },
   },
   run: async ({ config, io, values, deps }) => {
     const requested = requiredFlag(values, 'suite-revision');
@@ -69,41 +74,67 @@ export const manifestsBuildCommand: CommandDefinition = {
     // The route and the report both name a revision in canonical lowercase; one normalisation
     // here keeps the request, the plan comparison and the written manifest on the same value.
     const revision = requested.toLowerCase();
-    const listPath = requiredFlag(values, 'playwright-list');
+    const source = readBuildSource(values);
     const out = requiredFlag(values, 'out');
     // Every local flag is validated before `getToken()`: a bad value must not reach the network.
     const flags = readBuildFlags(values);
     // Report first, token second: an unreadable or malformed report must not reach the network.
-    // The report's own directory is the containment root, and only the entry name is handed to
-    // the reader: it resolves that name under the root's realpath and refuses a report that
-    // resolves outside it, so a symlink whose target stays inside the directory is followed.
-    const resolvedList = resolve(listPath);
-    const tests = parsePlaywrightListWithParams(
-      await readPlaywrightList(basename(resolvedList), dirname(resolvedList)),
-      (params) => {
-        const variant = normalizeVariant(params);
-        return variant.ok ? variant.hash : undefined;
-      },
-    );
-    assertDistinctTests(tests);
+    const tests = 'listPath' in source ? await readListedTests(source.listPath) : undefined;
 
     const { token } = await getToken(config, deps);
     const plan = await fetchExecutionPlan(config, token, revision, deps);
-    const built = planManifest(plan, tests, flags, 'every-member');
-    const planned = built.executions * flags.targetEnvs.length;
+    const built =
+      tests === undefined
+        ? builtManifest(revision, allMemberExecutions(revision, plan.members), flags)
+        : planManifest(plan, tests, flags, 'every-member');
+    const summary = {
+      manifest: out,
+      executions: built.executions * flags.targetEnvs.length,
+      suite_revision_id: revision,
+      ...(tests === undefined
+        ? { report_keys: reportKeys(plan.members, flags.targetEnvs, flags.shards) }
+        : {}),
+    };
     await writeOutput(out, built.text);
-
-    const summary = { manifest: out, executions: planned, suite_revision_id: revision };
-    if (config.json) {
-      io.stdout(`${JSON.stringify(summary)}\n`);
-    } else {
-      io.stdout(
-        `manifest=${escapeControlCharacters(out)} executions=${planned} suite_revision_id=${revision}\n`,
-      );
-    }
+    io.stdout(config.json ? `${JSON.stringify(summary)}\n` : summaryText(summary));
     return ExitCode.Ok;
   },
 };
+
+/** The text-mode lines: the summary, then each shard's first report key when the build has them. */
+function summaryText(summary: {
+  readonly manifest: string;
+  readonly executions: number;
+  readonly suite_revision_id: string;
+  readonly report_keys?: readonly ReportKeys[];
+}): string {
+  const lines = [
+    `manifest=${escapeControlCharacters(summary.manifest)} executions=${summary.executions} suite_revision_id=${summary.suite_revision_id}`,
+    ...(summary.report_keys ?? []).map(
+      (shard) =>
+        `report_execution_key shard=${shard.shard_id} execution_key=${shard.execution_keys[0]}`,
+    ),
+  ];
+  return `${lines.join('\n')}\n`;
+}
+
+/**
+ * The tests of a list report. The report's own directory is the containment root, and only the
+ * entry name is handed to the reader: it resolves that name under the root's realpath and
+ * refuses a report that resolves outside it, so a symlink staying inside is followed.
+ */
+async function readListedTests(listPath: string): Promise<readonly ListedTest[]> {
+  const resolvedList = resolve(listPath);
+  const tests = parsePlaywrightListWithParams(
+    await readPlaywrightList(basename(resolvedList), dirname(resolvedList)),
+    (params) => {
+      const variant = normalizeVariant(params);
+      return variant.ok ? variant.hash : undefined;
+    },
+  );
+  assertDistinctTests(tests);
+  return tests;
+}
 
 /** The whole execution plan of one suite revision, every page. */
 export async function fetchExecutionPlan(
@@ -141,7 +172,16 @@ export function planManifest(
     coverage === 'every-member' ? plan.members : members,
     mapping.entries,
   );
-  const text = buildManifest(plan.suite_revision_id, executions, flags);
+  return builtManifest(plan.suite_revision_id, executions, flags);
+}
+
+/** The one emitter and schema check both build modes share. */
+function builtManifest(
+  suiteRevisionId: string,
+  executions: readonly PlannedExecution[],
+  flags: ManifestOptions,
+): { readonly text: string; readonly executions: number } {
+  const text = buildManifest(suiteRevisionId, executions, flags);
   assertSchemaValid(text);
   return { text, executions: executions.length };
 }

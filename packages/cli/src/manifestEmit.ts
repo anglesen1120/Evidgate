@@ -23,6 +23,8 @@ export interface ManifestOptions {
   readonly shards?: ShardCount;
   /** `shard_plan.shard_max_duration`, in whole seconds; absent keeps the old bytes. */
   readonly shardMaxDuration?: number;
+  /** `shard_plan.shards[].producer_hint` on every shard; absent keeps the old bytes. */
+  readonly producerHint?: string;
 }
 
 /** A `variant` or a `matrix.variants[]` entry; the schema allows nothing else under it. */
@@ -68,7 +70,10 @@ export function buildManifest(
     axes.variants.length,
     targetEnvs.length,
   );
-  const shards = shardDocuments(axes.planned.length, options.shards ?? 1);
+  const hint = options.producerHint;
+  const shards = shardDocuments(axes.planned.length, options.shards ?? 1).map((shard) =>
+    hint === undefined ? shard : { ...shard, producer_hint: hint },
+  );
   const document = manifestDocument({
     suiteRevisionId,
     axes,
@@ -198,7 +203,7 @@ interface ManifestDocumentInput {
   readonly suiteRevisionId: string;
   readonly axes: ManifestAxes;
   readonly targetEnvs: readonly string[];
-  readonly shards: readonly ShardDocument[];
+  readonly shards: readonly (ShardDocument & { readonly producer_hint?: string })[];
   readonly environmentRevisionId?: string;
   readonly shardMaxDuration?: number;
 }

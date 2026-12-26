@@ -119,6 +119,10 @@ The rendered examples are committed and kept equal to the renderer by a test:
 - [GitHub Actions workflow](../../docs/quickstart/github-actions.yml)
 - [generic shell script](../../docs/quickstart/generic.sh)
 
+For pytest (or any suite reporting through a JUnit XML file) follow
+[pytest and JUnit XML](../../docs/quickstart/pytest-junit.md)
+([Tiếng Việt](../../docs/quickstart/pytest-junit.vi.md)).
+
 The GitHub template reads `EVIDGATE_INGEST_TOKEN` from the `evidgate-upload`
 environment secret of the same name; that environment contains no other secrets.
 `EVIDGATE_API_URL` and `EVIDGATE_EXECUTION` (the planned execution's 64-hex digest,
@@ -129,6 +133,9 @@ on `workflow_dispatch` or a push to the default branch. `auth login` exchanges
 the ingest token at `POST /v1/ci/token` for a producer token that goes only to the
 0600 cache and is never printed. The generic template names only
 `EVIDGATE_INGEST_TOKEN`, injected through the CI's masked secret store.
+`runs create` records the commit and the digest of the build under test: replace
+the GitHub template's build step with yours, and set `APP_DIGEST` for the generic
+script, which refuses to run without it.
 
 Current state: the pinned `@evidgate/cli@<version>` is not installable until
 04.9.2-T1 publishes the package; every step in the templates is a real command —

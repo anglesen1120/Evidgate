@@ -67,6 +67,23 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+      # REPLACE WITH YOUR BUILD. Build the artifact the tests run against and write the
+      # content digest of what it produced to this step's output: `runs create` records it
+      # as the component "app". The step runs before `auth login`, so the build never sees
+      # the credential cache, and its guards make a missing or empty build fail instead of
+      # hashing nothing (that digest is a constant and would look like a real build). The
+      # digest is masked first because R4 in docs/security/customer-ci-recipe.md requires
+      # a masked payload in $GITHUB_OUTPUT.
+      - id: build
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build
+          test -d dist
+          test -n "$(find dist -type f -print -quit)"
+          digest=$(find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "::add-mask::$digest"
+          echo "app_digest=sha256:$digest" >> "$GITHUB_OUTPUT"
       # Exchange the ingest token for a short-lived Evidgate CI token. The token is
       # written only to the 0600 cache, never printed. Only this step reads the secret;
       # the steps below use the cached token.
@@ -77,6 +94,15 @@ jobs:
       # opt-in case:write scope, plus suite:write when the repository has an
       # evidgate.suites.yaml. Push commits in order; add --dry-run to list what is sent.
       # - run: npx --yes --package @evidgate/cli@0.0.0 -- evidgate catalog push
+      # Build evidgate-manifest.json before the upload (the token needs suite:plan_read):
+      # npx playwright test --list --reporter=json > playwright-list.json
+      # - run: npx --yes --package @evidgate/cli@0.0.0 -- evidgate manifests build --suite-revision <uuid> --playwright-list playwright-list.json --target-env default --environment-revision-id <uuid> --out evidgate-manifest.json
+      # Always pass --environment-revision-id: a manifest without it makes `runs create`
+      # fail with unknown_environment_revision. An administrator creates the environment
+      # revision (POST /v1/projects/{p}/environments/{e}/revisions, permission
+      # environment:write, which an ingest token does not have) and gives you its id. A
+      # suite that reports through a file (pytest --junitxml) builds with --all-members
+      # --producer-kind pytest-junitxml instead of --playwright-list.
       # Upload the manifest and keep its ids for the run step. Each id is registered
       # with ::add-mask:: before the $GITHUB_OUTPUT write: R4 in
       # docs/security/customer-ci-recipe.md requires a masked payload there (the
@@ -94,23 +120,44 @@ jobs:
       # travel in the step env, never interpolated into the script. GITHUB_REF is a full
       # ref for this job's events (refs/heads/main); the CLI also accepts
       # refs/tags/<tag> and refs/pull/<n>/merge, and --json is what makes run_id
-      # machine-readable.
+      # machine-readable. --commit is the commit whose files the build was made from:
+      # GITHUB_SHA is the checked-out commit for the push and workflow_dispatch events
+      # this job runs on, but for a pull_request event it is the merge commit, so pass
+      # the commit you checked out there. --component app=<digest> is the build step's
+      # output; a release binds the run only when its components carry the same digests.
+      # --origin ci records that CI made the run: without it the origin is unknown and the run
+      # never counts for script stability. A job that runs approved generated scripts
+      # (`evidgate scripts pull`) also passes --scripts <dir>. The Idempotency-Key is derived
+      # from these values, so a second job on the same manifest, commit and build gets the first
+      # run back: pass --idempotency-key <job id> when it must be a run of its own.
       - id: run
         env:
           MANIFEST_ID: ${{ steps.manifest.outputs.manifest_id }}
           MANIFEST_HASH: ${{ steps.manifest.outputs.manifest_hash }}
+          APP_DIGEST: ${{ steps.build.outputs.app_digest }}
         run: |
-          out=$(npx --yes --package @evidgate/cli@0.0.0 -- evidgate runs create --manifest-id "$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" --ci-ref "$GITHUB_REF" --json)
+          out=$(npx --yes --package @evidgate/cli@0.0.0 -- evidgate runs create --manifest-id "$MANIFEST_ID" --manifest-hash "$MANIFEST_HASH" --ci-ref "$GITHUB_REF" --commit "$GITHUB_SHA" --component app="$APP_DIGEST" --origin ci --json)
           run_id=$(printf '%s' "$out" | jq -r .run_id)
           echo "::add-mask::$run_id"
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-      # The reporter writes one envelope per result into this job's spool directory; both
-      # steps below read that same EVIDGATE_SPOOL_DIR. The reporter ships with the
-      # Playwright adapter (04.3.1-T1, 04.3.3-T1), so run your suite through it here.
+      # REPLACE `npm test` with your test command, with @evidgate/playwright-reporter listed in
+      # your Playwright config. The reporter reads the run id and the spool directory from this
+      # step's environment and writes one envelope per result there. EVIDGATE_TARGET_ENV=default
+      # is the target environment of the manifest (--target-env defaults to default): without it
+      # the reporter uses the Playwright project name, and none, or a name such as chromium,
+      # matches no planned execution.
+      - id: suite
+        env:
+          EVIDGATE_RUN_ID: ${{ steps.run.outputs.run_id }}
+          EVIDGATE_SPOOL_DIR: ${{ github.workspace }}/.evidgate-spool
+          EVIDGATE_TARGET_ENV: default
+        run: npm test
       # Send every spooled envelope for the run: batches of at most 500 events / 1 MiB,
       # each with an Idempotency-Key, retried inside EVIDGATE_SEND_DEADLINE. The spool is
-      # never deleted by this step.
-      - env:
+      # never deleted by this step. The steps from here on run whenever the suite ran, also
+      # after a failure, so failing results reach the run; the suite step still fails the job.
+      - if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
+        env:
           RUN_ID: ${{ steps.run.outputs.run_id }}
           EVIDGATE_SPOOL_DIR: ${{ github.workspace }}/.evidgate-spool
         run: npx --yes --package @evidgate/cli@0.0.0 -- evidgate events send --run "$RUN_ID"
@@ -118,7 +165,8 @@ jobs:
       # cursor. A 403 producer_slot_taken or 422 unknown_producer exits 3 with the server
       # code; the command is idempotent, so re-running it is safe. A sharded matrix runs
       # one producer per shard (shard-<index>) with that shard's --producer/--shard.
-      - env:
+      - if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
+        env:
           RUN_ID: ${{ steps.run.outputs.run_id }}
           MANIFEST_HASH: ${{ steps.manifest.outputs.manifest_hash }}
           EVIDGATE_SPOOL_DIR: ${{ github.workspace }}/.evidgate-spool
@@ -126,12 +174,13 @@ jobs:
       # Upload the evidence files this job produced (a trace, a video, the report). Each
       # file must sit under ./test-results or ./playwright-report (or a --dir root), and
       # its media type must be one the kind's policy accepts (an unknown extension needs
-      # --media-type). --execution-key is the planned execution this shard ran: the
-      # manifest's executions[] entry, stored as the repository VARIABLE
-      # EVIDGATE_EXECUTION (a 64-hex digest, not a secret). The command hashes the
+      # --media-type). --execution-key is the key of one planned test (64 hex,
+      # not a secret, the same in every run; `manifests build --all-members --json` prints them
+      # as report_keys), stored as the repository VARIABLE EVIDGATE_EXECUTION. The command hashes the
       # file, PUTs it to the presigned URL and verifies size and checksum at complete; a
       # 413 means the project's cap refused it.
-      - env:
+      - if: ${{ !cancelled() && steps.suite.outcome != 'skipped' }}
+        env:
           RUN_ID: ${{ steps.run.outputs.run_id }}
           EVIDGATE_EXECUTION: ${{ vars.EVIDGATE_EXECUTION }}
           EVIDGATE_SPOOL_DIR: ${{ github.workspace }}/.evidgate-spool

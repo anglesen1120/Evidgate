@@ -1,5 +1,5 @@
 // `evidgate runs create` flag validation: every refused value is a `usage` error raised before
-// any token work, and every option is single-use (contracts/cli.md §8/§9).
+// any token work, and every option but `--component` is single-use (contracts/cli.md §8/§9).
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -96,7 +96,7 @@ describe('runs create', () => {
     }
   });
 
-  // contracts/cli.md §9 step 1: every option is single-use. `multiple: true`
+  // contracts/cli.md §9 step 1: these options are single-use. `multiple: true`
   // makes a repetition visible to the reader, which refuses it instead of silently sending
   // the last value — the failure mode that would defeat the `--idempotency-key` replay
   // guard. The message names the flag only, never the value, and no request is made.
