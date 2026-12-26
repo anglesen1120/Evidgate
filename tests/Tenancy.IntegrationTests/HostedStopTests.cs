@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shouldly;
 using Xunit;
+using static Tenancy.IntegrationTests.RegistryApi;
 
 namespace Tenancy.IntegrationTests;
 
@@ -130,6 +131,56 @@ public sealed class HostedStopTests(PostgresTenancyFixture fixture, TenancyHostP
             .ShouldBe("hosted_stopped");
         await HostedSwitch.SetAsync(hosted, operatorSession, open: true);
         HostedChain.HeldOf(await HostedChain.ClaimAsync(hosted.Client, worker)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Stop_AfterTheRunAlreadyEnded_TellsTheHolderItsJobIsOver()
+    {
+        await using var database = await fixture.CreateDedicatedDatabaseAsync();
+        await using var hosted = await HostedRunWorld.StartAsync(fixture, hosts, HostedChain.Configuration(), database);
+        var client = hosted.Client;
+        await HostedChain.QueueAsync(hosted);
+        var second = await HostedChain.QueueAsync(hosted);
+        var canceled = await HostedChain.ClaimJobAsync(client, await HostedChain.AddWorkerAsync(hosted));
+        var reported = await HostedChain.ClaimJobAsync(client, await HostedChain.AddWorkerAsync(hosted));
+        var executionKey = reported.JobId == second.JobId
+            ? second.ExecutionKey
+            : await hosted.Fixture.ScalarAsync<string>(
+                database, $"select execution_key from public.planned_execution where run_id = '{reported.RunId:D}'");
+
+        // One run its customer canceled, one whose report is in and reconciled while its job is still held.
+        var cancel = await client.SendAsync(
+            HttpMethod.Post, $"/v1/runs/{canceled.RunId:D}/cancel", hosted.Admin, new { reason = "stop" }, NewKey());
+        cancel.Status.ShouldBe(HttpStatusCode.Accepted, cancel.Body.GetRawText());
+        (await HostedChain.EventsAsync(client, reported, HostedChain.Event(reported, executionKey)))
+            .Status.ShouldBe(HttpStatusCode.OK);
+        var finalizeKey = NewKey();
+        (await HostedChain.FinalizeAsync(client, reported, key: finalizeKey)).Status.ShouldBe(HttpStatusCode.Accepted);
+        await SuiteCoverageProducerTests.ReconcileAsync(hosted.World.Api.Services, hosted.Org, reported.RunId);
+        var ended = (await HostedRunWorld.GetRunAsync(hosted, reported.RunId)).GetProperty("state").GetString();
+        ended.ShouldBeOneOf("complete", "incomplete");
+
+        await HostedSwitch.SetAsync(hosted, await HostedSwitch.SignInAsync(hosted), open: false);
+
+        HostedChain.ShouldBeRefused(
+            await HostedChain.HeartbeatAsync(client, canceled, "finished"),
+            HttpStatusCode.Conflict,
+            "job_finished",
+            "heartbeat of a canceled run");
+        // A repeat of an accepted report answers as it did; a new one is refused, never a server error.
+        (await HostedChain.FinalizeAsync(client, reported, key: finalizeKey)).Status.ShouldBe(HttpStatusCode.Accepted);
+        HostedChain.ShouldBeRefused(
+            await HostedChain.FinalizeAsync(client, reported), HttpStatusCode.Conflict, "stale_lease", "new finalize");
+        var beat = await HostedChain.HeartbeatAsync(client, reported, "finished");
+        beat.Status.ShouldBe(HttpStatusCode.OK, beat.Body.GetRawText());
+        beat.Text("state").ShouldBe("canceled");
+        beat.Text("reason").ShouldBe("hosted_stopped");
+        HostedChain.ShouldBeRefused(
+            await HostedChain.HeartbeatAsync(client, reported, "finished"),
+            HttpStatusCode.Conflict,
+            "job_finished",
+            "repeated report");
+        (await HostedRunWorld.GetRunAsync(hosted, reported.RunId)).GetProperty("state").GetString().ShouldBe(ended);
     }
 
     [Fact]
