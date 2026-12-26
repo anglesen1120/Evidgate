@@ -1,6 +1,6 @@
 # Key rotation
 
-Status: **10.7.1-T4.1 written; the pepper section (§3) is the written half of T4.2, code-audited 2026-11-09: it records the shipped two-version window and that project API tokens share the CI pepper without a verifier yet.** **Drill-pending:** staging availability, completed drill evidence and non-author execution are not verified by this desk check. AC1 and AC5 are not demonstrated. [OPEN O-F] §2.3 additionally records the producer-token validity window and the signing-key kill step required by owner decision D-S108 §6 row 5 (owner, 2026-10-27; coordinator queue row F51).
+Status: **10.7.1-T4.1 written; the pepper section (§3) is the written half of T4.2, code-audited 2026-11-09: it records the shipped two-version window and that project API tokens share the CI pepper.** For a suspected leak start with the [secret leak runbook](secret-leak.md). **Drill-pending:** staging availability, completed drill evidence and non-author execution are not verified by this desk check. AC1 and AC5 are not demonstrated. [OPEN O-F] §2.3 additionally records the producer-token validity window and the signing-key kill step required by owner decision D-S108 §6 row 5 (owner, 2026-10-27; coordinator queue row F51).
 
 Legend as in [`../../AGENTS.md`](../../AGENTS.md): ✅ verified with a link · ⚠️ unverified · `[INFERENCE]` · `[DECISION]` · `[OPEN]`.
 
@@ -39,7 +39,7 @@ Use the project ingest-token procedure in §2.1. There is no provider trust conf
 
 ### 2.3 JWT signing key
 
-**Where it lives.** `EVIDGATE__CI__SIGNINGKEY` (`infra/config-matrix.json`) is resolved by `CiSecrets` (`CiSecrets`); `CiProducerTokens` retains a single key and signs `ci_producer` JWTs with HS256 (`CiProducerTokens`). The name is the registered constant `SecretNames.CiSigningKey` (`SecretNames.All`), read once through `ISecretProvider` at options post-configuration (`CiAuthOptionsSecretPostConfigure.PostConfigure`); there is exactly one signing-key slot, with no previous-key field (`CiSecrets`), and the signing key and the validation parameters are built once and cached per process (`CiProducerTokens`). A changed value therefore takes effect only in a restarted `api`/`worker` process (`infra/config-matrix.json`). Session cookies are opaque and use HMAC peppers, not this JWT key (`migrations/0042_identity_login_resolvers.sql`); see §3.2.
+**Where it lives.** `EVIDGATE__CI__SIGNINGKEY` (`infra/config-matrix.json`) is resolved by `CiSecrets` (`CiSecrets`); `CiProducerTokens` retains a single key and signs `ci_producer` JWTs with HS256 (`CiProducerTokens`). The name is the registered constant `SecretNames.CiSigningKey` (`SecretNames.All`), read once through `ISecretProvider` at options post-configuration (`CiAuthOptionsSecretPostConfigure.PostConfigure`); there is exactly one signing-key slot, with no previous-key field (`CiSecrets`), and the signing key and the validation parameters are built once and cached per process (`CiProducerTokens`). A changed value therefore takes effect only in a restarted `api`/`worker` process (`infra/config-matrix.json`). Session cookies are opaque and use HMAC peppers, not this JWT key (`migrations/0042_identity_login_resolvers.sql`); see §3.2. The agent, hosted-worker and hosted-job token keys are derived from this key (`DerivedTokenSigner`, `AgentTokens`, `HostedTokens`), so changing it also ends those tokens; their holders exchange again. It must differ from both CI peppers, or the host refuses to start.
 
 **Who may rotate.** The platform environment owner through secret delivery and process restart [OPEN O-E].
 
@@ -60,7 +60,7 @@ This invalidates tokens across all tenants and projects, with no overlap or per-
 
 **Steps.** [OPEN O-A] The general (non-emergency) rotation has no previous signing-key slot, overlap or live reload. The current procedure is a disruptive cutover:
 
-1. Schedule a quiet window and arrange for CI consumers to re-exchange their credentials. In-flight producer tokens can fail after the cutover; their configured lifetime is at most 60 minutes plus the fixed 30-second validation skew (`CiAuthOptions`; `CiProducerTokens`; see the validity window above).
+1. Schedule a quiet window and arrange for CI consumers to re-exchange their credentials. In-flight producer tokens can fail after the cutover; their configured lifetime is at most 60 minutes (`CiAuthOptions`) plus the fixed 30-second validation skew (`ClockSkew` in `CiProducerTokens`; see the validity window above).
 2. Update the signing key in secret delivery and restart affected processes. The key is captured in process (`CiProducerTokens`); do not claim a zero-downtime or dual-key procedure.
 3. Re-exchange CI credentials and verify a newly issued token against the running deployment. Avoid logging either token or key. Boot validation checks only the values that are present (base64 and at least 32 bytes, `CiAuthOptionsValidator.Validate`), so a missing key boots with the exchange switched off rather than failing fast (`CiProducerTokens`): confirm the exchange answers before declaring the rotation done.
 
@@ -72,17 +72,17 @@ This invalidates tokens across all tenants and projects, with no overlap or per-
 
 ### 2.4 Webhook secrets
 
-**Where it lives.** Only customer-configured outbound webhook signing is in scope (07.6.2). Identify the actual deployed signing and secret-storage path before attempting a drill [OPEN O-B].
+**Where it lives.** Each outbound webhook endpoint has its own signing secret, returned once at registration and stored sealed by the Data Protection key ring (§2.7) in `public.webhook_endpoint`; reads show a hint only (`RegisterWebhookEndpoint`, `WebhookSecretProtector`).
 
-**Who may rotate.** No implemented Evidgate rotation role or path exists for this class. The future receiver must define it.
+**Who may rotate.** A tenant member with `webhook:write`.
 
-**Steps.** Use only the outbound signing-secret procedure defined by 07.6.2. Do not guess a key name or an overlap window.
+**Steps.** There is no rotate route and no overlap [OPEN O-B]. Delete the endpoint (`DELETE /v1/projects/{p}/webhook-endpoints/{e}`), register it again (`POST` on the list route) and give the receiver the new secret. A live URL is unique, so the delete comes first; do not expect events from the gap on the new endpoint.
 
-**Verify.** No deployed Evidgate secret rotation or receiver is available to verify. The contract alone is not a runnable receiver.
+**Verify.** The list shows the new endpoint and hint; the receiver accepts the next delivery.
 
-**Rollback.** Not applicable until an implemented mechanism and its rollback are defined.
+**Rollback.** None: the old secret cannot be restored.
 
-**Audit event.** None emitted today for webhook-secret rotation [OPEN O-G].
+**Audit event.** `webhook_endpoint.delete` and `webhook_endpoint.create`.
 
 ### 2.5 Database credentials
 
@@ -116,6 +116,9 @@ The GitHub App key and its custody procedure were removed by D-NO-GITHUB; only t
 | Human login | `EVIDGATE__OIDC__GOOGLE__CLIENTSECRET` and, where Entra sign-in is on, `EVIDGATE__OIDC__ENTRA__CLIENTSECRET` (`infra/config-matrix.json`); `GoogleLoginSecrets`, `EntraLoginSecrets`. |
 | Platform staff | `EVIDGATE__OPERATOR__CLIENTSECRET`, `EVIDGATE__OPERATOR__CONNECTIONSTRING` and `EVIDGATE__OPERATOR__DATACONNECTIONSTRING` (`infra/config-matrix.json`); `OperatorAuthOptionsSecretPostConfigure`; rotation in [operator sign-in](operator-sign-in.md#secret-rotation). |
 | Session and invite | `EVIDGATE__SESSION__PEPPER`, `EVIDGATE__SESSION__PREVIOUSPEPPER`, `EVIDGATE__INVITE__PEPPER` (`infra/config-matrix.json`); `SessionOptionsSecretPostConfigure.PostConfigure` and `InviteSecrets.Verify and InviteOptionsSecretPostConfigure.PostConfigure`. See §3. |
+| Tracker apps | `EVIDGATE__TRACKERS__JIRACLOUD__CLIENTSECRET`, `EVIDGATE__TRACKERS__LINEAR__CLIENTSECRET`. |
+| AI provider and mail | `EVIDGATE__HEALING__LLM__APIKEY`, `EVIDGATE__NOTIFICATIONS__RESENDAPIKEY`, `EVIDGATE__NOTIFICATIONS__RESENDWEBHOOKSECRET`; a published platform secret wins for the AI and mail API keys (§2.8). |
+| Others | Magic-link pepper (§3.5), report viewer key (§2.10). `EVIDGATE__NOTIFICATIONS__SUPPRESSIONPEPPER` has no previous slot: changing it lifts every address suppression ([notification email](notification-email.md)). |
 **Who may rotate.** The platform environment owner controls environment secret delivery; the external provider's authorized administrator controls its credentials.
 
 **Steps.**
@@ -132,7 +135,7 @@ The GitHub App key and its custody procedure were removed by D-NO-GITHUB; only t
 
 ### 2.7 Data Protection key ring
 
-**Where it lives.** `public.data_protection_key` (migration 0100), read and written only through `evidgate_resolve.data_protection_key_list/store`; the Api hosts share one ring through it. It protects the login, link and antiforgery cookies, not sessions (those are peppered HMACs, §3.2).
+**Where it lives.** `public.data_protection_key` (migration 0100), read and written only through `evidgate_resolve.data_protection_key_list/store`; the Api hosts share one ring through it. It protects the login, link and antiforgery cookies, not sessions (those are peppered HMACs, §3.2). It also seals platform setting secrets (§2.8), webhook signing secrets (§2.4), tracker tokens and consent verifiers, and pending invite mail tokens; after deleting ring rows recover each as in [secret leak](secret-leak.md) §4.
 
 **Storage encryption (00 §5.7 S8).** Keys are stored as the framework writes them; at-rest protection is the database provider's storage encryption. The operator MUST run PostgreSQL (and its backups and snapshots) with storage encryption, and treat `data_protection_key` as secret-grade: restrict who can read a dump, and never copy the table to a lower environment. Application-level protection (`ProtectKeysWith*`) is an open item until 10.1.1 provisions a certificate or KMS key.
 
@@ -142,7 +145,7 @@ The GitHub App key and its custody procedure were removed by D-NO-GITHUB; only t
 
 ### 2.8 Platform setting secrets and values
 
-**Where they live.** `public.platform_secret_version` (migration `0162`) holds ciphertext sealed by the Data Protection key ring (§2.7) under a purpose bound to the group, slot and version id. The registered slots are `provider_key` of the `ai` group (the model provider's API key) and `client_secret` of the `signin.google` and `signin.entra` groups (the customer sign-in clients); every other environment secret stays where §2 and §3 say.
+**Where they live.** `public.platform_secret_version` (migration `0162`) holds ciphertext sealed by the Data Protection key ring (§2.7) under a purpose bound to the group, slot and version id. The registered slots are `provider_key` of the `ai` group (the model provider's API key), `client_secret` of the `signin.google` and `signin.entra` groups (the customer sign-in clients) and `api_key` of the `mail.provider` group; every other environment secret stays where §2 and §3 say.
 
 **Rotate.** A signed-in operator whose session is younger than 15 minutes reads `GET /internal/operator/settings/{group}`, then sends `PUT` with that `ETag` as `If-Match` and the new value under `secrets.<slot>`; a slot left out or sent blank keeps its version (a sign-in group refuses a blank value: leave the slot out). Both hosts pick the new version up without a restart: a consumer that requires freshness on its next operation, any other when the `pg_notify` notice arrives or, when it was missed, at the next 30-second pointer poll. A `412` means someone else published first: read again and repeat. A refused or failed publish leaves the old version active.
 
@@ -190,7 +193,7 @@ The GitHub App key and its custody procedure were removed by D-NO-GITHUB; only t
 
 ## 3. Pepper rotation — T4.2 written half
 
-T5 [DECISION] requires new tokens to use the new pepper version while older versions verify until their last token expires (`plans/features/README.md`). This is a requirement, not proof that AC5 has been achieved. The shipped code supports **at most two live versions per class**: one current and one previous pepper for CI/ingest (`CiSecrets`) and sessions (`SessionSecrets`); invites have the current pepper only (`InviteSecrets.Verify and InviteOptionsSecretPostConfigure.PostConfigure`). There is no `pepper_vN` ring beyond that, and `HashWithVersion` returns `null` for any version that is neither current nor previous (`CiSecrets.HashWithVersion`), so a second rotation before the first window drains strands the older version. [OPEN O-D] Receiver for a wider CI window: 02.4.2 (no task exists today); sessions' two-candidate limit is [DECISION D-S85-D4] (`plans/features/02-identity-tenancy/02.3.2-sessions-and-revocation.md`), so drain it before rotating again. Project API tokens use the same CI pepper; their verifier is not shipped (§3.4).
+T5 [DECISION] requires new tokens to use the new pepper version while older versions verify until their last token expires (`plans/features/README.md`). This is a requirement, not proof that AC5 has been achieved. The shipped code supports **at most two live versions per class**: one current and one previous pepper for CI/ingest (`CiSecrets`) and sessions (`SessionSecrets`); invites have the current pepper only (`InviteSecrets.Verify and InviteOptionsSecretPostConfigure.PostConfigure`). There is no `pepper_vN` ring beyond that, and `HashWithVersion` returns `null` for any version that is neither current nor previous (`CiSecrets.HashWithVersion`), so a second rotation before the first window drains strands the older version. [OPEN O-D] Receiver for a wider CI window: 02.4.2 (no task exists today); sessions' two-candidate limit is [DECISION D-S85-D4] (`plans/features/02-identity-tenancy/02.3.2-sessions-and-revocation.md`), so drain it before rotating again. Project API tokens and report share links use the same CI pepper (§3.4).
 
 ### 3.1 CI and ingest-token pepper
 
@@ -200,10 +203,10 @@ T5 [DECISION] requires new tokens to use the new pepper version while older vers
 2. New tokens are hashed with the current pepper and stamped with its version (`CreateIngestTokenCommandHandler and RotateIngestTokenCommandHandler`), while exchange selects the stored version's pepper with `HashWithVersion` (`CiSecrets.HashWithVersion`; `ExchangeIngestTokenCommandHandler`). Use §2.1 to rotate **each** still-needed old-version token, privately distribute its successor, and rely on the 24-hour overlap only while the old row is still otherwise valid: the overlap constant is 24 hours (`RotateIngestTokenCommandHandler`), only an active token rotates (`RotateIngestTokenCommandHandler`), and the old row expires at `min(expires_at, overlap_ends_at)` (`src/Modules/Evidgate.Modules.Identity/Domain/CiBinding.cs`; `RotateIngestTokenCommandHandler`). Keep the previous pepper for every old token still needed during that window.
 3. [OPEN O-D] There is no job that re-hashes old-version tokens and no sweep/report by pepper version. Account for all affected ingest and project API tokens before retirement; if completeness cannot be established, keep the previous pepper and escalate to 02.4.2 (a wider CI window has no task today) rather than silently cutting consumers off. After all old-version credentials are no longer needed and overlap has ended, remove the previous pepper and restart. A retired version returns `token_unknown` like an unknown token (`CiAuthTests (ingest-token cases)`; `ExchangeIngestTokenCommandHandler`).
 
-**If the pepper is compromised** — a leaked configuration value, not a routine rotation — the drain ordering of step 3 does not apply. The pepper is key material, not merely a signature: every stored ingest-token and project API-token HMAC (§3.4) is computed under it (`CiSecrets.HashWithVersion`), and exchange compares the HMAC stored beside the token's own `pepper_version` (`ExchangeIngestTokenCommandHandler`), so while the leaked pair stays configured the ingest tokens hashed under it keep verifying, and a project API token's HMAC stays valid for whenever its bearer handler ships (§3.4).
+**If the pepper is compromised** — a leaked configuration value, not a routine rotation — the drain ordering of step 3 does not apply. The pepper is key material, not merely a signature: every stored ingest-token and project API-token HMAC (§3.4) is computed under it (`CiSecrets.HashWithVersion`), and exchange compares the HMAC stored beside the token's own `pepper_version` (`ExchangeIngestTokenCommandHandler`), so while the leaked pair stays configured the ingest tokens, project API tokens (§3.4) and report share links hashed under it keep verifying.
 
 1. Contain exposure first: revoke each affected ingest or project API token through its supported tenant API (§2.1, §3.4). Do **not** issue successors while the compromised pair is still current: `RotateIngestTokenCommandHandler` and `CreateApiTokenCommandHandler` use `CiSecrets.HashCurrent`, so those successors would be stranded by the next step.
-2. Configure a fresh current pepper and version without carrying the compromised pair into `EVIDGATE__CI__PREVIOUSPEPPER`; remove any previous pair that names the compromised version and restart every affected instance. This is a deliberate containment interruption. `CiSecrets.HashWithVersion` then returns `null` for the retired version: ingest exchange returns `token_unknown`, and project API tokens under it will be unverifiable once their bearer handler ships (§3.4).
+2. Configure a fresh current pepper and version without carrying the compromised pair into `EVIDGATE__CI__PREVIOUSPEPPER`; remove any previous pair that names the compromised version and restart every affected instance. This is a deliberate containment interruption. `CiSecrets.HashWithVersion` then returns `null` for the retired version: ingest exchange and project API tokens return `token_unknown`, and report share links under it stop resolving. Remove the two previous variables rather than setting them empty: an empty previous version stops the start.
 3. Only after every affected instance uses the new current version, create or rotate replacement credentials under that version, distribute them privately and verify the stored version plus successful exchange. A compromised **previous** pair must likewise be removed immediately, not retained for an availability drain.
 4. Treat every window in which the compromised pepper still verified as an exposure window: tokens minted in it are suspect, so re-issue them rather than extend their life.
 
@@ -223,7 +226,7 @@ Session cookies are opaque and use a separate HMAC pepper (migration `0042_ident
 
 Project API tokens (`evg_<prefix>_<secret>`) are HMACed with the same `EVIDGATE__CI__PEPPER` and stamped with `EVIDGATE__CI__PEPPERVERSION`: `CreateApiToken` calls `CiSecrets.HashCurrent` and stores the returned version (`CreateApiTokenCommandHandler`), and `api_token.pepper_version` is a required column (`ApiToken`; `migrations/0083_identity_api_token.sql`). Those credential columns are immutable, including `pepper_version` (`migrations/0083_identity_api_token.sql`), so a token cannot be re-peppered; revoke it and create a replacement.
 
-No request path verifies these HMACs today: the domain exposes `MatchesHash` (`ApiToken`), but only `tests/Tenancy.IntegrationTests/ApiTokenFormatTests.cs` calls it, and the ingest-token exchange uses `HashWithVersion`; the bearer handler is 02.4.4-T2, not shipped. A pepper rotation therefore does not currently reject an API request, but a token minted under a version dropped from configuration becomes unverifiable once 02.4.4-T2 lands; its AC8 requires the stored `pepper_version` to keep verifying until the last such token expires (`plans/features/02-identity-tenancy/02.4.4-api-tokens-for-automation.md`). [OPEN O-D] Include project API tokens in the completeness count before retiring a previous CI pepper and keep the version until those tokens are revoked or expired. Receivers: 02.4.4-T2 (verifier; AC8) and 02.4.4-T3.2 (retired-version tests). No pepper-rotation audit event exists for this class either [OPEN O-G].
+Each request verifies the HMAC under the token's stored `pepper_version` (`ApiTokenVerifier`, `CiSecrets.HashWithVersion`), so a token minted under a version dropped from configuration is rejected. [OPEN O-D] Include project API tokens in the completeness count before retiring a previous CI pepper and keep the version until those tokens are revoked or expired. No pepper-rotation audit event exists for this class either [OPEN O-G].
 
 ### 3.5 Magic-link pepper
 
@@ -236,9 +239,9 @@ The environment owner performs the change (see [environments](environments.md#ch
 | ID | Gap and receiver |
 |---|---|
 | O-A | [OPEN] CI producer HS256 key is single-key, without overlap or reload; restart and re-exchange are disruptive. Receiver: 02.4.1-T3. Emergency invalidation of every outstanding producer token is nevertheless supported today: revoke the ingest token to stop new mints, then rotate `EVIDGATE__CI__SIGNINGKEY` and restart every replica (§2.3; owner decision D-S108 §6 row 5, 2026-10-27, coordinator queue row F51). |
-| O-B | [OPEN] Verify outbound signing-secret delivery and rotation overlap before drilling it. Receiver: 07.6.2. |
+| O-B | [OPEN] Outbound webhook secrets have no rotate route or overlap; replace the endpoint (§2.4). Receiver: 07.6.2. |
 | O-C | [OPEN] Database credentials bind at startup with no code-level overlap or rotation audit. Receivers: O3 (DECISIONS §8, cloud provider/managed store), 10.1.1-T3 (role/secret provisioning); drill: 10.7.1-T4.2. |
-| O-D | [OPEN] Pepper windows are two-version at most: CI/ingest and session support one current and one previous pepper, invites current only, and there is no sweep/report by `pepper_version` and no re-hash of old-version tokens (their plaintext is gone, so rotation is the only path). Account for and rotate every ingest token and project API token before retiring a previous CI pepper; a second rotation before the window drains strands the older version. Receivers: 02.4.2 for a wider CI window (no task exists today); 02.4.4-T2 (API-token verifier; AC8) and 02.4.4-T3.2 (retired-version tests). Invite pepper has no overlap and a bump fails pending invites closed; receiver: 02.1.2. |
+| O-D | [OPEN] Pepper windows are two-version at most: CI/ingest and session support one current and one previous pepper, invites current only, and there is no sweep/report by `pepper_version` and no re-hash of old-version tokens (their plaintext is gone, so rotation is the only path). Account for and rotate every ingest token and project API token before retiring a previous CI pepper; a second rotation before the window drains strands the older version. Receivers: 02.4.2 for a wider CI window (no task exists today). Invite pepper has no overlap and a bump fails pending invites closed; receiver: 02.1.2. |
 | O-E | [OPEN] `/internal/operator/*` is absent from OpenAPI and no audited operator rotation path exists. Current platform actor is the environment owner; tenant token mutation requires `ingest_token:write`. Receiver: 02.8.1. |
 | O-F | [OPEN] Staging availability and completed drill/non-author evidence are not verified by this desk check; they remain drill-pending. Receivers: 10.7.1-T4.2 (drill evidence), 10.1.1-T3 (environment bootstrap). |
 | O-G | [OPEN] No audit action is emitted today for signing-key, DB credential, pepper or secret-store rotation. Existing token actions are not rotation audit for those secrets. Receiver: 11.5.1. |
@@ -248,9 +251,7 @@ The environment owner performs the change (see [environments](environments.md#ch
 
 > **Not possible yet:** zero-downtime producer signing-key rotation: `CiProducerTokens` has one captured key and no overlap. 02.4.1-T3 explicitly receives the decision between overlap and a supported disruptive cutover; it does not establish that overlap already exists.
 >
-> **Not possible yet:** webhook-secret rotation and its zero-downtime drill. Outbound signing is 07.6.2-T1.2 and endpoint CRUD is 07.6.2-T2.1. Those receivers must define usable secret delivery and any overlap before this procedure can run.
->
-> **Not possible yet:** live API-token authentication checks; 02.4.4-T2 enables the verifier, with retired-version coverage in 02.4.4-T3.2. Do not report a successful API-token rotation drill from token creation alone.
+> **Not possible yet:** zero-downtime webhook-secret rotation: an endpoint holds one secret and there is no rotate route (§2.4).
 >
 > **Not possible yet:** a supported completeness report by pepper version or a third concurrent CI pepper. The 02.4.2 receiver has no defined enabling task; owner planning is required. The session two-candidate limit is D-S85-D4, not a promise to widen it. Approved `evidgate_owner` inspection is an emergency path, not a supported runtime-role report.
 >
@@ -264,7 +265,7 @@ The environment owner performs the change (see [environments](environments.md#ch
 - [ ] Establish a continuous-ingest probe, record acknowledged event identifiers and timestamps without credentials, and compare acknowledgements with durable outcomes throughout each rotation; show no probe gap and no lost acknowledged event.
 - [ ] Rotate an ingest token; check both sides of the supported overlap, successor use, and immediate revoke on a separate synthetic token.
 - [ ] Rotate the CI producer signing key only after O-A supplies a safe overlap mechanism; check old and new tokens without losing acknowledged events. The emergency invalidation in §2.3 is disruptive by design and does not satisfy this zero-downtime step.
-- [ ] Rotate outbound webhook secrets only after O-B delivers the respective implemented paths and overlap; exercise delivery and verification.
+- [ ] Replace an outbound webhook endpoint (§2.4) and exercise delivery and verification; a zero-downtime rotation waits for O-B.
 - [ ] Rotate each applicable database role credential after O-C provisioning and a safe cutover mechanism exist; verify app, sweep and migrator roles as applicable.
 - [ ] Rotate applicable object-store and login provider keys via the provider seam; exercise the corresponding ordinary operation.
 - [ ] Rotate the CI/ingest pepper: prove new ingest and project API tokens use the new version, old tokens verify throughout their required lifetime, rotate affected tokens and retire the previous pepper only after they are accounted for; do not start a second rotation before the previous window drains (only one previous slot exists). Exercise session and invite pepper procedures separately, including the invite failure boundary.

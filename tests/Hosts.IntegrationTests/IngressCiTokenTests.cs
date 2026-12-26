@@ -88,9 +88,8 @@ public sealed class IngressCiTokenTests(PostgresFixture postgres)
     private static void ConfigureCi(IServiceCollection services) =>
         services.PostConfigure<CiAuthOptions>(options =>
         {
-            var key = Convert.ToBase64String(Enumerable.Repeat((byte)7, 32).ToArray());
-            options.SigningKey = key;
-            options.Pepper = key;
+            options.SigningKey = Convert.ToBase64String(Enumerable.Repeat((byte)7, 32).ToArray());
+            options.Pepper = Convert.ToBase64String(Enumerable.Repeat((byte)8, 32).ToArray());
         });
 
     private static Dictionary<string, string?> Settings(string trustedProxies) => new(StringComparer.Ordinal)

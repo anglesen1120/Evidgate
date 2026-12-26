@@ -3,6 +3,7 @@ using Evidgate.Modules.Identity.Login.Completion;
 using Evidgate.Modules.Identity.Login.Linking;
 using Evidgate.Modules.Identity.Login.Settings;
 using Evidgate.Modules.Identity.Sessions;
+using Evidgate.Modules.Identity.SignUp;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.Configuration;
@@ -73,6 +74,10 @@ internal static class FederatedLoginServiceCollectionExtensions
         // session row and the __Host- session cookie — composed with the session store 02.3.2-T1 ships
         // (AddSessions: EVIDGATE:SESSION options, the pepper secret, ILoginIdentityStore, ISessions).
         services.AddSessions(configuration);
+
+        // Self-service sign-up, a step of the completion: the released documents are read and checked here, once.
+        services.TryAddSingleton<IReleasedDocuments>(ReleasedDocuments.LoadEmbedded());
+        services.TryAddSingleton<SignUpProvisioner>();
         services.TryAddSingleton<CompleteLoginCommandHandler>();
 
         // The cookie pair and the outage answer both sign-in seams share; it holds only the bound options,

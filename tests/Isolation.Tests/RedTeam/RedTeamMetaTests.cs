@@ -15,7 +15,7 @@ public sealed class RedTeamMetaTests
     private static readonly Dictionary<AttackClass, int> ExpectedCounts = new()
     {
         [AttackClass.ListsAndCursors] = 5,
-        [AttackClass.DefinerFunctions] = 17,
+        [AttackClass.DefinerFunctions] = 20,
         [AttackClass.Files] = 6,
         [AttackClass.ViewerHosts] = 4,
         [AttackClass.ShareLinks] = 4,

@@ -51,7 +51,8 @@ internal sealed class LoginCommandCompletion(
                         request.InviteToken,
                         // The value the browser already holds, read here (the only HTTP-aware step) and handed
                         // over as the rotation predecessor. Absent for a first sign-in.
-                        request.HttpContext.Request.Cookies[SessionCookieNames.Session]),
+                        request.HttpContext.Request.Cookies[SessionCookieNames.Session],
+                        request.SignUp),
                     token),
                 login => new SessionTicket(login.SessionId, login.SessionCookieValue, login.ExpiresAt),
                 request.HttpContext,

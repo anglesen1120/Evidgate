@@ -25,6 +25,7 @@ using Evidgate.Modules.Identity.Operators;
 using Evidgate.Modules.Identity.Options;
 using Evidgate.Modules.Identity.Sessions;
 using Evidgate.Modules.Identity.Sessions.Http;
+using Evidgate.Modules.Identity.SignUpSwitch;
 using Evidgate.Modules.Identity.Tokens;
 using Evidgate.Modules.Notifications.Contracts;
 using FluentValidation;
@@ -180,6 +181,7 @@ internal static class IdentityModule
         // Platform staff sign-in: its own client, cookie, session rows and database role. Not an
         // ICallerAuthenticator, so a staff session never answers for a tenant route.
         services.AddOperatorSignIn(configuration);
+        services.AddSignUpSwitchAdministration();
         services.AddTaskHandler<SupportGrantNotifyPayload, SupportGrantNotifyTaskHandler>();
 
         // 02.3.2-T2.1 (§7): the daily session sweeper — the `expired_at` stamp for reporting and the 30-day hard

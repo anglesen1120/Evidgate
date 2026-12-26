@@ -40,8 +40,8 @@ public sealed class ApiTokenClosedRouteTests
         var nonTenant = mutating.Where(route => IsOutsideTenantFilter(route.Template)).ToList();
         var tenantRoutes = mutating.Where(route => !IsOutsideTenantFilter(route.Template)).ToList();
 
-        mutating.Count.ShouldBe(159);
-        nonTenant.Count.ShouldBe(14);
+        mutating.Count.ShouldBe(160);
+        nonTenant.Count.ShouldBe(15);
         tenantRoutes.Count.ShouldBe(145);
 
         var beforeRoutes = await OrgRowCounter.CountAsync(_fixture, world.Org, Token);

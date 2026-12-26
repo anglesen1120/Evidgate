@@ -83,6 +83,14 @@
               >
                 <span class="block md:hidden" aria-hidden="true">{{ idShort }}</span>
                 <app-copyable-identifier [value]="row.id" [label]="idColumn" [truncate]="false" />
+                @if (row.selfSignedUp) {
+                  <span
+                    class="mt-(--eg-space-1) inline-block rounded-(--eg-radius-sm) bg-(--eg-neutral-bg) px-(--eg-space-3) py-(--eg-space-1) text-xs font-semibold text-(--eg-neutral-fg)"
+                    data-self-signed-up
+                    i18n="@@console.tenants.self-signed-up"
+                    >Self sign-up</span
+                  >
+                }
               </th>
               <td hlmTd class="max-md:flex max-md:h-auto max-md:justify-between max-md:p-0">
                 <span class="md:hidden" aria-hidden="true">{{ statusColumn }}</span>

@@ -9,8 +9,11 @@ using NpgsqlTypes;
 
 namespace Evidgate.Modules.Identity.Operators;
 
-/// <summary>One organization as the platform knows it: never a customer-supplied field.</summary>
-internal sealed record OrganizationDirectoryEntry(Guid Id, string Status);
+/// <summary>
+/// One organization as the platform knows it: never a customer-supplied field. <paramref name="SelfSignedUp"/>
+/// is true for a workspace a person made by signing up, false for one staff or an invitation created.
+/// </summary>
+internal sealed record OrganizationDirectoryEntry(Guid Id, string Status, bool SelfSignedUp);
 
 /// <summary>A page of the directory, in id order.</summary>
 internal sealed record OrganizationDirectoryPage(IReadOnlyList<OrganizationDirectoryEntry> Items, string? NextCursor);
@@ -60,7 +63,7 @@ internal sealed class OrganizationDirectory(OperatorSessions sessions, OperatorD
         NpgsqlDataSource dataSource, byte[][] hashes, Guid? after, int limit, CancellationToken cancellationToken)
     {
         await using var command = dataSource.CreateCommand(
-            "select outcome, organization_id, lifecycle_status "
+            "select outcome, organization_id, lifecycle_status, self_signed_up "
             + "from evidgate.operator_organization_directory(@hashes, @after, @limit, @request_id)");
         command.Parameters.Add(new NpgsqlParameter("hashes", NpgsqlDbType.Array | NpgsqlDbType.Bytea) { Value = hashes });
         command.Parameters.Add(new NpgsqlParameter<Guid?>("after", after));
@@ -79,7 +82,7 @@ internal sealed class OrganizationDirectory(OperatorSessions sessions, OperatorD
                     return Result.Failure<OrganizationDirectoryPage>(SupportGrantRequests.Unauthenticated);
                 }
 
-                entries.Add(new OrganizationDirectoryEntry(reader.GetGuid(1), reader.GetString(2)));
+                entries.Add(new OrganizationDirectoryEntry(reader.GetGuid(1), reader.GetString(2), reader.GetBoolean(3)));
             }
         }
 

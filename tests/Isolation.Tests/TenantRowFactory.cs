@@ -173,12 +173,17 @@ internal sealed partial class TenantRowFactory
     /// <c>tracker_oauth_state</c> (0139) is the third, for the same reason: its <c>user_id</c> references the same table.
     /// The app role may not name the resolution columns of <c>ai_transfer_intent</c>, so its corrupt rows exist only on
     /// the owner path. <c>usage_plan_assignment</c> is written only by its definer; the app role holds SELECT.
+    /// <c>self_signup</c> (0215) is written only by <c>evidgate.sign_up_admit</c> (the app role holds SELECT) and
+    /// <c>legal_acceptance</c> (0215) names a user the app role cannot create, so both rows are provisioned by the
+    /// owner. Neither needs a trigger disarmed to be removed again: their guard lets the owner delete.
     /// </remarks>
     internal static readonly IReadOnlySet<string> OwnerProvisionedTables =
         new HashSet<string>(StringComparer.Ordinal)
         {
             "public.ai_transfer_intent",
             "public.healing_llm_budget",
+            "public.legal_acceptance",
+            "public.self_signup",
             "public.support_grant",
             "public.tracker_oauth_state",
             "public.usage_plan_assignment",
