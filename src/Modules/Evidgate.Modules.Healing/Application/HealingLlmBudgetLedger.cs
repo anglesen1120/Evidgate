@@ -88,12 +88,12 @@ internal sealed class HealingLlmBudgetLedger(ITenantDb db, ITenantScopeAccessor 
     /// </summary>
     /// <param name="projectId">A project of the current organization.</param>
     /// <param name="cancellationToken">Cancellation.</param>
-    internal async Task ProvisionAsync(Guid projectId, CancellationToken cancellationToken) =>
-        _ = await db.ScalarAsync<bool>(
-                HealingLlmBudgetSql.Provision,
-                new { org_id = scopes.Require().OrgId, project_id = projectId },
-                cancellationToken)
-            .ConfigureAwait(false);
+    /// <returns>Whether this call opened the row.</returns>
+    internal Task<bool> ProvisionAsync(Guid projectId, CancellationToken cancellationToken) =>
+        db.ScalarAsync<bool>(
+            HealingLlmBudgetSql.Provision,
+            new { org_id = scopes.Require().OrgId, project_id = projectId },
+            cancellationToken);
 
     /// <summary>
     /// <see cref="ReserveAsync"/> inside a transaction that still has work to commit: a failed statement is rolled back

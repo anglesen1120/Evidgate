@@ -135,6 +135,7 @@ public sealed class AnthropicMessagesProviderTests
     [Theory]
     [InlineData(429, """{"error":{"error_code":"\ud800"}}""")]
     [InlineData(400, """{"error":{"type":"\ud800"}}""")]
+    [InlineData(400, """{"\ud800":1}""")]
     public async Task A_Refusal_Body_No_String_Can_Hold_Is_An_Unbilled_Refusal(int status, string body)
     {
         await using var stub = await TlsProviderStub.StartAsync(

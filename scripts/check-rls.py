@@ -111,6 +111,10 @@ DEFINER_AUDIT_EXEMPT = {
         "created 0147_ai_spend_global.sql (): trigger body of the credit entry insert — it moves the spend counters "
         "of the entry whose own audit row the writer appends in the same transaction"
     ),
+    "evidgate.provision_healing_llm_budget": (
+        "created 0214_healing_optin_sole_member.sql (uuid, uuid): opens a project's first daily budget row with the "
+        "platform's caps; the gateway appends `healing_llm.budget_opened` in the same transaction when it returns true"
+    ),
     "evidgate.stale_ai_transfer_intents": (
         "created 0147_ai_spend_global.sql (timestamptz, integer): read-only reaper scan of unrecorded sends across "
         "orgs; it writes nothing, and the record it leads to is the healing call row with its own audit entries"

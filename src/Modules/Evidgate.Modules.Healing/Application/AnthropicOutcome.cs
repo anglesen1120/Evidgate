@@ -119,10 +119,10 @@ internal static class AnthropicOutcome
         }
 
         using var body = read.Document!;
-        var error = Member(body.RootElement, "error");
 
         try
         {
+            var error = Member(body.RootElement, "error");
             return response.StatusCode == HttpStatusCode.TooManyRequests
                 ? Text(Member(error, "details"), "error_code") == SpendLimitCode || Text(error, "error_code") == SpendLimitCode
                 : Text(error, "type") == "invalid_request_error"
@@ -130,7 +130,7 @@ internal static class AnthropicOutcome
         }
         catch (InvalidOperationException)
         {
-            // An escape no string can hold (a lone surrogate) names no limit.
+            // An escape no string can hold (a lone surrogate), in a value or a member name, names no limit.
             return false;
         }
     }

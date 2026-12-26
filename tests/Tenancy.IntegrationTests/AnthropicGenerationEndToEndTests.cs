@@ -81,6 +81,11 @@ public sealed class AnthropicGenerationEndToEndTests(PostgresTenancyFixture data
         (await world.ScalarAsync<long>(drafts)).ShouldBeGreaterThan(0);
         openTransactions.ShouldBe([0L]);
         AssertRequest(stub.Requests.ShouldHaveSingleItem(), key);
+        // The first paid call opened the project's budget with the platform's caps, and that is on the audit chain.
+        (await world.ScalarAsync<long>(
+            $"select count(*) from public.audit_log where org_id = '{world.Org:D}' "
+            + $"and action = 'healing_llm.budget_opened' and project_id = '{scenario.Project:D}'"))
+            .ShouldBe(1);
     }
 
     private static void AssertRequest(TlsProviderStub.Received sent, string key)
