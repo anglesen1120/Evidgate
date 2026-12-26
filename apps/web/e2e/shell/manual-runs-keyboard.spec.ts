@@ -12,13 +12,14 @@ import {
   installUploads,
   liveStatus,
   openCreate,
-  openRun,
   pngFile,
   pressKey,
   STATUS,
   variant,
   waitRunReady,
   WORDS,
+  runPath,
+  withReleases,
 } from './manual-runs.support';
 import type { ShellLocale } from './support';
 
@@ -229,7 +230,8 @@ for (const locale of ['en', 'vi'] as const satisfies readonly ShellLocale[]) {
 }
 
 test('a read-only session never sees a write control on the open run', async ({ page }) => {
-  await openRun(page, 'en', '018f0000-0000-7000-8100-000000000001', [grant('read')]);
+  const openRunPath = runPath('en', '018f0000-0000-7000-8100-000000000001', [grant('read')]);
+  await page.goto(withReleases(openRunPath));
   await expect(page.locator('[data-read-only]')).toBeVisible();
   await expect(page.locator('[data-result-buttons]')).toHaveCount(0);
   await expect(page.locator('[data-add-files]')).toHaveCount(0);

@@ -5,15 +5,14 @@ import {
   installUploads,
   manualPath,
   newRunPath,
-  RELEASE,
   RUN,
   runPath,
   variant,
+  withReleases,
   WORDS,
 } from './manual-runs.support';
 import { localePath, withVariants } from './support';
 import {
-  checkReference,
   closeState,
   createState,
   fileState,
@@ -117,17 +116,29 @@ export const STATES: readonly State[] = [
       await expect(page.locator('[data-prefill-error]')).toBeVisible();
     },
   },
-  createState('create-release-active', WRITE, '[data-check-result]', (page) =>
-    checkReference(page, '#manual-run-release', RELEASE.active),
+  createState(
+    'create-release-open',
+    WRITE,
+    '[role="option"]',
+    (page) => page.locator('#manual-run-release').click(),
+    withReleases,
   ),
-  createState('create-release-draft', WRITE, '[data-check-result]', (page) =>
-    checkReference(page, '#manual-run-release', RELEASE.draft),
+  createState(
+    'create-release-chosen',
+    WRITE,
+    '#manual-run-release:has-text("Storefront release")',
+    async (page) => {
+      await page.locator('#manual-run-release').click();
+      await page.getByRole('option', { name: /^Storefront release/ }).click();
+    },
+    withReleases,
   ),
-  createState('create-release-not-found', WRITE, '[data-check-result]', (page) =>
-    checkReference(page, '#manual-run-release', RELEASE.unknown),
-  ),
-  createState('create-release-unreadable', WRITE, '[data-check-result]', (page) =>
-    checkReference(page, '#manual-run-release', RELEASE.unreadable),
+  createState(
+    'create-release-unavailable',
+    [...WRITE, variant('listReleases', 'unavailable')],
+    'app-manual-run-release-picker app-request-state',
+    undefined,
+    withReleases,
   ),
   runState('run-open', RUN.open, WRITE, '[data-case-heading]', 1),
   runState('run-open-no-result', RUN.open, WRITE, '[data-case-heading]', 5),
@@ -201,7 +212,7 @@ export const STATES: readonly State[] = [
   {
     id: 'run-bind-dialog',
     open: async (page) => {
-      await page.goto(runPath('en', RUN.open, WRITE));
+      await page.goto(withReleases(runPath('en', RUN.open, WRITE)));
       await page.locator('[data-change-release]').click();
       await expect(page.locator('[data-bind-dialog]')).toBeVisible();
     },

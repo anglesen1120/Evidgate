@@ -6,6 +6,7 @@
 import type { HttpRequest } from '@angular/common/http';
 import { AUTHORING_CASES } from './fixture-authoring-cases';
 import type { FixtureEntry } from './fixture-catalog';
+import type { GeneratedCaseRegistry } from './fixture-generated-cases';
 import { refuse } from './fixture-manual-run-answers';
 import {
   MANUAL_ENV_REVISION,
@@ -72,6 +73,7 @@ function selectCases(
   request: HttpRequest<unknown>,
   operation: string,
   cases: readonly unknown[],
+  generated: GeneratedCaseRegistry,
 ): SelectionOutcome | FixtureEntry {
   if (cases.length > CASE_MAX)
     return invalidField(request, operation, '/selection', 'too_many_cases');
@@ -82,7 +84,7 @@ function selectCases(
   let retired = 0;
   let notApproved = 0;
   for (const id of cases) {
-    const state = caseStateOf(id);
+    const state = generated.get(id)?.detail.state ?? caseStateOf(id);
     if (state === 'unknown') return refuse(request, operation, 404, 'not_found');
     if (state === 'approved') taken.push(id);
     else if (state === 'retired') retired += 1;
@@ -96,10 +98,13 @@ function selectRequirements(
   request: HttpRequest<unknown>,
   operation: string,
   requirements: readonly unknown[],
+  generated: GeneratedCaseRegistry,
 ): SelectionOutcome | FixtureEntry {
   if (requirements.length < 1 || requirements.length > 50 || !requirements.every(isUuid)) {
     return invalidField(request, operation, '/selection/requirement_ids', 'out_of_range');
   }
+  const made = generated.forRequirements(requirements).map((row) => row.detail.case_id);
+  if (made.length > 0) return { taken: made, retired: 0, notApproved: 0 };
   const taken = [...POOL_CASE_IDS.slice(0, Math.min(50, requirements.length * 2))];
   return { taken, retired: 1, notApproved: 1 };
 }
@@ -108,6 +113,7 @@ function resolveSelection(
   request: HttpRequest<unknown>,
   operation: string,
   body: Readonly<Record<string, unknown>>,
+  generated: GeneratedCaseRegistry,
 ): SelectionOutcome | FixtureEntry {
   const selection = body['selection'];
   if (selection === null || typeof selection !== 'object' || Array.isArray(selection)) {
@@ -127,8 +133,10 @@ function resolveSelection(
       ? { taken: POOL_CASE_IDS.slice(0, 4), retired: 1, notApproved: 1 }
       : invalidField(request, operation, '/selection/feature_node_id', 'invalid');
   }
-  if (Array.isArray(requirements)) return selectRequirements(request, operation, requirements);
-  if (Array.isArray(cases)) return selectCases(request, operation, cases);
+  if (Array.isArray(requirements)) {
+    return selectRequirements(request, operation, requirements, generated);
+  }
+  if (Array.isArray(cases)) return selectCases(request, operation, cases, generated);
   return invalidField(request, operation, '/selection', 'invalid');
 }
 
@@ -160,6 +168,7 @@ export function readCreateFields(
   request: HttpRequest<unknown>,
   operation: string,
   body: Readonly<Record<string, unknown>>,
+  generated: GeneratedCaseRegistry,
 ): CreateFields | FixtureEntry {
   const name = body['name'];
   const buildLabel = body['build_label'];
@@ -180,7 +189,7 @@ export function readCreateFields(
     }
     if (environmentId !== MANUAL_ENV_REVISION) return refuse(request, operation, 404, 'not_found');
   }
-  const selection = resolveSelection(request, operation, body);
+  const selection = resolveSelection(request, operation, body, generated);
   if ('document' in selection) return selection;
   return {
     name,

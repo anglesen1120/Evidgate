@@ -43,6 +43,7 @@ export function draftCase(n: number, item: ChecklistItemDto): ManualCaseDetailDt
     steps: [
       { no: 1, action: 'Enter the input', expected: 'The input is shown', data: null },
       { no: 2, action: 'Confirm', expected: 'The outcome matches the requirement', data: null },
+      { no: 3, action: 'Leave the screen', expected: '', data: null },
     ],
     priority: item.priority,
     state: 'draft',

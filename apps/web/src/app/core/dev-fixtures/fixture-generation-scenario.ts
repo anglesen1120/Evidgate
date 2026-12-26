@@ -16,6 +16,7 @@ import type {
 import detailSpecimen from '../../../../../../fixtures/web-api/authoring-generation-checklist-review-detail/input.json';
 import { CHECKLIST_ITEMS } from './fixture-authoring-items';
 import { findFixtureEntry, type FixtureEntry } from './fixture-catalog';
+import { GeneratedCaseRegistry } from './fixture-generated-cases';
 import { draftCase, draftItem, fixtureId } from './fixture-generation-drafts';
 import { answer, pageOf } from './fixture-requirement-seed';
 import { objectBody } from './fixture-requirements';
@@ -56,6 +57,8 @@ export class GenerationFixtureScenario {
   constructor(
     private readonly head: Head,
     private readonly link: LinkGenerated,
+    private readonly accepted = new GeneratedCaseRegistry(),
+    private readonly featureTitle: (node: string) => string | undefined = () => undefined,
   ) {}
 
   entry(
@@ -224,6 +227,7 @@ export class GenerationFixtureScenario {
       version_no: ref.version_no + 1,
     }));
     this.publish(run, accepted);
+    this.offerCases(run, accepted);
     const written = this.linkAccepted(run, accepted);
     return answer('acceptAuthoringGeneration', { accepted, changed: true, links_written: written });
   }
@@ -251,6 +255,32 @@ export class GenerationFixtureScenario {
       }),
       accepted_refs: [...run.detail.accepted_refs, ...accepted],
     };
+  }
+
+  /** An accepted case is what a manual run can take, so the other scenarios learn of it. */
+  private offerCases(run: Run, accepted: readonly GenerationAcceptedRef[]): void {
+    const ids = new Set(accepted.map((row) => row.entity_id));
+    for (const detail of run.cases.filter((row) => ids.has(row.case_id))) {
+      const origin = [...this.runs.values()]
+        .map((made) => made.origin.get(detail.checklist_item_id))
+        .find((id) => id !== undefined);
+      const head = origin === undefined ? undefined : this.head(run.project, origin);
+      const title = this.featureTitle(detail.node_id);
+      this.accepted.add({
+        project: run.project,
+        detail,
+        requirement:
+          head === undefined
+            ? null
+            : {
+                id: head.requirement_id,
+                title: head.title,
+                externalRef: head.external_ref,
+                versionNo: head.head_version_no,
+              },
+        feature: title === undefined ? null : { id: detail.node_id, title },
+      });
+    }
   }
 
   private linkAccepted(run: Run, accepted: readonly GenerationAcceptedRef[]): number {

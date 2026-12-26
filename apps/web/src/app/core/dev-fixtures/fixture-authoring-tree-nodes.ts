@@ -26,6 +26,11 @@ export class AuthoringTreeFixtureNodes {
 
   constructor(private readonly seed: () => readonly NodeDto[]) {}
 
+  titleOf(id: string): string | undefined {
+    const node = this.nodes?.get(id) ?? this.seed().find((row) => row.node_id === id);
+    return node?.title;
+  }
+
   /** Once a write (or an empty-project read) happened, reads answer from memory. */
   get held(): boolean {
     return this.nodes !== null;

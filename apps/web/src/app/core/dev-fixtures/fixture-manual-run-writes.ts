@@ -6,6 +6,7 @@
 
 import type { HttpRequest } from '@angular/common/http';
 import type { FixtureEntry } from './fixture-catalog';
+import { contentOfGenerated, type GeneratedCaseRegistry } from './fixture-generated-cases';
 import { commonRefusal, refuse, reply } from './fixture-manual-run-answers';
 import {
   invalidField,
@@ -37,16 +38,21 @@ import { poolCaseContent } from './fixture-manual-run-seed-runs';
 import type { ManualOutcomeCountsDto } from './fixture-manual-run-types';
 import { objectBody } from './fixture-requirements';
 
-function pinnedCases(runId: string, taken: readonly string[]): RunCase[] {
+function pinnedCases(
+  runId: string,
+  taken: readonly string[],
+  generated: GeneratedCaseRegistry,
+): RunCase[] {
   return taken.map((caseId, index) => {
     const position = index + 1;
+    const made = generated.get(caseId);
     return {
       runCaseId: runCaseId(runId, position),
       manualTestCaseId: caseId,
       authoringVersionId: syntheticId('018f0000-0000-7000-8400', `${runId}:${position}`, position),
       versionNo: 1,
       position,
-      content: poolCaseContent(caseId, position),
+      content: made ? contentOfGenerated(made) : poolCaseContent(caseId, position),
       result: null,
       history: [],
     };
@@ -60,7 +66,7 @@ function createRun(state: ManualRunState, projectId: string, fields: CreateField
     `${projectId}:${state.counter}`,
     state.counter,
   );
-  const cases = pinnedCases(runId, fields.selection.taken);
+  const cases = pinnedCases(runId, fields.selection.taken, state.generated);
   state.runs.push({
     runId,
     projectId,
@@ -103,7 +109,7 @@ export function handleCreate(
   }
   const common = commonRefusal(request, operation, variant);
   if (common !== undefined) return common;
-  const fields = readCreateFields(request, operation, objectBody(request));
+  const fields = readCreateFields(request, operation, objectBody(request), state.generated);
   if ('document' in fields) return fields;
   const entry = keyedWrite(
     state,
@@ -158,6 +164,8 @@ export function handleBind(
   const common = commonRefusal(request, operation, variant);
   if (common !== undefined) return common;
   if (run.state === 'closed') return refuse(request, operation, 409, 'manual_run_closed');
+  // The chosen release stopped being active between the list read and the bind.
+  if (variant === 'release-not-active') return releaseNotActive(request, operation);
   const body = objectBody(request);
   const releaseId = body['release_id'];
   if (!isUuid(releaseId)) {
@@ -185,6 +193,79 @@ function countsFor(
   return countsOf(subset);
 }
 
+/** The counts of the run's cases under each named thing they came from, in first-seen order. */
+function groupedCounts<T extends { readonly id: string }>(
+  cases: readonly RunCase[],
+  keyOf: (row: RunCase) => T | null | undefined,
+): { key: T; counts: ManualOutcomeCountsDto }[] {
+  const keys = new Map<string, T>();
+  for (const row of cases) {
+    const key = keyOf(row);
+    if (key) keys.set(key.id, key);
+  }
+  return [...keys.values()].map((key) => ({
+    key,
+    counts: countsFor(cases, (row) => keyOf(row)?.id === key.id),
+  }));
+}
+
+/** What the summary names: the real features and requirements of generated cases, else the sample. */
+function summaryRows(
+  run: RunRecord,
+  generated: GeneratedCaseRegistry,
+  counts: ManualOutcomeCountsDto,
+) {
+  const cases = run.cases;
+  const made = (row: RunCase) => generated.get(row.manualTestCaseId);
+  if (cases.some(made)) {
+    return {
+      features: groupedCounts(cases, (row) => made(row)?.feature).map(({ key, counts }) => ({
+        feature_node_id: key.id,
+        title: key.title,
+        counts,
+      })),
+      requirements: groupedCounts(cases, (row) => made(row)?.requirement).map(
+        ({ key, counts }) => ({
+          requirement_id: key.id,
+          title: key.title,
+          external_ref: key.externalRef,
+          counts,
+        }),
+      ),
+    };
+  }
+  const sampleId = (prefix: string, tag: string, n: number) =>
+    syntheticId(prefix, run.runId + tag, n);
+  return {
+    features: [
+      {
+        feature_node_id: sampleId('018f0000-0000-7000-8d00', ':f1', 1),
+        title: 'Checkout',
+        counts: countsFor(cases, (_row, index) => index % 2 === 0),
+      },
+      {
+        feature_node_id: sampleId('018f0000-0000-7000-8d00', ':f2', 2),
+        title: 'Account',
+        counts: countsFor(cases, (_row, index) => index % 2 === 1),
+      },
+    ],
+    requirements: [
+      {
+        requirement_id: sampleId('018f0000-0000-7000-8e00', ':r1', 1),
+        title: 'Guest checkout completes',
+        external_ref: 'SHOP-101' as string | null,
+        counts,
+      },
+      {
+        requirement_id: sampleId('018f0000-0000-7000-8e00', ':r2', 2),
+        title: 'Address book stores a second address',
+        external_ref: null as string | null,
+        counts: countsFor(cases, (_row, index) => index % 3 === 0),
+      },
+    ],
+  };
+}
+
 export function handleSummary(
   state: ManualRunState,
   request: HttpRequest<unknown>,
@@ -201,43 +282,14 @@ export function handleSummary(
   }
   const common = commonRefusal(request, operation, variant);
   if (common !== undefined) return common;
-  const cases = run.cases;
-  const counts = countsOf(cases);
-  const features = [
-    {
-      feature_node_id: syntheticId('018f0000-0000-7000-8d00', run.runId + ':f1', 1),
-      title: 'Checkout',
-      counts: countsFor(cases, (_row, index) => index % 2 === 0),
-    },
-    {
-      feature_node_id: syntheticId('018f0000-0000-7000-8d00', run.runId + ':f2', 2),
-      title: 'Account',
-      counts: countsFor(cases, (_row, index) => index % 2 === 1),
-    },
-  ];
-  const requirements =
-    variant === 'no-requirements'
-      ? []
-      : [
-          {
-            requirement_id: syntheticId('018f0000-0000-7000-8e00', run.runId + ':r1', 1),
-            title: 'Guest checkout completes',
-            external_ref: 'SHOP-101',
-            counts,
-          },
-          {
-            requirement_id: syntheticId('018f0000-0000-7000-8e00', run.runId + ':r2', 2),
-            title: 'Address book stores a second address',
-            external_ref: null as string | null,
-            counts: countsFor(cases, (_row, index) => index % 3 === 0),
-          },
-        ];
+  const counts = countsOf(run.cases);
+  const { features, requirements } = summaryRows(run, state.generated, counts);
   const entry = reply(request, operation, {
     manual_run_id: run.runId,
     state: run.state,
     counts,
     features,
-    requirements,
+    requirements: variant === 'no-requirements' ? [] : requirements,
   });
   return withVariantLatency(entry, variant);
 }

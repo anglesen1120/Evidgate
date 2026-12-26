@@ -6,12 +6,14 @@ import {
   expectFocus,
   grant,
   openCreate,
-  RELEASE,
   variant,
+  withReleases,
+  newRunPath,
 } from './manual-runs.support';
 
 test('a refused create keeps name, label, selection, environment and release', async ({ page }) => {
-  await openCreate(page, 'en', [grant('write'), variant('createManualRun', 'invalid')]);
+  const grants = [grant('write'), variant('createManualRun', 'invalid')];
+  await page.goto(withReleases(newRunPath('en', grants)));
   await page.locator('#manual-run-name').fill('Checkout pass refused');
   await page.locator('#manual-run-build').fill('storefront 2026.12.4');
   await chooseByKeyboard(page, '#manual-run-mode', 0);
@@ -20,11 +22,12 @@ test('a refused create keeps name, label, selection, environment and release', a
   await boxes.first().focus();
   await page.keyboard.press('Space');
   await page.locator('#manual-run-environment').fill(ENV_REVISION);
-  await page.locator('#manual-run-release').fill(RELEASE.active);
+  // "No release" is first, then the active releases by name.
+  await chooseByKeyboard(page, '#manual-run-release', 1);
+  await expect(page.locator('#manual-run-release')).toContainText('Storefront release');
 
   await page.locator('[data-start]').focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('#manual-run-release-result')).toContainText('Active');
   await expect(page.locator('#manual-run-environment-result')).toContainText('staging');
   await page.locator('[data-start]').focus();
   await page.keyboard.press('Enter');
@@ -35,7 +38,7 @@ test('a refused create keeps name, label, selection, environment and release', a
   await expect(page.locator('#manual-run-name')).toHaveValue('Checkout pass refused');
   await expect(page.locator('#manual-run-build')).toHaveValue('storefront 2026.12.4');
   await expect(page.locator('#manual-run-environment')).toHaveValue(ENV_REVISION);
-  await expect(page.locator('#manual-run-release')).toHaveValue(RELEASE.active);
+  await expect(page.locator('#manual-run-release')).toContainText('Storefront release');
   await expect(boxes.first()).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('[data-created]')).toHaveCount(0);
 });
