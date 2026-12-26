@@ -317,7 +317,7 @@ public sealed partial class AuthoringResultTextTests(PostgresTenancyFixture fixt
     }
 
     // No secret label here: an assignment or header rule would mask the rest of the line and hide what the URL rule
-    // did. Two errors, because one text escaped to several depths is one redaction cannot scan to the end.
+    // did. Two texts, because one text escaped to several depths is one redaction cannot scan to the end.
     [Fact]
     public async Task FailureTriage_UrlsInAnError_AreReplacedAndLocatorsKept()
     {
@@ -329,10 +329,8 @@ public sealed partial class AuthoringResultTextTests(PostgresTenancyFixture fixt
             TimedOutCase,
             """see https://plain.example/a {"u":"https:\/\/once.example\/b","v":"\/\/slashed.example\/c"} """
             + """//relative.example/f expected /\/login.html/ at //button end""");
-        await ResultRunSeed.ErrorAsync(
-            world.Run,
-            world.Web,
-            FailedCase,
+        await SetTitleAsync(
+            world, world.Web, FailedCase,
             """{"w":"https:\\/\\/twice.example\\/d","x":"https:\\\/\\\/thrice.example\\\/e"} end""");
         await ReleaseReportSeed.AddRevisionAsync(world.Run, world.Web.RunId);
 
@@ -340,12 +338,12 @@ public sealed partial class AuthoringResultTextTests(PostgresTenancyFixture fixt
 
         var detail = await GetAsync(world, id);
         detail.Text("state").ShouldBe("succeeded", detail.Body.GetRawText());
-        var errors = detail.Body.GetProperty("result_text").GetProperty("facts").EnumerateArray()
-            .Where(fact => fact.TryGetProperty("error_text", out _))
-            .ToDictionary(fact => fact.GetProperty("status").GetString()!, fact => fact.GetProperty("error_text").GetString());
-        errors["timed_out"].ShouldBe(
+        var cases = detail.Body.GetProperty("result_text").GetProperty("facts").EnumerateArray()
+            .Where(fact => fact.TryGetProperty("status", out _))
+            .ToDictionary(fact => fact.GetProperty("status").GetString()!);
+        cases["timed_out"].GetProperty("error_text").GetString().ShouldBe(
             """see [url] {"u":"[url]","v":"[url]"} [url] expected /\/login.html/ at //button end""");
-        errors["failed"].ShouldBe("""{"w":"[url]","x":"[url]"} end""");
+        cases["failed"].GetProperty("title").GetString().ShouldBe("""{"w":"[url]","x":"[url]"} end""");
     }
 
     [Fact]
