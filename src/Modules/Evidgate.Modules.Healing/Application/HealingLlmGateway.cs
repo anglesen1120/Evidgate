@@ -17,7 +17,7 @@ internal static class HealingLlmRequestRules
 {
     /// <summary>
     /// The attempt budget of one gateway call: the first attempt plus exactly one retry of a schema violation (AC1). A
-    /// transport failure is not retried here — the typed client's bounded resilience policy owns that (AC2).
+    /// transport failure is not retried here: only the adapter resends, once, and only a refusal that names a wait.
     /// </summary>
     internal const int MaxAttempts = 2;
 
@@ -122,7 +122,7 @@ internal sealed record HealingLlmInvocation(HealingLlmResult Result, Guid CallId
 /// leaks until the period resets; such a leak over-counts, except that a cost above the hold that is never settled stays
 /// counted on the platform only as the hold. Real usage above
 /// an estimate is charged at settlement (the tenant's credit stays capped at its hold), so a call can overshoot a cap by
-/// its excess until the provider enforces an output ceiling. The reset belongs to the reset schedule.
+/// its excess. A priced model's call sends its output ceiling and holds its worst case. The reset belongs to the reset schedule.
 /// </para>
 /// </remarks>
 internal sealed partial class HealingLlmGateway(

@@ -13,7 +13,8 @@ namespace Tenancy.IntegrationTests;
 
 /// <summary>
 /// Checklist and test-case generation against a TLS stub shaped like the Messages API: the request arrives over the
-/// API, the Worker's task consumer runs it, and the drafts are stored.
+/// API, the Worker's task consumer runs it, and the drafts are stored. The workspace has one person, who gives the AI
+/// consent alone through the API.
 /// </summary>
 [Trait("Category", "Docker")]
 public sealed class AnthropicGenerationEndToEndTests(PostgresTenancyFixture database)
@@ -51,7 +52,9 @@ public sealed class AnthropicGenerationEndToEndTests(PostgresTenancyFixture data
                     TaskType = GenerationRunTask.TaskType,
                     Queue = GenerationRunTask.TaskType,
                 }));
-            });
+            },
+            seedConsent: false);
+        await ConsentAloneAsync(world, live.Provider);
         var fixture = GenerationEvalFiles.Requirements().First(candidate => candidate.OutputKind == kind);
         var scenario = await world.SeedAsync(fixture);
         answer = GenerationEvalWorld.AnswerOf(scenario);
@@ -96,6 +99,26 @@ public sealed class AnthropicGenerationEndToEndTests(PostgresTenancyFixture data
         body.RootElement.GetProperty("model").GetString().ShouldBe("claude-haiku-5-5");
         body.RootElement.GetProperty("output_config").EnumerateObject().Select(property => property.Name)
             .ShouldBe(["format"]);
+    }
+
+    private static async Task ConsentAloneAsync(GenerationEvalWorld world, string provider)
+    {
+        using var client = world.Api.CreateClient();
+        var caller = TenancyApiFactory.Caller(org: world.Org, user: world.User);
+        var requests = $"/v1/orgs/{world.Org:D}/healing/optin-requests";
+
+        var requested = await client.SendAsync(
+            HttpMethod.Post, requests, caller, new { provider, scope = new { all = true } }, Guid.NewGuid().ToString("N"));
+        requested.Status.ShouldBe(HttpStatusCode.Created, requested.Body.ToString());
+        var approved = await client.SendAsync(
+            HttpMethod.Post,
+            $"{requests}/{requested.Id():D}/approve",
+            caller,
+            new { test_data_only_acknowledged = true, sole_member_acknowledged = true },
+            Guid.NewGuid().ToString("N"));
+
+        approved.Status.ShouldBe(HttpStatusCode.OK, approved.Body.ToString());
+        approved.Text("mode").ShouldBe("sole_member");
     }
 
     private static async Task<Guid> CreateAsync(GenerationEvalWorld world, EvalScenario scenario, string kind)

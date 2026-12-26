@@ -118,7 +118,7 @@ These are the general trading terms between **we** (the provider) and **you** (t
 
 ## 8. Artificial intelligence (AI) features
 
-8.1 AI features are off by default. To turn them on, one member sends a consent request and a different authorised member must approve it. A workspace with only one person therefore cannot turn them on today. [COUNSEL Q31]
+8.1 AI features are off by default. To turn them on, one member sends a consent request and a different authorised member must approve it. In a workspace with exactly one active member, that member may approve their own request, with the same acknowledgements. [COUNSEL Q31]
 
 8.2 When on, the content needed for a request (for example requirements, test cases, notes) is sent to a model provider outside Vietnam. The provider under review is Anthropic (United States). The provider is named in the sub-processor list before use. [COUNSEL Q25]
 

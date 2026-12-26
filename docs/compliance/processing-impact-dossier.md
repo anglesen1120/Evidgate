@@ -82,7 +82,7 @@ flowchart LR
 |---|---|
 | Is each data type needed? | E-mail and identity id are needed to sign in. IP and user agent are needed for session security. Content is the product. A phone number is **not** needed for the product; it may be needed by law `[COUNSEL Q30]`. |
 | Minimisation | Magic-link and invite secrets stored as keyed hashes or sealed and swept in 24 h. Audit holds ids, not e-mail or names. Logs hold ids and route templates (ADR 0012). |
-| Less intrusive option considered | AI is off by default and needs two different people to turn it on, so a user who works alone cannot use AI today `[COUNSEL Q31]`. |
+| Less intrusive option considered | AI is off by default and needs two different people to turn it on; only the single active member of a workspace may approve their own request `[COUNSEL Q31]`. |
 | Storage limitation | Sessions 30 days after end; e-mail addresses in the outbox cleared 30 days after sending; artifacts 14 days by default. The artifact job runs in dry run, so this is not yet effective. |
 
 ## 5. Consent, storage, deletion and destruction (Art. 19.3.d)

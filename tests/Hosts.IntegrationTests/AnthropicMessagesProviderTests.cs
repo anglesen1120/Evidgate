@@ -87,7 +87,7 @@ public sealed class AnthropicMessagesProviderTests
         result.Status.ShouldBe(status);
         result.Final.ShouldBe(final);
         result.Content.ShouldBe(status == HealingLlmStatuses.Ok ? """{"a":1}""" : null);
-        result.StopReason.ShouldBe(reason);
+        result.StopReason.ShouldBe(reason == "something_new" ? "other" : reason, "only documented names are logged");
         // The last value of each count: 100 input (the first event said 0), 20 output, 4 read, 6 written.
         result.Usage.ShouldBe(new HealingLlmUsage(100, 20, 4, 6));
         result.Tokens.ShouldBe(130);
@@ -130,6 +130,22 @@ public sealed class AnthropicMessagesProviderTests
         result.Usage.ShouldBeNull();
         result.Cost.ShouldBe(0m);
         stub.Requests.Count.ShouldBe(1, "no refusal without a wait is sent again, and no redirect is followed");
+    }
+
+    [Theory]
+    [InlineData(429, """{"error":{"error_code":"\ud800"}}""")]
+    [InlineData(400, """{"error":{"type":"\ud800"}}""")]
+    public async Task A_Refusal_Body_No_String_Can_Hold_Is_An_Unbilled_Refusal(int status, string body)
+    {
+        await using var stub = await TlsProviderStub.StartAsync(
+            (context, _) => TlsProviderStub.JsonAsync(context, status, body));
+        await using var services = AnthropicComposition.Compose(stub, _key);
+
+        var result = await InvokeAsync(services);
+
+        result.Status.ShouldBe(HealingLlmStatuses.Error);
+        result.Unbilled.ShouldBeTrue();
+        result.ProviderAccount.ShouldBeFalse();
     }
 
     [Theory]

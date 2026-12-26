@@ -13,7 +13,7 @@ internal enum HealingProviderKind
     /// <summary>The deterministic offline adapter, registered only in Development.</summary>
     Mock = 1,
 
-    /// <summary>The configured HTTP provider, reached with the configured key.</summary>
+    /// <summary>A provider that speaks the Anthropic Messages API, reached with the configured key.</summary>
     Anthropic = 2,
 }
 

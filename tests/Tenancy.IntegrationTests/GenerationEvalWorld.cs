@@ -74,7 +74,8 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
         GenerationEvalLive? live = null,
         Action<GenerationOutputLimits>? limits = null,
         string? liveModel = null,
-        Action<IServiceCollection>? extra = null)
+        Action<IServiceCollection>? extra = null,
+        bool seedConsent = true)
     {
         var database = await fixture.CreateDedicatedDatabaseAsync();
         var model = liveModel ?? live?.Models[0] ?? GenerationEvalFiles.Rubric().EvaluatedModels[0];
@@ -114,7 +115,7 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
                     ["EVIDGATE:Authoring:Generation:Routing:LargeModel"] = model,
                 });
         world = new GenerationEvalWorld(fixture, database, api) { Seeded = live?.Seeded };
-        await world.SeedTenantAsync(live?.Provider ?? HealingProviderSelection.Mock);
+        await world.SeedTenantAsync(seedConsent ? live?.Provider ?? HealingProviderSelection.Mock : null);
         return world;
     }
 
@@ -440,7 +441,8 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
             ("membership", _membership));
     }
 
-    private async Task SeedTenantAsync(string provider)
+    // A null provider leaves the workspace without AI consent, so the test gives it through the API.
+    private async Task SeedTenantAsync(string? consentProvider)
     {
         var home = Guid.CreateVersion7();
         var owner = _fixture.OwnerConnectionString(_database.Name);
@@ -471,7 +473,11 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
             await seed.CommitAsync();
         }
 
-        await HealingLlmOptInTestSupport.SeedActiveOptInAsync(owner, _org, provider);
+        if (consentProvider is not null)
+        {
+            await HealingLlmOptInTestSupport.SeedActiveOptInAsync(owner, _org, consentProvider);
+        }
+
         await HealingLlmCreditTestSupport.GrantAsync(_api.Services, _org, home);
     }
 }

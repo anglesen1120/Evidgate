@@ -68,13 +68,15 @@ internal sealed record GenerationAsk(
 /// <param name="Profile">The resolved role profile; null when the run takes none or it was refused.</param>
 /// <param name="RunNote">The redacted run note, or null.</param>
 /// <param name="Refusal">Why the profile or note cannot be used, answered after the access check.</param>
+/// <param name="InputChars">The characters a quote of this run is sized from: every input it sends and its instructions.</param>
 internal sealed record PreparedGeneration(
     GenerationActionSpec Spec,
     GenerationSource Source,
     AiSettingsView Settings,
     ResolvedProfile? Profile,
     string? RunNote,
-    Error? Refusal)
+    Error? Refusal,
+    long InputChars)
 {
     /// <summary>The reference stored on the generation row.</summary>
     internal string RoleProfileRefJson => (Profile?.Pin.ToJson() ?? RoleProfilePin.Unprofiled(Spec)).ToJsonString();
@@ -84,9 +86,6 @@ internal sealed record PreparedGeneration(
 
     /// <summary>The note part of the cache identity.</summary>
     internal string RunNoteHash => GenerationCacheKey.HashRunNote(RunNote);
-
-    /// <summary>The characters a quote of this run is sized from: its input and its instructions.</summary>
-    internal long InputChars => Source.InputCodePoints + (long)Spec.Instructions.Length;
 
     /// <summary>The note is tenant text: it never appears in a diagnostic.</summary>
     public override string ToString() => $"PreparedGeneration {{ Action = {Spec.Action} }}";
@@ -249,8 +248,9 @@ internal sealed partial class GenerationPlanner(
         var (profile, refusal) = await ResolveProfileAsync(orgId, ask, spec, cancellationToken).ConfigureAwait(false);
         var note = PreparedNote(ask);
         var profileText = profile is null ? null : GenerationEnvelopeBuilder.PromptText(profile.Document.ToJson());
-        if (!GenerationEnvelopeBuilder.Fits(GenerationEnvelopeBuilder.Build(
-                source, GenerationEnvelopeBuilder.PromptText(settings.Settings.ToJson()), profileText, note)))
+        var envelope = GenerationEnvelopeBuilder.Build(
+            source, GenerationEnvelopeBuilder.PromptText(settings.Settings.ToJson()), profileText, note);
+        if (!GenerationEnvelopeBuilder.Fits(envelope))
         {
             return (null, GenerationErrors.Invalid(spec.InputPath, "input_too_large", "the input exceeds the generation size limit"));
         }
@@ -261,7 +261,8 @@ internal sealed partial class GenerationPlanner(
         }
 
         var (redactedNote, textRefusal) = refusal is null ? ScreenRoleText(profile, profileText, note) : (null, null);
-        return (new PreparedGeneration(spec, source, settings, profile, redactedNote, refusal ?? textRefusal), null);
+        var inputChars = envelope.Inputs.Sum(input => (long)input.Text.Length) + spec.Instructions.Length;
+        return (new PreparedGeneration(spec, source, settings, profile, redactedNote, refusal ?? textRefusal, inputChars), null);
     }
 
     // A translation takes no profile, and a request that names none runs on the platform prompt alone.
@@ -345,7 +346,7 @@ internal sealed partial class GenerationPlanner(
     {
         ArgumentNullException.ThrowIfNull(prepared);
 
-        var (spec, source, settings, _, _, _) = prepared;
+        var (spec, source, settings, _, _, _, _) = prepared;
         var ai = await platformSettings.RequireFreshAsync(AiSettingsContract.Group, cancellationToken)
             .ConfigureAwait(false);
         if (ai is null)

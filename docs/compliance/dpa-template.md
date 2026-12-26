@@ -196,7 +196,7 @@ That these provisions apply to Evidgate in the way this DPA says is our own read
 
 15.4 Evidgate does not move Evidence to another country except as Annex C says. Any other country needs the procedure in clause 9.
 
-15.5 AI provider. Evidence-derived text goes to Anthropic (United States) only when the Customer's organisation has switched AI on through the opt-in step of the Service. That step needs a request by one member, approval by a different member and an acknowledgement that only test data may be sent. A person who is alone in an organisation therefore cannot switch AI on [COUNSEL Q31]. Accepting this DPA does not switch AI on. AI is off by default. The provider is not live yet. Annex B shows whether a written data protection agreement with the AI provider is signed. Evidgate updates Annex B before the first AI call. [COUNSEL Q21, Q25]
+15.5 AI provider. Evidence-derived text goes to Anthropic (United States) only when the Customer's organisation has switched AI on through the opt-in step of the Service. That step needs a request by one member, approval by a different member and an acknowledgement that only test data may be sent. In an organisation with exactly one active member, that member may approve their own request [COUNSEL Q31]. Accepting this DPA does not switch AI on. AI is off by default. The provider is not live yet. Annex B shows whether a written data protection agreement with the AI provider is signed. Evidgate updates Annex B before the first AI call. [COUNSEL Q21, Q25]
 
 ## 16. Liability
 

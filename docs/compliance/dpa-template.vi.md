@@ -196,7 +196,7 @@ Việc các quy định này áp dụng cho Evidgate theo đúng cách nêu tron
 
 15.4 Evidgate không chuyển Bằng chứng kiểm thử sang quốc gia khác ngoài nội dung Phụ lục C. Chuyển sang quốc gia khác phải theo thủ tục tại Điều 9.
 
-15.5 Nhà cung cấp AI. Văn bản rút ra từ Bằng chứng kiểm thử chỉ được gửi tới Anthropic (Hoa Kỳ) khi tổ chức của Khách hàng đã bật AI qua bước đồng ý của Dịch vụ. Bước này cần một thành viên đề nghị, một thành viên khác phê duyệt và xác nhận chỉ được gửi dữ liệu kiểm thử. Vì vậy, người chỉ có một mình trong tổ chức không thể bật AI [COUNSEL Q31]. Việc chấp nhận thỏa thuận này không bật AI. AI mặc định tắt. Nhà cung cấp AI chưa được đưa vào vận hành. Phụ lục B cho biết đã ký thỏa thuận xử lý dữ liệu bằng văn bản với nhà cung cấp AI hay chưa. Evidgate cập nhật Phụ lục B trước lần gọi AI đầu tiên. [COUNSEL Q21, Q25]
+15.5 Nhà cung cấp AI. Văn bản rút ra từ Bằng chứng kiểm thử chỉ được gửi tới Anthropic (Hoa Kỳ) khi tổ chức của Khách hàng đã bật AI qua bước đồng ý của Dịch vụ. Bước này cần một thành viên đề nghị, một thành viên khác phê duyệt và xác nhận chỉ được gửi dữ liệu kiểm thử. Tổ chức chỉ có đúng một thành viên đang hoạt động thì thành viên đó được tự phê duyệt đề nghị của mình [COUNSEL Q31]. Việc chấp nhận thỏa thuận này không bật AI. AI mặc định tắt. Nhà cung cấp AI chưa được đưa vào vận hành. Phụ lục B cho biết đã ký thỏa thuận xử lý dữ liệu bằng văn bản với nhà cung cấp AI hay chưa. Evidgate cập nhật Phụ lục B trước lần gọi AI đầu tiên. [COUNSEL Q21, Q25]
 
 ## 16. Trách nhiệm
 

@@ -18,8 +18,6 @@ internal sealed record AnthropicStreamAnswer(bool Completed, string? StopReason,
 /// <summary>Reads the server-sent events of a Messages API answer under a byte and a text cap.</summary>
 internal static class AnthropicStreamReader
 {
-    private const int MaxStopReasonLength = 64;
-
     private static readonly AnthropicStreamAnswer Broken = new(false, null, string.Empty, null);
 
     /// <summary>Reads events until the message ends, an error event arrives or the stream does.</summary>
@@ -74,7 +72,7 @@ internal static class AnthropicStreamReader
                     counts.Read(Member(data, "usage"));
                     if (Text(Member(data, "delta"), "stop_reason") is { } reason)
                     {
-                        stopReason = reason.Length > MaxStopReasonLength ? reason[..MaxStopReasonLength] : reason;
+                        stopReason = reason;
                     }
 
                     break;

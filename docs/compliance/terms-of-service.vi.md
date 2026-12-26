@@ -118,7 +118,7 @@ Nhật ký thay đổi
 
 ## 8. Tính năng trí tuệ nhân tạo (AI)
 
-8.1 Tính năng AI tắt theo mặc định. Muốn bật, một thành viên gửi yêu cầu đồng ý và một thành viên khác có quyền phải duyệt. Vì vậy, không gian làm việc chỉ có một người hiện chưa bật được tính năng này. [COUNSEL Q31]
+8.1 Tính năng AI tắt theo mặc định. Muốn bật, một thành viên gửi yêu cầu đồng ý và một thành viên khác có quyền phải duyệt. Không gian làm việc chỉ có đúng một thành viên đang hoạt động thì thành viên đó được tự duyệt yêu cầu của mình, kèm các xác nhận như trên. [COUNSEL Q31]
 
 8.2 Khi được bật, nội dung cần thiết cho yêu cầu (ví dụ yêu cầu phần mềm, ca kiểm thử, ghi chú) được gửi đến nhà cung cấp mô hình ở nước ngoài. Nhà cung cấp đang được xem xét là Anthropic (Hoa Kỳ). Tên nhà cung cấp được nêu trong danh sách bên xử lý thứ cấp trước khi dùng. [COUNSEL Q25]
 

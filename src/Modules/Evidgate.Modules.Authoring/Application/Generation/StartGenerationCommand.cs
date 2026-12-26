@@ -320,7 +320,7 @@ internal sealed class StartGenerationCommandHandler(
         Guid? actor,
         CancellationToken cancellationToken)
     {
-        var (spec, source, settings, _, _, _) = plan.Prepared;
+        var (spec, source, settings, _, _, _, _) = plan.Prepared;
         var id = Guid.CreateVersion7();
         try
         {

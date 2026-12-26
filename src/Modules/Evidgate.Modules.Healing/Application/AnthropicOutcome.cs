@@ -68,9 +68,17 @@ internal static class AnthropicOutcome
         {
             Usage = usage,
             Final = final,
-            StopReason = answer.StopReason,
+            StopReason = Named(answer.StopReason),
         };
     }
+
+    // The reason is logged and the provider chose the text, so only the documented names pass through.
+    private static string? Named(string? reason) => reason switch
+    {
+        null or "end_turn" or "max_tokens" or "model_context_window_exceeded" or "server_timeout" or "refusal"
+            or "schema_enforcement_failed" or "tool_use" or "pause_turn" or "stop_sequence" => reason,
+        _ => "other",
+    };
 
     /// <summary>The result of an answer whose status is not 200.</summary>
     /// <param name="response">The response; only the error body of a 400 or a 429 is read, and none of it is kept.</param>
@@ -113,10 +121,18 @@ internal static class AnthropicOutcome
         using var body = read.Document!;
         var error = Member(body.RootElement, "error");
 
-        return response.StatusCode == HttpStatusCode.TooManyRequests
-            ? Text(Member(error, "details"), "error_code") == SpendLimitCode || Text(error, "error_code") == SpendLimitCode
-            : Text(error, "type") == "invalid_request_error"
-                && Text(error, "message")?.StartsWith(SpendLimitMessage, StringComparison.Ordinal) == true;
+        try
+        {
+            return response.StatusCode == HttpStatusCode.TooManyRequests
+                ? Text(Member(error, "details"), "error_code") == SpendLimitCode || Text(error, "error_code") == SpendLimitCode
+                : Text(error, "type") == "invalid_request_error"
+                    && Text(error, "message")?.StartsWith(SpendLimitMessage, StringComparison.Ordinal) == true;
+        }
+        catch (InvalidOperationException)
+        {
+            // An escape no string can hold (a lone surrogate) names no limit.
+            return false;
+        }
     }
 
     private static TimeSpan? RetryAfter(HttpResponseMessage response, TimeProvider time)

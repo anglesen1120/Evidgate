@@ -4,8 +4,8 @@ namespace Evidgate.Modules.Authoring.Application.Generation;
 
 /// <summary>
 /// The model tiers, the size thresholds that route a generation to one of them and the output ceiling of each action.
-/// The models and thresholds have no default on purpose and no model name lives in code, so a deployment that sets
-/// none of them gets a refused generation instead of a guessed model. The host does not validate these at boot; a
+/// The thresholds have no default, and a model has one only from the published settings' baseline, so a deployment
+/// that sets none of them gets a refused generation. The host does not validate these at boot; a
 /// missing or unusable value is judged per call by <see cref="GenerationRouting.Resolve"/>.
 /// </summary>
 internal sealed class GenerationRoutingOptions
