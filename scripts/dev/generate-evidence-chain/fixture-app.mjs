@@ -29,7 +29,8 @@ export const CASE_STEPS = Object.freeze([
   { no: 2, action: 'Click the Settings link', expected: 'The page shows "Settings"' },
   {
     no: 3,
-    action: `Type "${CANARIES.typed_value}" into the Display name field`,
+    // Quoted: "display" is a grammar word, so the bare name would not be read.
+    action: `Type "${CANARIES.typed_value}" into the "Display name" field`,
     expected: '',
   },
   { no: 4, action: 'Click the Save button', expected: 'The page shows "Saved"' },
