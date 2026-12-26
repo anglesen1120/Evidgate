@@ -4,7 +4,7 @@
 The migrations are replayed in file order (create, alter table add/drop/rename column, rename,
 move or drop a table, tables created inside a `do` body), so a column added and dropped later is
 not part of the result. Every resulting column whose name says it may hold a secret (secret,
-token, password, passwd, key, pepper, credential, private, cipher) must be named in
+token, password, key, pepper, salt, hmac, cookie and the rest of `SECRET_WORDS`) must be named in
 `scripts/secret-columns-allow.txt`, one line per `schema.table.column`:
 
     schema.table.column<TAB>kind<TAB>reason
@@ -22,6 +22,10 @@ in `PLAINTEXT_OPEN_COLUMNS` are the known, unfixed ones; only they may be listed
 
 and each run prints a warning for every such line, so the defect cannot read as clean.
 
+DDL that can add a column the replay does not see (`like`, `inherits`, foreign table,
+materialized view, composite type, `select into`, a secret-named column created or altered from
+a function body) is a finding, not a pass.
+
 Exit 1 lists every finding. `--self-test` runs seeded migrations through the same functions.
 """
 from __future__ import annotations
@@ -37,7 +41,7 @@ from pathlib import Path
 # path insert covers a caller that loads this file by path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from review_blockers.sql import quoted_end  # noqa: E402
-from rls_embedded_sql import _escape_prefixed, execution_order  # noqa: E402
+from rls_embedded_sql import _escape_prefixed, blank, execution_order  # noqa: E402
 from rls_names import TABLE_NAME, Finding, ident, qualified, strip_comments  # noqa: E402
 from rls_policy_lint import TABLE  # noqa: E402
 
@@ -47,12 +51,27 @@ OPEN_KIND = "plaintext-open"
 # Closed on purpose: growing it is a code change a reviewer sees, not one more allow-list line.
 # The Data Protection ring is stored as the framework writes it, with no key-encryption key.
 PLAINTEXT_OPEN_COLUMNS = frozenset({"public.data_protection_key.key_xml"})
-SECRET_WORDS = ("secret", "token", "password", "passwd", "key", "pepper", "credential", "private", "cipher")
+# Matched anywhere in a column name. `auth`, `pin`, `cert` and `seed` are left out: they sit inside
+# `author_…`, `pinned_…` and the prompt seed columns.
+SECRET_WORDS = (
+    "secret", "token", "password", "passwd", "passphrase", "pwd", "key", "pepper", "salt", "credential",
+    "private", "cipher", "bearer", "cookie", "hmac", "verifier", "otp", "psk", "mnemonic", "connstr",
+    "connection_string", "dsn",
+)
 CONSTRAINT_START = re.compile(r"^(?:constraint|primary|unique|check|foreign|exclude|like)\b", re.I)
 IF_NOT_EXISTS = re.compile(r"^create\s+(?:unlogged\s+)?table\s+if\s+not\s+exists\b", re.I)
 CREATE_TABLE = re.compile(r"^create\s+(?:unlogged\s+)?table\b", re.I)
 # A temporary table ends with the migration session: it is not part of the resulting schema.
 TEMP_TABLE = re.compile(r"^create\s+(?:(?:global|local)\s+)?temp(?:orary)?\s+table\b", re.I)
+# Relations and row types whose columns the replay does not record.
+UNSEEN_DDL = r"create\s+(?:or\s+replace\s+)?(?:foreign\s+table|materialized\s+view|type\s+[\w.\"]+\s+as\s*\()"
+UNSEEN_STATEMENT = re.compile(rf"^{UNSEEN_DDL}", re.I)
+# A body is searched as written, literals included: the SQL an `execute` runs is one. The splitter
+# reads only the `create table` spelling inside a body, so `unlogged` is unseen there too.
+UNSEEN_IN_BODY = re.compile(rf"\b(?:{UNSEEN_DDL}|create\s+unlogged\s+table\b)", re.I)
+INHERITS = re.compile(r"\)\s*inherits\s*\(", re.I)
+SELECT_INTO = re.compile(r"(?<!insert )(?<!merge )\binto\s+(?!temp\b|temporary\b)", re.I)
+ROUTINE = re.compile(r"^create\s+(?:or\s+replace\s+)?(?:function|procedure)\b", re.I)
 # One column identifier; `NAME` would take `unique(org_id,` of a table constraint as a name.
 IDENT = r'"(?:[^"]|"")*"|[\w$]+'
 ALTER_TABLE = re.compile(rf"^alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?({TABLE_NAME})\s+(.*)$", re.I | re.S)
@@ -140,6 +159,45 @@ def alter_table(tables: Tables, file: str, name: str, actions: str) -> None:
                 tables[table].pop(ident(m.group(1)), None)
 
 
+def secret_additions(stmt: str) -> list[str]:
+    """The secret-named columns a `create table` or `alter table` statement would bring in."""
+    names: list[str | None] = []
+    if m := TABLE.match(stmt):
+        names = [column_name(item) for item in split_top(m.group(2))]
+    elif m := ALTER_TABLE.match(stmt):
+        for action in split_top(m.group(2)):
+            if renamed := RENAME_COLUMN.match(action):
+                names.append(ident(renamed.group(2)))
+            elif added := ADD.match(action):
+                names.append(ident(added.group(2)))
+    return [name for name in names if name and secret_named(name)]
+
+
+def unseen(stmt: str, body: str, embedded: bool) -> list[str]:
+    """Why `stmt` can add a column the replay does not record; empty when it cannot."""
+    reasons: list[str] = []
+    code = blank(stmt)
+    if UNSEEN_STATEMENT.match(stmt):
+        reasons.append("columns the replay does not record")
+    if CREATE_TABLE.match(stmt):
+        if INHERITS.search(code):
+            reasons.append("`inherits` copies the parent's columns")
+        if (m := TABLE.match(stmt)) and any(re.match(r"like\b", item, re.I) for item in split_top(m.group(2))):
+            reasons.append("`like` copies another table's columns")
+    # In a body `select ... into` assigns a PL/pgSQL variable; only plain SQL makes a table of it.
+    if not embedded and re.match(r"(?:select|with)\b", stmt, re.I) and SELECT_INTO.search(code):
+        reasons.append("`select into` creates a table")
+    if body and UNSEEN_IN_BODY.search(body):
+        reasons.append("a body creates a relation or type the replay does not record")
+    if body and ROUTINE.match(stmt):
+        # Read the routine body as a `do` body: same splitter, so `execute` literals count too.
+        inner, _ = execution_order(f"do $routine_body${body}$routine_body$")
+        added = sorted({column for chunk in inner if chunk.embedded for column in secret_additions(chunk.text)})
+        if added:
+            reasons.append(f"a routine body adds {', '.join(added)}")
+    return [f"{reason}: {' '.join(stmt.split())[:60]}" for reason in reasons]
+
+
 def replay(files: dict[str, str]) -> tuple[Tables, list[tuple[str, str]]]:
     """The columns each table ends with after every migration, and the SQL the replay cannot read."""
     tables: Tables = {}
@@ -149,6 +207,7 @@ def replay(files: dict[str, str]) -> tuple[Tables, list[tuple[str, str]]]:
         unresolved.extend((file, note) for note in notes)
         for chunk in chunks:
             stmt = chunk.text
+            unresolved.extend((file, note) for note in unseen(stmt, chunk.body, chunk.embedded))
             if TEMP_TABLE.match(stmt):
                 continue
             if m := TABLE.match(stmt):

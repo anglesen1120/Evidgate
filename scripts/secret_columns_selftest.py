@@ -119,6 +119,42 @@ CASES: dict[str, Case] = {
         TOKEN, "public.t.token_*\thash\tr\n",
         ("public.t.token_*", "bad_entry"), ("public.t.token_hmac", "secret_column"),
     ),
+    "further_secret_words_are_refused": one(
+        TOKEN + "alter table public.t add passphrase text, add salt bytea, add db_pwd text, add bearer text;",
+        TOKEN_OK,
+        *((f"public.t.{column}", "secret_column") for column in ("passphrase", "salt", "db_pwd", "bearer")),
+    ),
+    "create_table_like_is_refused": one(
+        TOKEN + "create table public.u (like public.t including all);", TOKEN_OK, ("-", "unresolved_sql")
+    ),
+    "inherits_is_refused": one(
+        TOKEN + "create table public.u (id uuid) inherits (public.t);", TOKEN_OK, ("-", "unresolved_sql")
+    ),
+    "foreign_table_is_refused": one(
+        TOKEN + "create foreign table public.u (api_secret text) server s;", TOKEN_OK, ("-", "unresolved_sql")
+    ),
+    "select_into_table_is_refused": one(
+        TOKEN + "select 'x' as api_secret into public.u;", TOKEN_OK, ("-", "unresolved_sql")
+    ),
+    "materialized_view_is_refused": one(
+        TOKEN + "create materialized view public.u as select 'x' as api_secret;", TOKEN_OK, ("-", "unresolved_sql")
+    ),
+    "composite_type_is_refused": one(
+        TOKEN + "create type public.cred as (user_name text, password text);", TOKEN_OK, ("-", "unresolved_sql")
+    ),
+    "secret_column_added_by_a_routine_body_is_refused": one(
+        TOKEN + "create function public.f() returns void language plpgsql as $$ begin "
+        "alter table public.t add column api_secret text; end $$; select public.f();",
+        TOKEN_OK,
+        ("-", "unresolved_sql"),
+    ),
+    "statements_that_add_no_unseen_column_are_clean": one(
+        TOKEN + "insert into public.t (id) select gen_random_uuid(); create type public.e as enum ('a');"
+        "with x as (select 1) insert into public.t (id) select gen_random_uuid() from x;"
+        "create function public.f() returns void language plpgsql as $$ declare v uuid; begin "
+        "select id into v from public.t; alter table public.t add column note text; end $$;",
+        TOKEN_OK,
+    ),
     "no_tables_is_refused": one("select 1;", "", ("-", "no_tables")),
     "named_open_column_is_accepted": one(RING, open_entry(KEY_XML)),
     "open_entry_for_a_second_column_is_refused": one(
