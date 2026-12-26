@@ -32,9 +32,6 @@ public sealed class IdempotencyBehaviour<TMessage, TResponse>(
     : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {
-    /// <summary>00 §7 / the <c>idempotency_record</c> key column: a longer key is a client error, not a 22001.</summary>
-    private const int MaxKeyLength = 128;
-
     /// <inheritdoc />
     public async ValueTask<TResponse> Handle(
         TMessage message,
@@ -59,13 +56,9 @@ public sealed class IdempotencyBehaviour<TMessage, TResponse>(
 
         var key = idempotent.IdempotencyKey;
 
-        if (string.IsNullOrWhiteSpace(key) || key.Length > MaxKeyLength)
+        if (IdempotencyKeyRules.Refusal(key) is { } refusal)
         {
-            // The detail path is the header's pointer in the error envelope's vocabulary, so it carries the leading
-            // slash every other detail path does (`/If-Match`, `/reason`); 13.1.1-AC18 names the shape it has to match.
-            return ResultFactory.Failure<TResponse>(Error.BadRequest(
-                $"Idempotency-Key must be 1..{MaxKeyLength} characters",
-                [new ErrorDetail("/Idempotency-Key", string.IsNullOrWhiteSpace(key) ? "required" : "too_long")]));
+            return ResultFactory.Failure<TResponse>(refusal);
         }
 
         var operation = idempotent.Operation;
