@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using Shouldly;
 using Xunit;
 using static Tenancy.IntegrationTests.RegistryApi;
@@ -90,6 +91,24 @@ public sealed partial class HealingOptInEndpointTests
         var list = await ListAsync(world, As(member, world.Org));
 
         list.Status.ShouldBe(expected, list.ErrorMessage);
+        if (expected == HttpStatusCode.OK)
+        {
+            list.Text("provider").ShouldBe("mock", "the caller is told where data goes");
+        }
+    }
+
+    [Fact]
+    public async Task A_Deployment_Without_A_Provider_Lists_Null_And_Refuses_A_Request()
+    {
+        await using var world = await StartAsync(provider: "none");
+
+        var list = await ListAsync(world);
+        list.Status.ShouldBe(HttpStatusCode.OK, list.ErrorMessage);
+        list.Body.GetProperty("provider").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        var refused = await RequestAsync(world);
+        refused.Status.ShouldBe(HttpStatusCode.UnprocessableEntity, refused.ErrorMessage);
+        refused.ErrorCode.ShouldBe("optin_invalid");
     }
 
     [Fact]

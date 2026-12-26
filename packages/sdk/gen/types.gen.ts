@@ -3344,6 +3344,10 @@ export type HealingOptInPage = {
      * Whether the caller holds the org's one active membership, so may consent alone
      */
     sole_consent_available: boolean;
+    /**
+     * Where this deployment sends data (`mock` or the configured provider host), and the only name a new request may carry. Null when no provider is configured; every request is then refused.
+     */
+    provider: string | null;
 };
 
 /**

@@ -69,6 +69,7 @@
     <Compile Include="..\Shared\LeanLibraryMetrics.cs" Link="LeanLibraryMetrics.cs" />
     <Compile Include="..\Shared\NoForwardedProxy.cs" Link="NoForwardedProxy.cs" />
     <Compile Include="..\Shared\NoHealingProvider.cs" Link="NoHealingProvider.cs" />
+    <Compile Include="..\Shared\TlsProviderStub.cs" Link="TlsProviderStub.cs" />
     <Compile Include="..\Shared\MessagesApiFixtures.cs" Link="MessagesApiFixtures.cs" />
     <Compile Include="..\Shared\TransientS3Retry.cs" Link="TransientS3Retry.cs" />
     <!-- The store moved to Shared so the red-team suite reuses it; the namespace is imported here once. -->

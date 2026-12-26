@@ -58,11 +58,26 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    /// <summary>The calls a live provider answered, in order.</summary>
+    internal GenerationEvalMeter Meter { get; } = new();
+
+    internal TenancyApiFactory Api => _api;
+
+    internal Guid User => _user;
+
+    private Action<EvalScenario>? Seeded { get; init; }
+
+    internal Task<T> ScalarAsync<T>(string sql) => _fixture.ScalarAsync<T>(_database.Name, sql);
+
     internal static async Task<GenerationEvalWorld> StartAsync(
-        PostgresTenancyFixture fixture, GenerationEvalLive? live = null, Action<GenerationOutputLimits>? limits = null)
+        PostgresTenancyFixture fixture,
+        GenerationEvalLive? live = null,
+        Action<GenerationOutputLimits>? limits = null,
+        string? liveModel = null,
+        Action<IServiceCollection>? extra = null)
     {
         var database = await fixture.CreateDedicatedDatabaseAsync();
-        var model = live?.Model ?? GenerationEvalFiles.Rubric().EvaluatedModels[0];
+        var model = liveModel ?? live?.Models[0] ?? GenerationEvalFiles.Rubric().EvaluatedModels[0];
         GenerationEvalWorld? world = null;
         var api = TenancyApiFactory.GrantAll(
             fixture.AppConnectionString(database.Name),
@@ -85,10 +100,12 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
                 }
                 else
                 {
-                    live.Configure(services);
+                    live.Configure(services, world!.Meter);
                 }
+
+                extra?.Invoke(services);
             });
-        world = new GenerationEvalWorld(fixture, database, api);
+        world = new GenerationEvalWorld(fixture, database, api) { Seeded = live?.Seeded };
         await world.SeedTenantAsync(live?.Provider ?? HealingProviderSelection.Mock);
         return world;
     }
@@ -119,6 +136,7 @@ internal sealed partial class GenerationEvalWorld : IAsyncDisposable
     internal async Task<EvalRun> RunAsync(EvalFixture fixture)
     {
         var scenario = await SeedAsync(fixture);
+        Seeded?.Invoke(scenario);
         Provider.Answer(scenario.Project, AnswerOf(scenario));
         var started = await StartAsync(scenario);
         return started.IsSuccess

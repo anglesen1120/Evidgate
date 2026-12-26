@@ -36,6 +36,7 @@
     <Compile Include="..\Shared\TransportProbeStartupFilter.cs" Link="TransportProbeStartupFilter.cs" />
     <Compile Include="..\Shared\NoForwardedProxy.cs" Link="NoForwardedProxy.cs" />
     <Compile Include="..\Shared\NoHealingProvider.cs" Link="NoHealingProvider.cs" />
+    <Compile Include="..\Shared\TlsProviderStub.cs" Link="TlsProviderStub.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Bounded class-level parallelism, the same bound as the Tenancy suite: four workers

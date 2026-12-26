@@ -56,7 +56,7 @@ public sealed partial class HealingOptInEndpointTests
         }
     }
 
-    private Task<World> StartAsync() =>
+    private Task<World> StartAsync(string provider = "mock") =>
         _fixture.StartDedicatedAsync(async database =>
         {
             var api = TenancyApiFactory.RealResolver(_fixture.AppConnectionString(database));
@@ -66,7 +66,7 @@ public sealed partial class HealingOptInEndpointTests
                 builder.ConfigureAppConfiguration((_, configuration) =>
                     configuration.AddInMemoryCollection(new Dictionary<string, string?>(StringComparer.Ordinal)
                     {
-                        ["EVIDGATE:Healing:Llm:Provider"] = "mock",
+                        ["EVIDGATE:Healing:Llm:Provider"] = provider,
                     }));
             });
 

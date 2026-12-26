@@ -22320,7 +22320,7 @@ components:
     HealingOptInPage:
       type: object
       additionalProperties: false
-      required: [items, next_cursor, sole_consent_available]
+      required: [items, next_cursor, sole_consent_available, provider]
       properties:
         items:
           type: array
@@ -22331,6 +22331,11 @@ components:
         sole_consent_available:
           type: boolean
           description: Whether the caller holds the org's one active membership, so may consent alone
+        provider:
+          type: [string, 'null']
+          description: >-
+            Where this deployment sends data (`mock` or the configured provider host), and the only name a new request
+            may carry. Null when no provider is configured; every request is then refused.
     HealingSwitchView:
       type: object
       description: >-

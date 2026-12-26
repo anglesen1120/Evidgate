@@ -9,10 +9,17 @@ namespace Evidgate.Testing;
 internal static class MessagesApiFixtures
 {
     /// <summary>A complete streamed answer with the given text and usage.</summary>
-    internal static HttpResponseMessage Answer(string text, int inputTokens, int outputTokens)
+    internal static HttpResponseMessage Answer(string text, int inputTokens, int outputTokens) =>
+        new(HttpStatusCode.OK)
+        {
+            Content = new StringContent(Events(text, inputTokens, outputTokens), Encoding.UTF8, "text/event-stream"),
+        };
+
+    /// <summary>The events of that answer.</summary>
+    internal static string Events(string text, int inputTokens, int outputTokens)
     {
         var delta = JsonSerializer.Serialize(new { type = "content_block_delta", delta = new { type = "text_delta", text } });
-        var events = $$$$"""
+        return $$$$"""
             event: message_start
             data: {"type":"message_start","message":{"usage":{"input_tokens":{{{{inputTokens}}}}}}}
 
@@ -27,7 +34,6 @@ internal static class MessagesApiFixtures
 
 
             """;
-        return new(HttpStatusCode.OK) { Content = new StringContent(events, Encoding.UTF8, "text/event-stream") };
     }
 
     /// <summary>

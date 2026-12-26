@@ -53,23 +53,26 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
             .ShouldBeEmpty(GenerationEvalGate.Table(verdicts));
     }
 
-    /// <summary>Scores a real provider's answers. Explicit and switched on by environment, and records nothing.</summary>
+    /// <summary>
+    /// Measures real providers: the table and every answer go to the artifacts. Explicit and switched on by
+    /// environment; it judges no model and records nothing.
+    /// </summary>
     [Fact(Explicit = true)]
-    public async Task LiveModelPassesRubric()
+    public async Task LiveModelsAreMeasured()
     {
-        var fixtures = Matrix();
         var (live, refusal) = GenerationEvalLive.Read(Environment.GetEnvironmentVariable);
         refusal.ShouldBeNull();
         live.ShouldNotBeNull($"set {GenerationEvalLive.Prefix}LIVE=1 and the variables the README lists");
-        var (estimate, overLimit) = live.Price(InputTokens(fixtures), OutputTokens(fixtures));
+        var fixtures = live.Select(Matrix());
+        var (estimate, overLimit) = live.Price(fixtures);
         TestContext.Current.TestOutputHelper?.WriteLine(estimate);
         overLimit.ShouldBeNull(estimate);
 
-        await using var world = await GenerationEvalWorld.StartAsync(database, live);
-        var verdicts = await EvaluateAsync(world, fixtures);
-        Report("live", verdicts);
+        var (rows, report) = await GenerationEvalLiveRun.RunAsync(
+            database, live, fixtures, Rubric.Criteria.Count, Path.Combine(ArtifactDirectory(), "live"), Token);
 
-        GenerationEvalGate.Violations(Rubric, verdicts).ShouldBeEmpty(GenerationEvalGate.Table(verdicts));
+        TestContext.Current.TestOutputHelper?.WriteLine(report);
+        rows.Sum(row => row.Calls).ShouldBeGreaterThan(0, "no call reached the provider");
     }
 
     private static EvalFixture[] Matrix()
@@ -246,9 +249,7 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
         {
             ["EVIDGATE_GENERATION_EVAL_BASEADDRESS"] = "https://provider.example.test/v1/",
             ["EVIDGATE_GENERATION_EVAL_APIKEY"] = "synthetic",
-            ["EVIDGATE_GENERATION_EVAL_MODEL"] = "a-model",
-            ["EVIDGATE_GENERATION_EVAL_INPUT_USD_PER_MTOK"] = "3",
-            ["EVIDGATE_GENERATION_EVAL_OUTPUT_USD_PER_MTOK"] = "15",
+            ["EVIDGATE_GENERATION_EVAL_MODELS"] = "claude-haiku-5-5",
         };
         GenerationEvalLive.Read(environment.GetValueOrDefault).ShouldBe((null, null));
 
@@ -258,12 +259,73 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
         refusal!.ShouldContain("EVIDGATE_GENERATION_EVAL_MAX_COST_USD");
 
         environment["EVIDGATE_GENERATION_EVAL_MAX_COST_USD"] = "1";
+        environment.Remove("EVIDGATE_GENERATION_EVAL_APIKEY");
+        GenerationEvalLive.Read(environment.GetValueOrDefault).Refusal!
+            .ShouldContain("EVIDGATE_GENERATION_EVAL_APIKEY");
+
+        environment["EVIDGATE_GENERATION_EVAL_APIKEY"] = "synthetic";
+        environment["EVIDGATE_GENERATION_EVAL_MODELS"] = "claude-haiku-5-5,a-model";
+        GenerationEvalLive.Read(environment.GetValueOrDefault).Refusal!.ShouldContain("no price for a-model");
+
+        environment["EVIDGATE_GENERATION_EVAL_MODELS"] = "claude-haiku-5-5";
         (live, refusal) = GenerationEvalLive.Read(environment.GetValueOrDefault);
         refusal.ShouldBeNull();
-        live!.Price(1000, 1000).Refusal.ShouldBeNull();
-        var (estimate, overLimit) = live.Price(0, 1_000_000);
-        estimate.ShouldContain("15.00 USD");
-        overLimit.ShouldNotBeNull();
+        live!.Price(Matrix()).Refusal.ShouldBeNull();
+        (live with { MaxCostUsd = 0.01m }).Price(Matrix()).Refusal.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task LiveMode_PrintsItsTableAgainstAStub()
+    {
+        var answer = "";
+        await using var stub = await TlsProviderStub.StartAsync((context, _) =>
+            TlsProviderStub.SseAsync(context, MessagesApiFixtures.Events(answer, 1000, 500)));
+        var fixtures = Matrix();
+        var checklist = fixtures.First(fixture => fixture.OutputKind == "checklist");
+        var cases = fixtures.First(fixture => fixture.OutputKind == "test_case");
+        var live = new GenerationEvalLive(
+            "https://provider.stub.test/inference/",
+            "synthetic-" + Guid.NewGuid().ToString("N"),
+            ["claude-haiku-5-5", "deepseek-v4.1-flash"],
+            MaxCostUsd: 1,
+            Catalog: """
+                [{"model":"claude-haiku-5-5","inputUsdPerMTok":0.1,"outputUsdPerMTok":0.5,"cacheReadUsdPerMTok":0.01,
+                  "cacheWriteUsdPerMTok":0.125,"maxOutputTokens":128000,"structuredOutput":true,
+                  "priceDate":"2026-12-27","priceSource":"https://platform.claude.com/docs/en/about-claude/pricing"},
+                 {"model":"deepseek-v4.1-flash","inputUsdPerMTok":0.3,"outputUsdPerMTok":1.2,"cacheReadUsdPerMTok":0.006,
+                  "cacheWriteUsdPerMTok":0.3,"maxOutputTokens":65536,"structuredOutput":false,
+                  "priceDate":"2026-12-27","priceSource":"https://opencode.ai/docs/console/go"}]
+                """,
+            KeyHeader: "bearer",
+            SessionHeader: "x-opencode-session",
+            Fixtures: [checklist.Id, cases.Id])
+        {
+            Transport = stub.RedirectingHandler,
+            Seeded = scenario => answer = GenerationEvalWorld.AnswerOf(scenario),
+        };
+        var directory = Directory.CreateTempSubdirectory("generation-live");
+        try
+        {
+            var (rows, report) = await GenerationEvalLiveRun.RunAsync(
+                database, live, live.Select(fixtures), Rubric.Criteria.Count, directory.FullName, Token);
+
+            TestContext.Current.TestOutputHelper?.WriteLine(report);
+            rows.Count.ShouldBe(4);
+            rows.ShouldAllBe(row => row.Calls == 1 && row.Verdict.SchemaValid, report);
+            // 1,000 tokens in and 500 out at each model's price.
+            report.ShouldContain("| checklist | claude-haiku-5-5 | 1 | 1/1 |");
+            report.ShouldContain("| 1000 | 500 | 0.000350 |");
+            report.ShouldContain("| 1000 | 500 | 0.000900 |");
+            report.ShouldContain("| 766283 |");
+            (await File.ReadAllTextAsync(Path.Combine(directory.FullName, "live.md"), Token)).ShouldBe(report);
+            (await File.ReadAllTextAsync(Path.Combine(directory.FullName, "deepseek-v4.1-flash", checklist.Id + ".1.json"), Token))
+                .ShouldContain("\"title\"");
+            stub.Requests.ShouldAllBe(request => request.Path == "/inference/v1/messages");
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
     }
 
     private static void ShouldNeedEvaluation(EvalLock committed, EvalLockSources changed, string name)
@@ -307,16 +369,5 @@ public sealed class AuthoringGenerationEvaluationTests(PostgresTenancyFixture da
         var table = GenerationEvalGate.Table(verdicts);
         TestContext.Current.TestOutputHelper?.WriteLine(table);
         File.WriteAllText(Path.Combine(ArtifactDirectory(), name + ".md"), table);
-    }
-
-    // The worst case of one attempt and one schema retry per fixture, at two bytes a token.
-    private static long InputTokens(IReadOnlyList<EvalFixture> fixtures) =>
-        2L * fixtures.Sum(fixture => (long)GenerationEvalProvider.Tokens(
-            GenerationActionSpec.For(fixture.OutputKind, fixture.OutputKind)!.Instructions + fixture.InputText) + 4_000);
-
-    private static long OutputTokens(IReadOnlyList<EvalFixture> fixtures)
-    {
-        var limits = new GenerationOutputLimits();
-        return 2L * fixtures.Sum(fixture => (long)limits.For(GenerationActionSpec.For(fixture.OutputKind, fixture.OutputKind)!));
     }
 }

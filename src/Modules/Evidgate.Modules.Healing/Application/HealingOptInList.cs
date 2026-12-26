@@ -7,6 +7,7 @@ using Evidgate.BuildingBlocks.SharedKernel.Modules;
 using Evidgate.BuildingBlocks.SharedKernel.Results;
 using Evidgate.Modules.Identity.Contracts;
 using Mediator;
+using Microsoft.Extensions.Options;
 
 namespace Evidgate.Modules.Healing.Application;
 
@@ -29,6 +30,7 @@ internal sealed class ListHealingOptInsQueryHandler(
     ITenantScopeAccessor scopes,
     IRequestPrincipalAccessor principals,
     IMembership memberships,
+    IOptions<HealingProviderOptions> options,
     TimeProvider clock)
     : IQueryHandler<ListHealingOptInsQuery, Result<HealingOptInPage>>
 {
@@ -73,6 +75,7 @@ internal sealed class ListHealingOptInsQueryHandler(
         return Result.Success(new HealingOptInPage(
             [.. page.Select(row => HealingOptInView.Of(row, now))],
             hasMore ? KeysetCursor.EncodeDescending(page[^1].RequestedAt, page[^1].Id) : null,
-            sole));
+            sole,
+            options.Value.ProviderName));
     }
 }

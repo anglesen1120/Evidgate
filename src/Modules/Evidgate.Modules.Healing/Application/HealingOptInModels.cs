@@ -85,10 +85,14 @@ internal sealed record HealingOptInView(
 /// <param name="Items">The page.</param>
 /// <param name="NextCursor">Opaque position of the next page, or null on the last one.</param>
 /// <param name="SoleConsentAvailable">Whether the caller is the only active member, so may consent alone.</param>
+/// <param name="Provider">
+/// Where this deployment sends data: the only name a new request may carry, or null when no provider is configured.
+/// </param>
 internal sealed record HealingOptInPage(
     IReadOnlyList<HealingOptInView> Items,
     string? NextCursor,
-    bool SoleConsentAvailable);
+    bool SoleConsentAvailable,
+    string? Provider);
 
 /// <summary>The shared checks of the opt-in routes: member caller, org match, body hash and audit-safe reason.</summary>
 internal static class HealingOptInGuard
