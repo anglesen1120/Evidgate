@@ -37,11 +37,23 @@ internal sealed class NpgsqlLoginIdentityStore(NpgsqlDataSource dataSource) : IL
     /// <inheritdoc />
     public async ValueTask<LoginUser?> UpsertAsync(VerifiedIdentity identity, CancellationToken cancellationToken)
     {
+        await using var command = dataSource.CreateCommand();
+
+        return await UpsertAsync(command, identity, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The same upsert on the caller's command, so a sign-up can make the account inside its own transaction.</summary>
+    internal static async ValueTask<LoginUser?> UpsertAsync(
+        NpgsqlCommand command,
+        VerifiedIdentity identity,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(identity);
 
-        await using var command = dataSource.CreateCommand(
+        command.CommandText =
             "select user_id, status from evidgate_resolve.login_upsert_identity("
-            + "@provider, @subject, @email, @display_name, @user_id, @identity_id)");
+            + "@provider, @subject, @email, @display_name, @user_id, @identity_id)";
         command.Parameters.AddWithValue("provider", identity.Provider);
         command.Parameters.AddWithValue("subject", identity.Subject);
         command.Parameters.Add(new NpgsqlParameter("email", NpgsqlDbType.Text) { Value = (object?)identity.Email ?? DBNull.Value });

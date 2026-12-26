@@ -44,6 +44,16 @@ public sealed class DefinersAcceptedBoundTests(RedTeamFixture red) : RedTeamTest
         (await call.RunAsync(Red, Red.Attacker.Id, commit: false)).ShouldBe(["true"]);
     }
 
+    [Fact, Attack(AttackClass.DefinerFunctions)]
+    public async Task SignUpOpen_AnswersOneBooleanAndNoRowOfAnyOrganization()
+    {
+        (await ResultOfAsync("sign_up_open()")).ShouldBe(["boolean"]);
+
+        // No seed writes a switch row, and no row means shut.
+        var call = new DefinerCall("evidgate_resolve.sign_up_open()");
+        (await call.RunAsync(Red, Red.Attacker.Id, commit: false)).ShouldBe(["false"]);
+    }
+
     [Theory, Attack(AttackClass.DefinerFunctions)]
     [InlineData("session_revoke_all_for_user", "TABLE(revoked_count integer)")]
     [InlineData("session_require_rotation", "TABLE(marked_count integer)")]

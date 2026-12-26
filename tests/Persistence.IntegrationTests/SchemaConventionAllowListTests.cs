@@ -90,6 +90,8 @@ public sealed class SchemaConventionAllowListTests
         ("public.generated_script_run", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.agent_pool_project", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
         ("public.hosted_run_request", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.self_signup", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
+        ("public.legal_acceptance", SchemaRule.AuditColumns | SchemaRule.VersionTrigger),
     ];
 
     [Fact]

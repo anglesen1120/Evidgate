@@ -47,6 +47,7 @@ public sealed class IngressAnonymousRouteTests(PostgresFixture postgres)
         new("GET", "/v1/auth/oidc/{provider}/start", PostgresLogin),
         new("GET", "/v1/auth/oidc/{provider}/callback", PostgresLogin),
         new("POST", "/v1/auth/invite-token", PostgresInvite),
+        new("POST", "/v1/auth/sign-up", PostgresLogin),
         new("POST", "/v1/auth/magic-link/request", PostgresMagicLinkRequest),
         new("POST", "/v1/auth/magic-link/verify", PostgresMagicLinkVerify),
         new("POST", "/v1/auth/link/{provider}", PostgresLink),

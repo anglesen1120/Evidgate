@@ -6,6 +6,7 @@ using Evidgate.Modules.Identity.Sessions;
 using Evidgate.Modules.Identity.Sessions.Http;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -56,6 +57,11 @@ internal sealed class LoginSessionCompletion(
         }
         catch (NpgsqlException)
         {
+            return Failure<T>(LoginErrors.ProviderUnavailable, context);
+        }
+        catch (DbUpdateException fault) when (fault.InnerException is NpgsqlException or TimeoutException)
+        {
+            // A sign-up saves its workspace through the write model, which wraps the same outage.
             return Failure<T>(LoginErrors.ProviderUnavailable, context);
         }
         catch (TimeoutException)

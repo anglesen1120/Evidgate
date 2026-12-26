@@ -1,3 +1,4 @@
+using Npgsql;
 using Shouldly;
 using Xunit;
 
@@ -106,5 +107,87 @@ public sealed class DefinersTenantScopedTests(RedTeamFixture red) : RedTeamTest(
         (await Call(Red.VictimOrg.Id).RunAsync(Red, null)).ShouldBe(["error 42501"]);
         (await Call(Red.Attacker.Id).RunAsync(Red, Red.Attacker.Id, commit: false))
             .ShouldContain(row => row.Contains(Own.DueWaiverId.ToString()));
+    }
+
+    [Fact, Attack(AttackClass.DefinerFunctions)]
+    public async Task SignUpAdmit_NamingAnotherOrg_IsRefused()
+    {
+        static DefinerCall Call(Guid org, Guid user) =>
+            new("evidgate.sign_up_admit(@org, @user)", ("org", org), ("user", user));
+        var reason = DefinerCatalogue.AcceptedUnbound["evidgate.sign_up_admit(p_org_id uuid, p_user_id uuid)"];
+        var mine = Red.Attacker.Admin.UserId;
+        var theirs = Red.VictimOrg.Admin.UserId;
+
+        (await Call(Red.VictimOrg.Id, mine).RunAsync(Red, Red.Attacker.Id)).ShouldBe(["error 23514"]);
+        (await Call(Red.VictimOrg.Id, mine).RunAsync(Red, null)).ShouldBe(["error 23514"]);
+        // Its own tenant already has members, so it is nobody's new workspace.
+        (await Call(Red.VictimOrg.Id, theirs).RunAsync(Red, Red.VictimOrg.Id)).ShouldBe(["error 23514"]);
+        // Under a tenant nobody belongs to, the unbound user id gives away one word and writes nothing while shut.
+        (await AdmitIntoNewOrgAsync(mine)).ShouldBe("already", reason);
+        (await AdmitIntoNewOrgAsync(theirs)).ShouldBe("closed", reason);
+    }
+
+    // The control of the refusals: a tenant with no member asks to admit the user. Rolled back.
+    private async Task<string?> AdmitIntoNewOrgAsync(Guid user)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var org = Guid.CreateVersion7();
+        await using var db = await Red.OpenSuperuserAsync();
+        await using var transaction = await db.BeginTransactionAsync(token);
+        await using var arrange = new NpgsqlCommand(
+            """
+            insert into public.organization (id, name, slug) values (@org, 'New', 'new-' || @org::text);
+            set local role evidgate_app;
+            select pg_catalog.set_config('evidgate.org_id', @org::text, true)
+            """,
+            db,
+            transaction);
+        arrange.Parameters.AddWithValue("org", org);
+        await arrange.ExecuteNonQueryAsync(token);
+
+        await using var admit = new NpgsqlCommand("select evidgate.sign_up_admit(@org, @user)", db, transaction);
+        admit.Parameters.AddWithValue("org", org);
+        admit.Parameters.AddWithValue("user", user);
+        return (string?)await admit.ExecuteScalarAsync(token);
+    }
+
+    [Fact, Attack(AttackClass.DefinerFunctions)]
+    public async Task UsagePlanAssignSignUp_ForAnotherOrg_IsRefused()
+    {
+        static DefinerCall Call(Guid org) => new(
+            "evidgate.usage_plan_assign_sign_up(@org, 'isolation-free', @id)", ("org", org), ("id", Guid.CreateVersion7()));
+
+        (await Call(Red.VictimOrg.Id).RunAsync(Red, Red.Attacker.Id)).ShouldBe(["error 23514"]);
+        (await Call(Red.VictimOrg.Id).RunAsync(Red, null)).ShouldBe(["error 23514"]);
+        // Inside its own tenant: staff's organization is not self-made, and the self-made one already has its plan.
+        (await Call(Red.VictimOrg.Id).RunAsync(Red, Red.VictimOrg.Id)).ShouldBe(["error 23514"]);
+        (await Call(Red.Attacker.Id).RunAsync(Red, Red.Attacker.Id)).ShouldBe(["error 23514"]);
+        (await AssignAsNewSelfMadeAsync(Red.VictimOrg.Id, Red.VictimOrg.Admin.UserId)).ShouldBe("assigned");
+    }
+
+    // The control of the refusals: a self-made organization with no plan takes it. Rolled back.
+    private async Task<string?> AssignAsNewSelfMadeAsync(Guid org, Guid user)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var db = await Red.OpenSuperuserAsync();
+        await using var transaction = await db.BeginTransactionAsync(token);
+        await using var arrange = new NpgsqlCommand(
+            """
+            insert into public.self_signup (id, org_id, user_id) values (pg_catalog.uuidv7(), @org, @user);
+            set local role evidgate_app;
+            select pg_catalog.set_config('evidgate.org_id', @org::text, true)
+            """,
+            db,
+            transaction);
+        arrange.Parameters.AddWithValue("org", org);
+        arrange.Parameters.AddWithValue("user", user);
+        await arrange.ExecuteNonQueryAsync(token);
+
+        await using var assign = new NpgsqlCommand(
+            "select outcome from evidgate.usage_plan_assign_sign_up(@org, 'isolation-free', pg_catalog.uuidv7())",
+            db,
+            transaction);
+        assign.Parameters.AddWithValue("org", org);
+        return (string?)await assign.ExecuteScalarAsync(token);
     }
 }

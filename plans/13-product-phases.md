@@ -86,9 +86,9 @@ The Milestone column of every task row in plans 01–12 holds its phase. Target 
 
 | Phase | Target stories (before dependency pull-in) |
 |---|---|
-| G1 | 01.1–01.9; 02.1, 02.2, 02.3.1, 02.3.2, 02.6, 02.7, 02.9; 03.1, 03.2; 08.5.1, 08.5.2, 08.5.3, 08.5.5; 09.1, 09.2, 09.7.1; 10.1, 10.2, 10.3, 10.8, 10.11; 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.8, 11.9; 12.2, 12.3, 12.6 |
+| G1 | 01.1–01.9; 02.1, 02.2, 02.3.1, 02.3.2, 02.6, 02.7, 02.9, 02.12; 03.1, 03.2; 08.5.1, 08.5.2, 08.5.3, 08.5.5; 09.1, 09.2, 09.7.1; 10.1, 10.2, 10.3, 10.8, 10.11; 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 11.8, 11.9; 12.3, 12.6 |
 | G2 | 01.10; 02.4, 02.8, 02.10.1; 03.3, 03.4, 03.7.1-T3 (story 03.7.1); 04.1, 04.2, 04.3, 04.6, 04.7, 04.8; 05.1–05.6, 05.10; 06.1–06.5; 08.1; 09.3; 10.5, 10.7, 10.9; 12.4 |
-| G3 | 03.9; 04.9; 08.2, 08.3, 08.4, 08.6, 08.7, 08.8; 09.4, 09.5, 09.8; 12.5 |
+| G3 | 03.9; 04.9; 08.2, 08.3, 08.4, 08.6, 08.7, 08.8; 09.4, 09.5, 09.8; 12.2, 12.5 |
 | G4 | Everything else, including 02.3.3, 02.5, 03.5, 03.6.1 (T2, T3), 03.8, 04.4.1 (T2, T3), 04.4.2, 04.5, 05.7.2 (T2), 05.7.3–05.7.6, 05.8, 05.9, 07.1.1 (T2…T4), 07.2.2 (T2…T4), 07.3, 07.4.2, 07.5.2, 07.5.4, 07.6–07.8, 08.9, 09.6, 09.9, 10.4.1-T2, 10.6.1 (T2, T4), 10.10, 11.7, 12.1 |
 
 Task-level exceptions to the story targets: 09.2.1-T2…T8 → G2; 09.7.1-T3, T5, T9, T10, T11 → G2 and T4, T7, T8 → G4; 09.7.2 → G4; 09.3.1-T5, T9, T11 (decision and waiver views) → G4 and 09.3.1-T8 (healed labels) → G3; 05.6.1-T2 (release binding by decision) → G4; 04.5.1-T1 and 06.3.5-T1 (mobile) → G4; 06.4.4-T2 (deleting healing knowledge) → G3; 11.5 → G2; 11.2.1-T6 → G3; 11.3.1-T3 → G2; 12.3.1-T2…T6 → G2; 08.5.1-T3, 08.5.2-T2, 08.5.5-T4 → G3; 03.7.1-T1, T2 → G4 (superseded by 13.3.1, §3). Dependency changes: 08.5.1-T1 now depends on 12.3.1-T1 only (was 08.4.3-T3 and 12.3.1-T2), so the gateway can ship in G1 for authoring; 03.7.1-T3 now depends on 03.1.3-T1 only (was also 03.6.1-T2, the G4 dry-run sandbox), because customer-side generation does not use that sandbox. The dependency pull-in still places a few listed tasks earlier than their exception, and the cell wins: 09.3.1-T5 is G3, 11.5.1-T1 and 11.5.2-T1 are G1, 12.3.1-T2 is G1.
@@ -116,6 +116,8 @@ Resume steps at MVP exit:
 5. Healing apply stays off until its kill switches (08.6.3) are in.
 
 Landed G3 and G4 code stays and is only maintained; no lane finishes a partial G3 or G4 parent unless a G1 or G2 task is broken without it.
+
+Owner decision 2026-12-26 (`DECISIONS.md` §8.6, D-FIRST-OFFER): the first public offer is AI test cases, manual runs and reports, to individuals from social media rather than companies; hosted runs come later. Story 02.12.1 (self sign-up) joins G1, and what has not landed of story 12.2.1 (the measured, paid pilot: 5.5 d of task rows) moves from G1 to G3, after the MVP. The merged kit (12.2.1-T2.1) stays.
 
 Story lists (tasks planned in the phase, landed ones included):
 

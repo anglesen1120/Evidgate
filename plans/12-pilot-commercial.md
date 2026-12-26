@@ -204,12 +204,12 @@ Epic 12.1 total: 5.0
 #### Story 12.2.1 A pilot that can be measured and paid for - acceptance: agreement + DPA signed before any upload, baseline captured for two sprints, weekly reviews held, support hours metered.
 | ID | Task | Size | Version | Milestone | Depends on |
 |---|---|---|---|---|---|
-| 12.2.1-T1 | Pilot agreement template (scope, price, DPA annex, data terms, metrics, exit criteria, "not included" list) + counsel review | M | V1 | G1 | 11.8.1-T1 |
-| 12.2.1-T2 | Baseline measurement kit: frozen metric definitions, worksheet, and a two-sprint baseline per pilot | M | V1 | G1 | - |
-| 12.2.1-T3 | Pilot onboarding run using the product's own onboarding flow; friction log handed to 09 | M | V1 | G1 | 09.2.1-T1 |
-| 12.2.1-T4 | Weekly pilot review ritual: usage, failures, labels, feedback log, blocker escalation | M | V1 | G1 | 12.2.1-T3 |
-| 12.2.1-T5 | Pilot support process: severity definitions, response expectation, support-hour logging as a metered metric | M | V1 | G1 | 12.3.1-T2 |
-| 12.2.1-T6 | Mid-point pilot health check with continue/adjust/stop decision and reasons | S | V1 | G1 | 12.2.1-T4 |
+| 12.2.1-T1 | Pilot agreement template (scope, price, DPA annex, data terms, metrics, exit criteria, "not included" list) + counsel review | M | V1 | G3 | 11.8.1-T1 |
+| 12.2.1-T2 | Baseline measurement kit: frozen metric definitions, worksheet, and a two-sprint baseline per pilot | M | V1 | G3 | - |
+| 12.2.1-T3 | Pilot onboarding run using the product's own onboarding flow; friction log handed to 09 | M | V1 | G3 | 09.2.1-T1 |
+| 12.2.1-T4 | Weekly pilot review ritual: usage, failures, labels, feedback log, blocker escalation | M | V1 | G3 | 12.2.1-T3 |
+| 12.2.1-T5 | Pilot support process: severity definitions, response expectation, support-hour logging as a metered metric | M | V1 | G3 | 12.3.1-T2 |
+| 12.2.1-T6 | Mid-point pilot health check with continue/adjust/stop decision and reasons | S | V1 | G3 | 12.2.1-T4 |
 
 Epic 12.2 total: 5.5
 

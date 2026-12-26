@@ -316,6 +316,27 @@ Notes (owner 2026-11-27, Epic 13.12): both tasks move G2 → G1 because the oper
 **Story 02.11.1 total: 6.5**
 
 **Epic 02.11 total: 6.5**
+
+### Epic 02.12 Self sign-up (owner, 2026-12-26)
+
+The first public offer is AI test cases, manual runs and reports, offered to individuals from social media rather than companies; hosted runs come later. Google is the only sign-up provider.
+
+#### Story 02.12.1 Self sign-up — acceptance: a person who never had an invitation signs up with Google, accepts the released terms (with the data-processing annex) and privacy notice, and owns a workspace with a first project on the free plan; with no released document version, a shut switch or a full ceiling nothing is created.
+| ID | Task | Size | Version | Milestone | Depends on |
+|---|---|---|---|---|---|
+| 02.12.1-T1 | Sign-up on the server: switch, acceptance, workspace, free plan, limits | L | V1 | G1 | 02.1.1-T2, 02.3.1-T2, 12.3.1-T1 |
+| 02.12.1-T2 | Sign-up and acceptance screens, first steps for a person without CI | L | V1 | G1 | 02.12.1-T1 |
+| 02.12.1-T3 | Leave: export and delete the own workspace and account | L | V1 | G1 | 02.12.1-T1, 06.4.4-T1 |
+| 02.12.1-T4 | Public pages: product page, terms, privacy notice, contact | M | V1 | G1 | 02.12.1-T2 |
+| 02.12.1-T5 | Confirm a Vietnamese mobile number at sign-up through an SMS provider (after counsel) | L | V1 | G1 | 02.12.1-T1 |
+| 02.12.1-T6 | Sign-in log kept 12 months: account, time in and out, IP, source port; closed access, no other use (after counsel) | M | V1 | G1 | 02.12.1-T1 |
+
+**Story 02.12.1 total: 10.0**
+
+**Epic 02.12 total: 10.0**
+
+Notes. T5 and T6 start only after counsel confirms the duty and the form (Decree 333/2026/ND-CP, Art. 16.2 for the phone number ⚠️); T1 builds neither and collects no phone number and no IP address with the acceptance.
+
 ## 10. Dependencies
 
 - **01** (`01.4.1-T1` `Evidgate.Migrator`/DbUp runner, `01.4.2-T1` `ITenantScope`/`set_config` infrastructure, `01.3.1-T1` contracts pipeline, `01.1.2-T1` api/worker boot): SQL migration runner, `contracts/` generation, local PostgreSQL.
@@ -347,9 +368,10 @@ Notes (owner 2026-11-27, Epic 13.12): both tasks move G2 → G1 because the oper
 | 02.9 Cross-tenant isolation suite | 3.0 | 0 | 0 | 3.0 |
 | 02.10 Transactional notifications | 4.5 | 1.5 | 0 | 6.0 |
 | 02.11 GitHub removal | 6.5 | 0 | 0 | 6.5 |
-| **Total** | **45.5** | **3.5** | **3.0** | **52.0** |
+| 02.12 Self sign-up | 10.0 | 0 | 0 | 10.0 |
+| **Total** | **55.5** | **3.5** | **3.0** | **62.0** |
 
-→ with 20 % buffer **62.4** person-days
+→ with 20 % buffer **74.4** person-days
 ## 13. Contract change requests
 
 > **Status:** Applied 2026-09-24: CR-1 → 00 §5.4.1; CR-2 → 00 §8.9; CR-3 → 00 §9.3; CR-4 → 00 §2; CR-5 confirmed (ids resolve).

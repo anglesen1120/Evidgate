@@ -39,6 +39,29 @@ public sealed partial class TenantGucTests
             ("project_id", projectId),
             ("operator_user_id", operatorId));
         await SeedPlanAssignmentAsync(scope, orgId, grantId, operatorId);
+        await SeedSignUpRowsAsync(scope, orgId);
+    }
+
+    private static async Task SeedSignUpRowsAsync(TenantScope scope, Guid orgId)
+    {
+        var userId = Guid.CreateVersion7();
+        await scope.ExecuteAsync(
+            "insert into public.\"user\" (id, email) values (@id, @email)",
+            ("id", userId),
+            ("email", $"self-{userId:N}@example.test"));
+        await scope.ExecuteAsync(
+            "insert into public.self_signup (id, org_id, user_id) values (@id, @org_id, @user_id)",
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("user_id", userId));
+        await scope.ExecuteAsync(
+            """
+            insert into public.legal_acceptance (id, org_id, user_id, document, version, sha256, language)
+            values (@id, @org_id, @user_id, 'terms', '1', repeat('a', 64), 'vi')
+            """,
+            ("id", Guid.CreateVersion7()),
+            ("org_id", orgId),
+            ("user_id", userId));
     }
 
     private static async Task SeedPlanAssignmentAsync(TenantScope scope, Guid orgId, Guid grantId, Guid operatorId)

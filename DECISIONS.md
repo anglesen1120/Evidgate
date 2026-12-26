@@ -236,6 +236,7 @@ The owner delegated the pending decisions to the coordinator in chat on 2026-11-
 
 | # | Decision | Receiver / follow-up |
 |---|---|---|
+| D-FIRST-OFFER | **Decided 2026-12-26.** The first public offer is AI test cases, manual runs and reports, to individuals from social media rather than companies; hosted runs come later. People sign up by themselves with Google (story 02.12.1, G1); what has not landed of story 12.2.1 (measured, paid pilot) moves to G3, after the MVP. | plans/02 Epic 02.12; plans/13 §4.5; plans/12 story 12.2.1 |
 | D-POST-MVP | **Decided 2026-12-22.** MVP = phases G1 + G2. Every open G3 and G4 task is postponed, not removed: task ids, plans and feature plans stay, and the work is resumed at MVP exit. Two tasks move from G4 to G2 because the MVP needs them: 09.3.1-T10 (release view: the MVP makes release decisions and has no screen for them) and 11.7.1-T1 (cross-tenant red-team suite: must pass before the first external team). Landed G3 and G4 code stays and is only maintained; no lane finishes a partial G3 or G4 parent unless a G1 or G2 task is broken without it. | owner and coordinator at MVP exit; resume steps and story lists in `plans/13-product-phases.md` §4.5; carried row "Post-MVP backlog: G3 and G4 (D-POST-MVP)" in `docs/status-carried.md` |
 
 ## 9. Delta from the source design (review findings)
