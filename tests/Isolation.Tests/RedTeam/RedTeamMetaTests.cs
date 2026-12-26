@@ -14,7 +14,7 @@ public sealed class RedTeamMetaTests
     // Test methods per class, not data rows. Raise or lower a number together with the tests it counts.
     private static readonly Dictionary<AttackClass, int> ExpectedCounts = new()
     {
-        [AttackClass.ListsAndCursors] = 4,
+        [AttackClass.ListsAndCursors] = 5,
         [AttackClass.DefinerFunctions] = 16,
         [AttackClass.Files] = 6,
         [AttackClass.ViewerHosts] = 4,
