@@ -8,7 +8,8 @@
   "workspaces": [
     "apps/web",
     "packages/*",
-    "fixtures/webhook-receiver"
+    "fixtures/webhook-receiver",
+    "scripts/load"
   ],
   "scripts": {
     "build": "tsc -b tsconfig.json && npm run build -w apps/web",
