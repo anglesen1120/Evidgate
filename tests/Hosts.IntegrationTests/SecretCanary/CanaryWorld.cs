@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Net;
 using System.Text;
 using Evidgate.Testing;
@@ -163,9 +164,8 @@ internal sealed partial class CanaryWorld : IAsyncDisposable
         if (full.StartsWith(signing, StringComparison.Ordinal))
         {
             var text = full[signing.Length..];
-            Span<byte> buffer = new byte[text.Length];
 
-            return (text, Convert.TryFromBase64String(text, buffer, out var written) ? buffer[..written].ToArray() : null);
+            return (text, Base64Url.DecodeFromChars(text));
         }
 
         // scheme_prefix(12)_secret(43): the scheme may hold an underscore itself and the secret may too, so count from the end.

@@ -25,6 +25,6 @@ public sealed class SecretCanaryInventoryTests(PostgresFixture postgres)
         neither.ShouldBeEmpty("covered by neither a canary nor a stated reason");
         both.ShouldBeEmpty("both covered and given a reason");
         stale.ShouldBeEmpty("a reason for a name the inventory no longer has");
-        CanaryEnvironment.NotReachable.Values.ShouldAllBe(reason => reason.Length > 20);
+        CanaryEnvironment.NotReachable.Values.ShouldAllBe(reason => reason.Length > CanaryEnvironment.WorkerSideNotCovered.Length + 20);
     }
 }

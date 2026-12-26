@@ -23,8 +23,8 @@ in `PLAINTEXT_OPEN_COLUMNS` are the known, unfixed ones; only they may be listed
 and each run prints a warning for every such line, so the defect cannot read as clean.
 
 DDL that can add a column the replay does not see (`like`, `inherits`, foreign table,
-materialized view, composite type, `select into`, a secret-named column created or altered from
-a function body) is a finding, not a pass.
+materialized view, composite type, `select into`, and in a function body also a secret-named column,
+`create table as` or DDL built by `format`) is a finding, not a pass.
 
 Exit 1 lists every finding. `--self-test` runs seeded migrations through the same functions.
 """
@@ -191,11 +191,20 @@ def unseen(stmt: str, body: str, embedded: bool) -> list[str]:
         reasons.append("a body creates a relation or type the replay does not record")
     if body and ROUTINE.match(stmt):
         # Read the routine body as a `do` body: same splitter, so `execute` literals count too.
-        inner, _ = execution_order(f"do $routine_body${body}$routine_body$")
-        added = sorted({column for chunk in inner if chunk.embedded for column in secret_additions(chunk.text)})
+        inner, notes = execution_order(f"do $routine_body${body}$routine_body$")
+        ran = [chunk for chunk in inner if chunk.embedded and not TEMP_TABLE.match(chunk.text)]
+        reasons.extend(f"a routine body has {note}" for note in notes)
+        if any(creates_unseen(chunk.text, chunk.body) for chunk in ran):
+            reasons.append("a routine body creates a relation the replay does not record")
+        added = sorted({column for chunk in ran for column in secret_additions(chunk.text)})
         if added:
             reasons.append(f"a routine body adds {', '.join(added)}")
     return [f"{reason}: {' '.join(stmt.split())[:60]}" for reason in reasons]
+
+
+def creates_unseen(stmt: str, body: str) -> bool:
+    """Whether a statement a routine runs makes a relation whose columns are not spelled out."""
+    return bool(unseen(stmt, body, True)) or bool(CREATE_TABLE.match(stmt) and not TABLE.match(stmt))
 
 
 def replay(files: dict[str, str]) -> tuple[Tables, list[tuple[str, str]]]:

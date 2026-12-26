@@ -148,11 +148,30 @@ CASES: dict[str, Case] = {
         TOKEN_OK,
         ("-", "unresolved_sql"),
     ),
+    "like_table_in_a_routine_body_is_refused": one(
+        TOKEN + "create function public.f() returns void language plpgsql as $$ begin "
+        "create table public.z (like public.t); end $$;",
+        TOKEN_OK,
+        ("-", "unresolved_sql"),
+    ),
+    "create_table_as_in_a_routine_body_is_refused": one(
+        TOKEN + "create function public.f() returns void language plpgsql as $$ begin "
+        "create table public.z as select 1 as api_secret; end $$;",
+        TOKEN_OK,
+        ("-", "unresolved_sql"),
+    ),
+    "built_ddl_in_a_routine_body_is_refused": one(
+        TOKEN + "create function public.f() returns void language plpgsql as $$ begin "
+        "execute format('alter table public.t add column api_secret text'); end $$;",
+        TOKEN_OK,
+        ("-", "unresolved_sql"),
+    ),
     "statements_that_add_no_unseen_column_are_clean": one(
         TOKEN + "insert into public.t (id) select gen_random_uuid(); create type public.e as enum ('a');"
         "with x as (select 1) insert into public.t (id) select gen_random_uuid() from x;"
         "create function public.f() returns void language plpgsql as $$ declare v uuid; begin "
-        "select id into v from public.t; alter table public.t add column note text; end $$;",
+        "select id into v from public.t; alter table public.t add column note text; "
+        "create temporary table scratch (like public.t) on commit drop; end $$;",
         TOKEN_OK,
     ),
     "no_tables_is_refused": one("select 1;", "", ("-", "no_tables")),
